@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.60.1
+
+### Patch Changes
+
+- 6469c74: deckFromSlides carries a shot row's deviceShots into the slide content instead of refusing it.
+
 ## 0.60.0
 
 ### Minor Changes
