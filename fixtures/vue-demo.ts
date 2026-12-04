@@ -71,6 +71,7 @@ const replayValues = {
   captions: ['labels', { captions: 'Vue captions' }],
   caption: ['labels', { caption: 'Vue caption' }],
   notes: ['labels', { notes: 'Vue notes' }],
+  device: ['device', 'tablet'],
   fullscreen: ['targetElement', null],
   rail: ['mountMargin', 321],
   paperPicker: ['labels', { paper: 'Vue paper' }],

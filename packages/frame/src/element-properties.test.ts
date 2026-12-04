@@ -214,6 +214,7 @@ test('every declared property is an accessor on its element prototype', async ()
       captions: controls.SegnaviaCaptions,
       caption: caption.SegnaviaCaption,
       notes: caption.SegnaviaNotes,
+      device: controls.SegnaviaDevice,
       fullscreen: controls.SegnaviaFullscreen,
       rail: rail.SegnaviaRail,
       paperPicker: paperPicker.SegnaviaPaperPicker,

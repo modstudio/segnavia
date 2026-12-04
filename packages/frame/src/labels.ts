@@ -47,6 +47,10 @@ export interface PlayerLabels {
   enterPresentation: string
   exitPresentation: string
   player: string
+  device: string
+  desktop: string
+  tablet: string
+  phone: string
 }
 
 export interface BoardLabels {
@@ -110,6 +114,10 @@ export const ENGLISH_LABELS: PlayerLabels = {
   enterPresentation: 'Present',
   exitPresentation: 'Exit presentation',
   player: 'Slide player',
+  device: 'Device',
+  desktop: 'Desktop',
+  tablet: 'Tablet',
+  phone: 'Phone',
 }
 
 export function playerLabels(labels: Partial<PlayerLabels>): PlayerLabels {

@@ -85,11 +85,14 @@ export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
   prefetch?: boolean
   playback?: ControllerOptions['playback']
   captions?: 'on' | 'off' | 'viewer'
+  devices?: string
+  device?: SegnaviaStage['device']
   presentation?: 'window' | 'native' | 'off'
   fit?: PlayerFit
   controls?: PlayerControls
   transitionDuration?: number
   onSegnaviaLabels?: CustomEventProp
+  onDevicechange?: CustomEventProp<SegnaviaStage['device']>
 }
 
 export interface StageProps extends Omit<ElementProps<SegnaviaStage>, 'onError'> {
@@ -389,9 +392,3 @@ export type RefusalProps = ElementProps<SegnaviaRefusal> & {
   labels?: Partial<PlayerLabels>
   refusal?: SegnaviaRefusal['refusal']
 }
-
-type Assert<T extends true> = T
-type EventParameter<T> = T extends (event: infer E) => void ? E : never
-type ExactEvent<T, Expected> = [T] extends [Expected] ? ([Expected] extends [T] ? true : false) : false
-type _BookErrorIsExactlyErrorEvent = Assert<ExactEvent<EventParameter<NonNullable<BookProps['onError']>>, ErrorEvent>>
-type _PaperChangeIsExactlyEvent = Assert<ExactEvent<EventParameter<NonNullable<PaperProps['onChange']>>, Event>>

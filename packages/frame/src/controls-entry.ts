@@ -3,7 +3,17 @@
 
 import './index.ts'
 import { SegnaviaCaption, SegnaviaNotes } from './caption.ts'
-import { SegnaviaCaptions, SegnaviaCounter, SegnaviaFullscreen, SegnaviaMute, SegnaviaPlay, SegnaviaStep, SegnaviaTime, SegnaviaTrack } from './controls.ts'
+import {
+  SegnaviaCaptions,
+  SegnaviaCounter,
+  SegnaviaDevice,
+  SegnaviaFullscreen,
+  SegnaviaMute,
+  SegnaviaPlay,
+  SegnaviaStep,
+  SegnaviaTime,
+  SegnaviaTrack,
+} from './controls.ts'
 import { SegnaviaPaperPicker } from './paper-picker.ts'
 import { SegnaviaRail } from './rail.ts'
 import { SegnaviaRefusal } from './refusal.ts'
@@ -12,7 +22,17 @@ import { STYLED_ELEMENTS } from './styled-elements.ts'
 export { SegnaviaCaption, SegnaviaNotes } from './caption.ts'
 export { SegnaviaControl } from './control.ts'
 export { captionsControlVisible, deckHasNarration, formatTime, timeValues } from './control-values.ts'
-export { SegnaviaCaptions, SegnaviaCounter, SegnaviaFullscreen, SegnaviaMute, SegnaviaPlay, SegnaviaStep, SegnaviaTime, SegnaviaTrack } from './controls.ts'
+export {
+  SegnaviaCaptions,
+  SegnaviaCounter,
+  SegnaviaDevice,
+  SegnaviaFullscreen,
+  SegnaviaMute,
+  SegnaviaPlay,
+  SegnaviaStep,
+  SegnaviaTime,
+  SegnaviaTrack,
+} from './controls.ts'
 export { TOKENS_CSS } from './controls-style.ts'
 export { ICONS } from './icons.ts'
 export * from './index.ts'
@@ -37,6 +57,7 @@ const COMPONENTS: Array<[string, CustomElementConstructor]> = [
   [STYLED_ELEMENTS.captions, SegnaviaCaptions],
   [STYLED_ELEMENTS.caption, SegnaviaCaption],
   [STYLED_ELEMENTS.notes, SegnaviaNotes],
+  [STYLED_ELEMENTS.device, SegnaviaDevice],
   [STYLED_ELEMENTS.paperPicker, SegnaviaPaperPicker],
 ]
 for (const [name, component] of COMPONENTS) if (!customElements.get(name)) customElements.define(name, component)
