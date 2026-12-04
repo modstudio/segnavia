@@ -83,7 +83,10 @@ const reactEvents =
   ): Readonly<Record<Events[number], Extract<keyof P, `on${string}`>>> =>
     names
 
-const playerEvents = reactEvents<PlayerProps>()(FRAME_ELEMENTS.player.events, { 'segnavia-labels': 'onSegnaviaLabels' })
+const playerEvents = reactEvents<PlayerProps>()(FRAME_ELEMENTS.player.events, {
+  'segnavia-labels': 'onSegnaviaLabels',
+  devicechange: 'onDevicechange',
+})
 const stageEvents = reactEvents<StageProps>()(FRAME_ELEMENTS.stage.events, {
   asof: 'onAsof',
   'segnavia-controller': 'onSegnaviaController',

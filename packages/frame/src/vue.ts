@@ -108,6 +108,7 @@ export interface FrameVueEventDetails {
   'segnavia-board-list-toggle': BoardListToggleDetail
   'segnavia-board-share': BoardShareDetail
   'segnavia-labels': unknown
+  devicechange: Device
   change: SegnaviaPaperPicker['value']
   'segnavia-fill-select': string
   'segnavia-fill-input': SegnaviaItemSettings['fills'][number]

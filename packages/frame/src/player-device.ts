@@ -37,8 +37,10 @@ export class PlayerDeviceView {
   sync(width: number): Device {
     const offered = playerDevices(this.host.getAttribute('devices'))
     const device = selectedPlayerDevice(width, offered, this.host.getAttribute('device'))
-    this.control.devices = offered
-    this.control.device = device
+    if (offered.length !== this.control.devices.length || offered.some((item, index) => item !== this.control.devices[index])) {
+      this.control.devices = offered
+    }
+    if (this.control.device !== device) this.control.device = device
     if (this.stage.device !== device) {
       this.stage.device = device
       configurePlayerRail(this.host, device)

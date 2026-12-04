@@ -19,7 +19,26 @@ describe('player devices', () => {
   })
 
   test('forwards a changed device to the stage and rail and updates the screen ratio', () => {
-    const control = Object.assign(new EventTarget(), { devices: [] as readonly Device[], device: 'desktop' as Device })
+    let controlDevices: readonly Device[] = []
+    let controlDevice: Device = 'desktop'
+    let devicesAssigned = 0
+    let deviceAssigned = 0
+    const control = Object.defineProperties(new EventTarget(), {
+      devices: {
+        get: () => controlDevices,
+        set: (value: readonly Device[]) => {
+          controlDevices = value
+          devicesAssigned++
+        },
+      },
+      device: {
+        get: () => controlDevice,
+        set: (value: Device) => {
+          controlDevice = value
+          deviceAssigned++
+        },
+      },
+    })
     let ratio = ''
     const screen = { style: { setProperty: (_name: string, value: string) => (ratio = value) } }
     const root = {
@@ -58,6 +77,10 @@ describe('player devices', () => {
     expect(railDevice as Device).toBe('phone')
     expect(refreshed).toBe(1)
     expect(ratio).toBe(String(390 / 844))
+    expect([devicesAssigned, deviceAssigned]).toEqual([1, 1])
+
+    expect(view.sync(500)).toBe('phone')
+    expect([devicesAssigned, deviceAssigned]).toEqual([1, 1])
 
     let changes = 0
     host.addEventListener('devicechange', () => changes++)

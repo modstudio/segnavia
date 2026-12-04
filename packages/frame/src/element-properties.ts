@@ -247,7 +247,7 @@ export const ELEMENT_PROPERTIES = {
       'moment',
       'serveFrame',
     ],
-    ['segnavia-labels'],
+    ['segnavia-labels', 'devicechange'],
   ),
   refusal: descriptor(STYLED_ELEMENTS.refusal, ['refusal', 'labels'], []),
   play: descriptor(STYLED_ELEMENTS.play, controlProperties, []),

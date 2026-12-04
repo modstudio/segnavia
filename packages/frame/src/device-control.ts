@@ -33,6 +33,7 @@ export class SegnaviaDevice extends HTMLElement {
   }
 
   set devices(devices: readonly Device[]) {
+    if (devices.length === this.offered.length && devices.every((device, index) => device === this.offered[index])) return
     this.offered = devices
     this.hidden = devices.length < 2
     this.render()
@@ -43,6 +44,7 @@ export class SegnaviaDevice extends HTMLElement {
   }
 
   set device(device: Device) {
+    if (device === this.selected) return
     this.selected = device
     this.render()
   }

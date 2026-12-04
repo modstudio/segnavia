@@ -113,13 +113,46 @@ async function verifyDeviceSwitch(h: Harness) {
     await player.controller.play()
   })
   await h.waitFor(PLAYER, (d) => d.slide === '2' && d.word !== '')
-  await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { pause(): void } }) => player.controller.pause())
+  const control = page.locator(`${PLAYER} segnavia-device`)
+  const deviceState = () =>
+    control.evaluate(async (element: HTMLElement) => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      const checked = element.shadowRoot?.querySelector<HTMLButtonElement>('[aria-checked="true"]')
+      return {
+        device: checked?.dataset.device,
+        focused: element.shadowRoot?.activeElement === checked,
+      }
+    })
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  let tabState = await deviceState()
+  for (let index = 0; index < 10 && !tabState.focused; index++) {
+    await page.keyboard.press('Tab')
+    tabState = await deviceState()
+  }
+  check('Tab reaches the checked device radio', tabState.device === 'desktop' && tabState.focused, JSON.stringify(tabState))
+
+  await page.keyboard.press('ArrowRight')
+  const arrowState = await deviceState()
+  check('a device arrow selects and keeps focus after rendering', arrowState.device === 'tablet' && arrowState.focused, JSON.stringify(arrowState))
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  const wrapState = await deviceState()
+  check('device arrows wrap from the last device to the first', wrapState.device === 'desktop' && wrapState.focused, JSON.stringify(wrapState))
+
+  await control.locator('[data-device="tablet"]').focus()
+  await page.keyboard.press(' ')
+  const spaceState = await deviceState()
+  check('Space selects the focused device radio', spaceState.device === 'tablet' && spaceState.focused, JSON.stringify(spaceState))
+  await page.keyboard.press('ArrowLeft')
+  await deviceState()
+
   const before = await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { slideElapsedMs: number } } }) => {
     const stage = player.shadowRoot?.querySelector('segnavia-stage') as HTMLElement
     const box = stage.getBoundingClientRect()
     return { slide: player.dataset.slide, playing: player.dataset.playing, elapsed: player.controller.state.slideElapsedMs, ratio: box.width / box.height }
   })
   await page.locator(`${PLAYER} segnavia-device [data-device="phone"]`).click()
+  await deviceState()
   const after = await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { slideElapsedMs: number } } }) => {
     const stage = player.shadowRoot?.querySelector('segnavia-stage') as HTMLElement
     const box = stage.getBoundingClientRect()
