@@ -24,6 +24,9 @@ export async function verifyPlayer(h: Harness) {
   await page.goto(h.url(''))
   await h.waitFor(PLAYER, (d) => d.slide === '1')
   await verifyControlBar(h, 'segmented')
+  await verifyDeviceSwitch(h)
+  await page.goto(h.url(''))
+  await h.waitFor(PLAYER, (d) => d.slide === '1')
   let s = await h.state(PLAYER)
   check('opens on the static title slide, not playing', s.slide === '1' && s.playing === 'false')
   const frame = await page.locator(`${PLAYER} iframe`).evaluate((iframe: HTMLIFrameElement) => ({
@@ -99,6 +102,45 @@ export async function verifyPlayer(h: Harness) {
   await verifyDynamicPlayerOptions(h)
   await verifyDeckPrintBrowser(h)
   await verifyContinuousPlayer(h)
+}
+
+async function verifyDeviceSwitch(h: Harness) {
+  const { page, check } = h
+  await page.goto(h.url('device.html'))
+  await h.waitFor(PLAYER, (d) => d.slide === '1')
+  await page.locator(PLAYER).evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; play(): Promise<void> } }) => {
+    await player.controller.go(1)
+    await player.controller.play()
+  })
+  await h.waitFor(PLAYER, (d) => d.slide === '2' && d.word !== '')
+  await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { pause(): void } }) => player.controller.pause())
+  const before = await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { slideElapsedMs: number } } }) => {
+    const stage = player.shadowRoot?.querySelector('segnavia-stage') as HTMLElement
+    const box = stage.getBoundingClientRect()
+    return { slide: player.dataset.slide, playing: player.dataset.playing, elapsed: player.controller.state.slideElapsedMs, ratio: box.width / box.height }
+  })
+  await page.locator(`${PLAYER} segnavia-device [data-device="phone"]`).click()
+  const after = await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { slideElapsedMs: number } } }) => {
+    const stage = player.shadowRoot?.querySelector('segnavia-stage') as HTMLElement
+    const box = stage.getBoundingClientRect()
+    return {
+      device: player.getAttribute('device'),
+      slide: player.dataset.slide,
+      playing: player.dataset.playing,
+      elapsed: player.controller.state.slideElapsedMs,
+      ratio: box.width / box.height,
+    }
+  })
+  check(
+    'switching device reshapes the stage without restarting the slide or narration',
+    before.ratio > 1.5 &&
+      after.ratio < 0.6 &&
+      after.device === 'phone' &&
+      after.slide === before.slide &&
+      after.playing === before.playing &&
+      after.elapsed >= before.elapsed,
+    JSON.stringify({ before, after }),
+  )
 }
 
 async function verifyDynamicPlayerOptions(h: Harness) {

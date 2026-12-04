@@ -14,7 +14,6 @@ import type {
   SegnaviaCaption,
   SegnaviaCaptions,
   SegnaviaCounter,
-  SegnaviaDevice,
   SegnaviaFullscreen,
   SegnaviaMute,
   SegnaviaNotes,
@@ -35,7 +34,6 @@ import type {
   CaptionProps,
   CaptionsProps,
   CounterProps,
-  DeviceProps,
   DocumentProps,
   FullscreenProps,
   ImageProps,
@@ -102,7 +100,6 @@ const thumbnailEvents = reactEvents<ThumbnailProps>()(FRAME_ELEMENTS.thumbnail.e
   'segnavia-thumbnail-error': 'onSegnaviaThumbnailError',
 })
 const paperPickerEvents = reactEvents<PaperPickerProps>()(FRAME_ELEMENTS.paperPicker.events, { change: 'onChange' })
-const deviceEvents = reactEvents<DeviceProps>()(FRAME_ELEMENTS.device.events, { change: 'onChange' })
 const itemSettingsEvents = reactEvents<ItemSettingsProps>()(FRAME_ELEMENTS.itemSettings.events, {
   'segnavia-fill-select': 'onSegnaviaFillSelect',
   'segnavia-fill-input': 'onSegnaviaFillInput',
@@ -121,7 +118,6 @@ export const ELEMENTS = {
   thumbnail: element<SegnaviaThumbnail, ThumbnailProps, typeof FRAME_ELEMENTS.thumbnail.tag>({ ...FRAME_ELEMENTS.thumbnail, events: thumbnailEvents }),
   image: element<SegnaviaImage, ImageProps, typeof FRAME_ELEMENTS.image.tag>({ ...FRAME_ELEMENTS.image, events: {} }),
   sound: element<SegnaviaSound, SoundProps, typeof FRAME_ELEMENTS.sound.tag>({ ...FRAME_ELEMENTS.sound, events: {} }),
-  device: element<SegnaviaDevice, DeviceProps, typeof FRAME_ELEMENTS.device.tag>({ ...FRAME_ELEMENTS.device, events: deviceEvents }),
   board: element<SegnaviaBoard, BoardProps, typeof FRAME_ELEMENTS.board.tag>({
     ...FRAME_ELEMENTS.board,
     events: reactEvents<BoardProps>()(FRAME_ELEMENTS.board.events, {
