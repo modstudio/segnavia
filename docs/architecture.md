@@ -259,7 +259,10 @@ refusal. Its ids are stable across runs for the same input, not across edits: an
 id minted after an insertion depends on the ids minted before it. Stored ids
 make later parses idempotent. A host keeps ids by storing the Document that
 `parseDocument` returns (or reading back an element's Document getter where one
-exists); content reloaded without ids gets new ids. Active HTML remains present
+exists). Frame deck loading uses deterministic ids when the input Document has
+a root id, so reloading equal deck content does not rebuild its frames; a deck
+without a root id keeps the random default. Content reloaded through other
+parsing paths without ids gets new ids. Active HTML remains present
 at this edge; the sandboxed realize policy sanitizes or refuses it when the
 content is shown.
 

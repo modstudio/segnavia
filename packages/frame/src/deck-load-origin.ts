@@ -1,4 +1,4 @@
-import { type BrandSource, Deck, deckFromDocument, resolveBrand } from '@segnavia/format'
+import { type BrandSource, Deck, deckFromDocument, deterministicNewId, resolveBrand } from '@segnavia/format'
 import { parseDocument, resolveEdition } from '@segnavia/html'
 
 const registryKey = Symbol.for('@segnavia/frame/deck-load-origin-registry')
@@ -38,8 +38,13 @@ function recordDeckLoad(deck: Deck, load: Promise<void> | undefined, internal: b
   return deck
 }
 
+function parseHostDocument(input: unknown) {
+  const rootId = typeof input === 'object' && input !== null ? (input as { id?: unknown }).id : undefined
+  return parseDocument(input, typeof rootId === 'string' && rootId ? { newId: deterministicNewId(input) } : undefined)
+}
+
 export function parseDeckLoad(input: unknown, load?: Promise<void>, internal = false, edition?: string): Deck {
-  const deck = internal ? Deck.parse(input) : deckFromDocument(resolveEdition(parseDocument(input), edition))
+  const deck = internal ? Deck.parse(input) : deckFromDocument(resolveEdition(parseHostDocument(input), edition))
   return recordDeckLoad(deck, load, internal)
 }
 
@@ -52,7 +57,7 @@ export async function resolveDeckLoad(
   edition?: string,
 ): Promise<Deck> {
   if (internal) return parseDeckLoad(input, load, true, edition)
-  const document = resolveEdition(parseDocument(input), edition)
+  const document = resolveEdition(parseHostDocument(input), edition)
   return recordDeckLoad(deckFromDocument(document, await resolveBrand(document, source, signal)), load, false)
 }
 

@@ -132,15 +132,14 @@ test('a host deck load refuses another document kind and names the accepted kind
   ).toThrow('document kind book is not accepted here; use kind deck to clear this refusal')
 })
 
-test('loading the same parsed Document keeps comparable content equal for every slide', () => {
-  const host = documentInput()
+test('loading the same rooted Document keeps comparable content equal for every slide', () => {
+  const host = { ...documentInput(), id: 'deck' }
   const firstChild = host.children[0]
   if (!firstChild) throw new Error('the fixture needs a slide')
   firstChild.content.html = '<h1>Same</h1>'
   host.children.push({ type: 'slide', id: 'b', content: { kind: 'html', html: '<p>Second</p>' } })
-  const parsed = parseDocument(host)
-  const first = parseDeckLoad(parsed)
-  const second = parseDeckLoad(parsed)
+  const first = parseDeckLoad(host)
+  const second = parseDeckLoad(host)
   const values = (deck: typeof first) =>
     deck.slides.map((slide) => {
       if (!('kind' in slide.content) || slide.content.kind !== 'html') throw new Error('the fixture needs HTML slides')
@@ -149,6 +148,44 @@ test('loading the same parsed Document keeps comparable content equal for every 
 
   expect(first.slides.every((slide) => 'kind' in slide.content && slide.content.kind === 'html' && slide.content.html.includes('data-segnavia-id'))).toBe(true)
   expect(values(first)).toEqual(values(second))
+})
+
+test('rooted Document loads are stable through parsing and brand resolution and keep existing block ids', async () => {
+  const host = {
+    ...documentInput(),
+    id: 'deck',
+    children: [
+      {
+        type: 'slide' as const,
+        id: 'a',
+        content: { kind: 'html' as const, html: '<p>Minted</p><p data-segnavia-id="kept">Kept</p>' },
+      },
+    ],
+  }
+
+  const parsedFirst = parseDeckLoad(host)
+  const parsedSecond = parseDeckLoad(host)
+  const resolvedFirst = await resolveDeckLoad(host, undefined, new AbortController().signal)
+  const resolvedSecond = await resolveDeckLoad(host, undefined, new AbortController().signal)
+
+  expect(parsedSecond).toEqual(parsedFirst)
+  expect(resolvedSecond).toEqual(resolvedFirst)
+  expect(parsedFirst.slides[0]?.content).toEqual(resolvedFirst.slides[0]?.content)
+  const content = parsedFirst.slides[0]?.content
+  if (!content || !('kind' in content) || content.kind !== 'html') throw new Error('the fixture needs an HTML slide')
+  expect(content.html).toContain('data-segnavia-id="kept"')
+})
+
+test('a Document without a root id still loads with random block ids', () => {
+  const host = documentInput()
+  const child = host.children[0]
+  if (!child) throw new Error('the fixture needs a slide')
+  child.content.html = '<p>Random</p>'
+
+  const first = parseDeckLoad(host)
+  const second = parseDeckLoad(host)
+
+  expect(first.slides[0]?.content).not.toEqual(second.slides[0]?.content)
 })
 
 test('controller resolves a named brand before the first slide', async () => {
