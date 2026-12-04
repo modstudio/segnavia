@@ -46,6 +46,8 @@ export interface PackageRule {
   bundles?: string[]
   // Packages imported only by tests and test helpers.
   testImports?: string[]
+  // Published files resolved and read as data rather than imported as modules.
+  reads?: string[]
   // Entry points that must stay importable on a server although the package
   // as a whole is for the browser, with the files each may reach.
   serverSafe?: string[]
@@ -233,6 +235,7 @@ export const PACKAGES: Record<string, PackageRule> = {
   voice: { runtime: 'server', imports: ['@segnavia/format'] },
   render: {
     runtime: 'server',
+    reads: ['@segnavia/frame/browser/player-bundle'],
     imports: [
       '@neslinesli93/qpdf-wasm',
       '@segnavia/diagrams',

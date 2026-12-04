@@ -125,9 +125,9 @@ describe('asset route decision', () => {
   })
 })
 
-test('Playwright resource types map only the four approved asset kinds', () => {
-  expect(['script', 'stylesheet', 'font', 'image'].map(fetchKind)).toEqual(['script', 'style', 'font', 'image'])
-  for (const type of ['fetch', 'xhr', 'websocket', 'manifest', 'other', 'document', 'media', 'eventsource']) expect(fetchKind(type)).toBeUndefined()
+test('Playwright resource types map only the five approved asset kinds', () => {
+  expect(['script', 'stylesheet', 'font', 'image', 'media'].map(fetchKind)).toEqual(['script', 'style', 'font', 'image', 'media'])
+  for (const type of ['fetch', 'xhr', 'websocket', 'manifest', 'other', 'document', 'eventsource']) expect(fetchKind(type)).toBeUndefined()
 })
 
 test('browser contexts are offline and block service workers', () => {

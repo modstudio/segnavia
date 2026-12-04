@@ -1,0 +1,65 @@
+import type { Deck } from '@segnavia/format'
+import { deckVideoBasis } from '@segnavia/format'
+import type { TabRunner } from './browser-tab.ts'
+import { RenderRefusedError } from './errors.ts'
+import { readPlayerBundle } from './player-bundle.ts'
+import type { RenderDeadline } from './render-deadline.ts'
+import { audioFilterGraph, narrationPlacements } from './video-audio.ts'
+import { withVideoAudioAssets } from './video-audio-assets.ts'
+import { encodeVideo } from './video-encoder.ts'
+import { videoEncoderArguments } from './video-encoder-args.ts'
+import { videoFrames, videoTimeline } from './video-frames.ts'
+import type { DeckVideo, ParsedDeckVideoOptions } from './video-options.ts'
+import { captureVideoFrames, prepareVideoTab, videoTabHtml } from './video-tab.ts'
+
+export async function renderDeckVideo(
+  deck: Deck,
+  options: ParsedDeckVideoOptions,
+  ffmpegPath: string | undefined,
+  withTab: TabRunner,
+  deadline: RenderDeadline,
+): Promise<DeckVideo> {
+  if (!ffmpegPath) throw new RenderRefusedError('deckVideo needs ffmpegPath; pass a working ffmpeg binary to openRenderer to clear this refusal.')
+  const signal = options.signal ? AbortSignal.any([options.signal, deadline.signal]) : deadline.signal
+  const playerScript = await readPlayerBundle()
+  const timeline = videoTimeline(deck, options.untimedHoldMs)
+  const frames = videoFrames(timeline, options.fps)
+  const placements = narrationPlacements(deck, timeline)
+  const assetBudget = options.assetBudget ?? { bytes: 0 }
+  await withVideoAudioAssets(placements, { ...options, assetBudget, signal }, async (audioPaths) => {
+    const filterGraph = audioFilterGraph(placements, timeline.totalMs)
+    const args = videoEncoderArguments({ fps: options.fps, durationMs: timeline.totalMs, audioPaths, filterGraph, outputPath: options.outputPath })
+    await encodeVideo(
+      ffmpegPath,
+      args,
+      options.outputPath,
+      (write) =>
+        withTab(
+          {
+            viewport: options.size,
+            scripts: true,
+            html: videoTabHtml(options.captions, options.device),
+            readiness: { author: false },
+            origins: options.origins,
+            assets: options.assets,
+            assetBudget,
+            limits: options.limits,
+            deadline: { signal, remaining: deadline.remaining },
+          },
+          async (tab) => {
+            await prepareVideoTab(tab, playerScript, deck, options.size)
+            options.onProgress?.({ frames: 0, total: frames.length })
+            await captureVideoFrames(tab, frames, write, (count) => options.onProgress?.({ frames: count, total: frames.length }), signal)
+          },
+        ),
+      signal,
+    )
+  })
+  return {
+    path: options.outputPath,
+    durationMs: timeline.totalMs,
+    basis: deckVideoBasis(deck, options),
+    size: options.size,
+    fps: options.fps,
+  }
+}

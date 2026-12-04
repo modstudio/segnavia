@@ -54,3 +54,4 @@ export {
 } from './renderer.ts'
 export { filledBook } from './slot-fill.ts'
 export type { Watermark } from './watermark-options.ts'
+export type { DeckVideo, DeckVideoOptions, DeckVideoProgress } from './video-options.ts'

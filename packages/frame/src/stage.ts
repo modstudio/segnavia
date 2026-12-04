@@ -79,6 +79,8 @@ export class SegnaviaStage extends AsOfElement {
   private pool = new FramePool(this, this.poolChanged, stageFrameEvents(this), this.onFrameLoaded)
   private transitionProperty: HostTransition | undefined
   private authoringRefusesScripts = false
+  private renderBridge = false
+  private renderSizeOverride: import('@segnavia/format').PixelSize | undefined
   declare serveFrame: StagePropertyValues['serveFrame']
   private slotOptions: SlotsOptions | undefined
   private resolvedSlots: PreparedSlots | undefined
@@ -110,6 +112,21 @@ export class SegnaviaStage extends AsOfElement {
   setAuthoringScriptsRefused(refused: boolean) {
     if (refused === this.authoringRefusesScripts) return
     this.authoringRefusesScripts = refused
+    if (this.attached?.state.deck) this.update(this.attached.state)
+  }
+
+  set bridgeForHost(value: boolean) {
+    if (value === this.renderBridge) return
+    this.renderBridge = value
+    this.rebuildFrames()
+  }
+
+  get bridgeForHost(): boolean {
+    return this.renderBridge
+  }
+
+  set renderSize(value: import('@segnavia/format').PixelSize | undefined) {
+    this.renderSizeOverride = value
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
 
@@ -306,7 +323,7 @@ export class SegnaviaStage extends AsOfElement {
       },
     )
     if (!this.style) return
-    const { device, size } = stageDeviceView(this).render(this, deck, this.device ?? 'desktop')
+    const { device, size } = stageDeviceView(this).render(this, deck, this.device ?? 'desktop', this.renderSizeOverride)
     this.dataset.layout = deck.layout
     const scripts = shownScripts(deck.scripts, this.authoringRefusesScripts)
     setStagePreflightSurface(this, deck, state.slide, state.content)
@@ -328,6 +345,7 @@ export class SegnaviaStage extends AsOfElement {
       preflight: surfacePreflightFor(this).resolvedProfile(),
       reportSlideError: this.reportFrameRefusal,
       serveFrame: this.serveFrame ?? this.attached?.serveFrame,
+      bridgeForHost: this.renderBridge,
     })
     postStageCue(this.pool, this.cueMessages, state)
     this.refused?.update(state)
@@ -346,7 +364,7 @@ export class SegnaviaStage extends AsOfElement {
   private measure() {
     const deck = this.attached?.state.deck
     if (!deck) return
-    stageDeviceView(this).measure(this, deck, this.device ?? 'desktop', this.room, this.fit)
+    stageDeviceView(this).measure(this, deck, this.device ?? 'desktop', this.room, this.fit, this.renderSizeOverride)
   }
 
   private onKey = (event: KeyboardEvent) => {

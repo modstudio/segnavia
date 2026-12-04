@@ -218,6 +218,9 @@
       "@segnavia/source": "./src/player-entry.ts",
       "types": "./dist/player-entry.d.ts",
       "default": "./dist/browser/player.js"
+    },
+    "./browser/player-bundle": {
+      "default": "./dist/browser/player.js"
     }
   },
   "dependencies": {

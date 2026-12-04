@@ -18,6 +18,7 @@ import type {
 import type { MergedPdf, MergePart } from './pdf-merge.ts'
 import type { PdfOptions } from './protection-options.ts'
 import type { Watermark } from './watermark-options.ts'
+import type { DeckVideo, DeckVideoOptions } from './video-options.ts'
 
 export const RENDER_BOUND_MS = 60_000
 export const PAGE_READY_BOUND_MS = 10_000
@@ -26,6 +27,7 @@ export const CONTAINER_ARGS = ['--no-sandbox', '--disable-setuid-sandbox', '--di
 
 export interface RendererOptions {
   executablePath: string
+  ffmpegPath?: string
   args?: string[]
   // At most this many renders at once; the rest wait their turn.
   concurrency?: number
@@ -63,6 +65,7 @@ export interface Renderer {
   pageImage(page: PageOrPrintedInput, options?: PageImageOptions): Promise<Uint8Array>
   coverImage(cover: CoverInput, options: CoverImageOptions): Promise<Uint8Array>
   deckPdf(deck: DocumentInput, options?: ComposedRenderInput & PdfOptions & PrintOptions & AsOfInputs & { watermark?: Watermark }): Promise<Uint8Array>
+  deckVideo(deck: DocumentInput, options: DeckVideoOptions): Promise<DeckVideo>
   slideImage(deck: DocumentInput, index: number, options?: SlideImageOptions & Pick<PrintOptions, 'inline'>): Promise<Uint8Array>
   proofImage(image: Uint8Array, options: ProofImageOptions): Promise<Uint8Array>
   pdfPageImage(bytes: Uint8Array, options: PdfPageImageOptions): Promise<Uint8Array>
@@ -74,4 +77,5 @@ export interface Renderer {
 export type RenderCall = Exclude<keyof Renderer, 'close'>
 export type PagesPdfInputOptions = NonNullable<Parameters<Renderer['pagesPdf']>[1]>
 export type DeckPdfInputOptions = NonNullable<Parameters<Renderer['deckPdf']>[1]>
+export type DeckVideoInputOptions = Parameters<Renderer['deckVideo']>[1]
 export type SlideImageInputOptions = NonNullable<Parameters<Renderer['slideImage']>[2]>

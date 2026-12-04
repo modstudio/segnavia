@@ -33,6 +33,7 @@ interface StageCanvasOptions {
   loaded: () => void
   slots?: PreparedSlots
   bridge?: boolean
+  bridgeForHost?: boolean
   folio: Folio
   failed?: (error: Error) => void
   preflight?: PreflightProfile
@@ -66,7 +67,8 @@ function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions
       origins: options.origins,
       fontFailures: options.fontFailures,
       reportHeight: false,
-      bridge: options.bridge,
+      bridge: options.bridgeForHost ? true : options.bridge,
+      bridgeForHost: options.bridgeForHost,
       preflight: options.preflight,
       layoutScripts: options.layoutScripts,
     })

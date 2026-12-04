@@ -4,7 +4,7 @@ import { defineConfig } from 'tsdown'
 import { bunSource, PACKAGES, platformForRuntime, SOURCE_CONDITION, type SourceExport } from './architecture.ts'
 
 interface ExportConditions {
-  [SOURCE_CONDITION]: SourceExport
+  [SOURCE_CONDITION]?: SourceExport
   default: string
 }
 
@@ -20,7 +20,7 @@ const manifest = JSON.parse(readFileSync(file, 'utf8')) as { exports: Record<str
 const entries: Record<string, string> = {}
 for (const conditions of Object.values(manifest.exports)) {
   const source = bunSource(conditions[SOURCE_CONDITION])
-  if (!source) throw new Error(`${file} has an export without the ${SOURCE_CONDITION} condition.`)
+  if (!source) continue
   if (!conditions.default.startsWith('./dist/browser/')) continue
   const output = conditions.default.replace(/^\.\/dist\/browser\//, '').replace(/\.js$/, '')
   entries[output] = source.replace(/^\.\//, '')

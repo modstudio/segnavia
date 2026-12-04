@@ -61,6 +61,7 @@ export {
   Word,
 } from './deck.ts'
 export { type DeckFromSlidesOptions, deckFromSlides, type SlideRow } from './deck-from-slides.ts'
+export { DECK_VIDEO_RENDERER_VERSION, type DeckVideoBasisOptions, deckVideoBasis } from './deck-video-basis.ts'
 export { type DesignTokens, exportDesignTokens, importBrandLogo, importDesignTokens } from './design-tokens.ts'
 export { deterministicNewId } from './deterministic-id.ts'
 export {
