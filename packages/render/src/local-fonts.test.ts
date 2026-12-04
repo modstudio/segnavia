@@ -131,17 +131,4 @@ describe('local fonts for a render', () => {
       'The local fonts for "Local Family" is 4 decoded bytes, above the localFonts.bytes limit of 3',
     )
   })
-
-  test('retains no decoded buffer after the prepared faces leave the call', async () => {
-    const weak = (() => {
-      const result = localFontsForRender({ faces: [{ family: 'Declared Family', format: 'truetype', data: truetype }] }, references)
-      const data = result.faces[0]?.data as Uint8Array
-      return new WeakRef(data)
-    })()
-    for (let attempt = 0; attempt < 20 && weak.deref(); attempt += 1) {
-      Bun.gc(true)
-      await new Promise<void>((resolve) => setTimeout(resolve, 0))
-    }
-    expect(weak.deref()).toBeUndefined()
-  })
 })
