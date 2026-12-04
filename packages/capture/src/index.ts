@@ -5,8 +5,9 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { Manifest, type PixelSize, type Shot } from '@segnavia/format'
+import { type Device, Manifest, type PixelSize, type Shot } from '@segnavia/format'
 import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright-core'
+import { assembleManifest, capturePlan, resolveDevices } from './capture-plan.ts'
 import type { FlowIdentity, Host, HostSession } from './host.ts'
 import { type ImageOutput, type ShotSpec, takeShot } from './shot.ts'
 
@@ -16,6 +17,7 @@ export type { ImageOutput, ShotSpec, Target } from './shot.ts'
 
 export interface FlowContext<Extras> {
   flow: string
+  device: Device
   page: Page
   extras: Extras
   log(message: string): void
@@ -30,7 +32,9 @@ export interface FlowContext<Extras> {
   shot(spec: ShotSpec): Promise<Shot>
 }
 
-export interface Flow<Extras> extends FlowIdentity {
+export interface Flow<Extras> {
+  name: string
+  session?: string
   run(flow: FlowContext<Extras>): Promise<void>
 }
 
@@ -40,6 +44,8 @@ export interface CaptureConfig {
   executablePath: string
   launchArgs?: string[]
   viewport?: PixelSize
+  // Devices to capture; a missing value keeps the desktop-only run.
+  devices?: Device[]
   scale?: number
   // Applied under every flow's context, before the host's own options.
   context?: BrowserContextOptions
@@ -53,6 +59,7 @@ export interface CaptureConfig {
 
 export interface FlowResult {
   name: string
+  device: Device
   ok: boolean
   error?: string
   failureScreenshot?: string
@@ -87,11 +94,11 @@ function injectStyle(css: string) {
 
 type Resolved = Required<Pick<CaptureConfig, 'viewport' | 'scale' | 'output'>> & CaptureConfig & { log: (message: string) => void }
 
-async function runFlow<Extras>(flow: Flow<Extras>, browser: Browser, session: HostSession<Extras>, config: Resolved): Promise<FlowResult> {
-  const staging = path.join(config.outputDirectory, '.staging', flow.name)
+async function runFlow<Extras>(flow: Flow<Extras>, device: Device, browser: Browser, session: HostSession<Extras>, config: Resolved): Promise<FlowResult> {
+  const staging = path.join(config.outputDirectory, '.staging', flow.name, device)
   rmSync(staging, { recursive: true, force: true })
   mkdirSync(staging, { recursive: true })
-  const identity: FlowIdentity = { name: flow.name, session: flow.session }
+  const identity: FlowIdentity = { name: flow.name, device, session: flow.session }
   const shots: Shot[] = []
   const state = { step: 'setting up', number: 0 }
   const context = await browser.newContext({
@@ -111,6 +118,7 @@ async function runFlow<Extras>(flow: Flow<Extras>, browser: Browser, session: Ho
     if (session.observe) page.on('response', (response) => session.observe?.(response, identity))
     const flowContext: FlowContext<Extras> = {
       flow: flow.name,
+      device,
       page,
       extras: session.extras ? await session.extras(page, identity) : ({} as Extras),
       log: (message) => config.log(`    ${message}`),
@@ -148,7 +156,12 @@ async function runFlow<Extras>(flow: Flow<Extras>, browser: Browser, session: Ho
         if (shots.some((shot) => shot.key === spec.key)) throw new Error(`Shot key ${spec.key} is taken twice in ${flow.name}.`)
         const shot = await takeShot(page, spec, { step: state.step, directory: staging, scale: config.scale, output: config.output })
         // Steps are numbered from one in the order a flow takes them.
-        const recorded = { ...shot, meta: { ...config.meta, ...shot.meta, flow: flow.name, step: Math.max(state.number, 1), stepName: state.step } }
+        const recorded = {
+          ...shot,
+          file: device === 'desktop' ? shot.file : `${device}/${shot.file}`,
+          annotatedFile: shot.annotatedFile && device !== 'desktop' ? `${device}/${shot.annotatedFile}` : shot.annotatedFile,
+          meta: { ...config.meta, ...shot.meta, flow: flow.name, step: Math.max(state.number, 1), stepName: state.step },
+        }
         shots.push(recorded)
         config.log(`    captured ${spec.key}`)
         return recorded
@@ -156,15 +169,27 @@ async function runFlow<Extras>(flow: Flow<Extras>, browser: Browser, session: Ho
     }
     await flow.run(flowContext)
     for (const shot of shots) {
-      for (const file of [shot.file, shot.annotatedFile]) if (file) renameSync(path.join(staging, file), path.join(config.outputDirectory, file))
+      for (const file of [shot.file, shot.annotatedFile]) {
+        if (!file) continue
+        const destination = path.join(config.outputDirectory, file)
+        mkdirSync(path.dirname(destination), { recursive: true })
+        renameSync(path.join(staging, path.basename(file)), destination)
+      }
     }
-    return { name: flow.name, ok: true, shots }
+    return { name: flow.name, device, ok: true, shots }
   } catch (error) {
-    const failureScreenshot = path.join(config.outputDirectory, '.failures', `${flow.name}.png`)
+    const failureScreenshot = path.join(config.outputDirectory, '.failures', device === 'desktop' ? `${flow.name}.png` : `${flow.name}.${device}.png`)
     mkdirSync(path.dirname(failureScreenshot), { recursive: true })
     await page.screenshot({ path: failureScreenshot }).catch(() => {})
     const message = (error as Error).message.split('\n')[0] ?? ''
-    return { name: flow.name, ok: false, error: message.startsWith('Step "') ? message : `Step "${state.step}": ${message}`, failureScreenshot, shots: [] }
+    return {
+      name: flow.name,
+      device,
+      ok: false,
+      error: message.startsWith('Step "') ? message : `Step "${state.step}": ${message}`,
+      failureScreenshot,
+      shots: [],
+    }
   } finally {
     await context.close()
     rmSync(staging, { recursive: true, force: true })
@@ -173,8 +198,8 @@ async function runFlow<Extras>(flow: Flow<Extras>, browser: Browser, session: Ho
 
 function writeManifest(directory: string, results: FlowResult[]): Manifest {
   const file = path.join(directory, 'manifest.json')
-  const manifest: Manifest = existsSync(file) ? Manifest.parse(JSON.parse(readFileSync(file, 'utf8'))) : { shots: {}, updatedAt: '' }
-  for (const shot of results.flatMap((result) => result.shots)) manifest.shots[shot.key] = shot
+  const previous: Manifest = existsSync(file) ? Manifest.parse(JSON.parse(readFileSync(file, 'utf8'))) : { shots: {}, updatedAt: '' }
+  const manifest = assembleManifest(previous, results)
   manifest.updatedAt = new Date().toISOString()
   writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
   return manifest
@@ -183,6 +208,7 @@ function writeManifest(directory: string, results: FlowResult[]): Manifest {
 export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[], config: CaptureConfig): Promise<CaptureRun> {
   const resolved: Resolved = { ...DEFAULTS, ...config, log: config.log ?? (() => {}) }
   const selected = selectFlows(flows, config.flows)
+  const plan = capturePlan(selected, resolveDevices(config.devices), resolved.viewport)
   mkdirSync(resolved.outputDirectory, { recursive: true })
   const browser = await chromium.launch({
     executablePath: resolved.executablePath,
@@ -192,9 +218,10 @@ export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[],
   try {
     const session = await host.open({ browser, baseUrl: resolved.baseUrl })
     try {
-      for (const flow of selected) {
-        resolved.log(`flow ${flow.name}`)
-        const result = await runFlow(flow, browser, session, resolved)
+      for (const run of plan) {
+        const { flow, device, viewport } = run
+        resolved.log(`flow ${flow.name} (${device})`)
+        const result = await runFlow(flow, device, browser, session, { ...resolved, viewport })
         resolved.log(result.ok ? `  ok: ${result.shots.length} shots` : `  FAILED: ${result.error}`)
         results.push(result)
       }
