@@ -1,5 +1,23 @@
 # @segnavia/frame
 
+## 0.60.0
+
+### Minor Changes
+
+- Show a deck at a device. The stage and controller take a `device`, size the stage for it, and show the device's shot, falling back to the desktop shot when a slide has none.
+- Let the viewer choose a device in the player. The player's `devices` attribute offers Desktop, Tablet and Phone through the `SegnaviaDevice` toggle; `device` selects one, the initial device follows the viewport width, and a `devicechange` event reports each change.
+- 9caf89a: Add `printDeckValue` for printing an already-lowered deck, including an author's unsaved notes and print moments.
+
+### Patch Changes
+
+- The player mints stable block ids when it loads a deck that carries a root id, so a host that supplies one no longer needs to add block ids before playing.
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies [c0b2a1f]
+  - @segnavia/format@0.60.0
+  - @segnavia/html@0.60.0
+  - @segnavia/layout@0.60.0
+
 ## 0.59.0
 
 ### Patch Changes

@@ -1,5 +1,20 @@
 # @segnavia/react
 
+## 0.60.0
+
+### Minor Changes
+
+- Show a deck at a device. The stage and controller take a `device`, size the stage for it, and show the device's shot, falling back to the desktop shot when a slide has none.
+- Let the viewer choose a device in the player. The player's `devices` attribute offers Desktop, Tablet and Phone through the `SegnaviaDevice` toggle; `device` selects one, the initial device follows the viewport width, and a `devicechange` event reports each change.
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies [9caf89a]
+- Updated dependencies
+  - @segnavia/frame@0.60.0
+
 ## 0.59.0
 
 ### Patch Changes
