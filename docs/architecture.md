@@ -1024,7 +1024,7 @@ this adds no inbound frame message.
 | Seam | Where | What the host supplies |
 |---|---|---|
 | `registerDiagramProvider` | `@segnavia/frame/diagrams` | A compatibility wrapper that registers the supplied offline script as the `diagram` layout provider. `@segnavia/diagrams` exports the lazy provider and its `/auto` entry registers it. |
-| `Host` and `HostSession` | `capture/src/host.ts` | Session setup (`context`, `contextFor(flow)`), CSS to hide account details, per-flow `extras` (an API client, seeded data, a CLI bridge), `beforeNavigate` (wait for capacity), `observe` (watch responses), `refuseShot` (veto a broken screen), `close`. |
+| `Host` and `HostSession` | `capture/src/host.ts` | Session setup (`context`, `contextFor(flow)`, where the flow identity names its device), CSS to hide account details, `extras` for each flow and device (an API client, seeded data, a CLI bridge), `beforeNavigate` (wait for capacity), `observe` (watch responses), `refuseShot` (veto a broken screen), `close`. |
 | `resolveSlide` | `DeckController` option and property; `<segnavia-player>` property | Content minted when a slide is shown: a single-use ticket URL, a signed image, a fresh shot. |
 | `resolveFonts` | `@segnavia/frame/bridge` | Resolves a deck font manifest through the host's `FontSource` into embeddable CSS and bounded `unsupplied` failures for a host-served URL slide. |
 | `contentFor` | `DeckController` | Resolved content for a neighbor without navigating; the stage shares the controller's prefetch cache. |
