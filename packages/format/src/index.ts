@@ -64,6 +64,17 @@ export { type DeckFromSlidesOptions, deckFromSlides, type SlideRow } from './dec
 export { type DesignTokens, exportDesignTokens, importBrandLogo, importDesignTokens } from './design-tokens.ts'
 export { deterministicNewId } from './deterministic-id.ts'
 export {
+  DEVICE_SIZES,
+  DEVICES,
+  type Device,
+  type DeviceShotDevice,
+  type DeviceShotFallbacks,
+  type DeviceSlideRef,
+  deviceForWidth,
+  deviceShotFallbacks,
+  deviceStageSize,
+} from './device.ts'
+export {
   Direction,
   entryDirection,
   firstStrongDirection,

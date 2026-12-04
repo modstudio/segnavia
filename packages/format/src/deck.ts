@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { closedObject } from './closed-object.ts'
+import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
 import { ImageFit } from './image-fit.ts'
@@ -50,7 +51,16 @@ export type Shot = z.infer<typeof Shot>
 
 // What a host serves at a shot's address: the image of one version and the
 // geometry measured on that same image, so the two can never disagree.
-export const PublishedShot = closedObject({ src: z.string(), shot: Shot })
+const PublishedShotValue = closedObject({ src: z.string(), shot: Shot })
+
+function deviceShotRecord<Value extends z.ZodType>(value: Value, remedies: Readonly<Record<string, string>> = {}) {
+  const shape = Object.fromEntries(DEVICE_SHOT_DEVICES.map((device) => [device, value.optional()])) as Record<DeviceShotDevice, z.ZodOptional<Value>>
+  return closedObject(shape, remedies)
+}
+
+const DeviceShots = deviceShotRecord(PublishedShotValue, { desktop: 'use src and shot for desktop' })
+
+export const PublishedShot = closedObject({ ...PublishedShotValue.shape, deviceShots: DeviceShots.optional() })
 export type PublishedShot = z.infer<typeof PublishedShot>
 
 export const Word = closedObject({
@@ -135,7 +145,14 @@ const DirectSlideContent = z.discriminatedUnion('kind', [
   // HTML the host serves itself, under its own headers: a single-use ticket,
   // a CSP, a URL that expires.
   closedObject({ kind: z.literal('url'), src: z.string(), annotationCount: z.number().int().min(0).max(256).optional() }),
-  closedObject({ kind: z.literal('shot'), src: z.string(), shot: Shot, fit: ImageFit.optional(), frame: z.boolean().optional() }),
+  closedObject({
+    kind: z.literal('shot'),
+    src: z.string(),
+    shot: Shot,
+    deviceShots: DeviceShots.optional(),
+    fit: ImageFit.optional(),
+    frame: z.boolean().optional(),
+  }),
   // A shot named by its permanent address, resolved when the deck is shown,
   // so a recapture reaches every deck that names it.
   closedObject({ kind: z.literal('shot-ref'), href: z.string(), fit: ImageFit.optional(), frame: z.boolean().optional() }),
@@ -261,6 +278,32 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
   return issues
 }
 
+interface DeviceShotAnnotationIssue {
+  readonly device: DeviceShotDevice
+  readonly actual: number
+  readonly expected: number
+}
+
+function deviceShotAnnotationIssues(slide: Slide): DeviceShotAnnotationIssue[] {
+  const { content } = slide
+  if (!('kind' in content) || content.kind !== 'shot') return []
+  const expected = content.shot.annotations.length
+  return DEVICE_SHOT_DEVICES.flatMap((device) => {
+    const deviceShot = content.deviceShots?.[device]
+    if (!deviceShot || deviceShot.shot.annotations.length === expected) return []
+    return [{ device, actual: deviceShot.shot.annotations.length, expected }]
+  })
+}
+
+function reportDeviceShotAnnotationIssues(slide: Slide, index: number, report: (path: PropertyKey[], message: string) => void): void {
+  for (const issue of deviceShotAnnotationIssues(slide)) {
+    report(
+      ['slides', index, 'content', 'deviceShots', issue.device, 'shot', 'annotations'],
+      `slide ${index + 1} (index ${index}, id "${slide.id}") device ${issue.device} has ${issue.actual} annotations, but its desktop shot has ${issue.expected}; recapture the ${issue.device} shot with ${issue.expected} annotations or remove it to use the desktop fallback to clear this refusal`,
+    )
+  }
+}
+
 export const Deck = DeckShape.superRefine((deck, ctx) => {
   deck.slides.forEach((slide, index) => {
     if ('media' in slide.content) {
@@ -276,6 +319,7 @@ export const Deck = DeckShape.superRefine((deck, ctx) => {
       const kind = field === 'holdMs' ? 'without' : 'with'
       ctx.addIssue({ code: 'custom', path: ['slides', index, field], message: `${field} is allowed only ${kind} narration` })
     }
+    reportDeviceShotAnnotationIssues(slide, index, (path, message) => ctx.addIssue({ code: 'custom', path, message }))
   })
   const ids = new Set<string>()
   deck.slides.forEach((slide, index) => {
@@ -287,6 +331,7 @@ export type Deck = z.infer<typeof Deck>
 
 export const Manifest = closedObject({
   shots: z.record(z.string(), Shot),
+  deviceShots: deviceShotRecord(z.record(z.string(), Shot)).optional(),
   updatedAt: z.string(),
 })
 export type Manifest = z.infer<typeof Manifest>

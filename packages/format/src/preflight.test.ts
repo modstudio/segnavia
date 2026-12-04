@@ -33,6 +33,8 @@ describe('preflight profiles', () => {
     expect(preflightEnabled(PREFLIGHT_PRESETS.default)).toBe(true)
     expect(preflightEnabled(PREFLIGHT_PRESETS.off)).toBe(false)
     expect(PREFLIGHT_PRESETS.default['hj-violations']).toBe('warning')
+    expect(PREFLIGHT_PRESETS.default['device-shot']).toBe('off')
+    expect(PREFLIGHT_PRESETS.strict['device-shot']).toBe('error')
     expect(resolvePreflightProfile({ 'hj-violations': 'off' })['hj-violations']).toBe('off')
   })
 })
