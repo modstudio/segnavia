@@ -42,6 +42,7 @@ function stageHarness(controller: InstanceType<typeof DeckController>, mountedFr
   const errors: unknown[] = []
   const failures: unknown[] = []
   let mounted = mountedFrame
+  let clears = 0
   const stage = {
     isConnected: true,
     attached: controller,
@@ -65,6 +66,7 @@ function stageHarness(controller: InstanceType<typeof DeckController>, mountedFr
     pool: {
       hasMountedFrame: () => mounted,
       clear() {
+        clears++
         mounted = false
       },
       update(state: DeckState, _controller: unknown, options: { forms?: FormsOption; fontCss?: string }) {
@@ -98,6 +100,7 @@ function stageHarness(controller: InstanceType<typeof DeckController>, mountedFr
   Object.defineProperty(stage, 'forms', Object.getOwnPropertyDescriptor(SegnaviaStage.prototype, 'forms') as PropertyDescriptor)
   Object.defineProperty(stage, 'origins', Object.getOwnPropertyDescriptor(SegnaviaStage.prototype, 'origins') as PropertyDescriptor)
   return {
+    clears: () => clears,
     errors,
     failures,
     fontSheets,
@@ -106,6 +109,23 @@ function stageHarness(controller: InstanceType<typeof DeckController>, mountedFr
     stage: stage as typeof stage & { forms: FormsOption | undefined; origins: Iterable<OriginApproval> },
   }
 }
+
+test('resolved stage fonts render through the normal update path without clearing mounted frames', async () => {
+  const controller = new DeckController({ hash: null, fonts: { source: { font: async () => undefined } } })
+  await controller.loadDeckValue({
+    title: 'Deck',
+    style: { fonts: { body: { faces: [{}] } } },
+    slides: [{ id: 'shown', content: { kind: 'html', html: '<p>Shown</p>' } }],
+  })
+  const { clears, fontSheets, stage } = stageHarness(controller)
+
+  stage.update(controller.state)
+  await Bun.sleep(0)
+  await Bun.sleep(0)
+
+  expect(clears()).toBe(0)
+  expect(fontSheets).toHaveLength(1)
+})
 
 test('a stage resolves a URL face once per deck load and puts no font bytes in its frame CSS', async () => {
   let resolutions = 0

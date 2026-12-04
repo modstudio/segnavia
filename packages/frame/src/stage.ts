@@ -275,13 +275,14 @@ export class SegnaviaStage extends AsOfElement {
     this.refused?.update(state)
     const deck = state.deck
     if (!deck || !state.content) return
+    const controller = this.attached
     const resolvedFonts = resolvedStageFonts(
       this,
       deck,
       stageFontsInput(this) ?? this.attached?.fonts,
       this.origins,
-      () => this.isConnected,
-      () => this.rebuildFrames(),
+      () => this.isConnected && this.attached === controller,
+      () => controller && this.update(controller.state),
       (error) => dispatchElementError(this, error),
     )
     if (!resolvedFonts) return
