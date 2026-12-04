@@ -5,7 +5,7 @@
 // never reports cannot hold the dialog closed for ever.
 
 import {
-  type Deck,
+  Deck,
   type DocumentInput,
   deckFromDocument,
   deckLimitsExceeded,
@@ -81,6 +81,8 @@ export interface BrowserPrintOptions extends Omit<PrintOptions, 'slots'>, PrintD
   placements?: PlacementsOptions
   brands?: BrandsOptions
 }
+
+export type BrowserDeckValuePrintOptions = Omit<BrowserPrintOptions, 'edition' | 'brands' | 'newId'>
 
 interface PrintFrameOptions extends PrintDialogOptions {
   width: number
@@ -280,10 +282,18 @@ export async function printDeck(input: DocumentInput, options: BrowserPrintOptio
   const signal = new AbortController().signal
   const document = resolveEdition(parseDocument(input, { newId: options.newId }), options.edition)
   const authoredDeck = deckFromDocument(document, await resolveBrand(document, options.brands?.source, signal))
+  return printLoweredDeck(authoredDeck, options, signal)
+}
+
+export async function printDeckValue(deck: Deck, options: BrowserDeckValuePrintOptions = {}): Promise<void> {
+  return printLoweredDeck(Deck.parse(deck), options, new AbortController().signal)
+}
+
+async function printLoweredDeck(deck: Deck, options: BrowserDeckValuePrintOptions, signal: AbortSignal): Promise<void> {
   options = parseAsOfInputs({ ...options, limits: parseLimits(options.limits, 'host') })
-  const contexts = await resolveDayContextsFor([authoredDeck], options, options.slots, signal)
+  const contexts = await resolveDayContextsFor([deck], options, options.slots, signal)
   const established = contexts.pages[0]
-  const deck = established ? fillDeckAsOfBindings(authoredDeck, established.day) : authoredDeck
+  deck = established ? fillDeckAsOfBindings(deck, established.day) : deck
   options = { ...options, slots: established?.slots }
   const exceeded = deckLimitsExceeded(deck, options.limits ?? {})
   if (exceeded.length > 0) throw new LimitExceededError(exceeded as [(typeof exceeded)[number], ...typeof exceeded])

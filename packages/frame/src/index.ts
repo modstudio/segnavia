@@ -69,7 +69,16 @@ export { createPageElement } from './page-element.ts'
 export { FontRefusedError, type FontsOptions, type ResolvedFonts, type ResolveFontsOptions, resolveFonts } from './page-fonts.ts'
 export { SegnaviaPaper } from './paper.ts'
 export type { Playback, PlaybackState } from './playback.ts'
-export { type BrowserPagesPrintOptions, type BrowserPrintOptions, type PrintDialogOptions, printDeck, printPages, SLIDES_READY_DEADLINE_MS } from './print.ts'
+export {
+  type BrowserDeckValuePrintOptions,
+  type BrowserPagesPrintOptions,
+  type BrowserPrintOptions,
+  type PrintDialogOptions,
+  printDeck,
+  printDeckValue,
+  printPages,
+  SLIDES_READY_DEADLINE_MS,
+} from './print.ts'
 export { htmlSlideDocument, notesLayoutGeometry, printableDeck, printablePaper } from './print-document.ts'
 export { SegnaviaPrintedPages } from './printed-pages.ts'
 export { createPrintedPagesElement } from './printed-pages-element.ts'
