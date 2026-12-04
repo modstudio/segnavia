@@ -34,6 +34,13 @@ export function authoredOrigin(value: string | URL): string | undefined {
   }
 }
 
+export function potentiallyTrustworthy(url: URL): boolean {
+  if (url.protocol === 'https:') return true
+  if (url.protocol !== 'http:') return false
+  const hostname = url.hostname
+  return hostname === 'localhost' || hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(hostname) || hostname === '[::1]'
+}
+
 export type OriginDecision = { allowed: true; origin: string } | { allowed: false; refusal: AssetRefusal }
 
 const VERSIONED_SCRIPT_PATHS: Record<string, RegExp> = {
@@ -66,7 +73,7 @@ function readOrigins(values: Iterable<string> | undefined, bare: boolean): Set<s
     try {
       const url = new URL(value)
       const origin = authoredOrigin(url)
-      if (origin && url.protocol === 'https:' && (!bare || (url.pathname === '/' && !url.search && !url.hash))) result.add(origin)
+      if (origin && potentiallyTrustworthy(url) && (!bare || (url.pathname === '/' && !url.search && !url.hash))) result.add(origin)
     } catch {}
   }
   return result
@@ -181,14 +188,14 @@ function pathRefusal(value: string, url: URL, origin: string, kind: FetchKind, c
 }
 
 function unapprovedOriginRefusal(value: string, url: URL, origin: string | undefined, kind: FetchKind): AssetRefusal {
-  if (origin !== undefined && url.protocol !== 'https:') {
+  if (origin !== undefined && !potentiallyTrustworthy(url)) {
     return {
       url: value,
       origin,
       kind,
       reason: 'unapproved-origin',
-      message: `${url.href} is not https`,
-      advice: 'serve it over https from an approved origin to clear this refusal',
+      message: `${url.href} is not https or loopback http`,
+      advice: 'serve it over https, or over http from a loopback host, from an approved origin to clear this refusal',
       adviceFor: 'author',
     }
   }
@@ -208,7 +215,7 @@ function unapprovedOriginRefusal(value: string, url: URL, origin: string | undef
     kind,
     reason: 'unapproved-origin',
     message: `${url.href} has no origin approved for ${kind}`,
-    advice: 'use an absolute https URL at an approved origin to clear this refusal',
+    advice: 'use an absolute URL at a potentially trustworthy approved origin to clear this refusal',
     adviceFor: 'author',
   }
 }
@@ -224,7 +231,7 @@ export function originDecision(value: string, kind: FetchKind, approvals: Iterab
         url: value,
         kind,
         reason: 'not-absolute',
-        message: `${JSON.stringify(value)} is not an absolute https URL`,
+        message: `${JSON.stringify(value)} is not an absolute URL at a potentially trustworthy origin`,
         advice: 'an absolute URL at an approved origin clears this refusal',
         adviceFor: 'author',
       },
@@ -232,7 +239,7 @@ export function originDecision(value: string, kind: FetchKind, approvals: Iterab
   }
   const origin = authoredOrigin(url)
   const candidates = origin ? approvalsFor(approvals, kind, scripts).filter((approval) => approval.origin === origin) : []
-  if (!origin || url.protocol !== 'https:' || candidates.length === 0) {
+  if (!origin || !potentiallyTrustworthy(url) || candidates.length === 0) {
     return { allowed: false, refusal: unapprovedOriginRefusal(value, url, origin, kind) }
   }
   const outsidePath = pathRefusal(value, url, origin, kind, candidates)

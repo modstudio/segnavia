@@ -59,6 +59,23 @@ describe('origin policy', () => {
     expect(originDecision('https://fonts.googleapis.com/css2?family=Inter', 'style', approvals, true).allowed).toBe(true)
   })
 
+  test.each(['http://localhost:4407', 'http://127.0.0.1:4407', 'http://[::1]:4407', 'http://dev.localhost:4407'])(
+    'loopback http origin %s can be approved for fonts',
+    (origin) => {
+      const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
+      expect(originDecision(`${origin}/f.woff2`, 'font', approvals, false).allowed).toBe(true)
+      expect(approvedSources(approvals, 'font', false)).toContain(origin)
+    },
+  )
+
+  test.each(['http://example.com', 'http://127.example.com', 'http://localhost.example.com'])('non-loopback http origin %s remains refused', (origin) => {
+    const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
+    const decision = originDecision(`${origin}/f.woff2`, 'font', approvals, false)
+    expect(decision.allowed).toBe(false)
+    if (!decision.allowed) expect(decision.refusal.message).toBe(`${origin}/f.woff2 is not https or loopback http`)
+    expect(approvedSources(approvals, 'font', false)).not.toContain(origin)
+  })
+
   test('path approvals match whole segments after URL parsing and combine', () => {
     const approvals: OriginApproval[] = [
       { origin: 'https://cdn.jsdelivr.net', kinds: ['style', 'font'], pathname: '/fontsource/' },
@@ -255,7 +272,7 @@ describe('origin policy', () => {
         url: 'images/a.png',
         kind: 'image',
         reason: 'not-absolute',
-        message: '"images/a.png" is not an absolute https URL',
+        message: '"images/a.png" is not an absolute URL at a potentially trustworthy origin',
         advice: 'an absolute URL at an approved origin clears this refusal',
         adviceFor: 'author',
       },
@@ -279,8 +296,8 @@ describe('origin policy', () => {
         origin: 'http://outside.example',
         kind: 'image',
         reason: 'unapproved-origin',
-        message: 'http://outside.example/a.png is not https',
-        advice: 'serve it over https from an approved origin to clear this refusal',
+        message: 'http://outside.example/a.png is not https or loopback http',
+        advice: 'serve it over https, or over http from a loopback host, from an approved origin to clear this refusal',
         adviceFor: 'author',
       },
     })
