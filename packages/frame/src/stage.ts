@@ -1,7 +1,7 @@
 import { type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
 import { AsOfElement, captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
-import { animationMessage, type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
+import { type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
 import type { DeckController, DeckState } from './controller.ts'
 import { resumeController, suspendController } from './controller-connection.ts'
 import { editionAttribute } from './edition-property.ts'
@@ -12,6 +12,7 @@ import type { FrameTitle } from './frame-title.ts'
 import type { FontsOptions, ResolvedFonts } from './page-fonts.ts'
 import { requestSelection } from './selection-request.ts'
 import type { PreparedSlots } from './slot-render.ts'
+import { type StageAnimationReport, stageAuthoringAnimationMessage } from './stage-authoring-animation.ts'
 import { stageControllerEdition } from './stage-controller-edition.ts'
 import { postLoadedStageCue, postReadyStageCue, postStageCue } from './stage-cue.ts'
 import { defineStageDeviceProperty, stageDeviceView } from './stage-device.ts'
@@ -218,13 +219,10 @@ export class SegnaviaStage extends AsOfElement {
       return
     }
     if (name === 'device') {
-      stageDeviceView(this).change(
-        this,
-        value,
-        this.attached,
-        () => this.rebuildFrames(),
-        () => this.measure(),
-      )
+      const device = stageDeviceView(this).change(this, value)
+      if (this.attached) this.attached.device = device
+      this.rebuildFrames()
+      this.measure()
       return
     }
     if (name !== 'src') {
@@ -391,13 +389,8 @@ export class SegnaviaStage extends AsOfElement {
     const frame = [...this.pool.frames()].find((candidate) => candidate.closest<HTMLElement>('.segnavia-stage__canvas')?.dataset.slideId === slideId)
     frame?.contentWindow?.postMessage({ type: MESSAGE.release }, '*')
   }
-  authoringAnimationMessage(event: MessageEvent): { slideId: string; animated: boolean; lengthMs: number | null } | null {
-    for (const frame of this.pool.frames()) {
-      const report = animationMessage(event, frame)
-      const slideId = frame.closest<HTMLElement>('.segnavia-stage__canvas')?.dataset.slideId
-      if (report && slideId) return { slideId, animated: report.animated, lengthMs: report.lengthMs }
-    }
-    return null
+  authoringAnimationMessage(event: MessageEvent): StageAnimationReport | null {
+    return stageAuthoringAnimationMessage(this.pool.frames(), event)
   }
   requestAuthoringAnimationReport() {
     this.pool.activeFrame()?.contentWindow?.postMessage({ type: MESSAGE.inspect }, '*')

@@ -217,6 +217,8 @@ test('stage device property and attribute rebuild at device size without changin
     setAttribute: (name: string, value: string) => attributes.set(name, value),
     removeAttribute: (name: string) => attributes.delete(name),
     hasAttribute: (name: string) => attributes.has(name),
+    querySelector: () => null,
+    querySelectorAll: () => [],
     dataset: {},
     style: {
       setProperty(name: string, value: string) {
@@ -255,7 +257,7 @@ test('stage device property and attribute rebuild at device size without changin
   const reset = new Promise<void>((resolve) => controller.addEventListener('change', () => resolve(), { once: true }))
   stage.attributeChangedCallback('device', 'phone', 'unknown')
   await reset
-  expect(stage.device).toBe('desktop')
+  expect(String(stage.device)).toBe('desktop')
   expect(controller.device).toBe('desktop')
   controller.destroy()
 })

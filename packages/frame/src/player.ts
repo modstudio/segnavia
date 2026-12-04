@@ -32,6 +32,7 @@ import {
   playerFit,
 } from './player-layout.ts'
 import { PLAYER_MARKUP } from './player-markup.ts'
+import { configurePlayerRail } from './player-rail.ts'
 import { connectPlayerRefusal } from './player-refusal.ts'
 import { PlayerSoundPlayback } from './player-sound.ts'
 import { PLAYER_CSS } from './player-style.ts'
@@ -231,7 +232,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
       this.scheduleMeasure()
     }
     if (name === 'rail') {
-      this.configureRail()
+      configurePlayerRail(this, this.stage.device)
       this.scheduleMeasure()
     }
     if (name === 'fit' || name === 'controls') this.scheduleMeasure()
@@ -271,14 +272,6 @@ export class SegnaviaPlayer extends DeckSourcesElement {
 
   private componentElements(): Array<SegnaviaControl | SegnaviaRefusal> {
     return [...this.root.querySelectorAll<SegnaviaControl | SegnaviaRefusal>(COMPONENTS)]
-  }
-
-  private configureRail() {
-    const rail = this.root.querySelector('segnavia-rail') as SegnaviaRail
-    rail.device = this.stage.device
-    rail.controller = this.rail ? this.controller : null
-    if (!this.rail) rail.clearItems()
-    else rail.refresh()
   }
 
   private async configurePresentation() {

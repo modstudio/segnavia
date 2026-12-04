@@ -42,11 +42,8 @@ export class StageDeviceView {
     return { device, size }
   }
 
-  change(stage: HTMLElement, value: string | null, controller: { device: Device } | null, rebuild: () => void, measure: () => void): void {
-    const device = readStageDeviceAttribute(stage, value)
-    if (controller) controller.device = device
-    rebuild()
-    measure()
+  change(stage: HTMLElement, value: string | null): Device {
+    return readStageDeviceAttribute(stage, value)
   }
 
   measure(host: HTMLElement, deck: Deck, device: Device, room: StageReserve, fit: 'box' | 'viewport'): void {

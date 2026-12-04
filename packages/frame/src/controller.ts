@@ -95,14 +95,10 @@ export class DeckController extends ControllerFrameServing {
     return controllerDevice(this.options)
   }
   set device(value: Device) {
-    changeControllerDevice(
-      this.options,
-      value,
-      this.prefetched,
-      () => this.current.slide !== null,
-      () => this.refreshContent(),
-      () => this.emit(),
-    )
+    if (!changeControllerDevice(this.options, value, this.prefetched) || !this.current.slide) return
+    void this.refreshContent().then((result) => {
+      if (result === 'refreshed' && this.device === value) this.emit()
+    })
   }
   setPlayerOptions(options: PlayerOptions) {
     Object.assign(this.options, options)
