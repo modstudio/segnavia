@@ -48,7 +48,7 @@ on the elements, `brandSource` on render). The resolved brand sits under the
 document's own style, so a document overrides only the styles it sets. A host
 that lowers a document by itself calls `resolveBrand` first.
 
-Authoring print and export should call `authoring.draftDeck()`, which returns the deck as shown, including unsaved notes, without waiting for the host save. `flush()` still waits until every save settles, so a paused save would hang export. `useAuthoring` returns the same controller, including `draftDeck()` and `adoptNotes()`.
+Authoring print and export should call `authoring.draftDeck()`, which returns the deck as shown, including unsaved notes, without waiting for the host save. It returns an already-lowered deck, or `null` before one loads, so print it with `printDeckValue(deck, options)` rather than `printDeck`. `flush()` still waits until every save settles, so a paused save would hang export. `useAuthoring` returns the same controller, including `draftDeck()` and `adoptNotes()`.
 
 ## Book structure numbers
 
@@ -344,7 +344,7 @@ const deck = {
 ```
 
 An HTML slide may set `printAtMs` to choose the millisecond at which its CSS
-and Web Animations are frozen for `printDeck` and `deckPdf`; printing defaults
+and Web Animations are frozen for `printDeck`, `printDeckValue` and `deckPdf`; printing defaults
 to the slide's start at 0 ms. Scripted slides can listen for
 `segnavia:print` and pass drawing work to `event.detail.waitUntil(promise)`.
 Printing does not add a bridge to host-served URL slides, so `printAtMs` does
