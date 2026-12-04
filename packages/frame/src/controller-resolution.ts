@@ -74,5 +74,14 @@ interface ControllerResolutionInput {
 
 export function resolveControllerContent(input: ControllerResolutionInput): Promise<ResolvedContent> {
   const { slide, index, options, resolveUrl, shots, deck, device, signal } = input
-  return resolveFreshContent(slide, index, options.resolveSlide, resolveUrl, shots, options.placements, deck ? deviceStageSize(deck, device).width : 1280, signal)
+  return resolveFreshContent(
+    slide,
+    index,
+    options.resolveSlide,
+    resolveUrl,
+    shots,
+    options.placements,
+    deck ? deviceStageSize(deck, device).width : 1280,
+    signal,
+  )
 }

@@ -351,7 +351,6 @@ export class SegnaviaStage extends AsOfElement {
     if (this.attached?.key(event.key)) event.preventDefault()
   }
 
-  // A key pressed inside the slide reaches the stage only through the bridge.
   private onMessage = (event: MessageEvent) => {
     handleStageMessage(this, this.pool, this.resolvedSlots, this.attached, this.reportFrameRefusal, this.onFrameReady, event, (failures) =>
       stageFontFailures(this).report(this, failures),

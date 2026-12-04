@@ -1,4 +1,4 @@
-import { type Deck, type Device, type PublishedShot, type Slide } from '@segnavia/format'
+import type { Deck, Device, PublishedShot, Slide } from '@segnavia/format'
 import { resolveControllerDeck } from './controller-deck-resolution.ts'
 import { ControllerEdition } from './controller-edition.ts'
 import { emitControllerComplete, emitControllerState } from './controller-events.ts'
@@ -29,9 +29,8 @@ import type { PlaybackState } from './playback.ts'
 import { hasWindow } from './schedule.ts'
 import { deckTimeline, positionAt, slideDurationMs } from './timeline.ts'
 import { DEFAULT_VIEWER_SETTINGS, readViewerSettings, writeViewerSettings } from './viewer-settings.ts'
+
 export type { ControllerOptions, DeckState, ResolvedContent, SeekPolicy, WatchedState } from './controller-types.ts'
-export type { DeckLoadOptions } from './deck-load-options.ts'
-export type { WatchedSeed, WatchedSeedEntry, WatchedSeedSpan } from './watched-seed.ts'
 export class DeckController extends ControllerFrameServing {
   declare edition: string | undefined
   private options: ControllerOptions

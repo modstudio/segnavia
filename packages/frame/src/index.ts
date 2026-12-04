@@ -46,15 +46,12 @@ export { formatTime } from './control-values.ts'
 export {
   type ControllerOptions,
   DeckController,
-  type DeckLoadOptions,
   type DeckState,
   type ResolvedContent,
   type SeekPolicy,
-  type WatchedSeed,
-  type WatchedSeedEntry,
-  type WatchedSeedSpan,
   type WatchedState,
 } from './controller.ts'
+export type { DeckLoadOptions } from './deck-load-options.ts'
 export { DeckRefusedError, SlideRefusedError } from './deck-refusal.ts'
 export type { DesignedCover } from './designed-cover-policy.ts'
 export { SegnaviaDocument } from './document.ts'
@@ -86,6 +83,7 @@ export { STYLED_ELEMENT_NAMES, STYLED_ELEMENTS } from './styled-elements.ts'
 export { SegnaviaThumbnail } from './thumbnail.ts'
 export { deckTimeline, momentAt, phaseBounds, positionAt, slideDurationMs, slideStateAt, wordAt, wordIndex } from './timeline.ts'
 export { type HostTransition, type TransitionAxis, type TurnDirection, type TurnTransition, transitionFor } from './transition.ts'
+export type { WatchedSeed, WatchedSeedEntry, WatchedSeedSpan } from './watched-seed.ts'
 
 if (!customElements.get(HEADLESS_ELEMENTS.stage)) customElements.define(HEADLESS_ELEMENTS.stage, SegnaviaStage)
 if (!customElements.get(HEADLESS_ELEMENTS.board)) customElements.define(HEADLESS_ELEMENTS.board, SegnaviaBoard)
