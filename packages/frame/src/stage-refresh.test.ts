@@ -127,6 +127,39 @@ test('resolved stage fonts render through the normal update path without clearin
   expect(fontSheets).toHaveLength(1)
 })
 
+test('resolved stage fonts render the controller attached when they settle', async () => {
+  const resolution = Promise.withResolvers<{
+    family: string
+    faces: [{ family: string; url: string; format: 'woff2' }]
+  }>()
+  const fonts = { source: { font: () => resolution.promise } }
+  const first = new DeckController({ hash: null, fonts })
+  const second = new DeckController({ hash: null, fonts })
+  const deck = (src: string) => ({
+    title: 'Deck',
+    style: { fonts: { body: { faces: [{}] } } },
+    slides: [{ id: 'shown', content: { kind: 'url' as const, src } }],
+  })
+  await first.loadDeckValue(deck('first.html'))
+  await second.loadDeckValue(deck('second.html'))
+  const { fontSheets, rendered, stage } = stageHarness(first)
+
+  stage.update(first.state)
+  stage.attached = second
+  stage.update(second.state)
+  expect(rendered).toEqual([])
+
+  resolution.resolve({
+    family: 'Body',
+    faces: [{ family: 'Body', url: 'https://fonts.gstatic.com/s/body.woff2', format: 'woff2' }],
+  })
+  await Bun.sleep(0)
+  await Bun.sleep(0)
+
+  expect(rendered).toEqual(['second.html'])
+  expect(fontSheets.at(-1)).toContain('https://fonts.gstatic.com/s/body.woff2')
+})
+
 test('a stage resolves a URL face once per deck load and puts no font bytes in its frame CSS', async () => {
   let resolutions = 0
   const controller = new DeckController({

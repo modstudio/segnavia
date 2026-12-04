@@ -270,25 +270,25 @@ export class SegnaviaStage extends AsOfElement {
     )
     return request.promise
   }
-
   private update(state: DeckState) {
     this.refused?.update(state)
     const deck = state.deck
     if (!deck || !state.content) return
-    const controller = this.attached
     const resolvedFonts = resolvedStageFonts(
       this,
       deck,
       stageFontsInput(this) ?? this.attached?.fonts,
       this.origins,
-      () => this.isConnected && this.attached === controller,
-      () => controller && this.update(controller.state),
+      () => this.isConnected,
+      () => {
+        const attached = this.attached
+        if (attached) this.update(attached.state)
+      },
       (error) => dispatchElementError(this, error),
     )
     if (!resolvedFonts) return
     SegnaviaStage.prototype.renderDeck.call(this, state, deck, resolvedFonts)
   }
-
   private renderDeck(state: DeckState, deck: NonNullable<DeckState['deck']>, resolvedFonts: ResolvedFonts) {
     this.resolvedSlots = stageSlots(
       this,
