@@ -3,6 +3,7 @@ import { Deck } from '@segnavia/format'
 import type { DeckController, ResolvedContent } from './controller.ts'
 import { installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import type { ServedFrameDocument } from './frame-write.ts'
+import { fitImage } from './image-fit.ts'
 import { LAYOUT_FRAME_ATTRIBUTE } from './layout.ts'
 import { shotContentForDevice, stageCanvas } from './stage-content.ts'
 
@@ -65,6 +66,39 @@ describe('stageCanvas', () => {
     expect(shotContentForDevice(shot, 'phone')).toMatchObject({ src: 'phone.png', shot: { title: 'Phone' } })
     expect(shotContentForDevice(shot, 'tablet')).toBe(shot)
     expect(shotContentForDevice(shot, 'desktop')).toBe(shot)
+  })
+
+  test('fits a missing device shot as a letterboxed desktop fallback', () => {
+    const selected = Deck.parse({
+      title: 'Fallback',
+      slides: [
+        {
+          id: 'shot',
+          content: {
+            kind: 'shot',
+            src: 'desktop.png',
+            shot: {
+              key: 'desktop',
+              title: 'Desktop',
+              file: 'desktop.png',
+              size: { width: 1280, height: 720 },
+              scale: 1,
+              annotations: [],
+              capturedAt: 'now',
+            },
+          },
+        },
+      ],
+    })
+    const slide = selected.slides[0]
+    if (!slide || !('kind' in slide.content) || slide.content.kind !== 'shot') throw new Error('Expected a shot slide.')
+    const fallback = shotContentForDevice(slide.content, 'phone')
+    expect(fitImage({ width: 390, height: 844 }, fallback.shot.size, fallback.fit ?? selected.fit)).toEqual({
+      scale: 0.3046875,
+      x: 0,
+      y: 312.3125,
+      framed: false,
+    })
   })
   test('serves an HTML slide through the controller seam', async () => {
     let received: ServedFrameDocument | undefined

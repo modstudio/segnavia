@@ -182,7 +182,7 @@ class TestController extends EventTarget {
 
 test('stage refusal wiring follows controller, content, and frame recovery', () => {
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
-  Object.assign(stage, { dataset: {}, frameRebuilder: { rebuild() {} } })
+  Object.assign(stage, { dataset: {}, style: undefined, frameRebuilder: { rebuild() {} } })
   let changes = 0
   stage.addEventListener('refusalchange', () => changes++)
   const first = new TestController(selectionState('refuse'))
@@ -224,6 +224,7 @@ test("a frame's ready window message clears its bridge timeout refusal", () => {
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
   Object.assign(stage, {
     dataset: {},
+    style: undefined,
     attached: { state, key() {} },
     slotDeck: deck,
     resolvedSlots: undefined,

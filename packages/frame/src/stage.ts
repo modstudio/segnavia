@@ -1,13 +1,4 @@
-import {
-  DEVICES,
-  type Device,
-  deviceStageSize,
-  type OriginApproval,
-  type PreflightProfileInput,
-  Refusal,
-  type SlotsOptions,
-  type TransitionInput,
-} from '@segnavia/format'
+import { deviceStageSize, type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
 import { AsOfElement, captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { animationMessage, type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
@@ -24,6 +15,7 @@ import { requestSelection } from './selection-request.ts'
 import type { PreparedSlots } from './slot-render.ts'
 import { stageControllerEdition } from './stage-controller-edition.ts'
 import { postLoadedStageCue, postReadyStageCue, postStageCue } from './stage-cue.ts'
+import { defineStageDeviceProperty, readStageDeviceAttribute } from './stage-device.ts'
 import { defineStageFitProperty } from './stage-fit-property.ts'
 import { resetStageFontFailures, stageFontFailures } from './stage-font-failures.ts'
 import { defineStageFontsProperty, stageFontsInput } from './stage-font-property.ts'
@@ -47,6 +39,7 @@ import { parseTransitionProperty, transitionFromAttributes } from './transition-
 export class SegnaviaStage extends AsOfElement {
   static observedAttributes = ['src', 'edition', 'device', 'neighbors', 'fit', 'transition', 'transition-duration']
   static {
+    defineStageDeviceProperty(SegnaviaStage.prototype)
     defineStagePropertyAccessors(
       SegnaviaStage.prototype,
       (stage) => stage.rebuildFrames(),
@@ -73,13 +66,7 @@ export class SegnaviaStage extends AsOfElement {
   declare frameTitle: FrameTitle
   declare fonts: FontsOptions | undefined
   declare fit: 'box' | 'viewport'
-  get device(): Device {
-    const value = this.getAttribute('device')
-    return DEVICES.includes(value as Device) ? (value as Device) : 'desktop'
-  }
-  set device(value: Device) {
-    this.setAttribute('device', value)
-  }
+  declare device: import('@segnavia/format').Device
   private owned: DeckController | null = null
   private attached: DeckController | null = null
   private room: StageReserve = {}
@@ -128,47 +115,37 @@ export class SegnaviaStage extends AsOfElement {
     this.authoringRefusesScripts = refused
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
-
   get transition(): HostTransition | undefined {
     return this.transitionProperty ?? transitionFromAttributes(this.getAttribute('transition'), this.getAttribute('transition-duration'))
   }
-
   set transition(value: TransitionInput | 'none') {
     this.transitionProperty = parseTransitionProperty(value)
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
-
   // Neighbor frames mount only when author scripts are refused. A sandboxed
   // deck keeps one frame because a hidden running script could take page focus.
   get neighbors(): boolean {
     return this.hasAttribute('neighbors')
   }
-
   set neighbors(value: boolean) {
     this.toggleAttribute('neighbors', value)
   }
-
   get reserve(): StageReserve {
     return { ...this.room }
   }
-
   set reserve(value: StageReserve) {
     this.room = { ...value }
     this.measure()
   }
-
   get fitted(): FittedSize | null {
     return this.measured
   }
-
   get controller(): DeckController | null {
     return this.attached
   }
-
   get refusal(): Refusal | null {
     return this.refused.refusal
   }
-
   set controller(controller: DeckController | null) {
     const controllerUnchanged = controller === this.attached
     this.cancelSelectionRequests()
@@ -192,7 +169,6 @@ export class SegnaviaStage extends AsOfElement {
     // Styled components pointing at this stage with `for` connect on this.
     this.dispatchEvent(new CustomEvent('segnavia-controller', { bubbles: true, composed: true }))
   }
-
   connectedCallback() {
     // `unstyled` brings nothing at all, not even geometry; the host lays the
     // stage out itself, starting from BASE_CSS if it likes.
@@ -207,7 +183,6 @@ export class SegnaviaStage extends AsOfElement {
     if (!this.owned) this.loadSource()
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
-
   disconnectedCallback() {
     this.cancelSelectionRequests()
     resetStageSlots(this)
@@ -228,14 +203,14 @@ export class SegnaviaStage extends AsOfElement {
       if (this.attached) suspendController(this.attached)
     }
   }
-
   attributeChangedCallback(name: string, _: string | null, value: string | null) {
     if (name === 'edition') {
       if (this.attached) this.attached.edition = value ?? undefined
       return
     }
     if (name === 'device') {
-      if (this.attached) this.attached.device = this.device
+      const device = readStageDeviceAttribute(this, value)
+      if (this.attached) this.attached.device = device
       this.rebuildFrames()
       this.measure()
       return
@@ -247,7 +222,6 @@ export class SegnaviaStage extends AsOfElement {
     }
     if (value) this.loadSource()
   }
-
   private onChange = (event: Event) => {
     const state = (event as CustomEvent<DeckState>).detail
     this.cancelSelectionRequestsExcept(state.slide?.id)
@@ -321,7 +295,7 @@ export class SegnaviaStage extends AsOfElement {
       },
     )
     if (!this.style) return
-    const device = this.device
+    const device = this.device ?? 'desktop'
     const size = deviceStageSize(deck, device)
     this.style.setProperty('--segnavia-aspect', `${size.width} / ${size.height}`)
     this.dataset.layout = deck.layout
@@ -363,7 +337,7 @@ export class SegnaviaStage extends AsOfElement {
   private measure() {
     const deck = this.attached?.state.deck
     if (!deck) return
-    const measured = measureStage(this, deck, deviceStageSize(deck, this.device), this.room, this.fit, this.viewportBlockSize)
+    const measured = measureStage(this, deck, deviceStageSize(deck, this.device ?? 'desktop'), this.room, this.fit, this.viewportBlockSize)
     if (!measured) return
     const { fitted } = measured
     this.viewportBlockSize = measured.ownsViewportBlockSize

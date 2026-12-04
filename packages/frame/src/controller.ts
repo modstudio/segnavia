@@ -1,4 +1,4 @@
-import { type Deck, type Device, deviceStageSize, type PublishedShot, type Slide } from '@segnavia/format'
+import { type Deck, type Device, type PublishedShot, type Slide } from '@segnavia/format'
 import { resolveControllerDeck } from './controller-deck-resolution.ts'
 import { ControllerEdition } from './controller-edition.ts'
 import { emitControllerComplete, emitControllerState } from './controller-events.ts'
@@ -12,7 +12,7 @@ import { handleControllerPageKey } from './controller-page-key.ts'
 import { replacePlacementLifetime, setPlacementOptions } from './controller-placement-options.ts'
 import { ControllerPlayback } from './controller-playback.ts'
 import { type ContentRefreshResult, refreshControllerContent } from './controller-refresh.ts'
-import { resolveFreshContent, takeResolvedContent } from './controller-resolution.ts'
+import { resolveControllerContent, takeResolvedContent } from './controller-resolution.ts'
 import { type ControllerOptions, type DeckState, initialDeckState, type ResolvedContent } from './controller-types.ts'
 import { resetControllerWatched } from './controller-watched-seed.ts'
 import { ControllerWindowConnection } from './controller-window.ts'
@@ -29,7 +29,6 @@ import type { PlaybackState } from './playback.ts'
 import { hasWindow } from './schedule.ts'
 import { deckTimeline, positionAt, slideDurationMs } from './timeline.ts'
 import { DEFAULT_VIEWER_SETTINGS, readViewerSettings, writeViewerSettings } from './viewer-settings.ts'
-
 export type { ControllerOptions, DeckState, ResolvedContent, SeekPolicy, WatchedState } from './controller-types.ts'
 export type { DeckLoadOptions } from './deck-load-options.ts'
 export type { WatchedSeed, WatchedSeedEntry, WatchedSeedSpan } from './watched-seed.ts'
@@ -134,19 +133,15 @@ export class DeckController extends ControllerFrameServing {
     const parsed = reportedDeckLoadOptions(this, options, src)
     await loadControllerUrl(this, src, (input, base) => this.loadDeck(input, { ...parsed, base: parsed.base ?? base }, false))
   }
-
   async load(input: unknown, options?: string | DeckLoadOptions): Promise<void> {
     await this.loadDeck(input, reportedDeckLoadOptions(this, options), false)
   }
-
   async loadDeckValue(input: unknown, options?: string | DeckLoadOptions): Promise<void> {
     await this.loadDeck(input, reportedDeckLoadOptions(this, options), true)
   }
-
   async [internalDeckLoad](input: Deck): Promise<void> {
     await this.loadDeck(input, {}, true)
   }
-
   private async loadDeck(input: unknown, loadOptions: DeckLoadOptions, internal: boolean, editionReplay = false): Promise<void> {
     this.editions.record(input, loadOptions, internal)
     const { base, watched } = loadOptions
@@ -338,7 +333,6 @@ export class DeckController extends ControllerFrameServing {
   toggle(): Promise<void> | void {
     return this.current.playing ? this.pause() : this.play()
   }
-  // Returns what the key did, so a caller knows whether to prevent its default.
   key(key: string): DeckAction | null {
     const action = handleControllerKey(this, key)
     if (action !== 'exit') return action
@@ -346,7 +340,6 @@ export class DeckController extends ControllerFrameServing {
     this.dispatchEvent(new CustomEvent('exit'))
     return action
   }
-
   private async show(index = this.current.index, commitNavigation = false): Promise<boolean> {
     const deck = this.current.deck as Deck
     const slide = deck.slides[index] as Slide
@@ -359,7 +352,6 @@ export class DeckController extends ControllerFrameServing {
       if (shown !== this.shows) return false
       throw error
     }
-    // A newer show began while this one resolved; it owns the state.
     if (shown !== this.shows) return false
     if (commitNavigation) {
       this.current = { ...this.current, index }
@@ -381,21 +373,20 @@ export class DeckController extends ControllerFrameServing {
   private prefetch() {
     prefetchControllerNeighbors(this.options.prefetch, this.current.deck, this.current.index, (index) => this.contentFor(index))
   }
-
   private resolve(slide: Slide, index: number): Promise<ResolvedContent> {
     return takeResolvedContent(this.prefetched, slide.id, () => this.resolveFresh(slide, index))
   }
   private async resolveFresh(slide: Slide, index: number): Promise<ResolvedContent> {
-    return resolveFreshContent(
+    return resolveControllerContent({
       slide,
       index,
-      this.options.resolveSlide,
-      (path) => this.url(path),
-      this.shots,
-      this.options.placements,
-      this.current.deck ? deviceStageSize(this.current.deck, this.device).width : 1280,
-      this.placementLifetime.signal,
-    )
+      options: this.options,
+      resolveUrl: (path) => this.url(path),
+      shots: this.shots,
+      deck: this.current.deck,
+      device: this.device,
+      signal: this.placementLifetime.signal,
+    })
   }
   url(path: string): string {
     return controllerUrl(path, this.options.base, hasWindow ? location.href : undefined)
