@@ -4,11 +4,15 @@
 // its flows may call) arrives through a Host. Nothing in this package names a
 // product, and a host's adapter lives in the host's own repository.
 
+import type { Device } from '@segnavia/format'
 import type { Browser, BrowserContextOptions, Page, Response } from 'playwright-core'
 import type { ShotSpec } from './shot.ts'
 
 export interface FlowIdentity {
   name: string
+  // The device viewport for this run, so host hooks can provide matching
+  // browser context and helpers, such as mobile input or touch support.
+  device: Device
   // Which of the host's sessions the flow runs as, such as "guest". The host
   // decides what each name means.
   session?: string
@@ -17,7 +21,7 @@ export interface FlowIdentity {
 export interface HostSession<Extras> {
   // Options for every flow's browser context: storage state, locale, timezone.
   context?: BrowserContextOptions
-  // Per flow, for a host whose flows run as different sessions.
+  // Per flow and device, for a host whose runs need different sessions or context.
   contextFor?(flow: FlowIdentity): BrowserContextOptions | Promise<BrowserContextOptions>
   // Applied to every document a flow opens: what must not appear in a shot.
   injectCss?: string

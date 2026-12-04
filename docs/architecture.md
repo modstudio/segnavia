@@ -1490,7 +1490,10 @@ no fitting; image and shot fit is for captures whose shape intentionally
 differs from their deck. `CaptureConfig.devices` optionally runs every selected
 flow once for each listed device. Desktop uses `CaptureConfig.viewport`; tablet
 and phone use `DEVICE_SIZES`. `FlowContext.device` names the current run so a
-flow can take a device-specific path. Desktop captures remain in
+flow can take a device-specific path. The same device is part of the
+`FlowIdentity` passed to `contextFor`, `extras`, `observe` and `refuseShot`, so
+the host can provide matching context such as mobile input or touch support.
+Desktop captures remain in
 `Manifest.shots`; tablet and phone captures are stored by device and shot key
 in `Manifest.deviceShots`.
 

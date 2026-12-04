@@ -5,9 +5,9 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { DEVICES, type Device, Manifest, type PixelSize, type Shot } from '@segnavia/format'
+import { type Device, Manifest, type PixelSize, type Shot } from '@segnavia/format'
 import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright-core'
-import { assembleManifest, capturePlan } from './capture-plan.ts'
+import { assembleManifest, capturePlan, resolveDevices } from './capture-plan.ts'
 import type { FlowIdentity, Host, HostSession } from './host.ts'
 import { type ImageOutput, type ShotSpec, takeShot } from './shot.ts'
 
@@ -32,7 +32,9 @@ export interface FlowContext<Extras> {
   shot(spec: ShotSpec): Promise<Shot>
 }
 
-export interface Flow<Extras> extends FlowIdentity {
+export interface Flow<Extras> {
+  name: string
+  session?: string
   run(flow: FlowContext<Extras>): Promise<void>
 }
 
@@ -96,7 +98,7 @@ async function runFlow<Extras>(flow: Flow<Extras>, device: Device, browser: Brow
   const staging = path.join(config.outputDirectory, '.staging', flow.name, device)
   rmSync(staging, { recursive: true, force: true })
   mkdirSync(staging, { recursive: true })
-  const identity: FlowIdentity = { name: flow.name, session: flow.session }
+  const identity: FlowIdentity = { name: flow.name, device, session: flow.session }
   const shots: Shot[] = []
   const state = { step: 'setting up', number: 0 }
   const context = await browser.newContext({
@@ -176,7 +178,7 @@ async function runFlow<Extras>(flow: Flow<Extras>, device: Device, browser: Brow
     }
     return { name: flow.name, device, ok: true, shots }
   } catch (error) {
-    const failureScreenshot = path.join(config.outputDirectory, '.failures', `${flow.name}.${device}.png`)
+    const failureScreenshot = path.join(config.outputDirectory, '.failures', device === 'desktop' ? `${flow.name}.png` : `${flow.name}.${device}.png`)
     mkdirSync(path.dirname(failureScreenshot), { recursive: true })
     await page.screenshot({ path: failureScreenshot }).catch(() => {})
     const message = (error as Error).message.split('\n')[0] ?? ''
@@ -206,7 +208,7 @@ function writeManifest(directory: string, results: FlowResult[]): Manifest {
 export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[], config: CaptureConfig): Promise<CaptureRun> {
   const resolved: Resolved = { ...DEFAULTS, ...config, log: config.log ?? (() => {}) }
   const selected = selectFlows(flows, config.flows)
-  const plan = capturePlan(selected, config.devices ?? [DEVICES[0]], resolved.viewport)
+  const plan = capturePlan(selected, resolveDevices(config.devices), resolved.viewport)
   mkdirSync(resolved.outputDirectory, { recursive: true })
   const browser = await chromium.launch({
     executablePath: resolved.executablePath,
