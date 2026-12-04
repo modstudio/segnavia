@@ -74,6 +74,24 @@ describe('deckFromSlides', () => {
     })
   })
 
+  test('carries optional device shots into shot content', () => {
+    const deviceShots = {
+      tablet: { src: 'cover-tablet.png', shot: { ...shot, key: 'cover-tablet', file: 'cover-tablet.png' } },
+      phone: { src: 'cover-phone.png', shot: { ...shot, key: 'cover-phone', file: 'cover-phone.png' } },
+    }
+    const deck = deckFromSlides(
+      [
+        { id: 'with-devices', kind: 'shot', src: 'cover.png', shot, deviceShots },
+        { id: 'without-devices', kind: 'shot', src: 'cover.png', shot },
+      ],
+      { title: 'Responsive shots' },
+    )
+
+    expect(deck.children[0]).toHaveProperty('content.deviceShots', deviceShots)
+    expect(deck.children[0]).not.toHaveProperty('deviceShots')
+    expect(deck.children[1]).not.toHaveProperty('content.deviceShots')
+  })
+
   test('can omit notes for a public projection', () => {
     const deck = deckFromSlides([{ id: 'intro', kind: 'html', html: '', notes: 'Private' }], { title: 'Public', omitNotes: true })
     expect(deck.children[0]).not.toHaveProperty('notes')
