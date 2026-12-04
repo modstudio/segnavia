@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- Capture each flow at every requested device viewport. `resolveDevices`, `capturePlan` and `assembleManifest` plan the shots and record them as `Manifest.deviceShots`; the default stays desktop only.
+- Capture each flow at every requested device viewport. `CaptureConfig.devices` lists the devices, each flow receives and reports its `device`, and the manifest records the shots as `deviceShots`; the default stays desktop only.
 
 ### Patch Changes
 

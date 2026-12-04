@@ -10,7 +10,7 @@
 
 ### Patch Changes
 
-- The player mints stable block ids when it loads a deck, so a host no longer needs to add them before playing.
+- The player mints stable block ids when it loads a deck that carries a root id, so a host that supplies one no longer needs to add block ids before playing.
 - Updated dependencies
 - Updated dependencies
 - Updated dependencies [c0b2a1f]
