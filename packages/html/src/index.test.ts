@@ -109,16 +109,16 @@ describe('sanitize', () => {
     expect(assetOriginRefusals(html)).toEqual([])
     expect(performance.now() - started).toBeLessThan(1_000)
   })
-
   test('the markdown URL rule optionally restricts link origins', () => {
     expect(safeMarkdownUrl('href', 'mailto:editor@example.com')).toBe(true)
+    expect(safeMarkdownUrl('href', 'https://outside.example/x', ['https://inside.example'])).toBe(false)
+    expect(safeMarkdownUrl('href', 'https://inside.example/x', ['https://inside.example'])).toBe(true)
     expect(safeMarkdownUrl('href', 'http://example.com/x', ['http://localhost:4407'])).toBe(false)
     expect(safeMarkdownUrl('href', 'http://localhost:4407/x', ['http://localhost:4407'])).toBe(true)
     expect(safeMarkdownUrl('href', 'https://exa mple.com/x', ['https://inside.example'])).toBe(false)
     expect(safeMarkdownUrl('src', 'data:image/png;base64,AA==', [{ origin: 'https://inside.example', kinds: ['image'] }])).toBe(true)
     expect(safeMarkdownUrl('href', 'javascript:alert(1)')).toBe(false)
   })
-
   test('a scheme hidden behind a control character is still refused', () => {
     expect(sanitize('<a href="java\tscript:alert(1)">x</a>')).toBe('<a>x</a>')
   })
