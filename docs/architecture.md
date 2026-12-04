@@ -1182,17 +1182,26 @@ Every inner styling hook crosses the player shadow boundary. The stable exported
    annotation that does not exist and a slide id used twice. A URL slide can
    declare `annotationCount` so its host-drawn annotations are checked at this
    edge. Its `layout` is
-   `fixed` by default or may opt into `responsive`. A fixed deck lays every
-   screen canvas out at `deck.size` and scales it to the stage. A responsive
+   `fixed` by default or may opt into `responsive`. A stage's `device` is
+   `desktop`, `tablet` or `phone`; `deviceStageSize` keeps `deck.size` for
+   desktop and selects the fixed `DEVICE_SIZES` entry for tablet or phone. A
+   fixed deck lays every screen canvas out at that device size and scales it to the stage. A responsive
    deck instead lays its screen canvas and HTML frame out at the stage box's
    rounded CSS-pixel size, at scale 1; a missing definite height falls back to
-   the deck aspect ratio. Image, shot, focus, frame and annotation geometry use
+   the device aspect ratio. Image, shot, focus, frame and annotation geometry use
    that responsive canvas size too. Rail thumbnails, standalone thumbnails and print/PDF canvases
+   follow the device in the player rail; standalone thumbnails and print/PDF canvases
    remain fixed at `deck.size`, so a responsive deck's screen and PDF layouts
    may differ.
 2. For each slide shown, the controller runs `resolveSlide` if it is set. `contentFor(index)` does the same without navigating and shares the prefetch cache. A `shot-ref` is
    fetched as a `PublishedShot`, cached per address, and resolved relative to
-   that address. Its fit and frame settings are copied to the resolved shot and
+   that address. Shot content and `PublishedShot` may carry tablet and phone
+   values in `deviceShots`. The selected device uses that native shot or fits
+   the desktop shot as a letterboxed fallback; a resolved reference refuses a
+   device shot whose annotation count differs from desktop. The `device-shot`
+   preflight check reports each fallback with its slide folio, is off by default,
+   and is an error under `strict`. `deviceForWidth` chooses a preferred offered
+   device from the available width. A reference's fit and frame settings are copied to the resolved shot and
    override the deck's settings, as do an inline image or shot's own settings;
    otherwise image and shot content uses the deck's `contain` fit and unframed
    default. `fitImage` is the server-safe pure

@@ -1,5 +1,7 @@
-import type { Deck, PublishedShot, Slide } from '@segnavia/format'
+import type { Deck, Device, PublishedShot, Slide } from '@segnavia/format'
+import { ControllerContent } from './controller-content.ts'
 import { resolveControllerDeck } from './controller-deck-resolution.ts'
+import { changeControllerDevice, controllerDevice } from './controller-device.ts'
 import { ControllerEdition } from './controller-edition.ts'
 import { emitControllerComplete, emitControllerState } from './controller-events.ts'
 import { ControllerFrameServing } from './controller-frame-serving.ts'
@@ -11,8 +13,8 @@ import { captionsPolicy, type PlayerOptions, playerOptionState } from './control
 import { handleControllerPageKey } from './controller-page-key.ts'
 import { replacePlacementLifetime, setPlacementOptions } from './controller-placement-options.ts'
 import { ControllerPlayback } from './controller-playback.ts'
+import { ControllerPresentation } from './controller-presentation.ts'
 import { type ContentRefreshResult, refreshControllerContent } from './controller-refresh.ts'
-import { resolveFreshContent, takeResolvedContent } from './controller-resolution.ts'
 import { type ControllerOptions, type DeckState, initialDeckState, type ResolvedContent } from './controller-types.ts'
 import { resetControllerWatched } from './controller-watched-seed.ts'
 import { ControllerWindowConnection } from './controller-window.ts'
@@ -31,8 +33,6 @@ import { deckTimeline, positionAt, slideDurationMs } from './timeline.ts'
 import { DEFAULT_VIEWER_SETTINGS, readViewerSettings, writeViewerSettings } from './viewer-settings.ts'
 
 export type { ControllerOptions, DeckState, ResolvedContent, SeekPolicy, WatchedState } from './controller-types.ts'
-export type { DeckLoadOptions } from './deck-load-options.ts'
-export type { WatchedSeed, WatchedSeedEntry, WatchedSeedSpan } from './watched-seed.ts'
 export class DeckController extends ControllerFrameServing {
   declare edition: string | undefined
   private options: ControllerOptions
@@ -44,9 +44,17 @@ export class DeckController extends ControllerFrameServing {
   private shots = new Map<string, Promise<PublishedShot>>()
   private prefetched = new Map<string, Promise<ResolvedContent>>()
   private placementLifetime = new AbortController()
+  private content = new ControllerContent(
+    this.prefetched,
+    () => this.options,
+    (path) => this.url(path),
+    this.shots,
+    () => this.current.deck,
+    () => this.device,
+    () => this.placementLifetime.signal,
+  )
   private lastCue: string | undefined
-  private presented: HTMLElement | null = null
-  private bodyOverflow = ''
+  private presentation = new ControllerPresentation()
   private windowConnection = new ControllerWindowConnection()
   private completeEmitted = false
   private editions: ControllerEdition
@@ -82,6 +90,15 @@ export class DeckController extends ControllerFrameServing {
   }
   get captionsPolicy(): 'on' | 'off' | 'viewer' {
     return captionsPolicy(this.current.deck, this.options)
+  }
+  get device(): Device {
+    return controllerDevice(this.options)
+  }
+  set device(value: Device) {
+    if (!changeControllerDevice(this.options, value, this.prefetched) || !this.current.slide) return
+    void this.refreshContent().then((result) => {
+      if (result === 'refreshed' && this.device === value) this.emit()
+    })
   }
   setPlayerOptions(options: PlayerOptions) {
     Object.assign(this.options, options)
@@ -200,7 +217,7 @@ export class DeckController extends ControllerFrameServing {
     return ready
   }
   refreshContent(): Promise<ContentRefreshResult> {
-    if (!this.options.resolveSlide) return Promise.resolve('refreshed')
+    if (!this.options.resolveSlide && !this.options.placements) return Promise.resolve('refreshed')
     const { index, slide } = this.current
     if (!slide) return Promise.resolve('superseded')
     const shown = this.shows
@@ -223,20 +240,12 @@ export class DeckController extends ControllerFrameServing {
     this.prefetched.delete(slideId)
   }
   present(element: HTMLElement) {
-    if (this.presented === element) return
-    this.stopPresenting()
-    this.presented = element
-    this.bodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    element.dataset.presenting = ''
+    if (!this.presentation.present(element)) return
     this.current = { ...this.current, presenting: true }
     this.emit()
   }
   stopPresenting() {
-    if (!this.presented) return
-    this.presented.removeAttribute('data-presenting')
-    document.body.style.overflow = this.bodyOverflow
-    this.presented = null
+    if (!this.presentation.stop()) return
     this.current = { ...this.current, presenting: false }
     this.emit()
   }
@@ -371,19 +380,10 @@ export class DeckController extends ControllerFrameServing {
   }
 
   private resolve(slide: Slide, index: number): Promise<ResolvedContent> {
-    return takeResolvedContent(this.prefetched, slide.id, () => this.resolveFresh(slide, index))
+    return this.content.resolve(slide, index)
   }
   private async resolveFresh(slide: Slide, index: number): Promise<ResolvedContent> {
-    return resolveFreshContent(
-      slide,
-      index,
-      this.options.resolveSlide,
-      (path) => this.url(path),
-      this.shots,
-      this.options.placements,
-      this.current.deck?.size.width ?? 1280,
-      this.placementLifetime.signal,
-    )
+    return this.content.fresh(slide, index)
   }
   url(path: string): string {
     return controllerUrl(path, this.options.base, hasWindow ? location.href : undefined)

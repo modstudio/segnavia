@@ -1,5 +1,6 @@
 import {
   type Deck,
+  type Device,
   type Folio,
   type FontFailure,
   firstStrongDirection,
@@ -38,6 +39,15 @@ interface StageCanvasOptions {
   layoutScripts?: readonly LoadedLayoutScript[]
   serveFrame?: ServeFrame
   kind?: Extract<ServedFrameKind, 'slide' | 'thumbnail'>
+  device?: Device
+  size?: PixelSize
+}
+
+type ShotContent = Extract<ResolvedContent, { kind: 'shot' }>
+
+export function shotContentForDevice(content: ShotContent, device: Device): ShotContent {
+  const selected = device === 'desktop' ? undefined : content.deviceShots?.[device]
+  return selected ? { ...content, src: selected.src, shot: selected.shot } : content
 }
 
 function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions): BuiltFrameDocument | undefined {
@@ -109,7 +119,14 @@ export function layoutStageCanvas(canvas: HTMLElement, size: PixelSize) {
   canvasLayouts.get(canvas)?.(size)
 }
 
-export function stageCanvas(controller: DeckController, deck: Deck, slide: Slide, content: ResolvedContent, options: StageCanvasOptions): HTMLElement {
+function stageCanvasContent(
+  controller: DeckController,
+  deck: Deck,
+  slide: Slide,
+  content: ResolvedContent,
+  options: StageCanvasOptions & { size: PixelSize },
+): HTMLElement {
+  const size = options.size
   const canvas = document.createElement('div')
   canvas.className = 'segnavia-stage__canvas'
   canvas.dataset.slideId = slide.id
@@ -122,7 +139,7 @@ export function stageCanvas(controller: DeckController, deck: Deck, slide: Slide
     iframe.title = options.frameTitle(deck.title, options.folio.number)
     if (content.kind === 'html') {
       if (!writeHtmlFrame(iframe, deck, content.html, options)) {
-        layoutStageCanvas(canvas, deck.size)
+        layoutStageCanvas(canvas, size)
         return canvas
       }
     } else {
@@ -143,7 +160,7 @@ export function stageCanvas(controller: DeckController, deck: Deck, slide: Slide
     image.addEventListener('error', () => options.failed?.(new Error(`The image for slide "${slide.id}" could not be loaded.`)), { once: true })
     image.style.display = 'block'
     let imageSize: PixelSize | undefined = content.kind === 'image' ? undefined : content.shot.size
-    let slideSize: PixelSize = deck.size
+    let slideSize: PixelSize = size
     const position = () => {
       if (!imageSize) return
       const focus = content.kind === 'shot' ? annotationFocusBox(imageSize, content.shot.annotations) : undefined
@@ -187,6 +204,11 @@ export function stageCanvas(controller: DeckController, deck: Deck, slide: Slide
     }
     canvas.append(layer)
   }
-  layoutStageCanvas(canvas, deck.size)
+  layoutStageCanvas(canvas, size)
   return canvas
+}
+
+export function stageCanvas(controller: DeckController, deck: Deck, slide: Slide, content: ResolvedContent, options: StageCanvasOptions): HTMLElement {
+  const shown = content.kind === 'shot' ? shotContentForDevice(content, options.device ?? 'desktop') : content
+  return stageCanvasContent(controller, deck, slide, shown, { ...options, size: options.size ?? deck.size })
 }

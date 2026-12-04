@@ -1,7 +1,7 @@
-import { PublishedShot, type Slide } from '@segnavia/format'
+import { type Deck, type Device, deviceStageSize, PublishedShot, type Slide } from '@segnavia/format'
 import { resolvePlacementsWithSounds } from '@segnavia/html'
 import { assertValidCues } from './controller-cues.ts'
-import { referenceOverrides, resolvedPublishedShot } from './controller-options.ts'
+import { assertPublishedShotAnnotations, referenceOverrides, resolvedPublishedShot } from './controller-options.ts'
 import type { ControllerOptions, ResolvedContent } from './controller-types.ts'
 import { resolveMediaContent } from './print-document.ts'
 
@@ -55,7 +55,33 @@ export async function resolveFreshContent(
     })
     shots.set(href, published)
   }
-  const { src, shot } = await published
-  assertValidCues(slide, shot.annotations.length)
-  return resolvedPublishedShot(new URL(src, href).href, shot, content)
+  const value = await published
+  assertPublishedShotAnnotations(slide, value)
+  assertValidCues(slide, value.shot.annotations.length)
+  return resolvedPublishedShot(href, value, content)
+}
+
+interface ControllerResolutionInput {
+  slide: Slide
+  index: number
+  options: Pick<ControllerOptions, 'resolveSlide' | 'placements'>
+  resolveUrl: (path: string) => string
+  shots: Map<string, Promise<PublishedShot>>
+  deck: Deck | null
+  device: Device
+  signal: AbortSignal
+}
+
+export function resolveControllerContent(input: ControllerResolutionInput): Promise<ResolvedContent> {
+  const { slide, index, options, resolveUrl, shots, deck, device, signal } = input
+  return resolveFreshContent(
+    slide,
+    index,
+    options.resolveSlide,
+    resolveUrl,
+    shots,
+    options.placements,
+    deck ? deviceStageSize(deck, device).width : 1280,
+    signal,
+  )
 }

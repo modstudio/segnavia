@@ -1,27 +1,27 @@
 import { type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
 import { AsOfElement, captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
-import { animationMessage, type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
+import { type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
 import type { DeckController, DeckState } from './controller.ts'
 import { resumeController, suspendController } from './controller-connection.ts'
 import { editionAttribute } from './edition-property.ts'
 import { dispatchElementError } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
-import type { FittedSize } from './fit.ts'
 import { FramePool } from './frame-pool.ts'
 import type { FrameTitle } from './frame-title.ts'
 import type { FontsOptions, ResolvedFonts } from './page-fonts.ts'
 import { requestSelection } from './selection-request.ts'
 import type { PreparedSlots } from './slot-render.ts'
+import { type StageAnimationReport, stageAuthoringAnimationMessage } from './stage-authoring-animation.ts'
 import { stageControllerEdition } from './stage-controller-edition.ts'
 import { postLoadedStageCue, postReadyStageCue, postStageCue } from './stage-cue.ts'
+import { defineStageDeviceProperty, stageDeviceView } from './stage-device.ts'
 import { defineStageFitProperty } from './stage-fit-property.ts'
 import { resetStageFontFailures, stageFontFailures } from './stage-font-failures.ts'
 import { defineStageFontsProperty, stageFontsInput } from './stage-font-property.ts'
 import { cancelStageFonts, resolvedStageFonts } from './stage-fonts.ts'
 import { stageFrameEvents } from './stage-frame-events.ts'
 import { recordFrameRefusal, shownFrameRefusal } from './stage-frame-refusal.ts'
-import { measureStage } from './stage-measure.ts'
 import { handleStageMessage } from './stage-message.ts'
 import { setStagePreflightSurface } from './stage-preflight-surface.ts'
 import { defineStageProfileProperty } from './stage-profile-property.ts'
@@ -36,8 +36,9 @@ import { surfacePreflightFor } from './surface-preflight.ts'
 import type { HostTransition } from './transition.ts'
 import { parseTransitionProperty, transitionFromAttributes } from './transition-option.ts'
 export class SegnaviaStage extends AsOfElement {
-  static observedAttributes = ['src', 'edition', 'neighbors', 'fit', 'transition', 'transition-duration']
+  static observedAttributes = ['src', 'edition', 'device', 'neighbors', 'fit', 'transition', 'transition-duration']
   static {
+    defineStageDeviceProperty(SegnaviaStage.prototype)
     defineStagePropertyAccessors(
       SegnaviaStage.prototype,
       (stage) => stage.rebuildFrames(),
@@ -64,10 +65,10 @@ export class SegnaviaStage extends AsOfElement {
   declare frameTitle: FrameTitle
   declare fonts: FontsOptions | undefined
   declare fit: 'box' | 'viewport'
+  declare device: import('@segnavia/format').Device
   private owned: DeckController | null = null
   private attached: DeckController | null = null
   private room: StageReserve = {}
-  private measured: FittedSize | null = null
   private resize = new ResizeObserver(() => this.measure())
   private onFrameLoaded = (slideId: string) => postLoadedStageCue(this.pool, this.cueMessages, this.attached?.state, slideId)
   private poolChanged = () => {
@@ -78,7 +79,6 @@ export class SegnaviaStage extends AsOfElement {
   private pool = new FramePool(this, this.poolChanged, stageFrameEvents(this), this.onFrameLoaded)
   private transitionProperty: HostTransition | undefined
   private authoringRefusesScripts = false
-  private viewportBlockSize = false
   declare serveFrame: StagePropertyValues['serveFrame']
   private slotOptions: SlotsOptions | undefined
   private resolvedSlots: PreparedSlots | undefined
@@ -141,8 +141,8 @@ export class SegnaviaStage extends AsOfElement {
     this.measure()
   }
 
-  get fitted(): FittedSize | null {
-    return this.measured
+  get fitted() {
+    return stageDeviceView(this).fitted
   }
 
   get controller(): DeckController | null {
@@ -163,6 +163,7 @@ export class SegnaviaStage extends AsOfElement {
     this.attached?.removeEventListener('change', this.onChange)
     this.attached?.removeEventListener('error', this.onControllerError)
     this.attached = controller
+    if (controller) controller.device = this.device
     const statedEdition = stageControllerEdition(controller?.edition, editionAttribute(this))
     if (controller && statedEdition.stated) controller.edition = statedEdition.edition
     if (this.isConnected) controller?.connectWindow()
@@ -215,6 +216,13 @@ export class SegnaviaStage extends AsOfElement {
   attributeChangedCallback(name: string, _: string | null, value: string | null) {
     if (name === 'edition') {
       if (this.attached) this.attached.edition = value ?? undefined
+      return
+    }
+    if (name === 'device') {
+      const device = stageDeviceView(this).change(this, value)
+      if (this.attached) this.attached.device = device
+      this.rebuildFrames()
+      this.measure()
       return
     }
     if (name !== 'src') {
@@ -298,12 +306,14 @@ export class SegnaviaStage extends AsOfElement {
       },
     )
     if (!this.style) return
-    this.style.setProperty('--segnavia-aspect', `${deck.size.width} / ${deck.size.height}`)
+    const { device, size } = stageDeviceView(this).render(this, deck, this.device ?? 'desktop')
     this.dataset.layout = deck.layout
     const scripts = shownScripts(deck.scripts, this.authoringRefusesScripts)
-    setStagePreflightSurface(this, deck)
+    setStagePreflightSurface(this, deck, state.slide, state.content)
     const shownState = scripts === deck.scripts ? state : { ...state, deck: { ...deck, scripts } }
     this.pool.update(shownState, this.attached as DeckController, {
+      device,
+      size,
       neighbors: this.neighbors,
       css: this.css,
       csp: this.cspExtra,
@@ -336,13 +346,7 @@ export class SegnaviaStage extends AsOfElement {
   private measure() {
     const deck = this.attached?.state.deck
     if (!deck) return
-    const measured = measureStage(this, deck, this.room, this.fit, this.viewportBlockSize)
-    if (!measured) return
-    const { fitted } = measured
-    this.viewportBlockSize = measured.ownsViewportBlockSize
-    if (this.measured?.scale === fitted.scale && this.measured.width === fitted.width && this.measured.height === fitted.height) return
-    this.measured = fitted
-    this.dispatchEvent(new CustomEvent('segnavia-fit', { detail: fitted }))
+    stageDeviceView(this).measure(this, deck, this.device ?? 'desktop', this.room, this.fit)
   }
 
   private onKey = (event: KeyboardEvent) => {
@@ -385,13 +389,8 @@ export class SegnaviaStage extends AsOfElement {
     const frame = [...this.pool.frames()].find((candidate) => candidate.closest<HTMLElement>('.segnavia-stage__canvas')?.dataset.slideId === slideId)
     frame?.contentWindow?.postMessage({ type: MESSAGE.release }, '*')
   }
-  authoringAnimationMessage(event: MessageEvent): { slideId: string; animated: boolean; lengthMs: number | null } | null {
-    for (const frame of this.pool.frames()) {
-      const report = animationMessage(event, frame)
-      const slideId = frame.closest<HTMLElement>('.segnavia-stage__canvas')?.dataset.slideId
-      if (report && slideId) return { slideId, animated: report.animated, lengthMs: report.lengthMs }
-    }
-    return null
+  authoringAnimationMessage(event: MessageEvent): StageAnimationReport | null {
+    return stageAuthoringAnimationMessage(this.pool.frames(), event)
   }
   requestAuthoringAnimationReport() {
     this.pool.activeFrame()?.contentWindow?.postMessage({ type: MESSAGE.inspect }, '*')

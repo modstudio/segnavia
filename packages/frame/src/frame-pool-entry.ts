@@ -61,6 +61,8 @@ export function addFrame({ entries, events, host, index, content, state, control
     },
     slots: pool.slots,
     folio,
+    device: pool.device ?? 'desktop',
+    size: pool.size ?? deck.size,
     preflight: pool.preflight,
     serveFrame: pool.serveFrame,
   })

@@ -93,6 +93,7 @@ export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
 }
 
 export interface StageProps extends Omit<ElementProps<SegnaviaStage>, 'onError'> {
+  device?: SegnaviaStage['device']
   edition?: string
   controller?: DeckController | null
   css?: string

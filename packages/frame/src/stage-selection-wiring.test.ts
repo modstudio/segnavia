@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test'
-import { Deck } from '@segnavia/format'
+import { Deck, deviceStageSize } from '@segnavia/format'
 import { MESSAGE } from './bridge.ts'
 import type { DeckState } from './controller.ts'
 import { initialDeckState } from './controller-types.ts'
@@ -77,6 +77,7 @@ afterAll(() => {
 })
 
 const { SegnaviaStage } = await import('./stage.ts')
+const { DeckController } = await import('./controller.ts')
 type Stage = InstanceType<typeof SegnaviaStage>
 
 function selectionState(scripts: 'refuse' | 'sandboxed', id = 'one'): DeckState {
@@ -172,6 +173,95 @@ test('stage selection follows the shown slide, readiness, and lifecycle cancella
   await expect(disconnectedRead).rejects.toThrow('slide changed before it replied')
 })
 
+test('stage device property and attribute rebuild at device size without changing playback state', async () => {
+  let elapsed = 0
+  const controller = new DeckController({
+    hash: null,
+    persist: false,
+    clock: () => ({
+      word: () => null,
+      ended: () => false,
+      elapsed: () => elapsed,
+      progress: () => elapsed / 100,
+      pause() {},
+      resume() {},
+      seek(value) {
+        elapsed = value
+      },
+      muted: false,
+      stop() {},
+    }),
+    schedule: () => () => {},
+  })
+  await controller.loadDeckValue({
+    title: 'Device stage',
+    size: { width: 1000, height: 500 },
+    slides: [
+      {
+        id: 'shown',
+        content: { kind: 'html', html: '<p>Shown</p>' },
+        narration: { text: 'Shown', words: [{ text: 'Shown', startMs: 0, endMs: 100 }], durationMs: 100, audio: null, live: false, cues: [] },
+      },
+    ],
+  })
+  await controller.play()
+  await controller.seek(50)
+  const before = controller.state
+  const properties = new Map<string, string>()
+  const poolOptions: Array<{ device: string; size: { width: number; height: number } }> = []
+  let rebuilds = 0
+  const stage = new SegnaviaStage() as Stage & Record<string, unknown>
+  const attributes = new Map<string, string>()
+  Object.assign(stage, {
+    getAttribute: (name: string) => attributes.get(name) ?? null,
+    setAttribute: (name: string, value: string) => attributes.set(name, value),
+    removeAttribute: (name: string) => attributes.delete(name),
+    hasAttribute: (name: string) => attributes.has(name),
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    dataset: {},
+    style: {
+      setProperty(name: string, value: string) {
+        properties.set(name, value)
+      },
+      removeProperty() {},
+    },
+    pool: {
+      failureFor: () => null,
+      update(_state: DeckState, _controller: unknown, options: { device: string; size: { width: number; height: number } }) {
+        poolOptions.push(options)
+      },
+    },
+    frameRebuilder: { rebuild: () => rebuilds++ },
+  })
+  stage.controller = controller
+  stage.device = 'phone'
+  expect(stage.getAttribute('device')).toBe('phone')
+  const changed = new Promise<void>((resolve) => controller.addEventListener('change', () => resolve(), { once: true }))
+  stage.attributeChangedCallback('device', null, 'phone')
+  await changed
+
+  expect(stage.device).toBe('phone')
+  expect(controller.device).toBe('phone')
+  expect(rebuilds).toBeGreaterThan(1)
+  expect(properties.get('--segnavia-aspect')).toBe('390 / 844')
+  expect(poolOptions.at(-1)).toMatchObject({ device: 'phone', size: deviceStageSize(before.deck as NonNullable<DeckState['deck']>, 'phone') })
+  expect(controller.state).toMatchObject({
+    index: before.index,
+    elapsedMs: before.elapsedMs,
+    slideElapsedMs: before.slideElapsedMs,
+    playing: before.playing,
+  })
+
+  stage.setAttribute('device', 'unknown')
+  const reset = new Promise<void>((resolve) => controller.addEventListener('change', () => resolve(), { once: true }))
+  stage.attributeChangedCallback('device', 'phone', 'unknown')
+  await reset
+  expect(String(stage.device)).toBe('desktop')
+  expect(controller.device).toBe('desktop')
+  controller.destroy()
+})
+
 class TestController extends EventTarget {
   constructor(public state: DeckState) {
     super()
@@ -182,7 +272,7 @@ class TestController extends EventTarget {
 
 test('stage refusal wiring follows controller, content, and frame recovery', () => {
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
-  Object.assign(stage, { dataset: {}, frameRebuilder: { rebuild() {} } })
+  Object.assign(stage, { dataset: {}, style: undefined, frameRebuilder: { rebuild() {} } })
   let changes = 0
   stage.addEventListener('refusalchange', () => changes++)
   const first = new TestController(selectionState('refuse'))
@@ -224,6 +314,7 @@ test("a frame's ready window message clears its bridge timeout refusal", () => {
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
   Object.assign(stage, {
     dataset: {},
+    style: undefined,
     attached: { state, key() {} },
     slotDeck: deck,
     resolvedSlots: undefined,
