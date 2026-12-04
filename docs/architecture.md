@@ -1487,19 +1487,25 @@ An invalid placement, missing answer, refused source or resolver failure leaves 
 The default capture viewport is 1280×720, the same aspect ratio and size as
 the default deck canvas. Capturing at the deck's aspect ratio therefore needs
 no fitting; image and shot fit is for captures whose shape intentionally
-differs from their deck.
+differs from their deck. `CaptureConfig.devices` optionally runs every selected
+flow once for each listed device. Desktop uses `CaptureConfig.viewport`; tablet
+and phone use `DEVICE_SIZES`. `FlowContext.device` names the current run so a
+flow can take a device-specific path. Desktop captures remain in
+`Manifest.shots`; tablet and phone captures are stored by device and shot key
+in `Manifest.deviceShots`.
 
 1. `capture` launches Chromium, calls `host.open`, and runs each selected
-   flow in its own context.
+   flow and device in its own context.
 2. `flow.shot` settles the page and measures each annotation's element. A
    target must match exactly one visible element inside the viewport, or the
    flow fails, naming the step and the locator.
 3. `layoutAnnotation` turns each box into a ring, badge and arrow.
 4. The clean image is written. If asked, the same SVG the viewer draws is
    overlaid to write the annotated rendition.
-5. Only a flow that finishes moves its shots out of staging. `manifest.json`
-   keeps the latest shot per key, and `report.json` records every flow,
-   including where a failure screenshot was saved.
+5. Only a flow-device run that finishes moves its shots out of staging.
+   `manifest.json` keeps the latest shot per key and device, and `report.json`
+   records every flow and device, including where a failure screenshot was
+   saved.
 
 ## How pages are printed on paper
 
