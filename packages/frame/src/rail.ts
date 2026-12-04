@@ -361,7 +361,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     const size = deviceStageSize(deck, this.device)
     for (const preview of this.root.querySelectorAll<HTMLElement>('.preview')) {
       const canvas = preview.firstElementChild as HTMLElement | null
-      preview.style.aspectRatio = `${size.width} / ${size.height}`
+      preview.style.aspectRatio = size === deck.size ? '' : `${size.width} / ${size.height}`
       if (canvas) canvas.style.transform = `scale(${thumbnailScale(preview.clientWidth, size.width)})`
     }
   }
