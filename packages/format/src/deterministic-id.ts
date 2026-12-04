@@ -18,18 +18,24 @@ function collectIds(value: unknown, taken: Set<string>, visited: WeakSet<object>
   }
 }
 
-export function deterministicNewId(input: unknown): () => string {
+export function deterministicNewId(input: unknown): (owner?: string) => string {
   const rootId = typeof input === 'object' && input !== null ? (input as { id?: unknown }).id : undefined
   if (typeof rootId !== 'string' || !rootId) {
     throw new Error("deterministicNewId needs the document's id to build ids from; give the document a non-empty id to clear this refusal")
   }
   const taken = new Set<string>()
   collectIds(input, taken, new WeakSet())
-  let next = 1
-  // The captured ids are a snapshot, so one helper belongs to one input.
-  return () => {
-    let id = `${rootId}-${next++}`
-    while (taken.has(id)) id = `${rootId}-${next++}`
+  let nextRoot = 1
+  const nextByOwner = new Map<string, number>()
+  // The captured ids are a snapshot, so one helper belongs to one input. Each
+  // owner has its own sequence while the ids taken across all sequences remain shared.
+  return (owner) => {
+    const prefix = owner ?? rootId
+    let next = owner === undefined ? nextRoot : (nextByOwner.get(owner) ?? 1)
+    let id = `${prefix}-${next++}`
+    while (taken.has(id)) id = `${prefix}-${next++}`
+    if (owner === undefined) nextRoot = next
+    else nextByOwner.set(owner, next)
     taken.add(id)
     return id
   }

@@ -11,7 +11,7 @@ export class DocumentIdRefusedError extends Refusal {
 }
 
 export interface DocumentParseOptions {
-  newId?: () => string
+  newId?: (owner?: string) => string
 }
 
 export const defaultNewId = (): string => {
