@@ -64,21 +64,21 @@ describe('sanitize', () => {
         url: 'theme.css',
         kind: 'style',
         reason: 'not-absolute',
-        message: '"theme.css" is not an absolute https URL',
+        message: '"theme.css" is not an absolute URL at a potentially trustworthy origin',
         ...advice('an absolute URL at an approved origin clears this refusal', 'author'),
       },
       {
         url: 'images/a.png',
         kind: 'image',
         reason: 'not-absolute',
-        message: '"images/a.png" is not an absolute https URL',
+        message: '"images/a.png" is not an absolute URL at a potentially trustworthy origin',
         ...advice('an absolute URL at an approved origin clears this refusal', 'author'),
       },
       {
         url: '//cdn.example/a.png',
         kind: 'image',
         reason: 'not-absolute',
-        message: '"//cdn.example/a.png" is not an absolute https URL',
+        message: '"//cdn.example/a.png" is not an absolute URL at a potentially trustworthy origin',
         ...advice('an absolute URL at an approved origin clears this refusal', 'author'),
       },
     ])
@@ -109,21 +109,21 @@ describe('sanitize', () => {
     expect(assetOriginRefusals(html)).toEqual([])
     expect(performance.now() - started).toBeLessThan(1_000)
   })
-
   test('the markdown URL rule optionally restricts link origins', () => {
     expect(safeMarkdownUrl('href', 'mailto:editor@example.com')).toBe(true)
     expect(safeMarkdownUrl('href', 'https://outside.example/x', ['https://inside.example'])).toBe(false)
     expect(safeMarkdownUrl('href', 'https://inside.example/x', ['https://inside.example'])).toBe(true)
+    expect(safeMarkdownUrl('href', 'http://example.com/x', ['http://localhost:4407'])).toBe(false)
+    expect(safeMarkdownUrl('href', 'http://localhost:4407/x', ['http://localhost:4407'])).toBe(true)
     expect(safeMarkdownUrl('href', 'https://exa mple.com/x', ['https://inside.example'])).toBe(false)
     expect(safeMarkdownUrl('src', 'data:image/png;base64,AA==', [{ origin: 'https://inside.example', kinds: ['image'] }])).toBe(true)
     expect(safeMarkdownUrl('href', 'javascript:alert(1)')).toBe(false)
   })
-
   test('a scheme hidden behind a control character is still refused', () => {
     expect(sanitize('<a href="java\tscript:alert(1)">x</a>')).toBe('<a>x</a>')
   })
 
-  test('a link survives only to an allowed https origin', () => {
+  test('a link survives only to an allowed origin', () => {
     const html = '<a href="https://ok.example/p">a</a><a href="https://other.example/">b</a><a href="#top">c</a>'
     expect(sanitize(html, { linkOrigins: ['https://ok.example'] })).toBe('<a href="https://ok.example/p">a</a><a>b</a><a href="#top">c</a>')
   })
