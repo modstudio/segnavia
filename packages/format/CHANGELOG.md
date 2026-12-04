@@ -1,5 +1,13 @@
 # @segnavia/format
 
+## 0.60.0
+
+### Minor Changes
+
+- `deckFromSlides` takes an optional root `id`, so a host can build the same deck with a stable id instead of a random one.
+- Model devices: `DEVICES` (`desktop`, `tablet`, `phone`), `DEVICE_SIZES` (tablet 820×1180, phone 390×844), `deviceStageSize` and `deviceForWidth`. A published shot may carry `deviceShots` for tablet and phone. `deviceShotFallbacks` lists slides that fall back to the desktop shot, and the opt-in device-shot preflight check reports them, as an error under `strict`.
+- c0b2a1f: Allow hosts to approve CSP-expressible loopback HTTP origins for author assets. A loopback HTTP origin listed in `linkOrigins` now also admits Markdown HTTP links to that origin.
+
 ## 0.59.0
 
 ### Patch Changes
