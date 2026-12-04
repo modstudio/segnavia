@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Deck } from './deck.ts'
-import { DEVICE_SIZES, DEVICES, deviceForWidth, deviceShotFallbacks, deviceStageSize } from './device.ts'
+import { DEVICE_SHOT_DEVICES, DEVICE_SIZES, DEVICES, deviceForWidth, deviceShotFallbacks, deviceStageSize } from './device.ts'
 
 const shot = (key: string) => ({
   key,
@@ -15,6 +15,8 @@ const shot = (key: string) => ({
 describe('device stage policy', () => {
   test('names the three devices and gives non-desktop devices fixed sizes', () => {
     expect(DEVICES).toEqual(['desktop', 'tablet', 'phone'])
+    expect(DEVICE_SHOT_DEVICES).toEqual(DEVICES.filter((device) => device !== 'desktop'))
+    expect(Object.keys(DEVICE_SIZES)).toEqual([...DEVICE_SHOT_DEVICES])
     expect(DEVICE_SIZES).toEqual({ tablet: { width: 820, height: 1180 }, phone: { width: 390, height: 844 } })
   })
 

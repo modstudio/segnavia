@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { closedObject } from './closed-object.ts'
-import { DEVICE_SHOT_DEVICES } from './device.ts'
+import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
 import { ImageFit } from './image-fit.ts'
@@ -52,7 +52,13 @@ export type Shot = z.infer<typeof Shot>
 // What a host serves at a shot's address: the image of one version and the
 // geometry measured on that same image, so the two can never disagree.
 const PublishedShotValue = closedObject({ src: z.string(), shot: Shot })
-const DeviceShots = z.partialRecord(z.enum(DEVICE_SHOT_DEVICES), PublishedShotValue)
+
+function deviceShotRecord<Value extends z.ZodType>(value: Value, remedies: Readonly<Record<string, string>> = {}) {
+  const shape = Object.fromEntries(DEVICE_SHOT_DEVICES.map((device) => [device, value.optional()])) as Record<DeviceShotDevice, z.ZodOptional<Value>>
+  return closedObject(shape, remedies)
+}
+
+const DeviceShots = deviceShotRecord(PublishedShotValue, { desktop: 'use src and shot for desktop' })
 
 export const PublishedShot = closedObject({ ...PublishedShotValue.shape, deviceShots: DeviceShots.optional() })
 export type PublishedShot = z.infer<typeof PublishedShot>
@@ -272,29 +278,8 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
   return issues
 }
 
-const DeckInput = z.unknown().superRefine((input, ctx) => {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return
-  const slides = (input as { slides?: unknown }).slides
-  if (!Array.isArray(slides)) return
-  slides.forEach((inputSlide, index) => {
-    if (!inputSlide || typeof inputSlide !== 'object' || Array.isArray(inputSlide)) return
-    const slide = inputSlide as { id?: unknown; content?: unknown }
-    if (!slide.content || typeof slide.content !== 'object' || Array.isArray(slide.content)) return
-    const content = slide.content as { kind?: unknown; deviceShots?: unknown }
-    if (content.kind !== 'shot' || !content.deviceShots || typeof content.deviceShots !== 'object' || Array.isArray(content.deviceShots)) return
-    const unsupported = Object.keys(content.deviceShots).find((device) => !(DEVICE_SHOT_DEVICES as readonly string[]).includes(device))
-    if (!unsupported) return
-    const id = typeof slide.id === 'string' ? slide.id : '(missing id)'
-    ctx.addIssue({
-      code: 'custom',
-      path: ['slides', index, 'content', 'deviceShots', unsupported],
-      message: `slide ${index + 1} (index ${index}, id "${id}") has unsupported device ${unsupported}; keep only tablet and phone device shots, and use src and shot for desktop, to clear this refusal`,
-    })
-  })
-})
-
 interface DeviceShotAnnotationIssue {
-  readonly device: (typeof DEVICE_SHOT_DEVICES)[number]
+  readonly device: DeviceShotDevice
   readonly actual: number
   readonly expected: number
 }
@@ -319,7 +304,7 @@ function reportDeviceShotAnnotationIssues(slide: Slide, index: number, report: (
   }
 }
 
-const RefinedDeck = DeckShape.superRefine((deck, ctx) => {
+export const Deck = DeckShape.superRefine((deck, ctx) => {
   deck.slides.forEach((slide, index) => {
     if ('media' in slide.content) {
       try {
@@ -342,12 +327,11 @@ const RefinedDeck = DeckShape.superRefine((deck, ctx) => {
     ids.add(slide.id)
   })
 })
-export const Deck = DeckInput.pipe(RefinedDeck)
 export type Deck = z.infer<typeof Deck>
 
 export const Manifest = closedObject({
   shots: z.record(z.string(), Shot),
-  deviceShots: z.partialRecord(z.enum(DEVICE_SHOT_DEVICES), z.record(z.string(), Shot)).optional(),
+  deviceShots: deviceShotRecord(z.record(z.string(), Shot)).optional(),
   updatedAt: z.string(),
 })
 export type Manifest = z.infer<typeof Manifest>

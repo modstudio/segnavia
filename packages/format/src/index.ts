@@ -67,6 +67,7 @@ export {
   DEVICE_SIZES,
   DEVICES,
   type Device,
+  type DeviceShotDevice,
   type DeviceShotFallbacks,
   type DeviceSlideRef,
   deviceForWidth,

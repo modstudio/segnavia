@@ -37,7 +37,11 @@ describe('deck device shots', () => {
       ],
     })
     const content = parsed.slides[0]?.content
-    expect(content && 'kind' in content && content.kind === 'shot' ? content.deviceShots : undefined).toBeDefined()
+    if (!content || !('kind' in content) || content.kind !== 'shot') throw new Error('Expected a parsed shot slide')
+    expect(content.deviceShots?.tablet?.src).toBe('one-tablet.png')
+    expect(content.deviceShots?.tablet?.shot.annotations).toHaveLength(1)
+    expect(content.deviceShots?.phone?.src).toBe('one-phone.png')
+    expect(content.deviceShots?.phone?.shot.annotations).toHaveLength(1)
   })
 
   test('refuses a desktop device shot with its slide, device, and remedy', () => {
@@ -48,9 +52,9 @@ describe('deck device shots', () => {
       ],
     })
     expect(result.success).toBe(false)
-    expect(result.error?.issues[0]?.message).toContain('slide 1 (index 0, id "hero")')
-    expect(result.error?.issues[0]?.message).toContain('device desktop')
-    expect(result.error?.issues[0]?.message).toContain('use src and shot for desktop, to clear this refusal')
+    expect(result.error?.issues[0]?.path).toEqual(['slides', 0, 'content', 'deviceShots'])
+    expect(result.error?.issues[0]?.message).toContain('unknown key "desktop"')
+    expect(result.error?.issues[0]?.message).toContain('use src and shot for desktop to clear this refusal')
   })
 
   test('refuses a mismatched annotation count with its slide, device, and remedies', () => {

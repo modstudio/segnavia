@@ -1,21 +1,22 @@
 import type { Deck } from './deck.ts'
+import type { PixelSize } from './geometry.ts'
 
 export const DEVICES = ['desktop', 'tablet', 'phone'] as const
 export type Device = (typeof DEVICES)[number]
 
-export const DEVICE_SHOT_DEVICES = ['tablet', 'phone'] as const
-export type DeviceShotDevice = (typeof DEVICE_SHOT_DEVICES)[number]
+export type DeviceShotDevice = Exclude<Device, 'desktop'>
+export const DEVICE_SHOT_DEVICES: readonly DeviceShotDevice[] = DEVICES.filter((device): device is DeviceShotDevice => device !== 'desktop')
 
 export const DEVICE_SIZES = {
   tablet: { width: 820, height: 1180 },
   phone: { width: 390, height: 844 },
-} as const
+} as const satisfies Readonly<Record<DeviceShotDevice, PixelSize>>
 
 export function deviceStageSize(deck: Pick<Deck, 'size'>, device: Device): Deck['size'] {
   return device === 'desktop' ? deck.size : DEVICE_SIZES[device]
 }
 
-const DEVICE_ORDER: readonly Device[] = ['phone', 'tablet', 'desktop']
+const DEVICE_ORDER: readonly Device[] = [...DEVICES].reverse()
 
 export function deviceForWidth(width: number, offered: readonly Device[]): Device {
   if (offered.length === 0) throw new Error('At least one device must be offered; offer desktop, tablet, or phone to clear this refusal.')
