@@ -26,6 +26,7 @@ export const ELEMENT_PROPERTIES = {
     HEADLESS_ELEMENTS.stage,
     [
       'controller',
+      'device',
       'edition',
       'css',
       'cspExtra',

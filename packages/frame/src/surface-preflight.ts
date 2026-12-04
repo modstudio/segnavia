@@ -22,7 +22,7 @@ export function surfacePreflightProfile(input: PreflightProfileInput): Preflight
     Object.fromEntries(
       Object.entries(resolved).map(([check, severity]) => [
         check,
-        check === 'slot-overset' || check === 'font-missing' || check === 'coverage-incomplete' ? severity : 'off',
+        check === 'slot-overset' || check === 'font-missing' || check === 'coverage-incomplete' || check === 'device-shot' ? severity : 'off',
       ]),
     ) as unknown as PreflightProfile,
   )
@@ -33,6 +33,7 @@ export function mergeSurfacePreflightReports<Key extends SurfacePreflightKey>(
   surface: readonly SurfacePreflightItem<Key>[],
   unit: PreflightCoverageUnit,
   profile: PreflightProfile,
+  surfaceEntries: ReadonlyMap<Key, readonly PreflightEntry[]> = new Map(),
 ): PreflightReport {
   const entries: PreflightEntry[] = []
   const omitted: Record<string, number> = {}
@@ -42,6 +43,7 @@ export function mergeSurfacePreflightReports<Key extends SurfacePreflightKey>(
   let measuredSlots = 0
   let totalSlots = 0
   for (const { key, folio } of surface) {
+    for (const issue of surfaceEntries.get(key) ?? []) entries.push({ ...issue, location: { ...issue.location, folio } })
     const report = reports.get(key)
     if (!report) continue
     measured++
@@ -66,6 +68,7 @@ export class SurfacePreflightCoordinator<Key extends SurfacePreflightKey = Surfa
   private reports = new Map<Key, PreflightReport>()
   private surface: readonly SurfacePreflightItem<Key>[] = []
   private unit: PreflightCoverageUnit = 'page'
+  private entries = new Map<Key, readonly PreflightEntry[]>()
 
   constructor(private target: EventTarget) {}
 
@@ -99,10 +102,19 @@ export class SurfacePreflightCoordinator<Key extends SurfacePreflightKey = Surfa
     for (const key of this.reports.keys()) if (!kept.has(key)) this.reports.delete(key)
   }
 
+  setEntries(entries: ReadonlyMap<Key, readonly PreflightEntry[]>): void {
+    this.entries = new Map(entries)
+    if ([...this.entries.values()].some((issues) => issues.some((issue) => this.resolved[issue.check] !== 'off'))) this.dispatch()
+  }
+
   receive(key: Key, report: PreflightReport): void {
     if (!this.enabled || !this.surface.some((item) => item.key === key)) return
     this.reports.set(key, report)
-    const merged = mergeSurfacePreflightReports(this.reports, this.surface, this.unit, this.resolved)
+    this.dispatch()
+  }
+
+  private dispatch(): void {
+    const merged = mergeSurfacePreflightReports(this.reports, this.surface, this.unit, this.resolved, this.entries)
     this.target.dispatchEvent(new CustomEvent('preflight', { detail: merged, bubbles: true, composed: true }))
   }
 }

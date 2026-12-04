@@ -1,4 +1,4 @@
-import type { Deck, PublishedShot, Slide } from '@segnavia/format'
+import { type Deck, type Device, deviceStageSize, type PublishedShot, type Slide } from '@segnavia/format'
 import { resolveControllerDeck } from './controller-deck-resolution.ts'
 import { ControllerEdition } from './controller-edition.ts'
 import { emitControllerComplete, emitControllerState } from './controller-events.ts'
@@ -82,6 +82,18 @@ export class DeckController extends ControllerFrameServing {
   }
   get captionsPolicy(): 'on' | 'off' | 'viewer' {
     return captionsPolicy(this.current.deck, this.options)
+  }
+  get device(): Device {
+    return this.options.device ?? 'desktop'
+  }
+  set device(value: Device) {
+    if (value === this.device) return
+    this.options.device = value
+    this.prefetched.clear()
+    if (!this.current.slide) return
+    void this.refreshContent().then((result) => {
+      if (result === 'refreshed' && this.device === value) this.emit()
+    })
   }
   setPlayerOptions(options: PlayerOptions) {
     Object.assign(this.options, options)
@@ -200,7 +212,7 @@ export class DeckController extends ControllerFrameServing {
     return ready
   }
   refreshContent(): Promise<ContentRefreshResult> {
-    if (!this.options.resolveSlide) return Promise.resolve('refreshed')
+    if (!this.options.resolveSlide && !this.options.placements) return Promise.resolve('refreshed')
     const { index, slide } = this.current
     if (!slide) return Promise.resolve('superseded')
     const shown = this.shows
@@ -381,7 +393,7 @@ export class DeckController extends ControllerFrameServing {
       (path) => this.url(path),
       this.shots,
       this.options.placements,
-      this.current.deck?.size.width ?? 1280,
+      this.current.deck ? deviceStageSize(this.current.deck, this.device).width : 1280,
       this.placementLifetime.signal,
     )
   }

@@ -275,6 +275,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
 
   private configureRail() {
     const rail = this.root.querySelector('segnavia-rail') as SegnaviaRail
+    rail.device = this.stage.device
     rail.controller = this.rail ? this.controller : null
     if (!this.rail) rail.clearItems()
     else rail.refresh()

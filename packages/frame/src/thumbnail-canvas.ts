@@ -1,4 +1,4 @@
-import type { Deck, OriginApproval, Slide } from '@segnavia/format'
+import { type Deck, type Device, deviceStageSize, type OriginApproval, type Slide } from '@segnavia/format'
 import { documentNeedsSlotFit } from './bridge.ts'
 import type { DeckController, ResolvedContent } from './controller.ts'
 import { deckFolioAt, deckFolios } from './deck-folios.ts'
@@ -24,6 +24,7 @@ export function thumbnailCanvas(
   // A caller that inspects the slide's animation through its frame needs the bridge to answer.
   reportsAnimation = false,
   fonts: ResolvedFonts = EMPTY_RESOLVED_FONTS,
+  device: Device = 'desktop',
 ): HTMLElement {
   const bridge = reportsAnimation || (content.kind === 'html' && documentNeedsSlotFit(slotHtml(content.html, slots)))
   const folio = deckFolioAt(deckFolios(deck), index)
@@ -42,6 +43,8 @@ export function thumbnailCanvas(
     folio,
     serveFrame: bridge ? controller.serveFrame : undefined,
     kind: 'thumbnail',
+    device,
+    size: deviceStageSize(deck, device),
   })
   return canvas
 }

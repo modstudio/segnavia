@@ -4,7 +4,7 @@ import type { DeckController, ResolvedContent } from './controller.ts'
 import { installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import type { ServedFrameDocument } from './frame-write.ts'
 import { LAYOUT_FRAME_ATTRIBUTE } from './layout.ts'
-import { stageCanvas } from './stage-content.ts'
+import { shotContentForDevice, stageCanvas } from './stage-content.ts'
 
 let restoreDocument = () => {}
 beforeAll(() => {
@@ -24,6 +24,48 @@ const controller = { url: (src: string) => `https://example.test/${src}` } as De
 const options = { css: '', csp: '', frameTitle: () => '', loaded: () => {}, folio: { number: 1, text: '1', printed: true } }
 
 describe('stageCanvas', () => {
+  test('selects a native device shot and leaves desktop as the fallback', () => {
+    const shot = {
+      kind: 'shot' as const,
+      src: 'desktop.png',
+      shot: {
+        key: 'desktop',
+        title: 'Desktop',
+        description: null,
+        tags: [],
+        size: { width: 1280, height: 720 },
+        scale: 1,
+        dir: 'ltr' as const,
+        annotations: [],
+        capturedAt: 'now',
+        meta: {},
+        file: 'desktop.png',
+        annotatedFile: null,
+      },
+      deviceShots: {
+        phone: {
+          src: 'phone.png',
+          shot: {
+            key: 'phone',
+            title: 'Phone',
+            description: null,
+            tags: [],
+            size: { width: 390, height: 844 },
+            scale: 1,
+            dir: 'ltr' as const,
+            annotations: [],
+            capturedAt: 'now',
+            meta: {},
+            file: 'phone.png',
+            annotatedFile: null,
+          },
+        },
+      },
+    }
+    expect(shotContentForDevice(shot, 'phone')).toMatchObject({ src: 'phone.png', shot: { title: 'Phone' } })
+    expect(shotContentForDevice(shot, 'tablet')).toBe(shot)
+    expect(shotContentForDevice(shot, 'desktop')).toBe(shot)
+  })
   test('serves an HTML slide through the controller seam', async () => {
     let received: ServedFrameDocument | undefined
     const servedController = {

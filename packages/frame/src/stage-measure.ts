@@ -1,4 +1,4 @@
-import type { Deck } from '@segnavia/format'
+import type { Deck, PixelSize } from '@segnavia/format'
 import type { FittedSize } from './fit.ts'
 import { layoutStageCanvas } from './stage-content.ts'
 import { stageCanvasLayout } from './stage-layout.ts'
@@ -7,6 +7,7 @@ import type { StageReserve } from './stage-reserve.ts'
 export function measureStage(
   host: HTMLElement,
   deck: Deck,
+  size: PixelSize,
   room: StageReserve,
   fit: 'box' | 'viewport',
   ownedViewportBlockSize: boolean,
@@ -30,7 +31,7 @@ export function measureStage(
       ownsViewportBlockSize = false
     }
   }
-  const layout = stageCanvasLayout(deck, box)
+  const layout = stageCanvasLayout(deck.layout, size, box)
   const fitted: FittedSize = { scale: layout.scale, width: layout.size.width * layout.scale, height: layout.size.height * layout.scale }
   if (fit === 'viewport') {
     host.style.blockSize = `${fitted.height}px`

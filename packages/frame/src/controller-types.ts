@@ -1,4 +1,4 @@
-import type { Deck, NarrationPacing, PlaybackMode, Slide, SlideContent, TextDirection } from '@segnavia/format'
+import type { Deck, Device, NarrationPacing, PlaybackMode, Slide, SlideContent, TextDirection } from '@segnavia/format'
 import type { SoundPlacements } from '@segnavia/html'
 import type { AssetPlacementsOptions } from './board-policy.ts'
 import type { BrandsOptions } from './brands.ts'
@@ -45,6 +45,7 @@ export interface DeckState {
 }
 
 export interface ControllerOptions {
+  device?: Device
   edition?: string
   brands?: BrandsOptions
   base?: string

@@ -1,7 +1,7 @@
 import { PublishedShot, type Slide } from '@segnavia/format'
 import { resolvePlacementsWithSounds } from '@segnavia/html'
 import { assertValidCues } from './controller-cues.ts'
-import { referenceOverrides, resolvedPublishedShot } from './controller-options.ts'
+import { assertPublishedShotAnnotations, referenceOverrides, resolvedPublishedShot } from './controller-options.ts'
 import type { ControllerOptions, ResolvedContent } from './controller-types.ts'
 import { resolveMediaContent } from './print-document.ts'
 
@@ -55,7 +55,8 @@ export async function resolveFreshContent(
     })
     shots.set(href, published)
   }
-  const { src, shot } = await published
-  assertValidCues(slide, shot.annotations.length)
-  return resolvedPublishedShot(new URL(src, href).href, shot, content)
+  const value = await published
+  assertPublishedShotAnnotations(slide, value)
+  assertValidCues(slide, value.shot.annotations.length)
+  return resolvedPublishedShot(href, value, content)
 }

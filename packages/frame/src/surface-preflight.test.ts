@@ -112,6 +112,19 @@ test('an off profile ignores received reports', () => {
   expect(seen.reports).toEqual([])
 })
 
+test('device-shot surface entries appear only when enabled and carry folios', () => {
+  const seen = coordinator()
+  seen.coordinator.setSurface(surface('first', 'second'), 'slide', true)
+  const entries = new Map([['second', [{ check: 'device-shot' as const, subject: 'second:phone', message: 'The phone shot falls back.' }]]])
+  seen.coordinator.setEntries(entries)
+  expect(seen.reports).toEqual([])
+  seen.coordinator.profile = 'strict'
+  seen.coordinator.setEntries(entries)
+  expect(seen.reports.at(-1)?.issues).toContainEqual(
+    expect.objectContaining({ check: 'device-shot', subject: 'second:phone', severity: 'error', location: { folio: '2' } }),
+  )
+})
+
 test('reports incomplete coverage after other issues at their profile severity', () => {
   const warned = new Map([['slide', report([overset('warning')])]])
   const slides = surface('slide', 'unmeasured')

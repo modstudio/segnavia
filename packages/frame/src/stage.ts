@@ -1,4 +1,13 @@
-import { type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
+import {
+  DEVICES,
+  type Device,
+  deviceStageSize,
+  type OriginApproval,
+  type PreflightProfileInput,
+  Refusal,
+  type SlotsOptions,
+  type TransitionInput,
+} from '@segnavia/format'
 import { AsOfElement, captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { animationMessage, type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
@@ -36,7 +45,7 @@ import { surfacePreflightFor } from './surface-preflight.ts'
 import type { HostTransition } from './transition.ts'
 import { parseTransitionProperty, transitionFromAttributes } from './transition-option.ts'
 export class SegnaviaStage extends AsOfElement {
-  static observedAttributes = ['src', 'edition', 'neighbors', 'fit', 'transition', 'transition-duration']
+  static observedAttributes = ['src', 'edition', 'device', 'neighbors', 'fit', 'transition', 'transition-duration']
   static {
     defineStagePropertyAccessors(
       SegnaviaStage.prototype,
@@ -64,6 +73,13 @@ export class SegnaviaStage extends AsOfElement {
   declare frameTitle: FrameTitle
   declare fonts: FontsOptions | undefined
   declare fit: 'box' | 'viewport'
+  get device(): Device {
+    const value = this.getAttribute('device')
+    return DEVICES.includes(value as Device) ? (value as Device) : 'desktop'
+  }
+  set device(value: Device) {
+    this.setAttribute('device', value)
+  }
   private owned: DeckController | null = null
   private attached: DeckController | null = null
   private room: StageReserve = {}
@@ -163,6 +179,7 @@ export class SegnaviaStage extends AsOfElement {
     this.attached?.removeEventListener('change', this.onChange)
     this.attached?.removeEventListener('error', this.onControllerError)
     this.attached = controller
+    if (controller) controller.device = this.device
     const statedEdition = stageControllerEdition(controller?.edition, editionAttribute(this))
     if (controller && statedEdition.stated) controller.edition = statedEdition.edition
     if (this.isConnected) controller?.connectWindow()
@@ -215,6 +232,12 @@ export class SegnaviaStage extends AsOfElement {
   attributeChangedCallback(name: string, _: string | null, value: string | null) {
     if (name === 'edition') {
       if (this.attached) this.attached.edition = value ?? undefined
+      return
+    }
+    if (name === 'device') {
+      if (this.attached) this.attached.device = this.device
+      this.rebuildFrames()
+      this.measure()
       return
     }
     if (name !== 'src') {
@@ -298,12 +321,16 @@ export class SegnaviaStage extends AsOfElement {
       },
     )
     if (!this.style) return
-    this.style.setProperty('--segnavia-aspect', `${deck.size.width} / ${deck.size.height}`)
+    const device = this.device
+    const size = deviceStageSize(deck, device)
+    this.style.setProperty('--segnavia-aspect', `${size.width} / ${size.height}`)
     this.dataset.layout = deck.layout
     const scripts = shownScripts(deck.scripts, this.authoringRefusesScripts)
-    setStagePreflightSurface(this, deck)
+    setStagePreflightSurface(this, deck, state.slide, state.content)
     const shownState = scripts === deck.scripts ? state : { ...state, deck: { ...deck, scripts } }
     this.pool.update(shownState, this.attached as DeckController, {
+      device,
+      size,
       neighbors: this.neighbors,
       css: this.css,
       csp: this.cspExtra,
@@ -336,7 +363,7 @@ export class SegnaviaStage extends AsOfElement {
   private measure() {
     const deck = this.attached?.state.deck
     if (!deck) return
-    const measured = measureStage(this, deck, this.room, this.fit, this.viewportBlockSize)
+    const measured = measureStage(this, deck, deviceStageSize(deck, this.device), this.room, this.fit, this.viewportBlockSize)
     if (!measured) return
     const { fitted } = measured
     this.viewportBlockSize = measured.ownsViewportBlockSize

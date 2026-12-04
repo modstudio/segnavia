@@ -1,3 +1,4 @@
+import { type Device, deviceStageSize } from '@segnavia/format'
 import { animationMessage, MESSAGE } from './bridge.ts'
 import { SegnaviaDeckControl } from './control.ts'
 import type { DeckState } from './controller.ts'
@@ -87,6 +88,18 @@ export class SegnaviaRail extends SegnaviaDeckControl {
   private slideSettings = new Map<string, RailSlideSettingsItem>()
   private openSlideSettings: ((slideId: string, anchor: HTMLButtonElement) => void) | null = null
   private itemSettings: { label: string; open: () => void } | null = null
+  private shownDevice: Device = 'desktop'
+
+  get device(): Device {
+    return this.shownDevice
+  }
+
+  set device(value: Device) {
+    if (value === this.shownDevice) return
+    this.shownDevice = value
+    refreshRailPreviews(this.root, undefined, this.previewServeFrame)
+    this.refresh()
+  }
 
   get mountMargin(): number {
     return this.margin
@@ -332,7 +345,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
         if (!preview.isConnected || controller.state.deck?.slides[index]?.id !== slide.id) return
         if (Number(preview.dataset.generation ?? '0') !== generation) return
         // The authoring print moment asks each preview whether its slide animates.
-        const canvas = thumbnailCanvas(controller, deck, slide, index, content, '', undefined, undefined, true)
+        const canvas = thumbnailCanvas(controller, deck, slide, index, content, '', undefined, undefined, true, undefined, this.device)
         preview.append(canvas)
         this.measure()
       })
@@ -350,9 +363,11 @@ export class SegnaviaRail extends SegnaviaDeckControl {
   private measure() {
     const deck = this.deckController?.state.deck
     if (!deck) return
+    const size = deviceStageSize(deck, this.device)
     for (const preview of this.root.querySelectorAll<HTMLElement>('.preview')) {
       const canvas = preview.firstElementChild as HTMLElement | null
-      if (canvas) canvas.style.transform = `scale(${thumbnailScale(preview.clientWidth, deck.size.width)})`
+      preview.style.aspectRatio = `${size.width} / ${size.height}`
+      if (canvas) canvas.style.transform = `scale(${thumbnailScale(preview.clientWidth, size.width)})`
     }
   }
 

@@ -10,6 +10,54 @@ const deck = {
 }
 
 describe('controller content refresh', () => {
+  test('changing device re-resolves at its width without resetting playback state', async () => {
+    const widths: Array<number | undefined> = []
+    let elapsed = 0
+    const controller = new DeckController({
+      hash: null,
+      persist: false,
+      placements: {
+        resolve: async (_placement, context) => {
+          widths.push(context.width)
+          return { kind: 'media', media: { format: 'png', size: { width: 20, height: 10 } }, src: 'placed.png' }
+        },
+      },
+      clock: () => ({
+        word: () => null,
+        ended: () => false,
+        elapsed: () => elapsed,
+        progress: () => elapsed / 100,
+        pause() {},
+        resume() {},
+        seek(value) {
+          elapsed = value
+        },
+        muted: false,
+        stop() {},
+      }),
+      schedule: () => () => {},
+    })
+    await controller.loadDeckValue({
+      title: 'Placed',
+      slides: [
+        {
+          id: 'placed',
+          content: { media: { kind: 'media', address: 'hero' } },
+          narration: { text: 'Placed', words: [{ text: 'Placed', startMs: 0, endMs: 100 }], durationMs: 100, audio: null, live: false, cues: [] },
+        },
+      ],
+    })
+    await controller.play()
+    await controller.seek(50)
+    const before = controller.state
+    const changed = new Promise<void>((resolve) => controller.addEventListener('change', () => resolve(), { once: true }))
+    controller.device = 'phone'
+    await changed
+    expect(widths.at(-1)).toBe(390)
+    expect(controller.state).toMatchObject({ index: before.index, elapsedMs: before.elapsedMs, slideElapsedMs: before.slideElapsedMs, playing: true })
+    controller.destroy()
+  })
+
   test('resolves once without emitting controller events', async () => {
     const controller = new DeckController({ hash: null, persist: false })
     let resolutions = 0
