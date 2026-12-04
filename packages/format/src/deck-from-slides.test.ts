@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Document, deckFromDocument, deckFromSlides, type Narration, type Shot } from './index.ts'
+import { Document, deckFromDocument, deckFromSlides, type Narration, type Shot, SlideContent } from './index.ts'
 
 const shot: Shot = {
   key: 'cover',
@@ -72,6 +72,41 @@ describe('deckFromSlides', () => {
       playback: 'continuous',
       captions: 'viewer',
     })
+  })
+
+  test('carries optional device shots into shot content', () => {
+    const deviceShots = {
+      tablet: { src: 'cover-tablet.png', shot: { ...shot, key: 'cover-tablet', file: 'cover-tablet.png' } },
+      phone: { src: 'cover-phone.png', shot: { ...shot, key: 'cover-phone', file: 'cover-phone.png' } },
+    }
+    const deck = deckFromSlides(
+      [
+        { id: 'with-devices', kind: 'shot', src: 'cover.png', shot, deviceShots },
+        { id: 'without-devices', kind: 'shot', src: 'cover.png', shot },
+      ],
+      { title: 'Responsive shots' },
+    )
+
+    expect(deck.children[0]).toHaveProperty('content.deviceShots', deviceShots)
+    expect(deck.children[1]).not.toHaveProperty('content.deviceShots')
+  })
+
+  test('carries every optional shot content key', () => {
+    const deviceShots = {
+      tablet: { src: 'cover-tablet.png', shot: { ...shot, key: 'cover-tablet', file: 'cover-tablet.png' } },
+      phone: { src: 'cover-phone.png', shot: { ...shot, key: 'cover-phone', file: 'cover-phone.png' } },
+    }
+    const optionalValues = { deviceShots, fit: 'cover', frame: true } as const
+    const directContent = SlideContent.options[0]
+    const shotContent = directContent.options.find((option) => option.shape.kind.value === 'shot')
+    if (!shotContent) throw new Error('the slide content schema needs a shot variant')
+    const optionalKeys = Object.entries(shotContent.shape)
+      .filter(([, schema]) => schema.isOptional())
+      .map(([key]) => key)
+
+    expect(optionalKeys.sort()).toEqual(Object.keys(optionalValues).sort())
+    const deck = deckFromSlides([{ id: 'cover', kind: 'shot', src: 'cover.png', shot, ...optionalValues }], { title: 'Optional shot content' })
+    for (const key of optionalKeys) expect(deck.children[0]).toHaveProperty(`content.${key}`, optionalValues[key as keyof typeof optionalValues])
   })
 
   test('can omit notes for a public projection', () => {

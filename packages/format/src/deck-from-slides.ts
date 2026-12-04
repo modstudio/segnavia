@@ -25,7 +25,7 @@ export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions)
       return { ...slide, ...(!omitNotes && notes !== undefined ? { notes } : {}), content: { kind, html } }
     }
 
-    const { kind, src, shot, fit, frame, notes, ...slide } = row
+    const { kind, src, shot, deviceShots, fit, frame, notes, ...slide } = row
     return {
       ...slide,
       ...(!omitNotes && notes !== undefined ? { notes } : {}),
@@ -33,6 +33,7 @@ export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions)
         kind,
         src,
         shot,
+        ...(deviceShots !== undefined ? { deviceShots } : {}),
         ...(fit !== undefined ? { fit } : {}),
         ...(frame !== undefined ? { frame } : {}),
       },
