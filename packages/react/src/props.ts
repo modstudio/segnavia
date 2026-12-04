@@ -36,6 +36,7 @@ import type {
   SegnaviaCaption,
   SegnaviaCaptions,
   SegnaviaCounter,
+  SegnaviaDevice,
   SegnaviaFullscreen,
   SegnaviaMute,
   SegnaviaNotes,
@@ -85,6 +86,8 @@ export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
   prefetch?: boolean
   playback?: ControllerOptions['playback']
   captions?: 'on' | 'off' | 'viewer'
+  devices?: string
+  device?: SegnaviaStage['device']
   presentation?: 'window' | 'native' | 'off'
   fit?: PlayerFit
   controls?: PlayerControls
@@ -379,6 +382,12 @@ export type MuteProps = ControlProps<SegnaviaMute>
 export type CaptionsProps = ControlProps<SegnaviaCaptions>
 export type CaptionProps = ControlProps<SegnaviaCaption>
 export type NotesProps = ControlProps<SegnaviaNotes>
+export type DeviceProps = ElementProps<SegnaviaDevice> & {
+  labels?: Partial<PlayerLabels>
+  devices?: readonly SegnaviaDevice['device'][]
+  device?: SegnaviaDevice['device']
+  onChange?: CustomEventProp<SegnaviaDevice['device']>
+}
 export type FullscreenProps = ControlProps<SegnaviaFullscreen> & {
   mode?: 'window' | 'native'
   target?: string

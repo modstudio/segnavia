@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { BASE_CSS, LOADING_CANVAS_OPACITY } from './base-style.ts'
+import { DEVICE_CONTROL_CSS } from './device-control-values.ts'
 import { HEADLESS_ELEMENT_NAMES } from './headless-elements.ts'
 
 // The headless elements promise a host never has to fight their styles: every
@@ -25,6 +26,15 @@ describe('headless base styles', () => {
     for (const color of BASE_CSS.match(/#[0-9a-f]{3,8}\b|rgb\(/gi) ?? []) {
       expect(BASE_CSS).toMatch(new RegExp(`var\\(--segnavia-[a-z-]+,${color.replace('(', '\\(')}`))
     }
+  })
+
+  test('the device control carries no color outside the control token properties', () => {
+    for (const color of DEVICE_CONTROL_CSS.matchAll(/#[0-9a-f]{3,8}\b|rgb\(/gi)) {
+      const before = DEVICE_CONTROL_CSS.slice(0, color.index)
+      const declaration = before.slice(Math.max(before.lastIndexOf(';'), before.lastIndexOf('{')) + 1)
+      expect(declaration).toContain('var(--segnavia-')
+    }
+    expect(DEVICE_CONTROL_CSS).not.toMatch(/(?:^|[;{])(?:color|background|border-color|outline-color):(?:#|rgb|hsl)/)
   })
 
   test('the image and sound viewers carry geometry but no color', () => {

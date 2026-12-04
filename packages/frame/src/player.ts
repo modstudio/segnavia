@@ -1,6 +1,6 @@
 // <segnavia-player>: the finished player; hosts wanting less use its components or the headless stage and controller.
 // Attributes: src, theme, notes, hash, prefetch, transition,
-// transition-duration, playback, captions, presentation and fit. Properties:
+// transition-duration, playback, captions, presentation, fit, devices and device. Properties:
 // controller, resolveSlide, watched, css, cspExtra, forms, labels and transition. The actions
 // and below slots add host chrome. Parts expose the player, stage, notes,
 // caption, bar, controls, track segments and caption words. Data attributes mirror the state for styling: data-slide,
@@ -19,6 +19,7 @@ import { ENGLISH_LABELS, type PlayerLabels, playerLabels } from './labels.ts'
 import type { SegnaviaSound } from './media-elements.ts'
 import { OverlayControlsVisibility } from './overlay-controls.ts'
 import { PLAYER_ATTRIBUTES } from './player-attributes.ts'
+import { PlayerDeviceView } from './player-device.ts'
 import { definePlayerForwardedPropertyAccessors, type PlayerForwardedProperties } from './player-forwarded-properties.ts'
 import { handlePlayerKey } from './player-key.ts'
 import {
@@ -32,7 +33,6 @@ import {
   playerFit,
 } from './player-layout.ts'
 import { PLAYER_MARKUP } from './player-markup.ts'
-import { configurePlayerRail } from './player-rail.ts'
 import { connectPlayerRefusal } from './player-refusal.ts'
 import { PlayerSoundPlayback } from './player-sound.ts'
 import { PLAYER_CSS } from './player-style.ts'
@@ -78,6 +78,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
   private stage: SegnaviaStage
   private sound: SegnaviaSound
   private soundPlayback: PlayerSoundPlayback
+  private deviceView: PlayerDeviceView
   private words: PlayerLabels = ENGLISH_LABELS
   private resize = new ResizeObserver(() => this.scheduleMeasure())
   private measureFrame = 0
@@ -90,6 +91,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
     this.root.innerHTML = `<style>${PLAYER_CSS}</style>${PLAYER_MARKUP}`
     this.stage = this.root.querySelector('segnavia-stage') as SegnaviaStage
     this.sound = this.root.querySelector('segnavia-sound') as SegnaviaSound
+    this.deviceView = new PlayerDeviceView(this, this.root, this.stage)
     this.soundPlayback = new PlayerSoundPlayback(this.controller, this.sound, (visible) => {
       this.root.querySelector<HTMLElement>('.sound-bar')?.toggleAttribute('hidden', !visible)
       this.scheduleMeasure()
@@ -231,10 +233,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
       this.update(this.controller.state)
       this.scheduleMeasure()
     }
-    if (name === 'rail') {
-      configurePlayerRail(this, this.stage.device)
-      this.scheduleMeasure()
-    }
+    if (this.deviceView?.attributeChanged(name, this.clientWidth)) this.scheduleMeasure()
     if (name === 'fit' || name === 'controls') this.scheduleMeasure()
     if (name === 'transition' || name === 'transition-duration') this.passTransitionAttributes()
     if (name === 'presentation') void this.configurePresentation()
@@ -300,7 +299,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
     player.classList.toggle('silent', !deckHasNarration(state))
     this.dataset.layout = deck.layout
     this.setAttribute('role', 'region')
-    ;(this.root.querySelector('.screen') as HTMLElement).style.setProperty('--ratio', String(deck.size.width / deck.size.height))
+    this.deviceView.sync(this.clientWidth)
     const toggle = this.root.querySelector('.notes-toggle') as HTMLElement
     toggle.hidden = !deck.slides.some((slide) => slide.notes)
     toggle.setAttribute('aria-label', open ? this.words.hideNotes : this.words.showNotes)
@@ -322,6 +321,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
   }
 
   private measure() {
+    this.deviceView.sync(this.clientWidth)
     // Overlay clearance reads this on the caption. It must not live on the host:
     // a slotted action sized from it would feed barHeight() and grow without bound.
     const caption = this.root.querySelector('segnavia-caption') as HTMLElement
@@ -359,12 +359,13 @@ export class SegnaviaPlayer extends DeckSourcesElement {
       this.stage.style.blockSize = `${height}px`
       return
     }
+    const stageSize = this.deviceView.size(deck)
     const size = containSlideSize({
       availableWidth: screen.clientWidth - (Number.parseFloat(screenStyle.paddingInlineStart) || 0) - (Number.parseFloat(screenStyle.paddingInlineEnd) || 0),
       availableHeight,
       chromeHeight,
       reserve,
-      ratio: deck.size.width / deck.size.height,
+      ratio: stageSize.width / stageSize.height,
     })
     screen.style.blockSize = `${size.height}px`
     this.stage.style.inlineSize = `${size.width}px`

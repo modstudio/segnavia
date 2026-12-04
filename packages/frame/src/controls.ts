@@ -27,6 +27,8 @@ import { stepTrackSliderValues } from './step-track-values.ts'
 import { type DeckTimeline, slideDurationMs } from './timeline.ts'
 import { TRACK_GAP_WIDTH, TRACK_MARKER_WIDTH, trackTargetAt } from './track-mapping.ts'
 
+export { SegnaviaDevice } from './device-control.ts'
+
 const icon = (root: ShadowRoot, name: IconName) => root.querySelector(`[name="${iconSlotName(name)}"]`) as HTMLSlotElement
 
 export class SegnaviaTime extends SegnaviaControl {

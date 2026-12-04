@@ -259,6 +259,7 @@ export const ELEMENT_PROPERTIES = {
   captions: descriptor(STYLED_ELEMENTS.captions, controlProperties, []),
   caption: descriptor(STYLED_ELEMENTS.caption, controlProperties, []),
   notes: descriptor(STYLED_ELEMENTS.notes, controlProperties, []),
+  device: descriptor(STYLED_ELEMENTS.device, ['labels', 'devices', 'device'], ['change']),
   fullscreen: descriptor(STYLED_ELEMENTS.fullscreen, [...controlProperties, 'targetElement'], []),
   rail: descriptor(STYLED_ELEMENTS.rail, [...controlProperties, 'mountMargin'], []),
   paperPicker: descriptor(STYLED_ELEMENTS.paperPicker, ['value', 'labels'], ['change']),

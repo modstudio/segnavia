@@ -1,4 +1,4 @@
-import type { AsOfDay, ComposeProgress, OmittedImpositionMark, PreflightReport } from '@segnavia/format'
+import type { AsOfDay, ComposeProgress, Device, OmittedImpositionMark, PreflightReport } from '@segnavia/format'
 import type { DefineComponent } from 'vue'
 import type {
   BoardChangeDetail,
@@ -16,6 +16,7 @@ import type {
   SegnaviaCaption,
   SegnaviaCaptions,
   SegnaviaCounter,
+  SegnaviaDevice,
   SegnaviaFullscreen,
   SegnaviaMute,
   SegnaviaNotes,
@@ -72,6 +73,7 @@ type ElementClasses = {
   captions: SegnaviaCaptions
   caption: SegnaviaCaption
   notes: SegnaviaNotes
+  device: SegnaviaDevice
   fullscreen: SegnaviaFullscreen
   rail: SegnaviaRail
   paperPicker: SegnaviaPaperPicker
@@ -112,6 +114,7 @@ export interface FrameVueEventDetails {
 }
 
 export interface FrameVueElementEventDetails {
+  device: { change: Device }
   paper: { change: PlainEvent; marksomitted: { omittedMarks: OmittedImpositionMark[] } }
   document: {
     'segnavia-document-slots': null

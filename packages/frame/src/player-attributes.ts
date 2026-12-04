@@ -10,4 +10,6 @@ export const PLAYER_ATTRIBUTES = [
   'presentation',
   'playback',
   'captions',
+  'devices',
+  'device',
 ]

@@ -12,6 +12,7 @@ export const STYLED_ELEMENTS = {
   captions: 'segnavia-captions',
   caption: 'segnavia-caption',
   notes: 'segnavia-notes',
+  device: 'segnavia-device',
   paperPicker: 'segnavia-paper-picker',
 } as const
 
