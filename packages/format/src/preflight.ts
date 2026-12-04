@@ -28,6 +28,7 @@ export const PREFLIGHT_CHECKS = [
   'css-url-network',
   'layout-report',
   'coverage-incomplete',
+  'device-shot',
 ] as const
 
 export type PreflightCheck = (typeof PREFLIGHT_CHECKS)[number]
@@ -40,7 +41,7 @@ const profile = (severity: PreflightSeverity): PreflightProfile =>
   Object.freeze(Object.fromEntries(PREFLIGHT_CHECKS.map((check) => [check, severity])) as Record<PreflightCheck, PreflightSeverity>)
 
 export const PREFLIGHT_PRESETS: Readonly<Record<PreflightPreset, PreflightProfile>> = Object.freeze({
-  default: profile('warning'),
+  default: Object.freeze({ ...profile('warning'), 'device-shot': 'off' }),
   strict: profile('error'),
   off: profile('off'),
 })
