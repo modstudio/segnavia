@@ -29,6 +29,8 @@ function renderWithUnknownOption(renderer: Renderer, call: RenderCall): Promise<
       return renderer.coverImage({} as never, { extra: true } as never)
     case 'deckPdf':
       return renderer.deckPdf({} as never, { extra: true } as never)
+    case 'deckVideo':
+      return renderer.deckVideo({} as never, { extra: true } as never)
     case 'slideImage':
       return renderer.slideImage({} as never, 0, { extra: true } as never)
     case 'proofImage':

@@ -47,6 +47,7 @@ import { createProtectPdf } from './protect-pdf.ts'
 import { type RenderDeadline, withinBound, withinRenderPermit } from './render-deadline.ts'
 import { renderFailure } from './render-failure.ts'
 import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
+import { refuseUnknownOptions } from './render-option-keys.ts'
 import { renderQueue } from './render-queue.ts'
 import { renderReadiness } from './render-readiness.ts'
 import { DEFAULT_JS_HEAP_MB, RENDER_BOUND_MS, type Renderer, type RendererOptions } from './renderer.ts'
@@ -57,8 +58,8 @@ import { slotsForDocument } from './slot-document.ts'
 import { fillDeckForDay, filledPage } from './slot-fill.ts'
 import { stampReceivedPdf } from './stamp-pdf.ts'
 import { parseStampPdfOptions } from './stamp-pdf-options.ts'
-import { watermarkCopyStamper, watermarkPartFromFacts } from './watermark-stamp.ts'
 import { parseDeckVideoOptions } from './video-options.ts'
+import { watermarkCopyStamper, watermarkPartFromFacts } from './watermark-stamp.ts'
 
 export * from './public.ts'
 
@@ -313,6 +314,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
 
     async deckVideo(input, opts) {
+      refuseUnknownOptions('deckVideo', opts)
       return withinRenderPermit(opts.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const signal = opts.signal ? AbortSignal.any([opts.signal, deadline.signal]) : deadline.signal
         const deck = await resolveRenderDeck(input, opts.newId, opts.brandSource, signal, opts.edition)

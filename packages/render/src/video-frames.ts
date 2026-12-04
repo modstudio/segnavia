@@ -1,5 +1,5 @@
 import type { Deck } from '@segnavia/format'
-import { deckTimeline, positionAt, type DeckTimeline } from '@segnavia/frame/timeline'
+import { type DeckTimeline, deckTimeline, positionAt } from '@segnavia/frame/timeline'
 
 export interface VideoFrame {
   index: number

@@ -7,6 +7,7 @@ import type {
   BookPdfOptions,
   BookPlanOptions,
   DeckPdfInputOptions,
+  DeckVideoInputOptions,
   PagePdfOptions,
   PagesPdfInputOptions,
   PdfPageImageOptions,
@@ -119,6 +120,20 @@ export const DECK_PDF_OPTION_KEYS = {
   watermark: true,
 } as const satisfies Record<keyof DeckPdfInputOptions, true>
 
+export const DECK_VIDEO_OPTION_KEYS = {
+  ...RENDER_KEYS,
+  preflight: true,
+  ...AS_OF_KEYS,
+  size: true,
+  fps: true,
+  captions: true,
+  untimedHoldMs: true,
+  device: true,
+  outputPath: true,
+  onProgress: true,
+  signal: true,
+} as const satisfies Record<keyof DeckVideoInputOptions, true>
+
 export const SLIDE_IMAGE_OPTION_KEYS = {
   ...RENDER_KEYS,
   ...IMAGE_KEYS,
@@ -167,6 +182,7 @@ export const RENDER_OPTION_KEYS = {
   pageImage: PAGE_IMAGE_OPTION_KEYS,
   coverImage: COVER_IMAGE_OPTION_KEYS,
   deckPdf: DECK_PDF_OPTION_KEYS,
+  deckVideo: DECK_VIDEO_OPTION_KEYS,
   slideImage: SLIDE_IMAGE_OPTION_KEYS,
   proofImage: PROOF_IMAGE_OPTION_KEYS,
   pdfPageImage: PDF_PAGE_IMAGE_OPTION_KEYS,

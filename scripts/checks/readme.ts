@@ -1,8 +1,8 @@
-import { bunSource, entryRuntime, entrySpecifier, type PackageRule, SOURCE_CONDITION, type SourceExport } from '../../architecture.ts'
+import { bunSource, entryRuntime, entrySpecifier, PACKAGES, type PackageRule, SOURCE_CONDITION, type SourceExport } from '../../architecture.ts'
 
 export interface EntryRow {
   entry: string
-  runtime: PackageRule['runtime'] | 'types only'
+  runtime: PackageRule['runtime'] | 'types only' | 'data'
 }
 
 type ExportConditions = Partial<Record<typeof SOURCE_CONDITION, SourceExport>> & Record<string, unknown>
@@ -25,8 +25,13 @@ export function entriesRegion(readme: string): EntriesRegion | undefined {
   return end === -1 ? undefined : { start, end }
 }
 
-export function missingSourceCondition(exports: PackageExports): string | undefined {
-  return Object.entries(exports).find(([, conditions]) => conditions[SOURCE_CONDITION] === undefined)?.[0]
+function dataOnlyEntry(name: string, subpath: string, rule: PackageRule): boolean {
+  const specifier = entrySpecifier(name, subpath)
+  return rule.reads?.includes(specifier) === true || Object.values(PACKAGES).some((candidate) => candidate.reads?.includes(specifier))
+}
+
+export function missingSourceCondition(exports: PackageExports, name = '', rule: PackageRule = { runtime: 'universal', imports: [] }): string | undefined {
+  return Object.entries(exports).find(([subpath, conditions]) => conditions[SOURCE_CONDITION] === undefined && !dataOnlyEntry(name, subpath, rule))?.[0]
 }
 
 export function sourceConditionRefusal(name: string, subpath: string): string {
@@ -36,7 +41,10 @@ export function sourceConditionRefusal(name: string, subpath: string): string {
 export function entryRows(name: string, exports: PackageExports, rule: PackageRule): EntryRow[] {
   return Object.entries(exports).map(([subpath, conditions]) => {
     const sourceExport = conditions[SOURCE_CONDITION]
-    if (sourceExport === undefined) throw new Error(sourceConditionRefusal(name, subpath))
+    if (sourceExport === undefined) {
+      if (dataOnlyEntry(name, subpath, rule)) return { entry: entrySpecifier(name, subpath), runtime: 'data' }
+      throw new Error(sourceConditionRefusal(name, subpath))
+    }
     const source = bunSource(sourceExport).replace(/^\.\//, '')
     const packageName = name.replace(/^@segnavia\//, '')
     return {

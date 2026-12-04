@@ -19,7 +19,14 @@ const deck = {
       content: { kind: 'html', html: '<h1>One</h1>' },
       beforeMs: 250,
       afterMs: 250,
-      narration: { text: 'hello', words: [{ text: 'hello', startMs: 0, endMs: 1000 }], durationMs: 1000, audio: 'https://assets.test/one.wav', live: false, cues: [] },
+      narration: {
+        text: 'hello',
+        words: [{ text: 'hello', startMs: 0, endMs: 1000 }],
+        durationMs: 1000,
+        audio: 'https://assets.test/one.wav',
+        live: false,
+        cues: [],
+      },
     },
     { id: 'untimed', content: { kind: 'html', html: '<h1>Two</h1>' } },
   ],
@@ -36,13 +43,15 @@ describe('video options', () => {
   })
 
   test('refuses invalid public inputs with remedies', () => {
+    const first = deck.slides[0]
+    if (!first?.narration || first.narration.kind === 'text') throw new Error('Expected voiced narration.')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x' })).toThrow('pass an even width')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('1 through 60')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: '' })).toThrow('pass the MP4 output file path')
     const controller = new AbortController()
     controller.abort()
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', signal: controller.signal })).toThrow('signal')
-    const live = { ...deck, slides: [{ ...deck.slides[0]!, narration: { ...deck.slides[0]!.narration!, live: true } }] } as Deck
+    const live = { ...deck, slides: [{ ...first, narration: { ...first.narration, live: true } }] } as Deck
     expect(() => parseDeckVideoOptions(live, { size: { width: 1920, height: 1080 }, outputPath: 'x' })).toThrow('slide 1')
   })
 })

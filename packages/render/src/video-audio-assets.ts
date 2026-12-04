@@ -4,7 +4,7 @@ import path from 'node:path'
 import { assetRefusalText, type Limits, originDecision, resolveLimits } from '@segnavia/format'
 import { assetLimitRefusal } from './browser-tab.ts'
 import { RenderRefusedError } from './errors.ts'
-import type { AssetBudget, Assets } from './options.ts'
+import type { AssetAnswer, AssetBudget, Assets } from './options.ts'
 import type { NarrationPlacement } from './video-audio.ts'
 
 export interface VideoAudioAssetOptions {
@@ -27,12 +27,15 @@ export async function withVideoAudioAssets<T>(
     const budget = options.assetBudget ?? { bytes: 0 }
     const limits = resolveLimits(undefined, options.limits).assets
     for (const [index, placement] of placements.entries()) {
-      if (options.signal.aborted) throw new RenderRefusedError('deckVideo was aborted while loading narration; retry with an active signal to clear this refusal.')
+      if (options.signal.aborted)
+        throw new RenderRefusedError('deckVideo was aborted while loading narration; retry with an active signal to clear this refusal.')
       const decision = originDecision(placement.url, 'media', options.origins, true)
       if (!decision.allowed) {
-        throw new RenderRefusedError(`deckVideo slide ${placement.slideIndex + 1} narration at ${placement.url} was refused: ${assetRefusalText(decision.refusal)}`)
+        throw new RenderRefusedError(
+          `deckVideo slide ${placement.slideIndex + 1} narration at ${placement.url} was refused: ${assetRefusalText(decision.refusal)}`,
+        )
       }
-      let answer
+      let answer: AssetAnswer | undefined
       try {
         answer = await options.assets?.(placement.url, { kind: 'media', signal: options.signal })
       } catch (error) {
@@ -45,8 +48,11 @@ export async function withVideoAudioAssets<T>(
           `deckVideo slide ${placement.slideIndex + 1} narration at ${decision.origin} was unanswered; return its bytes from assets to clear this refusal.`,
         )
       }
+      if (options.signal.aborted)
+        throw new RenderRefusedError('deckVideo was aborted while loading narration; retry with an active signal to clear this refusal.')
       const exceeded = assetLimitRefusal(placement.url, answer.body.byteLength, budget.bytes, limits)
-      if (exceeded) throw new RenderRefusedError(`${exceeded.message}; raise the matching limits.assets setting or use a smaller narration file to clear this refusal.`)
+      if (exceeded)
+        throw new RenderRefusedError(`${exceeded.message}; raise the matching limits.assets setting or use a smaller narration file to clear this refusal.`)
       budget.bytes += answer.body.byteLength
       const file = path.join(directory, `narration-${index}`)
       await writeFile(file, answer.body)

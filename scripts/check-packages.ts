@@ -80,7 +80,12 @@ for (const name of Object.keys(PACKAGES)) {
   const tarball = path.join(TARBALLS, `segnavia-${name}.tgz`)
   await run(['bun', 'pm', 'pack', '--filename', tarball, '--ignore-scripts'], path.join(ROOT, 'packages', name))
   await run(['bunx', 'publint', tarball])
-  await run(['bunx', 'attw', '--profile', 'esm-only', tarball])
+  const packageSpecifier = `@segnavia/${name}`
+  const dataOnlyEntries = Object.values(PACKAGES)
+    .flatMap((rule) => rule.reads ?? [])
+    .filter((entry) => entry.startsWith(`${packageSpecifier}/`))
+    .map((entry) => `.${entry.slice(packageSpecifier.length)}`)
+  await run(['bunx', 'attw', '--profile', 'esm-only', ...(dataOnlyEntries.length ? ['--exclude-entrypoints', ...dataOnlyEntries] : []), tarball])
   const directory = path.join(HOST, 'node_modules', '@segnavia', name)
   mkdirSync(directory, { recursive: true })
   await run(['tar', '-xzf', tarball, '-C', directory, '--strip-components=1'])

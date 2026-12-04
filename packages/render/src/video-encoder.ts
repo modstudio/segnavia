@@ -1,6 +1,6 @@
-import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { unlink } from 'node:fs/promises'
+import { type ChildProcessWithoutNullStreams, spawn as nodeSpawn } from 'node:child_process'
 import { once } from 'node:events'
+import { unlink } from 'node:fs/promises'
 import { RenderRefusedError } from './errors.ts'
 
 export type VideoSpawn = (command: string, args: readonly string[]) => ChildProcessWithoutNullStreams
@@ -8,7 +8,9 @@ export type VideoSpawn = (command: string, args: readonly string[]) => ChildProc
 const probes = new Map<string, Promise<void>>()
 
 function processFailure(stderr: string): RenderRefusedError {
-  return new RenderRefusedError(`ffmpeg could not encode the deck video: ${stderr.trim() || 'the encoder exited without an error message'}; use a working ffmpeg with libx264 to clear this refusal.`)
+  return new RenderRefusedError(
+    `ffmpeg could not encode the deck video: ${stderr.trim() || 'the encoder exited without an error message'}; use a working ffmpeg with libx264 to clear this refusal.`,
+  )
 }
 
 async function outputOf(child: ChildProcessWithoutNullStreams): Promise<{ code: number | null; output: string }> {

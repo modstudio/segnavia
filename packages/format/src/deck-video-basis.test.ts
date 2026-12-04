@@ -15,8 +15,10 @@ const options = { size: { width: 1920, height: 1080 }, fps: 30, captions: false,
 
 describe('deckVideoBasis', () => {
   test('is stable and ignores notes', () => {
+    const first = deck.slides[0]
+    if (!first) throw new Error('Expected one slide.')
     expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis(structuredClone(deck), { ...options, size: { ...options.size } }))
-    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis({ ...deck, slides: [{ ...deck.slides[0]!, notes: 'changed' }] }, options))
+    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis({ ...deck, slides: [{ ...first, notes: 'changed' }] }, options))
   })
 
   test('changes with every picture input', () => {

@@ -3,7 +3,7 @@ import type { Page as Tab } from 'playwright-core'
 import type { VideoFrame } from './video-frames.ts'
 
 interface VideoPlayer extends HTMLElement {
-  controller: { load(deck: Deck): Promise<void>; seek(ms: number): Promise<void>; state: { slide: { id: string } | null } }
+  controller: { loadDeckValue(deck: Deck): Promise<void>; seek(ms: number): Promise<void>; state: { slide: { id: string } | null } }
   freezeAuthoringFrame(slideId: string, atMs: number): void
 }
 
@@ -30,7 +30,7 @@ export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck
           slide.narration && slide.narration.kind !== 'text' ? { ...slide, narration: { ...slide.narration, audio: null } } : slide,
         ),
       }
-      await player.controller.load(silentDeck)
+      await player.controller.loadDeckValue(silentDeck)
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     },
     { deck, size },

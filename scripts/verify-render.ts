@@ -38,8 +38,11 @@ import { verifyPressRender } from './verify/press-render.ts'
 import { verifyRenderContainment } from './verify/render-containment.ts'
 import { verifyScriptFaces } from './verify/script-faces.ts'
 import { verifySlideImageRender } from './verify/slide-image-render.ts'
+import { verifyVideoRender } from './verify/video-render.ts'
 
 const CHROMIUM = chromiumPath()
+const FFMPEG = process.env.SEGNAVIA_FFMPEG ?? 'ffmpeg'
+const FFPROBE = process.env.SEGNAVIA_FFPROBE ?? 'ffprobe'
 const jsHeapMb = 128
 const FACE = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'
 const runtime = 'Bun' in globalThis ? 'bun' : `node ${process.version}`
@@ -74,9 +77,10 @@ const server = createServer((request, response) => {
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 const output = path.resolve(import.meta.dirname, '../out')
-const renderer = await openRenderer({ executablePath: CHROMIUM, concurrency: 2, jsHeapMb })
+const renderer = await openRenderer({ executablePath: CHROMIUM, ffmpegPath: FFMPEG, concurrency: 2, jsHeapMb })
 const work = mkdtempSync(path.join(tmpdir(), 'segnavia-render-'))
 try {
+  await verifyVideoRender(renderer, work, FFMPEG, FFPROBE, check)
   await verifyPdfjsBrowser(CHROMIUM, renderer, check)
   await verifyPageAsOfRender(renderer, work, check)
   await verifyDependencyRender(renderer, work, refusal, check)
