@@ -3,4 +3,4 @@
 '@segnavia/html': minor
 ---
 
-Mint missing block ids within their owning node. In decks, minted block ids change form once from `<rootId>-<n>` to `<slideId>-<n>`, so adding or reordering other slides no longer renumbers them. Host-supplied ids are unaffected.
+Mint missing block ids within their owning node. In decks, pages, flows, parts, templates and books, minted block ids change form once from `<rootId>-<n>` to `<nodeId>-<n>`. In decks, adding, editing or reordering other slides no longer renumbers a slide's minted block ids. Host-supplied ids are unaffected.

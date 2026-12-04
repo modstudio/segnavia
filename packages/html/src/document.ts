@@ -43,16 +43,19 @@ export function parseDocument(input: DocumentInput | unknown, options: ParseDocu
     }
     return identified
   }
+  const identifyForNode = (
+    value: string,
+    node: { type: string; id: string },
+    extra: { flowing?: boolean; insideNamedRegion?: string; parentRegion?: boolean } = {},
+  ): string => identifyHtmlBlocks(value, contentNodeLabel(node), () => newId(node.id), seen, { ...identifyOptions, ...extra }).html
   const html = (value: string, node: { type: string; id: string }, flowing: boolean): string => {
-    const identified = identifyHtmlBlocks(value, contentNodeLabel(node), () => newId(node.id), seen, { ...identifyOptions, flowing }).html
+    const identified = identifyForNode(value, node, { flowing })
     return listHeadings(identified)
   }
   const contentHtml = (value: string, node: ParsedDocument['children'][number], shape: FragmentShape): string =>
     html(value, node, contentFieldFlows(document.kind, node.type, shape))
   const regionHtml = (value: string, node: Extract<ParsedDocument['children'][number], { type: 'page' }>, region: string) =>
-    listHeadings(
-      identifyHtmlBlocks(value, contentNodeLabel(node), () => newId(node.id), seen, { ...identifyOptions, flowing: false, insideNamedRegion: region }).html,
-    )
+    listHeadings(identifyForNode(value, node, { flowing: false, insideNamedRegion: region }))
   const pageBody = (node: Extract<ParsedDocument['children'][number], { type: 'page' }>) => {
     if (node.body === undefined) return node
     const value = pageBodyHtml(node.body, document, options)
@@ -84,13 +87,7 @@ export function parseDocument(input: DocumentInput | unknown, options: ParseDocu
         name,
         {
           ...region,
-          html: listHeadings(
-            identifyHtmlBlocks(region.html, contentNodeLabel(node), () => newId(node.id), seen, {
-              ...identifyOptions,
-              parentRegion: true,
-              insideNamedRegion: name,
-            }).html,
-          ),
+          html: listHeadings(identifyForNode(region.html, node, { parentRegion: true, insideNamedRegion: name })),
         },
       ]),
     ),

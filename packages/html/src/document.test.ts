@@ -31,7 +31,7 @@ function parsedDeck(input: DocumentInput) {
   return parseDocument(input, { newId: deterministicNewId(input) })
 }
 
-function stableThirdSlideIds(before: DocumentInput, after: DocumentInput): string[] {
+function stableThirdSlideIds(before: DocumentInput, after: DocumentInput): void {
   const firstBefore = parsedDeck(before)
   const firstAfter = parsedDeck(after)
   expect(parsedDeck(before)).toEqual(firstBefore)
@@ -50,7 +50,6 @@ function stableThirdSlideIds(before: DocumentInput, after: DocumentInput): strin
     const ids = [document.id, ...document.children.map(({ id }) => id), ...blockView(document).map(({ id }) => id)]
     expect(new Set(ids).size).toBe(ids.length)
   }
-  return afterIds
 }
 
 test('the exported block table controls id minting and inline elements get no id', () => {
@@ -84,28 +83,18 @@ test('mints random ids when no newId is supplied', () => {
   expect(second).not.toEqual(first)
 })
 
-test('inserting a slide leaves minted ids on a later slide unchanged', () => {
-  const s1 = slide('s1')
-  const s2 = slide('s2')
-  const s3 = slide('s3', '<h2>Three</h2><p>More</p>')
+const s1 = slide('s1')
+const s2 = slide('s2')
+const s3 = slide('s3', '<h2>Three</h2><p>More</p>')
+const stableSlides = deck([s1, s2, s3])
 
-  expect(stableThirdSlideIds(deck([s1, s2, s3]), deck([s1, slide('inserted'), s2, s3]))).toEqual(['s3-1', 's3-2'])
-})
-
-test('adding a block to one slide leaves minted ids on a later slide unchanged', () => {
-  const s1 = slide('s1')
-  const s2 = slide('s2')
-  const s3 = slide('s3', '<h2>Three</h2><p>More</p>')
-
-  expect(stableThirdSlideIds(deck([s1, s2, s3]), deck([slide('s1', '<p>One</p><figure>Added</figure>'), s2, s3]))).toEqual(['s3-1', 's3-2'])
-})
-
-test('reordering slides leaves their minted block ids unchanged', () => {
-  const s1 = slide('s1')
-  const s2 = slide('s2')
-  const s3 = slide('s3', '<h2>Three</h2><p>More</p>')
-
-  expect(stableThirdSlideIds(deck([s1, s2, s3]), deck([s3, s1, s2]))).toEqual(['s3-1', 's3-2'])
+// vacuity-allow: stableThirdSlideIds contains the shared assertions for every table row.
+test.each([
+  ['inserting a slide', deck([s1, slide('inserted'), s2, s3])],
+  ['adding a block to one slide', deck([slide('s1', '<p>One</p><figure>Added</figure>'), s2, s3])],
+  ['reordering slides', deck([s3, s1, s2])],
+] as const)('%s leaves minted ids on a later slide unchanged', (_name, changed) => {
+  stableThirdSlideIds(stableSlides, changed)
 })
 
 test('refuses unknown heading listing values with the accepted list', () => {

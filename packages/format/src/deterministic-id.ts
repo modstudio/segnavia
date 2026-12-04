@@ -25,17 +25,15 @@ export function deterministicNewId(input: unknown): (owner?: string) => string {
   }
   const taken = new Set<string>()
   collectIds(input, taken, new WeakSet())
-  let nextRoot = 1
-  const nextByOwner = new Map<string, number>()
+  const nextByPrefix = new Map<string, number>()
   // The captured ids are a snapshot, so one helper belongs to one input. Each
   // owner has its own sequence while the ids taken across all sequences remain shared.
   return (owner) => {
     const prefix = owner ?? rootId
-    let next = owner === undefined ? nextRoot : (nextByOwner.get(owner) ?? 1)
+    let next = nextByPrefix.get(prefix) ?? 1
     let id = `${prefix}-${next++}`
     while (taken.has(id)) id = `${prefix}-${next++}`
-    if (owner === undefined) nextRoot = next
-    else nextByOwner.set(owner, next)
+    nextByPrefix.set(prefix, next)
     taken.add(id)
     return id
   }
