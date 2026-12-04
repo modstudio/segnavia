@@ -90,8 +90,10 @@ host that gates anything on them verifies the report on its server.
 
 Seed identity depends on stored slide ids. Parsing content without stored ids
 mints new random ids, so a later seed cannot match and its entries are dropped.
-Hosts persist parsed ids with the content or parse with `deterministicNewId`
-when they need reproducible ids.
+A deck the player or stage loads with a root id is the exception: its missing
+ids are minted with `deterministicNewId`, so reloading equal content keeps them.
+Elsewhere, hosts persist parsed ids with the content or parse with
+`deterministicNewId` when they need reproducible ids.
 
 Slide HTML remains in a sandbox without same-origin authority. By default, a
 host content security policy must allow the inline nonce-bearing bridge script
