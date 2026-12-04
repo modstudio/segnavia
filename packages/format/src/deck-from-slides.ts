@@ -10,7 +10,7 @@ export type SlideRow = SlideFields & ({ kind: 'html'; html: string } | ShotConte
 
 export type DeckFromSlidesOptions = Pick<
   DocumentInput,
-  'title' | 'size' | 'layout' | 'fit' | 'frame' | 'transition' | 'playback' | 'captions' | 'readingSpeed' | 'style'
+  'id' | 'title' | 'size' | 'layout' | 'fit' | 'frame' | 'transition' | 'playback' | 'captions' | 'readingSpeed' | 'style'
 > & {
   settings?: DocumentInput['settings']
   data?: DocumentInput['data']
@@ -18,7 +18,7 @@ export type DeckFromSlidesOptions = Pick<
 }
 
 export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions) {
-  const { omitNotes = false, title, size, layout, fit, frame, transition, playback, captions, readingSpeed, settings, style, data } = options
+  const { omitNotes = false, id, title, size, layout, fit, frame, transition, playback, captions, readingSpeed, settings, style, data } = options
   const slides = rows.map((row) => {
     if (row.kind === 'html') {
       const { kind, html, notes, ...slide } = row
@@ -41,6 +41,7 @@ export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions)
   const document = Document.parse({
     type: 'document',
     kind: 'deck',
+    ...(id !== undefined ? { id } : {}),
     title,
     size,
     layout,

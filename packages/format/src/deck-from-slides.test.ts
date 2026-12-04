@@ -26,6 +26,17 @@ const narration: Narration = {
 }
 
 describe('deckFromSlides', () => {
+  test('uses a supplied root id and otherwise keeps minting one per document', () => {
+    const rows = [{ id: 'intro', kind: 'html' as const, html: '<h1>Hello</h1>' }]
+    const firstGenerated = deckFromSlides(rows, { title: 'Generated' }).id
+    const secondGenerated = deckFromSlides(rows, { title: 'Generated' }).id
+
+    expect(deckFromSlides(rows, { title: 'Rooted', id: 'deck-1' })).toHaveProperty('id', 'deck-1')
+    expect(firstGenerated).toBeString()
+    expect(firstGenerated).not.toBe('')
+    expect(secondGenerated).not.toBe(firstGenerated)
+  })
+
   test('maps HTML and shot rows and carries deck options', () => {
     const deck = deckFromSlides(
       [

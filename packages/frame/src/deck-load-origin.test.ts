@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type Brand, type BrandSource, deckFromDocument } from '@segnavia/format'
+import { type Brand, type BrandSource, deckFromDocument, deckFromSlides } from '@segnavia/format'
 import { parseDocument, resolveEdition } from '@segnavia/html'
 import { comparableContent } from './content-value.ts'
 import { DeckController } from './controller.ts'
@@ -148,6 +148,17 @@ test('loading the same rooted Document keeps comparable content equal for every 
 
   expect(first.slides.every((slide) => 'kind' in slide.content && slide.content.kind === 'html' && slide.content.html.includes('data-segnavia-id'))).toBe(true)
   expect(values(first)).toEqual(values(second))
+})
+
+test('deckFromSlides with a root id loads with stable minted block ids', () => {
+  const rows = [{ id: 'a', kind: 'html' as const, html: '<p>Minted</p>' }]
+  const first = parseDeckLoad(deckFromSlides(rows, { title: 'T', id: 'deck-1' }))
+  const second = parseDeckLoad(deckFromSlides(rows, { title: 'T', id: 'deck-1' }))
+
+  expect(second).toEqual(first)
+  const content = first.slides[0]?.content
+  if (!content || !('kind' in content) || content.kind !== 'html') throw new Error('the fixture needs an HTML slide')
+  expect(content.html).toContain('data-segnavia-id')
 })
 
 test('rooted Document loads are stable through parsing and brand resolution and keep existing block ids', async () => {
