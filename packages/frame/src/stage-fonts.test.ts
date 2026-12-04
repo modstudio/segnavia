@@ -66,3 +66,41 @@ test('a reload whose fonts differ resolves the new fonts', async () => {
   expect(resolutions).toBe(2)
   expect(ready).toBe(1)
 })
+
+test('a settled resolution is reused after the stage is current again', async () => {
+  const host = {}
+  const origins: [] = []
+  let resolutions = 0
+  const input = {
+    source: {
+      async font() {
+        resolutions += 1
+        return undefined
+      },
+    },
+  }
+  const deck = (fonts: { body: { family: string } }) => ({ style: { fonts } }) as unknown as Deck
+  let current = false
+  let ready = 0
+  const call = (value: Deck) =>
+    stageFonts(
+      host,
+      value,
+      input,
+      origins,
+      () => current,
+      () => {
+        ready += 1
+      },
+      () => {},
+    )
+
+  expect(call(deck({ body: { family: 'Body' } }))).toBeUndefined()
+  await Bun.sleep(0)
+  expect(ready).toBe(0)
+
+  current = true
+  expect(call(deck({ body: { family: 'Body' } }))).toBeDefined()
+  expect(resolutions).toBe(1)
+  expect(ready).toBe(0)
+})

@@ -43,16 +43,18 @@ export function stageFonts(
   void resolveFonts(deck.style?.fonts, { ...input, origins, signal: controller.signal }).then(
     (resolved) => {
       const latest = resolutions.get(host)
-      if (!current() || controller.signal.aborted || latest !== state || latest.generation !== generation) return
+      if (controller.signal.aborted || latest !== state || latest.generation !== generation) return
       latest.resolved = resolved
       latest.controller = undefined
+      if (!current()) return
       ready(resolved)
     },
     (error) => {
       const latest = resolutions.get(host)
-      if (!current() || controller.signal.aborted || latest !== state || latest.generation !== generation) return
+      if (controller.signal.aborted || latest !== state || latest.generation !== generation) return
       latest.controller = undefined
       latest.resolved = EMPTY_RESOLVED_FONTS
+      if (!current()) return
       failed(error)
       ready(EMPTY_RESOLVED_FONTS)
     },
