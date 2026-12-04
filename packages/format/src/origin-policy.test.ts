@@ -59,22 +59,22 @@ describe('origin policy', () => {
     expect(originDecision('https://fonts.googleapis.com/css2?family=Inter', 'style', approvals, true).allowed).toBe(true)
   })
 
-  test.each(['http://localhost:4407', 'http://127.0.0.1:4407', 'http://[::1]:4407', 'http://dev.localhost:4407'])(
-    'loopback http origin %s can be approved for fonts',
+  test.each(['http://localhost:4407', 'http://127.0.0.1:4407', 'http://dev.localhost:4407'])('loopback http origin %s can be approved for fonts', (origin) => {
+    const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
+    expect(originDecision(`${origin}/f.woff2`, 'font', approvals, false).allowed).toBe(true)
+    expect(approvedSources(approvals, 'font', false)).toContain(origin)
+  })
+
+  test.each(['http://example.com', 'http://127.example.com', 'http://localhost.example.com', 'http://[::1]:4407'])(
+    'http origin %s that cannot be carried by the frame policy remains refused',
     (origin) => {
       const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
-      expect(originDecision(`${origin}/f.woff2`, 'font', approvals, false).allowed).toBe(true)
-      expect(approvedSources(approvals, 'font', false)).toContain(origin)
+      const decision = originDecision(`${origin}/f.woff2`, 'font', approvals, false)
+      expect(decision.allowed).toBe(false)
+      if (!decision.allowed) expect(decision.refusal.message).toBe(`${origin}/f.woff2 is not https or loopback http`)
+      expect(approvedSources(approvals, 'font', false)).not.toContain(origin)
     },
   )
-
-  test.each(['http://example.com', 'http://127.example.com', 'http://localhost.example.com'])('non-loopback http origin %s remains refused', (origin) => {
-    const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
-    const decision = originDecision(`${origin}/f.woff2`, 'font', approvals, false)
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) expect(decision.refusal.message).toBe(`${origin}/f.woff2 is not https or loopback http`)
-    expect(approvedSources(approvals, 'font', false)).not.toContain(origin)
-  })
 
   test('path approvals match whole segments after URL parsing and combine', () => {
     const approvals: OriginApproval[] = [

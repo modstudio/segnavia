@@ -38,7 +38,7 @@ export function potentiallyTrustworthy(url: URL): boolean {
   if (url.protocol === 'https:') return true
   if (url.protocol !== 'http:') return false
   const hostname = url.hostname
-  return hostname === 'localhost' || hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(hostname) || hostname === '[::1]'
+  return hostname === 'localhost' || hostname.endsWith('.localhost') || /^127(?:\.\d{1,3}){3}$/.test(hostname)
 }
 
 export type OriginDecision = { allowed: true; origin: string } | { allowed: false; refusal: AssetRefusal }

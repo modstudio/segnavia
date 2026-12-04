@@ -43,11 +43,11 @@ const SRCSET_CANDIDATE = /\s*((?:data:[^,\s]*,[^,\s]*)|[^,\s]+)(?:\s+([^\s,]+))?
 export interface SanitizeOptions {
   // Protocols, origins and fragments a link may use. Overrides linkOrigins.
   links?: LinkPolicy
-  // https origins a link may point at; any other link is removed.
+  // Potentially trustworthy origins a link may point at: https, or loopback http.
   linkOrigins?: Iterable<string>
   // Keep the author's scripts, for a document that will run sandboxed.
   keepScripts?: boolean
-  // https origins author assets may use in addition to DEFAULT_ORIGINS, by fetch kind.
+  // Potentially trustworthy origins author assets may use in addition to DEFAULT_ORIGINS, by fetch kind.
   origins?: Iterable<OriginApproval>
   // Keep data: font faces written by the author.
   dataFonts?: boolean

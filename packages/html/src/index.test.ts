@@ -112,8 +112,8 @@ describe('sanitize', () => {
 
   test('the markdown URL rule optionally restricts link origins', () => {
     expect(safeMarkdownUrl('href', 'mailto:editor@example.com')).toBe(true)
-    expect(safeMarkdownUrl('href', 'https://outside.example/x', ['https://inside.example'])).toBe(false)
-    expect(safeMarkdownUrl('href', 'https://inside.example/x', ['https://inside.example'])).toBe(true)
+    expect(safeMarkdownUrl('href', 'http://example.com/x', ['http://localhost:4407'])).toBe(false)
+    expect(safeMarkdownUrl('href', 'http://localhost:4407/x', ['http://localhost:4407'])).toBe(true)
     expect(safeMarkdownUrl('href', 'https://exa mple.com/x', ['https://inside.example'])).toBe(false)
     expect(safeMarkdownUrl('src', 'data:image/png;base64,AA==', [{ origin: 'https://inside.example', kinds: ['image'] }])).toBe(true)
     expect(safeMarkdownUrl('href', 'javascript:alert(1)')).toBe(false)
@@ -123,7 +123,7 @@ describe('sanitize', () => {
     expect(sanitize('<a href="java\tscript:alert(1)">x</a>')).toBe('<a>x</a>')
   })
 
-  test('a link survives only to an allowed https origin', () => {
+  test('a link survives only to an allowed origin', () => {
     const html = '<a href="https://ok.example/p">a</a><a href="https://other.example/">b</a><a href="#top">c</a>'
     expect(sanitize(html, { linkOrigins: ['https://ok.example'] })).toBe('<a href="https://ok.example/p">a</a><a>b</a><a href="#top">c</a>')
   })
