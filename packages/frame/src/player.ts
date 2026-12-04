@@ -125,6 +125,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
   get labels(): PlayerLabels {
     return this.words
   }
+  // Labels are the host's to translate; every component takes them.
   set labels(labels: Partial<PlayerLabels>) {
     this.words = playerLabels(labels)
     this.stage.frameTitle = this.words.frameTitle

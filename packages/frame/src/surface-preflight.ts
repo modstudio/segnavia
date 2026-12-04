@@ -107,8 +107,11 @@ export class SurfacePreflightCoordinator<Key extends SurfacePreflightKey = Surfa
     const signature = (values: ReadonlyMap<Key, readonly PreflightEntry[]>) =>
       JSON.stringify([...values].map(([key, issues]) => [key, issues.map(({ check, subject, message }) => [check, subject, message])]))
     if (signature(entries) === signature(this.entries)) return
+    const previous = this.entries
     this.entries = new Map(entries)
-    if ([...this.entries.values()].some((issues) => issues.some((issue) => this.resolved[issue.check] !== 'off'))) this.dispatch()
+    const hasEnabledIssue = (values: ReadonlyMap<Key, readonly PreflightEntry[]>) =>
+      [...values.values()].some((issues) => issues.some((issue) => this.resolved[issue.check] !== 'off'))
+    if (hasEnabledIssue(previous) || hasEnabledIssue(this.entries)) this.dispatch()
   }
 
   receive(key: Key, report: PreflightReport): void {

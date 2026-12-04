@@ -125,6 +125,17 @@ test('device-shot surface entries appear only when enabled and carry folios', ()
   )
 })
 
+test('clearing enabled surface entries dispatches the replacement report', () => {
+  const seen = coordinator()
+  seen.coordinator.setSurface(surface('slide'), 'slide', true)
+  seen.coordinator.profile = 'strict'
+  seen.coordinator.setEntries(new Map([['slide', [{ check: 'device-shot' as const, subject: 'slide:phone', message: 'The phone shot falls back.' }]]]))
+  seen.coordinator.setEntries(new Map())
+
+  expect(seen.reports).toHaveLength(2)
+  expect(seen.reports.at(-1)?.issues.filter(({ check }) => check === 'device-shot')).toEqual([])
+})
+
 test('reports incomplete coverage after other issues at their profile severity', () => {
   const warned = new Map([['slide', report([overset('warning')])]])
   const slides = surface('slide', 'unmeasured')

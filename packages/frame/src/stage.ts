@@ -1,4 +1,4 @@
-import { deviceStageSize, type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
+import { type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
 import { AsOfElement, captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { animationMessage, type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
@@ -7,7 +7,6 @@ import { resumeController, suspendController } from './controller-connection.ts'
 import { editionAttribute } from './edition-property.ts'
 import { dispatchElementError } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
-import type { FittedSize } from './fit.ts'
 import { FramePool } from './frame-pool.ts'
 import type { FrameTitle } from './frame-title.ts'
 import type { FontsOptions, ResolvedFonts } from './page-fonts.ts'
@@ -15,14 +14,13 @@ import { requestSelection } from './selection-request.ts'
 import type { PreparedSlots } from './slot-render.ts'
 import { stageControllerEdition } from './stage-controller-edition.ts'
 import { postLoadedStageCue, postReadyStageCue, postStageCue } from './stage-cue.ts'
-import { defineStageDeviceProperty, readStageDeviceAttribute } from './stage-device.ts'
+import { defineStageDeviceProperty, stageDeviceView } from './stage-device.ts'
 import { defineStageFitProperty } from './stage-fit-property.ts'
 import { resetStageFontFailures, stageFontFailures } from './stage-font-failures.ts'
 import { defineStageFontsProperty, stageFontsInput } from './stage-font-property.ts'
 import { cancelStageFonts, resolvedStageFonts } from './stage-fonts.ts'
 import { stageFrameEvents } from './stage-frame-events.ts'
 import { recordFrameRefusal, shownFrameRefusal } from './stage-frame-refusal.ts'
-import { measureStage } from './stage-measure.ts'
 import { handleStageMessage } from './stage-message.ts'
 import { setStagePreflightSurface } from './stage-preflight-surface.ts'
 import { defineStageProfileProperty } from './stage-profile-property.ts'
@@ -70,7 +68,6 @@ export class SegnaviaStage extends AsOfElement {
   private owned: DeckController | null = null
   private attached: DeckController | null = null
   private room: StageReserve = {}
-  private measured: FittedSize | null = null
   private resize = new ResizeObserver(() => this.measure())
   private onFrameLoaded = (slideId: string) => postLoadedStageCue(this.pool, this.cueMessages, this.attached?.state, slideId)
   private poolChanged = () => {
@@ -81,7 +78,6 @@ export class SegnaviaStage extends AsOfElement {
   private pool = new FramePool(this, this.poolChanged, stageFrameEvents(this), this.onFrameLoaded)
   private transitionProperty: HostTransition | undefined
   private authoringRefusesScripts = false
-  private viewportBlockSize = false
   declare serveFrame: StagePropertyValues['serveFrame']
   private slotOptions: SlotsOptions | undefined
   private resolvedSlots: PreparedSlots | undefined
@@ -115,37 +111,47 @@ export class SegnaviaStage extends AsOfElement {
     this.authoringRefusesScripts = refused
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
+
   get transition(): HostTransition | undefined {
     return this.transitionProperty ?? transitionFromAttributes(this.getAttribute('transition'), this.getAttribute('transition-duration'))
   }
+
   set transition(value: TransitionInput | 'none') {
     this.transitionProperty = parseTransitionProperty(value)
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
+
   // Neighbor frames mount only when author scripts are refused. A sandboxed
   // deck keeps one frame because a hidden running script could take page focus.
   get neighbors(): boolean {
     return this.hasAttribute('neighbors')
   }
+
   set neighbors(value: boolean) {
     this.toggleAttribute('neighbors', value)
   }
+
   get reserve(): StageReserve {
     return { ...this.room }
   }
+
   set reserve(value: StageReserve) {
     this.room = { ...value }
     this.measure()
   }
-  get fitted(): FittedSize | null {
-    return this.measured
+
+  get fitted() {
+    return stageDeviceView(this).fitted
   }
+
   get controller(): DeckController | null {
     return this.attached
   }
+
   get refusal(): Refusal | null {
     return this.refused.refusal
   }
+
   set controller(controller: DeckController | null) {
     const controllerUnchanged = controller === this.attached
     this.cancelSelectionRequests()
@@ -169,6 +175,7 @@ export class SegnaviaStage extends AsOfElement {
     // Styled components pointing at this stage with `for` connect on this.
     this.dispatchEvent(new CustomEvent('segnavia-controller', { bubbles: true, composed: true }))
   }
+
   connectedCallback() {
     // `unstyled` brings nothing at all, not even geometry; the host lays the
     // stage out itself, starting from BASE_CSS if it likes.
@@ -183,6 +190,7 @@ export class SegnaviaStage extends AsOfElement {
     if (!this.owned) this.loadSource()
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
+
   disconnectedCallback() {
     this.cancelSelectionRequests()
     resetStageSlots(this)
@@ -203,16 +211,20 @@ export class SegnaviaStage extends AsOfElement {
       if (this.attached) suspendController(this.attached)
     }
   }
+
   attributeChangedCallback(name: string, _: string | null, value: string | null) {
     if (name === 'edition') {
       if (this.attached) this.attached.edition = value ?? undefined
       return
     }
     if (name === 'device') {
-      const device = readStageDeviceAttribute(this, value)
-      if (this.attached) this.attached.device = device
-      this.rebuildFrames()
-      this.measure()
+      stageDeviceView(this).change(
+        this,
+        value,
+        this.attached,
+        () => this.rebuildFrames(),
+        () => this.measure(),
+      )
       return
     }
     if (name !== 'src') {
@@ -222,6 +234,7 @@ export class SegnaviaStage extends AsOfElement {
     }
     if (value) this.loadSource()
   }
+
   private onChange = (event: Event) => {
     const state = (event as CustomEvent<DeckState>).detail
     this.cancelSelectionRequestsExcept(state.slide?.id)
@@ -295,9 +308,7 @@ export class SegnaviaStage extends AsOfElement {
       },
     )
     if (!this.style) return
-    const device = this.device ?? 'desktop'
-    const size = deviceStageSize(deck, device)
-    this.style.setProperty('--segnavia-aspect', `${size.width} / ${size.height}`)
+    const { device, size } = stageDeviceView(this).render(this, deck, this.device ?? 'desktop')
     this.dataset.layout = deck.layout
     const scripts = shownScripts(deck.scripts, this.authoringRefusesScripts)
     setStagePreflightSurface(this, deck, state.slide, state.content)
@@ -337,13 +348,7 @@ export class SegnaviaStage extends AsOfElement {
   private measure() {
     const deck = this.attached?.state.deck
     if (!deck) return
-    const measured = measureStage(this, deck, deviceStageSize(deck, this.device ?? 'desktop'), this.room, this.fit, this.viewportBlockSize)
-    if (!measured) return
-    const { fitted } = measured
-    this.viewportBlockSize = measured.ownsViewportBlockSize
-    if (this.measured?.scale === fitted.scale && this.measured.width === fitted.width && this.measured.height === fitted.height) return
-    this.measured = fitted
-    this.dispatchEvent(new CustomEvent('segnavia-fit', { detail: fitted }))
+    stageDeviceView(this).measure(this, deck, this.device ?? 'desktop', this.room, this.fit)
   }
 
   private onKey = (event: KeyboardEvent) => {
@@ -351,6 +356,7 @@ export class SegnaviaStage extends AsOfElement {
     if (this.attached?.key(event.key)) event.preventDefault()
   }
 
+  // A key pressed inside the slide reaches the stage only through the bridge.
   private onMessage = (event: MessageEvent) => {
     handleStageMessage(this, this.pool, this.resolvedSlots, this.attached, this.reportFrameRefusal, this.onFrameReady, event, (failures) =>
       stageFontFailures(this).report(this, failures),

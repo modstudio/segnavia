@@ -9,18 +9,12 @@ import type { ServeFrame } from './frame-write.ts'
 import { COMPACT_PLAYER_WIDTH } from './player-layout.ts'
 import { railOverflow, railSelection, railSelectionAfterRender } from './rail-navigation.ts'
 import { railOrderMoves } from './rail-order.ts'
+import { refreshRailPreviews, resetRailPreviews } from './rail-preview-refresh.ts'
 import { RAIL_REORDER_CSS, RailReorder, type RailReorderIntent } from './rail-reorder.ts'
 import { thumbnailCanvas, thumbnailScale } from './thumbnail-canvas.ts'
 
+export { refreshRailPreviews } from './rail-preview-refresh.ts'
 export type { RailReorderIntent } from './rail-reorder.ts'
-
-export function refreshRailPreviews(root: ParentNode, previous: ServeFrame | undefined, next: ServeFrame | undefined): void {
-  if (previous === next) return
-  for (const preview of root.querySelectorAll<HTMLElement>('.preview')) {
-    preview.dataset.generation = String(Number(preview.dataset.generation ?? '0') + 1)
-    preview.replaceChildren()
-  }
-}
 
 const RAIL_CSS = `${CORNER_SCALE_CSS}
 :host{display:block;min-block-size:0;--_size:var(--segnavia-rail-size,160px);color:var(--segnavia-ink,CanvasText)}
@@ -97,8 +91,9 @@ export class SegnaviaRail extends SegnaviaDeckControl {
   set device(value: Device) {
     if (value === this.shownDevice) return
     this.shownDevice = value
-    refreshRailPreviews(this.root, undefined, this.previewServeFrame)
+    resetRailPreviews(this.root)
     this.refresh()
+    this.measure()
   }
 
   get mountMargin(): number {

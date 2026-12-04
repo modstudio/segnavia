@@ -1,4 +1,3 @@
-import type { Device } from '@segnavia/format'
 import type {
   AsOfDay,
   BoardChangeDetail,
@@ -94,7 +93,7 @@ export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
 }
 
 export interface StageProps extends Omit<ElementProps<SegnaviaStage>, 'onError'> {
-  device?: Device
+  device?: SegnaviaStage['device']
   edition?: string
   controller?: DeckController | null
   css?: string

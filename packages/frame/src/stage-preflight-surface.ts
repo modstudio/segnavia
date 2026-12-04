@@ -1,4 +1,4 @@
-import { type DeviceShotDevice, deviceShotFallbacks, type PreflightEntry, type Slide } from '@segnavia/format'
+import { DEVICE_SHOT_DEVICES, type DeviceShotDevice, deviceShotFallbacks, type PreflightEntry, type Slide } from '@segnavia/format'
 import type { DeckState, ResolvedContent } from './controller.ts'
 import { deckFolioAt, deckFolios } from './deck-folios.ts'
 import { surfacePreflightFor } from './surface-preflight.ts'
@@ -9,8 +9,6 @@ interface ResolvedDeviceShots {
 }
 
 const resolvedShots = new WeakMap<EventTarget, ResolvedDeviceShots>()
-const DEVICE_SHOT_DEVICES: readonly DeviceShotDevice[] = ['tablet', 'phone']
-
 function issue(slide: Slide, device: (typeof DEVICE_SHOT_DEVICES)[number]): PreflightEntry {
   return {
     check: 'device-shot',
@@ -23,7 +21,7 @@ function addIssue(entries: Map<string, PreflightEntry[]>, slide: Slide, device: 
   entries.set(slide.id, [...(entries.get(slide.id) ?? []), issue(slide, device)])
 }
 
-function deviceShotEntries(deck: NonNullable<DeckState['deck']>, resolved: ReadonlyMap<string, Extract<ResolvedContent, { kind: 'shot' }>>) {
+export function deviceShotEntries(deck: NonNullable<DeckState['deck']>, resolved: ReadonlyMap<string, Extract<ResolvedContent, { kind: 'shot' }>>) {
   const entries = new Map<string, PreflightEntry[]>()
   const fallbacks = deviceShotFallbacks(deck).fallbacks
   for (const device of DEVICE_SHOT_DEVICES) {
