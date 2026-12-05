@@ -1,6 +1,9 @@
 import { type Deck, fingerprintValue, type OriginApproval } from '@segnavia/format'
+import type { DeckController, DeckState } from './controller.ts'
+import { dispatchElementError } from './element-error.ts'
 import { EMPTY_RESOLVED_FONTS, type FontsOptions, type ResolvedFonts, resolveFonts } from './page-fonts.ts'
 import { stageFontFailures } from './stage-font-failures.ts'
+import { stageFontsInput } from './stage-font-property.ts'
 
 interface FontResolution {
   fonts: string
@@ -82,5 +85,26 @@ export function resolvedStageFonts(
       ready()
     },
     failed,
+  )
+}
+
+interface StageFontHost extends HTMLElement {
+  controller: DeckController | null
+  fonts: FontsOptions | undefined
+  origins: Iterable<OriginApproval>
+}
+
+export function stageFontsForUpdate(stage: StageFontHost, deck: Deck, update: (state: DeckState) => void): ResolvedFonts | undefined {
+  return resolvedStageFonts(
+    stage,
+    deck,
+    stageFontsInput(stage) ?? stage.controller?.fonts,
+    stage.origins,
+    () => stage.isConnected,
+    () => {
+      const attached = stage.controller
+      if (attached) update(attached.state)
+    },
+    (error) => dispatchElementError(stage, error),
   )
 }

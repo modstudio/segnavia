@@ -97,6 +97,7 @@ function stageHarness(controller: InstanceType<typeof DeckController>, mountedFr
       (state) => stage.update(state),
     ),
   })
+  Object.defineProperty(stage, 'controller', Object.getOwnPropertyDescriptor(SegnaviaStage.prototype, 'controller') as PropertyDescriptor)
   Object.defineProperty(stage, 'forms', Object.getOwnPropertyDescriptor(SegnaviaStage.prototype, 'forms') as PropertyDescriptor)
   Object.defineProperty(stage, 'origins', Object.getOwnPropertyDescriptor(SegnaviaStage.prototype, 'origins') as PropertyDescriptor)
   return {
