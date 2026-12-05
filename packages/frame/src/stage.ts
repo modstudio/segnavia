@@ -116,7 +116,6 @@ export class SegnaviaStage extends AsOfElement {
     this.authoringRefusesScripts = refused
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
-
   get transition(): HostTransition | undefined {
     return this.transitionProperty ?? transitionFromAttributes(this.getAttribute('transition'), this.getAttribute('transition-duration'))
   }
@@ -125,7 +124,6 @@ export class SegnaviaStage extends AsOfElement {
     this.transitionProperty = parseTransitionProperty(value)
     if (this.attached?.state.deck) this.update(this.attached.state)
   }
-
   // Neighbor frames mount only when author scripts are refused. A sandboxed
   // deck keeps one frame because a hidden running script could take page focus.
   get neighbors(): boolean {
@@ -135,7 +133,6 @@ export class SegnaviaStage extends AsOfElement {
   set neighbors(value: boolean) {
     this.toggleAttribute('neighbors', value)
   }
-
   get reserve(): StageReserve {
     return { ...this.room }
   }
@@ -360,11 +357,10 @@ export class SegnaviaStage extends AsOfElement {
   }
 
   // A key pressed inside the slide reaches the stage only through the bridge.
-  private onMessage = (event: MessageEvent) => {
+  private onMessage = (event: MessageEvent) =>
     handleStageMessage(this, this.pool, this.resolvedSlots, this.attached, this.reportFrameRefusal, this.onFrameReady, event, (failures) =>
       stageFontFailures(this).report(this, failures),
     )
-  }
   private reportFrameRefusal = (slideId: string, cause: unknown) => {
     const error = recordFrameRefusal(this.pool, this.attached, slideId, cause)
     this.refused.update(this.attached?.state)

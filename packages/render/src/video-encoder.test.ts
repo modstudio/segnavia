@@ -22,7 +22,7 @@ function fakeChild(probe: boolean): FakeChild {
   }) as FakeChild['kill']
   if (probe) {
     queueMicrotask(() => {
-      child.stdout.end(' V..... libx264 H.264 encoder\n')
+      ;(child.stdout as PassThrough).end(' V..... libx264 H.264 encoder\n')
       child.emit('close', 0)
     })
   } else {
@@ -78,7 +78,7 @@ test('a probe without libx264 names what clears the refusal', async () => {
   const spawn: VideoSpawn = () => {
     const child = fakeChild(false)
     queueMicrotask(() => {
-      child.stdout.end(' V..... other encoder\n')
+      ;(child.stdout as PassThrough).end(' V..... other encoder\n')
       child.emit('close', 0)
     })
     return child
