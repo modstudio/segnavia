@@ -1,5 +1,6 @@
 import { compactBarHeight, measuredBarHeight } from '../../packages/frame/src/player-layout.ts'
 import { BOUNDED_WAIT_MS, type Harness } from './harness.ts'
+import { verifyCompactPlayerDeviceSwitch } from './player-device-switch.ts'
 import { readPlayerFocusKind, verifyStepTrackRtl, verifyStepTrackTabAndLtr } from './player-track.ts'
 
 const PLAYER = 'segnavia-player'
@@ -27,17 +28,6 @@ interface ActionBarGeometry {
   actionsBottom: number | null
   railBottom: number
   actionWidths: number[]
-}
-
-interface DeviceSwitchGeometry {
-  device: Box
-  time: Box
-  transport: Box
-  player: Box
-  overlaps: string[]
-  insidePlayer: boolean
-  belowTransport: boolean
-  sameRowAsPlay: boolean
 }
 
 const NARRATION = {
@@ -167,47 +157,6 @@ async function actionBarGeometry(h: Harness): Promise<ActionBarGeometry> {
   }
 }
 
-async function deviceSwitchGeometry(h: Harness): Promise<DeviceSwitchGeometry> {
-  const raw = await h.page.locator(PLAYER).evaluate((player) => {
-    const root = player.shadowRoot as ShadowRoot
-    const rect = (element: Element | null | undefined) => {
-      if (!element) return null
-      const box = element.getBoundingClientRect()
-      return { top: box.top, right: box.right, bottom: box.bottom, left: box.left, width: box.width, height: box.height }
-    }
-    const control = (selector: string) => rect(root.querySelector(selector)?.shadowRoot?.querySelector('button'))
-    return {
-      device: rect(root.querySelector('segnavia-device')),
-      time: rect(root.querySelector('.start segnavia-time')),
-      transport: rect(root.querySelector('.center')),
-      player: rect(player),
-      previous: control('segnavia-step[to="previous"]'),
-      play: control('segnavia-play'),
-      next: control('segnavia-step[to="next"]'),
-      end: [...root.querySelectorAll('.end-controls > *')].map((element) => rect(element.shadowRoot?.querySelector('button'))),
-    }
-  })
-  if (!raw.device || !raw.time || !raw.transport || !raw.player || !raw.play) throw new Error('The player device geometry is incomplete.')
-  const controls = [
-    { name: 'Previous', box: raw.previous },
-    { name: 'Play', box: raw.play },
-    { name: 'Next', box: raw.next },
-    ...raw.end.map((box, index) => ({ name: `end-${index + 1}`, box })),
-  ].filter((entry): entry is { name: string; box: Box } => visibleBox(entry.box))
-  const overlaps = controls.filter(({ box }) => boxesOverlap(raw.device as Box, box)).map(({ name }) => name)
-  if (boxesOverlap(raw.time, raw.transport)) overlaps.push('time∩transport')
-  return {
-    device: raw.device,
-    time: raw.time,
-    transport: raw.transport,
-    player: raw.player,
-    overlaps,
-    insidePlayer: raw.device.left >= raw.player.left - 0.5 && raw.device.right <= raw.player.right + 0.5,
-    belowTransport: raw.device.top >= raw.transport.bottom - 0.5,
-    sameRowAsPlay: raw.device.top < raw.play.bottom && raw.device.bottom > raw.play.top,
-  }
-}
-
 async function tabKindsFromNext(h: Harness): Promise<string[]> {
   await h.page.locator(PLAYER).evaluate((player) => {
     const next = player.shadowRoot?.querySelector('segnavia-step[to="next"]')?.shadowRoot?.querySelector('button') as HTMLButtonElement | null
@@ -255,31 +204,7 @@ function tabGroupsAfterNext(kinds: string[]): string[] {
 
 export async function verifyCompactPlayerActions(h: Harness) {
   const { page, check } = h
-  await page.setViewportSize({ width: 390, height: 852 })
-  await page.goto(h.url('layout-contain.html'))
-  await h.waitFor(PLAYER, (data) => data.slide === '1')
-  await page.locator(PLAYER).evaluate((player) => {
-    player.setAttribute('controls', 'below')
-    player.setAttribute('devices', 'desktop tablet phone')
-  })
-  await mountRailAndActions(h, 0)
-  await page.waitForTimeout(200)
-  let devices = await deviceSwitchGeometry(h)
-  check('390px device switch does not overlap the transport, end controls, or time', devices.overlaps.length === 0, JSON.stringify(devices))
-  check('390px device switch is below the transport row and inside the player', devices.belowTransport && devices.insidePlayer, JSON.stringify(devices))
-
-  await mountRailAndActions(h, 0, { dir: 'rtl' })
-  await page.waitForTimeout(200)
-  devices = await deviceSwitchGeometry(h)
-  check('390px RTL device switch does not overlap the transport, end controls, or time', devices.overlaps.length === 0, JSON.stringify(devices))
-  check('390px RTL device switch is below the transport row and inside the player', devices.belowTransport && devices.insidePlayer, JSON.stringify(devices))
-
-  await page.setViewportSize({ width: 800, height: 852 })
-  await mountRailAndActions(h, 0)
-  await page.waitForTimeout(200)
-  devices = await deviceSwitchGeometry(h)
-  check('800px device switch stays on the same row as Play', devices.sameRowAsPlay, JSON.stringify(devices))
-
+  await verifyCompactPlayerDeviceSwitch(h)
   await page.setViewportSize({ width: 393, height: 852 })
   await page.goto(h.url('layout-contain.html'))
   await h.waitFor(PLAYER, (data) => data.slide === '1')
