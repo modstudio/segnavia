@@ -1,5 +1,21 @@
 # @segnavia/frame
 
+## 0.63.0
+
+### Patch Changes
+
+- 50abc2a: At compact widths, the player's device switch sits on its own row below the transport, so it no longer covers Previous and Play. Wider layouts are unchanged.
+- d69f1c9: A printed document whose flow has a heading no longer gains an empty extra paper from the hidden heading-destination links. The links now sit outside the composed flow as in books, so a one-page printed document fits its pages limit again while PDF named destinations and the outline are unchanged.
+
+  Breaking: `printedSectionFlows` and `printedSectionOutlineHtml` now return `{ html, destinations }` and no longer embed the targets block. Place the destinations outside the measured flow with the newly exported `targetLinksForIdsHtml` builder.
+
+  `IMAGE_DRAWING_VERSION` and `COVER_DRAWING_VERSION` rise from 6 to 7, so hosts redraw kept page and cover pictures once.
+
+- Updated dependencies [d69f1c9]
+  - @segnavia/html@0.63.0
+  - @segnavia/format@0.63.0
+  - @segnavia/layout@0.63.0
+
 ## 0.62.0
 
 ### Minor Changes
