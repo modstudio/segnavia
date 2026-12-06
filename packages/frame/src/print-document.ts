@@ -13,6 +13,7 @@ import {
   impose,
   type Limits,
   mixedImpositionGeometryRefusal,
+  type NewId,
   type OriginApproval,
   type Page,
   PageWidths,
@@ -64,7 +65,7 @@ export function refuseSectionedImpositionPage(page: Page): void {
 
 export interface PrintOptions {
   edition?: string
-  newId?: () => string
+  newId?: NewId
   // `slides` prints each slide on a sheet of its own size; `notes` prints it
   // on paper with its notes underneath.
   layout?: 'slides' | 'notes'

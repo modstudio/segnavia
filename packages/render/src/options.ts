@@ -7,6 +7,7 @@ import {
   type FontFailure,
   type FontSource,
   type Limits,
+  type NewId,
   type OmittedImpositionMark,
   type OriginApproval,
   PageWidths,
@@ -81,7 +82,7 @@ export interface MarksReport {
 }
 
 export interface RenderOptions {
-  newId?: () => string
+  newId?: NewId
   edition?: string
   origins?: Iterable<OriginApproval>
   assets?: Assets

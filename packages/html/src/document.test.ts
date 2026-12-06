@@ -15,6 +15,43 @@ const page = (body: { html: string } | { markdown: string }): DocumentInput => (
   children: [{ type: 'page', body }],
 })
 
+type DeckSlide = { type: 'slide'; id: string; content: { kind: 'html'; html: string } }
+
+const deck = (slides: DeckSlide[]): DocumentInput => ({
+  type: 'document',
+  kind: 'deck',
+  id: 'deck',
+  title: 'Deck',
+  children: slides,
+})
+
+const slide = (id: string, html = `<p>${id}</p>`): DeckSlide => ({ type: 'slide', id, content: { kind: 'html', html } })
+
+function parsedDeck(input: DocumentInput) {
+  return parseDocument(input, { newId: deterministicNewId(input) })
+}
+
+function stableThirdSlideIds(before: DocumentInput, after: DocumentInput): void {
+  const firstBefore = parsedDeck(before)
+  const firstAfter = parsedDeck(after)
+  expect(parsedDeck(before)).toEqual(firstBefore)
+  expect(parsedDeck(after)).toEqual(firstAfter)
+
+  const beforeIds = blockView(firstBefore)
+    .filter(({ address }) => address.node === 's3')
+    .map(({ id }) => id)
+  const afterIds = blockView(firstAfter)
+    .filter(({ address }) => address.node === 's3')
+    .map(({ id }) => id)
+  expect(beforeIds).toEqual(['s3-1', 's3-2'])
+  expect(afterIds).toEqual(beforeIds)
+
+  for (const document of [firstBefore, firstAfter]) {
+    const ids = [document.id, ...document.children.map(({ id }) => id), ...blockView(document).map(({ id }) => id)]
+    expect(new Set(ids).size).toBe(ids.length)
+  }
+}
+
 test('the exported block table controls id minting and inline elements get no id', () => {
   const source = `${BLOCK_ELEMENTS.map((name) => `<${name}>block</${name}>`).join('')}<span>span</span><em>em</em>`
   const parsed = parseDocument(page({ html: source }), { newId: counter() })
@@ -44,6 +81,20 @@ test('mints random ids when no newId is supplied', () => {
   const second = parseDocument(input)
 
   expect(second).not.toEqual(first)
+})
+
+const s1 = slide('s1')
+const s2 = slide('s2')
+const s3 = slide('s3', '<h2>Three</h2><p>More</p>')
+const stableSlides = deck([s1, s2, s3])
+
+// vacuity-allow: stableThirdSlideIds contains the shared assertions for every table row.
+test.each([
+  ['inserting a slide', deck([s1, slide('inserted'), s2, s3])],
+  ['adding a block to one slide', deck([slide('s1', '<p>One</p><figure>Added</figure>'), s2, s3])],
+  ['reordering slides', deck([s3, s1, s2])],
+] as const)('%s leaves minted ids on a later slide unchanged', (_name, changed) => {
+  stableThirdSlideIds(stableSlides, changed)
 })
 
 test('refuses unknown heading listing values with the accepted list', () => {
@@ -150,7 +201,7 @@ test('deterministic ids are repeatable and unique across missing nodes and Hebre
   const carriedIds = new Set(['hebrew-1', 'hebrew-2', 'hebrew-4', 'hebrew-6'])
   const mintedIds = [...nodeIds, ...blockIds].filter((id) => !carriedIds.has(id))
   const documentIds = [...nodeIds, ...blockIds, 'hebrew-6']
-  expect(mintedIds).toEqual(['hebrew-3', 'hebrew-5', 'hebrew-7', 'hebrew-8', 'hebrew-9', 'hebrew-10', 'hebrew-11', 'hebrew-12', 'hebrew-13'])
+  expect(mintedIds).toEqual(['hebrew-3', 'hebrew-5', 'hebrew-7', 'hebrew-3-1', 'hebrew-3-2', 'hebrew-3-3', 'hebrew-5-1', 'hebrew-7-1', 'hebrew-7-2'])
   expect(new Set(documentIds).size).toBe(documentIds.length)
 })
 
