@@ -305,78 +305,58 @@ export async function verifyVideoRender(
   )
   check('deckVideo shows caption pixels in the caption band during a spoken word', captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off))
 
-  const themedFiles = {
+  const captionFiles = {
     font: path.join(directory, 'captions-player-font.mp4'),
-    light: path.join(directory, 'captions-light.mp4'),
-    lightSpoken: path.join(directory, 'captions-light-spoken.mp4'),
-    dark: path.join(directory, 'captions-dark.mp4'),
+    scrim: path.join(directory, 'captions-scrim.mp4'),
+    spoken: path.join(directory, 'captions-light-spoken.mp4'),
     reserveReference: path.join(directory, 'captions-fit-reserve-reference.mp4'),
     reserve: path.join(directory, 'captions-fit-reserve.mp4'),
   }
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
-    outputPath: themedFiles.font,
+    outputPath: captionFiles.font,
     captions: true,
     origins,
     assets,
     fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
     playerStyle: { '--segnavia-font': 'Video Host Face' },
   })
-  const light = await renderer.deckVideo(voicedDeck, {
+  await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
-    outputPath: themedFiles.light,
+    outputPath: captionFiles.scrim,
     captions: true,
     origins,
     assets,
-    theme: 'light',
     playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
   })
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 8,
-    outputPath: themedFiles.lightSpoken,
+    outputPath: captionFiles.spoken,
     captions: true,
     origins,
     assets,
-    theme: 'light',
-  })
-  const dark = await renderer.deckVideo(voicedDeck, {
-    size: { width: 640, height: 360 },
-    fps: 4,
-    outputPath: themedFiles.dark,
-    captions: true,
-    origins,
-    assets,
-    theme: 'dark',
-    playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
   })
   await renderer.deckVideo(silentDeck, {
     size: { width: 640, height: 360 },
     fps: 2,
-    outputPath: themedFiles.reserveReference,
+    outputPath: captionFiles.reserveReference,
   })
   await renderer.deckVideo(silentDeck, {
     size: { width: 640, height: 360 },
     fps: 2,
-    outputPath: themedFiles.reserve,
+    outputPath: captionFiles.reserve,
     playerStyle: { '--segnavia-fit-reserve': '400px' },
   })
-  check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, themedFiles.font) !== frameMd5(ffmpeg, files.on))
-  check('deckVideo theme changes the basis', light.basis !== dark.basis, `${light.basis} | ${dark.basis}`)
-  const lightScrim = [...stageBackgroundAt(ffmpeg, themedFiles.light, 4, 354).subarray(0, 3)]
-  const darkScrim = [...stageBackgroundAt(ffmpeg, themedFiles.dark, 4, 354).subarray(0, 3)]
-  check(
-    'deckVideo overlay caption resolves its scrim within the forced dark scheme',
-    (darkScrim[1] ?? 0) > (darkScrim[0] ?? 0) * 2 && (lightScrim[1] ?? 0) > (lightScrim[0] ?? 0) * 2,
-    `light ${lightScrim.join(',')}; dark ${darkScrim.join(',')}`,
-  )
-  const spokenLuma = spokenWordBrightestLuma(ffmpeg, themedFiles.lightSpoken, path.join(directory, 'captions-light-spoken.png'))
-  check('deckVideo light theme keeps spoken caption words legible on the overlay scrim', spokenLuma > 128, `${spokenLuma} luma`)
-  check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, themedFiles.reserve) === frameMd5(ffmpeg, themedFiles.reserveReference))
-  extractFrame(ffmpeg, themedFiles.light, path.join(directory, 'captions-light.png'))
-  extractFrame(ffmpeg, themedFiles.dark, path.join(directory, 'captions-dark.png'))
+  check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, captionFiles.font) !== frameMd5(ffmpeg, files.on))
+  const scrim = [...stageBackgroundAt(ffmpeg, captionFiles.scrim, 4, 354).subarray(0, 3)]
+  check('deckVideo overlay caption resolves its scrim within the forced dark scheme', (scrim[1] ?? 0) > (scrim[0] ?? 0) * 2, scrim.join(','))
+  const spokenLuma = spokenWordBrightestLuma(ffmpeg, captionFiles.spoken, path.join(directory, 'captions-light-spoken.png'))
+  check('deckVideo keeps spoken caption words legible on the overlay scrim', spokenLuma > 128, `${spokenLuma} luma`)
+  check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, captionFiles.reserve) === frameMd5(ffmpeg, captionFiles.reserveReference))
+  extractFrame(ffmpeg, captionFiles.scrim, path.join(directory, 'captions-scrim.png'))
 
   const phoneSize = { width: 1080, height: 1920 }
   const phoneFile = path.join(directory, 'captions-phone.mp4')

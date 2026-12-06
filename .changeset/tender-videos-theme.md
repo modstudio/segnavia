@@ -3,4 +3,4 @@
 '@segnavia/render': minor
 ---
 
-Let deck videos carry the live player's custom properties and color scheme to their captions.
+Let deck videos carry the live player's custom properties to their captions.

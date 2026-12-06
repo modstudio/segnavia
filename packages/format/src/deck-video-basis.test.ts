@@ -32,7 +32,6 @@ describe('deckVideoBasis', () => {
     expect(deckVideoBasis(deck, { ...options, css: 'body{color:red}' })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, day: { date: '2026-12-06', zone: 'UTC', kind: 'current' } })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, playerStyle: { '--segnavia-font': 'Host Sans' } })).not.toBe(basis)
-    expect(deckVideoBasis(deck, { ...options, theme: 'dark' })).not.toBe(basis)
   })
 
   test('omitted options have the same basis as the resolved render inputs', () => {

@@ -1,4 +1,4 @@
-import { type DeckVideoTheme, PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
+import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { RenderRefusedError } from './errors.ts'
 
 const PLAYER_STYLE_PROPERTY_SET: ReadonlySet<string> = new Set(PLAYER_STYLE_PROPERTIES)
@@ -27,9 +27,4 @@ export function parseVideoPlayerStyle(value: unknown): Record<string, string> | 
     }
   }
   return Object.fromEntries(entries) as Record<string, string>
-}
-
-export function parseVideoTheme(value: unknown): DeckVideoTheme | undefined {
-  if (value === undefined || value === 'light' || value === 'dark') return value
-  refuse(`deckVideo theme is ${JSON.stringify(value)}; pass light, dark or omit theme to clear this refusal.`)
 }

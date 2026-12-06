@@ -1,4 +1,4 @@
-import type { Deck, DeckVideoTheme, Device, FontFailure, MeasuredSize, PixelSize } from '@segnavia/format'
+import type { Deck, Device, FontFailure, MeasuredSize, PixelSize } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
 import type { Page as Tab } from 'playwright-core'
 import { RenderRefusedError } from './errors.ts'
@@ -27,8 +27,8 @@ segnavia-stage{border-radius:0;box-shadow:none}
 .bar,.sound-bar,.below,segnavia-notes,segnavia-rail{display:none!important}
 segnavia-caption{position:absolute!important;z-index:1;grid-area:auto!important;inset:auto 0 0!important;padding-block-end:10px}`
 
-export function videoTabHtml(captions: boolean, device: Device, theme?: DeckVideoTheme): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}"${theme ? ` theme="${theme}"` : ''} presentation="off" hash="off"></segnavia-player></body></html>`
+export function videoTabHtml(captions: boolean, device: Device): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}" presentation="off" hash="off"></segnavia-player></body></html>`
 }
 
 export async function prepareVideoTab(

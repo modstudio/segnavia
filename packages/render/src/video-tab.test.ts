@@ -49,9 +49,8 @@ test('the player receives materialized timing for every untimed slide', async ()
   expect(evaluatedPlayerStyle).toEqual({ '--segnavia-font': 'Host Sans' })
 })
 
-test('the video player receives an explicit color scheme only when requested', () => {
+test('the video player carries no theme attribute', () => {
   expect(videoTabHtml(true, 'desktop')).not.toContain(' theme=')
-  expect(videoTabHtml(true, 'desktop', 'dark')).toContain(' theme="dark"')
 })
 
 test('font failures are merged and reported after the video tab has loaded them', async () => {

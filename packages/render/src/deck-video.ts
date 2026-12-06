@@ -55,7 +55,7 @@ export async function renderDeckVideo(
             viewport: layout.viewport,
             scale: layout.scale,
             scripts: true,
-            html: videoTabHtml(options.captions, options.device, options.theme),
+            html: videoTabHtml(options.captions, options.device),
             readiness: { author: false },
             origins: options.origins,
             assets: options.assets,

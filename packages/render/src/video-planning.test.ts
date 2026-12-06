@@ -47,11 +47,10 @@ describe('video options', () => {
     expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, parsed))
   })
 
-  test('keeps a valid player style and theme', () => {
+  test('keeps a valid player style', () => {
     const playerStyle = { '--segnavia-font': 'Host Sans, sans-serif' }
-    expect(parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle, theme: 'dark' })).toMatchObject({
+    expect(parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle })).toMatchObject({
       playerStyle,
-      theme: 'dark',
     })
   })
 
@@ -69,9 +68,6 @@ describe('video options', () => {
     expect(() =>
       parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: null as unknown as Record<string, string> }),
     ).toThrow('needs to be a plain object')
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', theme: 'auto' as 'dark' })).toThrow(
-      'pass light, dark or omit theme',
-    )
     expect(() =>
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },

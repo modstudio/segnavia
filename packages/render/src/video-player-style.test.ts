@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
-import { parseVideoPlayerStyle, parseVideoTheme } from './video-player-style.ts'
+import { parseVideoPlayerStyle } from './video-player-style.ts'
 
 describe('deckVideo playerStyle', () => {
   test('accepts every public property and literal values', () => {
@@ -36,17 +36,5 @@ describe('deckVideo playerStyle', () => {
 
   test('refuses a non-string value', () => {
     expect(() => parseVideoPlayerStyle({ '--segnavia-accent': 12 })).toThrow('entry "--segnavia-accent" has an invalid value')
-  })
-})
-
-describe('deckVideo theme', () => {
-  test('accepts light, dark and omission', () => {
-    expect(parseVideoTheme('light')).toBe('light')
-    expect(parseVideoTheme('dark')).toBe('dark')
-    expect(parseVideoTheme(undefined)).toBeUndefined()
-  })
-
-  test.each(['auto', '', true, null])('refuses %p', (value) => {
-    expect(() => parseVideoTheme(value)).toThrow('pass light, dark or omit theme to clear this refusal')
   })
 })

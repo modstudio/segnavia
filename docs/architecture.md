@@ -784,10 +784,10 @@ its sandboxed slide frames; the render document also receives the font faces.
 `playerStyle` carries the live player's public `--segnavia-*` properties to the
 video player itself, so captions can use an embedded face and the host's player
 colors, sizing and radius. Its values must be resolved literals: `var()` and
-`url()` are refused. `theme: 'light' | 'dark'` selects the video player's color
-scheme; when omitted, the existing render-context scheme remains in effect.
+`url()` are refused. The overlay caption keeps its dark scheme over the scrim,
+so a video's captions look the same whatever the page scheme.
 Its basis fingerprints the prepared deck, resolved CSS and established day in
-addition to the video geometry, timing, player style and theme inputs. Equal inputs use
+addition to the video geometry, timing and player style inputs. Equal inputs use
 deterministic block ids, while speaker notes remain outside the basis. A
 document without a root id mints those ids from a seed that omits notes and
 narration, so editing either never renames a block. Capture waits for and
