@@ -52,3 +52,20 @@ test('places all section heading destinations together outside the measured gall
   expect(html).toContain('<a href="#first" tabindex="-1">\u200b</a><a href="#row-1-name" tabindex="-1">\u200b</a>')
   expect(html.slice(galleys, html.indexOf('<script nonce="held">', galleys))).not.toContain('class="segnavia-targets"')
 })
+
+test('places a designed-page heading destination outside the measured galleys', () => {
+  const designed = Page.parse({
+    ...page,
+    body: undefined,
+    printedPages: {
+      ...page.printedPages,
+      sections: [{ id: 'designed', pages: [{ html: '<h1 data-segnavia-id="art">Art</h1>' }] }],
+    },
+  })
+  const html = printedPageValueDocument(resolvePrintedPageHtml(designed), { nonce: 'held' })
+  const galleys = html.indexOf('data-segnavia-galleys')
+
+  expect(html).toContain('<a href="#art" tabindex="-1">\u200b</a>')
+  expect(html.indexOf('href="#art"')).toBeLessThan(galleys)
+  expect(html.slice(galleys, html.indexOf('<script nonce="held">', galleys))).not.toContain('class="segnavia-targets"')
+})

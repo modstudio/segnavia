@@ -57,6 +57,7 @@ export {
 } from './block-ops.ts'
 export { type BlockViewEntry, blockView } from './block-view.ts'
 export { bookDocument } from './book/book-document.ts'
+export { targetLinksForIdsHtml } from './book/book-document-nodes.ts'
 export {
   BOOK_COLUMN_MAX,
   BOOK_COLUMN_MIN,
@@ -187,7 +188,13 @@ export {
   resolvePlacementsWithSounds,
   type SoundPlacements,
 } from './placements.ts'
-export { printedSectionBodies, printedSectionFlows, printedSectionOutlineHtml, withPrintedSectionBodies } from './printed-section-flows.ts'
+export {
+  type PrintedSectionHtml,
+  printedSectionBodies,
+  printedSectionFlows,
+  printedSectionOutlineHtml,
+  withPrintedSectionBodies,
+} from './printed-section-flows.ts'
 export { bindBookRecordValues, fillBookAsOfBindings, fillBookViewAsOfBindings, fillDeckAsOfBindings, mapBookHtml } from './record-as-of.ts'
 export { type BoundRecordSection, bindRecordValues, type RecordValueSection } from './record-values.ts'
 export { resolveEdition } from './resolve-edition.ts'

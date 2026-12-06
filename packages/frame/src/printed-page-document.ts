@@ -39,6 +39,7 @@ import {
   resolveEdition,
   resolvePrintedPageHtml,
   TARGET_LINKS_CSS,
+  targetLinksForIdsHtml,
   withPrintedSectionBodies,
 } from '@segnavia/html'
 import { type ComposerPageGeometry, composerPageRules, composerParentGeometry } from './book-page-geometries.ts'
@@ -50,7 +51,6 @@ import { declaredFontLoads } from './font-load.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts'
 import { PrintedPagesRefusedError, printedPageGeometry } from './printed-page-geometry.ts'
-import { escapeHtml } from './svg.ts'
 
 export type { PageOrPrintedInput } from '@segnavia/format'
 
@@ -130,11 +130,6 @@ function normalizedPrintedSections(sections: PrintedHtmlPage['printedPages']['se
       printedSectionBodies(section).map((html, bodyIndex) => parts[index]?.[bodyIndex]?.body ?? html),
     ),
   )
-}
-
-function printedHeadingTargetLinks(ids: readonly string[]): string {
-  const links = [...new Set(ids)].map((id) => `<a href="#${escapeHtml(id)}" tabindex="-1">\u200b</a>`).join('')
-  return links ? `<div class="segnavia-targets" aria-hidden="true">${links}</div>` : ''
 }
 
 function printedRecordSlots(sections: PrintedHtmlPage['printedPages']['sections']) {
@@ -246,15 +241,17 @@ export function buildPrintedPageValueDocument(
   const parts = printedSectionParts(sections)
   const normalizedSections = normalizedPrintedSections(sections, parts)
   const implicit = onlyImplicitSection(sections)
-  const headingDestinations: string[] = []
+  const builtFlows = implicit
+    ? printedSectionOutlineHtml({ ...implicit, html: parts[0]?.[0]?.body ?? '' })
+    : printedSectionFlows(normalizedSections, parentRules)
   const flows = implicit
-    ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${printedSectionOutlineHtml({ ...implicit, html: parts[0]?.[0]?.body ?? '' }, headingDestinations)}</div>`
-    : printedSectionFlows(normalizedSections, parentRules, headingDestinations)
+    ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${builtFlows.html}</div>`
+    : builtFlows.html
   const flow = `<div data-segnavia-galleys>${flows}</div>`
   const body = `${parts
     .flat()
     .map((part) => part.head)
-    .join('')}${printedHeadingTargetLinks(headingDestinations)}${flow}<script nonce="${options.nonce}">${composerScript(json)}</script>`
+    .join('')}${targetLinksForIdsHtml(builtFlows.destinations)}${flow}<script nonce="${options.nonce}">${composerScript(json)}</script>`
   return buildFrameDocument(body, {
     scripts: 'refuse',
     nonce: options.nonce,
