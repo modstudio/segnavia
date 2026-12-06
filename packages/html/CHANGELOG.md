@@ -1,5 +1,12 @@
 # @segnavia/html
 
+## 0.60.2
+
+### Patch Changes
+
+- @segnavia/format@0.60.2
+- @segnavia/layout@0.60.2
+
 ## 0.60.1
 
 ### Patch Changes

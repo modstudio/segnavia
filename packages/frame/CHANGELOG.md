@@ -1,5 +1,14 @@
 # @segnavia/frame
 
+## 0.60.2
+
+### Patch Changes
+
+- 85617c5: A stage keeps an unchanged slide's frame when its controller loads a deck with equal fonts again.
+  - @segnavia/format@0.60.2
+  - @segnavia/html@0.60.2
+  - @segnavia/layout@0.60.2
+
 ## 0.60.1
 
 ### Patch Changes
