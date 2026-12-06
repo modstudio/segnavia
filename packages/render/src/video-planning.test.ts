@@ -67,6 +67,12 @@ describe('video options', () => {
     const live = { ...deck, slides: [{ ...first, narration: { ...first.narration, live: true } }] } as Deck
     expect(() => parseDeckVideoOptions(live, { size: { width: 1920, height: 1080 }, outputPath: 'x' })).toThrow('slide 1')
     expect(() =>
+      parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: null as unknown as Record<string, string> }),
+    ).toThrow('needs to be a plain object')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', theme: 'auto' as 'dark' })).toThrow(
+      'pass light, dark or omit theme',
+    )
+    expect(() =>
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },
         outputPath: 'x',

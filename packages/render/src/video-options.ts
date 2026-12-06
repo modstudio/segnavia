@@ -3,6 +3,7 @@ import {
   DECK_VIDEO_DEFAULTS,
   DEVICES,
   type Deck,
+  type DeckVideoTheme,
   type Device,
   deckVideoBasisInputs,
   deterministicNewId,
@@ -45,7 +46,7 @@ export interface DeckVideoOptions extends DeckVideoRenderOptions, AsOfInputs {
   untimedHoldMs?: number
   device?: Device
   playerStyle?: Record<string, string>
-  theme?: 'light' | 'dark'
+  theme?: DeckVideoTheme
   outputPath: string
   onProgress?: (progress: DeckVideoProgress) => void
   signal?: AbortSignal

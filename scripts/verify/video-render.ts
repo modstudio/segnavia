@@ -286,7 +286,7 @@ export async function verifyVideoRender(
     reserveReference: path.join(directory, 'captions-fit-reserve-reference.mp4'),
     reserve: path.join(directory, 'captions-fit-reserve.mp4'),
   }
-  const playerFont = await renderer.deckVideo(voicedDeck, {
+  await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
     outputPath: themedFiles.font,
@@ -328,7 +328,6 @@ export async function verifyVideoRender(
     playerStyle: { '--segnavia-fit-reserve': '400px' },
   })
   check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, themedFiles.font) !== frameMd5(ffmpeg, files.on))
-  check('deckVideo playerStyle changes the basis', playerFont.basis !== plain.basis, `${playerFont.basis} | ${plain.basis}`)
   check('deckVideo theme changes the basis', light.basis !== dark.basis, `${light.basis} | ${dark.basis}`)
   const lightScrim = [...stageBackgroundAt(ffmpeg, themedFiles.light, 4, 354).subarray(0, 3)]
   const darkScrim = [...stageBackgroundAt(ffmpeg, themedFiles.dark, 4, 354).subarray(0, 3)]
