@@ -14,7 +14,7 @@ for (const [packageName, rule] of Object.entries(PACKAGES)) {
   const readmePath = path.join(directory, 'README.md')
   const readme = readFileSync(readmePath, 'utf8')
   if (!entriesRegion(readme)) throw new Error(`${manifest.name} README is missing its entry markers.`)
-  const missing = missingSourceCondition(manifest.exports)
+  const missing = missingSourceCondition(manifest.exports, manifest.name, rule)
   if (missing) {
     console.error(sourceConditionRefusal(manifest.name, missing))
     continue

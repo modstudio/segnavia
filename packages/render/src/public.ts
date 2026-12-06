@@ -53,4 +53,5 @@ export {
   type StampPdfOptions,
 } from './renderer.ts'
 export { filledBook } from './slot-fill.ts'
+export type { DeckVideo, DeckVideoOptions, DeckVideoProgress } from './video-options.ts'
 export type { Watermark } from './watermark-options.ts'

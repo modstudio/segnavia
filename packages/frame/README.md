@@ -50,4 +50,5 @@ See the [architecture guide](../../docs/architecture.md) for the full design.
 | `@segnavia/frame/browser/headless` | browser |
 | `@segnavia/frame/browser/controls` | browser |
 | `@segnavia/frame/browser/player` | browser |
+| `@segnavia/frame/browser/player-bundle` | data |
 <!-- /segnavia:entries -->

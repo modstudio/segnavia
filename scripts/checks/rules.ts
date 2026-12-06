@@ -2,8 +2,9 @@
 // imports, so the gate can test them and the runner only gathers facts.
 
 import { readFileSync } from 'node:fs'
-import { BUN_SUPPORTED_PACKAGES, FILE_CEILING_LINES, type PackageRule } from '../../architecture.ts'
+import { BUN_SUPPORTED_PACKAGES, entrySpecifier, FILE_CEILING_LINES, PACKAGES, type PackageRule } from '../../architecture.ts'
 import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium-path.ts'
+import { checkManifestReads } from './manifest-reads.ts'
 import { entriesRegion, entryRows, entryTable, firstDifferingEntry, missingSourceCondition, type PackageExports, sourceConditionRefusal } from './readme.ts'
 import { blankComments, comments, stripComments } from './source-text.ts'
 
@@ -60,7 +61,7 @@ export function checkReadme(name: string, exports: PackageExports, rule: Package
   if (!region) {
     return [{ rule: 'readme', path, message: `${name} is missing its entry markers; add them, then run bun run readmes.` }]
   }
-  const missing = missingSourceCondition(exports)
+  const missing = missingSourceCondition(exports, name, rule)
   if (missing) return [{ rule: 'readme', path, message: sourceConditionRefusal(name, missing) }]
   const rows = entryRows(name, exports, rule)
   const actual = readme.slice(region.start, region.end).trim()
@@ -183,7 +184,7 @@ export function checkImports(file: SourceFile, workspace: Workspace, all: Map<st
 
 // What package.json declares must be exactly what architecture.ts allows, so
 // neither can drift without the other.
-export function checkManifest(workspace: Workspace): Finding[] {
+export function checkManifest(workspace: Workspace, all?: Map<string, Workspace>): Finding[] {
   const packageName = workspace.name.replace('@segnavia/', '')
   const path = `packages/${packageName}/package.json`
   const findings: Finding[] = []
@@ -206,6 +207,7 @@ export function checkManifest(workspace: Workspace): Finding[] {
     if (!workspace.sources.includes(`packages/${packageName}/${entry}`))
       findings.push({ rule: 'architecture', path: 'architecture.ts', message: `${workspace.name} serverSafe entry ${entry} names no source file.` })
   }
+  findings.push(...checkManifestReads(workspace, all))
   return findings
 }
 
@@ -243,13 +245,19 @@ export function checkVueDependencies(manifests: PackageManifestDependencies[]): 
   return findings
 }
 
+function isDataOnlyExport(path: string, exportName: string): boolean {
+  const packageName = /packages\/([^/]+)\/package\.json$/.exec(path)?.[1]
+  const specifier = packageName ? entrySpecifier(`@segnavia/${packageName}`, exportName) : ''
+  return Object.values(PACKAGES).some((rule) => rule.reads?.includes(specifier))
+}
+
 export function checkSourceResolution(inputs: ResolutionInputs): Finding[] {
   const findings: Finding[] = []
   const sourceCondition = inputs.sourceCondition
   for (const manifest of inputs.packages) {
     for (const [name, conditions] of Object.entries(manifest.exports)) {
       const keys = Object.keys(conditions)
-      if (keys[0] !== sourceCondition) {
+      if (keys[0] !== sourceCondition && !isDataOnlyExport(manifest.path, name)) {
         findings.push({
           rule: 'source-resolution',
           path: manifest.path,

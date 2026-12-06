@@ -1,0 +1,38 @@
+import { describe, expect, test } from 'bun:test'
+import type { Deck } from './deck.ts'
+import { deckVideoBasis, deckVideoBasisInputs } from './deck-video-basis.ts'
+
+const deck = {
+  title: 'Video',
+  size: { width: 1280, height: 720 },
+  layout: 'responsive',
+  fit: 'contain',
+  frame: false,
+  scripts: 'refuse',
+  slides: [{ id: 'one', notes: 'private', content: { kind: 'html', html: '<h1>One</h1>' }, holdMs: 1000 }],
+} as Deck
+const options = { size: { width: 1920, height: 1080 }, fps: 30, captions: false, untimedHoldMs: 5000, device: 'desktop' as const }
+
+describe('deckVideoBasis', () => {
+  test('is stable and ignores notes', () => {
+    const first = deck.slides[0]
+    if (!first) throw new Error('Expected one slide.')
+    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis(structuredClone(deck), { ...options, size: { ...options.size } }))
+    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis({ ...deck, slides: [{ ...first, notes: 'changed' }] }, options))
+  })
+
+  test('changes with every picture input', () => {
+    const basis = deckVideoBasis(deck, options)
+    expect(deckVideoBasis({ ...deck, title: 'Other' }, options)).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, size: { width: 1080, height: 1080 } })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, fps: 24 })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, captions: true })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, untimedHoldMs: 4000 })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, device: 'phone' })).not.toBe(basis)
+  })
+
+  test('omitted options have the same basis as the resolved render inputs', () => {
+    const raw = { size: { width: 1080, height: 1920 } }
+    expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, deckVideoBasisInputs(deck, raw)))
+  })
+})

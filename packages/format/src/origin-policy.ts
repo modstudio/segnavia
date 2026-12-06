@@ -1,7 +1,7 @@
 import type { AdviceFor } from './refusal.ts'
 
-export type FetchKind = 'script' | 'style' | 'font' | 'image'
-export const FETCH_KINDS = ['script', 'style', 'font', 'image'] as const satisfies readonly FetchKind[]
+export type FetchKind = 'script' | 'style' | 'font' | 'image' | 'media'
+export const FETCH_KINDS = ['script', 'style', 'font', 'image', 'media'] as const satisfies readonly FetchKind[]
 
 export interface OriginApproval {
   origin: string

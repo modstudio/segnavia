@@ -65,6 +65,7 @@ export function addFrame({ entries, events, host, index, content, state, control
     size: pool.size ?? deck.size,
     preflight: pool.preflight,
     serveFrame: pool.serveFrame,
+    bridgeForHost: pool.bridgeForHost,
   })
   entry.canvas = canvas
   entries.set(slide.id, entry)

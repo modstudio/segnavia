@@ -302,14 +302,14 @@ test('stage refusal wiring follows controller, content, and frame recovery', () 
   expect(changes).toBe(4)
 })
 
-test("a frame's ready window message clears its bridge timeout refusal", () => {
+test("a frame's ready window message clears its bridge timeout refusal and releases authoring capture", async () => {
   const content = { kind: 'url' as const, src: 'one.html', bridge: true as const }
   const deck = Deck.parse({ title: 'Ready', scripts: 'refuse', slides: [{ id: 'one', content: { kind: 'url', src: 'one.html' } }] })
   const state = { ...initialDeckState(), deck, slide: deck.slides[0] ?? null, content }
   const entry = new FrameEntry('one', { content, scripts: 'refuse', css: '', cspExtra: '', forms: undefined, origins: '' }, content)
   const failure = new SlideFrameError('one', 0, new BridgeReadyTimeoutError('one', 2))
   entry.markFailed(failure)
-  const contentWindow = {}
+  const contentWindow = { postMessage() {} } as unknown as Window
   const frame = { contentWindow } as unknown as HTMLIFrameElement
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
   Object.assign(stage, {
@@ -324,6 +324,7 @@ test("a frame's ready window message clears its bridge timeout refusal", () => {
       cancelPending() {},
       clear() {},
       failureFor: (shown: DeckState) => (shown.content === entry.content ? entry.failure : null),
+      frameForSlide: () => frame,
       frames: () => [frame],
       markReady: () => entry.markReady(),
       releaseWaits() {},
@@ -332,11 +333,19 @@ test("a frame's ready window message clears its bridge timeout refusal", () => {
   })
   ;(stage as unknown as { update(state: DeckState): void }).update(state)
   expect(stage.refusal).toBe(failure)
+  let authoringReady = false
+  const ready = stage.authoringFrameReady('one').then(() => {
+    authoringReady = true
+  })
+  await Promise.resolve()
+  expect(authoringReady).toBe(false)
 
   const onMessage = (stage as unknown as { onMessage(event: MessageEvent): void }).onMessage
   messageListeners.add(onMessage)
   for (const listener of [...messageListeners]) listener({ source: contentWindow, data: { type: MESSAGE.ready } } as MessageEvent)
 
   expect(stage.refusal).toBeNull()
+  await ready
+  expect(authoringReady).toBe(true)
   messageListeners.delete(onMessage)
 })

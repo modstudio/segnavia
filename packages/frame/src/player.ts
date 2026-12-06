@@ -185,6 +185,10 @@ export class SegnaviaPlayer extends DeckSourcesElement {
     this.stage.freezeAuthoringFrame(slideId, atMs)
   }
 
+  authoringFrameReady(slideId: string): Promise<void> {
+    return this.stage.authoringFrameReady(slideId)
+  }
+
   releaseAuthoringFrame(slideId: string) {
     this.stage.releaseAuthoringFrame(slideId)
   }

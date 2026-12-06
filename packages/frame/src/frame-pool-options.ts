@@ -21,4 +21,5 @@ export interface PoolOptions extends FrameReadinessOptions {
   slots?: PreparedSlots
   preflight?: PreflightProfile
   serveFrame?: ServeFrame
+  bridgeForHost?: boolean
 }

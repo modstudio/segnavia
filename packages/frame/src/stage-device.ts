@@ -32,12 +32,12 @@ export class StageDeviceView {
     return this.measured
   }
 
-  size(deck: Pick<Deck, 'size'>, device: Device): Deck['size'] {
-    return deviceStageSize(deck, device)
+  size(deck: Pick<Deck, 'size'>, device: Device, override?: Deck['size']): Deck['size'] {
+    return override ?? deviceStageSize(deck, device)
   }
 
-  render(host: HTMLElement, deck: Pick<Deck, 'size'>, device: Device): { device: Device; size: Deck['size'] } {
-    const size = this.size(deck, device)
+  render(host: HTMLElement, deck: Pick<Deck, 'size'>, device: Device, override?: Deck['size']): { device: Device; size: Deck['size'] } {
+    const size = this.size(deck, device, override)
     host.style.setProperty('--segnavia-aspect', `${size.width} / ${size.height}`)
     return { device, size }
   }
@@ -46,8 +46,8 @@ export class StageDeviceView {
     return readStageDeviceAttribute(stage, value)
   }
 
-  measure(host: HTMLElement, deck: Deck, device: Device, room: StageReserve, fit: 'box' | 'viewport'): void {
-    const measured = measureStage(host, deck, this.size(deck, device), room, fit, this.ownsViewportBlockSize)
+  measure(host: HTMLElement, deck: Deck, device: Device, room: StageReserve, fit: 'box' | 'viewport', override?: Deck['size']): void {
+    const measured = measureStage(host, deck, this.size(deck, device, override), room, fit, this.ownsViewportBlockSize)
     if (!measured) return
     this.ownsViewportBlockSize = measured.ownsViewportBlockSize
     const { fitted } = measured

@@ -23,8 +23,8 @@ const TARBALLS = path.join(WORK, 'tarballs')
 const HOST = path.join(WORK, 'host')
 
 interface ExportConditions {
-  [SOURCE_CONDITION]: SourceExport
-  types: string
+  [SOURCE_CONDITION]?: SourceExport
+  types?: string
   default: string
 }
 
@@ -80,7 +80,12 @@ for (const name of Object.keys(PACKAGES)) {
   const tarball = path.join(TARBALLS, `segnavia-${name}.tgz`)
   await run(['bun', 'pm', 'pack', '--filename', tarball, '--ignore-scripts'], path.join(ROOT, 'packages', name))
   await run(['bunx', 'publint', tarball])
-  await run(['bunx', 'attw', '--profile', 'esm-only', tarball])
+  const packageSpecifier = `@segnavia/${name}`
+  const dataOnlyEntries = Object.values(PACKAGES)
+    .flatMap((rule) => rule.reads ?? [])
+    .filter((entry) => entry.startsWith(`${packageSpecifier}/`))
+    .map((entry) => `.${entry.slice(packageSpecifier.length)}`)
+  await run(['bunx', 'attw', tarball, '--profile', 'esm-only', ...(dataOnlyEntries.length ? ['--exclude-entrypoints', ...dataOnlyEntries] : [])])
   const directory = path.join(HOST, 'node_modules', '@segnavia', name)
   mkdirSync(directory, { recursive: true })
   await run(['tar', '-xzf', tarball, '-C', directory, '--strip-components=1'])
@@ -161,6 +166,7 @@ const serverImports: string[] = []
 let alias = 0
 for (const { name, directory, manifest } of installed) {
   for (const [exportName, conditions] of Object.entries(manifest.exports)) {
+    if (!conditions[SOURCE_CONDITION]) continue
     const target = entrySpecifier(manifest.name, exportName)
     const javascript = readFileSync(path.join(directory, conditions.default), 'utf8')
     assertEmptyTypeEntry(name, exportName, javascript)

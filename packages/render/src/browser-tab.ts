@@ -179,6 +179,7 @@ export function fetchKind(resourceType: string): FetchKind | undefined {
   if (resourceType === 'stylesheet') return 'style'
   if (resourceType === 'font') return 'font'
   if (resourceType === 'image') return 'image'
+  if (resourceType === 'media') return 'media'
   return undefined
 }
 

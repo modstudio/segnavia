@@ -309,6 +309,34 @@ const renderer = await openRenderer({ executablePath: '/usr/bin/chromium', concu
 const pdf = await renderer.deckPdf(deck, { layout: 'notes', limits: { sheets: 600 } })
 ```
 
+### Render a deck to video
+
+Supply an ffmpeg build with `libx264` when opening the renderer. Each call
+lays the real player out at its requested frame size, writes an MP4 with H.264
+yuv420p video and AAC audio, and returns metadata rather than holding the file
+in memory. Narration URLs must be approved for `media` and answered by
+`assets`. Live browser speech is refused; voice it first. Placed sounds are
+not part of the timeline and are omitted. `outputPath` must be a trusted path
+chosen by the host: `deckVideo` overwrites it, and removes whatever is at that
+path if rendering fails or is aborted.
+
+```ts
+const renderer = await openRenderer({
+  executablePath: '/usr/bin/chromium',
+  ffmpegPath: '/usr/bin/ffmpeg',
+})
+const video = await renderer.deckVideo(deck, {
+  size: { width: 1080, height: 1920 },
+  device: 'phone',
+  outputPath: '/tmp/deck.mp4',
+  captions: true,
+  origins: [{ origin: 'https://assets.example', kinds: ['image', 'media'] }],
+  assets,
+  onProgress: ({ frames, total }) => drawVideoProgress(frames / total),
+  signal,
+})
+```
+
 Track a render through the work it actually performs. `stages` is fixed before
 work starts; `pagesPdf` adds the original zero-based `input` to composition and
 setting reports, so a host can average the latest per-input fractions for one
