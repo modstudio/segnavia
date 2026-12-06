@@ -20,9 +20,41 @@ function probe(ffprobe: string, file: string): ProbeStream[] {
 }
 
 function captionBandMd5(ffmpeg: string, file: string): string {
-  return execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-vf', 'crop=iw:ih/3:0:2*ih/3', '-frames:v', '1', '-f', 'md5', '-'], {
+  return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-ss', '0.125', '-vf', 'crop=iw:ih/3:0:2*ih/3', '-frames:v', '1', '-f', 'md5', '-'], {
     encoding: 'utf8',
   }).trim()
+}
+
+function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): Buffer {
+  return execFileSync(ffmpeg, [
+    '-v',
+    'error',
+    '-i',
+    file,
+    '-vf',
+    `format=rgb24,crop=2:2:${x}:${y}`,
+    '-frames:v',
+    '1',
+    '-f',
+    'rawvideo',
+    '-',
+  ])
+}
+
+function fillsFrameWithStage(ffmpeg: string, file: string, width: number, height: number): { ok: boolean; detail: string } {
+  const expected = [0x11, 0x44, 0x66]
+  const points = [
+    [1, 1],
+    [width - 2, 1],
+    [1, height - 2],
+    [width - 2, height - 2],
+    [Math.floor(width / 2), height - 2],
+  ]
+  const colors = points.map(([x, y]) => [...stageBackgroundAt(ffmpeg, file, x, y).subarray(0, 3)])
+  return {
+    ok: colors.every((color) => color.length === 3 && color.every((channel, index) => Math.abs(channel - (expected[index] ?? 0)) <= 3)),
+    detail: colors.map((color) => color.join(',')).join(' | '),
+  }
 }
 
 export async function verifyVideoRender(
@@ -51,6 +83,8 @@ export async function verifyVideoRender(
       video?.width === size.width && video.height === size.height && video.pix_fmt === 'yuv420p' && audio !== undefined && Math.abs(duration - 0.5) <= 0.5,
       JSON.stringify(streams),
     )
+    const stage = fillsFrameWithStage(ffmpeg, file, size.width, size.height)
+    check(`deckVideo stage fills the ${size.width}x${size.height} frame`, stage.ok, stage.detail)
   }
 
   const narrationFile = path.join(directory, 'narration.wav')
@@ -79,8 +113,8 @@ export async function verifyVideoRender(
   const origins = [{ origin: 'https://assets.example', kinds: ['media'] as const }]
   const assets = async () => ({ body: readFileSync(narrationFile), contentType: 'audio/wav' })
   const files = { on: path.join(directory, 'captions-on.mp4'), off: path.join(directory, 'captions-off.mp4') }
-  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: files.on, captions: true, origins, assets })
-  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: files.off, captions: false, origins, assets })
+  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.on, captions: true, origins, assets })
+  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.off, captions: false, origins, assets })
   const voiced = probe(ffprobe, files.on)
   const videoDuration = Number(voiced.find((stream) => stream.codec_name === 'h264')?.duration)
   const audioDuration = Number(voiced.find((stream) => stream.codec_name === 'aac')?.duration)
