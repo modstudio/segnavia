@@ -783,7 +783,11 @@ faces as data-URL CSS. The player receives the combined font and host CSS for
 its sandboxed slide frames; the render document also receives the font faces.
 Its basis fingerprints the prepared deck, resolved CSS and established day in
 addition to the video geometry and timing inputs. Equal inputs use
-deterministic block ids, while speaker notes remain outside the basis.
+deterministic block ids, while speaker notes remain outside the basis. A
+document without a root id mints those ids from a seed that omits notes and
+narration, so editing either never renames a block. Capture waits for and
+freezes only the slide frames that report ready: an HTML frame, or a URL frame
+served with the bridge. Other slides are recorded as drawn.
 
 The `segnavia-render` executable is the process boundary for hosts that render one PDF from one JSON request. The request selects `pagePdf`, `pagesPdf`, `bookPdf` or `deckPdf`; it carries the document, JSON-safe method options and an optional `FontCatalog`. The host itself writes this trusted request because its options, including `limits`, carry host authority; it is not an untrusted request format. `SEGNAVIA_CHROMIUM` supplies the browser executable, and `SEGNAVIA_FONTS` roots a catalog-backed `directoryFontSource`. `SEGNAVIA_CHROMIUM_CONTAINER=1` adds the container arguments, including `--no-sandbox` and `--disable-setuid-sandbox`, and is only for rendering inside a container. An empty environment invocation preserves `PATH` so `/usr/bin/env` can locate Node and names the installed executable by path. The executable keeps rendering offline and offers no assets or other function seam. It writes only the PDF to standard output; typed refusals use exit 2 and one JSON standard-error line whose causes name `adviceFor` as `author`, `host` or `null`, while other failures use exit 1 and a distinct JSON shape. For a `pagesPdf` request, JSON `skipRefused: true` opts into omission; success keeps the PDF on standard output and writes one standard-error JSON line containing the refused input entries. Standard input is bounded at 100 MiB.
 

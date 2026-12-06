@@ -14,9 +14,10 @@ player on that device without a letterbox.
 The video applies host `css`, `fonts`, `fontSource`, `localFonts`, as-of inputs,
 placements, and one slot fill to its slides before recording. Fonts are
 resolved to embedded data URLs, so video rendering makes no additional font
-fetches. Video progress is reported only through `onProgress`; print-only
-options such as `preflight`, page sizing, output hooks, effects, marks, and
-press settings are refused as unknown.
+fetches, and `fontLoad.report` receives the font failures of the resolved
+faces and of the slide frames. Video progress is reported only through
+`onProgress`. `assetBudget` is refused, because the video sets its own asset budget, and print-only options such as `preflight`, page sizing, output hooks,
+effects, marks, and press settings are refused as unknown.
 
 ## Command line
 
