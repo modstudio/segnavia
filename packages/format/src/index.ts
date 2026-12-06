@@ -66,7 +66,6 @@ export {
   DECK_VIDEO_RENDERER_VERSION,
   type DeckVideoBasisInputs,
   type DeckVideoBasisOptions,
-  type DeckVideoTheme,
   deckVideoBasis,
   deckVideoBasisInputs,
 } from './deck-video-basis.ts'

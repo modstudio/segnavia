@@ -79,7 +79,8 @@ by default; `controls="overlay"` draws them over it. `--segnavia-fit-reserve`
 is only the host page's chrome — the space above and below the player. The
 player itself accounts for caption, bar, `.below` and a stacked rail, so a host
 must not put those in the reserve. A host can set the overlay scrim with
-`--segnavia-overlay-scrim`.
+`--segnavia-overlay-scrim`; keep it dark, because the overlay caption and
+controls draw over it in a dark color scheme.
 
 The published `@segnavia/frame/browser/headless`, `/browser/controls` and
 `/browser/player` files are self-contained browser bundles. Controls include

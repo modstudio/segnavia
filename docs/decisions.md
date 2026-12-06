@@ -235,6 +235,7 @@ the player and the components cannot look or behave differently.
 **Light and dark follow `color-scheme`.** Every color falls back to
 `light-dark()`, so a host's own theme switch reaches the components with no
 wiring, and the player's `theme` only sets its `color-scheme`.
+The overlay caption and control bar are the exception because they sit on the dark scrim.
 
 **The elements are Web Components with no framework.** A custom element
 works in Vue, React and plain HTML alike, and a framework wrapper is a thin
