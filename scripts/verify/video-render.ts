@@ -26,24 +26,12 @@ function captionBandMd5(ffmpeg: string, file: string): string {
 }
 
 function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): Buffer {
-  return execFileSync(ffmpeg, [
-    '-v',
-    'error',
-    '-i',
-    file,
-    '-vf',
-    `format=rgb24,crop=2:2:${x}:${y}`,
-    '-frames:v',
-    '1',
-    '-f',
-    'rawvideo',
-    '-',
-  ])
+  return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', `format=rgb24,crop=2:2:${x}:${y}`, '-frames:v', '1', '-f', 'rawvideo', '-'])
 }
 
 function fillsFrameWithStage(ffmpeg: string, file: string, width: number, height: number): { ok: boolean; detail: string } {
   const expected = [0x11, 0x44, 0x66]
-  const points = [
+  const points: Array<[number, number]> = [
     [1, 1],
     [width - 2, 1],
     [1, height - 2],
