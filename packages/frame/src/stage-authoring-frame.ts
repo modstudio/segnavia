@@ -18,7 +18,7 @@ export class StageAuthoringFrame {
   }
 
   has(slideId: string): boolean {
-    return this.pool.frameForSlide(slideId) !== undefined
+    return this.pool.frameForSlide(slideId) !== null
   }
 
   markReady(slideId: string) {

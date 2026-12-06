@@ -57,7 +57,7 @@ test('frame capture waits for the active author frame before freezing it', async
       events.push('ready')
       return ready
     },
-    hasAuthoringFrame: () => true,
+    shadowRoot: { querySelector: () => ({ hasAuthoringFrame: () => true }) },
     freezeAuthoringFrame() {
       events.push('freeze')
     },
@@ -105,9 +105,13 @@ test('frame capture does not wait or freeze a frameless slide', async () => {
         events.push('seek')
       },
     },
-    hasAuthoringFrame() {
-      events.push('has-frame')
-      return false
+    shadowRoot: {
+      querySelector: () => ({
+        hasAuthoringFrame() {
+          events.push('has-frame')
+          return false
+        },
+      }),
     },
     authoringFrameReady() {
       throw new Error('A frameless slide must not wait for authoring readiness.')

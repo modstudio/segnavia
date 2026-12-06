@@ -7,9 +7,12 @@ import { videoDeck, videoFrameAt, videoFrameCount } from './video-frames.ts'
 interface VideoPlayer extends HTMLElement {
   controller: { loadDeckValue(deck: Deck): Promise<void>; seek(ms: number): Promise<void>; state: { slide: { id: string } | null } }
   authoringFrameReady(slideId: string): Promise<void>
-  hasAuthoringFrame(slideId: string): boolean
   freezeAuthoringFrame(slideId: string, atMs: number): void
   css: string
+}
+
+interface VideoStage extends HTMLElement {
+  hasAuthoringFrame(slideId: string): boolean
 }
 
 const VIDEO_PLAYER_CSS = `:host{min-block-size:0;border-radius:0;background:transparent}
@@ -85,7 +88,8 @@ export async function captureVideoFrames(
       const player = document.getElementById('video-player') as VideoPlayer
       await player.controller.seek(frame.timeMs)
       const slideId = player.controller.state.slide?.id
-      if (slideId && player.hasAuthoringFrame(slideId)) {
+      const stage = player.shadowRoot?.querySelector('segnavia-stage') as VideoStage | null
+      if (slideId && stage?.hasAuthoringFrame(slideId)) {
         await player.authoringFrameReady(slideId)
         player.freezeAuthoringFrame(slideId, frame.slideLocalMs)
       }
