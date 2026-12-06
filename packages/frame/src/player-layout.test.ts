@@ -22,10 +22,10 @@ test('player layout attributes use the documented values and defaults', () => {
   expect(playerControls('other')).toBe('below')
 })
 
-test('compact chrome height is track plus the tallest transport cell plus actions', () => {
+test('compact chrome height is track plus the tallest transport cell, device row and actions', () => {
   expect(COMPACT_PLAYER_WIDTH).toBe(560)
-  expect(compactBarHeight({ track: 10, start: 40, center: 44, endControls: 42, actions: 48 })).toBe(102)
-  expect(compactBarHeight({ track: 10, start: 40, center: 44, endControls: 42, actions: 0 })).toBe(54)
+  expect(compactBarHeight({ track: 10, start: 40, center: 44, endControls: 42, device: 32, actions: 48 })).toBe(134)
+  expect(compactBarHeight({ track: 10, start: 40, center: 44, endControls: 42, device: 0, actions: 48 })).toBe(102)
 })
 
 function fakeRoot(heights: Record<string, number>): ShadowRoot {
@@ -41,9 +41,25 @@ test('measured bar height prefers the bar box and otherwise sums the flattened r
       fakeRoot({
         '.bar': 0,
         'segnavia-track': 10,
-        '.start': 40,
+        '.start': 0,
+        '.start segnavia-time': 40,
         '.center': 44,
         '.end-controls': 42,
+        'segnavia-device': 32,
+        '.actions': 48,
+      }),
+    ),
+  ).toBe(134)
+  expect(
+    measuredBarHeight(
+      fakeRoot({
+        '.bar': 0,
+        'segnavia-track': 10,
+        '.start': 0,
+        '.start segnavia-time': 40,
+        '.center': 44,
+        '.end-controls': 42,
+        'segnavia-device': 0,
         '.actions': 48,
       }),
     ),

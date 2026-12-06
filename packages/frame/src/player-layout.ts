@@ -17,12 +17,13 @@ export interface CompactBarParts {
   start: number
   center: number
   endControls: number
+  device: number
   actions: number
 }
 
-// Flattened compact chrome: track + the tallest transport cell + host actions.
+// Flattened compact chrome: track + the tallest transport cell + device row + host actions.
 export function compactBarHeight(parts: CompactBarParts): number {
-  return parts.track + Math.max(parts.start, parts.center, parts.endControls) + parts.actions
+  return parts.track + Math.max(parts.start, parts.center, parts.endControls) + parts.device + parts.actions
 }
 
 // The bar's box, or, when compact CSS flattens it (display:contents, no box),
@@ -33,9 +34,10 @@ export function measuredBarHeight(root: ShadowRoot): number {
     height('.bar') ||
     compactBarHeight({
       track: height('segnavia-track'),
-      start: height('.start'),
+      start: height('.start segnavia-time'),
       center: height('.center'),
       endControls: height('.end-controls'),
+      device: height('segnavia-device'),
       actions: height('.actions'),
     })
   )
