@@ -1,5 +1,14 @@
 # @segnavia/capture
 
+## 0.60.3
+
+### Patch Changes
+
+- Updated dependencies [91840d7]
+  - @segnavia/frame@0.60.3
+  - @segnavia/render@0.60.3
+  - @segnavia/format@0.60.3
+
 ## 0.60.2
 
 ### Patch Changes
