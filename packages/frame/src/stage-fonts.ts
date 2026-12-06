@@ -1,4 +1,5 @@
 import { type Deck, fingerprintValue, type OriginApproval } from '@segnavia/format'
+import { originsKey } from './content-value.ts'
 import type { DeckController, DeckState } from './controller.ts'
 import { dispatchElementError } from './element-error.ts'
 import { EMPTY_RESOLVED_FONTS, type FontsOptions, type ResolvedFonts, resolveFonts } from './page-fonts.ts'
@@ -8,7 +9,7 @@ import { stageFontsInput } from './stage-font-property.ts'
 interface FontResolution {
   fonts: string
   input: FontsOptions | undefined
-  origins: Iterable<OriginApproval> | undefined
+  origins: string
   generation: number
   controller?: AbortController
   resolved?: ResolvedFonts
@@ -32,10 +33,11 @@ export function stageFonts(
   failed: (error: unknown) => void,
 ): ResolvedFonts | undefined {
   const fonts = fingerprintValue(deck.style?.fonts)
+  const originKey = originsKey(origins)
   let state = resolutions.get(host)
-  if (state?.fonts === fonts && state.input === input && state.origins === origins && (!state.rejected || state.rejected === deck)) return state.resolved
+  if (state?.fonts === fonts && state.input === input && state.origins === originKey && (!state.rejected || state.rejected === deck)) return state.resolved
   state?.controller?.abort()
-  state = { fonts, input, origins, generation: (state?.generation ?? 0) + 1 }
+  state = { fonts, input, origins: originKey, generation: (state?.generation ?? 0) + 1 }
   resolutions.set(host, state)
   if (!input) {
     state.resolved = EMPTY_RESOLVED_FONTS
