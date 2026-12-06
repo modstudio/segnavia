@@ -1,5 +1,23 @@
 # @segnavia/frame
 
+## 0.62.0
+
+### Minor Changes
+
+- 30046ed: Apply CSS, fonts, as-of values, placements, and slot fills to deck videos,
+  refuse options that have no video meaning, and include every resolved picture
+  input in a stable video basis. `assetBudget` is refused, because the video sets its own asset budget, and `fontLoad.report` now receives font failures from the
+  video. Image slides and URL slides without the bridge no longer hang while
+  waiting for an authoring frame that never reports ready.
+
+### Patch Changes
+
+- Updated dependencies [346ffe1]
+- Updated dependencies [30046ed]
+  - @segnavia/format@0.62.0
+  - @segnavia/html@0.62.0
+  - @segnavia/layout@0.62.0
+
 ## 0.61.0
 
 ### Patch Changes
