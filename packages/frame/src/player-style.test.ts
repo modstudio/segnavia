@@ -32,3 +32,15 @@ test('the desk rail takes its size from the body row and compact restores conten
     ':host([rail]) segnavia-rail{border-inline-end:0;border-block-start:1px solid var(--_line);contain:none;block-size:auto;min-block-size:0;overflow:visible}',
   )
 })
+
+test('only overlay captions force the dark color scheme used by their scrim', () => {
+  const captionRules = [...PLAYER_CSS.matchAll(/([^{}]*segnavia-caption[^{}]*)\{([^{}]*)\}/g)].map((match) => ({
+    selector: match[1]?.trim(),
+    declarations: match[2],
+  }))
+  const overlay = captionRules.find(({ selector }) => selector === ':host([controls="overlay"]:not([data-presenting])) segnavia-caption')
+  const below = captionRules.find(({ selector }) => selector === 'segnavia-caption')
+
+  expect(overlay?.declarations).toContain('color-scheme:dark')
+  expect(below?.declarations).not.toContain('color-scheme')
+})

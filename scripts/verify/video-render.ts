@@ -33,6 +33,32 @@ function extractFrame(ffmpeg: string, file: string, output: string): void {
   execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-frames:v', '1', '-y', output])
 }
 
+function spokenWordBrightestLuma(ffmpeg: string, file: string, output: string): number {
+  extractFrameAt(ffmpeg, file, '0.375', output)
+  const pixels = execFileSync(ffmpeg, [
+    '-v',
+    'error',
+    '-i',
+    file,
+    '-ss',
+    '0.375',
+    '-vf',
+    'crop=iw/2:ih/3:0:2*ih/3',
+    '-frames:v',
+    '1',
+    '-pix_fmt',
+    'gray',
+    '-f',
+    'rawvideo',
+    '-',
+  ])
+  return Math.max(...pixels)
+}
+
+function extractFrameAt(ffmpeg: string, file: string, time: string, output: string): void {
+  execFileSync(ffmpeg, ['-v', 'error', '-ss', time, '-i', file, '-frames:v', '1', '-y', output])
+}
+
 function centerPixel(ffmpeg: string, file: string): string {
   const pixel = execFileSync(ffmpeg, [
     '-v',
@@ -282,6 +308,7 @@ export async function verifyVideoRender(
   const themedFiles = {
     font: path.join(directory, 'captions-player-font.mp4'),
     light: path.join(directory, 'captions-light.mp4'),
+    lightSpoken: path.join(directory, 'captions-light-spoken.mp4'),
     dark: path.join(directory, 'captions-dark.mp4'),
     reserveReference: path.join(directory, 'captions-fit-reserve-reference.mp4'),
     reserve: path.join(directory, 'captions-fit-reserve.mp4'),
@@ -305,6 +332,15 @@ export async function verifyVideoRender(
     assets,
     theme: 'light',
     playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
+  })
+  await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 8,
+    outputPath: themedFiles.lightSpoken,
+    captions: true,
+    origins,
+    assets,
+    theme: 'light',
   })
   const dark = await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
@@ -332,10 +368,12 @@ export async function verifyVideoRender(
   const lightScrim = [...stageBackgroundAt(ffmpeg, themedFiles.light, 4, 354).subarray(0, 3)]
   const darkScrim = [...stageBackgroundAt(ffmpeg, themedFiles.dark, 4, 354).subarray(0, 3)]
   check(
-    'deckVideo dark theme resolves light-dark() to its dark value',
-    (darkScrim[1] ?? 0) > (darkScrim[0] ?? 0) * 2 && (lightScrim[0] ?? 0) > (lightScrim[1] ?? 0) * 2,
+    'deckVideo overlay caption resolves its scrim within the forced dark scheme',
+    (darkScrim[1] ?? 0) > (darkScrim[0] ?? 0) * 2 && (lightScrim[1] ?? 0) > (lightScrim[0] ?? 0) * 2,
     `light ${lightScrim.join(',')}; dark ${darkScrim.join(',')}`,
   )
+  const spokenLuma = spokenWordBrightestLuma(ffmpeg, themedFiles.lightSpoken, path.join(directory, 'captions-light-spoken.png'))
+  check('deckVideo light theme keeps spoken caption words legible on the overlay scrim', spokenLuma > 128, `${spokenLuma} luma`)
   check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, themedFiles.reserve) === frameMd5(ffmpeg, themedFiles.reserveReference))
   extractFrame(ffmpeg, themedFiles.light, path.join(directory, 'captions-light.png'))
   extractFrame(ffmpeg, themedFiles.dark, path.join(directory, 'captions-dark.png'))
