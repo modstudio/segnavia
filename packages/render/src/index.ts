@@ -1,4 +1,5 @@
 import { Cover } from '@segnavia/format'
+import { resolveDeckMedia } from '@segnavia/frame/print-document'
 import {
   fillPageAsOfBindings,
   isPrintedHtmlPage,
@@ -18,12 +19,13 @@ import { raceBrowserDisconnect } from './browser-disconnect.ts'
 import { keepBrowser } from './browser-keeper.ts'
 import { type BrowserTabSetup, renderInBrowserTab } from './browser-tab.ts'
 import { coverImagePlan } from './cover-image.ts'
-import { renderDeckPdf } from './deck-pdf.ts'
+import { renderDeckPdf, resolveDeckFonts } from './deck-pdf.ts'
 import { renderDeckVideo } from './deck-video.ts'
+import { DECK_VIDEO_OPTION_KEYS } from './deck-video-option-keys.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
 import { pdfWithBackdropRasters } from './effects/raster.ts'
 import { parseCoverImageOptions, parseDeckPdfOptions, parsePageImageOptions, parseProofImageOptions, parseSlideImageOptions } from './entry-options.ts'
-import { launchUnavailable, relaunchUnavailable } from './errors.ts'
+import { launchUnavailable, RenderRefusedError, relaunchUnavailable } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { NO_NETWORK_ARGS } from './no-network-args.ts'
 import { copyLimits, enforceDeckLimits, innerLimits, type OverflowEntry, parseImageRenderOptions } from './options.ts'
@@ -47,7 +49,7 @@ import { createProtectPdf } from './protect-pdf.ts'
 import { type RenderDeadline, withinBound, withinRenderPermit } from './render-deadline.ts'
 import { renderFailure } from './render-failure.ts'
 import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
-import { refuseUnknownOptions } from './render-option-keys.ts'
+import { unknownOptionIssues } from './render-option-keys.ts'
 import { renderQueue } from './render-queue.ts'
 import { renderReadiness } from './render-readiness.ts'
 import { DEFAULT_JS_HEAP_MB, RENDER_BOUND_MS, type Renderer, type RendererOptions } from './renderer.ts'
@@ -58,7 +60,7 @@ import { slotsForDocument } from './slot-document.ts'
 import { fillDeckForDay, filledPage } from './slot-fill.ts'
 import { stampReceivedPdf } from './stamp-pdf.ts'
 import { parseStampPdfOptions } from './stamp-pdf-options.ts'
-import { parseDeckVideoOptions } from './video-options.ts'
+import { deckVideoNewId, parseDeckVideoOptions } from './video-options.ts'
 import { watermarkCopyStamper, watermarkPartFromFacts } from './watermark-stamp.ts'
 
 export * from './public.ts'
@@ -314,13 +316,31 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
 
     async deckVideo(input, opts) {
-      refuseUnknownOptions('deckVideo', opts)
+      const issues = unknownOptionIssues('deckVideo', opts, DECK_VIDEO_OPTION_KEYS)
+      if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
       return withinRenderPermit(opts.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const signal = opts.signal ? AbortSignal.any([opts.signal, deadline.signal]) : deadline.signal
-        const deck = await resolveRenderDeck(input, opts.newId, opts.brandSource, signal, opts.edition)
+        const deck = await resolveRenderDeck(input, deckVideoNewId(input, opts.newId), opts.brandSource, signal, opts.edition)
         const parsed = parseDeckVideoOptions(deck, opts)
         enforceDeckLimits(deck, parsed.limits)
-        return renderDeckVideo(deck, parsed, options.ffmpegPath, withTab, deadline)
+        const established = await resolveRenderDayContext(deck, parsed, signal)
+        const { value: filled } = await fillDeckForDay(deck, established.day, established.slots, signal)
+        const prepared = await resolveDeckMedia(filled, parsed.placements, 'screen', signal, established.day)
+        const resolvedFonts = await resolveDeckFonts(prepared, parsed, signal)
+        const resolvedFontCss = `${resolvedFonts.fontCss}${fontFaces(parsed.fonts, parsed.origins)}`
+        return renderDeckVideo(
+          prepared,
+          {
+            ...parsed,
+            frameCss: `${resolvedFontCss}${parsed.css ?? ''}`,
+            fontCss: resolvedFontCss,
+            fontFailures: resolvedFonts.fontFailures,
+            day: established.day,
+          },
+          options.ffmpegPath,
+          withTab,
+          deadline,
+        )
       })
     },
 

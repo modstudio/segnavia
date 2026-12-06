@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { CoverImageOptions } from './cover-image.ts'
+import { DECK_VIDEO_OPTION_KEYS } from './deck-video-option-keys.ts'
 import type { PageImageOptions, ProofImageOptions } from './options.ts'
 import type { PdfPermissions, PERMISSION_OPTION_KEYS, PROTECTION_OPTION_KEYS, Protection } from './protection-options.ts'
 import {
@@ -14,7 +15,15 @@ import {
   type SLIDE_IMAGE_OPTION_KEYS,
   unknownOptionIssues,
 } from './render-option-keys.ts'
-import type { BookPdfOptions, BookPlanOptions, DeckPdfInputOptions, PagePdfOptions, PagesPdfInputOptions, SlideImageInputOptions } from './renderer.ts'
+import type {
+  BookPdfOptions,
+  BookPlanOptions,
+  DeckPdfInputOptions,
+  DeckVideoInputOptions,
+  PagePdfOptions,
+  PagesPdfInputOptions,
+  SlideImageInputOptions,
+} from './renderer.ts'
 import type { WATERMARK_OPTION_KEYS, WATERMARK_POSITION_OPTION_KEYS, Watermark } from './watermark-options.ts'
 
 test('unknown render option issues name the call and option path', () => {
@@ -33,6 +42,7 @@ const exactPagesPdfKeys: Same<keyof typeof PAGES_PDF_OPTION_KEYS, keyof PagesPdf
 const exactPageImageKeys: Same<keyof typeof PAGE_IMAGE_OPTION_KEYS, keyof PageImageOptions> = true
 const exactCoverImageKeys: Same<keyof typeof COVER_IMAGE_OPTION_KEYS, keyof CoverImageOptions> = true
 const exactDeckPdfKeys: Same<keyof typeof DECK_PDF_OPTION_KEYS, keyof DeckPdfInputOptions> = true
+const exactDeckVideoKeys: Same<keyof typeof DECK_VIDEO_OPTION_KEYS, keyof DeckVideoInputOptions> = true
 const exactSlideImageKeys: Same<keyof typeof SLIDE_IMAGE_OPTION_KEYS, keyof SlideImageInputOptions> = true
 const exactProofImageKeys: Same<keyof typeof PROOF_IMAGE_OPTION_KEYS, keyof ProofImageOptions> = true
 const exactProtectionKeys: Same<keyof typeof PROTECTION_OPTION_KEYS, keyof Protection> = true
@@ -48,6 +58,7 @@ void [
   exactPageImageKeys,
   exactCoverImageKeys,
   exactDeckPdfKeys,
+  exactDeckVideoKeys,
   exactSlideImageKeys,
   exactProofImageKeys,
   exactProtectionKeys,
@@ -55,3 +66,44 @@ void [
   exactWatermarkKeys,
   exactWatermarkPositionKeys,
 ]
+
+test('deckVideo explicitly honors only its video inputs', () => {
+  expect(Object.keys(DECK_VIDEO_OPTION_KEYS).sort()).toEqual(
+    [
+      'anchors',
+      'asOf',
+      'assets',
+      'boundMs',
+      'brandSource',
+      'captions',
+      'css',
+      'device',
+      'edition',
+      'fontLoad',
+      'fontSource',
+      'fonts',
+      'fps',
+      'limits',
+      'localFonts',
+      'moment',
+      'newId',
+      'onProgress',
+      'origins',
+      'outputPath',
+      'placements',
+      'signal',
+      'size',
+      'slots',
+      'untimedHoldMs',
+    ].sort(),
+  )
+})
+
+test.each(['progress', 'preflight', 'waitForPageReady', 'preferCssPageSize', 'beforeOutput', 'pageWidths', 'effects', 'overflow', 'marks', 'press'])(
+  'deckVideo refuses the unsupported %s option with its remedy',
+  (key) => {
+    expect(unknownOptionIssues('deckVideo', { [key]: true }, DECK_VIDEO_OPTION_KEYS)).toEqual([
+      `deckVideo options.${key}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`,
+    ])
+  },
+)

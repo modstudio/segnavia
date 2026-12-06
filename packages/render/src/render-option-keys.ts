@@ -7,7 +7,6 @@ import type {
   BookPdfOptions,
   BookPlanOptions,
   DeckPdfInputOptions,
-  DeckVideoInputOptions,
   PagePdfOptions,
   PagesPdfInputOptions,
   PdfPageImageOptions,
@@ -120,20 +119,6 @@ export const DECK_PDF_OPTION_KEYS = {
   watermark: true,
 } as const satisfies Record<keyof DeckPdfInputOptions, true>
 
-export const DECK_VIDEO_OPTION_KEYS = {
-  ...RENDER_KEYS,
-  preflight: true,
-  ...AS_OF_KEYS,
-  size: true,
-  fps: true,
-  captions: true,
-  untimedHoldMs: true,
-  device: true,
-  outputPath: true,
-  onProgress: true,
-  signal: true,
-} as const satisfies Record<keyof DeckVideoInputOptions, true>
-
 export const SLIDE_IMAGE_OPTION_KEYS = {
   ...RENDER_KEYS,
   ...IMAGE_KEYS,
@@ -182,13 +167,12 @@ export const RENDER_OPTION_KEYS = {
   pageImage: PAGE_IMAGE_OPTION_KEYS,
   coverImage: COVER_IMAGE_OPTION_KEYS,
   deckPdf: DECK_PDF_OPTION_KEYS,
-  deckVideo: DECK_VIDEO_OPTION_KEYS,
   slideImage: SLIDE_IMAGE_OPTION_KEYS,
   proofImage: PROOF_IMAGE_OPTION_KEYS,
   pdfPageImage: PDF_PAGE_IMAGE_OPTION_KEYS,
   stampPdf: STAMP_PDF_OPTION_KEYS,
   mergePdfs: MERGE_PDFS_OPTION_KEYS,
-} as const satisfies Record<RenderCall, KnownOptionKeys>
+} as const satisfies Record<Exclude<RenderCall, 'deckVideo'>, KnownOptionKeys>
 
 export function unknownOptionIssues(call: RenderCall, options: unknown, known: KnownOptionKeys, path: readonly PropertyKey[] = []): string[] {
   if (!options || typeof options !== 'object' || Array.isArray(options)) return []
@@ -197,7 +181,7 @@ export function unknownOptionIssues(call: RenderCall, options: unknown, known: K
     .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
 }
 
-export function refuseUnknownOptions(call: RenderCall, options: unknown): void {
+export function refuseUnknownOptions(call: Exclude<RenderCall, 'deckVideo'>, options: unknown): void {
   const issues = unknownOptionIssues(call, options, RENDER_OPTION_KEYS[call])
   if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
 }

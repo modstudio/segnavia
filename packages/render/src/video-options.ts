@@ -1,14 +1,43 @@
-import { DECK_VIDEO_DEFAULTS, DEVICES, type Deck, type Device, deckVideoBasisInputs } from '@segnavia/format'
-import type { AsOfInputs } from '@segnavia/html'
+import {
+  type AsOfDay,
+  DECK_VIDEO_DEFAULTS,
+  DEVICES,
+  type Deck,
+  type Device,
+  deckVideoBasisInputs,
+  deterministicNewId,
+  documentHasId,
+  fingerprintValue,
+  type NewId,
+} from '@segnavia/format'
+import { type AsOfInputs, parseAsOfInputs, type SlotPrintOptions } from '@segnavia/html'
 import { RenderRefusedError } from './errors.ts'
-import type { ComposedRenderInput } from './options.ts'
+import { parseRenderOptions, type RenderOptions } from './options.ts'
 
 export interface DeckVideoProgress {
   frames: number
   total: number
 }
 
-export interface DeckVideoOptions extends ComposedRenderInput, AsOfInputs {
+type DeckVideoRenderOptions = Pick<
+  RenderOptions,
+  | 'newId'
+  | 'edition'
+  | 'origins'
+  | 'assets'
+  | 'css'
+  | 'fonts'
+  | 'fontSource'
+  | 'brandSource'
+  | 'fontLoad'
+  | 'localFonts'
+  | 'limits'
+  | 'boundMs'
+  | 'slots'
+  | 'placements'
+>
+
+export interface DeckVideoOptions extends DeckVideoRenderOptions, AsOfInputs {
   size: { width: number; height: number }
   fps?: number
   captions?: boolean
@@ -26,6 +55,13 @@ export interface ParsedDeckVideoOptions extends DeckVideoOptions {
   device: Device
 }
 
+export interface PreparedDeckVideoOptions extends ParsedDeckVideoOptions {
+  frameCss: string
+  fontCss: string
+  fontFailures: import('@segnavia/format').FontFailure[]
+  day: AsOfDay
+}
+
 export interface DeckVideo {
   path: string
   durationMs: number
@@ -36,6 +72,23 @@ export interface DeckVideo {
 
 function refuse(message: string): never {
   throw new RenderRefusedError(message)
+}
+
+export function deckVideoNewId(input: unknown, supplied: NewId | undefined): NewId {
+  if (supplied) return supplied
+  const identityInput = withoutVideoNarration(input)
+  const identity = documentHasId(input) ? input : { id: `deck-video-${fingerprintValue(identityInput)}`, input: identityInput }
+  return deterministicNewId(identity)
+}
+
+function withoutVideoNarration(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutVideoNarration)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([name]) => name !== 'notes' && name !== 'narration')
+      .map(([name, child]) => [name, withoutVideoNarration(child)]),
+  )
 }
 
 function parseVideoSize(size: DeckVideoOptions['size']): DeckVideoOptions['size'] {
@@ -55,23 +108,33 @@ function refuseUnsupportedDeck(deck: Deck): void {
 }
 
 export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): ParsedDeckVideoOptions {
-  const size = parseVideoSize(options?.size)
-  const fps = options.fps ?? DECK_VIDEO_DEFAULTS.fps
+  const parsed = parseAsOfInputs(parseRenderOptions(options))
+  const fills = (parsed.slots as SlotPrintOptions | undefined)?.fills
+  if (fills && (parsed.slots?.fill || parsed.slots?.source)) {
+    refuse('deckVideo slots.fills cannot be given together with slots.fill or slots.source; pass one fill per deckVideo call to clear this refusal.')
+  }
+  if (fills && fills.length > 1) {
+    refuse(`deckVideo slots.fills has ${fills.length} fills; render one fill per deckVideo call to clear this refusal.`)
+  }
+  const slots = fills ? { ...parsed.slots, fills: undefined, ...(fills[0] ?? {}) } : parsed.slots
+  const size = parseVideoSize(parsed?.size)
+  const fps = parsed.fps ?? DECK_VIDEO_DEFAULTS.fps
   if (!Number.isInteger(fps) || fps < 1 || fps > 60) refuse(`deckVideo fps is ${fps}; pass an integer from 1 through 60 to clear this refusal.`)
-  const untimedHoldMs = options.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs
+  const untimedHoldMs = parsed.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs
   if (!Number.isFinite(untimedHoldMs) || untimedHoldMs < 0)
     refuse('deckVideo untimedHoldMs needs to be a nonnegative finite number; pass one to clear this refusal.')
-  if (typeof options.outputPath !== 'string' || options.outputPath.length === 0) {
+  if (typeof parsed.outputPath !== 'string' || parsed.outputPath.length === 0) {
     refuse('deckVideo outputPath is missing; pass the MP4 output file path to clear this refusal.')
   }
-  if (options.device !== undefined && !DEVICES.includes(options.device)) {
+  if (parsed.device !== undefined && !DEVICES.includes(parsed.device)) {
     refuse('deckVideo device needs to be desktop, tablet or phone; pass one of those devices or omit it to clear this refusal.')
   }
   refuseUnsupportedDeck(deck)
-  if (options.signal?.aborted) refuse('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
-  const basis = deckVideoBasisInputs(deck, { ...options, size, fps, untimedHoldMs })
+  if (parsed.signal?.aborted) refuse('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
+  const basis = deckVideoBasisInputs(deck, { ...parsed, size, fps, untimedHoldMs })
   return {
-    ...options,
+    ...parsed,
+    slots,
     size,
     fps,
     untimedHoldMs,

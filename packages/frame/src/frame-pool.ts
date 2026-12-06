@@ -71,7 +71,7 @@ export class FramePool {
   frameForSlide(slideId: string): HTMLIFrameElement | null {
     return this.entries.get(slideId)?.canvas.querySelector('iframe') ?? null
   }
-
+  hasAuthoringFrame = (slideId: string): boolean => this.entries.get(slideId)?.hasAuthoringFrame() === true
   hasMountedFrame(slideId: string): boolean {
     return this.entries.get(slideId)?.canvas.isConnected === true
   }

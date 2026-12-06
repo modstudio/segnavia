@@ -29,10 +29,17 @@ describe('deckVideoBasis', () => {
     expect(deckVideoBasis(deck, { ...options, captions: true })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, untimedHoldMs: 4000 })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, device: 'phone' })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, css: 'body{color:red}' })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, day: { date: '2026-12-06', zone: 'UTC', kind: 'current' } })).not.toBe(basis)
   })
 
   test('omitted options have the same basis as the resolved render inputs', () => {
     const raw = { size: { width: 1080, height: 1920 } }
     expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, deckVideoBasisInputs(deck, raw)))
+  })
+
+  test('empty and absent css have the same basis', () => {
+    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis(deck, { ...options, css: '' }))
+    expect(deckVideoBasisInputs(deck, options)).toEqual(deckVideoBasisInputs(deck, { ...options, css: '' }))
   })
 })

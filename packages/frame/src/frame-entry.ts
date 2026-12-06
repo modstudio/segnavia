@@ -93,6 +93,10 @@ export class FrameEntry {
     return () => this.selectionWaiters.delete(waiter)
   }
 
+  hasAuthoringFrame(): boolean {
+    return this.value.content.kind === 'html' || (this.value.content.kind === 'url' && Boolean(this.value.content.bridge))
+  }
+
   private releaseSelectionWaiters() {
     if (!this.selectionReady()) return
     for (const waiter of this.selectionWaiters) waiter()
@@ -100,7 +104,7 @@ export class FrameEntry {
   }
 
   private selectionReady(): boolean {
-    return this.loaded && (this.value.content.kind !== 'url' || !this.value.content.bridge || this.ready === 'ready')
+    return this.loaded && (this.value.content.kind === 'html' || !this.hasAuthoringFrame() || this.ready === 'ready')
   }
 
   private cancelReadyTimeout() {

@@ -10,8 +10,8 @@ import { encodeVideo } from './video-encoder.ts'
 import { videoEncoderArguments } from './video-encoder-args.ts'
 import { videoFrameCount, videoTimeline } from './video-frames.ts'
 import { videoLayout } from './video-layout.ts'
-import type { DeckVideo, ParsedDeckVideoOptions } from './video-options.ts'
-import { captureVideoFrames, prepareVideoTab, videoTabHtml } from './video-tab.ts'
+import type { DeckVideo, PreparedDeckVideoOptions } from './video-options.ts'
+import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures, videoTabHtml } from './video-tab.ts'
 
 export function assertVideoDuration(totalMs: number): void {
   if (totalMs === 0) {
@@ -21,7 +21,7 @@ export function assertVideoDuration(totalMs: number): void {
 
 export async function renderDeckVideo(
   deck: Deck,
-  options: ParsedDeckVideoOptions,
+  options: PreparedDeckVideoOptions,
   ffmpegPath: string | undefined,
   withTab: TabRunner,
   deadline: RenderDeadline,
@@ -34,7 +34,7 @@ export async function renderDeckVideo(
   const frameCount = videoFrameCount(timeline.totalMs, options.fps)
   const placements = narrationPlacements(deck, timeline)
   const layout = videoLayout(options.size, deviceStageSize(deck, options.device).width)
-  const assetBudget = options.assetBudget ?? { bytes: 0 }
+  const assetBudget = { bytes: 0 }
   await withVideoAudioAssets(placements, { ...options, assetBudget, signal }, async (audioPaths) => {
     const filterGraph = audioFilterGraph(placements, timeline.totalMs)
     const args = videoEncoderArguments({
@@ -64,7 +64,7 @@ export async function renderDeckVideo(
             deadline: { signal, remaining: deadline.remaining },
           },
           async (tab) => {
-            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs)
+            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs, options.frameCss, options.fontCss)
             options.onProgress?.({ frames: 0, total: frameCount })
             await captureVideoFrames(
               tab,
@@ -75,6 +75,7 @@ export async function renderDeckVideo(
               (count) => options.onProgress?.({ frames: count, total: frameCount }),
               signal,
             )
+            await reportVideoFontFailures(tab, options.fontFailures, options.fontLoad?.report)
           },
         ),
       signal,
@@ -83,7 +84,7 @@ export async function renderDeckVideo(
   return {
     path: options.outputPath,
     durationMs: timeline.totalMs,
-    basis: deckVideoBasis(deck, options),
+    basis: deckVideoBasis(deck, { ...options, css: options.frameCss }),
     size: options.size,
     fps: options.fps,
   }
