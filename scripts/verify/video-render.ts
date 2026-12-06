@@ -29,6 +29,10 @@ function frameMd5(ffmpeg: string, file: string): string {
   return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'md5', '-'], { encoding: 'utf8' }).trim()
 }
 
+function extractFrame(ffmpeg: string, file: string, output: string): void {
+  execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-frames:v', '1', '-y', output])
+}
+
 function centerPixel(ffmpeg: string, file: string): string {
   const pixel = execFileSync(ffmpeg, [
     '-v',
@@ -274,6 +278,65 @@ export async function verifyVideoRender(
     `${videoDuration}s video, ${audioDuration}s audio`,
   )
   check('deckVideo shows caption pixels in the caption band during a spoken word', captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off))
+
+  const themedFiles = {
+    font: path.join(directory, 'captions-player-font.mp4'),
+    light: path.join(directory, 'captions-light.mp4'),
+    dark: path.join(directory, 'captions-dark.mp4'),
+    reserve: path.join(directory, 'captions-fit-reserve.mp4'),
+  }
+  const playerFont = await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: themedFiles.font,
+    captions: true,
+    origins,
+    assets,
+    fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
+    playerStyle: { '--segnavia-font': 'Video Host Face' },
+  })
+  const light = await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: themedFiles.light,
+    captions: true,
+    origins,
+    assets,
+    theme: 'light',
+    playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
+  })
+  const dark = await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: themedFiles.dark,
+    captions: true,
+    origins,
+    assets,
+    theme: 'dark',
+    playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
+  })
+  await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: themedFiles.reserve,
+    captions: true,
+    origins,
+    assets,
+    playerStyle: { '--segnavia-fit-reserve': '400px' },
+  })
+  check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, themedFiles.font) !== frameMd5(ffmpeg, files.on))
+  check('deckVideo playerStyle changes the basis', playerFont.basis !== plain.basis, `${playerFont.basis} | ${plain.basis}`)
+  check('deckVideo theme changes the basis', light.basis !== dark.basis, `${light.basis} | ${dark.basis}`)
+  const lightScrim = [...stageBackgroundAt(ffmpeg, themedFiles.light, 4, 354).subarray(0, 3)]
+  const darkScrim = [...stageBackgroundAt(ffmpeg, themedFiles.dark, 4, 354).subarray(0, 3)]
+  check(
+    'deckVideo dark theme resolves light-dark() to its dark value',
+    (darkScrim[1] ?? 0) > (darkScrim[0] ?? 0) * 2 && (lightScrim[0] ?? 0) > (lightScrim[1] ?? 0) * 2,
+    `light ${lightScrim.join(',')}; dark ${darkScrim.join(',')}`,
+  )
+  check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, themedFiles.reserve) === frameMd5(ffmpeg, files.on))
+  extractFrame(ffmpeg, themedFiles.light, path.join(directory, 'captions-light.png'))
+  extractFrame(ffmpeg, themedFiles.dark, path.join(directory, 'captions-dark.png'))
 
   const phoneSize = { width: 1080, height: 1920 }
   const phoneFile = path.join(directory, 'captions-phone.mp4')

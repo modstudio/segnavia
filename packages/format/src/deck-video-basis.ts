@@ -14,6 +14,8 @@ export interface DeckVideoBasisOptions {
   device?: Device
   css?: string
   day?: AsOfDay
+  playerStyle?: Record<string, string>
+  theme?: 'light' | 'dark'
 }
 
 function withoutNotes(deck: Deck): Deck {
@@ -31,6 +33,8 @@ export interface DeckVideoBasisInputs {
   device: Device
   css?: string
   day?: AsOfDay
+  playerStyle?: Record<string, string>
+  theme?: 'light' | 'dark'
 }
 
 export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {
@@ -42,6 +46,8 @@ export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions)
     device: options.device ?? deviceForWidth(options.size.width, DEVICES),
     ...(options.css ? { css: options.css } : {}),
     ...(options.day === undefined ? {} : { day: options.day }),
+    ...(options.playerStyle && Object.keys(options.playerStyle).length > 0 ? { playerStyle: options.playerStyle } : {}),
+    ...(options.theme === undefined ? {} : { theme: options.theme }),
   }
 }
 

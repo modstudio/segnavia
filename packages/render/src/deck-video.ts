@@ -55,7 +55,7 @@ export async function renderDeckVideo(
             viewport: layout.viewport,
             scale: layout.scale,
             scripts: true,
-            html: videoTabHtml(options.captions, options.device),
+            html: videoTabHtml(options.captions, options.device, options.theme),
             readiness: { author: false },
             origins: options.origins,
             assets: options.assets,
@@ -64,7 +64,7 @@ export async function renderDeckVideo(
             deadline: { signal, remaining: deadline.remaining },
           },
           async (tab) => {
-            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs, options.frameCss, options.fontCss)
+            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs, options.frameCss, options.fontCss, options.playerStyle)
             options.onProgress?.({ frames: 0, total: frameCount })
             await captureVideoFrames(
               tab,

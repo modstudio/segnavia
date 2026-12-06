@@ -23,6 +23,8 @@ export const DECK_VIDEO_OPTION_KEYS = {
   captions: true,
   untimedHoldMs: true,
   device: true,
+  playerStyle: true,
+  theme: true,
   outputPath: true,
   onProgress: true,
   signal: true,

@@ -340,6 +340,7 @@ export {
 export { checkPlacementCycles, findPlacementCycle, type PlacementGraph } from './placement-cycle.ts'
 export { PlacementRefusedError } from './placement-refusal.ts'
 export { PaginatePageNote, PaginateWindow, PLAN_VERSION, Plan, PlanPage, type PlanParseOptions } from './plan.ts'
+export { PLAYER_STYLE_PROPERTIES } from './player-style-properties.ts'
 export * from './preflight.ts'
 export {
   MarkColor,

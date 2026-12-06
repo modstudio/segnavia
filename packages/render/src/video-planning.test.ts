@@ -47,6 +47,14 @@ describe('video options', () => {
     expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, parsed))
   })
 
+  test('keeps a valid player style and theme', () => {
+    const playerStyle = { '--segnavia-font': 'Host Sans, sans-serif' }
+    expect(parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle, theme: 'dark' })).toMatchObject({
+      playerStyle,
+      theme: 'dark',
+    })
+  })
+
   test('refuses invalid public inputs with remedies', () => {
     const first = deck.slides[0]
     if (!first?.narration || first.narration.kind === 'text') throw new Error('Expected voiced narration.')
