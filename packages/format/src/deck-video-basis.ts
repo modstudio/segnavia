@@ -2,7 +2,7 @@ import type { Deck } from './deck.ts'
 import { DEVICES, type Device, deviceForWidth } from './device.ts'
 import { fingerprintValue } from './document-fingerprint.ts'
 
-export const DECK_VIDEO_RENDERER_VERSION = '0.61.0'
+export const DECK_VIDEO_RENDERER_VERSION = '0.62.0'
 export const DECK_VIDEO_DEFAULTS = { fps: 30, untimedHoldMs: 5000 } as const
 
 export interface DeckVideoBasisOptions {

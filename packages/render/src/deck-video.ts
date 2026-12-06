@@ -1,5 +1,5 @@
 import type { Deck } from '@segnavia/format'
-import { deckVideoBasis } from '@segnavia/format'
+import { deckVideoBasis, deviceStageSize } from '@segnavia/format'
 import type { TabRunner } from './browser-tab.ts'
 import { RenderRefusedError } from './errors.ts'
 import { readPlayerBundle } from './player-bundle.ts'
@@ -9,6 +9,7 @@ import { withVideoAudioAssets } from './video-audio-assets.ts'
 import { encodeVideo } from './video-encoder.ts'
 import { videoEncoderArguments } from './video-encoder-args.ts'
 import { videoFrameCount, videoTimeline } from './video-frames.ts'
+import { videoLayout } from './video-layout.ts'
 import type { DeckVideo, ParsedDeckVideoOptions } from './video-options.ts'
 import { captureVideoFrames, prepareVideoTab, videoTabHtml } from './video-tab.ts'
 
@@ -32,10 +33,18 @@ export async function renderDeckVideo(
   assertVideoDuration(timeline.totalMs)
   const frameCount = videoFrameCount(timeline.totalMs, options.fps)
   const placements = narrationPlacements(deck, timeline)
+  const layout = videoLayout(options.size, deviceStageSize(deck, options.device).width)
   const assetBudget = options.assetBudget ?? { bytes: 0 }
   await withVideoAudioAssets(placements, { ...options, assetBudget, signal }, async (audioPaths) => {
     const filterGraph = audioFilterGraph(placements, timeline.totalMs)
-    const args = videoEncoderArguments({ fps: options.fps, durationMs: timeline.totalMs, audioPaths, filterGraph, outputPath: options.outputPath })
+    const args = videoEncoderArguments({
+      fps: options.fps,
+      durationMs: timeline.totalMs,
+      audioPaths,
+      filterGraph,
+      outputPath: options.outputPath,
+      size: options.size,
+    })
     await encodeVideo(
       ffmpegPath,
       args,
@@ -43,7 +52,8 @@ export async function renderDeckVideo(
       (write) =>
         withTab(
           {
-            viewport: options.size,
+            viewport: layout.viewport,
+            scale: layout.scale,
             scripts: true,
             html: videoTabHtml(options.captions, options.device),
             readiness: { author: false },
@@ -54,9 +64,17 @@ export async function renderDeckVideo(
             deadline: { signal, remaining: deadline.remaining },
           },
           async (tab) => {
-            await prepareVideoTab(tab, playerScript, deck, options.size, options.untimedHoldMs)
+            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs)
             options.onProgress?.({ frames: 0, total: frameCount })
-            await captureVideoFrames(tab, timeline, options.fps, write, (count) => options.onProgress?.({ frames: count, total: frameCount }), signal)
+            await captureVideoFrames(
+              tab,
+              timeline,
+              options.fps,
+              options.size,
+              write,
+              (count) => options.onProgress?.({ frames: count, total: frameCount }),
+              signal,
+            )
           },
         ),
       signal,

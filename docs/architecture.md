@@ -760,7 +760,12 @@ render package's peer range, and the Chromium binary it launches through
 Video rendering has a second host executable seam: `ffmpegPath` on
 `openRenderer`. `deckVideo` probes that binary for `libx264`, streams PNG
 frames to it, and asks it for H.264 yuv420p video, AAC audio and a fast-start
-MP4. The library supplies no encoder binary. It resolves the frame package's
+MP4. The player lays the deck out at the selected device's width (the deck
+width for desktop, 820 CSS pixels for tablet or 390 for phone), and Chromium's
+device pixel ratio draws that layout at the requested output width. The layout
+height follows the output aspect, and the encoder crops any viewport rounding
+at the bottom to produce the exact requested pixels without a letterbox. The
+library supplies no encoder binary. It resolves the frame package's
 built player bundle lazily and reads it as data; a source checkout must be
 built before video rendering. Narration files still enter only through the
 approved offline `assets` seam: the host lists `media` in `kinds` for every

@@ -4,6 +4,7 @@ export interface VideoEncoderArguments {
   audioPaths: readonly string[]
   filterGraph: string
   outputPath: string
+  size: { width: number; height: number }
 }
 
 export function videoEncoderArguments(input: VideoEncoderArguments): string[] {
@@ -20,9 +21,9 @@ export function videoEncoderArguments(input: VideoEncoderArguments): string[] {
     'pipe:0',
     ...audioInputs,
     '-filter_complex',
-    input.filterGraph,
+    `[0:v:0]crop=${input.size.width}:${input.size.height}:0:0[video];${input.filterGraph}`,
     '-map',
-    '0:v:0',
+    '[video]',
     '-map',
     '[audio]',
     '-c:v',

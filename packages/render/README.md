@@ -4,6 +4,13 @@
 
 The host implements `assets` to answer approved document requests; `limits.assets` bounds each answer and their combined bytes.
 
+`renderer.deckVideo` lays the player out at the selected device width: the
+deck's width on desktop, 820 CSS pixels on tablet, or 390 on phone. Chromium
+draws that layout at the requested output pixels through its device pixel
+ratio, and the encoder crops viewport rounding to the exact requested frame
+size. Captions, slide text, and spacing therefore keep the proportions of the
+player on that device without a letterbox.
+
 ## Command line
 
 The package installs `segnavia-render` for a host that needs one offline PDF render per process. It reads one JSON request from standard input and writes only PDF bytes to standard output:

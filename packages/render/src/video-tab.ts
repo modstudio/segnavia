@@ -1,4 +1,4 @@
-import type { Deck, Device, PixelSize } from '@segnavia/format'
+import type { Deck, Device, MeasuredSize, PixelSize } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
 import type { Page as Tab } from 'playwright-core'
 import { RenderRefusedError } from './errors.ts'
@@ -22,7 +22,7 @@ export function videoTabHtml(captions: boolean, device: Device): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}" presentation="off" hash="off"></segnavia-player></body></html>`
 }
 
-export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck, size: PixelSize, untimedHoldMs: number): Promise<void> {
+export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck, size: MeasuredSize, untimedHoldMs: number): Promise<void> {
   await tab.addScriptTag({ content: playerScript, type: 'module' })
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
@@ -30,7 +30,7 @@ export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck
       await customElements.whenDefined('segnavia-player')
       const player = document.getElementById('video-player') as VideoPlayer
       const root = player.shadowRoot
-      const stage = root?.querySelector('segnavia-stage') as (HTMLElement & { bridgeForHost: boolean; renderSize: PixelSize }) | null
+      const stage = root?.querySelector('segnavia-stage') as (HTMLElement & { bridgeForHost: boolean; renderSize: MeasuredSize }) | null
       if (!stage || !root) throw new Error('The built player did not create its stage; rebuild @segnavia/frame to clear this refusal.')
       const style = document.createElement('style')
       style.textContent = css
@@ -40,7 +40,7 @@ export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck
       ;(root.querySelector('.screen') as HTMLElement | null)?.style.setProperty('--ratio', String(size.width / size.height))
       const silentDeck = {
         ...deck,
-        size,
+        size: { width: Math.max(1, Math.round(size.width)), height: Math.max(1, Math.round(size.height)) },
         slides: deck.slides.map((slide) =>
           slide.narration && slide.narration.kind !== 'text' ? { ...slide, narration: { ...slide.narration, audio: null } } : slide,
         ),
@@ -57,6 +57,7 @@ export async function captureVideoFrames(
   tab: Tab,
   timeline: DeckTimeline,
   fps: number,
+  outputSize: PixelSize,
   write: (bytes: Uint8Array) => Promise<void>,
   progress?: (frames: number) => void,
   signal?: AbortSignal,
@@ -75,7 +76,15 @@ export async function captureVideoFrames(
       }
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }, frame)
-    await write(await tab.screenshot({ type: 'png' }))
+    const screenshot = await tab.screenshot({ type: 'png' })
+    const view = new DataView(screenshot.buffer, screenshot.byteOffset, screenshot.byteLength)
+    const actual = { width: view.getUint32(16), height: view.getUint32(20) }
+    if (actual.width < outputSize.width || actual.height < outputSize.height) {
+      throw new RenderRefusedError(
+        `deckVideo frame came back ${actual.width}x${actual.height}, short of the requested ${outputSize.width}x${outputSize.height} output at this device pixel ratio; the browser drew fewer pixels than the frame needs; request a nearby even output size to clear this refusal.`,
+      )
+    }
+    await write(screenshot)
     progress?.(completed + 1)
   }
 }

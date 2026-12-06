@@ -106,13 +106,22 @@ describe('video audio plan', () => {
 
 describe('video encoder arguments', () => {
   test('requests portable H.264, AAC and faststart output', () => {
-    const args = videoEncoderArguments({ fps: 30, durationMs: 6500, audioPaths: ['one.wav'], filterGraph: 'graph', outputPath: 'video.mp4' })
+    const args = videoEncoderArguments({
+      fps: 30,
+      durationMs: 6500,
+      audioPaths: ['one.wav'],
+      filterGraph: 'graph',
+      outputPath: 'video.mp4',
+      size: { width: 1080, height: 1920 },
+    })
     expect(args).toContain('image2pipe')
     expect(args).toContain('libx264')
     expect(args).toContain('yuv420p')
     expect(args).toContain('aac')
     expect(args).toContain('+faststart')
     expect(args).toContain('pipe,file')
+    expect(args).toContain('[0:v:0]crop=1080:1920:0:0[video];graph')
+    expect(args).toContain('[video]')
     expect(args.at(-1)).toBe('video.mp4')
   })
 })

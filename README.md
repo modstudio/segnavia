@@ -312,13 +312,16 @@ const pdf = await renderer.deckPdf(deck, { layout: 'notes', limits: { sheets: 60
 ### Render a deck to video
 
 Supply an ffmpeg build with `libx264` when opening the renderer. Each call
-lays the real player out at its requested frame size, writes an MP4 with H.264
-yuv420p video and AAC audio, and returns metadata rather than holding the file
-in memory. Narration URLs must be approved for `media` and answered by
-`assets`. Live browser speech is refused; voice it first. Placed sounds are
-not part of the timeline and are omitted. `outputPath` must be a trusted path
-chosen by the host: `deckVideo` overwrites it, and removes whatever is at that
-path if rendering fails or is aborted.
+lays the real player out at the selected device's CSS width (the deck width on
+desktop, 820 px on tablet, or 390 px on phone) and draws it at the requested
+output pixels through Chromium's device pixel ratio. The encoder crops
+rounding to the exact frame size, writes an MP4 with H.264 yuv420p video and
+AAC audio, and returns metadata rather than holding the file in memory.
+Narration URLs must be approved for `media` and answered by `assets`. Live
+browser speech is refused; voice it first. Placed sounds are not part of the
+timeline and are omitted. `outputPath` must be a trusted path chosen by the
+host: `deckVideo` overwrites it, and removes whatever is at that path if
+rendering fails or is aborted.
 
 ```ts
 const renderer = await openRenderer({
