@@ -23,6 +23,7 @@ const VIDEO_PLAYER_CSS = `:host{min-block-size:0;border-radius:0;background:tran
 .player,.body,.screen,segnavia-stage{position:absolute!important;inset:0;inline-size:auto!important;block-size:auto!important}
 .player{display:block!important}
 .screen{display:block!important;padding:0!important}
+.fit-reserve{--segnavia-fit-reserve:0px!important}
 segnavia-stage{border-radius:0;box-shadow:none}
 .bar,.sound-bar,.below,segnavia-notes,segnavia-rail{display:none!important}
 segnavia-caption{position:absolute!important;z-index:1;grid-area:auto!important;inset:auto 0 0!important;padding-block-end:10px}`
@@ -49,19 +50,23 @@ export async function prepareVideoTab(
       if (failures) videoWindow.__segnaviaVideoFontFailures?.push(...failures)
     })
   })
+  await tab.evaluate((playerStyle) => {
+    const player = document.getElementById('video-player') as HTMLElement
+    for (const [name, value] of Object.entries(playerStyle)) player.style.setProperty(name, value)
+  }, playerStyle)
   await tab.addScriptTag({ content: playerScript, type: 'module' })
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
-    async ({ deck, size, playerCss, fontCss, videoCss, playerStyle }) => {
+    async ({ deck, size, playerCss, fontCss, videoCss }) => {
       await customElements.whenDefined('segnavia-player')
       const player = document.getElementById('video-player') as VideoPlayer
-      for (const [name, value] of Object.entries(playerStyle)) player.style.setProperty(name, value)
       const root = player.shadowRoot
       const stage = root?.querySelector('segnavia-stage') as (HTMLElement & { bridgeForHost: boolean; renderSize: MeasuredSize }) | null
       if (!stage || !root) throw new Error('The built player did not create its stage; rebuild @segnavia/frame to clear this refusal.')
       const style = document.createElement('style')
       style.textContent = videoCss
       root.append(style)
+      ;(root.querySelector('.fit-reserve') as HTMLElement | null)?.style.setProperty('block-size', '0px', 'important')
       const fonts = document.createElement('style')
       fonts.textContent = fontCss
       document.head.append(fonts)
@@ -81,7 +86,7 @@ export async function prepareVideoTab(
       window.dispatchEvent(new Event('resize'))
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     },
-    { deck: timedDeck, size, playerCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS, playerStyle },
+    { deck: timedDeck, size, playerCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS },
   )
 }
 

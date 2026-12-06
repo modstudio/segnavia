@@ -283,6 +283,7 @@ export async function verifyVideoRender(
     font: path.join(directory, 'captions-player-font.mp4'),
     light: path.join(directory, 'captions-light.mp4'),
     dark: path.join(directory, 'captions-dark.mp4'),
+    reserveReference: path.join(directory, 'captions-fit-reserve-reference.mp4'),
     reserve: path.join(directory, 'captions-fit-reserve.mp4'),
   }
   const playerFont = await renderer.deckVideo(voicedDeck, {
@@ -315,13 +316,15 @@ export async function verifyVideoRender(
     theme: 'dark',
     playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
   })
-  await renderer.deckVideo(voicedDeck, {
+  await renderer.deckVideo(silentDeck, {
     size: { width: 640, height: 360 },
-    fps: 4,
+    fps: 2,
+    outputPath: themedFiles.reserveReference,
+  })
+  await renderer.deckVideo(silentDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
     outputPath: themedFiles.reserve,
-    captions: true,
-    origins,
-    assets,
     playerStyle: { '--segnavia-fit-reserve': '400px' },
   })
   check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, themedFiles.font) !== frameMd5(ffmpeg, files.on))
@@ -334,7 +337,7 @@ export async function verifyVideoRender(
     (darkScrim[1] ?? 0) > (darkScrim[0] ?? 0) * 2 && (lightScrim[0] ?? 0) > (lightScrim[1] ?? 0) * 2,
     `light ${lightScrim.join(',')}; dark ${darkScrim.join(',')}`,
   )
-  check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, themedFiles.reserve) === frameMd5(ffmpeg, files.on))
+  check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, themedFiles.reserve) === frameMd5(ffmpeg, themedFiles.reserveReference))
   extractFrame(ffmpeg, themedFiles.light, path.join(directory, 'captions-light.png'))
   extractFrame(ffmpeg, themedFiles.dark, path.join(directory, 'captions-dark.png'))
 
