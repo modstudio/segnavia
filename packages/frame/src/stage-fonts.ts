@@ -12,6 +12,7 @@ interface FontResolution {
   generation: number
   controller?: AbortController
   resolved?: ResolvedFonts
+  rejected?: Deck
 }
 
 const resolutions = new WeakMap<object, FontResolution>()
@@ -32,7 +33,7 @@ export function stageFonts(
 ): ResolvedFonts | undefined {
   const fonts = fingerprintValue(deck.style?.fonts)
   let state = resolutions.get(host)
-  if (state?.fonts === fonts && state.input === input && state.origins === origins) return state.resolved
+  if (state?.fonts === fonts && state.input === input && state.origins === origins && (!state.rejected || state.rejected === deck)) return state.resolved
   state?.controller?.abort()
   state = { fonts, input, origins, generation: (state?.generation ?? 0) + 1 }
   resolutions.set(host, state)
@@ -56,8 +57,12 @@ export function stageFonts(
       const latest = resolutions.get(host)
       if (controller.signal.aborted || latest !== state || latest.generation !== generation) return
       latest.controller = undefined
+      if (!current()) {
+        resolutions.delete(host)
+        return
+      }
       latest.resolved = EMPTY_RESOLVED_FONTS
-      if (!current()) return
+      latest.rejected = deck
       failed(error)
       ready(EMPTY_RESOLVED_FONTS)
     },
@@ -73,19 +78,22 @@ export function resolvedStageFonts(
   ready: () => void,
   failed: (error: unknown) => void,
 ): ResolvedFonts | undefined {
-  stageFontFailures(host).begin(deck)
-  return stageFonts(
+  const failures = stageFontFailures(host)
+  failures.begin(deck)
+  const resolved = stageFonts(
     host,
     deck,
     input,
     origins,
     current,
     (resolved) => {
-      stageFontFailures(host).report(host, resolved.failures)
+      failures.report(host, resolved.failures)
       ready()
     },
     failed,
   )
+  if (resolved) failures.report(host, resolved.failures)
+  return resolved
 }
 
 interface StageFontHost extends HTMLElement {
