@@ -143,7 +143,7 @@ export async function verifyVideoRender(
 
   const phoneSize = { width: 1080, height: 1920 }
   const phoneFile = path.join(directory, 'captions-phone.mp4')
-  const referenceSize = { width: 390, height: 694 }
+  const referenceSize = { width: 780, height: 1388 }
   const referenceFile = path.join(directory, 'captions-phone-reference.mp4')
   await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFile, captions: true, origins, assets })
   await renderer.deckVideo(voicedDeck, { size: referenceSize, device: 'phone', fps: 4, outputPath: referenceFile, captions: true, origins, assets })
