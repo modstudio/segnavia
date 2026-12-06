@@ -57,6 +57,7 @@ test('frame capture waits for the active author frame before freezing it', async
       events.push('ready')
       return ready
     },
+    hasAuthoringFrame: () => true,
     freezeAuthoringFrame() {
       events.push('freeze')
     },
@@ -87,6 +88,55 @@ test('frame capture waits for the active author frame before freezing it', async
     releaseReady()
     await capture
     expect(events).toEqual(['seek', 'ready', 'freeze', 'paint', 'paint', 'screenshot'])
+  } finally {
+    if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
+    else Reflect.deleteProperty(globalThis, 'document')
+    if (frameDescriptor) Object.defineProperty(globalThis, 'requestAnimationFrame', frameDescriptor)
+    else Reflect.deleteProperty(globalThis, 'requestAnimationFrame')
+  }
+})
+
+test('frame capture does not wait or freeze a frameless slide', async () => {
+  const events: string[] = []
+  const player = {
+    controller: {
+      state: { slide: { id: 'image' } },
+      async seek() {
+        events.push('seek')
+      },
+    },
+    hasAuthoringFrame() {
+      events.push('has-frame')
+      return false
+    },
+    authoringFrameReady() {
+      throw new Error('A frameless slide must not wait for authoring readiness.')
+    },
+    freezeAuthoringFrame() {
+      throw new Error('A frameless slide must not be frozen as an authoring frame.')
+    },
+  }
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const frameDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame')
+  Object.assign(globalThis, {
+    document: { getElementById: () => player },
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      events.push('paint')
+      queueMicrotask(() => callback(0))
+      return 1
+    },
+  })
+  try {
+    const tab = {
+      evaluate: async (body: (frame: unknown) => Promise<void>, frame: unknown) => body(frame),
+      screenshot: async () => {
+        events.push('screenshot')
+        return png(1, 1)
+      },
+    }
+    const timeline: DeckTimeline = { slides: [{ startMs: 0, durationMs: 1000, untimed: false }], totalMs: 1000 }
+    await captureVideoFrames(tab as never, timeline, 1, { width: 1, height: 1 }, async () => {})
+    expect(events).toEqual(['seek', 'has-frame', 'paint', 'paint', 'screenshot'])
   } finally {
     if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
     else Reflect.deleteProperty(globalThis, 'document')

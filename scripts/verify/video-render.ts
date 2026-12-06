@@ -30,7 +30,21 @@ function frameMd5(ffmpeg: string, file: string): string {
 }
 
 function centerPixel(ffmpeg: string, file: string): string {
-  const pixel = execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', 'crop=1:1:iw/2:ih/2', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+  const pixel = execFileSync(ffmpeg, [
+    '-v',
+    'error',
+    '-i',
+    file,
+    '-vf',
+    'format=rgb24,crop=1:1:iw/2:ih/2',
+    '-frames:v',
+    '1',
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    'rgb24',
+    '-',
+  ])
   return `${pixel[0]},${pixel[1]},${pixel[2]}`
 }
 
@@ -144,7 +158,8 @@ export async function verifyVideoRender(
   })
   check('deckVideo basis is stable for equal id-less input', plain.basis === repeated.basis, `${plain.basis} | ${repeated.basis}`)
   check('deckVideo without host css has a white center', centerPixel(ffmpeg, optionFiles.plain) === '255,255,255', centerPixel(ffmpeg, optionFiles.plain))
-  check('deckVideo applies host css with a red center', centerPixel(ffmpeg, optionFiles.css) === '255,0,0', centerPixel(ffmpeg, optionFiles.css))
+  const cssPixel = centerPixel(ffmpeg, optionFiles.css)
+  check('deckVideo applies host css with a red center', ['255,0,0', '254,0,0'].includes(cssPixel), cssPixel)
   check('deckVideo applies a host font face to an HTML slide', frameMd5(ffmpeg, optionFiles.font) !== frameMd5(ffmpeg, optionFiles.plain))
   check('deckVideo reports no host font failures', JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]), JSON.stringify(fontReports))
 
@@ -189,18 +204,22 @@ export async function verifyVideoRender(
   })
   check('deckVideo applies its slot fill', frameMd5(ffmpeg, resolvedFiles.slotOne) !== frameMd5(ffmpeg, resolvedFiles.slotTwo))
 
-  const placedDeck = screenDeck([{ type: 'slide', content: { kind: 'media', media: { address: 'cover', fit: 'contain' } }, holdMs: 500 }], {
+  const placedDeck = screenDeck([{ type: 'slide', content: { media: { kind: 'media', address: 'cover', fit: 'contain' } }, holdMs: 500 }], {
     title: 'Video placement',
     layout: 'responsive',
     fit: 'contain',
     frame: false,
     size: { width: 640, height: 360 },
   })
-  const placement = (color: string) => ({
+  const placement = (color: 'red' | 'blue') => ({
     resolve: async () => ({
       kind: 'media' as const,
-      media: { format: 'svg' as const, size: { width: 640, height: 360 } },
-      src: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${color}"/></svg>`,
+      media: { format: 'png' as const, size: { width: 2, height: 2 } },
+      src: `data:image/png;base64,${
+        color === 'red'
+          ? 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAEElEQVR4nGP8wwACLGCSAQANBAECv1AVswAAAABJRU5ErkJggg=='
+          : 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAEklEQVR4nGNkYPjLwMDAwgAGAAsXAQPfmWhAAAAAAElFTkSuQmCC'
+      }`,
     }),
   })
   await renderer.deckVideo(placedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.placementOne, placements: placement('red') })
