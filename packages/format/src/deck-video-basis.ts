@@ -1,3 +1,4 @@
+import type { AsOfDay } from './as-of.ts'
 import type { Deck } from './deck.ts'
 import { DEVICES, type Device, deviceForWidth } from './device.ts'
 import { fingerprintValue } from './document-fingerprint.ts'
@@ -11,6 +12,8 @@ export interface DeckVideoBasisOptions {
   captions?: boolean
   untimedHoldMs?: number
   device?: Device
+  css?: string
+  day?: AsOfDay
 }
 
 function withoutNotes(deck: Deck): Deck {
@@ -26,6 +29,8 @@ export interface DeckVideoBasisInputs {
   captions: boolean
   untimedHoldMs: number
   device: Device
+  css?: string
+  day?: AsOfDay
 }
 
 export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {
@@ -35,6 +40,8 @@ export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions)
     captions: options.captions ?? deck.captions === 'on',
     untimedHoldMs: options.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs,
     device: options.device ?? deviceForWidth(options.size.width, DEVICES),
+    ...(options.css === undefined ? {} : { css: options.css }),
+    ...(options.day === undefined ? {} : { day: options.day }),
   }
 }
 

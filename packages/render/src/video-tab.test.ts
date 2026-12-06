@@ -27,14 +27,17 @@ test('the player receives materialized timing for every untimed slide', async ()
     ],
   } as Deck
   let evaluatedDeck: Deck | undefined
+  let evaluatedOptions: { playerCss?: string; fontCss?: string } | undefined
   const tab = {
     addScriptTag: async () => {},
-    evaluate: async (_body: unknown, value: { deck: Deck }) => {
+    evaluate: async (_body: unknown, value: { deck: Deck; playerCss?: string; fontCss?: string }) => {
       evaluatedDeck = value.deck
+      evaluatedOptions = value
     },
   }
-  await prepareVideoTab(tab as never, '', deck, deck.size, 5000)
+  await prepareVideoTab(tab as never, '', deck, deck.size, 5000, 'body{color:red}', '@font-face{}')
   expect(evaluatedDeck?.slides.map((slide) => slide.holdMs)).toEqual([5000, 5000])
+  expect(evaluatedOptions).toMatchObject({ playerCss: 'body{color:red}', fontCss: '@font-face{}' })
 })
 
 test('frame capture waits for the active author frame before freezing it', async () => {

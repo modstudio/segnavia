@@ -1,7 +1,14 @@
 import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
 import { renderDeckVideo } from './deck-video.ts'
-import { parseDeckVideoOptions } from './video-options.ts'
+import { deckVideoNewId, parseDeckVideoOptions } from './video-options.ts'
+
+test('default video ids are stable when the document and its blocks have no ids', () => {
+  const input = { type: 'document', kind: 'deck', children: [{ type: 'slide', content: { kind: 'html', html: '<p>One</p>' } }] }
+  const first = deckVideoNewId(input, undefined)
+  const second = deckVideoNewId(structuredClone(input), undefined)
+  expect([first(), first('slide'), first('slide')]).toEqual([second(), second('slide'), second('slide')])
+})
 
 test('a missing ffmpegPath refuses before spawning or writing', async () => {
   const deck = {
@@ -17,6 +24,12 @@ test('a missing ffmpegPath refuses before spawning or writing', async () => {
     size: deck.size,
     outputPath: '/this/path/must/not/exist/video.mp4',
   })
+  const prepared = {
+    ...options,
+    fontCss: '',
+    fontFailures: [],
+    day: { date: '2026-12-06', zone: 'UTC', kind: 'current' as const },
+  }
   let tabs = 0
   const withTab = async () => {
     tabs++
@@ -24,7 +37,7 @@ test('a missing ffmpegPath refuses before spawning or writing', async () => {
   }
 
   await expect(
-    renderDeckVideo(deck, options, undefined, withTab as never, {
+    renderDeckVideo(deck, prepared, undefined, withTab as never, {
       signal: new AbortController().signal,
       remaining: () => 1000,
     }),

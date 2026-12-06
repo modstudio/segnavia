@@ -25,6 +25,15 @@ function captionBandMd5(ffmpeg: string, file: string): string {
   }).trim()
 }
 
+function frameMd5(ffmpeg: string, file: string): string {
+  return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'md5', '-'], { encoding: 'utf8' }).trim()
+}
+
+function centerPixel(ffmpeg: string, file: string): string {
+  const pixel = execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', 'crop=1:1:iw/2:ih/2', '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])
+  return `${pixel[0]},${pixel[1]},${pixel[2]}`
+}
+
 function captionTextHeight(ffmpeg: string, file: string, width: number, height: number): number {
   const pixels = execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], {
     maxBuffer: width * height + 1024,
@@ -102,6 +111,101 @@ export async function verifyVideoRender(
     const stage = fillsFrameWithStage(ffmpeg, file, size.width, size.height)
     check(`deckVideo stage fills the ${size.width}x${size.height} frame`, stage.ok, stage.detail)
   }
+
+  const optionDeck = screenDeck([{ type: 'slide', content: { kind: 'html', html: '<p style="font-size:96px">Host face</p>' }, holdMs: 500 }], {
+    title: 'Video options',
+    layout: 'responsive',
+    fit: 'contain',
+    frame: false,
+    size: { width: 640, height: 360 },
+  })
+  const optionFiles = {
+    plain: path.join(directory, 'options-plain.mp4'),
+    repeated: path.join(directory, 'options-repeated.mp4'),
+    css: path.join(directory, 'options-css.mp4'),
+    font: path.join(directory, 'options-font.mp4'),
+  }
+  const plain = await renderer.deckVideo(optionDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: optionFiles.plain })
+  const repeated = await renderer.deckVideo(optionDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: optionFiles.repeated })
+  await renderer.deckVideo(optionDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: optionFiles.css,
+    css: 'body{background:rgb(255,0,0)!important}',
+  })
+  const fontReports: unknown[] = []
+  await renderer.deckVideo(optionDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: optionFiles.font,
+    css: 'body{font-family:"Video Host Face"}',
+    fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
+    fontLoad: { report: (report) => fontReports.push(report) },
+  })
+  check('deckVideo basis is stable for equal id-less input', plain.basis === repeated.basis, `${plain.basis} | ${repeated.basis}`)
+  check('deckVideo without host css has a white center', centerPixel(ffmpeg, optionFiles.plain) === '255,255,255', centerPixel(ffmpeg, optionFiles.plain))
+  check('deckVideo applies host css with a red center', centerPixel(ffmpeg, optionFiles.css) === '255,0,0', centerPixel(ffmpeg, optionFiles.css))
+  check('deckVideo applies a host font face to an HTML slide', frameMd5(ffmpeg, optionFiles.font) !== frameMd5(ffmpeg, optionFiles.plain))
+  check('deckVideo reports no host font failures', JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]), JSON.stringify(fontReports))
+
+  const resolvedFiles = {
+    dayOne: path.join(directory, 'day-one.mp4'),
+    dayTwo: path.join(directory, 'day-two.mp4'),
+    slotOne: path.join(directory, 'slot-one.mp4'),
+    slotTwo: path.join(directory, 'slot-two.mp4'),
+    placementOne: path.join(directory, 'placement-one.mp4'),
+    placementTwo: path.join(directory, 'placement-two.mp4'),
+  }
+  const datedDeck = screenDeck(
+    [{ type: 'slide', content: { kind: 'html', html: '<time style="font-size:96px" data-slot-value="asOf.date"></time>' }, holdMs: 500 }],
+    { title: 'Video day', layout: 'responsive', fit: 'contain', frame: false, size: { width: 640, height: 360 } },
+  )
+  await renderer.deckVideo(datedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.dayOne, moment: Date.UTC(2025, 0, 1) })
+  await renderer.deckVideo(datedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.dayTwo, moment: Date.UTC(2026, 0, 1) })
+  check('deckVideo applies its as-of day', frameMd5(ffmpeg, resolvedFiles.dayOne) !== frameMd5(ffmpeg, resolvedFiles.dayTwo))
+
+  const slottedDeck = screenDeck(
+    [{ type: 'slide', content: { kind: 'html', html: '<p style="font-size:96px" data-slot-value="name">Name</p>' }, holdMs: 500 }],
+    {
+      title: 'Video slots',
+      layout: 'responsive',
+      fit: 'contain',
+      frame: false,
+      size: { width: 640, height: 360 },
+      data: { slots: [{ key: 'name', label: 'Name', type: 'text' }] },
+    },
+  )
+  await renderer.deckVideo(slottedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: resolvedFiles.slotOne,
+    slots: { fill: { id: 'one', values: { name: 'Ada' } } },
+  })
+  await renderer.deckVideo(slottedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: resolvedFiles.slotTwo,
+    slots: { fill: { id: 'two', values: { name: 'Beatrice' } } },
+  })
+  check('deckVideo applies its slot fill', frameMd5(ffmpeg, resolvedFiles.slotOne) !== frameMd5(ffmpeg, resolvedFiles.slotTwo))
+
+  const placedDeck = screenDeck([{ type: 'slide', content: { kind: 'media', media: { address: 'cover', fit: 'contain' } }, holdMs: 500 }], {
+    title: 'Video placement',
+    layout: 'responsive',
+    fit: 'contain',
+    frame: false,
+    size: { width: 640, height: 360 },
+  })
+  const placement = (color: string) => ({
+    resolve: async () => ({
+      kind: 'media' as const,
+      media: { format: 'svg' as const, size: { width: 640, height: 360 } },
+      src: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="${color}"/></svg>`,
+    }),
+  })
+  await renderer.deckVideo(placedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.placementOne, placements: placement('red') })
+  await renderer.deckVideo(placedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.placementTwo, placements: placement('blue') })
+  check('deckVideo applies resolved placements', frameMd5(ffmpeg, resolvedFiles.placementOne) !== frameMd5(ffmpeg, resolvedFiles.placementTwo))
 
   const narrationFile = path.join(directory, 'narration.wav')
   execFileSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.5', '-c:a', 'pcm_s16le', '-y', narrationFile])

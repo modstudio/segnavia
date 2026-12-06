@@ -58,6 +58,13 @@ describe('video options', () => {
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', signal: controller.signal })).toThrow('signal')
     const live = { ...deck, slides: [{ ...first, narration: { ...first.narration, live: true } }] } as Deck
     expect(() => parseDeckVideoOptions(live, { size: { width: 1920, height: 1080 }, outputPath: 'x' })).toThrow('slide 1')
+    expect(() =>
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'x',
+        slots: { fills: [{ fill: { id: 'one', values: {} } }, { fill: { id: 'two', values: {} } }] },
+      }),
+    ).toThrow('slots.fills has 2 fills; render one fill per deckVideo call')
   })
 })
 

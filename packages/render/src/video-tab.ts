@@ -8,6 +8,7 @@ interface VideoPlayer extends HTMLElement {
   controller: { loadDeckValue(deck: Deck): Promise<void>; seek(ms: number): Promise<void>; state: { slide: { id: string } | null } }
   authoringFrameReady(slideId: string): Promise<void>
   freezeAuthoringFrame(slideId: string, atMs: number): void
+  css: string
 }
 
 const VIDEO_PLAYER_CSS = `:host{min-block-size:0;border-radius:0;background:transparent}
@@ -22,19 +23,31 @@ export function videoTabHtml(captions: boolean, device: Device): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}" presentation="off" hash="off"></segnavia-player></body></html>`
 }
 
-export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck, size: MeasuredSize, untimedHoldMs: number): Promise<void> {
+export async function prepareVideoTab(
+  tab: Tab,
+  playerScript: string,
+  deck: Deck,
+  size: MeasuredSize,
+  untimedHoldMs: number,
+  css = '',
+  fontCss = '',
+): Promise<void> {
   await tab.addScriptTag({ content: playerScript, type: 'module' })
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
-    async ({ deck, size, css }) => {
+    async ({ deck, size, playerCss, fontCss, videoCss }) => {
       await customElements.whenDefined('segnavia-player')
       const player = document.getElementById('video-player') as VideoPlayer
       const root = player.shadowRoot
       const stage = root?.querySelector('segnavia-stage') as (HTMLElement & { bridgeForHost: boolean; renderSize: MeasuredSize }) | null
       if (!stage || !root) throw new Error('The built player did not create its stage; rebuild @segnavia/frame to clear this refusal.')
       const style = document.createElement('style')
-      style.textContent = css
+      style.textContent = videoCss
       root.append(style)
+      const fonts = document.createElement('style')
+      fonts.textContent = fontCss
+      document.head.append(fonts)
+      player.css = playerCss
       stage.bridgeForHost = true
       stage.renderSize = size
       ;(root.querySelector('.screen') as HTMLElement | null)?.style.setProperty('--ratio', String(size.width / size.height))
@@ -46,10 +59,11 @@ export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck
         ),
       }
       await player.controller.loadDeckValue(silentDeck)
+      await document.fonts.ready
       window.dispatchEvent(new Event('resize'))
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     },
-    { deck: timedDeck, size, css: VIDEO_PLAYER_CSS },
+    { deck: timedDeck, size, playerCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS },
   )
 }
 
