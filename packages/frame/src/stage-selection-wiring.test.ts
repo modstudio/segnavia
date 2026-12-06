@@ -309,7 +309,7 @@ test("a frame's ready window message clears its bridge timeout refusal and relea
   const entry = new FrameEntry('one', { content, scripts: 'refuse', css: '', cspExtra: '', forms: undefined, origins: '' }, content)
   const failure = new SlideFrameError('one', 0, new BridgeReadyTimeoutError('one', 2))
   entry.markFailed(failure)
-  const contentWindow = { postMessage() {} }
+  const contentWindow = { postMessage() {} } as unknown as Window
   const frame = { contentWindow } as unknown as HTMLIFrameElement
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
   Object.assign(stage, {
