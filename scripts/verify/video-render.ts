@@ -25,6 +25,22 @@ function captionBandMd5(ffmpeg: string, file: string): string {
   }).trim()
 }
 
+function captionTextHeight(ffmpeg: string, file: string, width: number, height: number): number {
+  const pixels = execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], {
+    maxBuffer: width * height + 1024,
+  })
+  const firstRow = Math.floor((height * 2) / 3)
+  const rows: number[] = []
+  for (let y = firstRow; y < height; y++) {
+    let bright = 0
+    for (let x = 0; x < width; x++) {
+      if ((pixels[y * width + x] ?? 0) >= 96) bright++
+    }
+    if (bright >= 4) rows.push(y)
+  }
+  return rows.length === 0 ? 0 : (rows.at(-1) ?? 0) - (rows[0] ?? 0) + 1
+}
+
 function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): Buffer {
   return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', `format=rgb24,crop=2:2:${x}:${y}`, '-frames:v', '1', '-f', 'rawvideo', '-'])
 }
@@ -56,12 +72,14 @@ export async function verifyVideoRender(
     [{ type: 'slide', id: 'silent', content: { kind: 'html', html: '<style>body{margin:0;background:#146}</style><h1>Video</h1>' }, holdMs: 500 }],
     { title: 'Silent video', layout: 'responsive', fit: 'contain', frame: false, size: { width: 1280, height: 720 } },
   )
-  for (const size of [
-    { width: 1080, height: 1920 },
-    { width: 1920, height: 1080 },
+  for (const { size, device } of [
+    { size: { width: 1080, height: 1920 }, device: 'phone' as const },
+    { size: { width: 1640, height: 2360 }, device: 'tablet' as const },
+    { size: { width: 1920, height: 1080 }, device: 'desktop' as const },
+    { size: { width: 640, height: 360 }, device: 'desktop' as const },
   ]) {
     const file = path.join(directory, `silent-${size.width}x${size.height}.mp4`)
-    await renderer.deckVideo(silentDeck, { size, fps: 2, outputPath: file })
+    await renderer.deckVideo(silentDeck, { size, device, fps: 2, outputPath: file })
     const streams = probe(ffprobe, file)
     const video = streams.find((stream) => stream.codec_name === 'h264')
     const audio = streams.find((stream) => stream.codec_name === 'aac')
@@ -82,7 +100,7 @@ export async function verifyVideoRender(
       {
         type: 'slide',
         id: 'voiced',
-        content: { kind: 'html', html: '<style>body{margin:0;background:#fff;color:#111}</style><h1>Narrated</h1>' },
+        content: { kind: 'html', html: '<style>body{margin:0;background:#000;color:#000}</style><h1>Narrated</h1>' },
         narration: {
           text: 'Visible caption',
           words: [
@@ -96,7 +114,7 @@ export async function verifyVideoRender(
         },
       },
     ],
-    { title: 'Voiced video', layout: 'responsive', fit: 'contain', frame: false, size: { width: 640, height: 360 } },
+    { title: 'Voiced video', layout: 'responsive', fit: 'contain', frame: false, size: { width: 1280, height: 720 } },
   )
   const origins = [{ origin: 'https://assets.example', kinds: ['media'] as const }]
   const assets = async () => ({ body: readFileSync(narrationFile), contentType: 'audio/wav' })
@@ -112,4 +130,17 @@ export async function verifyVideoRender(
     `${videoDuration}s video, ${audioDuration}s audio`,
   )
   check('deckVideo shows caption pixels in the caption band during a spoken word', captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off))
+
+  const phoneSize = { width: 1080, height: 1920 }
+  const phoneFiles = { on: path.join(directory, 'captions-phone-on.mp4'), off: path.join(directory, 'captions-phone-off.mp4') }
+  await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFiles.on, captions: true, origins, assets })
+  await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFiles.off, captions: false, origins, assets })
+  const textHeight = captionTextHeight(ffmpeg, phoneFiles.on, phoneSize.width, phoneSize.height)
+  const measured = textHeight / phoneSize.width
+  const expected = 20 / 390
+  check(
+    'deckVideo phone caption keeps the device text proportion',
+    Math.abs(measured - expected) / expected <= 0.15,
+    `${textHeight}px / ${phoneSize.width}px = ${measured.toFixed(4)}; expected ${expected.toFixed(4)}`,
+  )
 }
