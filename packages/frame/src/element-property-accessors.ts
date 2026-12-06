@@ -1,5 +1,6 @@
 import type { OriginApproval } from '@segnavia/format'
 import type { FormsOption } from './bridge.ts'
+import { originPolicy } from './content-value.ts'
 
 export type ElementPropertyChanged = (element: object, property: string) => void
 
@@ -20,7 +21,14 @@ export function defineElementPropertyAccessors<T extends object>(prototype: obje
         return valueFor(this)[name]
       },
       set(this: object, value: T[typeof name]) {
-        valueFor(this)[name] = (name === 'origins' && value !== undefined ? [...(value as Iterable<unknown>)] : value) as T[typeof name]
+        const current = valueFor(this)
+        const stored = (name === 'origins' && value !== undefined ? [...(value as Iterable<unknown>)] : value) as T[typeof name]
+        const equal =
+          name === 'origins'
+            ? originPolicy(current[name] as Iterable<OriginApproval> | undefined, true) === originPolicy(stored as Iterable<OriginApproval> | undefined, true)
+            : Object.is(current[name], stored)
+        current[name] = stored
+        if (equal) return
         changed?.(this, String(name))
       },
     })
