@@ -30,7 +30,8 @@ test('the player receives materialized timing for every untimed slide', async ()
   let evaluatedOptions: { playerCss?: string; fontCss?: string } | undefined
   const tab = {
     addScriptTag: async () => {},
-    evaluate: async (_body: unknown, value: { deck: Deck; playerCss?: string; fontCss?: string }) => {
+    evaluate: async (_body: unknown, value?: { deck: Deck; playerCss?: string; fontCss?: string }) => {
+      if (!value) return
       evaluatedDeck = value.deck
       evaluatedOptions = value
     },
@@ -55,6 +56,38 @@ test('font failures are merged and reported after the video tab has loaded them'
     expect(failures).toEqual([resolved, frame])
   })
   expect(events).toEqual(['loaded', 'reported'])
+})
+
+test('a failing embedded face is collected before the player loads and reported afterward', async () => {
+  const events: string[] = []
+  const frame = { font: 'frame', family: 'Frame', weight: 400, reason: 'unloaded' as const }
+  let fontFailure: ((event: unknown) => void) | undefined
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  Object.assign(globalThis, {
+    window: {
+      addEventListener(type: string, listener: (event: unknown) => void) {
+        if (type === 'fontfailure') fontFailure = listener
+      },
+    },
+  })
+  try {
+    const tab = {
+      evaluate: async (body: () => unknown, value?: unknown) => (value ? undefined : body()),
+      addScriptTag: async () => {
+        events.push('player-loaded')
+        fontFailure?.({ detail: { failures: [frame] } })
+      },
+    }
+    await prepareVideoTab(tab as never, '', { slides: [] } as unknown as Deck, { width: 1, height: 1 }, 0)
+    await reportVideoFontFailures(tab as never, [], ({ failures }) => {
+      events.push('reported')
+      expect(failures).toEqual([frame])
+    })
+    expect(events).toEqual(['player-loaded', 'reported'])
+  } finally {
+    if (windowDescriptor) Object.defineProperty(globalThis, 'window', windowDescriptor)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
 })
 
 test('frame capture waits for the active author frame before freezing it', async () => {
@@ -169,10 +202,19 @@ test('frame capture does not wait or freeze a frameless slide', async () => {
 test('frame capture does not wait or freeze an unbridged URL slide', async () => {
   const events: string[] = []
   const player = {
-    controller: { state: { slide: { id: 'direct' } }, async seek() { events.push('seek') } },
+    controller: {
+      state: { slide: { id: 'direct' } },
+      async seek() {
+        events.push('seek')
+      },
+    },
     shadowRoot: { querySelector: () => ({ hasAuthoringFrame: () => false }) },
-    authoringFrameReady() { throw new Error('An unbridged URL slide cannot report authoring readiness.') },
-    freezeAuthoringFrame() { throw new Error('An unbridged URL slide must not be frozen.') },
+    authoringFrameReady() {
+      throw new Error('An unbridged URL slide cannot report authoring readiness.')
+    },
+    freezeAuthoringFrame() {
+      throw new Error('An unbridged URL slide must not be frozen.')
+    },
   }
   const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
   const frameDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame')

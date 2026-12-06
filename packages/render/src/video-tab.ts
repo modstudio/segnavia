@@ -40,16 +40,18 @@ export async function prepareVideoTab(
   css = '',
   fontCss = '',
 ): Promise<void> {
+  await tab.evaluate(() => {
+    const videoWindow = window as VideoWindow
+    videoWindow.__segnaviaVideoFontFailures = []
+    window.addEventListener('fontfailure', (event) => {
+      const failures = (event as CustomEvent<{ failures?: FontFailure[] }>).detail?.failures
+      if (failures) videoWindow.__segnaviaVideoFontFailures?.push(...failures)
+    })
+  })
   await tab.addScriptTag({ content: playerScript, type: 'module' })
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
     async ({ deck, size, playerCss, fontCss, videoCss }) => {
-      const videoWindow = window as VideoWindow
-      videoWindow.__segnaviaVideoFontFailures = []
-      window.addEventListener('fontfailure', (event) => {
-        const failures = (event as CustomEvent<{ failures?: FontFailure[] }>).detail?.failures
-        if (failures) videoWindow.__segnaviaVideoFontFailures?.push(...failures)
-      })
       await customElements.whenDefined('segnavia-player')
       const player = document.getElementById('video-player') as VideoPlayer
       const root = player.shadowRoot
