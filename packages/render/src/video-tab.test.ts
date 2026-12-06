@@ -102,6 +102,6 @@ test.each([
     screenshot: async () => png(actual.width, actual.height),
   }
   await expect(captureVideoFrames(tab as never, timeline, 1, { width: 1080, height: 1920 }, async () => {})).rejects.toThrow(
-    `deckVideo frame came back ${actual.width}x${actual.height}, short of the requested 1080x1920 output at this device pixel ratio; a ruling on the browser screenshot geometry is required because changing ffmpeg cannot clear this refusal.`,
+    `deckVideo frame came back ${actual.width}x${actual.height}, short of the requested 1080x1920 output at this device pixel ratio; the browser drew fewer pixels than the frame needs; request a nearby even output size to clear this refusal.`,
   )
 })

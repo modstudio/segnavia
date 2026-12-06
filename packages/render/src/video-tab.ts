@@ -81,7 +81,7 @@ export async function captureVideoFrames(
     const actual = { width: view.getUint32(16), height: view.getUint32(20) }
     if (actual.width < outputSize.width || actual.height < outputSize.height) {
       throw new RenderRefusedError(
-        `deckVideo frame came back ${actual.width}x${actual.height}, short of the requested ${outputSize.width}x${outputSize.height} output at this device pixel ratio; a ruling on the browser screenshot geometry is required because changing ffmpeg cannot clear this refusal.`,
+        `deckVideo frame came back ${actual.width}x${actual.height}, short of the requested ${outputSize.width}x${outputSize.height} output at this device pixel ratio; the browser drew fewer pixels than the frame needs; request a nearby even output size to clear this refusal.`,
       )
     }
     await write(screenshot)
