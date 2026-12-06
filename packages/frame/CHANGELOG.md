@@ -1,5 +1,14 @@
 # @segnavia/frame
 
+## 0.60.3
+
+### Patch Changes
+
+- 91840d7: Reassigning an equal value to a stage or element property no longer rebuilds or repaints frames.
+  - @segnavia/format@0.60.3
+  - @segnavia/html@0.60.3
+  - @segnavia/layout@0.60.3
+
 ## 0.60.2
 
 ### Patch Changes
