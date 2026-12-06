@@ -18,8 +18,8 @@ import { postLoadedStageCue, postReadyStageCue, postStageCue } from './stage-cue
 import { defineStageDeviceProperty, stageDeviceView } from './stage-device.ts'
 import { defineStageFitProperty } from './stage-fit-property.ts'
 import { resetStageFontFailures, stageFontFailures } from './stage-font-failures.ts'
-import { defineStageFontsProperty, stageFontsInput } from './stage-font-property.ts'
-import { cancelStageFonts, resolvedStageFonts } from './stage-fonts.ts'
+import { defineStageFontsProperty } from './stage-font-property.ts'
+import { cancelStageFonts, stageFontsForUpdate } from './stage-fonts.ts'
 import { stageFrameEvents } from './stage-frame-events.ts'
 import { recordFrameRefusal, shownFrameRefusal } from './stage-frame-refusal.ts'
 import { handleStageMessage } from './stage-message.ts'
@@ -275,15 +275,7 @@ export class SegnaviaStage extends AsOfElement {
     this.refused?.update(state)
     const deck = state.deck
     if (!deck || !state.content) return
-    const resolvedFonts = resolvedStageFonts(
-      this,
-      deck,
-      stageFontsInput(this) ?? this.attached?.fonts,
-      this.origins,
-      () => this.isConnected,
-      () => this.rebuildFrames(),
-      (error) => dispatchElementError(this, error),
-    )
+    const resolvedFonts = stageFontsForUpdate(this, deck, (current) => this.update(current))
     if (!resolvedFonts) return
     SegnaviaStage.prototype.renderDeck.call(this, state, deck, resolvedFonts)
   }
