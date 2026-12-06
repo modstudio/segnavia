@@ -99,7 +99,7 @@ export { applyOps } from './document-apply.ts'
 export { type AnchorSource, type DocumentDayOptions, resolveDocumentDay, resolveDocumentDayResult } from './document-day.ts'
 export { diffDocuments } from './document-diff.ts'
 export { fingerprintDocument, fingerprintScript, fingerprintValue, requireParsedDocument } from './document-fingerprint.ts'
-export { DocumentIdRefusedError, defaultNewId } from './document-identity.ts'
+export { DocumentIdRefusedError, defaultNewId, type NewId } from './document-identity.ts'
 export { inverseBatch, invertOps } from './document-invert.ts'
 export {
   boardFromDocument,

@@ -29,6 +29,18 @@ test('collects ids once when the helper is created', () => {
   expect(newId()).toBe('document-2')
 })
 
+test('mints an independent sequence for each owner and keeps the root sequence ownerless', () => {
+  const newId = deterministicNewId({ id: 'document' })
+
+  expect([newId('s1'), newId(), newId('s1'), newId('s2'), newId()]).toEqual(['s1-1', 'document-1', 's1-2', 's2-1', 'document-2'])
+})
+
+test('skips taken ids from every owner sequence', () => {
+  const newId = deterministicNewId({ id: 'document', children: [{ id: 's1-1' }, { body: { html: '<p data-segnavia-id="s2-2">Two</p>' } }] })
+
+  expect([newId('s1'), newId('s2'), newId('s2')]).toEqual(['s1-2', 's2-1', 's2-3'])
+})
+
 test('skips case-insensitive block ids and plain HTML anchor ids', () => {
   const anchors = deterministicNewId({
     id: 'doc',

@@ -1,14 +1,19 @@
-import type { Deck, OriginApproval } from '@segnavia/format'
+import { type Deck, fingerprintValue, type OriginApproval } from '@segnavia/format'
+import { originsKey } from './content-value.ts'
+import type { DeckController, DeckState } from './controller.ts'
+import { dispatchElementError } from './element-error.ts'
 import { EMPTY_RESOLVED_FONTS, type FontsOptions, type ResolvedFonts, resolveFonts } from './page-fonts.ts'
 import { stageFontFailures } from './stage-font-failures.ts'
+import { stageFontsInput } from './stage-font-property.ts'
 
 interface FontResolution {
-  deck: Deck
+  fonts: string
   input: FontsOptions | undefined
-  origins: Iterable<OriginApproval> | undefined
+  origins: string
   generation: number
   controller?: AbortController
   resolved?: ResolvedFonts
+  rejected?: Deck
 }
 
 const resolutions = new WeakMap<object, FontResolution>()
@@ -27,10 +32,12 @@ export function stageFonts(
   ready: (resolved: ResolvedFonts) => void,
   failed: (error: unknown) => void,
 ): ResolvedFonts | undefined {
+  const fonts = fingerprintValue(deck.style?.fonts)
+  const originKey = originsKey(origins)
   let state = resolutions.get(host)
-  if (state?.deck === deck && state.input === input && state.origins === origins) return state.resolved
+  if (state?.fonts === fonts && state.input === input && state.origins === originKey && (!state.rejected || state.rejected === deck)) return state.resolved
   state?.controller?.abort()
-  state = { deck, input, origins, generation: (state?.generation ?? 0) + 1 }
+  state = { fonts, input, origins: originKey, generation: (state?.generation ?? 0) + 1 }
   resolutions.set(host, state)
   if (!input) {
     state.resolved = EMPTY_RESOLVED_FONTS
@@ -42,16 +49,22 @@ export function stageFonts(
   void resolveFonts(deck.style?.fonts, { ...input, origins, signal: controller.signal }).then(
     (resolved) => {
       const latest = resolutions.get(host)
-      if (!current() || controller.signal.aborted || latest !== state || latest.generation !== generation) return
+      if (controller.signal.aborted || latest !== state || latest.generation !== generation) return
       latest.resolved = resolved
       latest.controller = undefined
+      if (!current()) return
       ready(resolved)
     },
     (error) => {
       const latest = resolutions.get(host)
-      if (!current() || controller.signal.aborted || latest !== state || latest.generation !== generation) return
+      if (controller.signal.aborted || latest !== state || latest.generation !== generation) return
       latest.controller = undefined
+      if (!current()) {
+        resolutions.delete(host)
+        return
+      }
       latest.resolved = EMPTY_RESOLVED_FONTS
+      latest.rejected = deck
       failed(error)
       ready(EMPTY_RESOLVED_FONTS)
     },
@@ -67,17 +80,41 @@ export function resolvedStageFonts(
   ready: () => void,
   failed: (error: unknown) => void,
 ): ResolvedFonts | undefined {
-  stageFontFailures(host).begin(deck)
-  return stageFonts(
+  const failures = stageFontFailures(host)
+  failures.begin(deck)
+  const resolved = stageFonts(
     host,
     deck,
     input,
     origins,
     current,
     (resolved) => {
-      stageFontFailures(host).report(host, resolved.failures)
+      failures.report(host, resolved.failures)
       ready()
     },
     failed,
+  )
+  if (resolved) failures.report(host, resolved.failures)
+  return resolved
+}
+
+interface StageFontHost extends HTMLElement {
+  controller: DeckController | null
+  fonts: FontsOptions | undefined
+  origins: Iterable<OriginApproval>
+}
+
+export function stageFontsForUpdate(stage: StageFontHost, deck: Deck, update: (state: DeckState) => void): ResolvedFonts | undefined {
+  return resolvedStageFonts(
+    stage,
+    deck,
+    stageFontsInput(stage) ?? stage.controller?.fonts,
+    stage.origins,
+    () => stage.isConnected,
+    () => {
+      const attached = stage.controller
+      if (attached) update(attached.state)
+    },
+    (error) => dispatchElementError(stage, error),
   )
 }

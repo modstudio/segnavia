@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/voice",
   "description": "Narration audio, word timing, and alignment for Segnavia.",
-  "version": "0.60.1",
+  "version": "0.60.3",
   "type": "module",
   "license": "MIT",
   "repository": {

@@ -11,6 +11,7 @@ import {
   LIMIT_ACTUAL_PLACEHOLDER,
   type Limits,
   limitRefusalTemplate,
+  type NewId,
   type NumberSystem,
   type OriginApproval,
   type Page,
@@ -145,7 +146,7 @@ function printedGeometryConfig(geometries: ReturnType<typeof printedComposerGeom
 
 export function printedPageDocument(
   input: DocumentInput,
-  options: Parameters<typeof printedPageValueDocument>[1] & { edition?: string; newId?: () => string },
+  options: Parameters<typeof printedPageValueDocument>[1] & { edition?: string; newId?: NewId },
 ): string {
   const document = resolveEdition(parseDocument(input, { newId: options.newId }), options.edition)
   refuseNamedDocumentBrand(document, 'printedPageValueDocument')

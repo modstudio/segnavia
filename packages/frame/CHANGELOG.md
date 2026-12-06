@@ -1,5 +1,23 @@
 # @segnavia/frame
 
+## 0.60.3
+
+### Patch Changes
+
+- 91840d7: Reassigning an equal value to a stage or element property no longer rebuilds or repaints frames.
+  - @segnavia/format@0.60.3
+  - @segnavia/html@0.60.3
+  - @segnavia/layout@0.60.3
+
+## 0.60.2
+
+### Patch Changes
+
+- 85617c5: A stage keeps an unchanged slide's frame when its controller loads a deck with equal fonts again.
+  - @segnavia/format@0.60.2
+  - @segnavia/html@0.60.2
+  - @segnavia/layout@0.60.2
+
 ## 0.60.1
 
 ### Patch Changes

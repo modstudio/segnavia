@@ -1,4 +1,4 @@
-import { type BrandSource, bookFromDocument, type Document, type DocumentInput, deckFromDocument, resolveBrand } from '@segnavia/format'
+import { type BrandSource, bookFromDocument, type Document, type DocumentInput, deckFromDocument, type NewId, resolveBrand } from '@segnavia/format'
 import { parseDocument, resolveEdition } from '@segnavia/html'
 import { RenderRefusedError } from './errors.ts'
 
@@ -12,7 +12,7 @@ export async function resolveRenderBrand(document: Document, source: BrandSource
 
 export async function resolveRenderBook(
   input: DocumentInput,
-  newId: (() => string) | undefined,
+  newId: NewId | undefined,
   source: BrandSource | undefined,
   signal: AbortSignal,
   edition?: string,
@@ -23,7 +23,7 @@ export async function resolveRenderBook(
 
 export async function resolveRenderDeck(
   input: DocumentInput,
-  newId: (() => string) | undefined,
+  newId: NewId | undefined,
   source: BrandSource | undefined,
   signal: AbortSignal,
   edition?: string,
