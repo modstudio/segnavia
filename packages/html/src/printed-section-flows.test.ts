@@ -34,15 +34,19 @@ const destinationFacts = (html: string) => ({
   hrefs: [...html.matchAll(/<a href="#([^"]+)" tabindex="-1">/g)].map((match) => match[1]),
 })
 
-test('a printed section emits exactly one target block whose hrefs equal its heading ids (mutation: append targets twice)', () => {
+test('a printed section collects its heading destinations outside the flow', () => {
+  const destinations: string[] = []
   const html = printedSectionFlows(
     [{ id: 'section', html: '<h1 data-segnavia-id="title">Title</h1><h2 data-segnavia-id="detail">Detail</h2>' }],
     [{ parent: 'body' }],
+    destinations,
   )
-  expect(destinationFacts(html)).toEqual({ targetBlocks: 1, headingIds: ['title', 'detail'], hrefs: ['title', 'detail'] })
+  expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['title', 'detail'], hrefs: [] })
+  expect(destinations).toEqual(['title', 'detail'])
 })
 
-test('a printed record emits exactly one prefixed target block whose hrefs equal its heading ids (mutation: append targets twice)', () => {
+test('a printed record collects prefixed heading destinations outside the flow', () => {
+  const destinations: string[] = []
   const html = printedSectionFlows(
     [
       {
@@ -54,17 +58,21 @@ test('a printed record emits exactly one prefixed target block whose hrefs equal
       },
     ],
     [{ parent: 'body' }],
+    destinations,
   )
-  expect(destinationFacts(html)).toEqual({ targetBlocks: 1, headingIds: ['row-1-name'], hrefs: ['row-1-name'] })
+  expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['row-1-name'], hrefs: [] })
+  expect(destinations).toEqual(['row-1-name'])
 })
 
-test('an implicit printed section emits exactly one target block whose hrefs equal its heading ids (mutation: add targets while resolving it)', () => {
+test('an implicit printed section collects its heading destination outside the flow', () => {
   const page = Page.parse({
     html: '<h1 id="heading" data-segnavia-id="heading">Heading</h1>',
     print: { paper: 'letter' },
     printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
   })
   const resolved = resolvePrintedPageHtml(page)
-  const html = printedSectionFlows(resolved.printedPages.sections, resolved.printedPages.parentRules)
-  expect(destinationFacts(html)).toEqual({ targetBlocks: 1, headingIds: ['heading'], hrefs: ['heading'] })
+  const destinations: string[] = []
+  const html = printedSectionFlows(resolved.printedPages.sections, resolved.printedPages.parentRules, destinations)
+  expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['heading'], hrefs: [] })
+  expect(destinations).toEqual(['heading'])
 })

@@ -42,7 +42,7 @@ export function documentOutlineSource(document: Document): OutlineSource {
     const page = printedFromDocument(document)
     const resolved = resolvePrintedPageHtml(page)
     const sections = resolved.printedPages.sections
-    const facts = sourceFacts(sections.map(printedSectionOutlineHtml).join(''))
+    const facts = sourceFacts(sections.map((section) => printedSectionOutlineHtml(section)).join(''))
     return {
       direction: printedPageDirection(resolved),
       depth: resolved.printedPages.outline.depth,
