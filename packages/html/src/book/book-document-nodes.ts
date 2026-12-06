@@ -1,4 +1,5 @@
 import type { ResolvedNoteSeries } from '@segnavia/format'
+import render from 'dom-serializer'
 import { type ChildNode, type Element, isTag } from 'domhandler'
 import { elements } from '../sanitize.ts'
 import type { BuiltSection } from './book-held.ts'
@@ -11,6 +12,10 @@ export function targetLinksForIds(ids: readonly string[]): ReturnType<typeof ele
     { class: 'segnavia-targets', 'aria-hidden': 'true' },
     [...new Set(ids)].map((id) => element('a', { href: `#${id}`, tabindex: '-1' }, [text('\u200b')])),
   )
+}
+
+export function targetLinksForIdsHtml(ids: readonly string[]): string {
+  return ids.length > 0 ? render(targetLinksForIds(ids), { encodeEntities: 'utf8' }) : ''
 }
 
 export function targetLinks(sections: BuiltSection[]): ReturnType<typeof element> {

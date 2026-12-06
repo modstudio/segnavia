@@ -1,7 +1,6 @@
 import type { ParentRules, PrintedPages } from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
 import { continuingFlowRoots } from './book/book-continue.ts'
-import { targetLinksForIds } from './book/book-document-nodes.ts'
 import { type BuiltSection, flowAttribs, numberingAttribs, recordAttribs } from './book/book-held.ts'
 import { element } from './book/dom.ts'
 import { bindRecordValues } from './record-values.ts'
@@ -32,23 +31,34 @@ function headingDestinations(nodes: readonly ChildNode[], prefix?: string): stri
   return ids
 }
 
-export function printedHeadingDestinations(html: string, prefix?: string): string {
+function printedHeadingDestinations(html: string, destinations: string[], prefix?: string): string {
   const document = parse(html)
   const ids = headingDestinations(document.children, prefix)
-  if (ids.length > 0) document.children.push(targetLinksForIds(ids))
+  destinations.push(...ids)
   return serialize(document.children)
 }
 
-export function printedSectionOutlineHtml(section: PrintedSection): string {
-  if ('pages' in section) return section.pages.map((page) => printedHeadingDestinations(page.html)).join('')
-  const bound = bindRecordValues(section)
-  return printedHeadingDestinations(bound.html, bound.record ? bound.id : undefined)
+export interface PrintedSectionHtml {
+  html: string
+  destinations: string[]
 }
 
-export function printedSectionFlows(sections: readonly PrintedSection[], rules: ParentRules): string {
+function sectionOutlineHtml(section: PrintedSection, destinations: string[]): string {
+  if ('pages' in section) return section.pages.map((page) => printedHeadingDestinations(page.html, destinations)).join('')
+  const bound = bindRecordValues(section)
+  return printedHeadingDestinations(bound.html, destinations, bound.record ? bound.id : undefined)
+}
+
+export function printedSectionOutlineHtml(section: PrintedSection): PrintedSectionHtml {
+  const destinations: string[] = []
+  return { html: sectionOutlineHtml(section, destinations), destinations }
+}
+
+export function printedSectionFlows(sections: readonly PrintedSection[], rules: ParentRules): PrintedSectionHtml {
+  const destinations: string[] = []
   const built: BuiltSection[] = sections.map((section) => {
     const fixed = 'pages' in section
-    const document = parse(fixed ? '' : printedSectionOutlineHtml(section))
+    const document = parse(fixed ? '' : sectionOutlineHtml(section, destinations))
     const attribs = flowAttribs(
       section.opens,
       section.parentRules ?? rules,
@@ -63,7 +73,11 @@ export function printedSectionFlows(sections: readonly PrintedSection[], rules: 
     const children =
       'pages' in section
         ? section.pages.map((page, index) =>
-            element('div', { 'data-segnavia-designed-page': String(index + 1), hidden: '' }, parse(printedHeadingDestinations(page.html)).children),
+            element(
+              'div',
+              { 'data-segnavia-designed-page': String(index + 1), hidden: '' },
+              parse(printedHeadingDestinations(page.html, destinations)).children,
+            ),
           )
         : document.children
     return {
@@ -71,7 +85,10 @@ export function printedSectionFlows(sections: readonly PrintedSection[], rules: 
       node: element('div', { 'data-segnavia-flow': section.id, id: section.id, ...attribs }, children),
     }
   })
-  return continuingFlowRoots(built)
-    .map((section) => serialize(section.node))
-    .join('')
+  return {
+    html: continuingFlowRoots(built)
+      .map((section) => serialize(section.node))
+      .join(''),
+    destinations,
+  }
 }

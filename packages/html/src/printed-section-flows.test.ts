@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test'
-import { Page } from '@segnavia/format'
-import { resolvePrintedPageHtml } from './markdown.ts'
 import { printedSectionFlows } from './printed-section-flows.ts'
 
 test('binds record values and marks the printed flow', () => {
-  const html = printedSectionFlows(
+  const { html } = printedSectionFlows(
     [
       {
         id: 'row-1',
@@ -24,7 +22,7 @@ test('binds record values and marks the printed flow', () => {
 
 test('writes a printed section parentRules override on its flow', () => {
   const rules = [{ parent: 'cover' }]
-  const html = printedSectionFlows([{ id: 'cover', html: '<h1>Cover</h1>', parentRules: rules }], [{ parent: 'body' }])
+  const { html } = printedSectionFlows([{ id: 'cover', html: '<h1>Cover</h1>', parentRules: rules }], [{ parent: 'body' }])
   expect(html).toContain('data-segnavia-parent-rules="[{&quot;parent&quot;:&quot;cover&quot;}]"')
 })
 
@@ -34,16 +32,17 @@ const destinationFacts = (html: string) => ({
   hrefs: [...html.matchAll(/<a href="#([^"]+)" tabindex="-1">/g)].map((match) => match[1]),
 })
 
-test('a printed section emits exactly one target block whose hrefs equal its heading ids (mutation: append targets twice)', () => {
-  const html = printedSectionFlows(
+test('a printed section collects its heading destinations outside the flow', () => {
+  const { html, destinations } = printedSectionFlows(
     [{ id: 'section', html: '<h1 data-segnavia-id="title">Title</h1><h2 data-segnavia-id="detail">Detail</h2>' }],
     [{ parent: 'body' }],
   )
-  expect(destinationFacts(html)).toEqual({ targetBlocks: 1, headingIds: ['title', 'detail'], hrefs: ['title', 'detail'] })
+  expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['title', 'detail'], hrefs: [] })
+  expect(destinations).toEqual(['title', 'detail'])
 })
 
-test('a printed record emits exactly one prefixed target block whose hrefs equal its heading ids (mutation: append targets twice)', () => {
-  const html = printedSectionFlows(
+test('a printed record collects prefixed heading destinations outside the flow', () => {
+  const { html, destinations } = printedSectionFlows(
     [
       {
         id: 'row-1',
@@ -55,16 +54,12 @@ test('a printed record emits exactly one prefixed target block whose hrefs equal
     ],
     [{ parent: 'body' }],
   )
-  expect(destinationFacts(html)).toEqual({ targetBlocks: 1, headingIds: ['row-1-name'], hrefs: ['row-1-name'] })
+  expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['row-1-name'], hrefs: [] })
+  expect(destinations).toEqual(['row-1-name'])
 })
 
-test('an implicit printed section emits exactly one target block whose hrefs equal its heading ids (mutation: add targets while resolving it)', () => {
-  const page = Page.parse({
-    html: '<h1 id="heading" data-segnavia-id="heading">Heading</h1>',
-    print: { paper: 'letter' },
-    printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
-  })
-  const resolved = resolvePrintedPageHtml(page)
-  const html = printedSectionFlows(resolved.printedPages.sections, resolved.printedPages.parentRules)
-  expect(destinationFacts(html)).toEqual({ targetBlocks: 1, headingIds: ['heading'], hrefs: ['heading'] })
+test('a designed-pages section collects its heading destinations outside the flow', () => {
+  const { html, destinations } = printedSectionFlows([{ id: 'designed', pages: [{ html: '<h1 data-segnavia-id="art">Art</h1>' }] }], [{ parent: 'body' }])
+  expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['art'], hrefs: [] })
+  expect(destinations).toEqual(['art'])
 })

@@ -39,6 +39,7 @@ import {
   resolveEdition,
   resolvePrintedPageHtml,
   TARGET_LINKS_CSS,
+  targetLinksForIdsHtml,
   withPrintedSectionBodies,
 } from '@segnavia/html'
 import { type ComposerPageGeometry, composerPageRules, composerParentGeometry } from './book-page-geometries.ts'
@@ -240,14 +241,17 @@ export function buildPrintedPageValueDocument(
   const parts = printedSectionParts(sections)
   const normalizedSections = normalizedPrintedSections(sections, parts)
   const implicit = onlyImplicitSection(sections)
-  const flows = implicit
-    ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${printedSectionOutlineHtml({ ...implicit, html: parts[0]?.[0]?.body ?? '' })}</div>`
+  const builtFlows = implicit
+    ? printedSectionOutlineHtml({ ...implicit, html: parts[0]?.[0]?.body ?? '' })
     : printedSectionFlows(normalizedSections, parentRules)
+  const flows = implicit
+    ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${builtFlows.html}</div>`
+    : builtFlows.html
   const flow = `<div data-segnavia-galleys>${flows}</div>`
   const body = `${parts
     .flat()
     .map((part) => part.head)
-    .join('')}${flow}<script nonce="${options.nonce}">${composerScript(json)}</script>`
+    .join('')}${targetLinksForIdsHtml(builtFlows.destinations)}${flow}<script nonce="${options.nonce}">${composerScript(json)}</script>`
   return buildFrameDocument(body, {
     scripts: 'refuse',
     nonce: options.nonce,

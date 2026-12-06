@@ -35,6 +35,7 @@ import { darkestNear, rasterValue, readPgm } from './verify/pgm.ts'
 import { verifyPlacedPdfRender } from './verify/placed-pdf-render.ts'
 import { verifyDocumentPressGeometry } from './verify/press-geometry.ts'
 import { verifyPressRender } from './verify/press-render.ts'
+import { verifyPrintedHeadingDestinations } from './verify/printed-heading-destinations.ts'
 import { verifyRenderContainment } from './verify/render-containment.ts'
 import { verifyScriptFaces } from './verify/script-faces.ts'
 import { verifySlideImageRender } from './verify/slide-image-render.ts'
@@ -157,6 +158,7 @@ try {
   await verifyHebrewNotice(renderer, work, check)
   await verifyHebrewFaceGoldens(renderer, work, check)
   await verifyFlowDecorationRender(renderer, work, check)
+  await verifyPrintedHeadingDestinations(renderer, check)
   let background = ''
   await renderer.pageImage(screenPage({ html: '<h1>House</h1>' }, { size: { width: 200, height: 100 } }), {
     css: 'body{margin:0;background:rgb(0, 128, 0)}',
