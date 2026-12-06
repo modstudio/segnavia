@@ -31,6 +31,8 @@ describe('deckVideoBasis', () => {
     expect(deckVideoBasis(deck, { ...options, device: 'phone' })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, css: 'body{color:red}' })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, day: { date: '2026-12-06', zone: 'UTC', kind: 'current' } })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, playerStyle: { '--segnavia-font': 'Host Sans' } })).not.toBe(basis)
+    expect(deckVideoBasis(deck, { ...options, theme: 'dark' })).not.toBe(basis)
   })
 
   test('omitted options have the same basis as the resolved render inputs', () => {
@@ -41,5 +43,10 @@ describe('deckVideoBasis', () => {
   test('empty and absent css have the same basis', () => {
     expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis(deck, { ...options, css: '' }))
     expect(deckVideoBasisInputs(deck, options)).toEqual(deckVideoBasisInputs(deck, { ...options, css: '' }))
+  })
+
+  test('empty and absent player styles have the same basis', () => {
+    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis(deck, { ...options, playerStyle: {} }))
+    expect(deckVideoBasisInputs(deck, options)).toEqual(deckVideoBasisInputs(deck, { ...options, playerStyle: {} }))
   })
 })

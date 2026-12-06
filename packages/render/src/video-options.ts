@@ -3,6 +3,7 @@ import {
   DECK_VIDEO_DEFAULTS,
   DEVICES,
   type Deck,
+  type DeckVideoTheme,
   type Device,
   deckVideoBasisInputs,
   deterministicNewId,
@@ -13,6 +14,7 @@ import {
 import { type AsOfInputs, parseAsOfInputs, type SlotPrintOptions } from '@segnavia/html'
 import { RenderRefusedError } from './errors.ts'
 import { parseRenderOptions, type RenderOptions } from './options.ts'
+import { parseVideoPlayerStyle, parseVideoTheme } from './video-player-style.ts'
 
 export interface DeckVideoProgress {
   frames: number
@@ -43,6 +45,8 @@ export interface DeckVideoOptions extends DeckVideoRenderOptions, AsOfInputs {
   captions?: boolean
   untimedHoldMs?: number
   device?: Device
+  playerStyle?: Record<string, string>
+  theme?: DeckVideoTheme
   outputPath: string
   onProgress?: (progress: DeckVideoProgress) => void
   signal?: AbortSignal
@@ -118,6 +122,8 @@ export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): Pa
   }
   const slots = fills ? { ...parsed.slots, fills: undefined, ...(fills[0] ?? {}) } : parsed.slots
   const size = parseVideoSize(parsed?.size)
+  const playerStyle = parseVideoPlayerStyle(parsed.playerStyle)
+  const theme = parseVideoTheme(parsed.theme)
   const fps = parsed.fps ?? DECK_VIDEO_DEFAULTS.fps
   if (!Number.isInteger(fps) || fps < 1 || fps > 60) refuse(`deckVideo fps is ${fps}; pass an integer from 1 through 60 to clear this refusal.`)
   const untimedHoldMs = parsed.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs
@@ -135,6 +141,8 @@ export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): Pa
   return {
     ...parsed,
     slots,
+    playerStyle,
+    theme,
     size,
     fps,
     untimedHoldMs,

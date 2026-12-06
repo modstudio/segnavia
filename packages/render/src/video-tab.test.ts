@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
-import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures } from './video-tab.ts'
+import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures, videoTabHtml } from './video-tab.ts'
 
 function png(width: number, height: number): Uint8Array {
   const bytes = new Uint8Array(24)
@@ -27,18 +27,31 @@ test('the player receives materialized timing for every untimed slide', async ()
     ],
   } as Deck
   let evaluatedDeck: Deck | undefined
-  let evaluatedOptions: { playerCss?: string; fontCss?: string } | undefined
+  let evaluatedOptions: { playerCss?: string; fontCss?: string; playerStyle?: Record<string, string> } | undefined
+  let evaluatedPlayerStyle: Record<string, string> | undefined
   const tab = {
     addScriptTag: async () => {},
-    evaluate: async (_body: unknown, value?: { deck: Deck; playerCss?: string; fontCss?: string }) => {
-      if (!value) return
+    evaluate: async (_body: unknown, value?: { deck?: Deck; playerCss?: string; fontCss?: string; playerStyle?: Record<string, string> }) => {
+      if (!value?.deck) {
+        if (value) evaluatedPlayerStyle = value as Record<string, string>
+        return
+      }
       evaluatedDeck = value.deck
       evaluatedOptions = value
     },
   }
-  await prepareVideoTab(tab as never, '', deck, deck.size, 5000, 'body{color:red}', '@font-face{}')
+  await prepareVideoTab(tab as never, '', deck, deck.size, 5000, 'body{color:red}', '@font-face{}', { '--segnavia-font': 'Host Sans' })
   expect(evaluatedDeck?.slides.map((slide) => slide.holdMs)).toEqual([5000, 5000])
-  expect(evaluatedOptions).toMatchObject({ playerCss: 'body{color:red}', fontCss: '@font-face{}' })
+  expect(evaluatedOptions).toMatchObject({
+    playerCss: 'body{color:red}',
+    fontCss: '@font-face{}',
+  })
+  expect(evaluatedPlayerStyle).toEqual({ '--segnavia-font': 'Host Sans' })
+})
+
+test('the video player receives an explicit color scheme only when requested', () => {
+  expect(videoTabHtml(true, 'desktop')).not.toContain(' theme=')
+  expect(videoTabHtml(true, 'desktop', 'dark')).toContain(' theme="dark"')
 })
 
 test('font failures are merged and reported after the video tab has loaded them', async () => {

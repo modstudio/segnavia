@@ -47,6 +47,14 @@ describe('video options', () => {
     expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, parsed))
   })
 
+  test('keeps a valid player style and theme', () => {
+    const playerStyle = { '--segnavia-font': 'Host Sans, sans-serif' }
+    expect(parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle, theme: 'dark' })).toMatchObject({
+      playerStyle,
+      theme: 'dark',
+    })
+  })
+
   test('refuses invalid public inputs with remedies', () => {
     const first = deck.slides[0]
     if (!first?.narration || first.narration.kind === 'text') throw new Error('Expected voiced narration.')
@@ -58,6 +66,12 @@ describe('video options', () => {
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', signal: controller.signal })).toThrow('signal')
     const live = { ...deck, slides: [{ ...first, narration: { ...first.narration, live: true } }] } as Deck
     expect(() => parseDeckVideoOptions(live, { size: { width: 1920, height: 1080 }, outputPath: 'x' })).toThrow('slide 1')
+    expect(() =>
+      parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: null as unknown as Record<string, string> }),
+    ).toThrow('needs to be a plain object')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', theme: 'auto' as 'dark' })).toThrow(
+      'pass light, dark or omit theme',
+    )
     expect(() =>
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },

@@ -1,6 +1,15 @@
 import { expect, test } from 'bun:test'
+import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
+import { CORNER_SCALE_CSS, TOKENS_CSS } from './controls-style.ts'
 import { COMPACT_PLAYER_WIDTH } from './player-layout.ts'
 import { PLAYER_CSS } from './player-style.ts'
+
+test('every player custom property read is in the public player style list', async () => {
+  const captionSource = await Bun.file(new URL('./caption.ts', import.meta.url)).text()
+  const styles = `${PLAYER_CSS}${TOKENS_CSS}${CORNER_SCALE_CSS}${captionSource}`
+  const reads = [...styles.matchAll(/var\((--segnavia-[a-z-]+)/g)].map((match) => match[1]).sort()
+  expect([...new Set(reads)]).toEqual([...PLAYER_STYLE_PROPERTIES].sort())
+})
 
 test('the player gives its stage and rail slide canvases a white backdrop by default', () => {
   expect(PLAYER_CSS).toContain('segnavia-stage,segnavia-rail{--_segnavia-shot-backdrop:var(--segnavia-shot-backdrop,#fff)}')

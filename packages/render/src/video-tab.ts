@@ -1,4 +1,4 @@
-import type { Deck, Device, FontFailure, MeasuredSize, PixelSize } from '@segnavia/format'
+import type { Deck, DeckVideoTheme, Device, FontFailure, MeasuredSize, PixelSize } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
 import type { Page as Tab } from 'playwright-core'
 import { RenderRefusedError } from './errors.ts'
@@ -27,8 +27,8 @@ segnavia-stage{border-radius:0;box-shadow:none}
 .bar,.sound-bar,.below,segnavia-notes,segnavia-rail{display:none!important}
 segnavia-caption{position:absolute!important;z-index:1;grid-area:auto!important;inset:auto 0 0!important;padding-block-end:10px}`
 
-export function videoTabHtml(captions: boolean, device: Device): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}" presentation="off" hash="off"></segnavia-player></body></html>`
+export function videoTabHtml(captions: boolean, device: Device, theme?: DeckVideoTheme): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}"${theme ? ` theme="${theme}"` : ''} presentation="off" hash="off"></segnavia-player></body></html>`
 }
 
 export async function prepareVideoTab(
@@ -39,6 +39,7 @@ export async function prepareVideoTab(
   untimedHoldMs: number,
   css = '',
   fontCss = '',
+  playerStyle: Record<string, string> = {},
 ): Promise<void> {
   await tab.evaluate(() => {
     const videoWindow = window as VideoWindow
@@ -48,6 +49,10 @@ export async function prepareVideoTab(
       if (failures) videoWindow.__segnaviaVideoFontFailures?.push(...failures)
     })
   })
+  await tab.evaluate((playerStyle) => {
+    const player = document.getElementById('video-player') as HTMLElement
+    for (const [name, value] of Object.entries(playerStyle)) player.style.setProperty(name, value)
+  }, playerStyle)
   await tab.addScriptTag({ content: playerScript, type: 'module' })
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(

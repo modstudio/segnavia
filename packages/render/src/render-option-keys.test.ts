@@ -91,9 +91,11 @@ test('deckVideo explicitly honors only its video inputs', () => {
       'origins',
       'outputPath',
       'placements',
+      'playerStyle',
       'signal',
       'size',
       'slots',
+      'theme',
       'untimedHoldMs',
     ].sort(),
   )
