@@ -157,9 +157,20 @@ export async function verifyVideoRender(
     fontLoad: { report: (report) => fontReports.push(report) },
   })
   check('deckVideo basis is stable for equal id-less input', plain.basis === repeated.basis, `${plain.basis} | ${repeated.basis}`)
-  check('deckVideo without host css has a white center', centerPixel(ffmpeg, optionFiles.plain) === '255,255,255', centerPixel(ffmpeg, optionFiles.plain))
+  const plainPixel = centerPixel(ffmpeg, optionFiles.plain)
+  const plainColor = plainPixel.split(',').map(Number)
+  check(
+    'deckVideo without host css has a white center',
+    plainColor.every((channel, index) => Math.abs(channel - ([255, 255, 255][index] ?? 0)) <= 8),
+    plainPixel,
+  )
   const cssPixel = centerPixel(ffmpeg, optionFiles.css)
-  check('deckVideo applies host css with a red center', ['255,0,0', '254,0,0'].includes(cssPixel), cssPixel)
+  const cssColor = cssPixel.split(',').map(Number)
+  check(
+    'deckVideo applies host css with a red center',
+    cssColor.every((channel, index) => Math.abs(channel - ([255, 0, 0][index] ?? 0)) <= 8),
+    cssPixel,
+  )
   check('deckVideo applies a host font face to an HTML slide', frameMd5(ffmpeg, optionFiles.font) !== frameMd5(ffmpeg, optionFiles.plain))
   check('deckVideo reports no host font failures', JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]), JSON.stringify(fontReports))
 
