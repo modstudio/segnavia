@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Deck } from './deck.ts'
-import { deckVideoBasis } from './deck-video-basis.ts'
+import { deckVideoBasis, deckVideoBasisInputs } from './deck-video-basis.ts'
 
 const deck = {
   title: 'Video',
@@ -29,5 +29,10 @@ describe('deckVideoBasis', () => {
     expect(deckVideoBasis(deck, { ...options, captions: true })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, untimedHoldMs: 4000 })).not.toBe(basis)
     expect(deckVideoBasis(deck, { ...options, device: 'phone' })).not.toBe(basis)
+  })
+
+  test('omitted options have the same basis as the resolved render inputs', () => {
+    const raw = { size: { width: 1080, height: 1920 } }
+    expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, deckVideoBasisInputs(deck, raw)))
   })
 })

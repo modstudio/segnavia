@@ -19,8 +19,10 @@ function probe(ffprobe: string, file: string): ProbeStream[] {
   return (JSON.parse(output) as { streams: ProbeStream[] }).streams
 }
 
-function firstFrameMd5(ffmpeg: string, file: string): string {
-  return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-frames:v', '1', '-f', 'md5', '-'], { encoding: 'utf8' }).trim()
+function captionBandMd5(ffmpeg: string, file: string): string {
+  return execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-vf', 'crop=iw:ih/3:0:2*ih/3', '-frames:v', '1', '-f', 'md5', '-'], {
+    encoding: 'utf8',
+  }).trim()
 }
 
 export async function verifyVideoRender(
@@ -87,5 +89,5 @@ export async function verifyVideoRender(
     Math.abs(videoDuration - audioDuration) <= 0.05,
     `${videoDuration}s video, ${audioDuration}s audio`,
   )
-  check('deckVideo captions change the voiced frame only when enabled', firstFrameMd5(ffmpeg, files.on) !== firstFrameMd5(ffmpeg, files.off))
+  check('deckVideo shows caption pixels in the caption band during a spoken word', captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off))
 }

@@ -110,7 +110,7 @@ function packageReadmeFindings(packageName: string, names: string[]): Finding[] 
 function structural(names: string[]): Finding[] {
   const all = workspaces()
   const findings: Finding[] = []
-  for (const workspace of all.values()) findings.push(...checkManifest(workspace))
+  for (const workspace of all.values()) findings.push(...checkManifest(workspace, all))
   findings.push(...checkReactDependencies([...all.values()], REACT_PACKAGE_ALLOWLIST))
   findings.push(...checkVueDependencies([...all.values()]))
   findings.push(...checkBunEngine(readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'), [...all.values()]))

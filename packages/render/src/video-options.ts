@@ -1,8 +1,7 @@
-import { DEVICES, type Deck, type Device, deviceForWidth } from '@segnavia/format'
+import { DECK_VIDEO_DEFAULTS, DEVICES, type Deck, type Device, deckVideoBasisInputs } from '@segnavia/format'
 import type { AsOfInputs } from '@segnavia/html'
 import { RenderRefusedError } from './errors.ts'
 import type { ComposedRenderInput } from './options.ts'
-import { refuseUnknownOptions } from './render-option-keys.ts'
 
 export interface DeckVideoProgress {
   frames: number
@@ -56,11 +55,10 @@ function refuseUnsupportedDeck(deck: Deck): void {
 }
 
 export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): ParsedDeckVideoOptions {
-  refuseUnknownOptions('deckVideo', options)
   const size = parseVideoSize(options?.size)
-  const fps = options.fps ?? 30
+  const fps = options.fps ?? DECK_VIDEO_DEFAULTS.fps
   if (!Number.isInteger(fps) || fps < 1 || fps > 60) refuse(`deckVideo fps is ${fps}; pass an integer from 1 through 60 to clear this refusal.`)
-  const untimedHoldMs = options.untimedHoldMs ?? 5000
+  const untimedHoldMs = options.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs
   if (!Number.isFinite(untimedHoldMs) || untimedHoldMs < 0)
     refuse('deckVideo untimedHoldMs needs to be a nonnegative finite number; pass one to clear this refusal.')
   if (typeof options.outputPath !== 'string' || options.outputPath.length === 0) {
@@ -71,12 +69,13 @@ export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): Pa
   }
   refuseUnsupportedDeck(deck)
   if (options.signal?.aborted) refuse('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
+  const basis = deckVideoBasisInputs(deck, { ...options, size, fps, untimedHoldMs })
   return {
     ...options,
     size,
     fps,
     untimedHoldMs,
-    captions: options.captions ?? deck.captions === 'on',
-    device: options.device ?? deviceForWidth(size.width, DEVICES),
+    captions: basis.captions,
+    device: basis.device,
   }
 }

@@ -282,6 +282,13 @@ describe('architecture rules', () => {
     expect(checkManifest(drifted).map((finding) => finding.message)).toEqual(['@segnavia/frame serverSafe entry src/bridge.ts names no source file.'])
   })
 
+  test('a data read must name an exported entry point', () => {
+    const render = { ...workspace('render'), rule: { ...workspace('render').rule, reads: ['@segnavia/frame/src/player.ts'] } }
+    expect(checkManifest(render, all).map((finding) => finding.message)).toEqual([
+      '@segnavia/render reads @segnavia/frame/src/player.ts, which is not an entry point @segnavia/frame exports; export that entry point or remove the read to clear this refusal.',
+    ])
+  })
+
   test('source resolution stays consistent across manifests, TypeScript and commands', () => {
     const inputs: ResolutionInputs = {
       sourceCondition: SOURCE_CONDITION,

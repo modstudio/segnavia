@@ -1,7 +1,7 @@
 import { type OriginApproval, type PreflightProfileInput, Refusal, type SlotsOptions, type TransitionInput } from '@segnavia/format'
-import { AsOfElement, captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
+import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
-import { type FormsOption, MESSAGE, type PageSelection } from './bridge.ts'
+import type { FormsOption, PageSelection } from './bridge.ts'
 import type { DeckController, DeckState } from './controller.ts'
 import { resumeController, suspendController } from './controller-connection.ts'
 import { editionAttribute } from './edition-property.ts'
@@ -13,6 +13,8 @@ import type { FontsOptions, ResolvedFonts } from './page-fonts.ts'
 import { requestSelection } from './selection-request.ts'
 import type { PreparedSlots } from './slot-render.ts'
 import { type StageAnimationReport, stageAuthoringAnimationMessage } from './stage-authoring-animation.ts'
+import { StageAuthoringFrame } from './stage-authoring-frame.ts'
+import { StageAuthoringHost } from './stage-authoring-host.ts'
 import { stageControllerEdition } from './stage-controller-edition.ts'
 import { postLoadedStageCue, postReadyStageCue, postStageCue } from './stage-cue.ts'
 import { defineStageDeviceProperty, stageDeviceView } from './stage-device.ts'
@@ -36,7 +38,7 @@ import { createSourceController } from './stage-source-controller.ts'
 import { surfacePreflightFor } from './surface-preflight.ts'
 import type { HostTransition } from './transition.ts'
 import { parseTransitionProperty, transitionFromAttributes } from './transition-option.ts'
-export class SegnaviaStage extends AsOfElement {
+export class SegnaviaStage extends StageAuthoringHost {
   static observedAttributes = ['src', 'edition', 'device', 'neighbors', 'fit', 'transition', 'transition-duration']
   static {
     defineStageDeviceProperty(SegnaviaStage.prototype)
@@ -94,6 +96,7 @@ export class SegnaviaStage extends AsOfElement {
   )
   private selectionRequests = new Map<(reason: Error) => void, { frame: HTMLIFrameElement; slideId: string }>()
   private cueMessages = new WeakMap<HTMLIFrameElement, string>()
+  protected authoringFrame = new StageAuthoringFrame(this.pool)
   private refused = new StageRefusalState(this, (state) => shownFrameRefusal(this.pool, state))
   constructor() {
     super()
@@ -362,11 +365,15 @@ export class SegnaviaStage extends AsOfElement {
       stageFontFailures(this).report(this, failures),
     )
   private reportFrameRefusal = (slideId: string, cause: unknown) => {
+    this.authoringFrame.refuse(slideId, cause)
     const error = recordFrameRefusal(this.pool, this.attached, slideId, cause)
     this.refused.update(this.attached?.state)
     dispatchElementError(this, error)
   }
-  private onFrameReady = (slideId: string) => this.refused.update(postReadyStageCue(this.pool, this.cueMessages, this.attached?.state, slideId))
+  private onFrameReady = (slideId: string) => {
+    this.authoringFrame.markReady(slideId)
+    this.refused.update(postReadyStageCue(this.pool, this.cueMessages, this.attached?.state, slideId))
+  }
   private onResize = () => this.measure()
 
   private cancelSelectionRequests() {
@@ -381,19 +388,7 @@ export class SegnaviaStage extends AsOfElement {
     this.frameRebuilder.rebuild(this.attached, true)
   }
 
-  freezeAuthoringFrame(slideId: string, atMs: number) {
-    const frame = [...this.pool.frames()].find((candidate) => candidate.closest<HTMLElement>('.segnavia-stage__canvas')?.dataset.slideId === slideId)
-    frame?.contentWindow?.postMessage({ type: MESSAGE.freeze, atMs }, '*')
-  }
-
-  releaseAuthoringFrame(slideId: string) {
-    const frame = [...this.pool.frames()].find((candidate) => candidate.closest<HTMLElement>('.segnavia-stage__canvas')?.dataset.slideId === slideId)
-    frame?.contentWindow?.postMessage({ type: MESSAGE.release }, '*')
-  }
   authoringAnimationMessage(event: MessageEvent): StageAnimationReport | null {
     return stageAuthoringAnimationMessage(this.pool.frames(), event)
-  }
-  requestAuthoringAnimationReport() {
-    this.pool.activeFrame()?.contentWindow?.postMessage({ type: MESSAGE.inspect }, '*')
   }
 }

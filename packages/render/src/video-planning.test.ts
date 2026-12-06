@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import type { Deck } from '@segnavia/format'
+import { type Deck, deckVideoBasis } from '@segnavia/format'
+import { deckTimeline, positionAt } from '@segnavia/frame/timeline'
+import { assertVideoDuration } from './deck-video.ts'
 import { audioFilterGraph, narrationPlacements } from './video-audio.ts'
 import { videoEncoderArguments } from './video-encoder-args.ts'
-import { videoFrameAt, videoFrameCount, videoTimeline } from './video-frames.ts'
+import { videoDeck, videoFrameAt, videoFrameCount, videoTimeline } from './video-frames.ts'
 import { parseDeckVideoOptions } from './video-options.ts'
 
 const deck = {
@@ -34,12 +36,15 @@ const deck = {
 
 describe('video options', () => {
   test('resolves defaults including captions and device', () => {
-    expect(parseDeckVideoOptions(deck, { size: { width: 1080, height: 1920 }, outputPath: 'video.mp4' })).toMatchObject({
+    const raw = { size: { width: 1080, height: 1920 }, outputPath: 'video.mp4' }
+    const parsed = parseDeckVideoOptions(deck, raw)
+    expect(parsed).toMatchObject({
       fps: 30,
       captions: true,
       untimedHoldMs: 5000,
       device: 'desktop',
     })
+    expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, parsed))
   })
 
   test('refuses invalid public inputs with remedies', () => {
@@ -63,6 +68,30 @@ describe('video frame plan', () => {
     expect(videoFrameCount(timeline.totalMs, 30)).toBe(195)
     expect(videoFrameAt(timeline, 30, 1)).toEqual({ index: 1, timeMs: 33, slideIndex: 0, slideLocalMs: 33 })
     expect(videoFrameAt(timeline, 30, 45)).toMatchObject({ timeMs: 1500, slideIndex: 1, slideLocalMs: 0 })
+  })
+
+  test('the player deck and frame plan agree across consecutive untimed slides', () => {
+    const untimed = {
+      ...deck,
+      slides: deck.slides.slice(1).flatMap((slide) => [
+        { ...slide, id: 'one' },
+        { ...slide, id: 'two' },
+      ]),
+    } as Deck
+    const timeline = videoTimeline(untimed, 5000)
+    const playerTimeline = deckTimeline(videoDeck(untimed, 5000))
+    for (let index = 0; index < videoFrameCount(timeline.totalMs, 30); index++) {
+      const frame = videoFrameAt(timeline, 30, index)
+      expect(positionAt(playerTimeline, frame.timeMs).index).toBe(frame.slideIndex)
+    }
+    expect(videoFrameAt(timeline, 30, 150).slideIndex).toBe(1)
+  })
+
+  test('a zero-duration plan refuses before encoding', () => {
+    const untimed = { ...deck, slides: deck.slides.slice(1) } as Deck
+    expect(() => assertVideoDuration(videoTimeline(untimed, 0).totalMs)).toThrow(
+      'deckVideo has no duration; give a slide a hold, narration or a positive untimedHoldMs to clear this refusal.',
+    )
   })
 })
 

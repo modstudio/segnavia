@@ -1,8 +1,9 @@
 import type { Deck } from './deck.ts'
-import type { Device } from './device.ts'
+import { DEVICES, type Device, deviceForWidth } from './device.ts'
 import { fingerprintValue } from './document-fingerprint.ts'
 
 export const DECK_VIDEO_RENDERER_VERSION = '0.61.0'
+export const DECK_VIDEO_DEFAULTS = { fps: 30, untimedHoldMs: 5000 } as const
 
 export interface DeckVideoBasisOptions {
   size: { width: number; height: number }
@@ -19,14 +20,29 @@ function withoutNotes(deck: Deck): Deck {
   }
 }
 
+export interface DeckVideoBasisInputs {
+  size: { width: number; height: number }
+  fps: number
+  captions: boolean
+  untimedHoldMs: number
+  device: Device
+}
+
+export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {
+  return {
+    size: options.size,
+    fps: options.fps ?? DECK_VIDEO_DEFAULTS.fps,
+    captions: options.captions ?? deck.captions === 'on',
+    untimedHoldMs: options.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs,
+    device: options.device ?? deviceForWidth(options.size.width, DEVICES),
+  }
+}
+
 export function deckVideoBasis(deck: Deck, options: DeckVideoBasisOptions): string {
+  const inputs = deckVideoBasisInputs(deck, options)
   return fingerprintValue({
     renderer: DECK_VIDEO_RENDERER_VERSION,
     deck: withoutNotes(deck),
-    size: options.size,
-    fps: options.fps ?? 30,
-    captions: options.captions ?? deck.captions === 'on',
-    untimedHoldMs: options.untimedHoldMs ?? 5000,
-    device: options.device,
+    ...inputs,
   })
 }

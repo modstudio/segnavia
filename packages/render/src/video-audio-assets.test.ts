@@ -54,3 +54,22 @@ test('an abort while assets answers refuses and removes its temp directory', asy
     ),
   ).rejects.toThrow('aborted')
 })
+
+test('an unapproved narration origin refuses before asking assets', async () => {
+  let assetCalls = 0
+  await expect(
+    withVideoAudioAssets(
+      placement,
+      {
+        origins: [{ origin: 'https://other.example', kinds: ['media'] }],
+        signal: new AbortController().signal,
+        assets: async () => {
+          assetCalls++
+          return { body: new Uint8Array([1]), contentType: 'audio/wav' }
+        },
+      },
+      async () => undefined,
+    ),
+  ).rejects.toThrow('slide 1 narration at https://assets.example/voice.wav was refused')
+  expect(assetCalls).toBe(0)
+})

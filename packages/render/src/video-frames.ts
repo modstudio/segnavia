@@ -1,5 +1,5 @@
 import type { Deck } from '@segnavia/format'
-import { type DeckTimeline, deckTimeline, positionAt } from '@segnavia/frame/timeline'
+import { type DeckTimeline, deckTimeline, positionAt, slideDurationMs } from '@segnavia/frame/timeline'
 
 export interface VideoFrame {
   index: number
@@ -8,16 +8,15 @@ export interface VideoFrame {
   slideLocalMs: number
 }
 
+export function videoDeck(deck: Deck, untimedHoldMs: number): Deck {
+  return {
+    ...deck,
+    slides: deck.slides.map((slide) => (slideDurationMs(slide, deck) === null ? { ...slide, holdMs: untimedHoldMs } : slide)),
+  }
+}
+
 export function videoTimeline(deck: Deck, untimedHoldMs: number): DeckTimeline {
-  const timeline = deckTimeline(deck)
-  let startMs = 0
-  const slides = timeline.slides.map((entry) => {
-    const durationMs = entry.durationMs ?? untimedHoldMs
-    const result = { startMs, durationMs, untimed: false }
-    startMs += durationMs
-    return result
-  })
-  return { slides, totalMs: startMs }
+  return deckTimeline(videoDeck(deck, untimedHoldMs))
 }
 
 export function videoFrameCount(durationMs: number, fps: number): number {

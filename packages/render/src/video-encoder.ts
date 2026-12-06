@@ -13,7 +13,20 @@ function processFailure(stderr: string): RenderRefusedError {
   )
 }
 
-async function outputOf(child: ChildProcessWithoutNullStreams): Promise<{ code: number | null; output: string }> {
+function startFailure(ffmpegPath: string, error: unknown): RenderRefusedError {
+  return new RenderRefusedError(`ffmpeg at ${ffmpegPath} could not start: ${(error as Error).message}; pass a working ffmpegPath to clear this refusal.`)
+}
+
+async function closeCode(child: ChildProcessWithoutNullStreams, ffmpegPath: string): Promise<number | null> {
+  try {
+    const [code] = (await once(child, 'close')) as [number | null]
+    return code
+  } catch (error) {
+    throw startFailure(ffmpegPath, error)
+  }
+}
+
+async function outputOf(child: ChildProcessWithoutNullStreams, ffmpegPath: string): Promise<{ code: number | null; output: string }> {
   let output = ''
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
@@ -23,21 +36,15 @@ async function outputOf(child: ChildProcessWithoutNullStreams): Promise<{ code: 
   child.stderr.on('data', (value) => {
     output += value
   })
-  const [code] = (await once(child, 'close')) as [number | null]
-  return { code, output }
+  return { code: await closeCode(child, ffmpegPath), output }
 }
 
 export function probeVideoEncoder(ffmpegPath: string, spawn: VideoSpawn = nodeSpawn): Promise<void> {
   let probe = probes.get(ffmpegPath)
   if (!probe) {
     probe = (async () => {
-      let child: ChildProcessWithoutNullStreams
-      try {
-        child = spawn(ffmpegPath, ['-hide_banner', '-encoders'])
-      } catch (error) {
-        throw new RenderRefusedError(`ffmpeg at ${ffmpegPath} could not start: ${(error as Error).message}; pass a working ffmpegPath to clear this refusal.`)
-      }
-      const result = await outputOf(child)
+      const child = spawn(ffmpegPath, ['-hide_banner', '-encoders'])
+      const result = await outputOf(child, ffmpegPath)
       if (result.code !== 0) throw processFailure(result.output)
       if (!/\blibx264\b/.test(result.output)) {
         throw new RenderRefusedError(`ffmpeg at ${ffmpegPath} has no libx264 encoder; install an ffmpeg build with libx264 to clear this refusal.`)
@@ -64,6 +71,10 @@ export async function encodeVideo(
   await probeVideoEncoder(ffmpegPath, spawn)
   if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
   const child = spawn(ffmpegPath, args)
+  let hasClosed = false
+  const closed = closeCode(child, ffmpegPath).finally(() => {
+    hasClosed = true
+  })
   let stderr = ''
   child.stderr.setEncoding('utf8')
   child.stderr.on('data', (value) => {
@@ -74,12 +85,12 @@ export async function encodeVideo(
   try {
     await produce((bytes) => write(child, bytes))
     child.stdin.end()
-    const [code] = (await once(child, 'close')) as [number | null]
+    const code = await closed
     if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
     if (code !== 0) throw processFailure(stderr)
   } catch (error) {
-    child.kill('SIGKILL')
-    await once(child, 'close').catch(() => {})
+    if (!hasClosed) child.kill('SIGKILL')
+    await closed.catch(() => {})
     await unlink(outputPath).catch(() => {})
     throw error
   } finally {

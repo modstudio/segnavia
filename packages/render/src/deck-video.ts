@@ -8,9 +8,15 @@ import { audioFilterGraph, narrationPlacements } from './video-audio.ts'
 import { withVideoAudioAssets } from './video-audio-assets.ts'
 import { encodeVideo } from './video-encoder.ts'
 import { videoEncoderArguments } from './video-encoder-args.ts'
-import { videoFrames, videoTimeline } from './video-frames.ts'
+import { videoFrameCount, videoTimeline } from './video-frames.ts'
 import type { DeckVideo, ParsedDeckVideoOptions } from './video-options.ts'
 import { captureVideoFrames, prepareVideoTab, videoTabHtml } from './video-tab.ts'
+
+export function assertVideoDuration(totalMs: number): void {
+  if (totalMs === 0) {
+    throw new RenderRefusedError('deckVideo has no duration; give a slide a hold, narration or a positive untimedHoldMs to clear this refusal.')
+  }
+}
 
 export async function renderDeckVideo(
   deck: Deck,
@@ -23,7 +29,8 @@ export async function renderDeckVideo(
   const signal = options.signal ? AbortSignal.any([options.signal, deadline.signal]) : deadline.signal
   const playerScript = await readPlayerBundle()
   const timeline = videoTimeline(deck, options.untimedHoldMs)
-  const frames = videoFrames(timeline, options.fps)
+  assertVideoDuration(timeline.totalMs)
+  const frameCount = videoFrameCount(timeline.totalMs, options.fps)
   const placements = narrationPlacements(deck, timeline)
   const assetBudget = options.assetBudget ?? { bytes: 0 }
   await withVideoAudioAssets(placements, { ...options, assetBudget, signal }, async (audioPaths) => {
@@ -47,9 +54,9 @@ export async function renderDeckVideo(
             deadline: { signal, remaining: deadline.remaining },
           },
           async (tab) => {
-            await prepareVideoTab(tab, playerScript, deck, options.size)
-            options.onProgress?.({ frames: 0, total: frames.length })
-            await captureVideoFrames(tab, frames, write, (count) => options.onProgress?.({ frames: count, total: frames.length }), signal)
+            await prepareVideoTab(tab, playerScript, deck, options.size, options.untimedHoldMs)
+            options.onProgress?.({ frames: 0, total: frameCount })
+            await captureVideoFrames(tab, timeline, options.fps, write, (count) => options.onProgress?.({ frames: count, total: frameCount }), signal)
           },
         ),
       signal,

@@ -1,9 +1,12 @@
 import type { Deck, Device, PixelSize } from '@segnavia/format'
+import type { DeckTimeline } from '@segnavia/frame/timeline'
 import type { Page as Tab } from 'playwright-core'
-import type { VideoFrame } from './video-frames.ts'
+import { RenderRefusedError } from './errors.ts'
+import { videoDeck, videoFrameAt, videoFrameCount } from './video-frames.ts'
 
 interface VideoPlayer extends HTMLElement {
   controller: { loadDeckValue(deck: Deck): Promise<void>; seek(ms: number): Promise<void>; state: { slide: { id: string } | null } }
+  authoringFrameReady(slideId: string): Promise<void>
   freezeAuthoringFrame(slideId: string, atMs: number): void
 }
 
@@ -11,8 +14,9 @@ export function videoTabHtml(captions: boolean, device: Device): string {
   return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}segnavia-player{display:block;width:100%;height:100%}</style></head><body><segnavia-player id="video-player" controls="overlay" fit="height" devices="desktop tablet phone" device="${device}" captions="${captions ? 'on' : 'off'}" presentation="off" hash="off"></segnavia-player></body></html>`
 }
 
-export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck, size: PixelSize): Promise<void> {
+export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck, size: PixelSize, untimedHoldMs: number): Promise<void> {
   await tab.addScriptTag({ content: playerScript, type: 'module' })
+  const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
     async ({ deck, size }) => {
       await customElements.whenDefined('segnavia-player')
@@ -33,24 +37,30 @@ export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck
       await player.controller.loadDeckValue(silentDeck)
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     },
-    { deck, size },
+    { deck: timedDeck, size },
   )
 }
 
 export async function captureVideoFrames(
   tab: Tab,
-  frames: readonly VideoFrame[],
+  timeline: DeckTimeline,
+  fps: number,
   write: (bytes: Uint8Array) => Promise<void>,
   progress?: (frames: number) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  for (const [completed, frame] of frames.entries()) {
-    if (signal?.aborted) throw new Error('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
+  const total = videoFrameCount(timeline.totalMs, fps)
+  for (let completed = 0; completed < total; completed++) {
+    if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
+    const frame = videoFrameAt(timeline, fps, completed)
     await tab.evaluate(async (frame) => {
       const player = document.getElementById('video-player') as VideoPlayer
       await player.controller.seek(frame.timeMs)
       const slideId = player.controller.state.slide?.id
-      if (slideId) player.freezeAuthoringFrame(slideId, frame.slideLocalMs)
+      if (slideId) {
+        await player.authoringFrameReady(slideId)
+        player.freezeAuthoringFrame(slideId, frame.slideLocalMs)
+      }
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     }, frame)
     await write(await tab.screenshot({ type: 'png' }))

@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { BUN_SUPPORTED_PACKAGES, entrySpecifier, FILE_CEILING_LINES, PACKAGES, type PackageRule } from '../../architecture.ts'
 import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium-path.ts'
+import { checkManifestReads } from './manifest-reads.ts'
 import { entriesRegion, entryRows, entryTable, firstDifferingEntry, missingSourceCondition, type PackageExports, sourceConditionRefusal } from './readme.ts'
 import { blankComments, comments, stripComments } from './source-text.ts'
 
@@ -183,7 +184,7 @@ export function checkImports(file: SourceFile, workspace: Workspace, all: Map<st
 
 // What package.json declares must be exactly what architecture.ts allows, so
 // neither can drift without the other.
-export function checkManifest(workspace: Workspace): Finding[] {
+export function checkManifest(workspace: Workspace, all?: Map<string, Workspace>): Finding[] {
   const packageName = workspace.name.replace('@segnavia/', '')
   const path = `packages/${packageName}/package.json`
   const findings: Finding[] = []
@@ -206,6 +207,7 @@ export function checkManifest(workspace: Workspace): Finding[] {
     if (!workspace.sources.includes(`packages/${packageName}/${entry}`))
       findings.push({ rule: 'architecture', path: 'architecture.ts', message: `${workspace.name} serverSafe entry ${entry} names no source file.` })
   }
+  findings.push(...checkManifestReads(workspace, all))
   return findings
 }
 
