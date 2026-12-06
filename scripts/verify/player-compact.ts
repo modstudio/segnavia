@@ -1,5 +1,6 @@
 import { compactBarHeight, measuredBarHeight } from '../../packages/frame/src/player-layout.ts'
 import { BOUNDED_WAIT_MS, type Harness } from './harness.ts'
+import { verifyCompactPlayerDeviceSwitch } from './player-device-switch.ts'
 import { readPlayerFocusKind, verifyStepTrackRtl, verifyStepTrackTabAndLtr } from './player-track.ts'
 
 const PLAYER = 'segnavia-player'
@@ -203,6 +204,7 @@ function tabGroupsAfterNext(kinds: string[]): string[] {
 
 export async function verifyCompactPlayerActions(h: Harness) {
   const { page, check } = h
+  await verifyCompactPlayerDeviceSwitch(h)
   await page.setViewportSize({ width: 393, height: 852 })
   await page.goto(h.url('layout-contain.html'))
   await h.waitFor(PLAYER, (data) => data.slide === '1')
@@ -290,7 +292,7 @@ export async function verifyCompactPlayerActions(h: Harness) {
   const rtl = await page.locator(PLAYER).evaluate((player) => {
     const root = player.shadowRoot as ShadowRoot
     const board = root.querySelector('.player') as HTMLElement
-    const start = root.querySelector('.start') as HTMLElement
+    const start = root.querySelector('.start segnavia-time') as HTMLElement
     const playerBox = board.getBoundingClientRect()
     const startBox = start.getBoundingClientRect()
     const pad = Number.parseFloat(getComputedStyle(start).paddingInlineStart)
