@@ -1,8 +1,8 @@
-import type { PreflightProfileInput } from '@segnavia/format'
-import { sameValue } from './content-value.ts'
+import { fingerprintValue, type PreflightProfileInput } from '@segnavia/format'
 import { surfacePreflightFor } from './surface-preflight.ts'
 
 export function defineStageProfileProperty(prototype: object, changed: (stage: HTMLElement) => void): void {
+  const keys = new WeakMap<HTMLElement, string>()
   Object.defineProperty(prototype, 'profile', {
     configurable: true,
     get(this: HTMLElement): PreflightProfileInput {
@@ -10,9 +10,11 @@ export function defineStageProfileProperty(prototype: object, changed: (stage: H
     },
     set(this: HTMLElement, value: PreflightProfileInput) {
       const surface = surfacePreflightFor(this)
-      const equal = sameValue(surface.profile, value)
+      const current = keys.get(this) ?? fingerprintValue(surface.profile)
+      const key = fingerprintValue(value)
+      if (current === key) return
+      keys.set(this, key)
       surface.profile = value
-      if (equal) return
       changed(this)
     },
   })

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
-import type { OriginApproval, PreflightProfileInput } from '@segnavia/format'
+import { boundPreflightReport, type OriginApproval, PREFLIGHT_PRESETS, type PreflightProfileInput } from '@segnavia/format'
 import type { DeckState } from './controller-types.ts'
+import { surfacePreflightFor } from './surface-preflight.ts'
 
 class TestElement extends EventTarget {}
 Object.assign(globalThis, {
@@ -38,7 +39,8 @@ function stageHarness(controller: InstanceType<typeof DeckController>) {
   let frame: object | undefined
   let mounted = false
   let clears = 0
-  const stage = {
+  let updates = 0
+  const stage = Object.assign(new TestElement(), {
     isConnected: true,
     attached: controller,
     slotPreparation: undefined,
@@ -60,6 +62,7 @@ function stageHarness(controller: InstanceType<typeof DeckController>) {
         frame = undefined
       },
       update() {
+        updates++
         mounted = true
         frame ??= {}
       },
@@ -67,12 +70,11 @@ function stageHarness(controller: InstanceType<typeof DeckController>) {
     style: { setProperty() {} },
     dataset: {},
     querySelector: () => null,
-    dispatchEvent: () => true,
     cancelSelectionRequests() {},
     cancelSlotPreparation: (SegnaviaStage.prototype as unknown as { cancelSlotPreparation(): void }).cancelSlotPreparation,
     rebuildFrames: (SegnaviaStage.prototype as unknown as { rebuildFrames(): void }).rebuildFrames,
     update: (SegnaviaStage.prototype as unknown as { update(state: DeckState): void }).update,
-  }
+  })
   Object.assign(stage, {
     frameRebuilder: new StageFrameRebuilder(
       stage.pool,
@@ -90,6 +92,7 @@ function stageHarness(controller: InstanceType<typeof DeckController>) {
     clears: () => clears,
     frame: () => frame,
     stage: stage as typeof stage & { origins: Iterable<OriginApproval>; profile: PreflightProfileInput },
+    updates: () => updates,
   }
 }
 
@@ -111,7 +114,7 @@ test('equal stage origins keep the mounted frame and font resolution while diffe
     style: { fonts: { body: { faces: [{}] } } },
     slides: [{ id: 'shown', content: { kind: 'html', html: '<p>Shown</p>' } }],
   })
-  const { clears, frame, stage } = stageHarness(controller)
+  const { clears, frame, stage, updates } = stageHarness(controller)
   stage.origins = [{ origin: 'https://assets.example', kinds: ['font'] }]
   stage.update(controller.state)
   await Bun.sleep(0)
@@ -123,6 +126,10 @@ test('equal stage origins keep the mounted frame and font resolution while diffe
   expect(frame()).toBe(shown)
   expect(resolutions).toBe(1)
   expect(clears()).toBe(1)
+  const rendered = updates()
+  stage.update(controller.state)
+  expect(updates()).toBe(rendered + 1)
+  expect(resolutions).toBe(1)
 
   stage.origins = [{ origin: 'https://other.example', kinds: ['font'] }]
   await Bun.sleep(0)
@@ -130,6 +137,20 @@ test('equal stage origins keep the mounted frame and font resolution while diffe
   expect(frame()).not.toBe(shown)
   expect(resolutions).toBe(2)
   expect(clears()).toBe(2)
+})
+
+test('mutating stored origins and reassigning them rebuilds the frame', async () => {
+  const controller = new DeckController({ hash: null })
+  await controller.loadDeckValue({ title: 'Deck', slides: [{ id: 'shown', content: { kind: 'html', html: '<p>Shown</p>' } }] })
+  const { clears, stage } = stageHarness(controller)
+  stage.update(controller.state)
+
+  const origins = stage.origins as OriginApproval[]
+  origins.push({ origin: 'https://assets.example', kinds: ['image'] })
+  stage.origins = origins
+  await Bun.sleep(0)
+
+  expect(clears()).toBe(1)
 })
 
 test('equal stage profiles keep the mounted frame while a different profile rebuilds', async () => {
@@ -150,4 +171,53 @@ test('equal stage profiles keep the mounted frame while a different profile rebu
   await Bun.sleep(0)
   expect(frame()).not.toBe(shown)
   expect(clears()).toBe(2)
+})
+
+test('an equal stage profile keeps collected preflight reports', async () => {
+  const controller = new DeckController({ hash: null })
+  await controller.loadDeckValue({
+    title: 'Deck',
+    slides: [
+      { id: 'first', content: { kind: 'html', html: '<p>First</p>' } },
+      { id: 'second', content: { kind: 'html', html: '<p>Second</p>' } },
+    ],
+  })
+  const { stage } = stageHarness(controller)
+  const profile = { 'font-missing': 'warning' } as const
+  stage.profile = profile
+  const preflight = surfacePreflightFor(stage)
+  preflight.setSurface(
+    [
+      { key: 'first', folio: '1' },
+      { key: 'second', folio: '2' },
+    ],
+    'slide',
+    true,
+  )
+  const reports: import('@segnavia/format').PreflightReport[] = []
+  stage.addEventListener('preflight', (event) => reports.push((event as CustomEvent<import('@segnavia/format').PreflightReport>).detail))
+  const report = boundPreflightReport({ entries: [], facts: { pageCount: 1, pages: [], fits: [] } }, PREFLIGHT_PRESETS.default)
+  preflight.receive('first', report)
+
+  stage.profile = { 'font-missing': 'warning' }
+  preflight.receive('second', report)
+
+  expect(reports.at(-1)?.coverage).toMatchObject({ measured: 2, total: 2 })
+})
+
+test('mutating a stored profile and reassigning it rebuilds the frame', async () => {
+  const controller = new DeckController({ hash: null })
+  await controller.loadDeckValue({ title: 'Deck', slides: [{ id: 'shown', content: { kind: 'html', html: '<p>Shown</p>' } }] })
+  const { clears, stage } = stageHarness(controller)
+  stage.update(controller.state)
+  const profile = { 'font-missing': 'warning' } as PreflightProfileInput & { 'font-missing': 'warning' | 'error' }
+  stage.profile = profile
+  await Bun.sleep(0)
+  const before = clears()
+
+  profile['font-missing'] = 'error'
+  stage.profile = profile
+  await Bun.sleep(0)
+
+  expect(clears()).toBe(before + 1)
 })

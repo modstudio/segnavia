@@ -11,9 +11,13 @@ export interface ContentValue {
   origins: string
 }
 
-export function originPolicy(origins: Iterable<OriginApproval> | undefined, scripts: boolean): string {
+export function originPolicy(origins: Iterable<OriginApproval> | undefined, scripts: Scripts): string {
   const approvals = origins === undefined ? undefined : [...origins]
-  return FETCH_KINDS.map((kind) => `${kind}:${[...approvedSources(approvals, kind, scripts)].sort().join(',')}`).join(';')
+  return FETCH_KINDS.map((kind) => `${kind}:${[...approvedSources(approvals, kind, scripts === 'sandboxed')].sort().join(',')}`).join(';')
+}
+
+export function originsKey(origins: Iterable<OriginApproval> | undefined): string {
+  return `scripts-refused:${originPolicy(origins, 'refuse')};scripts-sandboxed:${originPolicy(origins, 'sandboxed')}`
 }
 
 export function comparableContent(
@@ -26,7 +30,7 @@ export function comparableContent(
   forms?: FormsOption,
 ): ContentValue {
   const resolved = content.kind === 'url' || content.kind === 'image' || content.kind === 'shot' ? { ...content, src: resolveUrl(content.src) } : content
-  return { content: resolved, scripts, css, cspExtra, forms, origins: originPolicy(origins, scripts === 'sandboxed') }
+  return { content: resolved, scripts, css, cspExtra, forms, origins: originPolicy(origins, scripts) }
 }
 
 export function sameContent(left: ContentValue, right: ContentValue): boolean {
@@ -46,7 +50,7 @@ function comparableUrl(content: ResolvedUrlContent, useKey: boolean) {
   return useKey ? { ...rest, reuseKey } : { ...rest, src }
 }
 
-export function sameValue(left: unknown, right: unknown): boolean {
+function sameValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
   if (typeof left !== 'object' || left === null || typeof right !== 'object' || right === null) return false
   if (Array.isArray(left) || Array.isArray(right)) {
