@@ -72,9 +72,16 @@ export async function encodeVideo(
   if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
   const child = spawn(ffmpegPath, args)
   let hasClosed = false
-  const closed = closeCode(child, ffmpegPath).finally(() => {
-    hasClosed = true
-  })
+  let closeError: unknown
+  const closed = closeCode(child, ffmpegPath)
+    .catch((error) => {
+      closeError = error
+      throw error
+    })
+    .finally(() => {
+      hasClosed = true
+    })
+  closed.catch(() => {})
   let stderr = ''
   child.stderr.setEncoding('utf8')
   child.stderr.on('data', (value) => {
@@ -83,7 +90,10 @@ export async function encodeVideo(
   const aborted = () => child.kill('SIGKILL')
   signal?.addEventListener('abort', aborted, { once: true })
   try {
-    await produce((bytes) => write(child, bytes))
+    await produce(async (bytes) => {
+      if (closeError !== undefined) throw closeError
+      await write(child, bytes)
+    })
     child.stdin.end()
     const code = await closed
     if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')

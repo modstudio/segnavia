@@ -134,6 +134,30 @@ test('a child-process error names the ffmpeg path and remedy', async () => {
   )
 })
 
+test('a start failure during frame production is handled and stops the next write', async () => {
+  const output = `/tmp/segnavia-video-encoder-${crypto.randomUUID()}.mp4`
+  await writeFile(output, new Uint8Array([1]))
+  const spawn: VideoSpawn = (_command, args) => {
+    const child = fakeChild(args.includes('-encoders'))
+    if (!args.includes('-encoders')) setTimeout(() => child.emit('error', new Error('ENOENT')), 10)
+    return child
+  }
+  await expect(
+    encodeVideo(
+      '/missing/slow-ffmpeg',
+      [],
+      output,
+      async (write) => {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        await write(new Uint8Array([1]))
+      },
+      undefined,
+      spawn,
+    ),
+  ).rejects.toThrow('ffmpeg at /missing/slow-ffmpeg could not start: ENOENT; pass a working ffmpegPath')
+  await expect(access(output)).rejects.toThrow()
+})
+
 test('a probe child-process error names the ffmpeg path and remedy', async () => {
   const spawn: VideoSpawn = () => {
     const child = fakeChild(false)
