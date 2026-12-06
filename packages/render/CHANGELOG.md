@@ -1,5 +1,23 @@
 # @segnavia/render
 
+## 0.61.0
+
+### Minor Changes
+
+- 14a5a68: Render a deck's real player to a host-owned MP4 with deterministic frames,
+  narration audio, captions, responsive frame sizes and a stable video basis.
+  Narration stays offline through the host `assets` seam: the host lists `media`
+  in `kinds` for each approved origin that serves narration audio.
+
+### Patch Changes
+
+- Updated dependencies [7b6b2d8]
+- Updated dependencies [14a5a68]
+  - @segnavia/format@0.61.0
+  - @segnavia/html@0.61.0
+  - @segnavia/frame@0.61.0
+  - @segnavia/layout@0.61.0
+
 ## 0.60.3
 
 ### Patch Changes

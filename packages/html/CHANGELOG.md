@@ -1,5 +1,18 @@
 # @segnavia/html
 
+## 0.61.0
+
+### Minor Changes
+
+- 7b6b2d8: Mint missing block ids within their owning node. In decks, pages, flows, parts, templates and books, minted block ids change form once from `<rootId>-<n>` to `<nodeId>-<n>`. In decks, adding, editing or reordering other slides no longer renumbers a slide's minted block ids. Host-supplied ids are unaffected.
+
+### Patch Changes
+
+- Updated dependencies [7b6b2d8]
+- Updated dependencies [14a5a68]
+  - @segnavia/format@0.61.0
+  - @segnavia/layout@0.61.0
+
 ## 0.60.3
 
 ### Patch Changes

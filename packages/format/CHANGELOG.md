@@ -1,5 +1,15 @@
 # @segnavia/format
 
+## 0.61.0
+
+### Minor Changes
+
+- 7b6b2d8: Mint missing block ids within their owning node. In decks, pages, flows, parts, templates and books, minted block ids change form once from `<rootId>-<n>` to `<nodeId>-<n>`. In decks, adding, editing or reordering other slides no longer renumbers a slide's minted block ids. Host-supplied ids are unaffected.
+- 14a5a68: Render a deck's real player to a host-owned MP4 with deterministic frames,
+  narration audio, captions, responsive frame sizes and a stable video basis.
+  Narration stays offline through the host `assets` seam: the host lists `media`
+  in `kinds` for each approved origin that serves narration audio.
+
 ## 0.60.3
 
 ## 0.60.2
