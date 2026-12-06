@@ -3,6 +3,16 @@ import type { Deck } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
 import { captureVideoFrames, prepareVideoTab } from './video-tab.ts'
 
+function png(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(24)
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0)
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12)
+  const view = new DataView(bytes.buffer)
+  view.setUint32(16, width)
+  view.setUint32(20, height)
+  return bytes
+}
+
 test('the player receives materialized timing for every untimed slide', async () => {
   const deck = {
     title: 'Untimed',
@@ -63,11 +73,11 @@ test('frame capture waits for the active author frame before freezing it', async
       evaluate: async (body: (frame: unknown) => Promise<void>, frame: unknown) => body(frame),
       screenshot: async () => {
         events.push('screenshot')
-        return new Uint8Array([1])
+        return png(1, 1)
       },
     }
     const timeline: DeckTimeline = { slides: [{ startMs: 0, durationMs: 1000, untimed: false }], totalMs: 1000 }
-    const capture = captureVideoFrames(tab as never, timeline, 1, async () => {}, undefined)
+    const capture = captureVideoFrames(tab as never, timeline, 1, { width: 1, height: 1 }, async () => {}, undefined)
     await Promise.resolve()
     await Promise.resolve()
     expect(events).toEqual(['seek', 'ready'])
@@ -80,4 +90,18 @@ test('frame capture waits for the active author frame before freezing it', async
     if (frameDescriptor) Object.defineProperty(globalThis, 'requestAnimationFrame', frameDescriptor)
     else Reflect.deleteProperty(globalThis, 'requestAnimationFrame')
   }
+})
+
+test.each([
+  ['width', { width: 1079, height: 1920 }],
+  ['height', { width: 1080, height: 1919 }],
+] as const)('refuses a screenshot whose %s is short of the output', async (_dimension, actual) => {
+  const timeline: DeckTimeline = { slides: [{ startMs: 0, durationMs: 1000, untimed: false }], totalMs: 1000 }
+  const tab = {
+    evaluate: async () => {},
+    screenshot: async () => png(actual.width, actual.height),
+  }
+  await expect(captureVideoFrames(tab as never, timeline, 1, { width: 1080, height: 1920 }, async () => {})).rejects.toThrow(
+    `deckVideo frame came back ${actual.width}x${actual.height}, short of the requested 1080x1920 output at this device pixel ratio; a ruling on the browser screenshot geometry is required because changing ffmpeg cannot clear this refusal.`,
+  )
 })
