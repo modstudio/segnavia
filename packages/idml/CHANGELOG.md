@@ -1,5 +1,12 @@
 # @segnavia/idml
 
+## 0.60.3
+
+### Patch Changes
+
+- @segnavia/format@0.60.3
+- @segnavia/html@0.60.3
+
 ## 0.60.2
 
 ### Patch Changes
