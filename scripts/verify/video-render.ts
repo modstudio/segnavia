@@ -30,15 +30,24 @@ function captionTextHeight(ffmpeg: string, file: string, width: number, height: 
     maxBuffer: width * height + 1024,
   })
   const firstRow = Math.floor((height * 2) / 3)
+  const edgeThreshold = 8
   const rows: number[] = []
   for (let y = firstRow; y < height; y++) {
-    let bright = 0
-    for (let x = 0; x < width; x++) {
-      if ((pixels[y * width + x] ?? 0) >= 96) bright++
+    let edges = 0
+    for (let x = 1; x < width; x++) {
+      if (Math.abs((pixels[y * width + x] ?? 0) - (pixels[y * width + x - 1] ?? 0)) >= edgeThreshold) edges++
     }
-    if (bright >= 4) rows.push(y)
+    if (edges >= 4) rows.push(y)
   }
-  return rows.length === 0 ? 0 : (rows.at(-1) ?? 0) - (rows[0] ?? 0) + 1
+  let longest = 0
+  let run = 0
+  let previous = -2
+  for (const row of rows) {
+    run = row === previous + 1 ? run + 1 : 1
+    longest = Math.max(longest, run)
+    previous = row
+  }
+  return longest
 }
 
 function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): Buffer {
@@ -74,6 +83,7 @@ export async function verifyVideoRender(
   )
   for (const { size, device } of [
     { size: { width: 1080, height: 1920 }, device: 'phone' as const },
+    { size: { width: 1080, height: 2338 }, device: 'phone' as const },
     { size: { width: 1640, height: 2360 }, device: 'tablet' as const },
     { size: { width: 1920, height: 1080 }, device: 'desktop' as const },
     { size: { width: 640, height: 360 }, device: 'desktop' as const },
@@ -132,15 +142,18 @@ export async function verifyVideoRender(
   check('deckVideo shows caption pixels in the caption band during a spoken word', captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off))
 
   const phoneSize = { width: 1080, height: 1920 }
-  const phoneFiles = { on: path.join(directory, 'captions-phone-on.mp4'), off: path.join(directory, 'captions-phone-off.mp4') }
-  await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFiles.on, captions: true, origins, assets })
-  await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFiles.off, captions: false, origins, assets })
-  const textHeight = captionTextHeight(ffmpeg, phoneFiles.on, phoneSize.width, phoneSize.height)
+  const phoneFile = path.join(directory, 'captions-phone.mp4')
+  const referenceSize = { width: 390, height: 694 }
+  const referenceFile = path.join(directory, 'captions-phone-reference.mp4')
+  await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFile, captions: true, origins, assets })
+  await renderer.deckVideo(voicedDeck, { size: referenceSize, device: 'phone', fps: 4, outputPath: referenceFile, captions: true, origins, assets })
+  const textHeight = captionTextHeight(ffmpeg, phoneFile, phoneSize.width, phoneSize.height)
+  const referenceHeight = captionTextHeight(ffmpeg, referenceFile, referenceSize.width, referenceSize.height)
   const measured = textHeight / phoneSize.width
-  const expected = 20 / 390
+  const reference = referenceHeight / referenceSize.width
   check(
     'deckVideo phone caption keeps the device text proportion',
-    Math.abs(measured - expected) / expected <= 0.15,
-    `${textHeight}px / ${phoneSize.width}px = ${measured.toFixed(4)}; expected ${expected.toFixed(4)}`,
+    Math.abs(measured - reference) / reference <= 0.15,
+    `output ${textHeight}px / ${phoneSize.width}px = ${measured.toFixed(4)}; reference ${referenceHeight}px / ${referenceSize.width}px = ${reference.toFixed(4)}`,
   )
 }

@@ -40,7 +40,7 @@ export async function prepareVideoTab(tab: Tab, playerScript: string, deck: Deck
       ;(root.querySelector('.screen') as HTMLElement | null)?.style.setProperty('--ratio', String(size.width / size.height))
       const silentDeck = {
         ...deck,
-        size,
+        size: { width: Math.round(size.width), height: Math.round(size.height) },
         slides: deck.slides.map((slide) =>
           slide.narration && slide.narration.kind !== 'text' ? { ...slide, narration: { ...slide.narration, audio: null } } : slide,
         ),
