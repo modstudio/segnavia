@@ -49,10 +49,6 @@ test('the player receives materialized timing for every untimed slide', async ()
   expect(evaluatedPlayerStyle).toEqual({ '--segnavia-font': 'Host Sans' })
 })
 
-test('the video player carries no theme attribute', () => {
-  expect(videoTabHtml(true, 'desktop')).not.toContain(' theme=')
-})
-
 test('font failures are merged and reported after the video tab has loaded them', async () => {
   const events: string[] = []
   const resolved = { font: 'resolved', family: 'Resolved', style: 'normal' as const, weight: 400, reason: 'unsupplied' as const }

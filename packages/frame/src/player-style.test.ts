@@ -34,13 +34,19 @@ test('the desk rail takes its size from the body row and compact restores conten
 })
 
 test('only overlay captions force the dark color scheme used by their scrim', () => {
-  const captionRules = [...PLAYER_CSS.matchAll(/([^{}]*segnavia-caption[^{}]*)\{([^{}]*)\}/g)].map((match) => ({
+  const rules = [...PLAYER_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     selector: match[1]?.trim(),
     declarations: match[2],
   }))
-  const overlay = captionRules.find(({ selector }) => selector === ':host([controls="overlay"]:not([data-presenting])) segnavia-caption')
-  const below = captionRules.find(({ selector }) => selector === 'segnavia-caption')
+  const overlayCaption = ':host([controls="overlay"]:not([data-presenting])) segnavia-caption'
+  const overlayBar = ':host([controls="overlay"]:not([data-presenting])) .bar'
+  const overlay = rules.find(({ selector }) => {
+    const parts = selector?.split(',').map((part) => part.trim())
+    return parts?.length === 2 && parts.includes(overlayCaption) && parts.includes(overlayBar)
+  })
+  const below = rules.find(({ selector }) => selector === 'segnavia-caption')
 
+  expect(overlay?.selector?.split(',').map((part) => part.trim())).toContain(overlayBar)
   expect(overlay?.declarations).toContain('color-scheme:dark')
   expect(below?.declarations).not.toContain('color-scheme')
 })
