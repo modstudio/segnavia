@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { deterministicNewId } from './deterministic-id.ts'
+import { deterministicNewId, documentHasId } from './deterministic-id.ts'
 
 test('mints repeatable ids while skipping nested node and block ids', () => {
   const input = {
@@ -65,4 +65,9 @@ test('refuses inputs without a non-empty document id and names the remedy', () =
   for (const input of inputs) {
     expect(() => deterministicNewId(input)).toThrow(/needs the document's id.*give the document a non-empty id to clear this refusal/)
   }
+})
+
+test('recognizes only a non-empty string document id', () => {
+  expect(documentHasId({ id: 'document' })).toBeTrue()
+  for (const input of [undefined, null, 'document', [], {}, { id: '' }, { id: 1 }]) expect(documentHasId(input)).toBeFalse()
 })

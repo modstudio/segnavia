@@ -65,6 +65,14 @@ describe('video options', () => {
         slots: { fills: [{ fill: { id: 'one', values: {} } }, { fill: { id: 'two', values: {} } }] },
       }),
     ).toThrow('slots.fills has 2 fills; render one fill per deckVideo call')
+    const fill = { id: 'one', values: { name: 'Ada' } }
+    expect(
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'x',
+        slots: { fills: [{ fill }] },
+      }).slots,
+    ).toEqual({ fill, fills: undefined })
   })
 })
 

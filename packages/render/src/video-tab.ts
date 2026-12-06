@@ -1,4 +1,4 @@
-import type { Deck, Device, MeasuredSize, PixelSize } from '@segnavia/format'
+import type { Deck, Device, FontFailure, MeasuredSize, PixelSize } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
 import type { Page as Tab } from 'playwright-core'
 import { RenderRefusedError } from './errors.ts'
@@ -13,6 +13,10 @@ interface VideoPlayer extends HTMLElement {
 
 interface VideoStage extends HTMLElement {
   hasAuthoringFrame(slideId: string): boolean
+}
+
+interface VideoWindow extends Window {
+  __segnaviaVideoFontFailures?: FontFailure[]
 }
 
 const VIDEO_PLAYER_CSS = `:host{min-block-size:0;border-radius:0;background:transparent}
@@ -40,6 +44,12 @@ export async function prepareVideoTab(
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
     async ({ deck, size, playerCss, fontCss, videoCss }) => {
+      const videoWindow = window as VideoWindow
+      videoWindow.__segnaviaVideoFontFailures = []
+      window.addEventListener('fontfailure', (event) => {
+        const failures = (event as CustomEvent<{ failures?: FontFailure[] }>).detail?.failures
+        if (failures) videoWindow.__segnaviaVideoFontFailures?.push(...failures)
+      })
       await customElements.whenDefined('segnavia-player')
       const player = document.getElementById('video-player') as VideoPlayer
       const root = player.shadowRoot
@@ -69,6 +79,16 @@ export async function prepareVideoTab(
     },
     { deck: timedDeck, size, playerCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS },
   )
+}
+
+export async function reportVideoFontFailures(
+  tab: Tab,
+  initial: readonly FontFailure[],
+  report: ((detail: { failures: FontFailure[] }) => void) | undefined,
+): Promise<void> {
+  if (!report) return
+  const failures = await tab.evaluate(() => (window as VideoWindow).__segnaviaVideoFontFailures ?? [])
+  report({ failures: [...initial, ...failures] })
 }
 
 export async function captureVideoFrames(

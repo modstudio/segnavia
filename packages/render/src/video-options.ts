@@ -6,6 +6,7 @@ import {
   type Device,
   deckVideoBasisInputs,
   deterministicNewId,
+  documentHasId,
   fingerprintValue,
   type NewId,
 } from '@segnavia/format'
@@ -24,7 +25,6 @@ type DeckVideoRenderOptions = Pick<
   | 'edition'
   | 'origins'
   | 'assets'
-  | 'assetBudget'
   | 'css'
   | 'fonts'
   | 'fontSource'
@@ -56,6 +56,7 @@ export interface ParsedDeckVideoOptions extends DeckVideoOptions {
 }
 
 export interface PreparedDeckVideoOptions extends ParsedDeckVideoOptions {
+  frameCss: string
   fontCss: string
   fontFailures: import('@segnavia/format').FontFailure[]
   day: AsOfDay
@@ -75,9 +76,19 @@ function refuse(message: string): never {
 
 export function deckVideoNewId(input: unknown, supplied: NewId | undefined): NewId {
   if (supplied) return supplied
-  const rootId = typeof input === 'object' && input !== null ? (input as { id?: unknown }).id : undefined
-  const identity = typeof rootId === 'string' && rootId ? input : { id: `deck-video-${fingerprintValue(input)}`, input }
+  const identityInput = withoutVideoNarration(input)
+  const identity = documentHasId(input) ? input : { id: `deck-video-${fingerprintValue(identityInput)}`, input: identityInput }
   return deterministicNewId(identity)
+}
+
+function withoutVideoNarration(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutVideoNarration)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([name]) => name !== 'notes' && name !== 'narration')
+      .map(([name, child]) => [name, withoutVideoNarration(child)]),
+  )
 }
 
 function parseVideoSize(size: DeckVideoOptions['size']): DeckVideoOptions['size'] {

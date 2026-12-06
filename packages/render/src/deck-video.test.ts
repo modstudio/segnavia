@@ -10,6 +10,14 @@ test('default video ids are stable when the document and its blocks have no ids'
   expect([first(), first('slide'), first('slide')]).toEqual([second(), second('slide'), second('slide')])
 })
 
+test('default video ids ignore narration and speaker notes', () => {
+  const slide = { type: 'slide', content: { kind: 'html', html: '<p>One</p>' }, notes: 'private', narration: { text: 'First' } }
+  const changed = { ...slide, notes: 'changed', narration: { text: 'Second' } }
+  const first = deckVideoNewId({ type: 'document', kind: 'deck', children: [slide] }, undefined)
+  const second = deckVideoNewId({ type: 'document', kind: 'deck', children: [changed] }, undefined)
+  expect([first(), first('slide'), first('slide')]).toEqual([second(), second('slide'), second('slide')])
+})
+
 test('a missing ffmpegPath refuses before spawning or writing', async () => {
   const deck = {
     title: 'Video',
@@ -26,6 +34,7 @@ test('a missing ffmpegPath refuses before spawning or writing', async () => {
   })
   const prepared = {
     ...options,
+    frameCss: '',
     fontCss: '',
     fontFailures: [],
     day: { date: '2026-12-06', zone: 'UTC', kind: 'current' as const },

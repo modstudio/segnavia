@@ -1,6 +1,6 @@
 import type { Deck } from '@segnavia/format'
 import { deckVideoBasis, deviceStageSize } from '@segnavia/format'
-import { fontLoadSetup, type TabRunner } from './browser-tab.ts'
+import type { TabRunner } from './browser-tab.ts'
 import { RenderRefusedError } from './errors.ts'
 import { readPlayerBundle } from './player-bundle.ts'
 import type { RenderDeadline } from './render-deadline.ts'
@@ -11,7 +11,7 @@ import { videoEncoderArguments } from './video-encoder-args.ts'
 import { videoFrameCount, videoTimeline } from './video-frames.ts'
 import { videoLayout } from './video-layout.ts'
 import type { DeckVideo, PreparedDeckVideoOptions } from './video-options.ts'
-import { captureVideoFrames, prepareVideoTab, videoTabHtml } from './video-tab.ts'
+import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures, videoTabHtml } from './video-tab.ts'
 
 export function assertVideoDuration(totalMs: number): void {
   if (totalMs === 0) {
@@ -34,7 +34,7 @@ export async function renderDeckVideo(
   const frameCount = videoFrameCount(timeline.totalMs, options.fps)
   const placements = narrationPlacements(deck, timeline)
   const layout = videoLayout(options.size, deviceStageSize(deck, options.device).width)
-  const assetBudget = options.assetBudget ?? { bytes: 0 }
+  const assetBudget = { bytes: 0 }
   await withVideoAudioAssets(placements, { ...options, assetBudget, signal }, async (audioPaths) => {
     const filterGraph = audioFilterGraph(placements, timeline.totalMs)
     const args = videoEncoderArguments({
@@ -61,11 +61,10 @@ export async function renderDeckVideo(
             assets: options.assets,
             assetBudget,
             limits: options.limits,
-            ...fontLoadSetup(options.fontFailures, options.fontLoad?.report),
             deadline: { signal, remaining: deadline.remaining },
           },
           async (tab) => {
-            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs, options.css, options.fontCss)
+            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs, options.frameCss, options.fontCss)
             options.onProgress?.({ frames: 0, total: frameCount })
             await captureVideoFrames(
               tab,
@@ -76,6 +75,7 @@ export async function renderDeckVideo(
               (count) => options.onProgress?.({ frames: count, total: frameCount }),
               signal,
             )
+            await reportVideoFontFailures(tab, options.fontFailures, options.fontLoad?.report)
           },
         ),
       signal,
@@ -84,7 +84,7 @@ export async function renderDeckVideo(
   return {
     path: options.outputPath,
     durationMs: timeline.totalMs,
-    basis: deckVideoBasis(deck, options),
+    basis: deckVideoBasis(deck, { ...options, css: options.frameCss }),
     size: options.size,
     fps: options.fps,
   }

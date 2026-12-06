@@ -174,7 +174,6 @@ export const DRAWING_INPUTS = [
   'packages/render/src/proof-image.ts',
   'packages/render/src/render-document-origin.ts',
   'packages/render/src/render-layout-scripts.ts',
-  'packages/render/src/render-option-keys.ts',
   'packages/render/src/render-readiness.ts',
   'packages/render/src/slide-image.ts',
   'packages/render/src/slot-document.ts',
@@ -196,5 +195,6 @@ export const NON_DRAWING_INPUTS = [
   'packages/render/src/errors.ts',
   'packages/render/src/progress.ts',
   'packages/render/src/render-deadline.ts',
+  'packages/render/src/render-option-keys.ts',
   'packages/render/src/renderer.ts',
 ] as const

@@ -37,4 +37,9 @@ describe('deckVideoBasis', () => {
     const raw = { size: { width: 1080, height: 1920 } }
     expect(deckVideoBasis(deck, raw)).toBe(deckVideoBasis(deck, deckVideoBasisInputs(deck, raw)))
   })
+
+  test('empty and absent css have the same basis', () => {
+    expect(deckVideoBasis(deck, options)).toBe(deckVideoBasis(deck, { ...options, css: '' }))
+    expect(deckVideoBasisInputs(deck, options)).toEqual(deckVideoBasisInputs(deck, { ...options, css: '' }))
+  })
 })

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
-import { captureVideoFrames, prepareVideoTab } from './video-tab.ts'
+import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures } from './video-tab.ts'
 
 function png(width: number, height: number): Uint8Array {
   const bytes = new Uint8Array(24)
@@ -38,6 +38,23 @@ test('the player receives materialized timing for every untimed slide', async ()
   await prepareVideoTab(tab as never, '', deck, deck.size, 5000, 'body{color:red}', '@font-face{}')
   expect(evaluatedDeck?.slides.map((slide) => slide.holdMs)).toEqual([5000, 5000])
   expect(evaluatedOptions).toMatchObject({ playerCss: 'body{color:red}', fontCss: '@font-face{}' })
+})
+
+test('font failures are merged and reported after the video tab has loaded them', async () => {
+  const events: string[] = []
+  const resolved = { font: 'resolved', family: 'Resolved', style: 'normal' as const, weight: 400, reason: 'unsupplied' as const }
+  const frame = { font: 'frame', family: 'Frame', style: 'normal' as const, weight: 400, reason: 'unloaded' as const }
+  const tab = {
+    evaluate: async () => {
+      events.push('loaded')
+      return [frame]
+    },
+  }
+  await reportVideoFontFailures(tab as never, [resolved], ({ failures }) => {
+    events.push('reported')
+    expect(failures).toEqual([resolved, frame])
+  })
+  expect(events).toEqual(['loaded', 'reported'])
 })
 
 test('frame capture waits for the active author frame before freezing it', async () => {
@@ -141,6 +158,40 @@ test('frame capture does not wait or freeze a frameless slide', async () => {
     const timeline: DeckTimeline = { slides: [{ startMs: 0, durationMs: 1000, untimed: false }], totalMs: 1000 }
     await captureVideoFrames(tab as never, timeline, 1, { width: 1, height: 1 }, async () => {})
     expect(events).toEqual(['seek', 'has-frame', 'paint', 'paint', 'screenshot'])
+  } finally {
+    if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
+    else Reflect.deleteProperty(globalThis, 'document')
+    if (frameDescriptor) Object.defineProperty(globalThis, 'requestAnimationFrame', frameDescriptor)
+    else Reflect.deleteProperty(globalThis, 'requestAnimationFrame')
+  }
+})
+
+test('frame capture does not wait or freeze an unbridged URL slide', async () => {
+  const events: string[] = []
+  const player = {
+    controller: { state: { slide: { id: 'direct' } }, async seek() { events.push('seek') } },
+    shadowRoot: { querySelector: () => ({ hasAuthoringFrame: () => false }) },
+    authoringFrameReady() { throw new Error('An unbridged URL slide cannot report authoring readiness.') },
+    freezeAuthoringFrame() { throw new Error('An unbridged URL slide must not be frozen.') },
+  }
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const frameDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame')
+  Object.assign(globalThis, {
+    document: { getElementById: () => player },
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      events.push('paint')
+      queueMicrotask(() => callback(0))
+      return 1
+    },
+  })
+  try {
+    const tab = {
+      evaluate: async (body: (frame: unknown) => Promise<void>, frame: unknown) => body(frame),
+      screenshot: async () => png(1, 1),
+    }
+    const timeline: DeckTimeline = { slides: [{ startMs: 0, durationMs: 1000, untimed: false }], totalMs: 1000 }
+    await captureVideoFrames(tab as never, timeline, 1, { width: 1, height: 1 }, async () => {})
+    expect(events).toEqual(['seek', 'paint', 'paint'])
   } finally {
     if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor)
     else Reflect.deleteProperty(globalThis, 'document')

@@ -31,3 +31,11 @@ test("a shown frame's late ready clears only a bridge timeout failure", () => {
   failed.markReady()
   expect(failed.failure).toBe(refusal)
 })
+
+test('only html and bridged URL entries have authoring frames that report ready', () => {
+  expect(entry('bridged').hasAuthoringFrame()).toBeTrue()
+  const direct = { kind: 'url' as const, src: 'direct.html' }
+  expect(new FrameEntry('direct', { content: direct, scripts: 'refuse', css: '', cspExtra: '', forms: undefined, origins: '' }, direct).hasAuthoringFrame()).toBeFalse()
+  const html = { kind: 'html' as const, html: '<p>Author</p>' }
+  expect(new FrameEntry('html', { content: html, scripts: 'refuse', css: '', cspExtra: '', forms: undefined, origins: '' }, html).hasAuthoringFrame()).toBeTrue()
+})

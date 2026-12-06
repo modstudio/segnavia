@@ -21,10 +21,11 @@ import { type BrowserTabSetup, renderInBrowserTab } from './browser-tab.ts'
 import { coverImagePlan } from './cover-image.ts'
 import { renderDeckPdf, resolveDeckFonts } from './deck-pdf.ts'
 import { renderDeckVideo } from './deck-video.ts'
+import { DECK_VIDEO_OPTION_KEYS } from './deck-video-option-keys.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
 import { pdfWithBackdropRasters } from './effects/raster.ts'
 import { parseCoverImageOptions, parseDeckPdfOptions, parsePageImageOptions, parseProofImageOptions, parseSlideImageOptions } from './entry-options.ts'
-import { launchUnavailable, relaunchUnavailable } from './errors.ts'
+import { launchUnavailable, relaunchUnavailable, RenderRefusedError } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { NO_NETWORK_ARGS } from './no-network-args.ts'
 import { copyLimits, enforceDeckLimits, innerLimits, type OverflowEntry, parseImageRenderOptions } from './options.ts'
@@ -48,7 +49,7 @@ import { createProtectPdf } from './protect-pdf.ts'
 import { type RenderDeadline, withinBound, withinRenderPermit } from './render-deadline.ts'
 import { renderFailure } from './render-failure.ts'
 import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
-import { refuseUnknownOptions } from './render-option-keys.ts'
+import { refuseUnknownOptions, unknownOptionIssues } from './render-option-keys.ts'
 import { renderQueue } from './render-queue.ts'
 import { renderReadiness } from './render-readiness.ts'
 import { DEFAULT_JS_HEAP_MB, RENDER_BOUND_MS, type Renderer, type RendererOptions } from './renderer.ts'
@@ -315,7 +316,8 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
 
     async deckVideo(input, opts) {
-      refuseUnknownOptions('deckVideo', opts)
+      const issues = unknownOptionIssues('deckVideo', opts, DECK_VIDEO_OPTION_KEYS)
+      if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
       return withinRenderPermit(opts.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const signal = opts.signal ? AbortSignal.any([opts.signal, deadline.signal]) : deadline.signal
         const deck = await resolveRenderDeck(input, deckVideoNewId(input, opts.newId), opts.brandSource, signal, opts.edition)
@@ -330,7 +332,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
           prepared,
           {
             ...parsed,
-            css: `${resolvedFontCss}${parsed.css ?? ''}`,
+            frameCss: `${resolvedFontCss}${parsed.css ?? ''}`,
             fontCss: resolvedFontCss,
             fontFailures: resolvedFonts.fontFailures,
             day: established.day,

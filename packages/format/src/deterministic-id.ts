@@ -19,10 +19,10 @@ function collectIds(value: unknown, taken: Set<string>, visited: WeakSet<object>
 }
 
 export function deterministicNewId(input: unknown): (owner?: string) => string {
-  const rootId = typeof input === 'object' && input !== null ? (input as { id?: unknown }).id : undefined
-  if (typeof rootId !== 'string' || !rootId) {
+  if (!documentHasId(input)) {
     throw new Error("deterministicNewId needs the document's id to build ids from; give the document a non-empty id to clear this refusal")
   }
+  const rootId = input.id
   const taken = new Set<string>()
   collectIds(input, taken, new WeakSet())
   const nextByPrefix = new Map<string, number>()
@@ -37,4 +37,8 @@ export function deterministicNewId(input: unknown): (owner?: string) => string {
     taken.add(id)
     return id
   }
+}
+
+export function documentHasId(input: unknown): input is { id: string } {
+  return typeof input === 'object' && input !== null && typeof (input as { id?: unknown }).id === 'string' && Boolean((input as { id?: string }).id)
 }

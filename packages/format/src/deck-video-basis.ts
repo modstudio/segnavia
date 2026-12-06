@@ -40,7 +40,7 @@ export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions)
     captions: options.captions ?? deck.captions === 'on',
     untimedHoldMs: options.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs,
     device: options.device ?? deviceForWidth(options.size.width, DEVICES),
-    ...(options.css === undefined ? {} : { css: options.css }),
+    ...(options.css ? { css: options.css } : {}),
     ...(options.day === undefined ? {} : { day: options.day }),
   }
 }

@@ -70,7 +70,7 @@ export {
   deckVideoBasisInputs,
 } from './deck-video-basis.ts'
 export { type DesignTokens, exportDesignTokens, importBrandLogo, importDesignTokens } from './design-tokens.ts'
-export { deterministicNewId } from './deterministic-id.ts'
+export { deterministicNewId, documentHasId } from './deterministic-id.ts'
 export {
   DEVICE_SHOT_DEVICES,
   DEVICE_SIZES,
