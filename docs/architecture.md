@@ -46,6 +46,31 @@ Inside `frame` there are three layers. A host takes the first two, or all three:
 | `<segnavia-item-settings>` (`@segnavia/frame/item-settings`) | A standalone panel of named sections that a host places anywhere. `addSection({ id, label, render(container, context) })` adds a section and returns a disposer. The built-in Fields section appears when the element has slot declarations: a fill switcher, one input per declared type, per-design and source overrides, and live warnings and every slot's reported state from `SlotReport`. `slideSettingsSection(authoring)` supplies the current deck slide's settings as a host-added Slide section. `attachItemSettings` wires host writes. | Geometry only, in `:where()`. Colors, type sizes and weight, gap scale, control size and padding, focus ring, and the controls' corner radius are `--segnavia-*` custom properties with plain defaults. |
 | `<segnavia-player>` (`@segnavia/frame/player`) | The finished player: a two-row control bar around a stage, with time, notes, captions, sound, presentation, translatable labels and host chrome slots. It forwards `anchors`, `asOf` and `moment` to its stage. `playback` and `captions` override the deck; `presentation` is `window` by default, or `native` or `off`. Its default `fit="contain"` keeps the whole player in the visible viewport when possible; `fit="width"` sizes from its inline space alone and `fit="height"` fits the stage inside a host-provided definite height. `controls="below"` keeps caption and controls after the slide; `controls="overlay"` places them over it. Presentation always keeps its existing height-fitted layout. | Its layout, plus the components' look; `theme` sets its `color-scheme`. In overlay mode it gives its caption and control bar a dark color scheme; the caption reads on its own line box and the bar on the scrim. |
 
+### Styled element parts
+
+These parts are public styling API. The `styled-parts` gate check keeps this
+table aligned with the parts declared and exported by every styled element.
+
+<!-- styled-parts:start -->
+| Element | Parts |
+| --- | --- |
+| `segnavia-player` | `bar`, `body`, `caption`, `captions-button`, `counter`, `device-desktop`, `device-option`, `device-phone`, `device-tablet`, `mute-button`, `next-button`, `notes`, `notes-button`, `play-button`, `player`, `presentation-button`, `previous-button`, `rail`, `refusal`, `refusal-heading`, `refusal-message`, `refusal-panel`, `screen`, `segment`, `sound-bar`, `sound-mute-button`, `sound-play-button`, `sound-segment`, `sound-time`, `sound-track`, `stage`, `step-button`, `thumbnail`, `thumbnail-current`, `thumbnail-number`, `time`, `track`, `word`, `word-current`, `word-spoken` |
+| `segnavia-refusal` | `heading`, `message`, `panel` |
+| `segnavia-play` | `button` |
+| `segnavia-step` | `button`, `step-button`, `wrapper` |
+| `segnavia-counter` | `count` |
+| `segnavia-fullscreen` | `button` |
+| `segnavia-track` | `segment`, `track` |
+| `segnavia-rail` | `rail`, `thumbnail`, `thumbnail-current`, `thumbnail-number` |
+| `segnavia-time` | `time` |
+| `segnavia-mute` | `button` |
+| `segnavia-captions` | `button` |
+| `segnavia-caption` | `caption`, `word`, `word-current`, `word-spoken` |
+| `segnavia-notes` | `heading`, `notes` |
+| `segnavia-device` | `device-desktop`, `device-option`, `device-phone`, `device-tablet` |
+| `segnavia-paper-picker` | `orientation-option`, `picker`, `size-option` |
+<!-- styled-parts:end -->
+
 `unstyled` on the stage, page or paper drops even the geometry, for a host that lays them out itself.
 
 ### Standalone media

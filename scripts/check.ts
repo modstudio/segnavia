@@ -30,6 +30,7 @@ import {
   type Workspace,
 } from './checks/rules.ts'
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
+import { checkStyledParts, type StyledPartSource, styledDeviceNames, styledElementNames, styledElementSource } from './checks/styled-parts.ts'
 import { testVacuityFindings } from './checks/test-vacuity.ts'
 import { checkVueImports } from './checks/vue-imports.ts'
 import { changedDrawingInputPaths, drawingInputState, readDrawingInputRecord } from './drawing-input-state.ts'
@@ -107,6 +108,46 @@ function packageReadmeFindings(packageName: string, names: string[]): Finding[] 
   return readmeFindings({ name: manifest.name, exports: manifest.exports, rule: PACKAGES[packageName] as Workspace['rule'], readme, hostNames: names })
 }
 
+function styledPartsFindings(): Finding[] {
+  const read = (relative: string) => readFileSync(path.join(ROOT, relative), 'utf8')
+  const controlsPath = 'packages/frame/src/controls.ts'
+  const captionPath = 'packages/frame/src/caption.ts'
+  const files = {
+    controls: read(controlsPath),
+    caption: read(captionPath),
+    rail: read('packages/frame/src/rail.ts'),
+    refusal: read('packages/frame/src/refusal.ts'),
+    device: read('packages/frame/src/device-control.ts'),
+    paperPicker: read('packages/frame/src/paper-picker.ts'),
+    player: read('packages/frame/src/player-markup.ts'),
+  }
+  const source = (path: string, text: string): StyledPartSource => ({ path, text })
+  const classSource = (path: string, text: string, className: string) => source(path, styledElementSource(text, className))
+  return checkStyledParts({
+    docsPath: 'docs/architecture.md',
+    documentation: read('docs/architecture.md'),
+    elements: styledElementNames(read('packages/frame/src/styled-elements.ts')),
+    devices: styledDeviceNames(read('packages/format/src/device.ts')),
+    sources: {
+      'segnavia-player': source('packages/frame/src/player-markup.ts', files.player),
+      'segnavia-refusal': classSource('packages/frame/src/refusal.ts', files.refusal, 'SegnaviaRefusal'),
+      'segnavia-play': classSource(controlsPath, files.controls, 'SegnaviaPlay'),
+      'segnavia-step': classSource(controlsPath, files.controls, 'SegnaviaStep'),
+      'segnavia-counter': classSource(controlsPath, files.controls, 'SegnaviaCounter'),
+      'segnavia-fullscreen': classSource(controlsPath, files.controls, 'SegnaviaFullscreen'),
+      'segnavia-track': classSource(controlsPath, files.controls, 'SegnaviaTrack'),
+      'segnavia-rail': classSource('packages/frame/src/rail.ts', files.rail, 'SegnaviaRail'),
+      'segnavia-time': classSource(controlsPath, files.controls, 'SegnaviaTime'),
+      'segnavia-mute': classSource(controlsPath, files.controls, 'SegnaviaMute'),
+      'segnavia-captions': classSource(controlsPath, files.controls, 'SegnaviaCaptions'),
+      'segnavia-caption': classSource(captionPath, files.caption, 'SegnaviaCaption'),
+      'segnavia-notes': classSource(captionPath, files.caption, 'SegnaviaNotes'),
+      'segnavia-device': classSource('packages/frame/src/device-control.ts', files.device, 'SegnaviaDevice'),
+      'segnavia-paper-picker': classSource('packages/frame/src/paper-picker.ts', files.paperPicker, 'SegnaviaPaperPicker'),
+    },
+  })
+}
+
 function structural(names: string[]): Finding[] {
   const all = workspaces()
   const findings: Finding[] = []
@@ -114,6 +155,7 @@ function structural(names: string[]): Finding[] {
   findings.push(...checkReactDependencies([...all.values()], REACT_PACKAGE_ALLOWLIST))
   findings.push(...checkVueDependencies([...all.values()]))
   findings.push(...checkBunEngine(readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'), [...all.values()]))
+  findings.push(...styledPartsFindings())
   const rootManifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
   const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as { compilerOptions: { customConditions?: string[] } }
   const packages = Object.keys(PACKAGES).map((name) => {
