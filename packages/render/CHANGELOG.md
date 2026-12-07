@@ -1,5 +1,20 @@
 # @segnavia/render
 
+## 0.64.0
+
+### Minor Changes
+
+- 040b063: Let deck videos carry the live player's custom properties to their captions.
+
+### Patch Changes
+
+- Updated dependencies [678a1f7]
+- Updated dependencies [040b063]
+  - @segnavia/frame@0.64.0
+  - @segnavia/format@0.64.0
+  - @segnavia/html@0.64.0
+  - @segnavia/layout@0.64.0
+
 ## 0.63.0
 
 ### Patch Changes

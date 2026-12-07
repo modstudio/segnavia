@@ -1,5 +1,16 @@
 # @segnavia/format
 
+## 0.64.0
+
+### Minor Changes
+
+- 040b063: Let deck videos carry the live player's custom properties to their captions.
+
+### Patch Changes
+
+- 678a1f7: Keep the overlay caption's spoken and current words legible on its scrim in a light color scheme.
+  Change a deck video's basis because its captions now render differently.
+
 ## 0.63.0
 
 ### Patch Changes

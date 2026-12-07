@@ -1,5 +1,17 @@
 # @segnavia/frame
 
+## 0.64.0
+
+### Patch Changes
+
+- 678a1f7: Keep the overlay caption's spoken and current words legible on its scrim in a light color scheme.
+  Change a deck video's basis because its captions now render differently.
+- Updated dependencies [678a1f7]
+- Updated dependencies [040b063]
+  - @segnavia/format@0.64.0
+  - @segnavia/html@0.64.0
+  - @segnavia/layout@0.64.0
+
 ## 0.63.0
 
 ### Patch Changes
