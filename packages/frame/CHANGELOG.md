@@ -1,5 +1,32 @@
 # @segnavia/frame
 
+## 0.66.0
+
+### Minor Changes
+
+- The styled components and the player now ship no appearance. The library owns behavior, structure and geometry. A host paints everything through documented parts, the geometry custom properties and state attributes. Keyboard focus and the drag insertion marker stay visible through `currentColor`.
+
+  Breaking:
+
+  - With no host CSS, the player and styled components draw no colors, fonts, borders, radii, shadows, scrims or transitions. Supply a stylesheet that paints the parts listed under "Styled element parts" in docs/architecture.md.
+  - The `theme` attribute and the React `theme` prop are removed. Set `color-scheme` in host CSS instead.
+  - `PLAYER_STYLE_PROPERTIES` and `deckVideo`'s `playerStyle` accept only geometry: `--segnavia-rail-size`, `--segnavia-stage-gutter`, `--segnavia-fit-reserve`, `--segnavia-bar-height`, `--segnavia-control-size`, `--segnavia-play-size` and `--segnavia-caption-size`. Other keys, including the removed appearance properties (`--segnavia-bg`, `--segnavia-surface`, `--segnavia-ink`, `--segnavia-muted`, `--segnavia-line`, `--segnavia-accent`, `--segnavia-accent-ink`, `--segnavia-radius`, `--segnavia-font`, `--segnavia-caption-align`, `--segnavia-caption-background`, `--segnavia-overlay-scrim`, `--segnavia-backdrop` and `--segnavia-shot-backdrop`), are refused, and the refusal points to `playerCss`. `--segnavia-shot-backdrop` still works as host CSS on the stage.
+  - `deckVideo` takes the host's player stylesheet as `playerCss`. It refuses `captions` on without `playerCss`, and refuses `url(` and `@import` in it; pass fonts through `fonts`.
+  - Slide canvases in the player are transparent unless the host sets `--segnavia-shot-backdrop`.
+
+  New parts: `body`, `screen`, `sound-bar`, `caption-line`, `thumbnail-insert-before`, `thumbnail-insert-after`, `notes-panel`, `notes-label`, `notes-status`, `slide-settings-button`, `slide-menu-button`, `print-mark`, `slide-settings-list` and `slide-settings-panel` on the player and rail; `picker`, `size-option` and `orientation-option` on the paper picker; `time-separator`, `actions`, `segment-fill`, `thumbnail-preview`, `slide-settings-item`, `slide-settings-title`, `slide-settings-text`, `slide-settings-output`, `slide-settings-action`, `device-group`, `picker-label`, `picker-legend`, `orientation-group` and `notes-action` on the player and its parts, with `sound-segment-fill` on the sound track.
+
+  A part with a state carries a second part name, formed from its base name and the state it mirrors: `segment-fill-done`, `segment-fill-current`, `segment-locked`, `segment-continuous` (and their `sound-` forms), `rail-more-before`, `rail-more-after`, `thumbnail-preview-current`, `slide-settings-action-done`, `device-option-checked`, `orientation-option-pressed` and `notes-button-pressed`, alongside the existing `thumbnail-current`, `word-current` and `word-spoken`. Every part is public API, listed in the parts table and checked.
+
+  `DECK_VIDEO_RENDERER_VERSION` is 0.66.0, so deck videos re-render.
+
+### Patch Changes
+
+- Updated dependencies
+  - @segnavia/format@0.66.0
+  - @segnavia/html@0.66.0
+  - @segnavia/layout@0.66.0
+
 ## 0.65.0
 
 ### Minor Changes
