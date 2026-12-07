@@ -781,13 +781,22 @@ Before loading the offline player, `deckVideo` establishes the render day,
 fills one slot copy, resolves placed media and host fonts, and embeds the font
 faces as data-URL CSS. The player receives the combined font and host CSS for
 its sandboxed slide frames; the render document also receives the font faces.
+The separate `playerCss` option carries the host's player-chrome stylesheet.
+The video tab installs it after the library's video geometry CSS, and it reaches
+the player's shadow tree through the same parts and custom properties used by a
+live host page. Captioned video therefore requires non-empty `playerCss`;
+uncaptioned video does not. URL requests from this stylesheet remain offline
+and must pass the render's approved `origins` and `assets` seam.
 `playerStyle` carries the live player's public `--segnavia-*` properties to the
 video player itself, so captions can use an embedded face and the host's player
 colors, sizing and radius. Its values must be resolved literals: `var()` and
 `url()` are refused. The overlay caption keeps its dark scheme and line box,
 so a video's captions look the same whatever the page scheme or slide content.
-Its basis fingerprints the prepared deck, resolved CSS and established day in
-addition to the video geometry, timing and player style inputs. Equal inputs use
+Its basis fingerprints the prepared deck, resolved author CSS, `playerCss` and
+established day in addition to the video geometry, timing and player style
+inputs. A host stylesheet change therefore makes a stored video stale, while
+`DECK_VIDEO_RENDERER_VERSION` continues to mark library renderer changes; hosts
+should use `deckVideoBasis` rather than separately hashing these inputs. Equal inputs use
 deterministic block ids, while speaker notes remain outside the basis. A
 document without a root id mints those ids from a seed that omits notes and
 narration, so editing either never renames a block. Capture waits for and

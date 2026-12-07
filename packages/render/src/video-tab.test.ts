@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
 import type { DeckTimeline } from '@segnavia/frame/timeline'
-import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures, videoTabHtml } from './video-tab.ts'
+import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures } from './video-tab.ts'
 
 function png(width: number, height: number): Uint8Array {
   const bytes = new Uint8Array(24)
@@ -27,11 +27,14 @@ test('the player receives materialized timing for every untimed slide', async ()
     ],
   } as Deck
   let evaluatedDeck: Deck | undefined
-  let evaluatedOptions: { playerCss?: string; fontCss?: string; playerStyle?: Record<string, string> } | undefined
+  let evaluatedOptions: { frameCss?: string; playerCss?: string; fontCss?: string; playerStyle?: Record<string, string> } | undefined
   let evaluatedPlayerStyle: Record<string, string> | undefined
   const tab = {
     addScriptTag: async () => {},
-    evaluate: async (_body: unknown, value?: { deck?: Deck; playerCss?: string; fontCss?: string; playerStyle?: Record<string, string> }) => {
+    evaluate: async (
+      _body: unknown,
+      value?: { deck?: Deck; frameCss?: string; playerCss?: string; fontCss?: string; playerStyle?: Record<string, string> },
+    ) => {
       if (!value?.deck) {
         if (value) evaluatedPlayerStyle = value as Record<string, string>
         return
@@ -40,13 +43,82 @@ test('the player receives materialized timing for every untimed slide', async ()
       evaluatedOptions = value
     },
   }
-  await prepareVideoTab(tab as never, '', deck, deck.size, 5000, 'body{color:red}', '@font-face{}', { '--segnavia-font': 'Host Sans' })
+  await prepareVideoTab(
+    tab as never,
+    '',
+    deck,
+    deck.size,
+    5000,
+    'body{color:red}',
+    '@font-face{}',
+    { '--segnavia-font': 'Host Sans' },
+    'segnavia-player::part(caption){color:white}',
+  )
   expect(evaluatedDeck?.slides.map((slide) => slide.holdMs)).toEqual([5000, 5000])
   expect(evaluatedOptions).toMatchObject({
-    playerCss: 'body{color:red}',
+    frameCss: 'body{color:red}',
+    playerCss: 'segnavia-player::part(caption){color:white}',
     fontCss: '@font-face{}',
   })
   expect(evaluatedPlayerStyle).toEqual({ '--segnavia-font': 'Host Sans' })
+})
+
+test('host player css is installed after the video geometry css and reaches exported parts', async () => {
+  const events: string[] = []
+  const root = {
+    append(style: { textContent: string }) {
+      events.push(`root:${style.textContent}`)
+    },
+    querySelector(selector: string) {
+      if (selector === 'segnavia-stage') return { bridgeForHost: false, renderSize: undefined }
+      if (selector === '.screen') return { style: { setProperty() {} } }
+      return null
+    },
+  }
+  const player = {
+    shadowRoot: root,
+    style: { setProperty() {} },
+    controller: { async loadDeckValue() {} },
+    css: '',
+  }
+  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const customElementsDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'customElements')
+  const frameDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame')
+  Object.assign(globalThis, {
+    document: {
+      fonts: { ready: Promise.resolve() },
+      getElementById: () => player,
+      createElement: () => ({ textContent: '' }),
+      head: { append: (style: { textContent: string }) => events.push(`head:${style.textContent}`) },
+    },
+    window: { addEventListener() {}, dispatchEvent() {} },
+    customElements: { whenDefined: async () => {} },
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      callback(0)
+      return 1
+    },
+  })
+  try {
+    const tab = {
+      evaluate: async (body: (value?: never) => unknown, value?: never) => body(value),
+      addScriptTag: async () => {},
+    }
+    const playerCss = 'segnavia-player::part(caption){color:white}'
+    await prepareVideoTab(tab as never, '', { slides: [] } as unknown as Deck, { width: 1, height: 1 }, 0, '', '', {}, playerCss)
+    expect(events[0]?.startsWith('root::host{')).toBe(true)
+    expect(events[1]).toBe(`head:${playerCss}`)
+  } finally {
+    for (const [name, descriptor] of [
+      ['document', documentDescriptor],
+      ['window', windowDescriptor],
+      ['customElements', customElementsDescriptor],
+      ['requestAnimationFrame', frameDescriptor],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+      else Reflect.deleteProperty(globalThis, name)
+    }
+  }
 })
 
 test('font failures are merged and reported after the video tab has loaded them', async () => {

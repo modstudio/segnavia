@@ -13,6 +13,7 @@ export interface DeckVideoBasisOptions {
   untimedHoldMs?: number
   device?: Device
   css?: string
+  playerCss?: string
   day?: AsOfDay
   playerStyle?: Record<string, string>
 }
@@ -31,6 +32,7 @@ export interface DeckVideoBasisInputs {
   untimedHoldMs: number
   device: Device
   css?: string
+  playerCss?: string
   day?: AsOfDay
   playerStyle?: Record<string, string>
 }
@@ -43,6 +45,7 @@ export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions)
     untimedHoldMs: options.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs,
     device: options.device ?? deviceForWidth(options.size.width, DEVICES),
     ...(options.css ? { css: options.css } : {}),
+    ...(options.playerCss ? { playerCss: options.playerCss } : {}),
     ...(options.day === undefined ? {} : { day: options.day }),
     ...(options.playerStyle && Object.keys(options.playerStyle).length > 0 ? { playerStyle: options.playerStyle } : {}),
   }

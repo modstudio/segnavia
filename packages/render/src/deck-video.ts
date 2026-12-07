@@ -64,7 +64,17 @@ export async function renderDeckVideo(
             deadline: { signal, remaining: deadline.remaining },
           },
           async (tab) => {
-            await prepareVideoTab(tab, playerScript, deck, layout.layout, options.untimedHoldMs, options.frameCss, options.fontCss, options.playerStyle)
+            await prepareVideoTab(
+              tab,
+              playerScript,
+              deck,
+              layout.layout,
+              options.untimedHoldMs,
+              options.frameCss,
+              options.fontCss,
+              options.playerStyle,
+              options.playerCss,
+            )
             options.onProgress?.({ frames: 0, total: frameCount })
             await captureVideoFrames(
               tab,

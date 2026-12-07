@@ -36,7 +36,7 @@ const deck = {
 
 describe('video options', () => {
   test('resolves defaults including captions and device', () => {
-    const raw = { size: { width: 1080, height: 1920 }, outputPath: 'video.mp4' }
+    const raw = { size: { width: 1080, height: 1920 }, outputPath: 'video.mp4', playerCss: 'segnavia-player::part(caption){color:white}' }
     const parsed = parseDeckVideoOptions(deck, raw)
     expect(parsed).toMatchObject({
       fps: 30,
@@ -49,15 +49,31 @@ describe('video options', () => {
 
   test('keeps a valid player style', () => {
     const playerStyle = { '--segnavia-font': 'Host Sans, sans-serif' }
-    expect(parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle })).toMatchObject({
+    expect(
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'video.mp4',
+        playerStyle,
+        playerCss: 'segnavia-player::part(caption){color:white}',
+      }),
+    ).toMatchObject({
       playerStyle,
     })
+  })
+
+  test('requires host css when captions are enabled', () => {
+    const options = { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4' }
+    const message = "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false."
+    expect(() => parseDeckVideoOptions(deck, options)).toThrow(message)
+    expect(() => parseDeckVideoOptions(deck, { ...options, playerCss: '' })).toThrow(message)
+    expect(parseDeckVideoOptions(deck, { ...options, playerCss: 'segnavia-player::part(caption){color:white}' })).toMatchObject({ captions: true })
+    expect(parseDeckVideoOptions(deck, { ...options, captions: false })).toMatchObject({ captions: false })
   })
 
   test('refuses invalid public inputs with remedies', () => {
     const first = deck.slides[0]
     if (!first?.narration || first.narration.kind === 'text') throw new Error('Expected voiced narration.')
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x' })).toThrow('pass an even width')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x', playerCss: 'x{}' })).toThrow('pass an even width')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('1 through 60')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: '' })).toThrow('pass the MP4 output file path')
     const controller = new AbortController()
@@ -72,6 +88,13 @@ describe('video options', () => {
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },
         outputPath: 'x',
+        playerCss: null as unknown as string,
+      }),
+    ).toThrow('playerCss needs to be a string')
+    expect(() =>
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'x',
         slots: { fills: [{ fill: { id: 'one', values: {} } }, { fill: { id: 'two', values: {} } }] },
       }),
     ).toThrow('slots.fills has 2 fills; render one fill per deckVideo call')
@@ -80,6 +103,7 @@ describe('video options', () => {
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },
         outputPath: 'x',
+        playerCss: 'x{}',
         slots: { fills: [{ fill }] },
       }).slots,
     ).toEqual({ fill, fills: undefined })

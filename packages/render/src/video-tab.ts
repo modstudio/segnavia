@@ -40,6 +40,7 @@ export async function prepareVideoTab(
   css = '',
   fontCss = '',
   playerStyle: Record<string, string> = {},
+  playerCss = '',
 ): Promise<void> {
   await tab.evaluate(() => {
     const videoWindow = window as VideoWindow
@@ -56,7 +57,7 @@ export async function prepareVideoTab(
   await tab.addScriptTag({ content: playerScript, type: 'module' })
   const timedDeck = videoDeck(deck, untimedHoldMs)
   await tab.evaluate(
-    async ({ deck, size, playerCss, fontCss, videoCss }) => {
+    async ({ deck, size, frameCss, fontCss, videoCss, playerCss }) => {
       await customElements.whenDefined('segnavia-player')
       const player = document.getElementById('video-player') as VideoPlayer
       const root = player.shadowRoot
@@ -65,10 +66,13 @@ export async function prepareVideoTab(
       const style = document.createElement('style')
       style.textContent = videoCss
       root.append(style)
+      const chrome = document.createElement('style')
+      chrome.textContent = playerCss
+      document.head.append(chrome)
       const fonts = document.createElement('style')
       fonts.textContent = fontCss
       document.head.append(fonts)
-      player.css = playerCss
+      player.css = frameCss
       stage.bridgeForHost = true
       stage.renderSize = size
       ;(root.querySelector('.screen') as HTMLElement | null)?.style.setProperty('--ratio', String(size.width / size.height))
@@ -84,7 +88,7 @@ export async function prepareVideoTab(
       window.dispatchEvent(new Event('resize'))
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     },
-    { deck: timedDeck, size, playerCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS },
+    { deck: timedDeck, size, frameCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS, playerCss },
   )
 }
 

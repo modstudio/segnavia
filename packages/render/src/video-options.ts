@@ -45,6 +45,7 @@ export interface DeckVideoOptions extends DeckVideoRenderOptions, AsOfInputs {
   untimedHoldMs?: number
   device?: Device
   playerStyle?: Record<string, string>
+  playerCss?: string
   outputPath: string
   onProgress?: (progress: DeckVideoProgress) => void
   signal?: AbortSignal
@@ -109,6 +110,17 @@ function refuseUnsupportedDeck(deck: Deck): void {
   if (live >= 0) refuse(`deckVideo slide ${live + 1} narrates with live browser speech; voice it to render a video and clear this refusal.`)
 }
 
+function parseVideoPlayerCss(value: unknown): string | undefined {
+  if (value === undefined || typeof value === 'string') return value
+  return refuse('deckVideo playerCss needs to be a string; pass CSS text or omit it to clear this refusal.')
+}
+
+function refuseUnstyledCaptions(captions: boolean, playerCss: string | undefined): void {
+  if (captions && !playerCss) {
+    refuse("Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false.")
+  }
+}
+
 export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): ParsedDeckVideoOptions {
   const parsed = parseAsOfInputs(parseRenderOptions(options))
   const fills = (parsed.slots as SlotPrintOptions | undefined)?.fills
@@ -121,6 +133,7 @@ export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): Pa
   const slots = fills ? { ...parsed.slots, fills: undefined, ...(fills[0] ?? {}) } : parsed.slots
   const size = parseVideoSize(parsed?.size)
   const playerStyle = parseVideoPlayerStyle(parsed.playerStyle)
+  const playerCss = parseVideoPlayerCss(parsed.playerCss)
   const fps = parsed.fps ?? DECK_VIDEO_DEFAULTS.fps
   if (!Number.isInteger(fps) || fps < 1 || fps > 60) refuse(`deckVideo fps is ${fps}; pass an integer from 1 through 60 to clear this refusal.`)
   const untimedHoldMs = parsed.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs
@@ -135,10 +148,12 @@ export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): Pa
   refuseUnsupportedDeck(deck)
   if (parsed.signal?.aborted) refuse('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
   const basis = deckVideoBasisInputs(deck, { ...parsed, size, fps, untimedHoldMs })
+  refuseUnstyledCaptions(basis.captions, playerCss)
   return {
     ...parsed,
     slots,
     playerStyle,
+    playerCss,
     size,
     fps,
     untimedHoldMs,

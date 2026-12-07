@@ -193,6 +193,29 @@ export async function verifyVideoRender(
   check('deckVideo applies a host font face to an HTML slide', frameMd5(ffmpeg, optionFiles.font) !== frameMd5(ffmpeg, optionFiles.plain))
   check('deckVideo reports no host font failures', JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]), JSON.stringify(fontReports))
 
+  const unapprovedPlayerCssUrl = 'https://unapproved.example/player.png'
+  let unapprovedAssetLookups = 0
+  let unapprovedPlayerCssRefusal = ''
+  try {
+    await renderer.deckVideo(optionDeck, {
+      size: { width: 640, height: 360 },
+      fps: 2,
+      outputPath: path.join(directory, 'unapproved-player-css.mp4'),
+      playerCss: `segnavia-player{background:url(${unapprovedPlayerCssUrl})}`,
+      assets: async () => {
+        unapprovedAssetLookups++
+        return undefined
+      },
+    })
+  } catch (error) {
+    unapprovedPlayerCssRefusal = error instanceof Error ? error.message : String(error)
+  }
+  check(
+    'deckVideo refuses an unapproved playerCss URL without reaching the host asset seam',
+    unapprovedPlayerCssRefusal.includes(unapprovedPlayerCssUrl) && unapprovedAssetLookups === 0,
+    `${unapprovedPlayerCssRefusal}; assets=${unapprovedAssetLookups}`,
+  )
+
   const resolvedFiles = {
     dayOne: path.join(directory, 'day-one.mp4'),
     dayTwo: path.join(directory, 'day-two.mp4'),
@@ -282,7 +305,16 @@ export async function verifyVideoRender(
   const origins = [{ origin: 'https://assets.example', kinds: ['media'] as const }]
   const assets = async () => ({ body: readFileSync(narrationFile), contentType: 'audio/wav' })
   const files = { on: path.join(directory, 'captions-on.mp4'), off: path.join(directory, 'captions-off.mp4') }
-  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.on, captions: true, origins, assets })
+  const captionPlayerCss = 'segnavia-player::part(caption){color:white}'
+  await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: files.on,
+    captions: true,
+    playerCss: captionPlayerCss,
+    origins,
+    assets,
+  })
   await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.off, captions: false, origins, assets })
   const voiced = probe(ffprobe, files.on)
   const videoDuration = Number(voiced.find((stream) => stream.codec_name === 'h264')?.duration)
@@ -306,6 +338,7 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: captionFiles.font,
     captions: true,
+    playerCss: captionPlayerCss,
     origins,
     assets,
     fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
@@ -316,6 +349,7 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: captionFiles.background,
     captions: true,
+    playerCss: captionPlayerCss,
     origins,
     assets,
     playerStyle: { '--segnavia-caption-background': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
@@ -325,6 +359,7 @@ export async function verifyVideoRender(
     fps: 8,
     outputPath: captionFiles.spoken,
     captions: true,
+    playerCss: captionPlayerCss,
     origins,
     assets,
   })
