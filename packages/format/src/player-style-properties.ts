@@ -10,6 +10,7 @@ export const PLAYER_STYLE_PROPERTIES = [
   '--segnavia-font',
   '--segnavia-caption-size',
   '--segnavia-caption-align',
+  '--segnavia-caption-background',
   '--segnavia-control-size',
   '--segnavia-play-size',
   '--segnavia-overlay-scrim',

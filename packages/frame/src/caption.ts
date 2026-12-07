@@ -16,41 +16,45 @@ export class SegnaviaCaption extends SegnaviaDeckControl {
   private slide = -1
   protected styles() {
     return `${TOKENS_CSS}:host{display:block;font-size:var(--segnavia-caption-size,clamp(15px,1.5vw + 8px,20px));line-height:1.5;
-        text-align:var(--segnavia-caption-align,center);color:var(--_muted)}
+        text-align:var(--segnavia-caption-align,center);color:var(--_muted);--_caption-background:transparent;--_caption-padding-inline:0px;
+        --_caption-current-background:color-mix(in srgb,var(--_accent) 28%,transparent);--_caption-current-ink:var(--_ink)}
       p{margin:0;unicode-bidi:plaintext}
+      .line{background:var(--_caption-background);box-decoration-break:clone;padding-inline:var(--_caption-padding-inline)}
+      .line:empty{display:none}
       .word-spoken{color:var(--_ink)}
-      .word-current{color:var(--_ink);background:color-mix(in srgb,var(--_accent) 28%,transparent);border-radius:var(--_radius-mark);box-shadow:0 0 0 2px color-mix(in srgb,var(--_accent) 28%,transparent)}
+      .word-current{color:var(--_caption-current-ink);background:var(--_caption-current-background);border-radius:var(--_radius-mark);box-shadow:0 0 0 2px var(--_caption-current-background)}
       @media (prefers-reduced-motion:no-preference){span{transition:color .12s,background-color .12s}}`
   }
   protected markup() {
-    return '<p part="caption"></p>'
+    return '<p part="caption"><span class="line"></span></p>'
   }
   // Words are laid out once per slide and only their classes change as they
   // are spoken, so the line never reflows under the reader.
   protected renderDeck(state: DeckState) {
     const line = this.root.querySelector('p') as HTMLParagraphElement
+    const box = line.querySelector('.line') as HTMLSpanElement
     const narration = state.slide?.narration
     const hidden = !captionHasContent(state)
     this.toggleAttribute('data-empty', hidden)
     if (hidden) {
-      line.replaceChildren()
+      box.replaceChildren()
       this.slide = -1
       return
     }
     if (this.slide !== state.index) {
       this.slide = state.index
-      line.replaceChildren()
+      box.replaceChildren()
       if (narration) {
         line.dir = resolveDirection(narration.dir, narration.lang ?? state.deck?.lang, narration.text)
         line.lang = narration.lang ?? state.deck?.lang ?? ''
         for (const word of splitWords(narration.text)) {
           const span = document.createElement('span')
           span.textContent = word
-          line.append(span, ' ')
+          box.append(span, ' ')
         }
       }
     }
-    line.querySelectorAll('span').forEach((span, index) => {
+    box.querySelectorAll(':scope > span').forEach((span, index) => {
       const mark = index === state.word ? 'current' : state.word !== null && index < state.word ? 'spoken' : null
       span.className = mark ? `word-${mark}` : ''
       span.setAttribute('part', `word${mark ? ` word-${mark}` : ''}`)

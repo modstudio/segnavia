@@ -82,6 +82,20 @@ function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): 
   return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', `format=rgb24,crop=2:2:${x}:${y}`, '-frames:v', '1', '-f', 'rawvideo', '-'])
 }
 
+function captionBackgroundCounts(ffmpeg: string, file: string): { green: number; red: number } {
+  const pixels = execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', 'format=rgb24,crop=iw/4:ih-300:3*iw/8:300', '-frames:v', '1', '-f', 'rawvideo', '-'])
+  let green = 0
+  let red = 0
+  for (let offset = 0; offset < pixels.length; offset += 3) {
+    const redChannel = pixels[offset] ?? 0
+    const greenChannel = pixels[offset + 1] ?? 0
+    const blueChannel = pixels[offset + 2] ?? 0
+    if (greenChannel >= 64 && greenChannel > redChannel * 2 && greenChannel > blueChannel * 2) green++
+    if (redChannel >= 64 && redChannel > greenChannel * 2 && redChannel > blueChannel * 2) red++
+  }
+  return { green, red }
+}
+
 function fillsFrameWithStage(ffmpeg: string, file: string, width: number, height: number): { ok: boolean; detail: string } {
   const expected = [0x11, 0x44, 0x66]
   const points: Array<[number, number]> = [
@@ -282,7 +296,7 @@ export async function verifyVideoRender(
 
   const captionFiles = {
     font: path.join(directory, 'captions-player-font.mp4'),
-    scrim: path.join(directory, 'captions-scrim.mp4'),
+    background: path.join(directory, 'captions-background.mp4'),
     spoken: path.join(directory, 'captions-light-spoken.mp4'),
     reserveReference: path.join(directory, 'captions-fit-reserve-reference.mp4'),
     reserve: path.join(directory, 'captions-fit-reserve.mp4'),
@@ -300,11 +314,11 @@ export async function verifyVideoRender(
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
-    outputPath: captionFiles.scrim,
+    outputPath: captionFiles.background,
     captions: true,
     origins,
     assets,
-    playerStyle: { '--segnavia-overlay-scrim': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
+    playerStyle: { '--segnavia-caption-background': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
   })
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
@@ -326,10 +340,14 @@ export async function verifyVideoRender(
     playerStyle: { '--segnavia-fit-reserve': '400px' },
   })
   check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, captionFiles.font) !== frameMd5(ffmpeg, files.on))
-  const scrim = [...stageBackgroundAt(ffmpeg, captionFiles.scrim, 4, 354).subarray(0, 3)]
-  check('deckVideo overlay caption resolves its scrim within the forced dark scheme', (scrim[1] ?? 0) > (scrim[0] ?? 0) * 2, scrim.join(','))
+  const background = captionBackgroundCounts(ffmpeg, captionFiles.background)
+  check(
+    'deckVideo overlay caption resolves its line box within the forced dark scheme',
+    background.green > 0 && background.red === 0,
+    `${background.green} green-dominant, ${background.red} red-dominant`,
+  )
   const spokenLuma = spokenWordBrightestLuma(ffmpeg, captionFiles.spoken, path.join(directory, 'captions-light-spoken.png'))
-  check('deckVideo keeps spoken caption words legible on the overlay scrim', spokenLuma > 128, `${spokenLuma} luma`)
+  check('deckVideo keeps spoken caption words legible on the overlay box', spokenLuma > 128, `${spokenLuma} luma`)
   check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, captionFiles.reserve) === frameMd5(ffmpeg, captionFiles.reserveReference))
-  extractFrame(ffmpeg, captionFiles.scrim, path.join(directory, 'captions-scrim.png'))
+  extractFrame(ffmpeg, captionFiles.background, path.join(directory, 'captions-background.png'))
 }

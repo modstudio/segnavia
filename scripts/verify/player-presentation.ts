@@ -143,7 +143,7 @@ async function captionAppearance(h: Harness) {
     const words = {
       spoken: captionRoot.querySelector('.word-spoken') as HTMLElement,
       current: captionRoot.querySelector('.word-current') as HTMLElement,
-      upcoming: captionRoot.querySelector('span:not(.word-spoken):not(.word-current)') as HTMLElement,
+      upcoming: captionRoot.querySelector('.line > span:not(.word-spoken):not(.word-current)') as HTMLElement,
     }
     const pixel = (value: string) => {
       const canvas = document.createElement('canvas')
