@@ -282,7 +282,7 @@ export async function verifyVideoRender(
   const origins = [{ origin: 'https://assets.example', kinds: ['media'] as const }]
   const assets = async () => ({ body: readFileSync(narrationFile), contentType: 'audio/wav' })
   const files = { on: path.join(directory, 'captions-on.mp4'), off: path.join(directory, 'captions-off.mp4') }
-  const captionPlayerCss = 'segnavia-player::part(caption){color:white}'
+  const captionPlayerCss = 'segnavia-player::part(caption){color:white;text-align:center}'
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
