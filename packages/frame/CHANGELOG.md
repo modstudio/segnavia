@@ -1,5 +1,18 @@
 # @segnavia/frame
 
+## 0.65.0
+
+### Minor Changes
+
+- 8fdb207: Give each overlay caption line a dark, host-settable `--segnavia-caption-background` box and show its current word as a solid accent chip. Deck videos re-render with the new caption treatment.
+
+### Patch Changes
+
+- Updated dependencies [8fdb207]
+  - @segnavia/format@0.65.0
+  - @segnavia/html@0.65.0
+  - @segnavia/layout@0.65.0
+
 ## 0.64.0
 
 ### Patch Changes
