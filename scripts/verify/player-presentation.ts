@@ -1,4 +1,4 @@
-// Window presentation geometry and the caption's presented appearance.
+// Window presentation and caption geometry.
 
 import type { Deck } from '@segnavia/format'
 import type { Harness } from './harness.ts'
@@ -8,7 +8,7 @@ const PLAYER = 'segnavia-player'
 export async function verifyWindowPresentation(h: Harness) {
   const { page, check } = h
   await seekToCaptionStates(h)
-  const normalCaption = await captionAppearance(h)
+  const normalCaption = await captionGeometry(h)
   const beforePresentation = await page.locator(PLAYER).evaluate((player) => {
     const rect = player.getBoundingClientRect()
     return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, position: getComputedStyle(player).position, overflow: document.body.style.overflow }
@@ -43,12 +43,7 @@ export async function verifyWindowPresentation(h: Harness) {
     JSON.stringify(presented),
   )
   await page.waitForTimeout(200)
-  const presentedCaption = await captionAppearance(h)
-  check(
-    'presented caption word states each meet 4.5:1 contrast',
-    Object.values(presentedCaption.contrast).every((ratio) => ratio >= 4.5),
-    JSON.stringify(presentedCaption.contrast),
-  )
+  const presentedCaption = await captionGeometry(h)
   check(
     'presentation keeps the caption font size unchanged',
     presentedCaption.fontSize === normalCaption.fontSize,
@@ -73,9 +68,9 @@ export async function verifyWindowPresentation(h: Harness) {
     JSON.stringify({ beforePresentation, restored }),
   )
   await page.waitForTimeout(200)
-  const restoredCaption = await captionAppearance(h)
+  const restoredCaption = await captionGeometry(h)
   check(
-    'Escape restores the caption colors and font size',
+    'Escape restores the caption geometry',
     JSON.stringify(restoredCaption) === JSON.stringify(normalCaption),
     JSON.stringify({ normalCaption, restoredCaption }),
   )
@@ -136,48 +131,16 @@ async function seekToCaptionStates(h: Harness) {
   await h.page.waitForTimeout(200)
 }
 
-async function captionAppearance(h: Harness) {
+async function captionGeometry(h: Harness) {
   return h.page.locator(PLAYER).evaluate((player) => {
     const caption = player.shadowRoot?.querySelector('segnavia-caption') as HTMLElement
     const captionRoot = caption.shadowRoot as ShadowRoot
-    const words = {
-      spoken: captionRoot.querySelector('.word-spoken') as HTMLElement,
-      current: captionRoot.querySelector('.word-current') as HTMLElement,
-      upcoming: captionRoot.querySelector('.line > span:not(.word-spoken):not(.word-current)') as HTMLElement,
-    }
-    const pixel = (value: string) => {
-      const canvas = document.createElement('canvas')
-      canvas.width = 1
-      canvas.height = 1
-      const context = canvas.getContext('2d') as CanvasRenderingContext2D
-      context.clearRect(0, 0, 1, 1)
-      context.fillStyle = value
-      context.fillRect(0, 0, 1, 1)
-      return [...context.getImageData(0, 0, 1, 1).data]
-    }
-    const luminance = (color: number[]) => {
-      const [red = 0, green = 0, blue = 0] = color.map((channel) => {
-        const value = channel / 255
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-    }
-    const backdrop = pixel(getComputedStyle(player).backgroundColor)
-    const appearance = Object.fromEntries(
-      Object.entries(words).map(([name, word]) => {
-        const style = getComputedStyle(word)
-        const rawBackground = pixel(style.backgroundColor)
-        const alpha = (rawBackground[3] ?? 0) / 255
-        const background = rawBackground.slice(0, 3).map((channel, index) => channel * alpha + (backdrop[index] ?? 0) * (1 - alpha))
-        const lighter = Math.max(luminance(pixel(style.color)), luminance(background))
-        const darker = Math.min(luminance(pixel(style.color)), luminance(background))
-        return [name, { color: style.color, background: style.backgroundColor, contrast: (lighter + 0.05) / (darker + 0.05) }]
-      }),
-    ) as Record<string, { color: string; background: string; contrast: number }>
+    const line = captionRoot.querySelector('.line') as HTMLElement
+    const box = line.getBoundingClientRect()
     return {
       fontSize: Number.parseFloat(getComputedStyle(caption).fontSize),
-      colors: Object.fromEntries(Object.entries(appearance).map(([name, value]) => [name, `${value.color}/${value.background}`])),
-      contrast: Object.fromEntries(Object.entries(appearance).map(([name, value]) => [name, value.contrast])),
+      width: box.width,
+      height: box.height,
     }
   })
 }

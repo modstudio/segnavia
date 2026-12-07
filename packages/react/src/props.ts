@@ -78,7 +78,6 @@ export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
   moment?: SegnaviaPlayer['moment']
   serveFrame?: SegnaviaPlayer['serveFrame']
   src?: string
-  theme?: string
   notes?: boolean
   rail?: boolean
   hash?: string

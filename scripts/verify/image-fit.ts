@@ -129,7 +129,7 @@ export async function verifyImageFit(h: Harness): Promise<void> {
   })
   h.check('the framed image is inset by 56 slide pixels on its framed axis', near(framed.inset, 56 * framed.scale), JSON.stringify(framed))
   h.check('the framed image has a nonzero computed border radius', Number.parseFloat(framed.radius) > 0, framed.radius)
-  h.check('the player canvas background defaults to white', framed.background === 'rgb(255, 255, 255)', framed.background)
+  h.check("the host's canvas background reaches the player stage", framed.background === 'rgb(255, 255, 255)', framed.background)
   await h.page.locator('#player').evaluate((player) => player.style.setProperty('--segnavia-shot-backdrop', 'rgb(0, 0, 0)'))
   const black = await h.page.locator('#player segnavia-stage .segnavia-stage__canvas').evaluate((canvas) => getComputedStyle(canvas).backgroundColor)
   h.check('the player canvas background follows --segnavia-shot-backdrop', black === 'rgb(0, 0, 0)', black)

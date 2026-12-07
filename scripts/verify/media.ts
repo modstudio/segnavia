@@ -164,12 +164,7 @@ export async function verifyMedia(h: Harness) {
   await page.mouse.move(0, 0)
   const part = await page.evaluate(() => {
     const root = (document.querySelector('segnavia-player') as HTMLElement).shadowRoot as ShadowRoot
-    const play = root.querySelector('segnavia-play')?.shadowRoot?.querySelector('button') as HTMLElement
-    return { bar: getComputedStyle(root.querySelector('.bar') as HTMLElement).backgroundColor, accent: getComputedStyle(play).backgroundColor }
+    return getComputedStyle(root.querySelector('.bar') as HTMLElement).backgroundColor
   })
-  check(
-    'a host restyles the player through ::part and --segnavia-* properties',
-    part.bar === 'rgb(4, 5, 6)' && part.accent === 'rgb(200, 0, 100)',
-    JSON.stringify(part),
-  )
+  check('a host restyles the player through ::part', part === 'rgb(4, 5, 6)', part)
 }

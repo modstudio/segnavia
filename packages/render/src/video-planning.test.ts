@@ -48,7 +48,7 @@ describe('video options', () => {
   })
 
   test('keeps a valid player style', () => {
-    const playerStyle = { '--segnavia-font': 'Host Sans, sans-serif' }
+    const playerStyle = { '--segnavia-caption-size': '18px' }
     expect(
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },

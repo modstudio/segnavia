@@ -51,7 +51,7 @@ test('the player receives materialized timing for every untimed slide', async ()
     5000,
     'body{color:red}',
     '@font-face{}',
-    { '--segnavia-font': 'Host Sans' },
+    { '--segnavia-caption-size': '18px' },
     'segnavia-player::part(caption){color:white}',
   )
   expect(evaluatedDeck?.slides.map((slide) => slide.holdMs)).toEqual([5000, 5000])
@@ -60,7 +60,7 @@ test('the player receives materialized timing for every untimed slide', async ()
     playerCss: 'segnavia-player::part(caption){color:white}',
     fontCss: '@font-face{}',
   })
-  expect(evaluatedPlayerStyle).toEqual({ '--segnavia-font': 'Host Sans' })
+  expect(evaluatedPlayerStyle).toEqual({ '--segnavia-caption-size': '18px' })
 })
 
 test('host player css styles exported parts from the tab document', async () => {

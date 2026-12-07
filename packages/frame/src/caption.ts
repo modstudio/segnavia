@@ -15,18 +15,14 @@ import { TOKENS_CSS } from './controls-style.ts'
 export class SegnaviaCaption extends SegnaviaDeckControl {
   private slide = -1
   protected styles() {
-    return `${TOKENS_CSS}:host{display:block;font-size:var(--segnavia-caption-size,clamp(15px,1.5vw + 8px,20px));line-height:1.5;
-        text-align:var(--segnavia-caption-align,center);color:var(--_muted);--_caption-background:transparent;--_caption-padding-inline:0px;
-        --_caption-current-background:color-mix(in srgb,var(--_accent) 28%,transparent);--_caption-current-ink:var(--_ink)}
+    return `${TOKENS_CSS}:host{display:block;font-size:var(--segnavia-caption-size,clamp(15px,1.5vw + 8px,20px));line-height:1.5;--_caption-padding-inline:0px}
       p{margin:0;unicode-bidi:plaintext}
-      .line{background:var(--_caption-background);box-decoration-break:clone;padding-inline:var(--_caption-padding-inline)}
+      .line{box-decoration-break:clone;padding-inline:var(--_caption-padding-inline)}
       .line:empty{display:none}
-      .word-spoken{color:var(--_ink)}
-      .word-current{color:var(--_caption-current-ink);background:var(--_caption-current-background);border-radius:var(--_radius-mark);box-shadow:0 0 0 2px var(--_caption-current-background)}
-      @media (prefers-reduced-motion:no-preference){span{transition:color .12s,background-color .12s}}`
+      `
   }
   protected markup() {
-    return '<p part="caption"><span class="line"></span></p>'
+    return '<p part="caption"><span class="line" part="caption-line"></span></p>'
   }
   // Words are laid out once per slide and only their classes change as they
   // are spoken, so the line never reflows under the reader.
@@ -69,7 +65,7 @@ export class SegnaviaCaption extends SegnaviaDeckControl {
 export class SegnaviaNotes extends SegnaviaDeckControl {
   protected styles() {
     return `${TOKENS_CSS}:host{display:block}
-      h2{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--_muted)}
+      h2{margin:0 0 8px}
       p{margin:0;white-space:pre-wrap;unicode-bidi:plaintext}`
   }
   protected markup() {

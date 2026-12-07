@@ -99,6 +99,18 @@ function dynamicParts(source: StyledPartSource): { names: string[]; errors: Find
     }
     for (const value of values) found.push(...names(value))
   }
+  for (const match of source.text.matchAll(/\.part\??\.(?:add|toggle)\(\s*([^,)]*)/g)) {
+    const values = resolvedDynamicPart(source.text, match[1] ?? '')
+    if (!values) {
+      errors.push({
+        rule: 'styled-parts',
+        path: source.path,
+        message: 'cannot resolve a dynamic part value; teach checkStyledParts how this public part is formed.',
+      })
+      continue
+    }
+    for (const value of values) found.push(...names(value))
+  }
   if (/\.\s*part\s*=/.test(source.text)) {
     errors.push({
       rule: 'styled-parts',

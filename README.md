@@ -1,7 +1,7 @@
 # Segnavia
 
 Segnavia holds **pages**, **slides** and **decks** as self-contained HTML, shows them in
-any web app (headless, or with an optional finished skin), prints them, and lets a slide **play**: narration sets its pace,
+any web app (headless, or with appearance-free player geometry), prints them, and lets a slide **play**: narration sets its pace,
 and annotations measured on a real app's screens appear as the words that
 name them are spoken.
 
@@ -62,14 +62,14 @@ Four ways to use it, from bare to finished:
 |---|---|---|
 | Completely headless | `@segnavia/frame` | `<segnavia-stage unstyled>`: no styles at all; `BASE_CSS` is exported if you want a starting point |
 | Headless | `@segnavia/frame` | `<segnavia-stage>`: geometry only, at zero specificity |
-| Styled components | `@segnavia/frame/controls` | finished pieces you place beside your own controls, themed by `--segnavia-*` and your `color-scheme` |
-| Finished player | `@segnavia/frame/player` | `<segnavia-player>` as it is |
+| Styled components | `@segnavia/frame/controls` | behavior and geometry you paint through documented parts |
+| Player | `@segnavia/frame/player` | an appearance-free `<segnavia-player>` layout |
 
-Use the finished player as it is:
+Use the player with a host stylesheet:
 
 ```html
 <script type="module" src="segnavia-player.js"></script>
-<segnavia-player src="deck.json" notes theme="auto"></segnavia-player>
+<segnavia-player src="deck.json" notes></segnavia-player>
 ```
 
 The player defaults to `fit="contain"`, keeping its slide, caption and controls
@@ -78,9 +78,9 @@ within the visible viewport. Use `fit="width"` for width-only sizing or
 by default; `controls="overlay"` draws them over it. `--segnavia-fit-reserve`
 is only the host page's chrome — the space above and below the player. The
 player itself accounts for caption, bar, `.below` and a stacked rail, so a host
-must not put those in the reserve. A host can set the overlay caption's line
-box with `--segnavia-caption-background` and the control bar's fading background
-with `--segnavia-overlay-scrim`; keep both dark because they use a dark color scheme.
+must not put those in the reserve. The library ships no player colors, fonts,
+borders, radii, shadows, scrims or transitions. Paint documented parts in host
+CSS, and pass that same CSS as `playerCss` for captioned `deckVideo` output.
 
 The published `@segnavia/frame/browser/headless`, `/browser/controls` and
 `/browser/player` files are self-contained browser bundles. Controls include

@@ -78,13 +78,11 @@ another tool's API.
 
 ## Headless first
 
-The controller, stage and page elements bring no appearance. A style they
-need is geometry, in `BASE_CSS`, inside `:where()`; colors are
-`--segnavia-*` custom properties with plain defaults
-(`base-style.test.ts`). Appearance belongs in the styled components
-(`@segnavia/frame/controls`) and the player built from them, never in the
-headless layers. The player adds layout only: a look it needs belongs in a
-component, so the two never differ.
+The library owns behavior, structure and geometry. Styled components and the
+player ship no appearance; hosts paint documented parts, custom properties and
+state attributes. Keyboard focus and drag insertion feedback use currentColor.
+The headless layers keep their plain token defaults. `checkStyledAppearance`
+enforces the boundary without applying it to those headless defaults.
 
 ## Bidirectional text
 

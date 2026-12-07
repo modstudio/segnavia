@@ -17,7 +17,7 @@ export function parseVideoPlayerStyle(value: unknown): Record<string, string> | 
   for (const [name, propertyValue] of entries) {
     if (!PLAYER_STYLE_PROPERTY_SET.has(name)) {
       refuse(
-        `deckVideo playerStyle entry ${JSON.stringify(name)} is not a player property; use one of ${PLAYER_STYLE_PROPERTIES.join(', ')} or remove the entry to clear this refusal.`,
+        `deckVideo playerStyle entry ${JSON.stringify(name)} is not a geometry property; use one of ${PLAYER_STYLE_PROPERTIES.join(', ')}, or move appearance to playerCss to clear this refusal.`,
       )
     }
     if (typeof propertyValue !== 'string' || propertyValue.length === 0 || propertyValue.length > 256 || FORBIDDEN_VALUE.test(propertyValue)) {

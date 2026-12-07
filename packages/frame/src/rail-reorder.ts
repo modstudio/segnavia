@@ -2,7 +2,7 @@ import type { TextDirection } from '@segnavia/format'
 import { railMoveTarget, railSelection } from './rail-navigation.ts'
 
 export const RAIL_REORDER_CSS = `
-button[data-insert="before"]::before,button[data-insert="after"]::after{content:"";position:absolute;z-index:3;inset-inline:0;block-size:3px;background:var(--segnavia-accent,#356ae6);border-radius:var(--_radius-line)}
+button[data-insert="before"]::before,button[data-insert="after"]::after{content:"";position:absolute;z-index:3;inset-inline:0;block-size:3px;background:currentColor}
 button[data-insert="before"]::before{inset-block-start:-6px}button[data-insert="after"]::after{inset-block-end:-6px}
 `
 
@@ -52,7 +52,7 @@ export class RailReorder {
 
   clear = () => {
     this.from = null
-    for (const button of this.options.buttons()) button.removeAttribute('data-insert')
+    for (const button of this.options.buttons()) this.mark(button, null)
   }
 
   private start = (event: DragEvent) => {
@@ -75,8 +75,18 @@ export class RailReorder {
         ? event.clientX < rect.left + rect.width / 2
         : event.clientX >= rect.left + rect.width / 2
       : event.clientY >= rect.top + rect.height / 2
-    for (const item of this.options.buttons()) item.removeAttribute('data-insert')
-    button.dataset.insert = after ? 'after' : 'before'
+    for (const item of this.options.buttons()) this.mark(item, null)
+    this.mark(button, after ? 'after' : 'before')
+  }
+
+  private mark(button: HTMLButtonElement, position: 'before' | 'after' | null) {
+    if (position) button.dataset.insert = position
+    else delete button.dataset.insert
+    if (typeof button.part?.remove === 'function') {
+      button.part.remove('thumbnail-insert-before', 'thumbnail-insert-after')
+      if (position === 'before') button.part.add('thumbnail-insert-before')
+      if (position === 'after') button.part.add('thumbnail-insert-after')
+    }
   }
 
   private drop = (event: DragEvent) => {

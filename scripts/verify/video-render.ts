@@ -282,13 +282,13 @@ export async function verifyVideoRender(
   const origins = [{ origin: 'https://assets.example', kinds: ['media'] as const }]
   const assets = async () => ({ body: readFileSync(narrationFile), contentType: 'audio/wav' })
   const files = { on: path.join(directory, 'captions-on.mp4'), off: path.join(directory, 'captions-off.mp4') }
-  const captionPlayerCss = 'segnavia-player::part(caption){color:white}'
+  const captionPlayerCss = 'segnavia-player::part(caption){color:white;text-align:center}'
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
     outputPath: files.on,
     captions: true,
-    playerCss: captionPlayerCss,
+    playerCss: `${captionPlayerCss} segnavia-player{font-family:'Video Host Face'}`,
     origins,
     assets,
   })
@@ -315,21 +315,19 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: captionFiles.font,
     captions: true,
-    playerCss: captionPlayerCss,
+    playerCss: `${captionPlayerCss} segnavia-player{font-family:'Video Host Face'}`,
     origins,
     assets,
     fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
-    playerStyle: { '--segnavia-font': 'Video Host Face' },
   })
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
     outputPath: captionFiles.background,
     captions: true,
-    playerCss: captionPlayerCss,
+    playerCss: `${captionPlayerCss} segnavia-player::part(caption-line){background:rgb(255 0 0)}`,
     origins,
     assets,
-    playerStyle: { '--segnavia-caption-background': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
   })
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
@@ -354,8 +352,8 @@ export async function verifyVideoRender(
   check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, captionFiles.font) !== frameMd5(ffmpeg, files.on))
   const background = captionBackgroundCounts(ffmpeg, captionFiles.background)
   check(
-    'deckVideo overlay caption resolves its line box within the forced dark scheme',
-    background.green > 0 && background.red === 0,
+    'deckVideo paints the overlay caption line box from host part CSS',
+    background.red > 0 && background.green === 0,
     `${background.green} green-dominant, ${background.red} red-dominant`,
   )
   const spokenLuma = spokenWordBrightestLuma(ffmpeg, captionFiles.spoken, path.join(directory, 'captions-light-spoken.png'))

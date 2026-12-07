@@ -80,6 +80,7 @@ export class SlideSettingsController {
     item.querySelector('.slide-settings-panel')?.remove()
     const panel = document.createElement('div')
     panel.className = 'slide-settings-list'
+    panel.setAttribute('part', 'slide-settings-list')
     panel.popover = 'manual'
     panel.setAttribute('role', 'menu')
     panel.setAttribute('aria-label', this.player.labels.slideSettings)
@@ -125,6 +126,7 @@ export class SlideSettingsController {
     if (!item) return
     item.querySelector('.slide-settings-list,.slide-settings-panel')?.remove()
     panel.classList.add('slide-settings-panel')
+    panel.setAttribute('part', 'slide-settings-panel')
     panel.popover = 'manual'
     panel.addEventListener('keydown', this.onKey)
     item.append(panel)

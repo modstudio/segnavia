@@ -40,12 +40,12 @@ import { sineWav } from './sine-wav.ts'
 const ROOT = path.resolve(import.meta.dir, '..')
 const OUT = path.join(ROOT, 'out')
 const SITE = path.join(OUT, 'site')
+const demoPlayerCss = readFileSync(path.join(ROOT, 'fixtures/demo-player.css'), 'utf8')
 const CHROMIUM = chromiumPath()
 const build = Bun.spawn(['bun', 'run', 'build'], { cwd: ROOT, stdout: 'inherit', stderr: 'inherit' })
 if ((await build.exited) !== 0) throw new Error('bun run build failed.')
 rmSync(SITE, { recursive: true, force: true })
 mkdirSync(path.join(SITE, 'shots'), { recursive: true })
-// The demo app: English or Hebrew, signed in by cookie or a guest, with an API that answers or refuses under load.
 const app = Bun.serve({
   port: 0,
   fetch: async (request) => {
@@ -237,13 +237,12 @@ writeResponsiveDemo(SITE)
 copyDemoBundles(ROOT, SITE)
 writeFitDemo(SITE)
 const shell = (body: string, script = 'segnavia-player.js') =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${deck.title}</title><style>html,body{margin:0;height:100%;background:#e7e7e4}body{padding:24px;box-sizing:border-box}segnavia-player{height:100%}</style></head><body>${body.replaceAll('<segnavia-player', '<segnavia-player fit="height"')}<script type="module" src="${script}"></script></body></html>`
+  `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${deck.title}</title><style>html,body{margin:0;height:100%;background:#e7e7e4}body{padding:24px;box-sizing:border-box}segnavia-player{height:100%}${demoPlayerCss}</style></head><body>${body.replaceAll('<segnavia-player', '<segnavia-player fit="height"')}<script type="module" src="${script}"></script></body></html>`
 const flowShell = (body: string) =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${deck.title}</title><style>html,body{margin:0;background:#e7e7e4}segnavia-player{inline-size:100%}</style></head><body>${body}<script type="module" src="segnavia-player.js"></script></body></html>`
+  `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${deck.title}</title><style>html,body{margin:0;background:#e7e7e4}segnavia-player{inline-size:100%}${demoPlayerCss}</style></head><body>${body}<script type="module" src="segnavia-player.js"></script></body></html>`
 const playerChrome = `<button slot="actions" id="host-action" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"/></svg></button>`
 const testIcons = `<svg slot="icon-play" data-custom-icon="play" viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg><svg slot="icon-pause" data-custom-icon="pause" viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>`
-const partStyles =
-  '<style>segnavia-player{--segnavia-accent:rgb(200, 0, 100)}segnavia-player::part(bar){background:rgb(4, 5, 6)}segnavia-player::part(word-current){outline:3px solid rgb(255, 0, 255)}</style>'
+const partStyles = '<style>segnavia-player::part(bar){background:rgb(4, 5, 6)}segnavia-player::part(word-current){outline:3px solid rgb(255, 0, 255)}</style>'
 writeFileSync(path.join(SITE, 'index.html'), shell(`<segnavia-player src="deck.json">${playerChrome}</segnavia-player>`))
 writeFileSync(path.join(SITE, 'layout-contain.html'), flowShell('<segnavia-player src="deck.json"></segnavia-player>'))
 writeFileSync(path.join(SITE, 'layout-width.html'), flowShell('<segnavia-player fit="width" src="deck.json"></segnavia-player>'))
@@ -255,7 +254,7 @@ writeFileSync(path.join(SITE, 'media.html'), shell(urlSlidePlayer))
 buildProgressDemo(SITE, shell)
 writeFileSync(
   path.join(SITE, 'he.html'),
-  shell(`<segnavia-player id="player" src="deck-he.json" notes theme="light"></segnavia-player>
+  shell(`<segnavia-player id="player" src="deck-he.json" notes></segnavia-player>
     <script type="module">
       await customElements.whenDefined('segnavia-player')
       document.getElementById('player').labels = {
@@ -299,15 +298,16 @@ writeFileSync(
     'segnavia.js',
   ),
 )
-// A host mixing its own controls with the styled components, which find the
-// stage by id and follow the host's color scheme and accent.
+// A host mixing its own controls with host-painted styled components, which
+// find the stage by id.
 writeFileSync(
   path.join(SITE, 'components.html'),
   shell(
     `<style>
       body{color-scheme:dark;background:#101114}
-      .host-ui{display:grid;grid-template-rows:1fr auto auto;gap:12px;height:100%;--segnavia-accent:rgb(230, 120, 40)}
+      .host-ui{display:grid;grid-template-rows:1fr auto auto;gap:12px;height:100%}
       segnavia-stage{max-height:100%}
+      segnavia-play::part(button){background:rgb(230, 120, 40)}
       .host-ui nav{display:flex;align-items:center;gap:10px}
       #mine{font:14px system-ui;padding:6px 12px;border-radius:6px;border:1px solid #555;background:#222;color:#eee}
       segnavia-track{flex:1}
@@ -326,7 +326,7 @@ writeFileSync(
 // Completely headless: no styles from the library at all, not even geometry.
 writeFileSync(path.join(SITE, 'unstyled.html'), shell('<segnavia-stage id="bare" src="deck.json" hash="off" unstyled></segnavia-stage>', 'segnavia.js'))
 buildThumbnailDemo(SITE, shell, `shots/${listShot.file}`)
-writeFileSync(path.join(SITE, 'notes.html'), shell('<segnavia-player src="deck.json" notes theme="light" hash="step-"></segnavia-player>'))
+writeFileSync(path.join(SITE, 'notes.html'), shell('<segnavia-player src="deck.json" notes hash="step-"></segnavia-player>'))
 buildPageDemo(SITE, (body) => shell(body))
 await buildHtmlEditorDemo(ROOT, SITE)
 await buildMarkdownEditorDemo(ROOT, SITE)
