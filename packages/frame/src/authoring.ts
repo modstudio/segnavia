@@ -328,6 +328,7 @@ export class AuthoringController extends EventTarget {
       status.replaceChildren()
       const retry = document.createElement('button')
       retry.type = 'button'
+      retry.setAttribute('part', 'notes-action')
       retry.textContent = this.player.labels.tryNotesAgain
       status.append(retry, document.createTextNode(state.message ? `: ${state.message}` : ''))
     } else status.textContent = ''

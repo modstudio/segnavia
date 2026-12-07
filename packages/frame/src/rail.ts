@@ -16,6 +16,13 @@ import { thumbnailCanvas, thumbnailScale } from './thumbnail-canvas.ts'
 export { refreshRailPreviews } from './rail-preview-refresh.ts'
 export type { RailReorderIntent } from './rail-reorder.ts'
 
+export function syncRailOverflowState(list: HTMLOListElement, edges: { before: boolean; after: boolean }) {
+  list.toggleAttribute('data-more-before', edges.before)
+  list.toggleAttribute('data-more-after', edges.after)
+  list.part.toggle('rail-more-before', edges.before)
+  list.part.toggle('rail-more-after', edges.after)
+}
+
 const RAIL_CSS = `:host{display:block;min-block-size:0;--_size:var(--segnavia-rail-size,160px)}
 ol{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;block-size:100%;overflow:auto;list-style:none;margin:0;padding:12px}
 li{flex:none;position:relative}
@@ -224,7 +231,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
       if (!item) {
         item = document.createElement('li')
         item.dataset.slideId = slide.id
-        item.innerHTML = '<button role="option" part="thumbnail"><span class="preview"></span><span class="number" part="thumbnail-number"></span></button>'
+        item.innerHTML = '<button role="option" part="thumbnail"><span class="preview" part="thumbnail-preview"></span><span class="number" part="thumbnail-number"></span></button>'
       }
       const button = item.querySelector('button') as HTMLButtonElement
       button.dataset.index = String(index)
@@ -299,6 +306,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
       button.setAttribute('aria-selected', String(current))
       button.part.add('thumbnail')
       button.part.toggle('thumbnail-current', current)
+      button.querySelector<HTMLElement>('.preview')?.part.toggle('thumbnail-preview-current', current)
     }
     const current = buttons[state.index]
     current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -367,8 +375,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     const edges = horizontal
       ? railOverflow(list.scrollLeft, list.clientWidth, list.scrollWidth)
       : railOverflow(list.scrollTop, list.clientHeight, list.scrollHeight)
-    list.toggleAttribute('data-more-before', edges.before)
-    list.toggleAttribute('data-more-after', edges.after)
+    syncRailOverflowState(list, edges)
   }
 
   private onKey = (event: KeyboardEvent) => {

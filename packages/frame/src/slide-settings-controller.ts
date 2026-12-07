@@ -87,6 +87,7 @@ export class SlideSettingsController {
     for (const setting of this.settingsFor(slide)) {
       const row = document.createElement('button')
       row.type = 'button'
+      row.setAttribute('part', 'slide-settings-item')
       row.setAttribute('role', 'menuitem')
       row.dataset.setting = setting.id
       row.textContent = `${setting.label} · ${setting.valueLabel(this.viewSlide(slide))}`
@@ -127,6 +128,13 @@ export class SlideSettingsController {
     item.querySelector('.slide-settings-list,.slide-settings-panel')?.remove()
     panel.classList.add('slide-settings-panel')
     panel.setAttribute('part', 'slide-settings-panel')
+    for (const heading of panel.querySelectorAll<HTMLElement>('h2')) heading.part.add('slide-settings-title')
+    for (const text of panel.querySelectorAll<HTMLElement>('p')) text.part.add('slide-settings-text')
+    for (const output of panel.querySelectorAll<HTMLElement>('output')) output.part.add('slide-settings-output')
+    for (const action of panel.querySelectorAll<HTMLButtonElement>('button')) {
+      action.part.add('slide-settings-action')
+      action.part.toggle('slide-settings-action-done', action.hasAttribute('data-done'))
+    }
     panel.popover = 'manual'
     panel.addEventListener('keydown', this.onKey)
     item.append(panel)
