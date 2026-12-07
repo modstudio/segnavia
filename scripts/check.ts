@@ -125,7 +125,8 @@ function styledPartsFindings(): Finding[] {
     refusal: read('packages/frame/src/refusal.ts'),
     device: read('packages/frame/src/device-control.ts'),
     paperPicker: read('packages/frame/src/paper-picker.ts'),
-    player: read('packages/frame/src/player-markup.ts'),
+    playerMarkup: read('packages/frame/src/player-markup.ts'),
+    player: read('packages/frame/src/player.ts'),
   }
   const source = (path: string, text: string): StyledPartSource => ({ path, text })
   const classSource = (path: string, text: string, className: string) => source(path, styledElementSource(text, className))
@@ -135,7 +136,7 @@ function styledPartsFindings(): Finding[] {
     elements: styledElementNames(read('packages/frame/src/styled-elements.ts')),
     devices: styledDeviceNames(read('packages/format/src/device.ts')),
     sources: {
-      'segnavia-player': source('packages/frame/src/player-markup.ts', `${files.player}\n${files.authoringStyle}\n${files.authoring}`),
+      'segnavia-player': source('packages/frame/src/player-markup.ts', `${files.playerMarkup}\n${files.player}\n${files.authoringStyle}\n${files.authoring}`),
       'segnavia-refusal': classSource('packages/frame/src/refusal.ts', files.refusal, 'SegnaviaRefusal'),
       'segnavia-play': classSource(controlsPath, files.controls, 'SegnaviaPlay'),
       'segnavia-step': classSource(controlsPath, files.controls, 'SegnaviaStep'),

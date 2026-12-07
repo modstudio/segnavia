@@ -38,11 +38,12 @@ function resolvedExportConstant(source: string, reference: string, devices: read
   if (!name) return null
   const declaration = new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\.join\\(\\s*(['"])\\,\\2\\s*\\)`).exec(source)?.[1]
   if (!declaration) return null
-  const shape = /^\s*(['"])(.*?)\1\s*,\s*\.\.\.DEVICES\.map\(\s*\(?(\w+)\)?\s*=>\s*`([^`]*)`\s*\)\s*$/.exec(declaration)
-  if (!shape?.[2] || !shape[3] || !shape[4]) return null
-  const variable = `\${${shape[3]}}`
-  if (!shape[4].includes(variable)) return null
-  return [shape[2], ...devices.map((device) => shape[4]?.replaceAll(variable, device) ?? '')]
+  const shape = /^\s*((?:['"][^'"]+['"]\s*,\s*)+)\.\.\.DEVICES\.map\(\s*\(?(\w+)\)?\s*=>\s*`([^`]*)`\s*\)\s*$/.exec(declaration)
+  if (!shape?.[1] || !shape[2] || !shape[3]) return null
+  const fixed = [...shape[1].matchAll(/(['"])(.*?)\1/g)].map((match) => match[2] ?? '').filter(Boolean)
+  const variable = `\${${shape[2]}}`
+  if (fixed.length === 0 || !shape[3].includes(variable)) return null
+  return [...fixed, ...devices.map((device) => shape[3]?.replaceAll(variable, device) ?? '')]
 }
 
 function resolvedAttribute(value: string, source: string, devices: readonly string[]): string[] | null {

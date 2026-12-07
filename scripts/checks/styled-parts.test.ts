@@ -6,8 +6,8 @@ const documentation = `
 | Element | Parts |
 | --- | --- |
 | \`segnavia-caption\` | \`caption\`, \`word\`, \`word-current\`, \`word-spoken\` |
-| \`segnavia-device\` | \`device-desktop\`, \`device-option\`, \`device-phone\` |
-| \`segnavia-player\` | \`body\`, \`device-desktop\`, \`device-option\`, \`device-phone\`, \`play-button\` |
+| \`segnavia-device\` | \`device-desktop\`, \`device-option\`, \`device-option-checked\`, \`device-phone\` |
+| \`segnavia-player\` | \`body\`, \`device-desktop\`, \`device-option\`, \`device-option-checked\`, \`device-phone\`, \`play-button\` |
 <!-- styled-parts:end -->`
 
 const input: StyledPartsInput = {
@@ -23,10 +23,13 @@ const input: StyledPartsInput = {
         const mark = index === selected ? 'current' : index < selected ? 'spoken' : null
         span.setAttribute('part', mark ? wordParts[mark] : 'word')`,
     },
-    'segnavia-device': { path: 'device.ts', text: `<button part="device-option device-\${device}">` },
+    'segnavia-device': {
+      path: 'device.ts',
+      text: `<button part="device-option device-\${device}">; button.part.toggle('device-option-checked', checked)`,
+    },
     'segnavia-player': {
       path: 'player.ts',
-      text: `const DEVICE_EXPORT_PARTS = ['device-option', ...DEVICES.map((device) => \`device-\${device}\`)].join(',')
+      text: `const DEVICE_EXPORT_PARTS = ['device-option', 'device-option-checked', ...DEVICES.map((device) => \`device-\${device}\`)].join(',')
         <div part="body"><x exportparts="button:play-button"></x><x exportparts="\${DEVICE_EXPORT_PARTS}"></x>`,
     },
   },

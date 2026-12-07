@@ -20,6 +20,14 @@ segnavia-player::part(play-button) {
   background: #3a52dd;
   color: white;
 }
+segnavia-player::part(segment-fill),
+segnavia-player::part(sound-segment-fill) {
+  background: #3a52dd;
+}
+segnavia-player::part(device-option-checked) {
+  background: #3a52dd;
+  color: white;
+}
 segnavia-player::part(previous-button),
 segnavia-player::part(next-button),
 segnavia-player::part(mute-button),
