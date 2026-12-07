@@ -193,29 +193,6 @@ export async function verifyVideoRender(
   check('deckVideo applies a host font face to an HTML slide', frameMd5(ffmpeg, optionFiles.font) !== frameMd5(ffmpeg, optionFiles.plain))
   check('deckVideo reports no host font failures', JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]), JSON.stringify(fontReports))
 
-  const unapprovedPlayerCssUrl = 'https://unapproved.example/player.png'
-  let unapprovedAssetLookups = 0
-  let unapprovedPlayerCssRefusal = ''
-  try {
-    await renderer.deckVideo(optionDeck, {
-      size: { width: 640, height: 360 },
-      fps: 2,
-      outputPath: path.join(directory, 'unapproved-player-css.mp4'),
-      playerCss: `segnavia-player{background:url(${unapprovedPlayerCssUrl})}`,
-      assets: async () => {
-        unapprovedAssetLookups++
-        return undefined
-      },
-    })
-  } catch (error) {
-    unapprovedPlayerCssRefusal = error instanceof Error ? error.message : String(error)
-  }
-  check(
-    'deckVideo refuses an unapproved playerCss URL without reaching the host asset seam',
-    unapprovedPlayerCssRefusal.includes(unapprovedPlayerCssUrl) && unapprovedAssetLookups === 0,
-    `${unapprovedPlayerCssRefusal}; assets=${unapprovedAssetLookups}`,
-  )
-
   const resolvedFiles = {
     dayOne: path.join(directory, 'day-one.mp4'),
     dayTwo: path.join(directory, 'day-two.mp4'),

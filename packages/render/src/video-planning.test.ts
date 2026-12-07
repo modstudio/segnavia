@@ -73,7 +73,7 @@ describe('video options', () => {
   test('refuses invalid public inputs with remedies', () => {
     const first = deck.slides[0]
     if (!first?.narration || first.narration.kind === 'text') throw new Error('Expected voiced narration.')
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x', playerCss: 'x{}' })).toThrow('pass an even width')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x' })).toThrow('pass an even width')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('1 through 60')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: '' })).toThrow('pass the MP4 output file path')
     const controller = new AbortController()
@@ -91,6 +91,24 @@ describe('video options', () => {
         playerCss: null as unknown as string,
       }),
     ).toThrow('playerCss needs to be a string')
+    expect(() =>
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'x',
+        playerCss: 'segnavia-player{background:URL(host.png)}',
+      }),
+    ).toThrow(
+      'deckVideo playerCss contains url(); the video chrome takes no external resources. Remove it, and pass fonts through the fonts option, to clear this refusal.',
+    )
+    expect(() =>
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'x',
+        playerCss: '@IMPORT "host.css"',
+      }),
+    ).toThrow(
+      'deckVideo playerCss contains @import; the video chrome takes no external resources. Remove it, and pass fonts through the fonts option, to clear this refusal.',
+    )
     expect(() =>
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },

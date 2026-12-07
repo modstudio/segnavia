@@ -63,7 +63,7 @@ test('the player receives materialized timing for every untimed slide', async ()
   expect(evaluatedPlayerStyle).toEqual({ '--segnavia-font': 'Host Sans' })
 })
 
-test('host player css is installed after the video geometry css and reaches exported parts', async () => {
+test('host player css styles exported parts from the tab document', async () => {
   const events: string[] = []
   const root = {
     append(style: { textContent: string }) {
@@ -105,9 +105,11 @@ test('host player css is installed after the video geometry css and reaches expo
       addScriptTag: async () => {},
     }
     const playerCss = 'segnavia-player::part(caption){color:white}'
-    await prepareVideoTab(tab as never, '', { slides: [] } as unknown as Deck, { width: 1, height: 1 }, 0, '', '', {}, playerCss)
+    const frameCss = 'body{color:red}'
+    await prepareVideoTab(tab as never, '', { slides: [] } as unknown as Deck, { width: 1, height: 1 }, 0, frameCss, '', {}, playerCss)
     expect(events[0]?.startsWith('root::host{')).toBe(true)
     expect(events[1]).toBe(`head:${playerCss}`)
+    expect(player.css).toBe(frameCss)
   } finally {
     for (const [name, descriptor] of [
       ['document', documentDescriptor],

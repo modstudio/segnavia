@@ -111,8 +111,19 @@ function refuseUnsupportedDeck(deck: Deck): void {
 }
 
 function parseVideoPlayerCss(value: unknown): string | undefined {
-  if (value === undefined || typeof value === 'string') return value
-  return refuse('deckVideo playerCss needs to be a string; pass CSS text or omit it to clear this refusal.')
+  if (value === undefined) return value
+  if (typeof value !== 'string') return refuse('deckVideo playerCss needs to be a string; pass CSS text or omit it to clear this refusal.')
+  for (const [pattern, token] of [
+    [/url\(/i, 'url()'],
+    [/@import/i, '@import'],
+  ] as const) {
+    if (pattern.test(value)) {
+      refuse(
+        `deckVideo playerCss contains ${token}; the video chrome takes no external resources. Remove it, and pass fonts through the fonts option, to clear this refusal.`,
+      )
+    }
+  }
+  return value
 }
 
 function refuseUnstyledCaptions(captions: boolean, playerCss: string | undefined): void {

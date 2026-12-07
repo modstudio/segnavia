@@ -37,7 +37,7 @@ export async function prepareVideoTab(
   deck: Deck,
   size: MeasuredSize,
   untimedHoldMs: number,
-  css = '',
+  frameCss = '',
   fontCss = '',
   playerStyle: Record<string, string> = {},
   playerCss = '',
@@ -88,7 +88,7 @@ export async function prepareVideoTab(
       window.dispatchEvent(new Event('resize'))
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
     },
-    { deck: timedDeck, size, frameCss: css, fontCss, videoCss: VIDEO_PLAYER_CSS, playerCss },
+    { deck: timedDeck, size, frameCss, fontCss, videoCss: VIDEO_PLAYER_CSS, playerCss },
   )
 }
 
