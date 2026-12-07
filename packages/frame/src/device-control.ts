@@ -54,11 +54,14 @@ export class SegnaviaDevice extends HTMLElement {
     if (!group) return
     group.setAttribute('aria-label', this.words.device)
     group.innerHTML = this.offered
-      .map(
-        (device) =>
-          `<button type="button" role="radio" part="device-option device-${device}" data-device="${device}" aria-checked="${device === this.selected}" tabindex="${device === this.selected ? 0 : -1}">${this.words[device]}</button>`,
-      )
+      .map((device) => `<button type="button" role="radio" part="device-option device-${device}" data-device="${device}">${this.words[device]}</button>`)
       .join('')
+    for (const button of group.querySelectorAll<HTMLButtonElement>('[data-device]')) {
+      const checked = button.dataset.device === this.selected
+      button.setAttribute('aria-checked', String(checked))
+      button.part.toggle('device-option-checked', checked)
+      button.tabIndex = checked ? 0 : -1
+    }
   }
 
   private choose(device: Device, focus: boolean) {

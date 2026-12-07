@@ -308,6 +308,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
     toggle.hidden = !deck.slides.some((slide) => slide.notes)
     toggle.setAttribute('aria-label', open ? this.words.hideNotes : this.words.showNotes)
     toggle.setAttribute('aria-pressed', String(open))
+    toggle.part.toggle('notes-button-pressed', open)
     const time = this.root.querySelector('segnavia-time') as HTMLElement
     ;(this.root.querySelector('.time-separator') as HTMLElement).hidden = time.hidden
     this.dataset.slide = String(state.index + 1)

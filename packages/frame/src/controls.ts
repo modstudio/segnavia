@@ -288,7 +288,7 @@ export class SegnaviaTrack extends SegnaviaControl {
   private continuousSegments(timeline: DeckTimeline): string {
     return timeline.slides
       .map((segment, index) => {
-        return `<li class="${segment.untimed ? 'marker' : 'timed'}" data-go="${index}" style="--duration:${segment.durationMs ?? 0}"><span class="segment" part="segment"><span class="fill"></span></span></li>`
+        return `<li class="${segment.untimed ? 'marker' : 'timed'}" data-go="${index}" style="--duration:${segment.durationMs ?? 0}"><span class="segment" part="segment"><span class="fill" part="segment-fill"></span></span></li>`
       })
       .join('')
   }
@@ -297,7 +297,7 @@ export class SegnaviaTrack extends SegnaviaControl {
     return deck.slides
       .map(
         (slide, index) =>
-          `<li><button part="segment" data-go="${index}" tabindex="-1" aria-hidden="true"${slideDurationMs(slide, deck) !== null ? ' data-plays' : ''}><span class="fill"></span></button></li>`,
+          `<li><button part="segment" data-go="${index}" tabindex="-1" aria-hidden="true"${slideDurationMs(slide, deck) !== null ? ' data-plays' : ''}><span class="fill" part="segment-fill"></span></button></li>`,
       )
       .join('')
   }

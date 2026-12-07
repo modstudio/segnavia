@@ -217,7 +217,9 @@ export class SegnaviaPaperPicker extends HTMLElement {
     for (const orientation of ORIENTATIONS) {
       const button = this.root.querySelector(`button[value="${orientation}"]`) as HTMLButtonElement
       button.textContent = this.words[orientation]
-      button.setAttribute('aria-pressed', String(this.setting.orientation === orientation))
+      const pressed = this.setting.orientation === orientation
+      button.setAttribute('aria-pressed', String(pressed))
+      button.part.toggle('orientation-option-pressed', pressed)
     }
   }
 }
