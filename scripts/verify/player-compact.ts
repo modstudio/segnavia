@@ -176,7 +176,9 @@ async function overlayCaptionFacts(h: Harness) {
   return h.page.locator(PLAYER).evaluate((player) => {
     const root = player.shadowRoot as ShadowRoot
     const bar = (root.querySelector('.bar') as HTMLElement).getBoundingClientRect()
-    const words = [...(root.querySelector('segnavia-caption')?.shadowRoot?.querySelectorAll('span') ?? [])].map((word) => word.getBoundingClientRect().bottom)
+    const words = [...(root.querySelector('segnavia-caption')?.shadowRoot?.querySelectorAll('.line > span') ?? [])].map(
+      (word) => word.getBoundingClientRect().bottom,
+    )
     return {
       wordBottoms: words,
       barTop: bar.top,

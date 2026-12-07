@@ -1,6 +1,7 @@
-// The player's layout. Its look comes from the styled components inside it,
-// so theming the player and theming the components are the same act: set
-// `--segnavia-*` properties, or `theme`, on the player or any ancestor.
+// The player's layout and shell. Styled components own their look; the player
+// also supplies the private context tokens that let the caption adopt its
+// overlay treatment. A host themes both with `--segnavia-*` properties, or
+// `theme`, on the player or any ancestor.
 
 import { buttonChrome, TOKENS_CSS } from './controls-style.ts'
 import { COMPACT_PLAYER_WIDTH } from './player-layout.ts'
@@ -46,7 +47,9 @@ segnavia-caption[data-empty]{display:block}
 :host([controls="overlay"]:not([data-presenting])) .bar{grid-area:body}
 :host([controls="overlay"]:not([data-presenting])) .body{z-index:0}
 :host([controls="overlay"]:not([data-presenting])) .screen{padding-block-end:0}
-:host([controls="overlay"]:not([data-presenting])) segnavia-caption,
+:host([controls="overlay"]:not([data-presenting])) segnavia-caption{color-scheme:dark;
+  --_caption-background:var(--segnavia-caption-background,rgb(0 0 0 / .8));--_caption-padding-inline:2px;
+  --_caption-current-background:var(--_accent);--_caption-current-ink:var(--_accent-ink)}
 :host([controls="overlay"]:not([data-presenting])) .bar{color-scheme:dark;
   background:linear-gradient(to top,var(--segnavia-overlay-scrim,rgb(0 0 0 / .72)),transparent)}
 :host([controls="overlay"]:not([data-presenting])) segnavia-caption{z-index:1;align-self:end;padding-block-end:var(--segnavia-bar-height,96px);

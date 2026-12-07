@@ -66,7 +66,7 @@ export async function verifyRtl(h: Harness) {
   await page.locator(`${PLAYER} segnavia-stage`).press(' ')
   await h.waitFor(PLAYER, (d) => d.word !== '' && Number(d.word) >= 2)
   const caption = await page.locator(`${PLAYER} segnavia-caption p`).evaluate((line: HTMLElement) => {
-    const spans = [...line.querySelectorAll('span')].map((span) => span.getBoundingClientRect().x)
+    const spans = [...line.querySelectorAll('.line > span')].map((span) => span.getBoundingClientRect().x)
     return { dir: line.dir, lang: line.lang, firstRightOfSecond: (spans[0] ?? 0) > (spans[1] ?? 0) }
   })
   check(
