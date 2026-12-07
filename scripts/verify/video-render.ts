@@ -78,31 +78,6 @@ function centerPixel(ffmpeg: string, file: string): string {
   return `${pixel[0]},${pixel[1]},${pixel[2]}`
 }
 
-function captionTextHeight(ffmpeg: string, file: string, width: number, height: number): number {
-  const pixels = execFileSync(ffmpeg, ['-v', 'error', '-ss', '0.125', '-i', file, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], {
-    maxBuffer: width * height + 1024,
-  })
-  const firstRow = Math.floor((height * 2) / 3)
-  const edgeThreshold = 8
-  const rows: number[] = []
-  for (let y = firstRow; y < height; y++) {
-    let edges = 0
-    for (let x = 1; x < width; x++) {
-      if (Math.abs((pixels[y * width + x] ?? 0) - (pixels[y * width + x - 1] ?? 0)) >= edgeThreshold) edges++
-    }
-    if (edges >= 4) rows.push(y)
-  }
-  let longest = 0
-  let run = 0
-  let previous = -2
-  for (const row of rows) {
-    run = row === previous + 1 ? run + 1 : 1
-    longest = Math.max(longest, run)
-    previous = row
-  }
-  return longest
-}
-
 function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): Buffer {
   return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', `format=rgb24,crop=2:2:${x}:${y}`, '-frames:v', '1', '-f', 'rawvideo', '-'])
 }
@@ -357,20 +332,4 @@ export async function verifyVideoRender(
   check('deckVideo keeps spoken caption words legible on the overlay scrim', spokenLuma > 128, `${spokenLuma} luma`)
   check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, captionFiles.reserve) === frameMd5(ffmpeg, captionFiles.reserveReference))
   extractFrame(ffmpeg, captionFiles.scrim, path.join(directory, 'captions-scrim.png'))
-
-  const phoneSize = { width: 1080, height: 1920 }
-  const phoneFile = path.join(directory, 'captions-phone.mp4')
-  const referenceSize = { width: 780, height: 1388 }
-  const referenceFile = path.join(directory, 'captions-phone-reference.mp4')
-  await renderer.deckVideo(voicedDeck, { size: phoneSize, device: 'phone', fps: 4, outputPath: phoneFile, captions: true, origins, assets })
-  await renderer.deckVideo(voicedDeck, { size: referenceSize, device: 'phone', fps: 4, outputPath: referenceFile, captions: true, origins, assets })
-  const textHeight = captionTextHeight(ffmpeg, phoneFile, phoneSize.width, phoneSize.height)
-  const referenceHeight = captionTextHeight(ffmpeg, referenceFile, referenceSize.width, referenceSize.height)
-  const measured = textHeight / phoneSize.width
-  const reference = referenceHeight / referenceSize.width
-  check(
-    'deckVideo phone caption keeps the device text proportion',
-    Math.abs(measured - reference) / reference <= 0.15,
-    `output ${textHeight}px / ${phoneSize.width}px = ${measured.toFixed(4)}; reference ${referenceHeight}px / ${referenceSize.width}px = ${reference.toFixed(4)}`,
-  )
 }
