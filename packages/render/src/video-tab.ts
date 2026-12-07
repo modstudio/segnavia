@@ -19,11 +19,10 @@ interface VideoWindow extends Window {
   __segnaviaVideoFontFailures?: FontFailure[]
 }
 
-const VIDEO_PLAYER_CSS = `:host{min-block-size:0;border-radius:0;background:transparent}
+const VIDEO_PLAYER_CSS = `:host{min-block-size:0}
 .player,.body,.screen,segnavia-stage{position:absolute!important;inset:0;inline-size:auto!important;block-size:auto!important}
 .player{display:block!important}
 .screen{display:block!important;padding:0!important}
-segnavia-stage{border-radius:0;box-shadow:none}
 .bar,.sound-bar,.below,segnavia-notes,segnavia-rail{display:none!important}
 segnavia-caption{position:absolute!important;z-index:1;grid-area:auto!important;inset:auto 0 0!important;padding-block-end:10px}`
 

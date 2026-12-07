@@ -87,8 +87,7 @@ export class SegnaviaCaptions extends SegnaviaDeckControl {
 
 export class SegnaviaPlay extends SegnaviaControl {
   protected styles() {
-    return `${TOKENS_CSS}${BUTTON_CSS}button{inline-size:var(--_play-size);block-size:var(--_play-size);border-radius:50%;background:var(--_accent);color:var(--_accent-ink)}
-      button:hover{background:color-mix(in srgb,var(--_accent) 85%,var(--_ink))}`
+    return `${TOKENS_CSS}${BUTTON_CSS}button{inline-size:var(--_play-size);block-size:var(--_play-size)}`
   }
   protected markup() {
     return `<button part="button">${iconSlot('play')}${iconSlot('pause')}</button>`
@@ -230,22 +229,20 @@ export class SegnaviaTrack extends SegnaviaControl {
   protected styles() {
     return `${TOKENS_CSS}:host{display:block;min-inline-size:60px}
       ol{display:flex;gap:${TRACK_GAP_WIDTH}px;margin:0;padding:0;list-style:none;position:relative}li{flex:1;display:flex}
-      ol::after{content:"";position:absolute;z-index:1;pointer-events:none;inset-block:0;inset-inline-start:calc(var(--_reach,1) * 100%);inset-inline-end:0;background:color-mix(in srgb,var(--_surface) 65%,transparent)}
-      button{all:unset;box-sizing:border-box;inline-size:100%;block-size:20px;border-radius:var(--_radius-mark);position:relative;cursor:pointer}
-      ol:focus-visible{outline:2px solid var(--_accent);outline-offset:1px}
-      button::before{content:"";position:absolute;inset-inline:0;inset-block:8px;border-radius:var(--_radius-line);background:var(--_line)}
-      button:hover::before{background:var(--_muted)}
-      .fill{position:absolute;inset-block:8px;inset-inline-start:0;inline-size:0;border-radius:var(--_radius-line);background:var(--_accent)}
-      [data-state="done"] .fill{inline-size:100%;background:var(--_muted)}
+      ol::after{content:"";position:absolute;z-index:1;pointer-events:none;inset-block:0;inset-inline-start:calc(var(--_reach,1) * 100%);inset-inline-end:0}
+      button{all:unset;box-sizing:border-box;inline-size:100%;block-size:20px;position:relative;cursor:pointer}
+      ol:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+      button::before{content:"";position:absolute;inset-inline:0;inset-block:8px}
+      .fill{position:absolute;inset-block:8px;inset-inline-start:0;inline-size:0}
+      [data-state="done"] .fill{inline-size:100%}
       [data-state="current"] .fill{inline-size:calc(var(--progress,1) * 100%)}
-      [data-state="locked"]{opacity:.45}
       ol.continuous{cursor:pointer;touch-action:none}
       ol.continuous li{flex:none;position:relative;block-size:20px}
       ol.continuous li.timed{flex-grow:var(--duration)}
       ol.continuous li.marker{inline-size:${TRACK_MARKER_WIDTH}px}
-      ol.continuous .segment{position:absolute;inset:8px 0;background:var(--_line)}
+      ol.continuous .segment{position:absolute;inset:8px 0}
       ol.continuous .fill{inset:0;block-size:auto}
-      @media (prefers-reduced-motion:no-preference){.fill{transition:inline-size .12s linear}}`
+      `
   }
   protected markup() {
     return '<ol part="track"></ol>'

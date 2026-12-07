@@ -11,11 +11,11 @@ export class SegnaviaRefusal extends HTMLElement {
   constructor() {
     super()
     this.root.innerHTML = `<style>${TOKENS_CSS}
-      :host{box-sizing:border-box;display:grid;place-items:center;padding:clamp(20px,6%,64px);background:var(--_bg)}
+      :host{box-sizing:border-box;display:grid;place-items:center;padding:clamp(20px,6%,64px)}
       :host([hidden]){display:none}
-      section{box-sizing:border-box;inline-size:min(100%,560px);padding:clamp(20px,5%,40px);border:1px solid var(--_line);border-radius:var(--_radius);background:var(--_surface);box-shadow:0 12px 40px rgb(0 0 0 / .18)}
-      h2{margin:0 0 10px;font-size:clamp(18px,2.5cqi,28px);line-height:1.2;color:var(--_ink)}
-      p{margin:0;color:var(--_muted);white-space:pre-wrap;unicode-bidi:plaintext}</style>
+      section{box-sizing:border-box;inline-size:min(100%,560px);padding:clamp(20px,5%,40px)}
+      h2{margin:0 0 10px;line-height:1.2}
+      p{margin:0;white-space:pre-wrap;unicode-bidi:plaintext}</style>
       <section part="panel"><h2 part="heading"></h2><p part="message" dir="auto"></p></section>`
     upgradeProperties(this)
     this.render()
