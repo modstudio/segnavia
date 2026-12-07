@@ -54,10 +54,14 @@ export class SegnaviaCaption extends SegnaviaDeckControl {
         }
       }
     }
+    const wordParts = {
+      current: 'word word-current',
+      spoken: 'word word-spoken',
+    } as const
     box.querySelectorAll(':scope > span').forEach((span, index) => {
       const mark = index === state.word ? 'current' : state.word !== null && index < state.word ? 'spoken' : null
       span.className = mark ? `word-${mark}` : ''
-      span.setAttribute('part', `word${mark ? ` word-${mark}` : ''}`)
+      span.setAttribute('part', mark ? wordParts[mark] : 'word')
     })
   }
 }
