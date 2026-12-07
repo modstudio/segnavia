@@ -281,11 +281,7 @@ test('a continuous deck track renders segments beyond the furthest reach as lock
   renderer.renderContinuousSegments.call({}, list, playbackState)
 
   expect(segments.map((segment) => segment.dataset.state)).toEqual(['done', 'current', 'locked'])
-  expect(segmentParts.map((names) => [...names])).toEqual([
-    ['segment-continuous'],
-    ['segment-continuous'],
-    ['segment-locked', 'segment-continuous'],
-  ])
+  expect(segmentParts.map((names) => [...names])).toEqual([['segment-continuous'], ['segment-continuous'], ['segment-locked', 'segment-continuous']])
   expect(fillParts.map((names) => [...names])).toEqual([['segment-fill-done'], ['segment-fill-current'], []])
 })
 

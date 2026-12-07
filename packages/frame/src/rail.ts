@@ -231,7 +231,8 @@ export class SegnaviaRail extends SegnaviaDeckControl {
       if (!item) {
         item = document.createElement('li')
         item.dataset.slideId = slide.id
-        item.innerHTML = '<button role="option" part="thumbnail"><span class="preview" part="thumbnail-preview"></span><span class="number" part="thumbnail-number"></span></button>'
+        item.innerHTML =
+          '<button role="option" part="thumbnail"><span class="preview" part="thumbnail-preview"></span><span class="number" part="thumbnail-number"></span></button>'
       }
       const button = item.querySelector('button') as HTMLButtonElement
       button.dataset.index = String(index)
