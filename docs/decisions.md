@@ -224,8 +224,8 @@ styled controls ship no colors, fonts, borders, shadows, radii, scrims or
 transitions. Focus and drag insertion feedback remain visible with
 `currentColor`. Hosts paint documented parts and states; captioned video takes
 the same stylesheet through `playerCss`. `PLAYER_STYLE_PROPERTIES` contains
-only geometry. The library look and `theme` attribute were removed because host
-design systems own those choices and maintaining another look was a support
+only geometry. The library ships no look and no `theme` attribute: host design
+systems own those choices, and a second look would be a standing support
 burden. Headless elements keep their plain token defaults.
 
 **The elements are Web Components with no framework.** A custom element

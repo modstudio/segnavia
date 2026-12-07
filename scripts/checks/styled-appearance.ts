@@ -8,10 +8,12 @@ export const APPEARANCE_PROPERTIES = [
   'color',
   'color-scheme',
   'filter',
+  'fill',
   'font',
   'mask',
   'opacity',
   'outline',
+  'stroke',
   'text-align',
   'text-decoration',
   'text-shadow',
@@ -41,17 +43,39 @@ function appearanceProperty(property: string): string | null {
   return APPEARANCE_PROPERTIES.find((name) => property === name || property.startsWith(`${name}-`)) ?? null
 }
 
-export function checkStyledAppearance(sources: readonly StyledAppearanceSource[]): Finding[] {
+function internalTokenDefinitions(sources: readonly StyledAppearanceSource[]): Set<string> {
+  return new Set(
+    sources.flatMap((source) => [
+      ...[...source.text.matchAll(/(--_[a-z][a-z-]*)\s*:/g)].map((match) => match[1] ?? ''),
+      ...[...source.text.matchAll(/setProperty\(\s*['"](--_[a-z][a-z-]*)['"]/g)].map((match) => match[1] ?? ''),
+    ]),
+  )
+}
+
+function tokenReadFindings(source: StyledAppearanceSource, internalDefinitions: Set<string>, allowedPublicProperties: Set<string>): Finding[] {
   const findings: Finding[] = []
+  for (const match of source.text.matchAll(/var\((--(?:_|segnavia-)[a-z][a-z-]*)/g)) {
+    const property = match[1] ?? ''
+    if (property.startsWith('--_') ? internalDefinitions.has(property) : allowedPublicProperties.has(property)) continue
+    findings.push({ rule: 'styled-appearance', path: source.path, message: `${property} is read but is not defined or an allowed public geometry property.` })
+  }
+  return findings
+}
+
+export function checkStyledAppearance(sources: readonly StyledAppearanceSource[], publicProperties: readonly string[] = []): Finding[] {
+  const findings: Finding[] = []
+  const internalDefinitions = internalTokenDefinitions(sources)
+  const allowedPublicProperties = new Set(publicProperties)
   for (const source of sources) {
     for (const match of source.text.matchAll(/(?:^|[;{])\s*([a-z][a-z-]*)\s*:\s*([^;}\n]+)/gm)) {
       const property = match[1] ?? ''
       const appearance = appearanceProperty(property)
       if (!appearance) continue
-      const value = (match[2] ?? '').trim()
+      const value = (match[2] ?? '').trim().replace(/['"`]$/, '')
       if (APPEARANCE_EXCEPTIONS.some((exception) => exception.property === property && exception.value === value)) continue
       findings.push({ rule: 'styled-appearance', path: source.path, message: `${property}:${value} declares library appearance; move it to host CSS.` })
     }
+    findings.push(...tokenReadFindings(source, internalDefinitions, allowedPublicProperties))
   }
   return findings
 }

@@ -4,8 +4,10 @@ segnavia-player {
   color: light-dark(#18191d, #f3f3f5);
   font-family: system-ui, sans-serif;
   border-radius: 12px;
+  --segnavia-shot-backdrop: #fff;
 }
 segnavia-player::part(stage) {
+  --segnavia-canvas: #fff;
   border-radius: 8px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
 }

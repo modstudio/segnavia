@@ -22,4 +22,16 @@ describe('styled appearance', () => {
   test.each(['background:red', 'border-radius:4px', 'font-size:13px', 'transition:opacity 1s', 'opacity:.5', 'outline:none'])('fails on %s', (declaration) =>
     expect(checkStyledAppearance([{ path: 'styled.ts', text: `a{${declaration}}` }])).toHaveLength(1),
   )
+
+  test.each(['fill:red', 'stroke:#000'])('fails on SVG paint %s', (declaration) =>
+    expect(checkStyledAppearance([{ path: 'styled.ts', text: `svg{${declaration}}` }])).toHaveLength(1),
+  )
+
+  test('fails on an undefined private token read', () => {
+    expect(checkStyledAppearance([{ path: 'packages/frame/src/authoring-style.ts', text: 'label{color:var(--_line)}' }])).toContainEqual({
+      rule: 'styled-appearance',
+      path: 'packages/frame/src/authoring-style.ts',
+      message: '--_line is read but is not defined or an allowed public geometry property.',
+    })
+  })
 })

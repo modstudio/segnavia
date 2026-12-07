@@ -1,6 +1,6 @@
 // The player's behavior and geometry. A host paints the documented parts.
 
-import { buttonChrome, TOKENS_CSS } from './controls-style.ts'
+import { buttonChrome, FOCUS_RING, TOKENS_CSS } from './controls-style.ts'
 import { COMPACT_PLAYER_WIDTH } from './player-layout.ts'
 
 export const PLAYER_CSS = `${TOKENS_CSS}
@@ -23,7 +23,7 @@ segnavia-stage{width:100%;height:auto}
 :host([data-layout="responsive"][fit="height"]) segnavia-stage,:host([data-layout="responsive"][data-presenting]) segnavia-stage{width:100%;height:100%}
 :host([data-layout="responsive"][fit="height"]) .screen,:host([data-layout="responsive"][data-presenting]) .screen{padding:0}
 :host([data-layout="responsive"]:not([fit="width"]):not([fit="height"]):not([data-presenting])) .screen{padding:0}
-segnavia-stage:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+segnavia-stage:focus-visible{${FOCUS_RING}}
 segnavia-notes{inline-size:clamp(200px,28%,340px);padding:16px 18px;overflow:auto}
 .notes-closed segnavia-notes{display:none}
 segnavia-caption{grid-area:caption;padding:6px 24px 10px;min-block-size:calc(var(--segnavia-caption-size,20px) * 1.5 * 2);overflow:hidden}

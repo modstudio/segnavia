@@ -17,7 +17,7 @@
 import { SegnaviaControl, SegnaviaDeckControl } from './control.ts'
 import { captionsControlVisible, formatTime, stepForwardDisabled, trackSegmentState } from './control-values.ts'
 import type { DeckState } from './controller.ts'
-import { BUTTON_CSS, READOUT_CSS, TOKENS_CSS } from './controls-style.ts'
+import { BUTTON_CSS, FOCUS_RING, READOUT_CSS, TOKENS_CSS } from './controls-style.ts'
 import { deckFolioAt, deckFolios } from './deck-folios.ts'
 import { type IconName, iconSlot, iconSlotName } from './icon-slots.ts'
 import type { PlaybackState } from './playback.ts'
@@ -231,7 +231,7 @@ export class SegnaviaTrack extends SegnaviaControl {
       ol{display:flex;gap:${TRACK_GAP_WIDTH}px;margin:0;padding:0;list-style:none;position:relative}li{flex:1;display:flex}
       ol::after{content:"";position:absolute;z-index:1;pointer-events:none;inset-block:0;inset-inline-start:calc(var(--_reach,1) * 100%);inset-inline-end:0}
       button{all:unset;box-sizing:border-box;inline-size:100%;block-size:20px;position:relative;cursor:pointer}
-      ol:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+      ol:focus-visible{${FOCUS_RING}}
       button::before{content:"";position:absolute;inset-inline:0;inset-block:8px}
       .fill{position:absolute;inset-block:8px;inset-inline-start:0;inline-size:0}
       [data-state="done"] .fill{inline-size:100%}

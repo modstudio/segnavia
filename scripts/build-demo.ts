@@ -298,15 +298,16 @@ writeFileSync(
     'segnavia.js',
   ),
 )
-// A host mixing its own controls with the styled components, which find the
-// stage by id and follow the host's color scheme and accent.
+// A host mixing its own controls with host-painted styled components, which
+// find the stage by id.
 writeFileSync(
   path.join(SITE, 'components.html'),
   shell(
     `<style>
       body{color-scheme:dark;background:#101114}
-      .host-ui{display:grid;grid-template-rows:1fr auto auto;gap:12px;height:100%;--segnavia-accent:rgb(230, 120, 40)}
+      .host-ui{display:grid;grid-template-rows:1fr auto auto;gap:12px;height:100%}
       segnavia-stage{max-height:100%}
+      segnavia-play::part(button){background:rgb(230, 120, 40)}
       .host-ui nav{display:flex;align-items:center;gap:10px}
       #mine{font:14px system-ui;padding:6px 12px;border-radius:6px;border:1px solid #555;background:#222;color:#eee}
       segnavia-track{flex:1}

@@ -204,7 +204,8 @@ export class AuthoringController extends EventTarget {
   private attachNotes(save: NonNullable<AuthoringHandlers['saveNotes']>) {
     const notes = document.createElement('div')
     notes.dataset.authoringNotes = ''
-    notes.innerHTML = `${NOTES_CSS}<label><span></span><textarea part="notes-editor" dir="auto"></textarea></label><div data-authoring-status aria-live="polite"></div>`
+    notes.setAttribute('part', 'notes-panel')
+    notes.innerHTML = `${NOTES_CSS}<label><span part="notes-label"></span><textarea part="notes-editor" dir="auto"></textarea></label><div part="notes-status" data-authoring-status aria-live="polite"></div>`
     this.player.authoringMount().prepend(notes)
     this.notesRoot = notes
     const field = notes.querySelector('textarea') as HTMLTextAreaElement

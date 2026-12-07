@@ -9,19 +9,6 @@ test('the player reads only public geometry properties', async () => {
   expect([...new Set(reads)]).toEqual([...PLAYER_STYLE_PROPERTIES].sort())
 })
 
-test('the emitted styled layer has no library appearance and keeps focus visible', async () => {
-  const paths = ['player-style.ts', 'controls-style.ts', 'controls.ts', 'caption.ts', 'device-control-values.ts', 'rail.ts', 'refusal.ts', 'paper-picker.ts']
-  const cssSources = await Promise.all(paths.map((relative) => Bun.file(new URL(relative, import.meta.url)).text()))
-  const text = cssSources.join('\n')
-  expect(text).not.toMatch(
-    /--segnavia-(?:bg|surface|ink|muted|line|accent|accent-ink|radius|font|caption-align|caption-background|overlay-scrim|backdrop|shot-backdrop)\b/,
-  )
-  expect(text).not.toContain('color-scheme:')
-  expect(text).not.toContain('box-shadow:')
-  expect(text).not.toContain('border-radius:')
-  expect(text).toContain('outline:2px solid currentColor')
-})
-
 test('compact geometry remains in the player stylesheet', () => {
   expect(PLAYER_CSS).toContain(`@container (max-width:${COMPACT_PLAYER_WIDTH}px)`)
   expect(PLAYER_CSS).toContain('padding-block-end:var(--segnavia-bar-height,96px)')

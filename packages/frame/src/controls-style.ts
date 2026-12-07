@@ -8,11 +8,13 @@ export const TOKENS_CSS = `
 :host([hidden]),:host([data-empty]){display:none}
 `
 
+export const FOCUS_RING = 'outline:2px solid currentColor;outline-offset:2px'
+
 export function buttonChrome(...selectors: string[]): string {
   const select = (state = '') => selectors.map((value) => (value.includes('&') ? value.replace('&', state) : `${value}${state}`)).join(',')
   const selector = select()
   return `${selector}{all:unset;box-sizing:border-box;display:inline-grid;place-items:center;inline-size:var(--_control-size);block-size:var(--_control-size);cursor:pointer}
-${select(':focus-visible')}{outline:2px solid currentColor;outline-offset:2px}
+${select(':focus-visible')}{${FOCUS_RING}}
 ${select('[disabled]')}{cursor:default}`
 }
 

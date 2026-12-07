@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import getReleasePlan from '@changesets/get-release-plan'
+import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { PACKAGES, REACT_PACKAGE_ALLOWLIST, SOURCE_CONDITION } from '../architecture.ts'
 import { selectChangedTests } from './checks/changed.ts'
 import { checkDrawingInputs } from './checks/drawing-inputs.ts'
@@ -118,6 +119,9 @@ function styledPartsFindings(): Finding[] {
     caption: read(captionPath),
     rail: read('packages/frame/src/rail.ts'),
     railReorder: read('packages/frame/src/rail-reorder.ts'),
+    slideSettings: read('packages/frame/src/slide-settings-controller.ts'),
+    authoringStyle: read('packages/frame/src/authoring-style.ts'),
+    authoring: read('packages/frame/src/authoring.ts'),
     refusal: read('packages/frame/src/refusal.ts'),
     device: read('packages/frame/src/device-control.ts'),
     paperPicker: read('packages/frame/src/paper-picker.ts'),
@@ -131,14 +135,14 @@ function styledPartsFindings(): Finding[] {
     elements: styledElementNames(read('packages/frame/src/styled-elements.ts')),
     devices: styledDeviceNames(read('packages/format/src/device.ts')),
     sources: {
-      'segnavia-player': source('packages/frame/src/player-markup.ts', files.player),
+      'segnavia-player': source('packages/frame/src/player-markup.ts', `${files.player}\n${files.authoringStyle}\n${files.authoring}`),
       'segnavia-refusal': classSource('packages/frame/src/refusal.ts', files.refusal, 'SegnaviaRefusal'),
       'segnavia-play': classSource(controlsPath, files.controls, 'SegnaviaPlay'),
       'segnavia-step': classSource(controlsPath, files.controls, 'SegnaviaStep'),
       'segnavia-counter': classSource(controlsPath, files.controls, 'SegnaviaCounter'),
       'segnavia-fullscreen': classSource(controlsPath, files.controls, 'SegnaviaFullscreen'),
       'segnavia-track': classSource(controlsPath, files.controls, 'SegnaviaTrack'),
-      'segnavia-rail': source('packages/frame/src/rail.ts', `${files.rail}\n${files.railReorder}`),
+      'segnavia-rail': source('packages/frame/src/rail.ts', `${files.rail}\n${files.railReorder}\n${files.slideSettings}`),
       'segnavia-time': classSource(controlsPath, files.controls, 'SegnaviaTime'),
       'segnavia-mute': classSource(controlsPath, files.controls, 'SegnaviaMute'),
       'segnavia-captions': classSource(controlsPath, files.controls, 'SegnaviaCaptions'),
@@ -151,8 +155,8 @@ function styledPartsFindings(): Finding[] {
 }
 
 function styledAppearanceFindings(): Finding[] {
-  // document-rail.ts and the headless base/item-settings styles deliberately
-  // retain their plain token defaults; ruling q7186 keeps them outside this layer.
+  // Document rail, base and item-settings are headless or authoring surfaces
+  // that keep plain token defaults, so they are outside the styled viewing layer.
   const paths = [
     'packages/frame/src/player-style.ts',
     'packages/frame/src/controls-style.ts',
@@ -163,9 +167,13 @@ function styledAppearanceFindings(): Finding[] {
     'packages/frame/src/rail-reorder.ts',
     'packages/frame/src/refusal.ts',
     'packages/frame/src/paper-picker.ts',
+    'packages/frame/src/authoring-style.ts',
     'packages/render/src/video-tab.ts',
   ]
-  return checkStyledAppearance(paths.map((relative) => ({ path: relative, text: readFileSync(path.join(ROOT, relative), 'utf8') })))
+  return checkStyledAppearance(
+    paths.map((relative) => ({ path: relative, text: readFileSync(path.join(ROOT, relative), 'utf8') })),
+    PLAYER_STYLE_PROPERTIES,
+  )
 }
 
 function structural(names: string[]): Finding[] {

@@ -352,8 +352,8 @@ export async function verifyVideoRender(
   check('deckVideo applies a supplied face to its caption', frameMd5(ffmpeg, captionFiles.font) !== frameMd5(ffmpeg, files.on))
   const background = captionBackgroundCounts(ffmpeg, captionFiles.background)
   check(
-    'deckVideo overlay caption resolves its line box within the forced dark scheme',
-    background.green > 0 && background.red === 0,
+    'deckVideo paints the overlay caption line box from host part CSS',
+    background.red > 0 && background.green === 0,
     `${background.green} green-dominant, ${background.red} red-dominant`,
   )
   const spokenLuma = spokenWordBrightestLuma(ffmpeg, captionFiles.spoken, path.join(directory, 'captions-light-spoken.png'))

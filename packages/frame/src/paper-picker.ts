@@ -15,7 +15,7 @@ import {
   PrintSettingInput,
   toMillimeters,
 } from '@segnavia/format'
-import { TOKENS_CSS } from './controls-style.ts'
+import { FOCUS_RING, TOKENS_CSS } from './controls-style.ts'
 import { upgradeProperties } from './element-properties.ts'
 
 const CUSTOM_VALUE = 'custom'
@@ -228,7 +228,7 @@ const PICKER_CSS = `
 .picker{display:grid;gap:14px}
 label{display:grid;gap:6px}
 select,input{inline-size:100%;min-block-size:38px;padding-block:7px;padding-inline:10px}
-select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+select:focus-visible,input:focus-visible,button:focus-visible{${FOCUS_RING}}
 .custom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(5rem,.5fr);gap:10px}
 .custom[hidden]{display:none}
 fieldset{min-inline-size:0;margin:0;padding:0;border:0}

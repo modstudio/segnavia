@@ -2,6 +2,7 @@ import { type Device, deviceStageSize } from '@segnavia/format'
 import { animationMessage, MESSAGE } from './bridge.ts'
 import { SegnaviaDeckControl } from './control.ts'
 import type { DeckState } from './controller.ts'
+import { FOCUS_RING } from './controls-style.ts'
 import { deckFolioAt, deckFolios } from './deck-folios.ts'
 import { dispatchElementError } from './element-error.ts'
 import type { ServeFrame } from './frame-write.ts'
@@ -20,7 +21,7 @@ ol{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;block-size:
 li{flex:none;position:relative}
 .item-settings{box-sizing:border-box;inline-size:var(--_size);min-block-size:36px;padding:6px 10px;cursor:pointer;unicode-bidi:isolate}
 button[data-index]{all:unset;box-sizing:border-box;display:block;inline-size:var(--_size);cursor:pointer;position:relative}
-button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+button:focus-visible{${FOCUS_RING}}
 .preview{position:relative;display:block;overflow:hidden;inline-size:100%;aspect-ratio:16/9}
 ${RAIL_REORDER_CSS}
 .number{position:absolute;inset-inline-start:6px;inset-block-end:5px;min-inline-size:1.5em;padding:1px 4px}
@@ -29,12 +30,12 @@ li:hover>.slide-menu,li:focus-within>.slide-menu,.slide-menu[aria-expanded="true
 .print-mark{position:absolute;z-index:3;inset-inline-end:6px;inset-block-end:5px;padding:2px 4px}
 .slide-settings-list,.slide-settings-panel{position:fixed;z-index:8;inset:auto;margin:0;box-sizing:border-box;min-inline-size:180px;padding:6px}
 .slide-settings-list button{all:unset;box-sizing:border-box;display:block;inline-size:100%;padding:7px 9px;cursor:pointer}
-.slide-settings-list button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.slide-settings-list button:focus-visible{${FOCUS_RING}}
 .slide-settings-panel{display:grid;gap:10px;inline-size:min(300px,calc(100vw - 24px));padding:12px}
 .slide-settings-panel header{display:flex;align-items:start;gap:8px}.slide-settings-panel h2{margin:0}.slide-settings-panel p{margin:2px 0 0}
 .slide-settings-panel input{inline-size:100%}.print-frame-actions{display:flex;justify-content:space-between;gap:8px}
 .slide-settings-panel button{all:unset;box-sizing:border-box;padding:6px 10px;cursor:pointer}
-.slide-settings-panel button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.slide-settings-panel button:focus-visible{${FOCUS_RING}}
 .slide-settings-panel [data-back]{flex:none;padding:4px 7px}
 .segnavia-stage__canvas{position:absolute;inset-inline-start:50%;inset-block-start:50%;transform-origin:center;pointer-events:none}
 .segnavia-stage__canvas>iframe{position:absolute;inset:0;inline-size:100%;block-size:100%;border:0;margin:0}
@@ -223,7 +224,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
       if (!item) {
         item = document.createElement('li')
         item.dataset.slideId = slide.id
-        item.innerHTML = '<button role="option"><span class="preview"></span><span class="number" part="thumbnail-number"></span></button>'
+        item.innerHTML = '<button role="option" part="thumbnail"><span class="preview"></span><span class="number" part="thumbnail-number"></span></button>'
       }
       const button = item.querySelector('button') as HTMLButtonElement
       button.dataset.index = String(index)
@@ -251,7 +252,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     if (!item) {
       item = document.createElement('li')
       item.dataset.itemSettings = ''
-      item.innerHTML = '<button type="button" class="item-settings"></button>'
+      item.innerHTML = '<button type="button" class="item-settings" part="slide-settings-button"></button>'
     }
     const button = item.querySelector('button') as HTMLButtonElement
     button.textContent = this.itemSettings.label
@@ -272,6 +273,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
       menu = document.createElement('button')
       menu.type = 'button'
       menu.className = 'slide-menu'
+      menu.setAttribute('part', 'slide-menu-button')
       menu.textContent = '⋯'
       item.append(menu)
     }
@@ -280,6 +282,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     if (!mark) {
       mark = document.createElement('span')
       mark.className = 'print-mark'
+      mark.setAttribute('part', 'print-mark')
       mark.textContent = '⎙'
       mark.setAttribute('role', 'img')
       item.append(mark)
@@ -294,7 +297,8 @@ export class SegnaviaRail extends SegnaviaDeckControl {
       const current = index === state.index
       button.tabIndex = index === this.selected ? 0 : -1
       button.setAttribute('aria-selected', String(current))
-      button.setAttribute('part', current ? 'thumbnail thumbnail-current' : 'thumbnail')
+      button.part.add('thumbnail')
+      button.part.toggle('thumbnail-current', current)
     }
     const current = buttons[state.index]
     current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

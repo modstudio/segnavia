@@ -12,7 +12,6 @@ const DOCUMENT_RAIL_CORNERS = `:host{
   --_radius-control:calc(var(--_radius) * 5 / 6);
   --_radius-panel-button:calc(var(--_radius) * 7 / 12);
   --_radius-mark:calc(var(--_radius) * 1 / 3);
-  --_radius-line:calc(var(--_radius) * 1 / 6);
 }`
 
 const CSS = `${DOCUMENT_RAIL_CORNERS}
