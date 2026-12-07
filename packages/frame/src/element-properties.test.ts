@@ -263,16 +263,63 @@ test('a continuous deck track renders segments beyond the furthest reach as lock
     seek: 'furthest',
     watched: { ms: 0, share: 0, reach: { index: 1, ms: 50 }, complete: false },
   } as unknown as DeckState)
-  const segments = slides.map(() => ({ dataset: {} as Record<string, string>, style: { setProperty() {} } }))
+  const segmentParts = slides.map(() => new Set<string>())
+  const fillParts = slides.map(() => new Set<string>())
+  const part = (names: Set<string>) => ({ toggle: (name: string, force: boolean) => (force ? names.add(name) : names.delete(name)) })
+  const segments = slides.map((_, index) => ({
+    dataset: {} as Record<string, string>,
+    part: part(segmentParts[index] as Set<string>),
+    querySelector: () => ({ part: part(fillParts[index] as Set<string>) }),
+    style: { setProperty() {} },
+  }))
   const items = segments.map((segment, index) => ({ dataset: { go: String(index) }, querySelector: () => segment }))
   const list = { querySelectorAll: () => items }
   const renderer = trackPrototype as {
     renderContinuousSegments(list: unknown, state: typeof playbackState): void
+    syncSegmentStateParts(segment: unknown, state: string, continuous: boolean): void
   }
 
-  renderer.renderContinuousSegments.call({}, list, playbackState)
+  renderer.renderContinuousSegments.call({ syncSegmentStateParts: renderer.syncSegmentStateParts }, list, playbackState)
 
   expect(segments.map((segment) => segment.dataset.state)).toEqual(['done', 'current', 'locked'])
+  expect(segmentParts.map((names) => [...names])).toEqual([['segment-continuous'], ['segment-continuous'], ['segment-locked', 'segment-continuous']])
+  expect(fillParts.map((names) => [...names])).toEqual([['segment-fill-done'], ['segment-fill-current'], []])
+})
+
+test('a segmented deck track keeps every segment state part in sync', () => {
+  const slides = ['a', 'b', 'c', 'd'].map((id) => ({ id, content: { kind: 'html' as const, html: '' } }))
+  const state = {
+    ...initialDeckState(),
+    deck: { slides },
+    slide: slides[1],
+    index: 1,
+    seek: 'furthest',
+    watched: { ms: 0, share: 0, reach: { index: 2, ms: 0 }, complete: false },
+  } as unknown as DeckState
+  const segmentParts = slides.map(() => new Set<string>())
+  const fillParts = slides.map(() => new Set<string>())
+  const part = (names: Set<string>) => ({ toggle: (name: string, force: boolean) => (force ? names.add(name) : names.delete(name)) })
+  const segments = slides.map((_, index) => ({
+    dataset: { go: String(index) } as Record<string, string>,
+    part: part(segmentParts[index] as Set<string>),
+    querySelector: () => ({ part: part(fillParts[index] as Set<string>) }),
+    style: { setProperty() {} },
+  }))
+  const renderer = trackPrototype as {
+    renderSegments(list: unknown, state: unknown, continuous: boolean): void
+    syncSegmentStateParts(segment: unknown, state: string, continuous: boolean): void
+  }
+
+  renderer.renderSegments.call(
+    { deckController: { state }, syncSegmentStateParts: renderer.syncSegmentStateParts },
+    { querySelectorAll: () => segments },
+    {},
+    false,
+  )
+
+  expect(segments.map((segment) => segment.dataset.state)).toEqual(['done', 'current', 'upcoming', 'locked'])
+  expect(segmentParts.map((names) => [...names])).toEqual([[], [], [], ['segment-locked']])
+  expect(fillParts.map((names) => [...names])).toEqual([['segment-fill-done'], ['segment-fill-current'], [], []])
 })
 
 test('a segmented deck track slider labels titled and untitled current slides', () => {

@@ -11,7 +11,7 @@ export class SegnaviaDevice extends HTMLElement {
 
   constructor() {
     super()
-    this.root.innerHTML = `<style>${DEVICE_CONTROL_CSS}</style><div role="radiogroup"></div>`
+    this.root.innerHTML = `<style>${DEVICE_CONTROL_CSS}</style><div role="radiogroup" part="device-group"></div>`
     this.root.addEventListener('click', this.onClick)
     this.root.addEventListener('keydown', this.onKey as EventListener)
     this.hidden = true

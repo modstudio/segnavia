@@ -49,28 +49,28 @@ Inside `frame` there are three layers. A host takes the first two, or all three:
 ### Styled element parts
 
 These parts are public styling API. A part with state carries a second name
-formed from its base name and the ARIA state it mirrors. The `styled-parts` gate
-check keeps this table aligned with the parts declared and exported by every
-styled element.
+formed from its base name and the state it mirrors, whether an ARIA attribute,
+a data attribute or a class. The `styled-parts` gate check keeps this table
+aligned with the parts declared and exported by every styled element.
 
 <!-- styled-parts:start -->
 | Element | Parts |
 | --- | --- |
-| `segnavia-player` | `bar`, `body`, `caption`, `caption-line`, `captions-button`, `counter`, `device-desktop`, `device-option`, `device-option-checked`, `device-phone`, `device-tablet`, `mute-button`, `next-button`, `notes`, `notes-button`, `notes-button-pressed`, `notes-editor`, `notes-label`, `notes-panel`, `notes-status`, `play-button`, `player`, `presentation-button`, `previous-button`, `print-mark`, `rail`, `refusal`, `refusal-heading`, `refusal-message`, `refusal-panel`, `screen`, `segment`, `segment-fill`, `slide-menu-button`, `slide-settings-button`, `slide-settings-list`, `slide-settings-panel`, `sound-bar`, `sound-mute-button`, `sound-play-button`, `sound-segment`, `sound-segment-fill`, `sound-time`, `sound-track`, `stage`, `step-button`, `thumbnail`, `thumbnail-current`, `thumbnail-insert-after`, `thumbnail-insert-before`, `thumbnail-number`, `time`, `track`, `word`, `word-current`, `word-spoken` |
+| `segnavia-player` | `actions`, `bar`, `body`, `caption`, `caption-line`, `captions-button`, `counter`, `device-desktop`, `device-group`, `device-option`, `device-option-checked`, `device-phone`, `device-tablet`, `mute-button`, `next-button`, `notes`, `notes-action`, `notes-button`, `notes-button-pressed`, `notes-editor`, `notes-label`, `notes-panel`, `notes-status`, `play-button`, `player`, `presentation-button`, `previous-button`, `print-mark`, `rail`, `rail-more-after`, `rail-more-before`, `refusal`, `refusal-heading`, `refusal-message`, `refusal-panel`, `screen`, `segment`, `segment-continuous`, `segment-fill`, `segment-fill-current`, `segment-fill-done`, `segment-locked`, `slide-menu-button`, `slide-settings-action`, `slide-settings-action-done`, `slide-settings-button`, `slide-settings-item`, `slide-settings-list`, `slide-settings-output`, `slide-settings-panel`, `slide-settings-text`, `slide-settings-title`, `sound-bar`, `sound-mute-button`, `sound-play-button`, `sound-segment`, `sound-segment-continuous`, `sound-segment-fill`, `sound-segment-fill-current`, `sound-segment-fill-done`, `sound-segment-locked`, `sound-time`, `sound-track`, `stage`, `step-button`, `thumbnail`, `thumbnail-current`, `thumbnail-insert-after`, `thumbnail-insert-before`, `thumbnail-number`, `thumbnail-preview`, `thumbnail-preview-current`, `time`, `time-separator`, `track`, `word`, `word-current`, `word-spoken` |
 | `segnavia-refusal` | `heading`, `message`, `panel` |
 | `segnavia-play` | `button` |
 | `segnavia-step` | `button`, `step-button`, `wrapper` |
 | `segnavia-counter` | `count` |
 | `segnavia-fullscreen` | `button` |
-| `segnavia-track` | `segment`, `segment-fill`, `track` |
-| `segnavia-rail` | `print-mark`, `rail`, `slide-menu-button`, `slide-settings-button`, `slide-settings-list`, `slide-settings-panel`, `thumbnail`, `thumbnail-current`, `thumbnail-insert-after`, `thumbnail-insert-before`, `thumbnail-number` |
+| `segnavia-track` | `segment`, `segment-continuous`, `segment-fill`, `segment-fill-current`, `segment-fill-done`, `segment-locked`, `track` |
+| `segnavia-rail` | `print-mark`, `rail`, `rail-more-after`, `rail-more-before`, `slide-menu-button`, `slide-settings-action`, `slide-settings-action-done`, `slide-settings-button`, `slide-settings-item`, `slide-settings-list`, `slide-settings-output`, `slide-settings-panel`, `slide-settings-text`, `slide-settings-title`, `thumbnail`, `thumbnail-current`, `thumbnail-insert-after`, `thumbnail-insert-before`, `thumbnail-number`, `thumbnail-preview`, `thumbnail-preview-current` |
 | `segnavia-time` | `time` |
 | `segnavia-mute` | `button` |
 | `segnavia-captions` | `button` |
 | `segnavia-caption` | `caption`, `caption-line`, `word`, `word-current`, `word-spoken` |
 | `segnavia-notes` | `heading`, `notes` |
-| `segnavia-device` | `device-desktop`, `device-option`, `device-option-checked`, `device-phone`, `device-tablet` |
-| `segnavia-paper-picker` | `orientation-option`, `orientation-option-pressed`, `picker`, `size-option` |
+| `segnavia-device` | `device-desktop`, `device-group`, `device-option`, `device-option-checked`, `device-phone`, `device-tablet` |
+| `segnavia-paper-picker` | `orientation-group`, `orientation-option`, `orientation-option-pressed`, `picker`, `picker-label`, `picker-legend`, `size-option` |
 <!-- styled-parts:end -->
 
 `unstyled` on the stage, page or paper drops even the geometry, for a host that lays them out itself.

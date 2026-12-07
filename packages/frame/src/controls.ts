@@ -311,7 +311,9 @@ export class SegnaviaTrack extends SegnaviaControl {
     if (!deckState?.deck) return
     for (const item of list.querySelectorAll<HTMLElement>('[data-go]')) {
       const index = Number(item.dataset.go)
-      item.dataset.state = trackSegmentState(deckState, index, deckState.index)
+      const segmentState = trackSegmentState(deckState, index, deckState.index)
+      item.dataset.state = segmentState
+      this.syncSegmentStateParts(item, segmentState, false)
       item.style.setProperty('--progress', deckState.playing ? String(deckState.progress) : '1')
     }
   }
@@ -320,9 +322,18 @@ export class SegnaviaTrack extends SegnaviaControl {
       const index = Number(item.dataset.go)
       const segment = item.querySelector<HTMLElement>('.segment')
       if (!segment) continue
-      segment.dataset.state = index >= state.lockedFrom ? 'locked' : index < state.index ? 'done' : index === state.index ? 'current' : 'upcoming'
+      const segmentState = index >= state.lockedFrom ? 'locked' : index < state.index ? 'done' : index === state.index ? 'current' : 'upcoming'
+      segment.dataset.state = segmentState
+      this.syncSegmentStateParts(segment, segmentState, true)
       segment.style.setProperty('--progress', String(state.progress))
     }
+  }
+  private syncSegmentStateParts(segment: HTMLElement, state: string, continuous: boolean) {
+    segment.part.toggle('segment-locked', state === 'locked')
+    segment.part.toggle('segment-continuous', continuous)
+    const fill = segment.querySelector<HTMLElement>('.fill')
+    fill?.part.toggle('segment-fill-done', state === 'done')
+    fill?.part.toggle('segment-fill-current', state === 'current')
   }
   protected clicked(event: Event) {
     if (this.playback?.state.playback === 'continuous') return

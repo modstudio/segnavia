@@ -105,13 +105,13 @@ export class SegnaviaPaperPicker extends HTMLElement {
   connectedCallback() {
     if (!this.drawn) {
       this.root.innerHTML = `<style>${TOKENS_CSS}${PICKER_CSS}</style><div class="picker" part="picker">
-        <label class="paper"><span></span><select part="size-option"></select></label>
+        <label class="paper" part="picker-label"><span></span><select part="size-option"></select></label>
         <div class="custom">
-          <label><span data-label="width"></span><input name="width" type="number" step="any" part="size-option"></label>
-          <label><span data-label="height"></span><input name="height" type="number" step="any" part="size-option"></label>
-          <label><span data-label="unit"></span><select name="unit" part="size-option">${PAPER_UNITS.map((unit) => `<option value="${unit}">${unit}</option>`).join('')}</select></label>
+          <label part="picker-label"><span data-label="width"></span><input name="width" type="number" step="any" part="size-option"></label>
+          <label part="picker-label"><span data-label="height"></span><input name="height" type="number" step="any" part="size-option"></label>
+          <label part="picker-label"><span data-label="unit"></span><select name="unit" part="size-option">${PAPER_UNITS.map((unit) => `<option value="${unit}">${unit}</option>`).join('')}</select></label>
         </div>
-        <fieldset><legend></legend><div class="orientation">${ORIENTATIONS.map((orientation) => `<button type="button" value="${orientation}" part="orientation-option"></button>`).join('')}</div></fieldset>
+        <fieldset><legend part="picker-legend"></legend><div class="orientation" part="orientation-group">${ORIENTATIONS.map((orientation) => `<button type="button" value="${orientation}" part="orientation-option"></button>`).join('')}</div></fieldset>
       </div>`
       this.root.addEventListener('change', this.changed)
       this.root.addEventListener('click', this.clicked)
