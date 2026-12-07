@@ -227,7 +227,6 @@ const PICKER_CSS = `
 *{box-sizing:border-box}
 .picker{display:grid;gap:14px}
 label{display:grid;gap:6px}
-select,input,button{font:inherit}
 select,input{inline-size:100%;min-block-size:38px;padding-block:7px;padding-inline:10px}
 select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .custom{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(5rem,.5fr);gap:10px}

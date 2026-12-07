@@ -219,23 +219,14 @@ animation frame was then never sent, and the page kept its placeholder height.
 never shrink to a short page. A screen frame showing composed papers measures
 the body's box because its composer pins the root to the viewport.
 
-**Viewing is headless; the skin is optional.** Each host has its own design
-system. One host's rules forbid hand-rolled controls, another uses Tailwind,
-and another uses Vue. A host builds controls from `DeckController` with its own
-components, on a stage that brings only geometry, all at zero specificity.
-`<segnavia-player>` is a finished skin for hosts that want to use the
-library as it is, so it is designed to look right without any host styling.
-It lives in a separate entry point that a headless host never loads.
-
-**Styled components sit between the two.** A host may want a finished
-caption or track but its own buttons. Each control is its own element,
-connected to a stage by `for`, and the player is only a layout of them, so
-the player and the components cannot look or behave differently.
-
-**Light and dark follow `color-scheme`.** Every color falls back to
-`light-dark()`, so a host's own theme switch reaches the components with no
-wiring, and the player's `theme` only sets its `color-scheme`.
-The overlay caption and control bar are the exception: both take a dark scheme, the caption reads on its own line box and the bar reads on the scrim.
+**Viewing owns behavior and geometry; hosts own appearance.** The player and
+styled controls ship no colors, fonts, borders, shadows, radii, scrims or
+transitions. Focus and drag insertion feedback remain visible with
+`currentColor`. Hosts paint documented parts and states; captioned video takes
+the same stylesheet through `playerCss`. `PLAYER_STYLE_PROPERTIES` contains
+only geometry. The library look and `theme` attribute were removed because host
+design systems own those choices and maintaining another look was a support
+burden. Headless elements keep their plain token defaults.
 
 **The elements are Web Components with no framework.** A custom element
 works in Vue, React and plain HTML alike, and a framework wrapper is a thin

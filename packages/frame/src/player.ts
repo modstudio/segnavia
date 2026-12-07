@@ -1,5 +1,5 @@
 // <segnavia-player>: the finished player; hosts wanting less use its components or the headless stage and controller.
-// Attributes: src, theme, notes, hash, prefetch, transition,
+// Attributes: src, notes, hash, prefetch, transition,
 // transition-duration, playback, captions, presentation, fit, devices and device. Properties:
 // controller, resolveSlide, watched, css, cspExtra, forms, labels and transition. The actions
 // and below slots add host chrome. Parts expose the player, stage, notes,

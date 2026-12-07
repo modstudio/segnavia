@@ -80,10 +80,12 @@ export class RailReorder {
   }
 
   private mark(button: HTMLButtonElement, position: 'before' | 'after' | null) {
-    button.toggleAttribute('data-insert', position !== null)
     if (position) button.dataset.insert = position
-    button.part.remove('thumbnail-insert-before', 'thumbnail-insert-after')
-    if (position) button.part.add(position === 'before' ? 'thumbnail-insert-before' : 'thumbnail-insert-after')
+    else delete button.dataset.insert
+    if (typeof button.part?.remove === 'function') {
+      button.part.remove('thumbnail-insert-before', 'thumbnail-insert-after')
+      if (position) button.part.add(position === 'before' ? 'thumbnail-insert-before' : 'thumbnail-insert-after')
+    }
   }
 
   private drop = (event: DragEvent) => {

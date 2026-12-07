@@ -30,6 +30,7 @@ import {
   type Workspace,
 } from './checks/rules.ts'
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
+import { checkStyledAppearance } from './checks/styled-appearance.ts'
 import { checkStyledParts, type StyledPartSource, styledDeviceNames, styledElementNames, styledElementSource } from './checks/styled-parts.ts'
 import { testVacuityFindings } from './checks/test-vacuity.ts'
 import { checkVueImports } from './checks/vue-imports.ts'
@@ -149,6 +150,24 @@ function styledPartsFindings(): Finding[] {
   })
 }
 
+function styledAppearanceFindings(): Finding[] {
+  // document-rail.ts and the headless base/item-settings styles deliberately
+  // retain their plain token defaults; ruling q7186 keeps them outside this layer.
+  const paths = [
+    'packages/frame/src/player-style.ts',
+    'packages/frame/src/controls-style.ts',
+    'packages/frame/src/controls.ts',
+    'packages/frame/src/caption.ts',
+    'packages/frame/src/device-control-values.ts',
+    'packages/frame/src/rail.ts',
+    'packages/frame/src/rail-reorder.ts',
+    'packages/frame/src/refusal.ts',
+    'packages/frame/src/paper-picker.ts',
+    'packages/render/src/video-tab.ts',
+  ]
+  return checkStyledAppearance(paths.map((relative) => ({ path: relative, text: readFileSync(path.join(ROOT, relative), 'utf8') })))
+}
+
 function structural(names: string[]): Finding[] {
   const all = workspaces()
   const findings: Finding[] = []
@@ -157,6 +176,7 @@ function structural(names: string[]): Finding[] {
   findings.push(...checkVueDependencies([...all.values()]))
   findings.push(...checkBunEngine(readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'), [...all.values()]))
   findings.push(...styledPartsFindings())
+  findings.push(...styledAppearanceFindings())
   const rootManifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
   const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as { compilerOptions: { customConditions?: string[] } }
   const packages = Object.keys(PACKAGES).map((name) => {

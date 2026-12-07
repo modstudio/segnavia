@@ -4,7 +4,7 @@ import { parseVideoPlayerStyle } from './video-player-style.ts'
 
 describe('deckVideo playerStyle', () => {
   test('accepts every public property and literal values', () => {
-    const value = Object.fromEntries(PLAYER_STYLE_PROPERTIES.map((name) => [name, name === '--segnavia-font' ? 'Host Sans, sans-serif' : '12px']))
+    const value = Object.fromEntries(PLAYER_STYLE_PROPERTIES.map((name) => [name, '12px']))
     expect(parseVideoPlayerStyle(value)).toEqual(value)
     expect(parseVideoPlayerStyle({})).toEqual({})
   })
@@ -14,7 +14,10 @@ describe('deckVideo playerStyle', () => {
   })
 
   test('refuses an unknown name and gives the accepted names', () => {
-    expect(() => parseVideoPlayerStyle({ '--host-color': 'red' })).toThrow('entry "--host-color" is not a player property; use one of --segnavia-bg')
+    expect(() => parseVideoPlayerStyle({ '--segnavia-accent': 'red' })).toThrow(
+      'entry "--segnavia-accent" is not a geometry property; use one of --segnavia-rail-size',
+    )
+    expect(() => parseVideoPlayerStyle({ '--segnavia-accent': 'red' })).toThrow('move appearance to playerCss')
   })
 
   test.each([
@@ -29,12 +32,12 @@ describe('deckVideo playerStyle', () => {
     ['URL(image.png)', 'URL'],
     ['Var(--host-color)', 'variable'],
   ])('refuses a %s value (%s)', (value) => {
-    expect(() => parseVideoPlayerStyle({ '--segnavia-accent': value })).toThrow(
-      'entry "--segnavia-accent" has an invalid value; pass a non-empty string of at most 256 characters',
+    expect(() => parseVideoPlayerStyle({ '--segnavia-caption-size': value })).toThrow(
+      'entry "--segnavia-caption-size" has an invalid value; pass a non-empty string of at most 256 characters',
     )
   })
 
   test('refuses a non-string value', () => {
-    expect(() => parseVideoPlayerStyle({ '--segnavia-accent': 12 })).toThrow('entry "--segnavia-accent" has an invalid value')
+    expect(() => parseVideoPlayerStyle({ '--segnavia-caption-size': 12 })).toThrow('entry "--segnavia-caption-size" has an invalid value')
   })
 })

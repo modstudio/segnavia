@@ -1,12 +1,21 @@
 import type { Page, Print, SlotsOptions } from '@segnavia/format'
-import { CORNER_SCALE_CSS } from './controls-style.ts'
 import { loadThumbnailPageValue } from './document-value-load.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { railSelection } from './rail-navigation.ts'
 import { RAIL_REORDER_CSS, RailReorder, type RailReorderIntent } from './rail-reorder.ts'
 import type { SegnaviaThumbnail } from './thumbnail.ts'
 
-const CSS = `${CORNER_SCALE_CSS}
+// Document authoring is outside the styled viewing layer. Keep its existing
+// plain token defaults private so controls-style.ts can remain appearance-free.
+const DOCUMENT_RAIL_CORNERS = `:host{
+  --_radius:var(--segnavia-radius,12px);
+  --_radius-control:calc(var(--_radius) * 5 / 6);
+  --_radius-panel-button:calc(var(--_radius) * 7 / 12);
+  --_radius-mark:calc(var(--_radius) * 1 / 3);
+  --_radius-line:calc(var(--_radius) * 1 / 6);
+}`
+
+const CSS = `${DOCUMENT_RAIL_CORNERS}
 :host{display:block;inline-size:var(--segnavia-rail-size,160px);min-block-size:0;color:var(--segnavia-ink,CanvasText)}
 ol{box-sizing:border-box;display:flex;flex-direction:column;gap:10px;max-block-size:100vh;overflow:auto;list-style:none;margin:0;padding:12px}
 li{flex:none;position:relative}button{font:inherit}

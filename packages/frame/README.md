@@ -4,6 +4,10 @@
 
 The deck accepts `resolveSlide` for host resolution of a slide's content and `css` for host styling.
 
+The player and styled controls ship only behavior and geometry. Hosts own their
+appearance through documented parts, geometry custom properties and state
+attributes. Their stylesheet reaches captioned video through `playerCss`.
+
 Placement-capable surfaces use `placements.resolve` to ask the host for placed assets.
 
 Printing accepts `inline` to let the host turn a slide image path into loadable content.

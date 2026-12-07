@@ -1,0 +1,44 @@
+segnavia-player {
+  color-scheme: light dark;
+  background: light-dark(#f4f4f2, #0f1013);
+  color: light-dark(#18191d, #f3f3f5);
+  font-family: system-ui, sans-serif;
+  border-radius: 12px;
+}
+segnavia-player::part(stage) {
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+}
+segnavia-player::part(bar),
+segnavia-player::part(sound-bar) {
+  background: light-dark(#fff, #17181d);
+}
+segnavia-player::part(play-button) {
+  border-radius: 50%;
+  background: #3a52dd;
+  color: white;
+}
+segnavia-player::part(previous-button),
+segnavia-player::part(next-button),
+segnavia-player::part(mute-button),
+segnavia-player::part(captions-button),
+segnavia-player::part(presentation-button),
+segnavia-player::part(notes-button) {
+  border-radius: 10px;
+}
+segnavia-player::part(caption) {
+  text-align: center;
+  color: light-dark(#686a73, #c8c9d0);
+}
+segnavia-player::part(caption-line) {
+  background: rgb(0 0 0 / 0.8);
+  color: white;
+}
+segnavia-player::part(word-current) {
+  background: #3a52dd;
+  color: white;
+  border-radius: 4px;
+}
+segnavia-player::part(thumbnail-current) {
+  outline: 2px solid #3a52dd;
+}

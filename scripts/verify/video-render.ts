@@ -288,7 +288,7 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: files.on,
     captions: true,
-    playerCss: captionPlayerCss,
+    playerCss: `${captionPlayerCss} segnavia-player{font-family:'Video Host Face'}`,
     origins,
     assets,
   })
@@ -315,21 +315,19 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: captionFiles.font,
     captions: true,
-    playerCss: captionPlayerCss,
+    playerCss: `${captionPlayerCss} segnavia-player{font-family:'Video Host Face'}`,
     origins,
     assets,
     fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
-    playerStyle: { '--segnavia-font': 'Video Host Face' },
   })
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
     fps: 4,
     outputPath: captionFiles.background,
     captions: true,
-    playerCss: captionPlayerCss,
+    playerCss: `${captionPlayerCss} segnavia-player::part(caption-line){background:rgb(255 0 0)}`,
     origins,
     assets,
-    playerStyle: { '--segnavia-caption-background': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
   })
   await renderer.deckVideo(voicedDeck, {
     size: { width: 640, height: 360 },
