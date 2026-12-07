@@ -282,7 +282,16 @@ export async function verifyVideoRender(
   const origins = [{ origin: 'https://assets.example', kinds: ['media'] as const }]
   const assets = async () => ({ body: readFileSync(narrationFile), contentType: 'audio/wav' })
   const files = { on: path.join(directory, 'captions-on.mp4'), off: path.join(directory, 'captions-off.mp4') }
-  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.on, captions: true, origins, assets })
+  const captionPlayerCss = 'segnavia-player::part(caption){color:white}'
+  await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: files.on,
+    captions: true,
+    playerCss: captionPlayerCss,
+    origins,
+    assets,
+  })
   await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.off, captions: false, origins, assets })
   const voiced = probe(ffprobe, files.on)
   const videoDuration = Number(voiced.find((stream) => stream.codec_name === 'h264')?.duration)
@@ -306,6 +315,7 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: captionFiles.font,
     captions: true,
+    playerCss: captionPlayerCss,
     origins,
     assets,
     fonts: [{ family: 'Video Host Face', data: readFileSync(path.resolve('fixtures/hebrew-notice/Alef-Regular.ttf')), format: 'truetype' }],
@@ -316,6 +326,7 @@ export async function verifyVideoRender(
     fps: 4,
     outputPath: captionFiles.background,
     captions: true,
+    playerCss: captionPlayerCss,
     origins,
     assets,
     playerStyle: { '--segnavia-caption-background': 'light-dark(rgb(255 0 0),rgb(0 255 0))' },
@@ -325,6 +336,7 @@ export async function verifyVideoRender(
     fps: 8,
     outputPath: captionFiles.spoken,
     captions: true,
+    playerCss: captionPlayerCss,
     origins,
     assets,
   })

@@ -334,6 +334,7 @@ const video = await renderer.deckVideo(deck, {
   device: 'phone',
   outputPath: '/tmp/deck.mp4',
   captions: true,
+  playerCss: 'segnavia-player::part(caption){color:white;background:rgb(0 0 0 / .8)}',
   origins: [{ origin: 'https://assets.example', kinds: ['image', 'media'] }],
   assets,
   onProgress: ({ frames, total }) => drawVideoProgress(frames / total),

@@ -781,14 +781,23 @@ Before loading the offline player, `deckVideo` establishes the render day,
 fills one slot copy, resolves placed media and host fonts, and embeds the font
 faces as data-URL CSS. The player receives the combined font and host CSS for
 its sandboxed slide frames; the render document also receives the font faces.
+The separate `playerCss` option carries the host's player-chrome stylesheet.
+The library's video geometry CSS stays in the player's shadow root with
+`!important`, and the host cannot override it. The video tab adds `playerCss`
+to its document, where it styles the chrome through the same parts and custom
+properties used by a live host page. Captioned video therefore requires
+non-empty `playerCss`; uncaptioned video does not.
 `playerStyle` carries the live player's public `--segnavia-*` properties to the
 video player itself, so captions can use an embedded face and the host's player
 colors, sizing and radius. Its values must be resolved literals: `var()` and
 `url()` are refused. The overlay caption keeps its dark scheme and line box,
 so a video's captions look the same whatever the page scheme or slide content.
-Its basis fingerprints the prepared deck, resolved CSS and established day in
-addition to the video geometry, timing and player style inputs. Equal inputs use
-deterministic block ids, while speaker notes remain outside the basis. A
+Its basis fingerprints the prepared deck, resolved author CSS, `playerCss` and
+established day in addition to the video geometry, timing and player style
+inputs. A host stylesheet change therefore makes a stored video stale, while
+`DECK_VIDEO_RENDERER_VERSION` continues to mark library renderer changes; hosts
+should use `deckVideoBasis` rather than separately hashing these inputs. Equal
+inputs use deterministic block ids, while speaker notes remain outside the basis. A
 document without a root id mints those ids from a seed that omits notes and
 narration, so editing either never renames a block. Capture waits for and
 freezes only the slide frames that report ready: an HTML frame, or a URL frame
@@ -1081,6 +1090,7 @@ this adds no inbound frame message.
 | `MotifSource`, `motifs` | `<segnavia-page>`, `<segnavia-paper>`, `<segnavia-document>`, `<segnavia-book>`, page `<segnavia-thumbnail>` views, live board page, paper and book items, `printPages`, `pagePdf`, `pagesPdf`, `pageImage`, `bookPdf` | Reusable designed content by key and optional pinned revision, plus per-placement live data and allowed authored link origins. The optional `placed` callback receives the chosen versions, motif fonts and unavailable binding paths. Book section HTML expands motifs before its screen or PDF document is built; page and book parent-page furniture use the same printed-page context. Decks and slides do not expand host motif placements; their library `segnavia:logo` placement needs no source and does expand. |
 | Printed document | `<segnavia-page>`, `pagePdf`, `pagesPdf` and browser `printPages` | A printed document holds designed pages, flowing sections and records in author order. A section may name a geometry from `style.pageGeometries`, so the document can compose several papers. Its folios come from the section plan's counted and restart settings; parent rules choose each page's parent, face and side. Named parent pages supply binding-relative logical margins and inherited named regions on `blockStart`, `blockEnd`, `inlineStart` (binding) or `inlineEnd` (outer). The built-in `head` and `foot` names use the two block edges. Each region becomes a `data-segnavia-region` box; this parent-page furniture is distinct from a template's `data-region` content target. The composer measures content in each section's paper-sized boxes, resolves declared variables and named head templates for each planned page, and fills every parent region through `fillRegion`. Composition waits for fonts and images, and printing waits for the composer; failures and page-limit overruns are refused. |
 | `css` | `<segnavia-stage>`, `<segnavia-page>`, `<segnavia-paper>`, `<segnavia-player>`, render options | House style. |
+| `playerCss` | `deckVideo` render options | The host's player-chrome stylesheet over documented parts and custom properties. The video tab adds it to its document, outside the player's shadow-root geometry CSS. It takes no external resources: `url()` and `@import` are refused. |
 | `cspExtra` | `<segnavia-stage>`, `<segnavia-page>`, `<segnavia-paper>`, `<segnavia-player>` | The host's own CSP emitted as a second policy that is enforced independently and can only narrow the frame's policy. |
 | `forms: 'refuse'` | `<segnavia-stage>`, `<segnavia-page>`, `<segnavia-book>`, `<segnavia-paper>`, `<segnavia-document>`, `<segnavia-thumbnail>`, `<segnavia-board>`, `<segnavia-player>` / `DeckController` and print-document options | Omits `allow-forms` from a `scripts: 'sandboxed'` author frame. Without the option, scripted frames keep `allow-scripts allow-forms`; `form-action 'none'` remains in the frame policy in both cases. |
 | `serveFrame` | `<segnavia-page>`, `<segnavia-book>`, `<segnavia-printed-pages>`, `<segnavia-paper>`, `<segnavia-player>` / `DeckController`, `<segnavia-board>` and bridge-carrying thumbnails | Receives `{ html, policy, kind }` and returns an HTTP(S) URL that serves that exact single-use frame document; multiple policies are joined with `, `. A host must expire unfetched superseded writes. For served `scripts: 'sandboxed'` documents, `script-src 'self'` binds to the serving origin, which should be dedicated and serve no unintended executable content. Without the option, frames use `srcdoc`. Bridgeless thumbnails and browser printing remain on `srcdoc`. |
