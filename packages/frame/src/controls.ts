@@ -313,10 +313,7 @@ export class SegnaviaTrack extends SegnaviaControl {
       const index = Number(item.dataset.go)
       const segmentState = trackSegmentState(deckState, index, deckState.index)
       item.dataset.state = segmentState
-      item.part.toggle('segment-locked', segmentState === 'locked')
-      item.part.toggle('segment-continuous', false)
-      item.querySelector<HTMLElement>('.fill')?.part.toggle('segment-fill-done', segmentState === 'done')
-      item.querySelector<HTMLElement>('.fill')?.part.toggle('segment-fill-current', segmentState === 'current')
+      this.syncSegmentStateParts(item, segmentState, false)
       item.style.setProperty('--progress', deckState.playing ? String(deckState.progress) : '1')
     }
   }
@@ -327,12 +324,16 @@ export class SegnaviaTrack extends SegnaviaControl {
       if (!segment) continue
       const segmentState = index >= state.lockedFrom ? 'locked' : index < state.index ? 'done' : index === state.index ? 'current' : 'upcoming'
       segment.dataset.state = segmentState
-      segment.part.toggle('segment-locked', segmentState === 'locked')
-      segment.part.toggle('segment-continuous', true)
-      segment.querySelector<HTMLElement>('.fill')?.part.toggle('segment-fill-done', segmentState === 'done')
-      segment.querySelector<HTMLElement>('.fill')?.part.toggle('segment-fill-current', segmentState === 'current')
+      this.syncSegmentStateParts(segment, segmentState, true)
       segment.style.setProperty('--progress', String(state.progress))
     }
+  }
+  private syncSegmentStateParts(segment: HTMLElement, state: string, continuous: boolean) {
+    segment.part.toggle('segment-locked', state === 'locked')
+    segment.part.toggle('segment-continuous', continuous)
+    const fill = segment.querySelector<HTMLElement>('.fill')
+    fill?.part.toggle('segment-fill-done', state === 'done')
+    fill?.part.toggle('segment-fill-current', state === 'current')
   }
   protected clicked(event: Event) {
     if (this.playback?.state.playback === 'continuous') return

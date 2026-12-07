@@ -26,6 +26,8 @@ test('selection sync preserves a reorder insertion part', async () => {
 
   expect([...names]).toEqual(['thumbnail-insert-before', 'thumbnail', 'thumbnail-current'])
   expect([...previewNames]).toEqual(['thumbnail-preview-current'])
+  ;(rail as unknown as { syncSelection(state: { index: number }): void }).syncSelection({ index: 1 })
+  expect([...previewNames]).toEqual([])
   if (previousHTMLElement) Object.defineProperty(globalThis, 'HTMLElement', previousHTMLElement)
   else Reflect.deleteProperty(globalThis, 'HTMLElement')
 })
@@ -43,4 +45,6 @@ test('overflow sync gives the rail the same before and after states as its data 
 
   expect([...attributes]).toEqual(['data-more-before', 'data-more-after'])
   expect([...names]).toEqual(['rail-more-before', 'rail-more-after'])
+  syncRailOverflowState(list as unknown as HTMLOListElement, { before: false, after: true })
+  expect([...names]).toEqual(['rail-more-after'])
 })
