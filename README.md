@@ -1,7 +1,7 @@
 # Segnavia
 
 Segnavia holds **pages**, **slides** and **decks** as self-contained HTML, shows them in
-any web app (headless, or with an optional finished skin), prints them, and lets a slide **play**: narration sets its pace,
+any web app (headless, or with appearance-free player geometry), prints them, and lets a slide **play**: narration sets its pace,
 and annotations measured on a real app's screens appear as the words that
 name them are spoken.
 

@@ -84,7 +84,8 @@ export class RailReorder {
     else delete button.dataset.insert
     if (typeof button.part?.remove === 'function') {
       button.part.remove('thumbnail-insert-before', 'thumbnail-insert-after')
-      if (position) button.part.add(position === 'before' ? 'thumbnail-insert-before' : 'thumbnail-insert-after')
+      if (position === 'before') button.part.add('thumbnail-insert-before')
+      if (position === 'after') button.part.add('thumbnail-insert-after')
     }
   }
 
