@@ -1,5 +1,13 @@
 # @segnavia/layout
 
+## 0.66.2
+
+### Patch Changes
+
+- Updated dependencies [b4ae229]
+- Updated dependencies [721b5b2]
+  - @segnavia/format@0.66.2
+
 ## 0.66.1
 
 ### Patch Changes

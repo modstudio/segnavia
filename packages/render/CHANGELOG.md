@@ -1,5 +1,17 @@
 # @segnavia/render
 
+## 0.66.2
+
+### Patch Changes
+
+- b4ae229: Export the host `Limits`, `OriginApproval`, and `PreflightProfileInput` schemas and the serializable `pagePdf` and `pagesPdf` option schemas, parser, and JSON Schema generator. Malformed metadata and imposition options now produce `RenderRefusedError` instead of exposing a raw Zod error. Wrong-typed serializable render fields now use authored option-path refusals; the existing authored refusals, including `moment`'s finite-epoch sentence, stay unchanged. When options carry several faults, the first one reported can differ from before; for example, an imposition with both an out-of-range paper and too many cells now names the paper first. Drawing versions rise because drawing-source option parsers changed, with no visual change.
+- Updated dependencies [b4ae229]
+- Updated dependencies [721b5b2]
+  - @segnavia/format@0.66.2
+  - @segnavia/frame@0.66.2
+  - @segnavia/html@0.66.2
+  - @segnavia/layout@0.66.2
+
 ## 0.66.1
 
 ### Patch Changes
