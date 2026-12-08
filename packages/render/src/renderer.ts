@@ -17,6 +17,7 @@ import type {
 } from './options.ts'
 import type { MergedPdf, MergePart } from './pdf-merge.ts'
 import type { PdfOptions } from './protection-options.ts'
+import type { PagePdfDataOptions, PagesPdfDataOptions } from './render-option-schemas.ts'
 import type { DeckVideo, DeckVideoOptions } from './video-options.ts'
 import type { Watermark } from './watermark-options.ts'
 
@@ -35,9 +36,14 @@ export interface RendererOptions {
   jsHeapMb?: number
 }
 
-export type PagePdfOptions = PageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
+type LegacyPagePdfOptions = PageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
+type PagePdfHostFields = 'origins' | 'effects' | 'preflight' | 'asOf' | 'pageWidths' | 'protection' | 'watermark'
+export type PagePdfOptions = Omit<PagePdfDataOptions, PagePdfHostFields> &
+  Pick<LegacyPagePdfOptions, PagePdfHostFields> &
+  Omit<LegacyPagePdfOptions, keyof PagePdfDataOptions>
 export type ParsedPagePdfOptions = ParsedPageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
-export type PagesPdfOptions = PagePdfOptions & { imposition?: ImpositionInput; skipRefused?: false | { report(refused: readonly InputRefusal[]): void } }
+export type PagesPdfOptions = PagePdfOptions &
+  Pick<PagesPdfDataOptions, 'imposition'> & { skipRefused?: false | { report(refused: readonly InputRefusal[]): void } }
 export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
   imposition?: ImpositionInput
   skipRefused?: { report(refused: readonly InputRefusal[]): void }

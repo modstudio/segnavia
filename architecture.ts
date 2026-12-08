@@ -246,6 +246,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'playwright-core',
       'pdf-lib',
       'pdfjs-dist',
+      'zod',
     ],
   },
   capture: { runtime: 'server', imports: ['@segnavia/format', '@segnavia/frame', '@segnavia/render', 'playwright-core'] },

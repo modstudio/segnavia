@@ -2,6 +2,7 @@ import type { PreflightRegion } from './fill.ts'
 import { FIT_STRATEGIES } from './fit.ts'
 import type { FontFailure } from './fonts.ts'
 import { coverageIncompleteEntries } from './preflight-messages.ts'
+import { PREFLIGHT_CHECKS, type PreflightCheck, type PreflightProfile } from './preflight-profile.ts'
 import type { SlotFitState } from './slots.ts'
 
 export {
@@ -12,72 +13,18 @@ export {
   preflightRefusal,
   slotCoverageIncompleteMessage,
 } from './preflight-messages.ts'
-
-export const PREFLIGHT_CHECKS = [
-  'fit-limit',
-  'region-truncated',
-  'region-overset',
-  'furniture-overset',
-  'inline-overflow',
-  'hj-violations',
-  'margin-overset',
-  'slot-overset',
-  'font-missing',
-  'placement-missing',
-  'css-var-invalid',
-  'css-url-network',
-  'layout-report',
-  'coverage-incomplete',
-  'device-shot',
-] as const
-
-export type PreflightCheck = (typeof PREFLIGHT_CHECKS)[number]
-export type PreflightSeverity = 'off' | 'warning' | 'error'
-export type PreflightProfile = Readonly<Record<PreflightCheck, PreflightSeverity>>
-export type PreflightPreset = 'default' | 'strict' | 'off'
-export type PreflightProfileInput = PreflightPreset | Partial<Record<PreflightCheck, PreflightSeverity>>
-
-const profile = (severity: PreflightSeverity): PreflightProfile =>
-  Object.freeze(Object.fromEntries(PREFLIGHT_CHECKS.map((check) => [check, severity])) as Record<PreflightCheck, PreflightSeverity>)
-
-export const PREFLIGHT_PRESETS: Readonly<Record<PreflightPreset, PreflightProfile>> = Object.freeze({
-  default: Object.freeze({ ...profile('warning'), 'device-shot': 'off' }),
-  strict: profile('error'),
-  off: profile('off'),
-})
-
-const severities = new Set<unknown>(['off', 'warning', 'error'])
-
-export function resolvePreflightProfile(input: PreflightProfileInput = 'default'): PreflightProfile {
-  if (typeof input === 'string') {
-    const preset = (PREFLIGHT_PRESETS as Record<string, PreflightProfile | undefined>)[input]
-    if (!preset) throw new Error(`Preflight preset ${JSON.stringify(input)} is unknown; use "default", "strict", or "off" to clear this refusal.`)
-    return preset
-  }
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new Error('The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.')
-  }
-  const unknown = Object.keys(input).find((check) => !(PREFLIGHT_CHECKS as readonly string[]).includes(check))
-  if (unknown) throw new Error(`Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`)
-  const resolved = { ...PREFLIGHT_PRESETS.default }
-  for (const check of PREFLIGHT_CHECKS) {
-    const severity = input[check]
-    if (severity === undefined) continue
-    if (!severities.has(severity)) {
-      throw new Error(`Preflight severity ${JSON.stringify(severity)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`)
-    }
-    resolved[check] = severity
-  }
-  return Object.freeze(resolved)
-}
-
-export function preflightEnabled(profile: PreflightProfile): boolean {
-  return PREFLIGHT_CHECKS.some((check) => profile[check] !== 'off')
-}
-
-export function regionOverflowRefusalEnabled(profile?: PreflightProfile): boolean {
-  return profile?.['region-overset'] !== 'off'
-}
+export {
+  PREFLIGHT_CHECKS,
+  PREFLIGHT_PRESETS,
+  type PreflightCheck,
+  type PreflightPreset,
+  type PreflightProfile,
+  PreflightProfileInput,
+  type PreflightSeverity,
+  preflightEnabled,
+  regionOverflowRefusalEnabled,
+  resolvePreflightProfile,
+} from './preflight-profile.ts'
 
 export interface PreflightLocation {
   readonly folio?: string

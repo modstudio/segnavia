@@ -1,0 +1,165 @@
+import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, renderIssuePath } from '@segnavia/format'
+import { z } from 'zod'
+import { renderPreflightSchema } from './preflight.ts'
+import { protectionSchema } from './protection-options.ts'
+import { unknownFirstRenderObject } from './render-option-errors.ts'
+import { watermarkSchema } from './watermark-options.ts'
+
+type PageCall = 'pagePdf' | 'pagesPdf'
+export type HostPath = readonly [string] | readonly [string, string]
+
+export const PAGE_PDF_HOST_PATHS = [
+  ['newId'],
+  ['assets'],
+  ['assetBudget'],
+  ['fonts'],
+  ['fontSource'],
+  ['brandSource'],
+  ['fontLoad'],
+  ['progress'],
+  ['localFonts'],
+  ['beforeOutput'],
+  ['slots'],
+  ['placements'],
+  ['overflow'],
+  ['marks'],
+  ['press'],
+  ['anchors'],
+  ['motifs'],
+  ['asOf', 'report'],
+  ['effects', 'report'],
+  ['preflight', 'report'],
+] as const satisfies readonly HostPath[]
+
+export const PAGES_PDF_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['skipRefused', 'report'] as const] as const
+type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
+
+export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
+  PagePdfHostKey,
+  true
+>
+
+interface UnionIssue {
+  errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
+}
+
+function authoredSharedSchema<T extends z.ZodType>(call: PageCall, root: string, schema: T) {
+  return z.union([schema, z.never()], {
+    error: (issue) => {
+      const first = (issue as UnionIssue).errors?.[0]?.[0]
+      if (first === undefined) return `${call} options.${root} is invalid; pass a valid ${root} or omit it to clear this refusal.`
+      if (first.code === 'custom' || first.code === 'unrecognized_keys') return first.message
+      const path = renderIssuePath(['options', root, ...first.path])
+      return `${call} ${path} is invalid; pass a valid ${path} or omit ${root} to clear this refusal.`
+    },
+  })
+}
+
+function stringOption(call: PageCall, path: string) {
+  return z.string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` }).optional()
+}
+
+function booleanOption(call: PageCall, path: string) {
+  return z.boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` }).optional()
+}
+
+function effectsSchema(call: PageCall) {
+  const raster = unknownFirstRenderObject(
+    call,
+    ['effects', 'raster'],
+    {
+      dpi: z
+        .number({ error: `${call} options.effects.raster.dpi needs to be a number; pass a number or omit effects.raster.dpi to clear this refusal.` })
+        .optional(),
+      quality: z
+        .number({
+          error: `${call} options.effects.raster.quality needs to be a number; pass a number or omit effects.raster.quality to clear this refusal.`,
+        })
+        .optional(),
+    },
+    `${call} options.effects.raster needs to be an object; pass an object or omit effects.raster to clear this refusal.`,
+  )
+  const object = unknownFirstRenderObject(
+    call,
+    ['effects'],
+    { raster: raster.optional() },
+    `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
+  )
+  return z
+    .union([z.literal(false), object], {
+      error: `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
+    })
+    .optional()
+}
+
+function serializableRenderShape(call: PageCall) {
+  const asOf = unknownFirstRenderObject(
+    call,
+    ['asOf'],
+    { zone: stringOption(call, 'asOf.zone') },
+    `${call} options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.`,
+  )
+  return {
+    edition: stringOption(call, 'edition'),
+    origins: z
+      .array(OriginApproval, {
+        error: `${call} options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.`,
+      })
+      .optional(),
+    css: stringOption(call, 'css'),
+    limits: Limits.optional(),
+    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
+    waitForPageReady: booleanOption(call, 'waitForPageReady'),
+    preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
+    pageWidths: PageWidths.optional(),
+    effects: effectsSchema(call),
+    moment: z.number({ error: 'moment must be finite epoch milliseconds.' }).optional(),
+    asOf: asOf.optional(),
+    preflight: renderPreflightSchema(call).optional(),
+  }
+}
+
+function pagePdfShape(call: PageCall) {
+  return {
+    ...serializableRenderShape(call),
+    protection: protectionSchema(call).optional(),
+    watermark: watermarkSchema(call).optional(),
+    metadata: authoredSharedSchema(call, 'metadata', DocumentMetadata).optional(),
+  }
+}
+
+export const PagePdfOptionsSchema = unknownFirstRenderObject(
+  'pagePdf',
+  [],
+  pagePdfShape('pagePdf'),
+  'pagePdf options need to be an object; pass an options object to clear this refusal.',
+)
+
+export const PagesPdfOptionsSchema = unknownFirstRenderObject(
+  'pagesPdf',
+  [],
+  {
+    ...pagePdfShape('pagesPdf'),
+    imposition: authoredSharedSchema('pagesPdf', 'imposition', Imposition).optional(),
+    skipRefused: z
+      .literal(false, {
+        error: 'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+      })
+      .transform(() => undefined)
+      .optional(),
+  },
+  'pagesPdf options need to be an object; pass an options object to clear this refusal.',
+)
+
+export const RENDER_OPTION_SCHEMAS = {
+  pagePdf: PagePdfOptionsSchema,
+  pagesPdf: PagesPdfOptionsSchema,
+} as const
+
+export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS
+export type PagePdfDataOptions = z.input<typeof PagePdfOptionsSchema>
+export type PagesPdfDataOptions = z.input<typeof PagesPdfOptionsSchema>
+
+export function renderOptionJsonSchemas() {
+  return Object.fromEntries(Object.entries(RENDER_OPTION_SCHEMAS).map(([call, schema]) => [call, z.toJSONSchema(schema, { io: 'input' })]))
+}

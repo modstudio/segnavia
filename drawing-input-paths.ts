@@ -195,6 +195,7 @@ export const NON_DRAWING_INPUTS = [
   'packages/render/src/errors.ts',
   'packages/render/src/progress.ts',
   'packages/render/src/render-deadline.ts',
+  'packages/render/src/render-option-errors.ts',
   'packages/render/src/render-option-keys.ts',
   'packages/render/src/renderer.ts',
 ] as const

@@ -1,23 +1,93 @@
+import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
-import { refuseUnknownNestedOptions } from './render-option-keys.ts'
+import { renderOptionRefusal, unknownFirstRenderObject } from './render-option-errors.ts'
 import type { RenderCall } from './renderer.ts'
 
 export type WatermarkPosition = 'start' | 'center' | 'end'
+type WatermarkRenderCall = Exclude<RenderCall, 'bookPlan' | 'proofImage'>
 
-export interface Watermark {
-  text?: string
-  image?: string
-  lang?: string
-  dir?: 'ltr' | 'rtl' | 'auto'
-  font?: string
-  color?: string
-  opacity?: number
-  /** CSS rotation in degrees clockwise, or a direction-aware rising page diagonal. */
-  rotation?: number | 'diagonal'
-  size?: number
-  position?: { inline?: WatermarkPosition; block?: WatermarkPosition }
-  pages?: 'all' | number[]
+function refusalMessage(field: string, need: string): string {
+  return `The watermark ${field} ${need}; change watermark.${field} or omit the watermark to clear this refusal.`
 }
+
+function stringField(field: string) {
+  return z.string({ error: refusalMessage(field, 'needs to be a string') }).optional()
+}
+
+function unitField(field: string) {
+  const message = refusalMessage(field, 'needs to be greater than 0 and no greater than 1')
+  return z.number({ error: message }).gt(0, { error: message }).lte(1, { error: message }).optional()
+}
+
+const watermarkPages = z
+  .union(
+    [
+      z.literal('all'),
+      z.array(
+        z.number({ error: refusalMessage('pages', 'needs only integer physical page numbers of 1 or more') }).int({
+          error: refusalMessage('pages', 'needs only integer physical page numbers of 1 or more'),
+        }),
+      ),
+    ],
+    { error: refusalMessage('pages', 'needs to be all or an array of physical page numbers') },
+  )
+  .refine((value) => value === 'all' || value.every((page) => page >= 1), {
+    error: refusalMessage('pages', 'needs only integer physical page numbers of 1 or more'),
+  })
+  .optional()
+
+function watermarkPositionSchema(call: WatermarkRenderCall) {
+  const axis = (name: string) =>
+    z.enum(['start', 'center', 'end'], { error: refusalMessage(`position.${name}`, 'needs to be start, center or end') }).optional()
+  return unknownFirstRenderObject(
+    call,
+    ['watermark', 'position'],
+    { inline: axis('inline'), block: axis('block') },
+    refusalMessage('position', 'needs to be an object'),
+  )
+}
+
+function watermarkFont() {
+  return z
+    .string({ error: refusalMessage('font', 'needs to be a string') })
+    .refine((value) => !value.includes('"') && !value.includes("'"), {
+      error:
+        'The watermark.font field may not contain quotes; give family names without quotes; they are quoted for you. Change watermark.font or omit the watermark to clear this refusal.',
+    })
+    .refine((value) => value.split(',').every((family) => family.trim() !== ''), {
+      error: refusalMessage('font', 'needs a non-empty family name on each side of a comma'),
+    })
+    .optional()
+}
+
+export function watermarkSchema(call: WatermarkRenderCall) {
+  const rotationMessage = refusalMessage('rotation', 'needs to be a finite number of degrees or diagonal')
+  return unknownFirstRenderObject(
+    call,
+    ['watermark'],
+    {
+      text: stringField('text'),
+      image: stringField('image'),
+      lang: stringField('lang'),
+      dir: z.enum(['ltr', 'rtl', 'auto'], { error: refusalMessage('dir', 'needs to be ltr, rtl or auto') }).optional(),
+      font: watermarkFont(),
+      color: stringField('color'),
+      opacity: unitField('opacity'),
+      rotation: z.union([z.number({ error: rotationMessage }), z.literal('diagonal')], { error: rotationMessage }).optional(),
+      size: unitField('size'),
+      position: watermarkPositionSchema(call).optional(),
+      pages: watermarkPages,
+    },
+    refusalMessage('option', 'needs to be an object'),
+    (value) =>
+      (value.text === undefined) === (value.image === undefined)
+        ? 'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.'
+        : undefined,
+  )
+}
+
+export const Watermark = watermarkSchema('pagePdf')
+export type Watermark = z.input<typeof Watermark>
 
 export const WATERMARK_OPTION_KEYS = {
   text: true,
@@ -39,84 +109,11 @@ export const WATERMARK_POSITION_OPTION_KEYS = {
   block: true,
 } as const satisfies Record<keyof WatermarkPositionOptions, true>
 
-const POSITIONS = new Set<WatermarkPosition>(['start', 'center', 'end'])
-type WatermarkRenderCall = Exclude<RenderCall, 'bookPlan' | 'proofImage'>
-
-function refusal(field: string, need: string): never {
-  throw new RenderRefusedError(`The watermark ${field} ${need}; change watermark.${field} or omit the watermark to clear this refusal.`)
-}
-
-function parsePosition(value: unknown, call: WatermarkRenderCall): Watermark['position'] {
-  if (value === undefined) return undefined
-  if (!value || typeof value !== 'object' || Array.isArray(value)) refusal('position', 'needs to be an object')
-  const position = value as Record<string, unknown>
-  refuseUnknownNestedOptions(call, position, WATERMARK_POSITION_OPTION_KEYS, ['watermark', 'position'])
-  for (const axis of ['inline', 'block'] as const) {
-    if (position[axis] !== undefined && !POSITIONS.has(position[axis] as WatermarkPosition)) {
-      refusal(`position.${axis}`, 'needs to be start, center or end')
-    }
-  }
-  return {
-    ...(position.inline === undefined ? {} : { inline: position.inline as WatermarkPosition }),
-    ...(position.block === undefined ? {} : { block: position.block as WatermarkPosition }),
-  }
-}
-
-function parsePages(value: unknown): Watermark['pages'] {
-  if (value === undefined || value === 'all') return value
-  if (!Array.isArray(value)) refusal('pages', 'needs to be all or an array of physical page numbers')
-  if (value.some((page) => typeof page !== 'number' || !Number.isInteger(page) || page < 1)) {
-    refusal('pages', 'needs only integer physical page numbers of 1 or more')
-  }
-  return [...value] as number[]
-}
-
-function validateStrings(input: Record<string, unknown>): void {
-  for (const field of ['lang', 'font', 'color'] as const) {
-    if (input[field] !== undefined && typeof input[field] !== 'string') refusal(field, 'needs to be a string')
-  }
-}
-
-function validateNumbers(input: Record<string, unknown>): void {
-  for (const field of ['opacity', 'size'] as const) {
-    const number = input[field]
-    if (number !== undefined && (typeof number !== 'number' || !Number.isFinite(number) || number <= 0 || number > 1)) {
-      refusal(field, 'needs to be greater than 0 and no greater than 1')
-    }
-  }
-  if (input.rotation !== undefined && input.rotation !== 'diagonal' && (typeof input.rotation !== 'number' || !Number.isFinite(input.rotation))) {
-    refusal('rotation', 'needs to be a finite number of degrees or diagonal')
-  }
-}
-
 export function parseWatermark(value: unknown, call: WatermarkRenderCall): Watermark | undefined {
   if (value === undefined) return undefined
-  if (!value || typeof value !== 'object' || Array.isArray(value)) refusal('option', 'needs to be an object')
-  const input = value as Record<string, unknown>
-  refuseUnknownNestedOptions(call, input, WATERMARK_OPTION_KEYS, ['watermark'])
-  const hasText = input.text !== undefined
-  const hasImage = input.image !== undefined
-  if (hasText === hasImage) {
-    throw new RenderRefusedError(
-      'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
-    )
-  }
-  const content = hasText ? input.text : input.image
-  if (typeof content !== 'string') refusal(hasText ? 'text' : 'image', 'needs to be a string')
-  validateStrings(input)
-  if (typeof input.font === 'string' && (input.font.includes('"') || input.font.includes("'"))) {
-    throw new RenderRefusedError(
-      'The watermark.font field may not contain quotes; give family names without quotes; they are quoted for you. Change watermark.font or omit the watermark to clear this refusal.',
-    )
-  }
-  if (typeof input.font === 'string' && input.font.split(',').some((family) => family.trim() === '')) {
-    refusal('font', 'needs a non-empty family name on each side of a comma')
-  }
-  if (input.dir !== undefined && input.dir !== 'ltr' && input.dir !== 'rtl' && input.dir !== 'auto') {
-    refusal('dir', 'needs to be ltr, rtl or auto')
-  }
-  validateNumbers(input)
-  return { ...input, position: parsePosition(input.position, call), pages: parsePages(input.pages) } as Watermark
+  const result = watermarkSchema(call).safeParse(value)
+  if (!result.success) throw renderOptionRefusal(result.error)
+  return result.data
 }
 
 export function parseWatermarkOption<T extends { watermark?: Watermark }>(parsed: T, call: WatermarkRenderCall): T {

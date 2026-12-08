@@ -1,21 +1,82 @@
-import { RenderRefusedError } from './errors.ts'
-import { refuseUnknownNestedOptions } from './render-option-keys.ts'
+import { z } from 'zod'
+import { renderOptionRefusal, unknownFirstRenderObject } from './render-option-errors.ts'
 import type { RenderCall } from './renderer.ts'
 
-export interface PdfPermissions {
-  print?: 'none' | 'low' | 'high'
-  copy?: boolean
-  modify?: boolean
-  annotate?: boolean
-  fillForms?: boolean
-  assemble?: boolean
+type PdfRenderCall = Extract<RenderCall, 'bookPdf' | 'pagePdf' | 'pagesPdf' | 'deckPdf' | 'stampPdf'>
+type PasswordField = 'ownerPassword' | 'openPassword'
+
+function hasUnpairedSurrogate(value: string): boolean {
+  for (let index = 0; index < value.length; index += 1) {
+    const unit = value.charCodeAt(index)
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = value.charCodeAt(index + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) index += 1
+      else return true
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) return true
+  }
+  return false
 }
 
-export interface Protection {
-  ownerPassword?: string
-  openPassword?: string
-  permissions?: PdfPermissions
+function passwordSchema(field: PasswordField) {
+  const path = `protection.${field}`
+  return z
+    .string({ error: `The ${path} field needs a non-empty string; pass a non-empty password, or omit ${path} to clear this refusal.` })
+    .min(1, { error: `The ${path} field needs a non-empty string; pass a non-empty password, or omit ${path} to clear this refusal.` })
+    .refine((value) => !value.startsWith('-'), {
+      error: `The ${path} field is not safe for qpdf; a password may not begin with '-' to clear this refusal.`,
+    })
+    .refine((value) => !value.includes('\0'), {
+      error: `The ${path} field contains U+0000; remove U+0000 from the password to clear this refusal.`,
+    })
+    .refine((value) => !hasUnpairedSurrogate(value), {
+      error: `The ${path} field contains an unpaired surrogate; remove the unpaired surrogate to clear this refusal.`,
+    })
 }
+
+function permissionBoolean(field: string) {
+  return z
+    .boolean({
+      error: `The protection.permissions.${field} field needs a boolean; pass true or false, or omit protection.permissions.${field} for false to clear this refusal.`,
+    })
+    .optional()
+}
+
+const permissionShape = {
+  print: z
+    .enum(['none', 'low', 'high'], {
+      error:
+        "The protection.permissions.print field needs 'none', 'low', or 'high'; pass one of those values, or omit protection.permissions.print for high-quality printing to clear this refusal.",
+    })
+    .optional(),
+  copy: permissionBoolean('copy'),
+  modify: permissionBoolean('modify'),
+  annotate: permissionBoolean('annotate'),
+  fillForms: permissionBoolean('fillForms'),
+  assemble: permissionBoolean('assemble'),
+}
+
+export function protectionSchema(call: PdfRenderCall) {
+  const permissions = unknownFirstRenderObject(
+    call,
+    ['protection', 'permissions'],
+    permissionShape,
+    'The protection.permissions field needs an object; pass an object, or omit protection.permissions to clear this refusal.',
+  )
+  return unknownFirstRenderObject(
+    call,
+    ['protection'],
+    {
+      ownerPassword: passwordSchema('ownerPassword').optional(),
+      openPassword: passwordSchema('openPassword').optional(),
+      permissions: permissions.optional(),
+    },
+    'The protection field needs an object; pass an object, or omit protection to clear this refusal.',
+  )
+}
+
+export const Protection = protectionSchema('pagePdf')
+export type Protection = z.input<typeof Protection>
+export type PdfPermissions = NonNullable<Protection['permissions']>
 
 export interface PdfOptions {
   protection?: Protection
@@ -26,6 +87,7 @@ export const PROTECTION_OPTION_KEYS = {
   openPassword: true,
   permissions: true,
 } as const satisfies Record<keyof Protection, true>
+
 const PERMISSION_TABLE = {
   print: { argument: 'print', defaultValue: 'high', enabledValue: 'full', disabledValue: 'none' },
   copy: { argument: 'extract', defaultValue: false, enabledValue: 'y', disabledValue: 'n' },
@@ -38,67 +100,10 @@ export const PERMISSION_OPTION_KEYS = Object.fromEntries(Object.keys(PERMISSION_
   keyof typeof PERMISSION_TABLE,
   true
 >
-type BooleanPermission = Exclude<keyof PdfPermissions, 'print'>
 type PermissionRule = { argument: string; defaultValue: PdfPermissions[keyof PdfPermissions]; enabledValue: string; disabledValue: string }
-type PdfRenderCall = Extract<RenderCall, 'bookPdf' | 'pagePdf' | 'pagesPdf' | 'deckPdf' | 'stampPdf'>
 
 function entries<T extends object>(value: T): { [Key in keyof T]: [Key, T[Key]] }[keyof T][] {
   return Object.entries(value) as { [Key in keyof T]: [Key, T[Key]] }[keyof T][]
-}
-
-function object(value: unknown, field: string): Record<string, unknown> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new RenderRefusedError(`The ${field} field needs an object; pass an object, or omit ${field} to clear this refusal.`)
-  }
-  return value as Record<string, unknown>
-}
-
-function password(value: unknown, field: 'ownerPassword' | 'openPassword'): string | undefined {
-  if (value === undefined) return undefined
-  if (typeof value !== 'string' || value.length === 0) {
-    throw new RenderRefusedError(
-      `The protection.${field} field needs a non-empty string; pass a non-empty password, or omit protection.${field} to clear this refusal.`,
-    )
-  }
-  if (value.startsWith('-')) {
-    throw new RenderRefusedError(`The protection.${field} field is not safe for qpdf; a password may not begin with '-' to clear this refusal.`)
-  }
-  if (value.includes('\0')) {
-    throw new RenderRefusedError(`The protection.${field} field contains U+0000; remove U+0000 from the password to clear this refusal.`)
-  }
-  for (let index = 0; index < value.length; index += 1) {
-    const unit = value.charCodeAt(index)
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      const next = value.charCodeAt(index + 1)
-      if (next >= 0xdc00 && next <= 0xdfff) index += 1
-      else throw new RenderRefusedError(`The protection.${field} field contains an unpaired surrogate; remove the unpaired surrogate to clear this refusal.`)
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-      throw new RenderRefusedError(`The protection.${field} field contains an unpaired surrogate; remove the unpaired surrogate to clear this refusal.`)
-    }
-  }
-  return value
-}
-
-function permissions(value: unknown, call: PdfRenderCall): PdfPermissions | undefined {
-  if (value === undefined) return undefined
-  const input = object(value, 'protection.permissions')
-  refuseUnknownNestedOptions(call, input, PERMISSION_OPTION_KEYS, ['protection', 'permissions'])
-  if (input.print !== undefined && input.print !== 'none' && input.print !== 'low' && input.print !== 'high') {
-    throw new RenderRefusedError(
-      "The protection.permissions.print field needs 'none', 'low', or 'high'; pass one of those values, or omit protection.permissions.print for high-quality printing to clear this refusal.",
-    )
-  }
-  const parsed: PdfPermissions = {}
-  if (input.print !== undefined) parsed.print = input.print
-  for (const field of Object.keys(PERMISSION_TABLE).filter((field): field is BooleanPermission => field !== 'print')) {
-    if (input[field] !== undefined && typeof input[field] !== 'boolean') {
-      throw new RenderRefusedError(
-        `The protection.permissions.${field} field needs a boolean; pass true or false, or omit protection.permissions.${field} for false to clear this refusal.`,
-      )
-    }
-    if (typeof input[field] === 'boolean') parsed[field] = input[field]
-  }
-  return parsed
 }
 
 export function permissionArguments(permissions: PdfPermissions = {}): string[] {
@@ -111,13 +116,9 @@ export function permissionArguments(permissions: PdfPermissions = {}): string[] 
 
 export function parseProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
   if (value === undefined) return undefined
-  const input = object(value, 'protection')
-  refuseUnknownNestedOptions(call, input, PROTECTION_OPTION_KEYS, ['protection'])
-  return {
-    ...(input.ownerPassword === undefined ? {} : { ownerPassword: password(input.ownerPassword, 'ownerPassword') }),
-    ...(input.openPassword === undefined ? {} : { openPassword: password(input.openPassword, 'openPassword') }),
-    ...(input.permissions === undefined ? {} : { permissions: permissions(input.permissions, call) }),
-  }
+  const result = protectionSchema(call).safeParse(value)
+  if (!result.success) throw renderOptionRefusal(result.error)
+  return result.data
 }
 
 export function parsePdfOptions<T extends PdfOptions>(options: T, call: PdfRenderCall): T {

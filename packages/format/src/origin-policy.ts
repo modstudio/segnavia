@@ -1,13 +1,27 @@
+import { z } from 'zod'
 import type { AdviceFor } from './refusal.ts'
 
 export type FetchKind = 'script' | 'style' | 'font' | 'image' | 'media'
 export const FETCH_KINDS = ['script', 'style', 'font', 'image', 'media'] as const satisfies readonly FetchKind[]
 
-export interface OriginApproval {
-  origin: string
-  kinds: readonly FetchKind[]
-  pathname?: string
-}
+export const OriginApproval = z.strictObject(
+  {
+    origin: z.string({ error: 'An origin approval needs an origin string; change origins[].origin to clear this refusal.' }),
+    kinds: z
+      .array(z.enum(FETCH_KINDS), {
+        error: 'An origin approval needs an array of script, style, font, image, or media kinds; change origins[].kinds to clear this refusal.',
+      })
+      .readonly(),
+    pathname: z.string({ error: 'An origin approval pathname needs to be a string; change origins[].pathname to clear this refusal.' }).optional(),
+  },
+  {
+    error: (issue) =>
+      issue.code === 'unrecognized_keys'
+        ? `An origin approval has unknown field ${JSON.stringify(issue.keys[0])}; remove it to clear this refusal.`
+        : 'An origin approval needs an object with origin and kinds; change origins[] to clear this refusal.',
+  },
+)
+export type OriginApproval = z.output<typeof OriginApproval>
 
 export type AssetRefusalReason = 'not-absolute' | 'unapproved-origin' | 'outside-approved-path' | 'unversioned-script' | 'scripts-off' | 'unreadable-srcset'
 

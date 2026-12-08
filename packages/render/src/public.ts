@@ -35,10 +35,13 @@ export type {
   SlideImageOptions,
 } from './options.ts'
 export { type MergedPdf, type MergePart, type PdfPartRefusal, PdfPartsRefusedError } from './pdf-merge.ts'
+export { RenderPreflight, type RenderPreflightOptions } from './preflight.ts'
 export type { PressDestination, PressImage, PressReport } from './press/types.ts'
-export type { RenderProgress, RenderProgressOptions, RenderStage } from './progress.ts'
-export type { PdfPermissions, Protection } from './protection-options.ts'
+export { RenderProgress, type RenderProgressOptions, type RenderStage } from './progress.ts'
+export { type PdfPermissions, Protection } from './protection-options.ts'
+export { parseRenderCallOptions } from './render-call-options.ts'
 export { RenderTimeoutError } from './render-deadline.ts'
+export { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
 export {
   type BookPdfOptions,
   type BookPlanOptions,
@@ -46,6 +49,7 @@ export {
   DEFAULT_JS_HEAP_MB,
   PAGE_READY_BOUND_MS,
   type PagePdfOptions,
+  type PagesPdfOptions,
   type PdfPageImageOptions,
   RENDER_BOUND_MS,
   type Renderer,
@@ -54,4 +58,4 @@ export {
 } from './renderer.ts'
 export { filledBook } from './slot-fill.ts'
 export type { DeckVideo, DeckVideoOptions, DeckVideoProgress } from './video-options.ts'
-export type { Watermark } from './watermark-options.ts'
+export { Watermark } from './watermark-options.ts'

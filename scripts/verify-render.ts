@@ -107,7 +107,7 @@ try {
   await verifyNamedPaperRender(renderer, work, check)
   await verifyBackdropRaster(renderer, work, check)
   const oversizedImposition = {
-    paper: { width: 10.001, height: 1, unit: 'mm' as const },
+    paper: { width: 10.001, height: 10, unit: 'mm' as const },
     columns: 10_001,
     rows: 1,
     cell: { width: 0.001, height: 1 },
