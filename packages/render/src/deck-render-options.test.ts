@@ -1,0 +1,59 @@
+import { expect, test } from 'bun:test'
+import type { Deck } from '@segnavia/format'
+import { parseDeckPdfOptions } from './entry-options.ts'
+import { parseDeckVideoOptions } from './video-options.ts'
+
+const deck = {
+  title: 'Deck',
+  size: { width: 1280, height: 720 },
+  layout: 'responsive',
+  fit: 'contain',
+  frame: false,
+  scripts: 'refuse',
+  captions: 'off',
+  slides: [],
+} as Deck
+
+const rows = [
+  ['deckPdf', {}, null],
+  ['deckPdf', { layout: 'notes', notesPaper: { paper: 'letter' }, labels: { noSpeakerNotes: 'None' }, forms: 'refuse' }, null],
+  ['deckPdf', { extra: true }, 'deckPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
+  [
+    'deckPdf',
+    { limits: { pages: -1 } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  ['deckPdf', { moment: Number.NaN }, 'moment must be finite epoch milliseconds.'],
+  [
+    'deckPdf',
+    { watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
+    'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
+  ],
+  ['deckVideo', { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: false }, null],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: false, limits: { pages: -1 } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 17, height: 1080 }, outputPath: 'video.mp4', captions: false },
+    'deckVideo size width is odd; pass an even width for H.264 yuv420p to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'video.mp4', captions: false },
+    'deckVideo fps is 61; pass an integer from 1 through 60 to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: true },
+    "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false.",
+  ],
+] as const
+
+test.each(rows)('records the current %s option outcome %#', (call, value, message) => {
+  const parse = () => (call === 'deckPdf' ? parseDeckPdfOptions(value as never) : parseDeckVideoOptions(deck, value as never))
+  if (message === null) expect(parse()).toMatchObject(value)
+  else expect(parse).toThrow(message)
+})
