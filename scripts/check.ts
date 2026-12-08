@@ -31,6 +31,7 @@ import {
   type Workspace,
 } from './checks/rules.ts'
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
+import { selectChangedStrictSourceFiles } from './checks/strict-files.ts'
 import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
 import { checkStyledAppearance } from './checks/styled-appearance.ts'
 import { checkStyledParts, type StyledPartSource, styledDeviceNames, styledElementNames, styledElementSource } from './checks/styled-parts.ts'
@@ -40,7 +41,13 @@ import { changedDrawingInputPaths, drawingInputState, readDrawingInputRecord } f
 import { cleanGitEnv } from './review-artifact.ts'
 
 const ROOT = path.resolve(import.meta.dir, '..')
-const transpiler = new Bun.Transpiler({ loader: 'ts' })
+const tsTranspiler = new Bun.Transpiler({ loader: 'ts' })
+const tsxTranspiler = new Bun.Transpiler({ loader: 'tsx' })
+
+function scanImports(relative: string, text: string): string[] {
+  const transpiler = relative.endsWith('.tsx') ? tsxTranspiler : tsTranspiler
+  return transpiler.scanImports(text).map((entry) => entry.path)
+}
 
 function hostNames(): string[] {
   const commonDir = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT }).stdout.toString().trim()
@@ -81,7 +88,13 @@ function workspaces(): Map<string, Workspace> {
   return map
 }
 
-const PATTERNS = ['packages/*/src/**/*.ts', 'packages/*/test-fixtures/**/*.ts', 'scripts/**/*.ts', 'fixtures/**/*.ts', 'architecture.ts']
+const PATTERNS = [
+  'packages/*/src/**/*.{ts,tsx}',
+  'packages/*/test-fixtures/**/*.{ts,tsx}',
+  'scripts/**/*.{ts,tsx}',
+  'fixtures/**/*.{ts,tsx}',
+  'architecture.ts',
+]
 const TEST_PATTERNS = ['packages/**/*.{ts,tsx,js,jsx,mts,mtsx,mjs,mjsx,cts,ctsx,cjs,cjsx}', 'scripts/**/*.{ts,tsx,js,jsx,mts,mtsx,mjs,mjsx,cts,ctsx,cjs,cjsx}']
 // Test discovery intentionally excludes test helpers, which are support modules rather than suites.
 const TEST_FILE = /\.(test|spec)\.[mc]?[jt]sx?$/
@@ -226,7 +239,7 @@ function structural(names: string[]): Finding[] {
   }
   for (const relative of sources()) {
     const text = readFileSync(path.join(ROOT, relative), 'utf8')
-    const file = { path: relative, text, imports: transpiler.scanImports(text).map((entry) => entry.path) }
+    const file = { path: relative, text, imports: scanImports(relative, text) }
     const owner = packageOf(relative)
     if (owner) {
       const workspace = all.get(`@segnavia/${owner}`)
@@ -327,8 +340,7 @@ const selection = changed ? selectChangedTests(changedFiles(process.argv.include
 const testPaths = selection ? [...selection.packages.map((name) => `packages/${name}`), ...(selection.scripts ? ['scripts'] : [])] : ['packages', 'scripts']
 
 const results = [await run('biome', ['bunx', 'biome', 'check', '.']), await run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.'])]
-const strictFiles = STRICT_SOURCE_ROOTS.flatMap((root) => [...new Bun.Glob(`${root}/**/*.{ts,tsx}`).scanSync({ cwd: ROOT })])
-const lintFiles = changed ? strictFiles.filter((file) => changedFiles(process.argv.includes('--staged')).includes(file)) : strictFiles
+const lintFiles = changed ? selectChangedStrictSourceFiles(changedFiles(process.argv.includes('--staged')), STRICT_SOURCE_ROOTS) : STRICT_SOURCE_ROOTS
 if (lintFiles.length > 0) results.push(await run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles]))
 else console.log('✓ lint (no strict files selected)')
 if (STRICT_SOURCE_ROOTS.length > 0) results.push(await run('strict types', ['bunx', 'tsc', '-p', 'tsconfig.strict.json']))

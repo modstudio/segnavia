@@ -3,6 +3,7 @@ import jest from 'eslint-plugin-jest'
 import sonarjs from 'eslint-plugin-sonarjs'
 import tseslint from 'typescript-eslint'
 import { STRICT_SOURCE_ROOTS, type StrictSourceRoot } from './architecture.ts'
+import { STRICT_LINT_IGNORES, strictSourceFileGlobs } from './scripts/checks/strict-files.ts'
 import { SUPPRESSION_TERMS } from './scripts/checks/suppressions.ts'
 
 const checkedConfigs = [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked]
@@ -74,9 +75,9 @@ const typeScriptTestRules = {
 const globs = (roots: readonly StrictSourceRoot[], suffix: string) => roots.map((root) => `${root}/${suffix}`)
 
 export function eslintConfig(strictRoots: readonly StrictSourceRoot[] = STRICT_SOURCE_ROOTS) {
-  const ignores = { ignores: ['**/dist/**', '**/node_modules/**', 'out/**', 'packages/render/test-fixtures/lcms/dist/**'] }
+  const ignores = { ignores: STRICT_LINT_IGNORES }
   if (strictRoots.length === 0) return [ignores]
-  const sourceFiles = globs(strictRoots, '**/*.{ts,tsx}')
+  const sourceFiles = strictSourceFileGlobs(strictRoots)
   const testFiles = globs(strictRoots, '**/*.test.{ts,tsx}')
   const tsxFiles = globs(strictRoots, '**/*.tsx')
   return [
