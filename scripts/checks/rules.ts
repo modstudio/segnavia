@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { BUN_SUPPORTED_PACKAGES, entrySpecifier, FILE_CEILING_LINES, PACKAGES, type PackageRule } from '../../architecture.ts'
 import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium-path.ts'
 import { checkManifestReads } from './manifest-reads.ts'
+import { SUPPRESSION_TERMS } from './suppressions.ts'
 import { entriesRegion, entryRows, entryTable, firstDifferingEntry, missingSourceCondition, type PackageExports, sourceConditionRefusal } from './readme.ts'
 import { blankComments, comments, stripComments } from './source-text.ts'
 
@@ -211,6 +212,20 @@ export function checkManifest(workspace: Workspace, all?: Map<string, Workspace>
   return findings
 }
 
+export function checkStrictTypeScriptManifest(strictRoots: readonly string[], include: readonly string[]): Finding[] {
+  const expected = [...strictRoots].sort()
+  const actual = [...include].sort()
+  return expected.length === actual.length && expected.every((root, index) => root === actual[index])
+    ? []
+    : [
+        {
+          rule: 'architecture',
+          path: 'tsconfig.strict.json',
+          message: `include must equal architecture.ts STRICT_SOURCE_ROOTS (expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}).`,
+        },
+      ]
+}
+
 export function checkReactDependencies(manifests: PackageManifestDependencies[], allowed: ReadonlySet<string>): Finding[] {
   const fields = ['dependencies', 'peerDependencies', 'optionalDependencies', 'devDependencies'] as const
   const findings: Finding[] = []
@@ -364,12 +379,10 @@ export function checkComments(file: SourceFile): Finding[] {
   return findings
 }
 
-const TYPE_SCRIPT_SUPPRESSIONS = ['nocheck', 'ignore', 'expect-error']
-
 export function checkTypeScriptSuppressions(file: SourceFile): Finding[] {
-  if (!/^(?:packages|scripts)\//.test(file.path)) return []
-  const directive = TYPE_SCRIPT_SUPPRESSIONS.map((name) => `@ts-${name}`).find((candidate) => file.text.includes(candidate))
-  return directive ? [{ rule: 'type-suppression', path: file.path, message: `${directive} disables type safety; fix the types instead.` }] : []
+  if (!/^(?:packages|scripts|fixtures)\//.test(file.path)) return []
+  const directive = SUPPRESSION_TERMS.find((candidate) => file.text.includes(candidate))
+  return directive ? [{ rule: 'suppression', path: file.path, message: `${directive} suppresses a check; fix the code instead.` }] : []
 }
 
 export function checkChromiumEnvironmentRead(file: SourceFile): Finding[] {

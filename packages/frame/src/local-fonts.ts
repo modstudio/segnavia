@@ -106,6 +106,7 @@ async function readCut(font: LocalFontData, family: string, signal: AbortSignal)
         refusals: [{ code: error.code, subject: error.subject, message: error.message }],
       })
     }
+    return undefined
   }
 }
 

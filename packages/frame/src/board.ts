@@ -126,7 +126,7 @@ export class SegnaviaBoard extends BoardFrameInputsElement {
   protected frameInputsChanged() {
     this.render()
   }
-  protected brandsChanged() {
+  protected override brandsChanged() {
     this.render()
   }
   protected acceptBoardInput(board: Board | null) {

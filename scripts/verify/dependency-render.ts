@@ -141,6 +141,7 @@ export async function verifyDependencyRender(
             contentType: 'font/ttf',
           }
         }
+        return undefined
       },
     },
   )

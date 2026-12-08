@@ -22,7 +22,9 @@ type MarkdownEditorComponent = Partial<Pick<SegnaviaMarkdownEditor, (typeof MARK
   EventProps<typeof MARKDOWN_EDITOR_PROPERTIES.events, MarkdownEditorVueEventDetails>
 type MarkdownEditorGlobalComponents = {
   [Tag in typeof MARKDOWN_EDITOR_PROPERTIES.tag]: DefineComponent<MarkdownEditorComponent>
-}
+} & (_EveryPropertyExists extends true ? unknown : never) &
+  (_EveryEventHasDetail extends true ? unknown : never) &
+  (_EveryDetailIsAnEvent extends true ? unknown : never)
 
 declare module 'vue' {
   interface GlobalComponents extends MarkdownEditorGlobalComponents {}

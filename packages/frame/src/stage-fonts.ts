@@ -69,6 +69,7 @@ export function stageFonts(
       ready(EMPTY_RESOLVED_FONTS)
     },
   )
+  return undefined
 }
 
 export function resolvedStageFonts(

@@ -127,7 +127,7 @@ export class SegnaviaThumbnail extends ThumbnailProperties {
     this.slideResolver = value
     this.changed()
   }
-  protected thumbnailPropertiesChanged() {
+  protected override thumbnailPropertiesChanged() {
     this.changed()
   }
 

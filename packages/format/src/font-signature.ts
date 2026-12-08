@@ -10,4 +10,5 @@ export function classifyFont(bytes: Uint8Array, offset = 0): FontFormat | undefi
   if (tag === 'OTTO') return 'opentype'
   if (tag === COLLECTION_TAG) return 'collection'
   if (tag === 'true' || tag === '\u0000\u0001\u0000\u0000') return 'truetype'
+  return undefined
 }

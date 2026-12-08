@@ -111,16 +111,16 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   protected printedPagesWindowChanged(): void {
     this.updateWindow()
   }
-  protected stylesheetPropertyChanged(_property: string): void {
+  protected override stylesheetPropertyChanged(_property: string): void {
     this.schedule()
   }
-  protected pageParseOptionsChanged(_option: PageParseOption): void {
+  protected override pageParseOptionsChanged(_option: PageParseOption): void {
     if (this.documentValue) this.schedule()
   }
   protected asOfInputsChanged(): void {
     this.schedule()
   }
-  protected brandsChanged(): void {
+  protected override brandsChanged(): void {
     this.schedule()
   }
   connectedCallback(): void {

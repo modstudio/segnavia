@@ -4,7 +4,7 @@ import { inspectPaginatedBlocks } from './paginated-blocks.ts'
 export async function verifyImportedIdmlTable(h: Harness) {
   await h.page.goto(h.url('book-idml-table.html'))
   await h.page.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'))
-  const blocks = await h.page.evaluate(inspectPaginatedBlocks)
+  const blocks = await h.page.evaluate(() => inspectPaginatedBlocks())
   h.check('an imported IDML table splits across pages and repeats its header', blocks.table.ok, blocks.table.detail)
   const rtl = await h.page.locator('[data-segnavia-galley-source] .idml-t-rtl td').evaluateAll((cells) => {
     const [first, second] = cells

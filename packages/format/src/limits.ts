@@ -326,6 +326,7 @@ export function localFontLimitExceeded(faces: readonly LocalFontLimitFace[], lim
     bytes += face.bytes
     if (bytes > limits.bytes) return limitExceeded('localFonts.bytes', bytes, limits.bytes, { where: JSON.stringify(face.family) })
   }
+  return undefined
 }
 
 export function localFontLimitRefusal(faces: readonly LocalFontLimitFace[], limits: ResolvedLimits['localFonts']): string | undefined {

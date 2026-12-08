@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import getReleasePlan from '@changesets/get-release-plan'
 import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
-import { PACKAGES, REACT_PACKAGE_ALLOWLIST, SOURCE_CONDITION } from '../architecture.ts'
+import { PACKAGES, REACT_PACKAGE_ALLOWLIST, SOURCE_CONDITION, STRICT_SOURCE_ROOTS } from '../architecture.ts'
 import { selectChangedTests } from './checks/changed.ts'
 import { checkDrawingInputs } from './checks/drawing-inputs.ts'
 import { hostNamesFile } from './checks/host-names.ts'
@@ -23,6 +23,7 @@ import {
   checkManifest,
   checkReactDependencies,
   checkSourceResolution,
+  checkStrictTypeScriptManifest,
   checkTypeScriptSuppressions,
   checkVueDependencies,
   type Finding,
@@ -188,6 +189,8 @@ function structural(names: string[]): Finding[] {
   findings.push(...styledAppearanceFindings())
   const rootManifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
   const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as { compilerOptions: { customConditions?: string[] } }
+  const strictTsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.strict.json'), 'utf8')) as { include?: string[] }
+  findings.push(...checkStrictTypeScriptManifest(STRICT_SOURCE_ROOTS, strictTsconfig.include ?? []))
   const packages = Object.keys(PACKAGES).map((name) => {
     const relative = `packages/${name}/package.json`
     const manifest = JSON.parse(readFileSync(path.join(ROOT, relative), 'utf8')) as { exports: Record<string, Record<string, string>> }
@@ -324,6 +327,12 @@ const selection = changed ? selectChangedTests(changedFiles(process.argv.include
 const testPaths = selection ? [...selection.packages.map((name) => `packages/${name}`), ...(selection.scripts ? ['scripts'] : [])] : ['packages', 'scripts']
 
 const results = [await run('biome', ['bunx', 'biome', 'check', '.']), await run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.'])]
+const strictFiles = STRICT_SOURCE_ROOTS.flatMap((root) => [...new Bun.Glob(`${root}/**/*.{ts,tsx}`).scanSync({ cwd: ROOT })])
+const lintFiles = changed ? strictFiles.filter((file) => changedFiles(process.argv.includes('--staged')).includes(file)) : strictFiles
+if (lintFiles.length > 0) results.push(await run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles]))
+else console.log('✓ lint (no strict files selected)')
+if (STRICT_SOURCE_ROOTS.length > 0) results.push(await run('strict types', ['bunx', 'tsc', '-p', 'tsconfig.strict.json']))
+else console.log('✓ strict types (strict set is empty)')
 if (testPaths.length > 0) results.push(await run(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths]))
 else console.log('✓ unit tests (none selected)')
 if (!selection || selection.packageChecks) {

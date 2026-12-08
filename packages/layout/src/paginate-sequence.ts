@@ -63,6 +63,7 @@ export function paginateSequence(
         if (columns) return columns
       }
     }
+    return undefined
   }
 
   function isFront(flow: PaginateFlow): boolean {

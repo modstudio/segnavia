@@ -63,6 +63,7 @@ test('page message handling resolves only a handle from its own frame', () => {
   })
   const events = received(host)
   const fields = {
+    composedFrame: undefined,
     resolvedSlots: undefined,
     slotFrame: undefined,
     layoutFrame: undefined,

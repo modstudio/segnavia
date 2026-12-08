@@ -165,7 +165,14 @@ type PaperChangeEvent = Parameters<NonNullable<ComponentFor<'paper'>['onChange']
 type _PaperChangeIsNative = Assert<[PaperChangeEvent] extends [Event] ? ([Event] extends [PaperChangeEvent] ? true : false) : false>
 type FrameGlobalComponents = {
   [K in keyof typeof ELEMENT_PROPERTIES as (typeof ELEMENT_PROPERTIES)[K]['tag']]: DefineComponent<ComponentFor<K>>
-}
+} & (_EveryPropertyExists extends true ? unknown : never) &
+  (_EveryWritePropertyExists extends true ? unknown : never) &
+  (_EveryEventHasDetail extends true ? unknown : never) &
+  (_EveryDetailIsAnEvent extends true ? unknown : never) &
+  (_EveryOverrideIsAnEvent extends true ? unknown : never) &
+  (_BookErrorIsNative extends true ? unknown : never) &
+  (_BookReadyIsNative extends true ? unknown : never) &
+  (_PaperChangeIsNative extends true ? unknown : never)
 
 declare module 'vue' {
   interface GlobalComponents extends FrameGlobalComponents {}

@@ -147,11 +147,11 @@ class MarkdownEditorElement extends HTMLElement {
     return MARKDOWN_EDITOR_MODES
   }
 
-  get title(): string {
+  override get title(): string {
     return this.model.title as unknown as string
   }
 
-  set title(value: string | null | undefined) {
+  override set title(value: string | null | undefined) {
     this.setTitle(value, 'property')
   }
 

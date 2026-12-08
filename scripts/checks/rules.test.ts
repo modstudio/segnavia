@@ -13,6 +13,7 @@ import {
   checkReactDependencies,
   checkReadme,
   checkSourceResolution,
+  checkStrictTypeScriptManifest,
   checkTrackerKeys,
   checkTypeScriptSuppressions,
   checkVueDependencies,
@@ -210,6 +211,17 @@ describe('architecture rules', () => {
     expect(checkManifest(drifted).map((f) => f.message)).toEqual(['left-pad is a dependency that architecture.ts does not allow.'])
   })
 
+  test('the strict tsconfig include list must equal the manifest strict set', () => {
+    expect(checkStrictTypeScriptManifest([], [])).toEqual([])
+    expect(checkStrictTypeScriptManifest(['packages/format'], [])).toEqual([
+      {
+        rule: 'architecture',
+        path: 'tsconfig.strict.json',
+        message: 'include must equal architecture.ts STRICT_SOURCE_ROOTS (expected ["packages/format"], received []).',
+      },
+    ])
+  })
+
   test('a bundled dependency must appear only in devDependencies', () => {
     const diagrams = workspace('diagrams')
     const bundled = {
@@ -376,11 +388,12 @@ describe('writing rules', () => {
     expect(checkTrackerKeys({ path: 'packages/frame/README.md', text: 'See SEGNA-12.', imports: [] })).toHaveLength(1)
   })
 
-  test('TypeScript suppression directives are caught in packages and scripts', () => {
-    for (const path of ['packages/render/src/example.ts', 'scripts/example.ts'])
-      for (const name of ['nocheck', 'ignore', 'expect-error']) {
-        const file = { path, text: `// @ts-${name}`, imports: [] }
-        expect(checkTypeScriptSuppressions(file).map((finding) => finding.rule)).toEqual(['type-suppression'])
+  test('suppression directives are caught in packages, scripts and fixtures', () => {
+    const terms = ['biome-ignore', 'eslint-disable', 'stryker disable', '@ts-ignore', '@ts-expect-error', '@ts-nocheck', 'c8 ignore', 'istanbul ignore']
+    for (const path of ['packages/render/src/example.ts', 'scripts/example.ts', 'fixtures/example.ts'])
+      for (const term of terms) {
+        const file = { path, text: `// ${term}`, imports: [] }
+        expect(checkTypeScriptSuppressions(file).map((finding) => finding.rule)).toEqual(['suppression'])
       }
     expect(checkTypeScriptSuppressions({ path: 'docs/example.ts', text: `// @ts-${'ignore'}`, imports: [] })).toEqual([])
   })
