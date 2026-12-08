@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test'
-import { type ImpositionInput, Limits } from '@segnavia/format'
+import { type ImpositionInput, Limits, type OriginApproval } from '@segnavia/format'
 import { z } from 'zod'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
+import type { PagePdfOptions, PagesPdfOptions } from './renderer.ts'
 
 const imposition: ImpositionInput = {
   paper: 'letter',
@@ -136,4 +137,21 @@ test('keeps host-only options out of the schema while the method parser preserve
     expect(result.error.issues[0]?.message).toBe('pagePdf options.assets: unknown option "assets"; remove it to clear this refusal')
   }
   expect(parseRenderCallOptions('pagePdf', { assets }).assets).toBe(assets)
+})
+
+// The derived option types must still accept what typed callers pass: readonly arrays, any iterable of origins and host callbacks beside data.
+test('derived option types accept readonly, iterable and callback values typed callers pass', () => {
+  const approvals: readonly OriginApproval[] = [{ origin: 'https://assets.example', kinds: ['image', 'font'] as const }]
+  const page: PagePdfOptions = {
+    origins: new Set(approvals),
+    limits: { pages: 3 },
+    pageWidths: { standard: 640 },
+    preflight: { profile: 'strict', report: () => undefined },
+    protection: { ownerPassword: 'owner' },
+    watermark: { text: 'Draft', opacity: 0.5 },
+    metadata: { title: 'Title' },
+  }
+  const pages: PagesPdfOptions = { origins: approvals, imposition, skipRefused: { report: () => undefined } }
+  expect(parseRenderCallOptions('pagePdf', page).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('pagesPdf', pages).origins).toEqual([...approvals])
 })
