@@ -37,12 +37,6 @@ type AssetMeasure = (typeof ASSET_LIMITS)[number]['measure']
 type InputMeasure = (typeof INPUT_LIMITS)[number]['measure']
 type FontSourceMeasure = (typeof FONT_SOURCE_LIMITS)[number]['measure']
 
-export type Limits = Partial<Record<TopLevelMeasure, number>> & {
-  localFonts?: Partial<Record<LocalFontMeasure, number>>
-  assets?: Partial<Record<AssetMeasure, number>>
-  input?: Partial<Record<InputMeasure, number>>
-}
-
 export type DocumentLimits = Pick<Limits, 'pages' | 'descriptionTextChars'>
 export type LimitMeasure =
   | TopLevelMeasure
@@ -154,57 +148,76 @@ export function resolveLimits(document: DocumentLimits | undefined, host: Limits
   }
 }
 
-function parsedInteger(value: unknown, field: string, subject: string): number {
-  if (invalidInteger(value)) throw new RangeError(integerMessage(subject, field))
-  return value as number
+interface UnknownKeysIssue {
+  code: string
+  keys?: string[]
 }
 
-function refuseUnknownKeys(source: Record<string, unknown>, allowed: readonly string[], subject: string, prefix = 'limits'): void {
-  const unknown = Object.keys(source).filter((key) => !allowed.includes(key))
-  if (unknown.length === 0) return
-  const messages = unknown.map((key) => unknownMessage(subject, prefix === 'limits' ? key : `${prefix}.${key}`))
-  throw new RangeError(messages.join(' '))
+function limitsUnknownMessage(issue: UnknownKeysIssue, subject: string, prefix = ''): string | undefined {
+  if (issue.code !== 'unrecognized_keys' || issue.keys === undefined) return undefined
+  return issue.keys.map((key) => unknownMessage(subject, prefix ? `${prefix}.${key}` : key)).join(' ')
 }
 
-function parsedNestedLimits<T extends string>(
-  value: unknown,
-  measures: readonly T[],
-  subject: string,
-  prefix: 'localFonts' | 'assets' | 'input',
-): Partial<Record<T, number>> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new RangeError(`The ${subject} limits.${prefix} limit must be an object; pass valid limits.${prefix} to clear this refusal.`)
-  }
-  const source = value as Record<string, unknown>
-  refuseUnknownKeys(source, measures, subject, prefix)
-  const parsed: Partial<Record<T, number>> = {}
-  for (const measure of measures) {
-    if (source[measure] !== undefined) parsed[measure] = parsedInteger(source[measure], `limits.${prefix}.${measure}`, subject)
-  }
-  return parsed
+function limitInteger(subject: string, field: string) {
+  const message = integerMessage(subject, field)
+  return z.number({ error: message }).refine((value) => Number.isSafeInteger(value) && value >= 0, { message })
 }
+
+function nestedLimitsError(issue: UnknownKeysIssue, subject: string, prefix: 'localFonts' | 'assets' | 'input'): string | undefined {
+  return issue.code === 'invalid_type'
+    ? `The ${subject} limits.${prefix} limit must be an object; pass valid limits.${prefix} to clear this refusal.`
+    : limitsUnknownMessage(issue, subject, prefix)
+}
+
+function limitsSchema(subject: string) {
+  return z.strictObject(
+    {
+      pages: limitInteger(subject, 'limits.pages').optional(),
+      sheets: limitInteger(subject, 'limits.sheets').optional(),
+      bytes: limitInteger(subject, 'limits.bytes').optional(),
+      slides: limitInteger(subject, 'limits.slides').optional(),
+      slideBytes: limitInteger(subject, 'limits.slideBytes').optional(),
+      notesBytes: limitInteger(subject, 'limits.notesBytes').optional(),
+      descriptionTextChars: limitInteger(subject, 'limits.descriptionTextChars').optional(),
+      localFonts: z
+        .strictObject(
+          {
+            count: limitInteger(subject, 'limits.localFonts.count').optional(),
+            bytes: limitInteger(subject, 'limits.localFonts.bytes').optional(),
+          },
+          { error: (issue) => nestedLimitsError(issue, subject, 'localFonts') },
+        )
+        .optional(),
+      assets: z
+        .strictObject(
+          { bytes: limitInteger(subject, 'limits.assets.bytes').optional(), each: limitInteger(subject, 'limits.assets.each').optional() },
+          { error: (issue) => nestedLimitsError(issue, subject, 'assets') },
+        )
+        .optional(),
+      input: z
+        .strictObject(
+          { bytes: limitInteger(subject, 'limits.input.bytes').optional(), streamBytes: limitInteger(subject, 'limits.input.streamBytes').optional() },
+          { error: (issue) => nestedLimitsError(issue, subject, 'input') },
+        )
+        .optional(),
+    },
+    {
+      error: (issue) =>
+        issue.code === 'invalid_type'
+          ? `The ${subject} limits must be an object; pass valid limits to clear this refusal.`
+          : limitsUnknownMessage(issue, subject),
+    },
+  )
+}
+
+export const Limits = limitsSchema('host')
+export type Limits = z.input<typeof Limits>
 
 export function parseLimits(input: unknown, subject: string): Limits | undefined {
   if (input === undefined) return undefined
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
-    throw new RangeError(`The ${subject} limits must be an object; pass valid limits to clear this refusal.`)
-  }
-  const source = input as Record<string, unknown>
-  refuseUnknownKeys(source, [...TOP_LEVEL_MEASURES, 'localFonts', 'assets', 'input'], subject)
-  const parsed: Limits = {}
-  for (const measure of TOP_LEVEL_MEASURES) {
-    if (source[measure] !== undefined) parsed[measure] = parsedInteger(source[measure], `limits.${measure}`, subject)
-  }
-  if (source.localFonts !== undefined) {
-    parsed.localFonts = parsedNestedLimits(source.localFonts, LOCAL_FONT_MEASURES, subject, 'localFonts')
-  }
-  if (source.assets !== undefined) {
-    parsed.assets = parsedNestedLimits(source.assets, ASSET_MEASURES, subject, 'assets')
-  }
-  if (source.input !== undefined) {
-    parsed.input = parsedNestedLimits(source.input, INPUT_MEASURES, subject, 'input')
-  }
-  return parsed
+  const result = (subject === 'host' ? Limits : limitsSchema(subject)).safeParse(input)
+  if (!result.success) throw new RangeError(result.error.issues[0]?.message)
+  return result.data
 }
 
 const TEXT = Object.fromEntries(

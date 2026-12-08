@@ -34,7 +34,7 @@ import { resolveRenderDayContext } from './page-as-of.ts'
 import { prepareRenderedPage, prepareRenderedPageValue } from './page-document.ts'
 import { renderPreparedPageImage } from './page-image-render.ts'
 import { renderPagePdf } from './page-render.ts'
-import { parsePagePdfOptions } from './page-render-options.ts'
+import { parseRenderCallOptions } from './render-option-schemas.ts'
 import { renderPagesPdfOperation } from './pages-pdf-operation.ts'
 import { enforce } from './pdf-finish.ts'
 import { createMergePdfsOperation } from './pdf-merge.ts'
@@ -198,7 +198,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       })
     },
     async pagePdf(input, opts = {}) {
-      const parsedOptions = parsePagePdfOptions(opts ?? {}, 'pagePdf')
+      const parsedOptions = parseRenderCallOptions('pagePdf', opts ?? {})
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const overflows: OverflowEntry[] = []
         const prepared = await prepareRenderedPage(input, parsedOptions, parsedOptions.motifs, deadline.signal, 'print')
@@ -261,7 +261,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       })
     },
     async pagesPdf(inputs, opts = {}) {
-      const parsedOptions = parsePagePdfOptions(opts ?? {}, 'pagesPdf')
+      const parsedOptions = parseRenderCallOptions('pagesPdf', opts ?? {})
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, (deadline) =>
         renderPagesPdfOperation(inputs, parsedOptions, deadline, withTab, protectPdf),
       )

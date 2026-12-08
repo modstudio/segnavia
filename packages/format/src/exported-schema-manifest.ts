@@ -9,6 +9,7 @@ import { DocumentBatch, DocumentOp } from './document-op.ts'
 import { FontDeclaration, FontManifest, FontReference, FontReferenceInput, LocalFacesTransport, LocalFaceTransport } from './fonts.ts'
 import { Imposition } from './imposition-schema.ts'
 import { Lexicon } from './lexicon.ts'
+import { Limits } from './limits.ts'
 import { Media } from './media.ts'
 import { Motif, MotifInput } from './motif.ts'
 import { PrintSetting, PrintSettingInput } from './paper.ts'
@@ -26,6 +27,7 @@ export const EXPORTED_SCHEMAS = {
   documentBatch: DocumentBatch,
   documentMetadata: DocumentMetadata,
   lexicon: Lexicon,
+  limits: Limits,
   imposition: Imposition,
   manifest: Manifest,
   narration: Narration,

@@ -2,7 +2,7 @@ import { parseBookPdfOptions } from '../book-options.ts'
 import { directoryFontSource } from '../directory-font-source.ts'
 import { parseDeckPdfOptions } from '../entry-options.ts'
 import { type InputRefusal, inputRefusalJson, RenderRefusedError } from '../errors.ts'
-import { parsePagePdfOptions } from '../page-render-options.ts'
+import { parseRenderCallOptions } from '../render-option-schemas.ts'
 import { type BookPdfOptions, CONTAINER_ARGS, type DeckPdfInputOptions, type PagePdfOptions, type PagesPdfInputOptions, type Renderer } from '../renderer.ts'
 import { outcomeFromError, parseRenderRequest, type RenderOutcome, type RenderRequest } from './protocol.ts'
 
@@ -108,9 +108,9 @@ function refusedLine(entries: readonly InputRefusal[]): string {
 function renderRequest(renderer: Renderer, request: RenderRequest, options: Record<string, unknown>): Promise<Uint8Array> {
   switch (request.render) {
     case 'page':
-      return renderer.pagePdf(request.document as never, parsePagePdfOptions(options as never, 'pagePdf'))
+      return renderer.pagePdf(request.document as never, parseRenderCallOptions('pagePdf', options as never))
     case 'pages':
-      return renderer.pagesPdf(request.document as never[], parsePagePdfOptions(options as never, 'pagesPdf'))
+      return renderer.pagesPdf(request.document as never[], parseRenderCallOptions('pagesPdf', options as never))
     case 'book':
       return renderer.bookPdf(request.document as never, parseBookPdfOptions(options as never))
     case 'deck':

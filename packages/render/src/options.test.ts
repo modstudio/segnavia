@@ -5,7 +5,7 @@ import { degrees, PDFDocument, PDFName, PDFNumber } from 'pdf-lib'
 import { parseBookPdfOptions } from './book-options.ts'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
 import { copyLimits, enforceDeckLimits, innerLimits, parseComposedRenderOptions, parseRenderOptions, type RenderOptions } from './options.ts'
-import { parsePagePdfOptions } from './page-render-options.ts'
+import { parseRenderCallOptions } from './render-option-schemas.ts'
 
 test('inner renders keep page, local-font and asset limits', () => {
   expect(
@@ -80,7 +80,8 @@ test('parsed options materialize one-shot origin approvals', () => {
 })
 
 test('placed PDF bytes are validated through received input limits before vector composition', async () => {
-  const parsed = parsePagePdfOptions(
+  const parsed = parseRenderCallOptions(
+    'pagePdf',
     {
       limits: { input: { bytes: 2 } },
       placements: {
@@ -92,7 +93,6 @@ test('placed PDF bytes are validated through received input limits before vector
         }),
       },
     },
-    'pagePdf',
   )
   const work = parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })
   await expect(work).rejects.toEqual(expect.objectContaining({ reason: 'too-large' }))
@@ -114,8 +114,8 @@ test('non-draw operations pass placed PDF answers through without loading their 
 test('only vector-composing PDF operations create a placed PDF registry', () => {
   const placements = { resolve: async () => undefined }
   expect(parseRenderOptions({ placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
-  expect(parsePagePdfOptions({ placements }, 'pagePdf').placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
-  expect(parsePagePdfOptions({ placements }, 'pagesPdf').placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
+  expect(parseRenderCallOptions('pagePdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
+  expect(parseRenderCallOptions('pagesPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
   expect(parseBookPdfOptions({ placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
 })
 
@@ -124,7 +124,8 @@ test('placed PDF validation replaces host rotation and UserUnit with source fact
   const page = document.addPage([200, 100])
   page.setRotation(degrees(90))
   page.node.set(PDFName.of('UserUnit'), PDFNumber.of(2))
-  const placements = parsePagePdfOptions(
+  const placements = parseRenderCallOptions(
+    'pagePdf',
     {
       placements: {
         resolve: async () => ({
@@ -139,7 +140,6 @@ test('placed PDF validation replaces host rotation and UserUnit with source fact
         }),
       },
     },
-    'pagePdf',
   ).placements
   const answer = await placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })
   expect(answer).toMatchObject({ media: { pages: [{ rotate: 90, userUnit: 2 }] } })
@@ -169,7 +169,8 @@ test.each([
 test('placed PDF validation refuses a selected page beyond the received source page range', async () => {
   const document = await PDFDocument.create()
   document.addPage([10, 10]).drawText('one')
-  const parsed = parsePagePdfOptions(
+  const parsed = parseRenderCallOptions(
+    'pagePdf',
     {
       placements: {
         resolve: async () => ({
@@ -184,7 +185,6 @@ test('placed PDF validation refuses a selected page beyond the received source p
         }),
       },
     },
-    'pagePdf',
   )
   const work = parsed.placements?.resolve({ kind: 'media', address: 'document', page: 2 }, { purpose: 'print', signal: new AbortController().signal })
   await expect(work).rejects.toEqual(expect.objectContaining({ reason: 'unreadable' }))

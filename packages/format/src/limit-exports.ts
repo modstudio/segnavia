@@ -9,7 +9,7 @@ export {
   LimitExceededError,
   type LimitMeasure,
   type LimitRefusalOptions,
-  type Limits,
+  Limits,
   type LocalFontLimitFace,
   limitExceeded,
   limitRefusal,

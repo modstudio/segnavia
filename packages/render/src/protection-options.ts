@@ -1,6 +1,7 @@
 import { RenderRefusedError } from './errors.ts'
 import { refuseUnknownNestedOptions } from './render-option-keys.ts'
 import type { RenderCall } from './renderer.ts'
+import { z } from 'zod'
 
 export interface PdfPermissions {
   print?: 'none' | 'low' | 'high'
@@ -109,7 +110,7 @@ export function permissionArguments(permissions: PdfPermissions = {}): string[] 
   })
 }
 
-export function parseProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
+function validatedProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
   if (value === undefined) return undefined
   const input = object(value, 'protection')
   refuseUnknownNestedOptions(call, input, PROTECTION_OPTION_KEYS, ['protection'])
@@ -118,6 +119,25 @@ export function parseProtection(value: unknown, call: PdfRenderCall): Protection
     ...(input.openPassword === undefined ? {} : { openPassword: password(input.openPassword, 'openPassword') }),
     ...(input.permissions === undefined ? {} : { permissions: permissions(input.permissions, call) }),
   }
+}
+
+function protectionSchema(call: PdfRenderCall): z.ZodType<Protection> {
+  return z.unknown().superRefine((value, ctx) => {
+    try {
+      validatedProtection(value, call)
+    } catch (error) {
+      ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) })
+    }
+  }) as z.ZodType<Protection>
+}
+
+export const Protection = protectionSchema('pagePdf')
+
+export function parseProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
+  if (value === undefined) return undefined
+  const result = protectionSchema(call).safeParse(value)
+  if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message)
+  return result.data
 }
 
 export function parsePdfOptions<T extends PdfOptions>(options: T, call: PdfRenderCall): T {
