@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs'
 import { BUN_SUPPORTED_PACKAGES, entrySpecifier, FILE_CEILING_LINES, PACKAGES, type PackageRule } from '../../architecture.ts'
 import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium-path.ts'
 import { checkManifestReads } from './manifest-reads.ts'
-import { SUPPRESSION_TERMS } from './suppressions.ts'
 import { entriesRegion, entryRows, entryTable, firstDifferingEntry, missingSourceCondition, type PackageExports, sourceConditionRefusal } from './readme.ts'
 import { blankComments, comments, stripComments } from './source-text.ts'
+import { SUPPRESSION_TERMS } from './suppressions.ts'
 
 export interface SourceFile {
   path: string
@@ -210,20 +210,6 @@ export function checkManifest(workspace: Workspace, all?: Map<string, Workspace>
   }
   findings.push(...checkManifestReads(workspace, all))
   return findings
-}
-
-export function checkStrictTypeScriptManifest(strictRoots: readonly string[], include: readonly string[]): Finding[] {
-  const expected = [...strictRoots].sort()
-  const actual = [...include].sort()
-  return expected.length === actual.length && expected.every((root, index) => root === actual[index])
-    ? []
-    : [
-        {
-          rule: 'architecture',
-          path: 'tsconfig.strict.json',
-          message: `include must equal architecture.ts STRICT_SOURCE_ROOTS (expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}).`,
-        },
-      ]
 }
 
 export function checkReactDependencies(manifests: PackageManifestDependencies[], allowed: ReadonlySet<string>): Finding[] {

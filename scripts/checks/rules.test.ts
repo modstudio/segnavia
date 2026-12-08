@@ -13,7 +13,6 @@ import {
   checkReactDependencies,
   checkReadme,
   checkSourceResolution,
-  checkStrictTypeScriptManifest,
   checkTrackerKeys,
   checkTypeScriptSuppressions,
   checkVueDependencies,
@@ -22,6 +21,7 @@ import {
   readmeFindings,
   type Workspace,
 } from './rules.ts'
+import { SUPPRESSION_TERMS } from './suppressions.ts'
 import { checkVueImports } from './vue-imports.ts'
 
 const workspace = (name: string, exports = ['.']): Workspace => ({
@@ -211,17 +211,6 @@ describe('architecture rules', () => {
     expect(checkManifest(drifted).map((f) => f.message)).toEqual(['left-pad is a dependency that architecture.ts does not allow.'])
   })
 
-  test('the strict tsconfig include list must equal the manifest strict set', () => {
-    expect(checkStrictTypeScriptManifest([], [])).toEqual([])
-    expect(checkStrictTypeScriptManifest(['packages/format'], [])).toEqual([
-      {
-        rule: 'architecture',
-        path: 'tsconfig.strict.json',
-        message: 'include must equal architecture.ts STRICT_SOURCE_ROOTS (expected ["packages/format"], received []).',
-      },
-    ])
-  })
-
   test('a bundled dependency must appear only in devDependencies', () => {
     const diagrams = workspace('diagrams')
     const bundled = {
@@ -389,9 +378,8 @@ describe('writing rules', () => {
   })
 
   test('suppression directives are caught in packages, scripts and fixtures', () => {
-    const terms = ['biome-ignore', 'eslint-disable', 'stryker disable', '@ts-ignore', '@ts-expect-error', '@ts-nocheck', 'c8 ignore', 'istanbul ignore']
     for (const path of ['packages/render/src/example.ts', 'scripts/example.ts', 'fixtures/example.ts'])
-      for (const term of terms) {
+      for (const term of SUPPRESSION_TERMS) {
         const file = { path, text: `// ${term}`, imports: [] }
         expect(checkTypeScriptSuppressions(file).map((finding) => finding.rule)).toEqual(['suppression'])
       }

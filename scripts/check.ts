@@ -23,7 +23,6 @@ import {
   checkManifest,
   checkReactDependencies,
   checkSourceResolution,
-  checkStrictTypeScriptManifest,
   checkTypeScriptSuppressions,
   checkVueDependencies,
   type Finding,
@@ -32,6 +31,7 @@ import {
   type Workspace,
 } from './checks/rules.ts'
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
+import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
 import { checkStyledAppearance } from './checks/styled-appearance.ts'
 import { checkStyledParts, type StyledPartSource, styledDeviceNames, styledElementNames, styledElementSource } from './checks/styled-parts.ts'
 import { testVacuityFindings } from './checks/test-vacuity.ts'

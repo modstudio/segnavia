@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { ESLint } from 'eslint'
 import type { Linter } from 'eslint'
+import { ESLint } from 'eslint'
 import { eslintConfig } from '../../eslint.config.ts'
 
 const root = new URL('../..', import.meta.url).pathname

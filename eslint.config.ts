@@ -21,10 +21,7 @@ const typeAwareRules = {
     { selector: 'variable', format: ['camelCase', 'PascalCase'] },
     { selector: 'variable', modifiers: ['const', 'global'], format: ['camelCase', 'UPPER_CASE', 'PascalCase'] },
   ],
-  '@typescript-eslint/switch-exhaustiveness-check': [
-    'error',
-    { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
-  ],
+  '@typescript-eslint/switch-exhaustiveness-check': ['error', { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true }],
 }
 
 const typeScriptCaps = {
