@@ -157,8 +157,8 @@ export const RENDER_OPTION_SCHEMAS = {
 } as const
 
 export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS
-export type PagePdfDataOptions = z.input<typeof PagePdfOptionsSchema>
-export type PagesPdfDataOptions = z.input<typeof PagesPdfOptionsSchema>
+export type PagePdfDataOptions = z.output<typeof PagePdfOptionsSchema>
+export type PagesPdfDataOptions = z.output<typeof PagesPdfOptionsSchema>
 
 export function renderOptionJsonSchemas() {
   return Object.fromEntries(Object.entries(RENDER_OPTION_SCHEMAS).map(([call, schema]) => [call, z.toJSONSchema(schema, { io: 'input' })]))

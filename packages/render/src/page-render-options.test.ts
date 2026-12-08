@@ -143,6 +143,7 @@ test('keeps host-only options out of the schema while the method parser preserve
 test('derived option types accept readonly, iterable and callback values typed callers pass', () => {
   const approvals: readonly OriginApproval[] = [{ origin: 'https://assets.example', kinds: ['image', 'font'] as const }]
   const page: PagePdfOptions = {
+    asOf: undefined,
     origins: new Set(approvals),
     limits: { pages: 3 },
     pageWidths: { standard: 640 },

@@ -220,11 +220,25 @@ const strictConsumerCompilerOptions = {
   skipLibCheck: false,
 }
 
+const renderOptionSchemaConsumer = `
+import { RENDER_OPTION_SCHEMAS, type Renderer } from '@segnavia/render'
+
+type Last<Tuple extends readonly unknown[]> = Required<Tuple> extends readonly [...unknown[], infer Value] ? Value : never
+type AssertAll<Assertions extends Record<keyof typeof RENDER_OPTION_SCHEMAS, true>> = Assertions
+type SchemaOutputsAssignToRendererOptions = AssertAll<{
+  [Call in keyof typeof RENDER_OPTION_SCHEMAS]: ReturnType<(typeof RENDER_OPTION_SCHEMAS)[Call]['parse']> extends NonNullable<
+    Last<Parameters<Renderer[Call]>>
+  >
+    ? true
+    : false
+}>
+`
+
 const consumers = mkdtempSync(path.join(tmpdir(), 'segnavia-package-consumers-'))
 try {
   const withoutVue = path.join(consumers, 'without-vue')
   linkConsumerModules(withoutVue, false)
-  writeFileSync(path.join(withoutVue, 'index.ts'), `${importsWithoutVue.join('\n')}\n`)
+  writeFileSync(path.join(withoutVue, 'index.ts'), `${importsWithoutVue.join('\n')}\n${renderOptionSchemaConsumer}`)
   writeFileSync(
     path.join(withoutVue, 'tsconfig.json'),
     JSON.stringify({
