@@ -91,7 +91,7 @@ function mergeNested(data: Record<string, unknown>, host: Record<string, unknown
   return result
 }
 
-function validateHostCallbacks(call: PageCall, host: Record<string, unknown>): void {
+function validateHostCallbacks(call: PageCall, value: Record<string, unknown>, host: Record<string, unknown>): void {
   const preflight = host.preflight
   if (isRecord(preflight) && Object.hasOwn(preflight, 'report') && preflight.report !== undefined && typeof preflight.report !== 'function') {
     throw new RenderRefusedError(
@@ -99,8 +99,8 @@ function validateHostCallbacks(call: PageCall, host: Record<string, unknown>): v
     )
   }
   if (call !== 'pagesPdf') return
-  const skipRefused = host.skipRefused
-  if (skipRefused !== undefined && (!isRecord(skipRefused) || (skipRefused.report !== undefined && typeof skipRefused.report !== 'function'))) {
+  const skipRefused = value.skipRefused
+  if (skipRefused !== undefined && skipRefused !== false && (!isRecord(skipRefused) || typeof skipRefused.report !== 'function')) {
     throw new RenderRefusedError(
       'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
     )
@@ -114,7 +114,7 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Page
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)
   if (!result.success) throw renderOptionRefusal(result.error)
-  validateHostCallbacks(call, split.host)
+  validateHostCallbacks(call, value, split.host)
   const merged = mergeNested(result.data, split.host)
   return {
     ...merged,

@@ -27,12 +27,18 @@ test('pagesPdf skipping requires a refusal report', () => {
   const report = () => {}
   expect(parseRenderCallOptions('pagesPdf', { skipRefused: { report } }).skipRefused?.report).toBe(report)
   expect(parseRenderCallOptions('pagesPdf', { skipRefused: false } as never).skipRefused).toBeUndefined()
+  expect(parseRenderCallOptions('pagesPdf', { skipRefused: undefined }).skipRefused).toBeUndefined()
+  expect(() => parseRenderCallOptions('pagesPdf', { skipRefused: {} } as never)).toThrow(
+    'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+  )
+  expect(() => parseRenderCallOptions('pagesPdf', { skipRefused: { report: undefined } } as never)).toThrow(
+    'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+  )
   expect(() => parseRenderCallOptions('pagesPdf', { skipRefused: true } as never)).toThrow('options.skipRefused needs a report function')
 })
 
 test('treats an explicitly undefined host callback as absent', () => {
   expect(parseRenderCallOptions('pagePdf', { preflight: { profile: 'strict', report: undefined } }).preflight).toMatchObject({ seed: [] })
-  expect(parseRenderCallOptions('pagesPdf', { skipRefused: { report: undefined } } as never).skipRefused).toBeUndefined()
 })
 
 const sharedDataSample = {
