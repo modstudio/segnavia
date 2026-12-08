@@ -208,6 +208,18 @@ await run(
 )
 await run(['node', '--input-type=module', '--eval', `await Promise.all(${JSON.stringify(serverImports)}.map((name) => import(name)))`], HOST)
 
+// This is the strictest consumer configuration the published declarations must satisfy.
+const strictConsumerCompilerOptions = {
+  strict: true,
+  exactOptionalPropertyTypes: true,
+  noUncheckedIndexedAccess: true,
+  noImplicitOverride: true,
+  noImplicitReturns: true,
+  noFallthroughCasesInSwitch: true,
+  noPropertyAccessFromIndexSignature: true,
+  skipLibCheck: false,
+}
+
 const consumers = mkdtempSync(path.join(tmpdir(), 'segnavia-package-consumers-'))
 try {
   const withoutVue = path.join(consumers, 'without-vue')
@@ -217,8 +229,7 @@ try {
     path.join(withoutVue, 'tsconfig.json'),
     JSON.stringify({
       compilerOptions: {
-        strict: true,
-        skipLibCheck: false,
+        ...strictConsumerCompilerOptions,
         noEmit: true,
         target: 'ES2022',
         module: 'NodeNext',
@@ -236,8 +247,7 @@ try {
     path.join(withVue, 'tsconfig.json'),
     JSON.stringify({
       compilerOptions: {
-        strict: true,
-        skipLibCheck: false,
+        ...strictConsumerCompilerOptions,
         noEmit: true,
         target: 'ES2022',
         module: 'ESNext',

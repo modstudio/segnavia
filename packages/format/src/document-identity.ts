@@ -55,11 +55,11 @@ type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; 
 
 export type IdentifiedNode = IdentifiedLeaf | IdentifiedDivisionNode | IdentifiedPartNode | IdentifiedSectionNode | IdentifiedRecordNode
 
-type DefinitionNode = { type: string; id?: string; name?: string }
+type DefinitionNode = { type: string; id?: string | undefined; name?: string }
 
 export type IdentifiedDocument<
   T extends {
-    id?: string
+    id?: string | undefined
     children: DocumentNode[]
     parentPages: DefinitionNode[]
     templates: DefinitionNode[]
@@ -88,7 +88,7 @@ function describe(node: { type: string; name?: string }, path: string): string {
 export function identifyDocument<
   T extends {
     type: 'document'
-    id?: string
+    id?: string | undefined
     children: DocumentNode[]
     parentPages: DefinitionNode[]
     templates: DefinitionNode[]
