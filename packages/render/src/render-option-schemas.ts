@@ -1,4 +1,4 @@
-import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, renderIssuePath } from '@segnavia/format'
 import { z } from 'zod'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
@@ -38,6 +38,22 @@ export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.
   PagePdfHostKey,
   true
 >
+
+interface UnionIssue {
+  errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
+}
+
+function authoredSharedSchema<T extends z.ZodType>(call: PageCall, root: string, schema: T) {
+  return z.union([schema, z.never()], {
+    error: (issue) => {
+      const first = (issue as UnionIssue).errors?.[0]?.[0]
+      if (first === undefined) return `${call} options.${root} is invalid; pass a valid ${root} or omit it to clear this refusal.`
+      if (first.code === 'custom' || first.code === 'unrecognized_keys') return first.message
+      const path = renderIssuePath(['options', root, ...first.path])
+      return `${call} ${path} is invalid; pass a valid ${path} or omit ${root} to clear this refusal.`
+    },
+  })
+}
 
 function stringOption(call: PageCall, path: string) {
   return z.string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` }).optional()
@@ -108,7 +124,7 @@ function pagePdfShape(call: PageCall) {
     ...serializableRenderShape(call),
     protection: protectionSchema(call).optional(),
     watermark: watermarkSchema(call).optional(),
-    metadata: DocumentMetadata.optional(),
+    metadata: authoredSharedSchema(call, 'metadata', DocumentMetadata).optional(),
   }
 }
 
@@ -124,7 +140,7 @@ export const PagesPdfOptionsSchema = unknownFirstRenderObject(
   [],
   {
     ...pagePdfShape('pagesPdf'),
-    imposition: Imposition.optional(),
+    imposition: authoredSharedSchema('pagesPdf', 'imposition', Imposition).optional(),
     skipRefused: z
       .literal(false, {
         error: 'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',

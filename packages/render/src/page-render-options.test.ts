@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import { type ImpositionInput, Limits } from '@segnavia/format'
 import { z } from 'zod'
-import { RenderRefusedError } from './errors.ts'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
 
@@ -65,6 +64,22 @@ const refusalRows = [
     'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
   ],
   ['pagePdf', { moment: Number.NaN }, 'moment must be finite epoch milliseconds.'],
+  [
+    'pagePdf',
+    { pageWidths: { standard: -1 } },
+    'options.pageWidths.standard needs to be a positive number; change pageWidths.standard or omit it to clear this refusal.',
+  ],
+  [
+    'pagePdf',
+    { metadata: { title: 1 } },
+    'pagePdf options.metadata.title is invalid; pass a valid options.metadata.title or omit metadata to clear this refusal.',
+  ],
+  ['pagePdf', { metadata: { title: ' ' } }, 'title must contain visible text; give a title with visible text or omit the metadata'],
+  [
+    'pagesPdf',
+    { imposition: {} },
+    'pagesPdf options.imposition.paper is invalid; pass a valid options.imposition.paper or omit imposition to clear this refusal.',
+  ],
 ] as const
 
 test.each(refusalRows)('keeps schema and method outcomes equal for %s %#', (call, value, message) => {
@@ -121,20 +136,4 @@ test('keeps host-only options out of the schema while the method parser preserve
     expect(result.error.issues[0]?.message).toBe('pagePdf options.assets: unknown option "assets"; remove it to clear this refusal')
   }
   expect(parseRenderCallOptions('pagePdf', { assets }).assets).toBe(assets)
-})
-
-test.each([
-  ['pagePdf', { metadata: { title: ' ' } }],
-  ['pagesPdf', { imposition: {} }],
-] as const)('maps malformed nested format values to the schema first issue for %s', (call, value) => {
-  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
-  expect(result.success).toBe(false)
-  if (result.success) return
-  try {
-    parseRenderCallOptions(call, value as never)
-    throw new Error('expected refusal')
-  } catch (error) {
-    expect(error).toBeInstanceOf(RenderRefusedError)
-    expect((error as Error).message).toBe(result.error.issues[0]?.message ?? '')
-  }
 })

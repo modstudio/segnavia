@@ -18,7 +18,12 @@ export const FULL_PAGE_SIZE = { width: 'full', height: 'auto' } as const
 export const FlowingWidth = z.union([z.literal('full'), z.literal('standard'), z.literal('wide'), z.number().int().positive()])
 export type FlowingWidth = z.infer<typeof FlowingWidth>
 
-export const PageWidths = closedObject({ standard: z.number().positive().optional(), wide: z.number().positive().optional() })
+const pageWidth = (name: 'standard' | 'wide') =>
+  z
+    .number({ error: `options.pageWidths.${name} needs to be a positive number; change pageWidths.${name} or omit it to clear this refusal.` })
+    .positive({ error: `options.pageWidths.${name} needs to be a positive number; change pageWidths.${name} or omit it to clear this refusal.` })
+    .optional()
+export const PageWidths = closedObject({ standard: pageWidth('standard'), wide: pageWidth('wide') })
 export type PageWidths = z.infer<typeof PageWidths>
 
 const FlowingPageSize = closedObject({ width: FlowingWidth, height: z.literal('auto') })
