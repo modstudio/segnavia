@@ -15,7 +15,7 @@ import { Motif, MotifInput } from './motif.ts'
 import { OriginApproval } from './origin-policy.ts'
 import { PrintSetting, PrintSettingInput } from './paper.ts'
 import { PlacementShape } from './placement.ts'
-import { PreflightProfileInput } from './preflight.ts'
+import { PreflightProfileInput } from './preflight-profile.ts'
 import { SlotDeclaration, SlotDeclarationInput } from './slots.ts'
 import { Sound } from './sound.ts'
 
