@@ -1,2 +1,2 @@
-// This path must exist under tsconfig.json's fixtures include so typed linting can resolve the test's filePath.
+// This path must exist and be covered by this directory's tsconfig so typed linting can resolve the test's filePath.
 export {}
