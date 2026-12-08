@@ -1,11 +1,11 @@
-import { DocumentMetadata, Imposition, Limits, resolvePreflightProfile } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Limits, PageWidths, resolvePreflightProfile } from '@segnavia/format'
 import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
 import { parseComposedRenderOptions } from './options.ts'
-import { parsePdfOptions } from './protection-options.ts'
+import { parsePdfOptions, protectionSchema } from './protection-options.ts'
 import { refuseUnknownRenderOptions, renderOptionError, renderOptionRefusal } from './render-option-errors.ts'
 import type { PagePdfOptions, PagesPdfOptions, ParsedPagePdfOptions, ParsedPagesPdfOptions } from './renderer.ts'
-import { parseWatermarkOption } from './watermark-options.ts'
+import { parseWatermarkOption, watermarkSchema } from './watermark-options.ts'
 
 const serializableRenderShape = {
   edition: z.string().optional(),
@@ -17,7 +17,7 @@ const serializableRenderShape = {
   boundMs: z.number().optional(),
   waitForPageReady: z.boolean().optional(),
   preferCssPageSize: z.boolean().optional(),
-  pageWidths: z.unknown().optional(),
+  pageWidths: PageWidths.optional(),
   effects: z
     .union([z.literal(false), z.strictObject({ raster: z.strictObject({ dpi: z.number().optional(), quality: z.number().optional() }).optional() })])
     .optional(),
@@ -37,8 +37,8 @@ const serializableRenderShape = {
 
 const pagePdfShape = {
   ...serializableRenderShape,
-  protection: z.unknown().optional(),
-  watermark: z.unknown().optional(),
+  protection: protectionSchema('pagePdf').optional(),
+  watermark: watermarkSchema('pagePdf').optional(),
   metadata: DocumentMetadata.optional(),
 }
 
@@ -54,7 +54,16 @@ function refinePageOptions(call: 'pagePdf' | 'pagesPdf') {
 
 export const PagePdfOptionsSchema = z.strictObject(pagePdfShape, { error: renderOptionError('pagePdf') }).superRefine(refinePageOptions('pagePdf'))
 export const PagesPdfOptionsSchema = z
-  .strictObject({ ...pagePdfShape, imposition: Imposition.optional(), skipRefused: z.literal(false).optional() }, { error: renderOptionError('pagesPdf') })
+  .strictObject(
+    {
+      ...pagePdfShape,
+      protection: protectionSchema('pagesPdf').optional(),
+      watermark: watermarkSchema('pagesPdf').optional(),
+      imposition: Imposition.optional(),
+      skipRefused: z.literal(false).optional(),
+    },
+    { error: renderOptionError('pagesPdf') },
+  )
   .superRefine(refinePageOptions('pagesPdf'))
 
 export const PAGE_PDF_HOST_OPTION_KEYS = {

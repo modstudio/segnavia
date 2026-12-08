@@ -37,7 +37,7 @@ export type {
 export { type MergedPdf, type MergePart, type PdfPartRefusal, PdfPartsRefusedError } from './pdf-merge.ts'
 export { RenderPreflight, type RenderPreflightOptions } from './preflight.ts'
 export type { PressDestination, PressImage, PressReport } from './press/types.ts'
-export type { RenderProgress, RenderProgressOptions, RenderStage } from './progress.ts'
+export { RenderProgress, type RenderProgressOptions, type RenderStage } from './progress.ts'
 export { type PdfPermissions, Protection } from './protection-options.ts'
 export { RenderTimeoutError } from './render-deadline.ts'
 export { parseRenderCallOptions, RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'

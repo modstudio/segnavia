@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
-import { refuseUnknownNestedRenderOptions } from './render-option-errors.ts'
+import { refuseUnknownNestedRenderOptions, renderOptionError } from './render-option-errors.ts'
 import type { RenderCall } from './renderer.ts'
 
 export interface PdfPermissions {
@@ -121,14 +121,40 @@ function validatedProtection(value: unknown, call: PdfRenderCall): Protection | 
   }
 }
 
-function protectionSchema(call: PdfRenderCall): z.ZodType<Protection> {
-  return z.unknown().superRefine((value, ctx) => {
-    try {
-      validatedProtection(value, call)
-    } catch (error) {
-      ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) })
-    }
-  }) as z.ZodType<Protection>
+export function protectionSchema(call: PdfRenderCall): z.ZodType<Protection> {
+  const permissionsShape = z.strictObject(
+    {
+      print: z.unknown().optional(),
+      copy: z.unknown().optional(),
+      modify: z.unknown().optional(),
+      annotate: z.unknown().optional(),
+      fillForms: z.unknown().optional(),
+      assemble: z.unknown().optional(),
+    },
+    {
+      error: (issue) =>
+        issue.code === 'invalid_type'
+          ? 'The protection.permissions field needs an object; pass an object, or omit protection.permissions to clear this refusal.'
+          : renderOptionError(call, ['protection'])(issue),
+    },
+  )
+  return z
+    .strictObject(
+      { ownerPassword: z.unknown().optional(), openPassword: z.unknown().optional(), permissions: permissionsShape.optional() },
+      {
+        error: (issue) =>
+          issue.code === 'invalid_type'
+            ? 'The protection field needs an object; pass an object, or omit protection to clear this refusal.'
+            : renderOptionError(call, ['protection'])(issue),
+      },
+    )
+    .superRefine((value, ctx) => {
+      try {
+        validatedProtection(value, call)
+      } catch (error) {
+        ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) })
+      }
+    }) as z.ZodType<Protection>
 }
 
 export const Protection = protectionSchema('pagePdf')

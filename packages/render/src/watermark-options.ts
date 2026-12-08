@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
-import { refuseUnknownNestedRenderOptions } from './render-option-errors.ts'
+import { refuseUnknownNestedRenderOptions, renderOptionError } from './render-option-errors.ts'
 import type { RenderCall } from './renderer.ts'
 
 export type WatermarkPosition = 'start' | 'center' | 'end'
@@ -120,14 +120,45 @@ function validatedWatermark(value: unknown, call: WatermarkRenderCall): Watermar
   return { ...input, position: parsePosition(input.position, call), pages: parsePages(input.pages) } as Watermark
 }
 
-function watermarkSchema(call: WatermarkRenderCall): z.ZodType<Watermark> {
-  return z.unknown().superRefine((value, ctx) => {
-    try {
-      validatedWatermark(value, call)
-    } catch (error) {
-      ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) })
-    }
-  }) as z.ZodType<Watermark>
+export function watermarkSchema(call: WatermarkRenderCall): z.ZodType<Watermark> {
+  const position = z.strictObject(
+    { inline: z.unknown().optional(), block: z.unknown().optional() },
+    {
+      error: (issue) =>
+        issue.code === 'invalid_type'
+          ? 'The watermark position needs to be an object; change watermark.position or omit the watermark to clear this refusal.'
+          : renderOptionError(call, ['watermark'])(issue),
+    },
+  )
+  return z
+    .strictObject(
+      {
+        text: z.unknown().optional(),
+        image: z.unknown().optional(),
+        lang: z.unknown().optional(),
+        dir: z.unknown().optional(),
+        font: z.unknown().optional(),
+        color: z.unknown().optional(),
+        opacity: z.unknown().optional(),
+        rotation: z.unknown().optional(),
+        size: z.unknown().optional(),
+        position: position.optional(),
+        pages: z.unknown().optional(),
+      },
+      {
+        error: (issue) =>
+          issue.code === 'invalid_type'
+            ? 'The watermark option needs to be an object; change watermark.option or omit the watermark to clear this refusal.'
+            : renderOptionError(call, ['watermark'])(issue),
+      },
+    )
+    .superRefine((value, ctx) => {
+      try {
+        validatedWatermark(value, call)
+      } catch (error) {
+        ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) })
+      }
+    }) as z.ZodType<Watermark>
 }
 
 export const Watermark = watermarkSchema('pagePdf')

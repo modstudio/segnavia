@@ -10,12 +10,12 @@ interface UnknownKeyIssue {
   path?: PropertyKey[]
 }
 
-export function renderOptionError(call: RenderCall) {
+export function renderOptionError(call: RenderCall, prefix: readonly PropertyKey[] = []) {
   return (issue: UnknownKeyIssue): string | undefined => {
     if (issue.code !== 'unrecognized_keys' || issue.keys === undefined) return undefined
     const path = issue.path ?? []
     return issue.keys
-      .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
+      .map((key) => `${call} ${renderIssuePath(['options', ...prefix, ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
       .join('; ')
   }
 }

@@ -1,4 +1,5 @@
 import { boundComposeProgress, type ComposeProgress } from '@segnavia/format'
+import { z } from 'zod'
 
 export const RENDER_PROGRESS_BINDING = '__segnaviaComposeProgress'
 export const RENDER_PROGRESS_LIMIT = 10_000
@@ -17,6 +18,11 @@ export interface RenderProgress {
 export interface RenderProgressOptions {
   report(progress: RenderProgress): void
 }
+
+export const RenderProgress = z.custom<RenderProgressOptions>(
+  (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value) && typeof (value as { report?: unknown }).report === 'function'),
+  { error: 'The progress option needs a report function; pass progress: { report(progress) {} }, or omit progress to clear this refusal.' },
+)
 
 export interface RenderStageFacts {
   compose?: boolean

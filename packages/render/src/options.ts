@@ -25,7 +25,7 @@ import { loadPdf } from './pdf-load.ts'
 import { sourcePdfPageFacts } from './placed-pdf-source.ts'
 import { type ComposedPreflight, type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import type { PressReport } from './press/types.ts'
-import type { RenderProgressOptions } from './progress.ts'
+import { RenderProgress, type RenderProgressOptions } from './progress.ts'
 import type { RenderCall } from './renderer.ts'
 import { parseWatermark, type Watermark } from './watermark-options.ts'
 
@@ -198,11 +198,9 @@ export function parseRenderOptions<T extends RenderOptions>(options: T, drawPlac
 
 function parseRenderProgress(value: unknown): RenderProgressOptions | undefined {
   if (value === undefined) return undefined
-  const report = value && typeof value === 'object' && !Array.isArray(value) ? (value as { report?: unknown }).report : undefined
-  if (typeof report !== 'function') {
-    throw new RenderRefusedError('The progress option needs a report function; pass progress: { report(progress) {} }, or omit progress to clear this refusal.')
-  }
-  return { report: report as RenderProgressOptions['report'] }
+  const result = RenderProgress.safeParse(value)
+  if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The progress option is invalid; omit progress to clear this refusal.')
+  return { report: result.data.report }
 }
 
 export function innerLimits(limits: Limits | undefined): Limits | undefined {
