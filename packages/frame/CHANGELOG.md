@@ -1,5 +1,15 @@
 # @segnavia/frame
 
+## 0.66.1
+
+### Patch Changes
+
+- 1538e86: Published type declarations now compile under exactOptionalPropertyTypes, for consumers that check library declarations.
+- Updated dependencies [1538e86]
+  - @segnavia/format@0.66.1
+  - @segnavia/html@0.66.1
+  - @segnavia/layout@0.66.1
+
 ## 0.66.0
 
 ### Minor Changes

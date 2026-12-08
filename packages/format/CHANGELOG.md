@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.66.1
+
+### Patch Changes
+
+- 1538e86: Published type declarations now compile under exactOptionalPropertyTypes, for consumers that check library declarations.
+
 ## 0.66.0
 
 ### Minor Changes
