@@ -5,7 +5,7 @@ import {
   fontMissingEntries,
   type PreflightEntry,
   type PreflightProfile,
-  type PreflightProfileInput,
+  PreflightProfileInput,
   type PreflightReport,
   preflightEnabled,
   preflightRefusal,
@@ -16,6 +16,8 @@ import { PREFLIGHT_ATTRIBUTE } from '@segnavia/frame/book-document'
 import type { Page as Tab } from 'playwright-core'
 import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
+import { renderOptionRefusal, unknownFirstRenderObject } from './render-option-errors.ts'
+import type { RenderCall } from './renderer.ts'
 
 export interface RenderPreflightOptions {
   profile?: PreflightProfileInput
@@ -86,33 +88,27 @@ export function surfacePreflight(preflight: ComposedPreflight | undefined, total
   }
 }
 
-function validatedRenderPreflight(preflight: RenderPreflightOptions): ComposedPreflight {
+export function renderPreflightSchema(call: RenderCall) {
+  return unknownFirstRenderObject(
+    call,
+    ['preflight'],
+    { profile: PreflightProfileInput.optional() },
+    'The preflight option needs an object; pass preflight: { profile }, or omit preflight to clear this refusal.',
+  ).transform((value): ComposedPreflight => ({ profile: resolvePreflightProfile(value.profile), seed: [] }))
+}
+
+export const RenderPreflight = renderPreflightSchema('pagePdf')
+
+export function resolveRenderPreflight(preflight: RenderPreflightOptions | undefined, call: RenderCall = 'pagePdf'): ComposedPreflight | undefined {
+  if (preflight === undefined) return undefined
   if (preflight.report !== undefined && typeof preflight.report !== 'function') {
     throw new RenderRefusedError(
       'The preflight option needs a report function; pass preflight: { profile, report(report) {} }, or omit report to clear this refusal.',
     )
   }
-  try {
-    return { profile: resolvePreflightProfile(preflight.profile), seed: [], report: preflight.report }
-  } catch (error) {
-    throw new RenderRefusedError(error instanceof Error ? error.message : String(error))
-  }
-}
-
-export const RenderPreflight = z.unknown().transform((value, ctx): ComposedPreflight => {
-  try {
-    return validatedRenderPreflight(value as RenderPreflightOptions)
-  } catch (error) {
-    ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : String(error) })
-    return z.NEVER
-  }
-})
-
-export function resolveRenderPreflight(preflight: RenderPreflightOptions | undefined): ComposedPreflight | undefined {
-  if (preflight === undefined) return undefined
-  const result = RenderPreflight.safeParse(preflight)
-  if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The preflight option is invalid; omit preflight to clear this refusal.')
-  return result.data
+  const result = renderPreflightSchema(call).safeParse({ ...(preflight.profile === undefined ? {} : { profile: preflight.profile }) })
+  if (!result.success) throw renderOptionRefusal(result.error)
+  return { ...result.data, ...(preflight.report === undefined ? {} : { report: preflight.report }) }
 }
 
 export function withPreflightSeed(preflight: ComposedPreflight | undefined, seed: PreflightEntry[] | undefined): ComposedPreflight | undefined {

@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test'
 import { type ImpositionInput, Limits } from '@segnavia/format'
 import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
-import { parseRenderCallOptions, RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
 
 const imposition: ImpositionInput = {
   paper: 'letter',

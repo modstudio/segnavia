@@ -5,7 +5,7 @@ import { degrees, PDFDocument, PDFName, PDFNumber } from 'pdf-lib'
 import { parseBookPdfOptions } from './book-options.ts'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
 import { copyLimits, enforceDeckLimits, innerLimits, parseComposedRenderOptions, parseRenderOptions, type RenderOptions } from './options.ts'
-import { parseRenderCallOptions } from './render-option-schemas.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 
 test('inner renders keep page, local-font and asset limits', () => {
   expect(

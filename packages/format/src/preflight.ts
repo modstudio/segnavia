@@ -3,6 +3,7 @@ import { FIT_STRATEGIES } from './fit.ts'
 import type { FontFailure } from './fonts.ts'
 import { coverageIncompleteEntries } from './preflight-messages.ts'
 import type { SlotFitState } from './slots.ts'
+import { z } from 'zod'
 
 export {
   coverageIncompleteEntries,
@@ -35,7 +36,36 @@ export type PreflightCheck = (typeof PREFLIGHT_CHECKS)[number]
 export type PreflightSeverity = 'off' | 'warning' | 'error'
 export type PreflightProfile = Readonly<Record<PreflightCheck, PreflightSeverity>>
 export type PreflightPreset = 'default' | 'strict' | 'off'
-export type PreflightProfileInput = PreflightPreset | Partial<Record<PreflightCheck, PreflightSeverity>>
+
+const PREFLIGHT_PRESETS_NAMES = ['default', 'strict', 'off'] as const
+const PREFLIGHT_SEVERITIES = ['off', 'warning', 'error'] as const
+const preflightSeverityShape = Object.fromEntries(
+  PREFLIGHT_CHECKS.map((check) => [
+    check,
+    z
+      .enum(PREFLIGHT_SEVERITIES, {
+        error: (issue) =>
+          `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`,
+      })
+      .optional(),
+  ]),
+) as Record<PreflightCheck, z.ZodOptional<z.ZodEnum<typeof PREFLIGHT_SEVERITIES>>>
+
+export const PreflightProfileInput = z.union(
+  [
+    z.enum(PREFLIGHT_PRESETS_NAMES, {
+      error: (issue) => `Preflight preset ${JSON.stringify(issue.input)} is unknown; use "default", "strict", or "off" to clear this refusal.`,
+    }),
+    z.strictObject(preflightSeverityShape, {
+      error: (issue) => {
+        if (issue.code !== 'unrecognized_keys') return 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.'
+        return `Preflight check ${JSON.stringify(issue.keys[0])} is unknown; remove it from the profile to clear this refusal.`
+      },
+    }),
+  ],
+  { error: 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.' },
+)
+export type PreflightProfileInput = z.input<typeof PreflightProfileInput>
 
 const profile = (severity: PreflightSeverity): PreflightProfile =>
   Object.freeze(Object.fromEntries(PREFLIGHT_CHECKS.map((check) => [check, severity])) as Record<PreflightCheck, PreflightSeverity>)
@@ -46,26 +76,13 @@ export const PREFLIGHT_PRESETS: Readonly<Record<PreflightPreset, PreflightProfil
   off: profile('off'),
 })
 
-const severities = new Set<unknown>(['off', 'warning', 'error'])
-
 export function resolvePreflightProfile(input: PreflightProfileInput = 'default'): PreflightProfile {
-  if (typeof input === 'string') {
-    const preset = (PREFLIGHT_PRESETS as Record<string, PreflightProfile | undefined>)[input]
-    if (!preset) throw new Error(`Preflight preset ${JSON.stringify(input)} is unknown; use "default", "strict", or "off" to clear this refusal.`)
-    return preset
-  }
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new Error('The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.')
-  }
-  const unknown = Object.keys(input).find((check) => !(PREFLIGHT_CHECKS as readonly string[]).includes(check))
-  if (unknown) throw new Error(`Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`)
+  const parsed = PreflightProfileInput.parse(input)
+  if (typeof parsed === 'string') return PREFLIGHT_PRESETS[parsed]
   const resolved = { ...PREFLIGHT_PRESETS.default }
   for (const check of PREFLIGHT_CHECKS) {
-    const severity = input[check]
+    const severity = parsed[check]
     if (severity === undefined) continue
-    if (!severities.has(severity)) {
-      throw new Error(`Preflight severity ${JSON.stringify(severity)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`)
-    }
     resolved[check] = severity
   }
   return Object.freeze(resolved)

@@ -203,6 +203,18 @@ function parseRenderProgress(value: unknown): RenderProgressOptions | undefined 
   return { report: result.data.report }
 }
 
+export function parseRenderHostOptions(options: RenderOptions, limits: Limits | undefined, drawPlacedPdfs = false): Partial<RenderOptions> {
+  if (typeof options.localFonts === 'object' && options.localFonts !== null && 'limits' in options.localFonts) {
+    parseLimits({ localFonts: { limits: options.localFonts.limits } }, 'host')
+  }
+  const placements = options.placements ? checkedPlacements(options.placements, limits, drawPlacedPdfs) : undefined
+  return {
+    assetBudget: { bytes: 0 },
+    progress: parseRenderProgress(options.progress),
+    ...(placements === undefined ? {} : { placements }),
+  }
+}
+
 export function innerLimits(limits: Limits | undefined): Limits | undefined {
   if (limits === undefined) return undefined
   return {

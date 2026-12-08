@@ -1,0 +1,125 @@
+import { RenderRefusedError } from './errors.ts'
+import { parseRenderHostOptions } from './options.ts'
+import { renderOptionRefusal } from './render-option-errors.ts'
+import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
+import {
+  type HostPath,
+  PAGE_PDF_HOST_PATHS,
+  PAGES_PDF_HOST_PATHS,
+  RENDER_OPTION_SCHEMAS,
+  type RenderOptionSchemaCall,
+} from './render-option-schemas.ts'
+import type { PagePdfOptions, PagesPdfOptions, ParsedPagePdfOptions, ParsedPagesPdfOptions } from './renderer.ts'
+
+type PageCall = 'pagePdf' | 'pagesPdf'
+type DataNormalizer = (value: unknown) => unknown
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value))
+}
+
+function isIterable(value: unknown): value is Iterable<unknown> {
+  return Boolean(value && typeof value !== 'string' && typeof (value as Iterable<unknown>)[Symbol.iterator] === 'function')
+}
+
+const materializeOrigins: DataNormalizer = (value) => (isIterable(value) && !Array.isArray(value) ? [...value] : value)
+const omitEmptyHostObject: DataNormalizer = (value) => (isRecord(value) && Object.keys(value).length === 0 ? undefined : value)
+
+const DATA_NORMALIZERS = {
+  pagePdf: { origins: materializeOrigins },
+  pagesPdf: { origins: materializeOrigins, skipRefused: omitEmptyHostObject },
+} as const satisfies Record<PageCall, Readonly<Record<string, DataNormalizer>>>
+
+const HOST_PATHS = {
+  pagePdf: PAGE_PDF_HOST_PATHS,
+  pagesPdf: PAGES_PDF_HOST_PATHS,
+} as const satisfies Record<PageCall, readonly HostPath[]>
+
+function heldAt(value: Record<string, unknown>, path: HostPath): { found: boolean; value?: unknown } {
+  if (!Object.hasOwn(value, path[0])) return { found: false }
+  if (path.length === 1) return { found: true, value: value[path[0]] }
+  const parent = value[path[0]]
+  if (!isRecord(parent) || !Object.hasOwn(parent, path[1])) return { found: false }
+  return { found: true, value: parent[path[1]] }
+}
+
+function withoutPath(value: Record<string, unknown>, path: HostPath): Record<string, unknown> {
+  const result = { ...value }
+  if (path.length === 1) {
+    delete result[path[0]]
+    return result
+  }
+  const parent = result[path[0]]
+  if (isRecord(parent)) {
+    const nested = { ...parent }
+    delete nested[path[1]]
+    result[path[0]] = nested
+  }
+  return result
+}
+
+function withPath(value: Record<string, unknown>, path: HostPath, held: unknown): Record<string, unknown> {
+  if (path.length === 1) return { ...value, [path[0]]: held }
+  const parent = value[path[0]]
+  return { ...value, [path[0]]: { ...(isRecord(parent) ? parent : {}), [path[1]]: held } }
+}
+
+function normalizedData(call: PageCall, value: Record<string, unknown>): Record<string, unknown> {
+  const result = { ...value }
+  for (const [key, normalize] of Object.entries(DATA_NORMALIZERS[call])) {
+    if (Object.hasOwn(result, key)) result[key] = normalize(result[key])
+  }
+  return result
+}
+
+function splitHostOptions(call: PageCall, value: Record<string, unknown>) {
+  const known = RENDER_OPTION_KEYS[call]
+  let data = { ...value }
+  let host: Record<string, unknown> = {}
+  for (const path of HOST_PATHS[call]) {
+    if (!Object.hasOwn(known, path[0])) continue
+    const held = heldAt(data, path)
+    if (!held.found) continue
+    data = withoutPath(data, path)
+    host = withPath(host, path, held.value)
+  }
+  return { data: normalizedData(call, data), host }
+}
+
+function mergeNested(data: Record<string, unknown>, host: Record<string, unknown>): Record<string, unknown> {
+  const result = { ...data }
+  for (const [key, value] of Object.entries(host)) {
+    const existing = result[key]
+    result[key] = isRecord(value) && isRecord(existing) ? { ...existing, ...value } : value
+  }
+  return result
+}
+
+function validateHostCallbacks(call: PageCall, host: Record<string, unknown>): void {
+  const preflight = host.preflight
+  if (isRecord(preflight) && Object.hasOwn(preflight, 'report') && typeof preflight.report !== 'function') {
+    throw new RenderRefusedError(
+      'The preflight option needs a report function; pass preflight: { profile, report(report) {} }, or omit report to clear this refusal.',
+    )
+  }
+  if (call !== 'pagesPdf') return
+  const skipRefused = host.skipRefused
+  if (skipRefused !== undefined && (!isRecord(skipRefused) || typeof skipRefused.report !== 'function')) {
+    throw new RenderRefusedError(
+      'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+    )
+  }
+}
+
+export function parseRenderCallOptions(call: 'pagePdf', value: PagePdfOptions): ParsedPagePdfOptions
+export function parseRenderCallOptions(call: 'pagesPdf', value: PagesPdfOptions): ParsedPagesPdfOptions
+export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions) {
+  const split = splitHostOptions(call, value)
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)
+  if (!result.success) throw renderOptionRefusal(result.error)
+  validateHostCallbacks(call, split.host)
+  return {
+    ...mergeNested(result.data, split.host),
+    ...parseRenderHostOptions(value, result.data.limits, true),
+  }
+}

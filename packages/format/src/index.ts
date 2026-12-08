@@ -256,6 +256,7 @@ export {
   DEFAULT_ORIGINS,
   FETCH_KINDS,
   type FetchKind,
+  OriginApproval,
   type OriginApproval,
   type OriginDecision,
   originDecision,

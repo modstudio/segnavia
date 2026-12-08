@@ -2,7 +2,7 @@ import { parseBookPdfOptions } from '../book-options.ts'
 import { directoryFontSource } from '../directory-font-source.ts'
 import { parseDeckPdfOptions } from '../entry-options.ts'
 import { type InputRefusal, inputRefusalJson, RenderRefusedError } from '../errors.ts'
-import { parseRenderCallOptions } from '../render-option-schemas.ts'
+import { parseRenderCallOptions } from '../render-call-options.ts'
 import { type BookPdfOptions, CONTAINER_ARGS, type DeckPdfInputOptions, type PagePdfOptions, type PagesPdfInputOptions, type Renderer } from '../renderer.ts'
 import { outcomeFromError, parseRenderRequest, type RenderOutcome, type RenderRequest } from './protocol.ts'
 

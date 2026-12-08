@@ -49,7 +49,7 @@ import { type RenderDeadline, withinBound, withinRenderPermit } from './render-d
 import { renderFailure } from './render-failure.ts'
 import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
 import { unknownOptionIssues } from './render-option-keys.ts'
-import { parseRenderCallOptions } from './render-option-schemas.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 import { renderQueue } from './render-queue.ts'
 import { renderReadiness } from './render-readiness.ts'
 import { DEFAULT_JS_HEAP_MB, RENDER_BOUND_MS, type Renderer, type RendererOptions } from './renderer.ts'
