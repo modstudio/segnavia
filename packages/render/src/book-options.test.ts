@@ -44,10 +44,15 @@ const refusalRows = [
     'The protection.ownerPassword field needs a non-empty string; pass a non-empty password, or omit protection.ownerPassword to clear this refusal.',
   ],
   ['bookPdf', { plan: { version: 8 } }, 'version: version must be 9; compute a new plan to clear this refusal'],
+  ['bookPdf', { breaks: [1] }, null],
 ] as const
 
 test.each(refusalRows)('characterizes %s option refusal %#', (call, value, message) => {
   const parse = call === 'bookPdf' ? parseBookPdfOptions : parseBookPlanOptions
+  if (message === null) {
+    expect(parse(value as never)).toMatchObject(value)
+    return
+  }
   expect(() => parse(value as never)).toThrow(message)
 })
 
