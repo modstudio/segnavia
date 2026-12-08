@@ -39,8 +39,8 @@ export { RenderPreflight, type RenderPreflightOptions } from './preflight.ts'
 export type { PressDestination, PressImage, PressReport } from './press/types.ts'
 export { RenderProgress, type RenderProgressOptions, type RenderStage } from './progress.ts'
 export { type PdfPermissions, Protection } from './protection-options.ts'
-export { RenderTimeoutError } from './render-deadline.ts'
 export { parseRenderCallOptions } from './render-call-options.ts'
+export { RenderTimeoutError } from './render-deadline.ts'
 export { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
 export {
   type BookPdfOptions,

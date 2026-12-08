@@ -1,9 +1,9 @@
+import { z } from 'zod'
 import type { PreflightRegion } from './fill.ts'
 import { FIT_STRATEGIES } from './fit.ts'
 import type { FontFailure } from './fonts.ts'
 import { coverageIncompleteEntries } from './preflight-messages.ts'
 import type { SlotFitState } from './slots.ts'
-import { z } from 'zod'
 
 export {
   coverageIncompleteEntries,
@@ -39,17 +39,18 @@ export type PreflightPreset = 'default' | 'strict' | 'off'
 
 const PREFLIGHT_PRESETS_NAMES = ['default', 'strict', 'off'] as const
 const PREFLIGHT_SEVERITIES = ['off', 'warning', 'error'] as const
-const preflightSeverityShape = Object.fromEntries(
-  PREFLIGHT_CHECKS.map((check) => [
-    check,
-    z
-      .enum(PREFLIGHT_SEVERITIES, {
-        error: (issue) =>
-          `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`,
-      })
-      .optional(),
-  ]),
-) as Record<PreflightCheck, z.ZodOptional<z.ZodEnum<typeof PREFLIGHT_SEVERITIES>>>
+const preflightSeverities = new Set<unknown>(PREFLIGHT_SEVERITIES)
+function preflightSeverity(check: PreflightCheck) {
+  return z
+    .enum(PREFLIGHT_SEVERITIES, {
+      error: (issue) => `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`,
+    })
+    .optional()
+}
+const preflightSeverityShape = Object.fromEntries(PREFLIGHT_CHECKS.map((check) => [check, preflightSeverity(check)])) as Record<
+  PreflightCheck,
+  ReturnType<typeof preflightSeverity>
+>
 
 export const PreflightProfileInput = z.union(
   [
@@ -63,7 +64,23 @@ export const PreflightProfileInput = z.union(
       },
     }),
   ],
-  { error: 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.' },
+  {
+    error: (issue) => {
+      if (typeof issue.input === 'string') {
+        return `Preflight preset ${JSON.stringify(issue.input)} is unknown; use "default", "strict", or "off" to clear this refusal.`
+      }
+      if (issue.input && typeof issue.input === 'object' && !Array.isArray(issue.input)) {
+        const input = issue.input as Record<string, unknown>
+        const unknown = Object.keys(input).find((check) => !(PREFLIGHT_CHECKS as readonly string[]).includes(check))
+        if (unknown !== undefined) return `Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`
+        const invalid = PREFLIGHT_CHECKS.find((check) => input[check] !== undefined && !preflightSeverities.has(input[check]))
+        if (invalid !== undefined) {
+          return `Preflight severity ${JSON.stringify(input[invalid])} for ${invalid} is invalid; use "off", "warning", or "error" to clear this refusal.`
+        }
+      }
+      return 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.'
+    },
+  },
 )
 export type PreflightProfileInput = z.input<typeof PreflightProfileInput>
 

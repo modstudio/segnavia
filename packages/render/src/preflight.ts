@@ -14,7 +14,6 @@ import {
 } from '@segnavia/format'
 import { PREFLIGHT_ATTRIBUTE } from '@segnavia/frame/book-document'
 import type { Page as Tab } from 'playwright-core'
-import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
 import { renderOptionRefusal, unknownFirstRenderObject } from './render-option-errors.ts'
 import type { RenderCall } from './renderer.ts'

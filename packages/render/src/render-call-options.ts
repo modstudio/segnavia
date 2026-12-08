@@ -2,13 +2,7 @@ import { RenderRefusedError } from './errors.ts'
 import { parseRenderHostOptions } from './options.ts'
 import { renderOptionRefusal } from './render-option-errors.ts'
 import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
-import {
-  type HostPath,
-  PAGE_PDF_HOST_PATHS,
-  PAGES_PDF_HOST_PATHS,
-  RENDER_OPTION_SCHEMAS,
-  type RenderOptionSchemaCall,
-} from './render-option-schemas.ts'
+import { type HostPath, PAGE_PDF_HOST_PATHS, PAGES_PDF_HOST_PATHS, RENDER_OPTION_SCHEMAS, type RenderOptionSchemaCall } from './render-option-schemas.ts'
 import type { PagePdfOptions, PagesPdfOptions, ParsedPagePdfOptions, ParsedPagesPdfOptions } from './renderer.ts'
 
 type PageCall = 'pagePdf' | 'pagesPdf'
@@ -19,7 +13,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isIterable(value: unknown): value is Iterable<unknown> {
-  return Boolean(value && typeof value !== 'string' && typeof (value as Iterable<unknown>)[Symbol.iterator] === 'function')
+  if (!value || typeof value === 'string' || (typeof value !== 'object' && typeof value !== 'function')) return false
+  return Symbol.iterator in value && typeof value[Symbol.iterator] === 'function'
 }
 
 const materializeOrigins: DataNormalizer = (value) => (isIterable(value) && !Array.isArray(value) ? [...value] : value)
@@ -113,6 +108,7 @@ function validateHostCallbacks(call: PageCall, host: Record<string, unknown>): v
 
 export function parseRenderCallOptions(call: 'pagePdf', value: PagePdfOptions): ParsedPagePdfOptions
 export function parseRenderCallOptions(call: 'pagesPdf', value: PagesPdfOptions): ParsedPagesPdfOptions
+export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions): ParsedPagePdfOptions | ParsedPagesPdfOptions
 export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions) {
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)

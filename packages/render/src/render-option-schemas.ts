@@ -34,20 +34,17 @@ export const PAGE_PDF_HOST_PATHS = [
 export const PAGES_PDF_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['skipRefused', 'report'] as const] as const
 type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
 
-export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(
-  PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
-) as Record<PagePdfHostKey, true>
+export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
+  PagePdfHostKey,
+  true
+>
 
 function stringOption(call: PageCall, path: string) {
-  return z
-    .string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` })
-    .optional()
+  return z.string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` }).optional()
 }
 
 function booleanOption(call: PageCall, path: string) {
-  return z
-    .boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` })
-    .optional()
+  return z.boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` }).optional()
 }
 
 function effectsSchema(call: PageCall) {
@@ -95,9 +92,7 @@ function serializableRenderShape(call: PageCall) {
       .optional(),
     css: stringOption(call, 'css'),
     limits: Limits.optional(),
-    boundMs: z
-      .number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` })
-      .optional(),
+    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
     waitForPageReady: booleanOption(call, 'waitForPageReady'),
     preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
     pageWidths: PageWidths.optional(),
@@ -130,10 +125,12 @@ export const PagesPdfOptionsSchema = unknownFirstRenderObject(
   {
     ...pagePdfShape('pagesPdf'),
     imposition: Imposition.optional(),
-    skipRefused: z.literal(false, {
-      error:
-        'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
-    }).optional(),
+    skipRefused: z
+      .literal(false, {
+        error: 'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+      })
+      .transform(() => undefined)
+      .optional(),
   },
   'pagesPdf options need to be an object; pass an options object to clear this refusal.',
 )

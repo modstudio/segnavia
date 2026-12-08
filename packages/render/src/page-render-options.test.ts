@@ -33,6 +33,12 @@ test('pagesPdf skipping requires a refusal report', () => {
 const refusalRows = [
   ['pagePdf', { extra: true }, 'pagePdf options.extra: unknown option "extra"; remove it to clear this refusal'],
   ['pagePdf', { boundMs: -1 }, null],
+  ['pagePdf', { extra: true, limits: { pages: -1 } }, 'pagePdf options.extra: unknown option "extra"; remove it to clear this refusal'],
+  [
+    'pagePdf',
+    { limits: { pages: -1 }, watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
   [
     'pagePdf',
     { limits: { pages: -1 } },
@@ -58,31 +64,53 @@ const refusalRows = [
     { watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
     'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
   ],
+  ['pagePdf', { moment: Number.NaN }, 'moment must be finite epoch milliseconds.'],
 ] as const
 
-test.each(refusalRows)('records main option behavior for %s %#', (call, value, message) => {
+test.each(refusalRows)('keeps schema and method outcomes equal for %s %#', (call, value, message) => {
   if (message === null) {
     expect(parseRenderCallOptions(call, value as never)).toMatchObject(value)
     return
   }
-  try {
-    parseRenderCallOptions(call, value as never)
-    throw new Error('expected refusal')
-  } catch (error) {
-    expect((error as Error).message).toBe(message)
-  }
-})
-
-test.each(refusalRows.filter((row) => row[2] !== null))('keeps schema and refusal messages equal for %s %#', (call, value, message) => {
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
   expect(result.success).toBe(false)
   if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
-  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message as string)
+  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
 })
 
 test('emits input JSON Schema for render options and host limits', () => {
-  expect(renderOptionJsonSchemas()).toMatchObject({ pagePdf: { type: 'object' }, pagesPdf: { type: 'object' } })
+  const schemas = renderOptionJsonSchemas()
+  expect(schemas).toMatchObject({
+    pagePdf: {
+      type: 'object',
+      properties: {
+        protection: { properties: { ownerPassword: { type: 'string' } } },
+        watermark: { properties: { opacity: { type: 'number', exclusiveMinimum: 0, maximum: 1 } } },
+        preflight: { properties: { profile: { anyOf: expect.any(Array) } } },
+      },
+    },
+    pagesPdf: { type: 'object' },
+  })
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
+})
+
+test.each([
+  ['pagePdf', { protection: { extra: true } }, 'pagePdf options.protection.extra: unknown option "extra"; remove it to clear this refusal'],
+  [
+    'pagePdf',
+    { protection: { permissions: { extra: true } } },
+    'pagePdf options.protection.permissions.extra: unknown option "extra"; remove it to clear this refusal',
+  ],
+  [
+    'pagePdf',
+    { watermark: { text: 'Draft', position: { extra: true } } },
+    'pagePdf options.watermark.position.extra: unknown option "extra"; remove it to clear this refusal',
+  ],
+] as const)('renders nested unknown paths once for %s %#', (call, value, message) => {
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
 })
 
 test('keeps host-only options out of the schema while the method parser preserves them', () => {
