@@ -3,6 +3,7 @@ import type { CoverImageOptions } from './cover-image.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type { PageImageOptions, ProofImageOptions } from './options.ts'
+import { PAGE_PDF_HOST_OPTION_KEYS, PagePdfOptionsSchema, PagesPdfOptionsSchema } from './render-option-schemas.ts'
 import type {
   BookPdfOptions,
   BookPlanOptions,
@@ -45,6 +46,10 @@ const RENDER_KEYS = {
 const AS_OF_KEYS = { moment: true, anchors: true, asOf: true } as const
 const IMAGE_KEYS = { motifs: true, format: true, omitBackground: true, proof: true, quality: true, scale: true, width: true, watermark: true } as const
 
+function schemaOptionKeys<const Shape extends Record<string, unknown>>(shape: Shape): Record<keyof Shape, true> {
+  return Object.fromEntries(Object.keys(shape).map((key) => [key, true])) as Record<keyof Shape, true>
+}
+
 export const BOOK_PDF_OPTION_KEYS = {
   ...RENDER_KEYS,
   preflight: true,
@@ -64,19 +69,13 @@ export const BOOK_PLAN_OPTION_KEYS = {
 } as const satisfies Record<keyof BookPlanOptions, true>
 
 export const PAGE_PDF_OPTION_KEYS = {
-  ...RENDER_KEYS,
-  preflight: true,
-  ...AS_OF_KEYS,
-  protection: true,
-  motifs: true,
-  metadata: true,
-  watermark: true,
+  ...schemaOptionKeys(PagePdfOptionsSchema.shape),
+  ...PAGE_PDF_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof PagePdfOptions, true>
 
 export const PAGES_PDF_OPTION_KEYS = {
-  ...PAGE_PDF_OPTION_KEYS,
-  imposition: true,
-  skipRefused: true,
+  ...schemaOptionKeys(PagesPdfOptionsSchema.shape),
+  ...PAGE_PDF_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof PagesPdfInputOptions, true>
 
 export const PAGE_IMAGE_OPTION_KEYS = {

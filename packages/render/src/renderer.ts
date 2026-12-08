@@ -38,10 +38,9 @@ export interface RendererOptions {
 
 type LegacyPagePdfOptions = PageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 type PagePdfHostFields = 'origins' | 'effects' | 'preflight' | 'asOf' | 'pageWidths' | 'protection' | 'watermark'
-export type PagePdfOptions = Omit<
-  PagePdfDataOptions,
-  PagePdfHostFields
-> & Pick<LegacyPagePdfOptions, PagePdfHostFields> & Omit<LegacyPagePdfOptions, keyof PagePdfDataOptions>
+export type PagePdfOptions = Omit<PagePdfDataOptions, PagePdfHostFields> &
+  Pick<LegacyPagePdfOptions, PagePdfHostFields> &
+  Omit<LegacyPagePdfOptions, keyof PagePdfDataOptions>
 export type ParsedPagePdfOptions = ParsedPageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 export type PagesPdfOptions = PagePdfOptions &
   Pick<PagesPdfDataOptions, 'imposition'> & { skipRefused?: false | { report(refused: readonly InputRefusal[]): void } }

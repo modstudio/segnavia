@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { type ImpositionInput, Limits } from '@segnavia/format'
 import { z } from 'zod'
+import { RenderRefusedError } from './errors.ts'
 import { parseRenderCallOptions, RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
 
 const imposition: ImpositionInput = {
@@ -31,10 +32,26 @@ test('pagesPdf skipping requires a refusal report', () => {
 const refusalRows = [
   ['pagePdf', { extra: true }, 'pagePdf options.extra: unknown option "extra"; remove it to clear this refusal'],
   ['pagePdf', { boundMs: -1 }, null],
-  ['pagePdf', { limits: { pages: -1 } }, 'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.'],
-  ['pagePdf', { limits: { pages: Number.MAX_SAFE_INTEGER + 1 } }, 'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.'],
-  ['pagePdf', { limits: { pages: Number.NaN } }, 'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.'],
-  ['pagePdf', { limits: { pages: Number.POSITIVE_INFINITY } }, 'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.'],
+  [
+    'pagePdf',
+    { limits: { pages: -1 } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'pagePdf',
+    { limits: { pages: Number.MAX_SAFE_INTEGER + 1 } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'pagePdf',
+    { limits: { pages: Number.NaN } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'pagePdf',
+    { limits: { pages: Number.POSITIVE_INFINITY } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
   [
     'pagePdf',
     { watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
@@ -65,4 +82,30 @@ test.each(refusalRows.filter((row) => row[2] !== null))('keeps schema and refusa
 test('emits input JSON Schema for render options and host limits', () => {
   expect(renderOptionJsonSchemas()).toMatchObject({ pagePdf: { type: 'object' }, pagesPdf: { type: 'object' } })
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
+})
+
+test('keeps host-only options out of the schema while the method parser preserves them', () => {
+  const assets = async () => undefined
+  const result = RENDER_OPTION_SCHEMAS.pagePdf.safeParse({ assets })
+  expect(result.success).toBe(false)
+  if (!result.success) {
+    expect(result.error.issues[0]?.message).toBe('pagePdf options.assets: unknown option "assets"; remove it to clear this refusal')
+  }
+  expect(parseRenderCallOptions('pagePdf', { assets }).assets).toBe(assets)
+})
+
+test.each([
+  ['pagePdf', { metadata: { title: ' ' } }],
+  ['pagesPdf', { imposition: {} }],
+] as const)('maps malformed nested format values to the schema first issue for %s', (call, value) => {
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (result.success) return
+  try {
+    parseRenderCallOptions(call, value as never)
+    throw new Error('expected refusal')
+  } catch (error) {
+    expect(error).toBeInstanceOf(RenderRefusedError)
+    expect((error as Error).message).toBe(result.error.issues[0]?.message ?? '')
+  }
 })

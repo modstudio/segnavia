@@ -1,7 +1,7 @@
-import { RenderRefusedError } from './errors.ts'
-import { refuseUnknownNestedOptions } from './render-option-keys.ts'
-import type { RenderCall } from './renderer.ts'
 import { z } from 'zod'
+import { RenderRefusedError } from './errors.ts'
+import { refuseUnknownNestedRenderOptions } from './render-option-errors.ts'
+import type { RenderCall } from './renderer.ts'
 
 export type WatermarkPosition = 'start' | 'center' | 'end'
 
@@ -51,7 +51,7 @@ function parsePosition(value: unknown, call: WatermarkRenderCall): Watermark['po
   if (value === undefined) return undefined
   if (!value || typeof value !== 'object' || Array.isArray(value)) refusal('position', 'needs to be an object')
   const position = value as Record<string, unknown>
-  refuseUnknownNestedOptions(call, position, WATERMARK_POSITION_OPTION_KEYS, ['watermark', 'position'])
+  refuseUnknownNestedRenderOptions(call, position, WATERMARK_POSITION_OPTION_KEYS, ['watermark', 'position'])
   for (const axis of ['inline', 'block'] as const) {
     if (position[axis] !== undefined && !POSITIONS.has(position[axis] as WatermarkPosition)) {
       refusal(`position.${axis}`, 'needs to be start, center or end')
@@ -94,7 +94,7 @@ function validatedWatermark(value: unknown, call: WatermarkRenderCall): Watermar
   if (value === undefined) return undefined
   if (!value || typeof value !== 'object' || Array.isArray(value)) refusal('option', 'needs to be an object')
   const input = value as Record<string, unknown>
-  refuseUnknownNestedOptions(call, input, WATERMARK_OPTION_KEYS, ['watermark'])
+  refuseUnknownNestedRenderOptions(call, input, WATERMARK_OPTION_KEYS, ['watermark'])
   const hasText = input.text !== undefined
   const hasImage = input.image !== undefined
   if (hasText === hasImage) {
@@ -135,7 +135,8 @@ export const Watermark = watermarkSchema('pagePdf')
 export function parseWatermark(value: unknown, call: WatermarkRenderCall): Watermark | undefined {
   if (value === undefined) return undefined
   const result = watermarkSchema(call).safeParse(value)
-  if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message)
+  if (!result.success)
+    throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The watermark option is invalid; omit the watermark to clear this refusal.')
   return result.data
 }
 

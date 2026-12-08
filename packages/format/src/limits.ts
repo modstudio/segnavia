@@ -75,9 +75,6 @@ const REMOVED_LIMIT_NAMES: Record<string, string> = {
 }
 
 const TOP_LEVEL_MEASURES = TOP_LEVEL_LIMITS.map(({ measure }) => measure)
-const LOCAL_FONT_MEASURES = LOCAL_FONT_LIMITS.map(({ measure }) => measure)
-const ASSET_MEASURES = ASSET_LIMITS.map(({ measure }) => measure)
-const INPUT_MEASURES = INPUT_LIMITS.map(({ measure }) => measure)
 
 function invalidInteger(value: unknown): boolean {
   return typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0

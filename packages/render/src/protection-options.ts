@@ -1,7 +1,7 @@
-import { RenderRefusedError } from './errors.ts'
-import { refuseUnknownNestedOptions } from './render-option-keys.ts'
-import type { RenderCall } from './renderer.ts'
 import { z } from 'zod'
+import { RenderRefusedError } from './errors.ts'
+import { refuseUnknownNestedRenderOptions } from './render-option-errors.ts'
+import type { RenderCall } from './renderer.ts'
 
 export interface PdfPermissions {
   print?: 'none' | 'low' | 'high'
@@ -83,7 +83,7 @@ function password(value: unknown, field: 'ownerPassword' | 'openPassword'): stri
 function permissions(value: unknown, call: PdfRenderCall): PdfPermissions | undefined {
   if (value === undefined) return undefined
   const input = object(value, 'protection.permissions')
-  refuseUnknownNestedOptions(call, input, PERMISSION_OPTION_KEYS, ['protection', 'permissions'])
+  refuseUnknownNestedRenderOptions(call, input, PERMISSION_OPTION_KEYS, ['protection', 'permissions'])
   if (input.print !== undefined && input.print !== 'none' && input.print !== 'low' && input.print !== 'high') {
     throw new RenderRefusedError(
       "The protection.permissions.print field needs 'none', 'low', or 'high'; pass one of those values, or omit protection.permissions.print for high-quality printing to clear this refusal.",
@@ -113,7 +113,7 @@ export function permissionArguments(permissions: PdfPermissions = {}): string[] 
 function validatedProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
   if (value === undefined) return undefined
   const input = object(value, 'protection')
-  refuseUnknownNestedOptions(call, input, PROTECTION_OPTION_KEYS, ['protection'])
+  refuseUnknownNestedRenderOptions(call, input, PROTECTION_OPTION_KEYS, ['protection'])
   return {
     ...(input.ownerPassword === undefined ? {} : { ownerPassword: password(input.ownerPassword, 'ownerPassword') }),
     ...(input.openPassword === undefined ? {} : { openPassword: password(input.openPassword, 'openPassword') }),
@@ -136,7 +136,8 @@ export const Protection = protectionSchema('pagePdf')
 export function parseProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
   if (value === undefined) return undefined
   const result = protectionSchema(call).safeParse(value)
-  if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message)
+  if (!result.success)
+    throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The protection field is invalid; omit protection to clear this refusal.')
   return result.data
 }
 

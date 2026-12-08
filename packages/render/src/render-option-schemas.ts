@@ -1,11 +1,10 @@
-import { DocumentMetadata, Imposition, Limits } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Limits, resolvePreflightProfile } from '@segnavia/format'
 import { z } from 'zod'
 import { RenderRefusedError } from './errors.ts'
 import { parseComposedRenderOptions } from './options.ts'
 import { parsePdfOptions } from './protection-options.ts'
-import { renderOptionError, renderOptionRefusal } from './render-option-errors.ts'
-import { refuseUnknownOptions } from './render-option-keys.ts'
-import type { PagePdfOptions, PagesPdfOptions } from './renderer.ts'
+import { refuseUnknownRenderOptions, renderOptionError, renderOptionRefusal } from './render-option-errors.ts'
+import type { PagePdfOptions, PagesPdfOptions, ParsedPagePdfOptions, ParsedPagesPdfOptions } from './renderer.ts'
 import { parseWatermarkOption } from './watermark-options.ts'
 
 const serializableRenderShape = {
@@ -19,10 +18,21 @@ const serializableRenderShape = {
   waitForPageReady: z.boolean().optional(),
   preferCssPageSize: z.boolean().optional(),
   pageWidths: z.unknown().optional(),
-  effects: z.union([z.literal(false), z.strictObject({ raster: z.strictObject({ dpi: z.number().optional(), quality: z.number().optional() }).optional() })]).optional(),
+  effects: z
+    .union([z.literal(false), z.strictObject({ raster: z.strictObject({ dpi: z.number().optional(), quality: z.number().optional() }).optional() })])
+    .optional(),
   moment: z.number().optional(),
   asOf: z.strictObject({ zone: z.string().optional() }).optional(),
-  preflight: z.strictObject({ profile: z.unknown().optional() }).optional(),
+  preflight: z
+    .strictObject({ profile: z.unknown().optional() })
+    .superRefine((value, ctx) => {
+      try {
+        resolvePreflightProfile(value.profile as never)
+      } catch (error) {
+        ctx.addIssue({ code: 'custom', path: ['profile'], message: error instanceof Error ? error.message : String(error) })
+      }
+    })
+    .optional(),
 }
 
 const pagePdfShape = {
@@ -46,6 +56,32 @@ export const PagePdfOptionsSchema = z.strictObject(pagePdfShape, { error: render
 export const PagesPdfOptionsSchema = z
   .strictObject({ ...pagePdfShape, imposition: Imposition.optional(), skipRefused: z.literal(false).optional() }, { error: renderOptionError('pagesPdf') })
   .superRefine(refinePageOptions('pagesPdf'))
+
+export const PAGE_PDF_HOST_OPTION_KEYS = {
+  newId: true,
+  assets: true,
+  assetBudget: true,
+  fonts: true,
+  fontSource: true,
+  brandSource: true,
+  fontLoad: true,
+  progress: true,
+  localFonts: true,
+  beforeOutput: true,
+  slots: true,
+  placements: true,
+  overflow: true,
+  marks: true,
+  press: true,
+  anchors: true,
+  motifs: true,
+} as const
+
+const PAGE_PDF_METHOD_KEYS = { ...Object.fromEntries(Object.keys(PagePdfOptionsSchema.shape).map((key) => [key, true] as const)), ...PAGE_PDF_HOST_OPTION_KEYS }
+const PAGES_PDF_METHOD_KEYS = {
+  ...Object.fromEntries(Object.keys(PagesPdfOptionsSchema.shape).map((key) => [key, true] as const)),
+  ...PAGE_PDF_HOST_OPTION_KEYS,
+}
 
 export const RENDER_OPTION_SCHEMAS = {
   pagePdf: PagePdfOptionsSchema,
@@ -89,10 +125,11 @@ function dataOptions(call: RenderOptionSchemaCall, value: Record<string, unknown
   )
 }
 
-export function parseRenderCallOptions(call: 'pagePdf', value: PagePdfOptions): ReturnType<typeof parseComposedRenderOptions<PagePdfOptions>>
-export function parseRenderCallOptions(call: 'pagesPdf', value: PagesPdfOptions): ReturnType<typeof parseComposedRenderOptions<PagesPdfOptions>>
+export function parseRenderCallOptions(call: 'pagePdf', value: PagePdfOptions): ParsedPagePdfOptions
+export function parseRenderCallOptions(call: 'pagesPdf', value: PagesPdfOptions): ParsedPagesPdfOptions
+export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions): ParsedPagePdfOptions | ParsedPagesPdfOptions
 export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions) {
-  refuseUnknownOptions(call, value)
+  refuseUnknownRenderOptions(call, value, call === 'pagePdf' ? PAGE_PDF_METHOD_KEYS : PAGES_PDF_METHOD_KEYS)
   const source = value as Record<string, unknown>
   const schema = RENDER_OPTION_SCHEMAS[call]
   const result = schema.safeParse(dataOptions(call, source))
@@ -106,9 +143,13 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Page
   const normalized = call === 'pagesPdf' && skipRefused === false ? { ...value, skipRefused: undefined } : value
   const parsed = parsePdfOptions(parseComposedRenderOptions(normalized, true), call)
   return parseWatermarkOption(
-    { ...parsed, ...(result.data.metadata === undefined ? {} : { metadata: result.data.metadata }), ...(call === 'pagesPdf' ? { imposition: result.data.imposition } : {}) },
+    {
+      ...parsed,
+      ...(result.data.metadata === undefined ? {} : { metadata: result.data.metadata }),
+      ...(call === 'pagesPdf' ? { imposition: (result.data as z.input<typeof PagesPdfOptionsSchema>).imposition } : {}),
+    },
     call,
-  )
+  ) as ParsedPagePdfOptions | ParsedPagesPdfOptions
 }
 
 export function renderOptionJsonSchemas() {
