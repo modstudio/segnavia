@@ -26,8 +26,8 @@ import { sourcePdfPageFacts } from './placed-pdf-source.ts'
 import { type ComposedPreflight, type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import type { PressReport } from './press/types.ts'
 import { RenderProgress, type RenderProgressOptions } from './progress.ts'
-import type { RenderCall } from './renderer.ts'
-import { parseWatermark, type Watermark } from './watermark-options.ts'
+import type { PageImageDataOptions, SlideImageDataOptions } from './render-option-schemas.ts'
+import type { Watermark } from './watermark-options.ts'
 
 export type Font = FontFace
 
@@ -241,7 +241,7 @@ export const assetSetup = (options: RenderOptions): Pick<RenderOptions, 'origins
   limits: options.limits,
 })
 
-export interface ImageOptions extends RenderOptions {
+interface LegacyImageOptions extends RenderOptions {
   motifs?: MotifsOptions
   format?: 'png' | 'jpeg' | 'webp'
   omitBackground?: boolean
@@ -252,14 +252,29 @@ export interface ImageOptions extends RenderOptions {
   watermark?: Watermark
 }
 
-export interface PageImageOptions extends ImageOptions, AsOfInputs {
+type SharedImageDataOptions = Omit<PageImageDataOptions, 'page' | 'preflight' | 'moment' | 'asOf'>
+type ImageTypedFields = 'origins' | 'effects' | 'pageWidths' | 'watermark'
+export type ImageOptions = Omit<SharedImageDataOptions, ImageTypedFields> &
+  Pick<LegacyImageOptions, ImageTypedFields> &
+  Omit<LegacyImageOptions, keyof SharedImageDataOptions>
+
+interface LegacyPageImageOptions extends ImageOptions, AsOfInputs {
   page?: number
   preflight?: RenderPreflightOptions
 }
 
+type PageImageTypedFields = 'asOf' | 'preflight'
+export type PageImageOptions = Omit<PageImageDataOptions, PageImageTypedFields> &
+  Pick<LegacyPageImageOptions, PageImageTypedFields> &
+  Omit<LegacyPageImageOptions, keyof PageImageDataOptions>
+
 export type ComposedRenderInput = RenderOptions & { preflight?: RenderPreflightOptions }
 
-export type SlideImageOptions = ImageOptions & ComposedRenderInput & AsOfInputs
+type LegacySlideImageOptions = ImageOptions & ComposedRenderInput & AsOfInputs
+type SlideImageTypedFields = 'asOf' | 'preflight'
+export type SlideImageOptions = Omit<SlideImageDataOptions, SlideImageTypedFields> &
+  Pick<LegacySlideImageOptions, SlideImageTypedFields> &
+  Omit<LegacySlideImageOptions, keyof SlideImageDataOptions>
 
 export type ComposedRenderOptions = RenderOptions & { preflight?: ComposedPreflight }
 
@@ -276,22 +291,7 @@ export type PageRenderOptions = ComposedRenderInput & AsOfInputs
 export type ParsedPageRenderOptions = ComposedRenderOptions & AsOfInputs
 
 export type ParsedPageImageOptions = ParsedComposedRenderOptions<PageImageOptions>
-
-export function parseImageRenderOptions<T extends ImageOptions & ComposedRenderInput>(
-  options: T,
-  call: Extract<RenderCall, 'pageImage' | 'coverImage' | 'slideImage'>,
-): ParsedComposedRenderOptions<T> {
-  if (options.omitBackground !== undefined && typeof options.omitBackground !== 'boolean') {
-    throw new RenderRefusedError(`${call} options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.`)
-  }
-  if (options.omitBackground && options.format === 'jpeg') {
-    throw new RenderRefusedError(
-      "options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal",
-    )
-  }
-  const parsed = parseComposedRenderOptions(options)
-  return { ...parsed, watermark: parseWatermark(parsed.watermark, call) }
-}
+export type ParsedSlideImageOptions = ParsedComposedRenderOptions<SlideImageOptions>
 
 export interface ProofImageOptions {
   profile: Uint8Array

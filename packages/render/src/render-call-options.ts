@@ -6,24 +6,40 @@ import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
 import {
   BOOK_PDF_HOST_PATHS,
   BOOK_PLAN_HOST_PATHS,
+  COVER_IMAGE_HOST_PATHS,
   type HostPath,
+  PAGE_IMAGE_HOST_PATHS,
   PAGE_PDF_HOST_PATHS,
   PAGES_PDF_HOST_PATHS,
   RENDER_OPTION_SCHEMAS,
   type RenderOptionSchemaCall,
+  SLIDE_IMAGE_HOST_PATHS,
 } from './render-option-schemas.ts'
 import type {
   BookPdfOptions,
   BookPlanOptions,
+  CoverImageOptions,
+  PageImageOptions,
   PagePdfOptions,
   PagesPdfOptions,
   ParsedBookPdfOptions,
+  ParsedCoverImageOptions,
+  ParsedPageImageOptions,
   ParsedPagePdfOptions,
   ParsedPagesPdfOptions,
+  ParsedSlideImageOptions,
+  SlideImageOptions,
 } from './renderer.ts'
 
 type DataNormalizer = (value: unknown) => unknown
-type RenderSchemaOptions = BookPdfOptions | BookPlanOptions | PagePdfOptions | PagesPdfOptions
+type RenderSchemaOptions =
+  | BookPdfOptions
+  | BookPlanOptions
+  | PagePdfOptions
+  | PagesPdfOptions
+  | PageImageOptions
+  | CoverImageOptions
+  | SlideImageOptions
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))
@@ -42,6 +58,9 @@ const DATA_NORMALIZERS = {
   bookPlan: { origins: materializeOrigins },
   pagePdf: { origins: materializeOrigins },
   pagesPdf: { origins: materializeOrigins, skipRefused: omitEmptyHostObject },
+  pageImage: { origins: materializeOrigins },
+  coverImage: { origins: materializeOrigins },
+  slideImage: { origins: materializeOrigins },
 } as const satisfies Record<RenderOptionSchemaCall, Readonly<Record<string, DataNormalizer>>>
 
 const HOST_PATHS = {
@@ -49,6 +68,9 @@ const HOST_PATHS = {
   bookPlan: BOOK_PLAN_HOST_PATHS,
   pagePdf: PAGE_PDF_HOST_PATHS,
   pagesPdf: PAGES_PDF_HOST_PATHS,
+  pageImage: PAGE_IMAGE_HOST_PATHS,
+  coverImage: COVER_IMAGE_HOST_PATHS,
+  slideImage: SLIDE_IMAGE_HOST_PATHS,
 } as const satisfies Record<RenderOptionSchemaCall, readonly HostPath[]>
 
 const DRAW_PLACED_PDFS = {
@@ -56,6 +78,9 @@ const DRAW_PLACED_PDFS = {
   bookPlan: false,
   pagePdf: true,
   pagesPdf: true,
+  pageImage: false,
+  coverImage: false,
+  slideImage: false,
 } as const satisfies Record<RenderOptionSchemaCall, boolean>
 
 function heldAt(value: Record<string, unknown>, path: HostPath): { found: boolean; value?: unknown } {
@@ -138,10 +163,10 @@ export function parseRenderCallOptions(call: 'pagePdf', value: PagePdfOptions): 
 export function parseRenderCallOptions(call: 'pagesPdf', value: PagesPdfOptions): ParsedPagesPdfOptions
 export function parseRenderCallOptions(call: 'bookPdf', value: BookPdfOptions): ParsedBookPdfOptions
 export function parseRenderCallOptions(call: 'bookPlan', value: BookPlanOptions): BookPlanOptions
-export function parseRenderCallOptions(
-  call: RenderOptionSchemaCall,
-  value: RenderSchemaOptions,
-): BookPlanOptions | ParsedBookPdfOptions | ParsedPagePdfOptions | ParsedPagesPdfOptions
+export function parseRenderCallOptions(call: 'pageImage', value: PageImageOptions): ParsedPageImageOptions
+export function parseRenderCallOptions(call: 'coverImage', value: CoverImageOptions): ParsedCoverImageOptions
+export function parseRenderCallOptions(call: 'slideImage', value: SlideImageOptions): ParsedSlideImageOptions
+export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: RenderSchemaOptions)
 export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: RenderSchemaOptions) {
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)

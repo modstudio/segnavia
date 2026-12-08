@@ -6,7 +6,8 @@ import { protectionSchema } from './protection-options.ts'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
 import { watermarkSchema } from './watermark-options.ts'
 
-type SchemaCall = 'bookPdf' | 'bookPlan' | 'pagePdf' | 'pagesPdf'
+type ImageCall = 'pageImage' | 'coverImage' | 'slideImage'
+type SchemaCall = 'bookPdf' | 'bookPlan' | 'pagePdf' | 'pagesPdf' | ImageCall
 export type HostPath = readonly [string] | readonly [string, string]
 
 export const PAGE_PDF_HOST_PATHS = [
@@ -35,8 +36,13 @@ export const PAGE_PDF_HOST_PATHS = [
 export const PAGES_PDF_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['skipRefused', 'report'] as const] as const
 export const BOOK_PDF_HOST_PATHS = PAGE_PDF_HOST_PATHS
 export const BOOK_PLAN_HOST_PATHS = PAGE_PDF_HOST_PATHS.filter(([key]) => key !== 'preflight')
+const IMAGE_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['proof'] as const] as const
+export const PAGE_IMAGE_HOST_PATHS = IMAGE_HOST_PATHS
+export const COVER_IMAGE_HOST_PATHS = PAGE_PDF_HOST_PATHS
+export const SLIDE_IMAGE_HOST_PATHS = [...IMAGE_HOST_PATHS, ['inline'] as const] as const
 type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
 type BookPlanHostKey = Extract<(typeof BOOK_PLAN_HOST_PATHS)[number], readonly [string]>[0]
+type ImageHostKey = Extract<(typeof SLIDE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
 
 export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
   PagePdfHostKey,
@@ -45,6 +51,10 @@ export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.
 export const BOOK_PDF_HOST_OPTION_KEYS = PAGE_PDF_HOST_OPTION_KEYS
 export const BOOK_PLAN_HOST_OPTION_KEYS = Object.fromEntries(BOOK_PLAN_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
   BookPlanHostKey,
+  true
+>
+export const IMAGE_HOST_OPTION_KEYS = Object.fromEntries(SLIDE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
+  ImageHostKey,
   true
 >
 
@@ -201,11 +211,84 @@ export const BookPlanOptionsSchema = unknownFirstRenderObject(
   'bookPlan options need to be an object; pass an options object to clear this refusal.',
 )
 
+function imageFormat(call: ImageCall) {
+  const formats = call === 'coverImage' ? (['png', 'webp'] as const) : (['png', 'jpeg', 'webp'] as const)
+  const choices = call === 'coverImage' ? 'png or webp' : 'png, jpeg or webp'
+  return z.enum(formats, { error: `${call} options.format needs to be ${choices}; pass one of those formats or omit format to clear this refusal.` }).optional()
+}
+
+function imageQuality(call: ImageCall) {
+  const message = `${call} options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.`
+  return z.array(z.number({ error: message }).int({ error: message }).min(0, { error: message }).max(100, { error: message }), { error: message }).optional()
+}
+
+function positiveNumber(call: ImageCall, field: 'scale' | 'width') {
+  const message = `${call} options.${field} needs to be a positive number; pass a positive number or omit ${field} to clear this refusal.`
+  return z.number({ error: message }).positive({ error: message }).optional()
+}
+
+function imageShape(call: ImageCall) {
+  return {
+    ...serializableRenderShape(call),
+    ...asOfShape(call, call === 'slideImage'),
+    preflight: renderPreflightSchema(call).optional(),
+    format: imageFormat(call),
+    omitBackground: booleanOption(call, 'omitBackground'),
+    quality: imageQuality(call),
+    scale: positiveNumber(call, 'scale'),
+    width: positiveNumber(call, 'width'),
+    watermark: watermarkSchema(call).optional(),
+  }
+}
+
+function imageRefusal(call: ImageCall, value: Record<string, unknown>): string | undefined {
+  return value.omitBackground && value.format === 'jpeg'
+    ? "options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal"
+    : undefined
+}
+
+const pageMessage = 'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.'
+const page = z.number({ error: pageMessage }).int({ error: pageMessage }).positive({ error: pageMessage }).optional()
+
+export const PageImageOptionsSchema = unknownFirstRenderObject(
+  'pageImage',
+  [],
+  { ...imageShape('pageImage'), page },
+  'pageImage options need to be an object; pass an options object to clear this refusal.',
+  (value) => imageRefusal('pageImage', value),
+)
+
+const coverWidthRefusal = (value: unknown) => `Cover image width is ${String(value)}; use a positive integer pixel width to clear this refusal.`
+const { scale: _coverScale, width: _coverWidth, ...coverShape } = imageShape('coverImage')
+export const CoverImageOptionsSchema = unknownFirstRenderObject(
+  'coverImage',
+  [],
+  {
+    ...coverShape,
+    width: z.number({ error: (issue) => coverWidthRefusal(issue.input) }).int({ error: (issue) => coverWidthRefusal(issue.input) }).positive({
+      error: (issue) => coverWidthRefusal(issue.input),
+    }),
+  },
+  'coverImage options need to be an object; pass an options object to clear this refusal.',
+  (value) => imageRefusal('coverImage', value),
+)
+
+export const SlideImageOptionsSchema = unknownFirstRenderObject(
+  'slideImage',
+  [],
+  imageShape('slideImage'),
+  'slideImage options need to be an object; pass an options object to clear this refusal.',
+  (value) => imageRefusal('slideImage', value),
+)
+
 export const RENDER_OPTION_SCHEMAS = {
   bookPdf: BookPdfOptionsSchema,
   bookPlan: BookPlanOptionsSchema,
   pagePdf: PagePdfOptionsSchema,
   pagesPdf: PagesPdfOptionsSchema,
+  pageImage: PageImageOptionsSchema,
+  coverImage: CoverImageOptionsSchema,
+  slideImage: SlideImageOptionsSchema,
 } as const
 
 export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS
@@ -213,6 +296,9 @@ export type BookPdfDataOptions = z.output<typeof BookPdfOptionsSchema>
 export type BookPlanDataOptions = z.output<typeof BookPlanOptionsSchema>
 export type PagePdfDataOptions = z.output<typeof PagePdfOptionsSchema>
 export type PagesPdfDataOptions = z.output<typeof PagesPdfOptionsSchema>
+export type PageImageDataOptions = z.output<typeof PageImageOptionsSchema>
+export type CoverImageDataOptions = z.output<typeof CoverImageOptionsSchema>
+export type SlideImageDataOptions = z.output<typeof SlideImageOptionsSchema>
 
 export function renderOptionJsonSchemas() {
   return Object.fromEntries(Object.entries(RENDER_OPTION_SCHEMAS).map(([call, schema]) => [call, z.toJSONSchema(schema, { io: 'input' })]))
