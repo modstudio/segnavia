@@ -1,7 +1,55 @@
 import { expect, test } from 'bun:test'
 import type { Plan } from '@segnavia/format'
-import { parseBookPdfOptions } from './book-options.ts'
+import { parseBookPdfOptions, parseBookPlanOptions } from './book-options.ts'
 import { RenderRefusedError } from './errors.ts'
+
+const refusalRows = [
+  ['bookPdf', { extra: true }, 'bookPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
+  ['bookPlan', { extra: true }, 'bookPlan options.extra: unknown option "extra"; remove it to clear this refusal'],
+  ['bookPdf', { extra: true, limits: { pages: -1 } }, 'bookPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
+  [
+    'bookPdf',
+    { limits: { pages: -1 }, watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'bookPdf',
+    { limits: { pages: Number.MAX_SAFE_INTEGER + 1 } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'bookPlan',
+    { limits: { pages: Number.POSITIVE_INFINITY } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'bookPdf',
+    { watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
+    'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
+  ],
+  ['bookPlan', { moment: Number.NaN }, 'moment must be finite epoch milliseconds.'],
+  [
+    'bookPdf',
+    { asOf: { zone: 'Europe/Berlin ' } },
+    'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Europe/Berlin " to an accepted zone.',
+  ],
+  [
+    'bookPdf',
+    { pageWidths: { standard: -1 } },
+    'options.pageWidths.standard needs to be a positive number; change pageWidths.standard or omit it to clear this refusal.',
+  ],
+  [
+    'bookPdf',
+    { protection: { ownerPassword: '' } },
+    'The protection.ownerPassword field needs a non-empty string; pass a non-empty password, or omit protection.ownerPassword to clear this refusal.',
+  ],
+  ['bookPdf', { plan: { version: 8 } }, 'version: version must be 9; compute a new plan to clear this refusal'],
+] as const
+
+test.each(refusalRows)('characterizes %s option refusal %#', (call, value, message) => {
+  const parse = call === 'bookPdf' ? parseBookPdfOptions : parseBookPlanOptions
+  expect(() => parse(value as never)).toThrow(message)
+})
 
 test('turns an invalid saved plan field into a render refusal', () => {
   expect(() => parseBookPdfOptions({ plan: { version: 3 } } as never)).toThrow(RenderRefusedError)
