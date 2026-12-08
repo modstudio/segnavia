@@ -39,10 +39,15 @@ export interface RendererOptions {
 type LegacyPagePdfOptions = PageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 type PagePdfHostFields = 'origins' | 'effects' | 'preflight' | 'asOf' | 'pageWidths' | 'protection' | 'watermark'
 type OptionalHostOptions<Options> = { [Field in keyof Options]?: Options[Field] | undefined }
-type ReportExtension<Data, Host> = Data extends object
-  ? Data & { report?: NonNullable<Host> extends { report?: infer Report } ? Report | undefined : never }
-  : Data
-type HostExtendedField<Data, Host> = Data | Host | ReportExtension<NonNullable<Data>, Host>
+type KeysOfUnion<Value> = Value extends unknown ? keyof Value : never
+type ValueAtKey<Value, Key extends PropertyKey> = Value extends unknown ? (Key extends keyof Value ? Value[Key] : never) : never
+type AddedHostFields<Data, Host> = {
+  [Field in Exclude<KeysOfUnion<NonNullable<Host>>, KeysOfUnion<NonNullable<Data>>>]?: ValueAtKey<NonNullable<Host>, Field> | undefined
+}
+type HostExtendedField<Data, Host, FullData = Data> =
+  | Data
+  | Host
+  | (Data extends object ? Data & AddedHostFields<FullData, Extract<NonNullable<Host>, object>> : Data)
 type SchemaOptionsWithHostExtensions<DataOptions, HostExtensions> = Omit<DataOptions, keyof HostExtensions> & {
   [Field in keyof HostExtensions]?: (Field extends keyof DataOptions ? DataOptions[Field] : never) | HostExtensions[Field] | undefined
 }

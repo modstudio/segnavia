@@ -1,5 +1,6 @@
 import { RenderRefusedError } from './errors.ts'
 import { parseRenderHostOptions } from './options.ts'
+import { type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import { renderOptionRefusal } from './render-option-errors.ts'
 import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
 import { type HostPath, PAGE_PDF_HOST_PATHS, PAGES_PDF_HOST_PATHS, RENDER_OPTION_SCHEMAS, type RenderOptionSchemaCall } from './render-option-schemas.ts'
@@ -76,7 +77,7 @@ function splitHostOptions(call: PageCall, value: Record<string, unknown>) {
     const held = heldAt(data, path)
     if (!held.found) continue
     data = withoutPath(data, path)
-    host = withPath(host, path, held.value)
+    if (held.value !== undefined) host = withPath(host, path, held.value)
   }
   return { data: normalizedData(call, data), host }
 }
@@ -92,14 +93,14 @@ function mergeNested(data: Record<string, unknown>, host: Record<string, unknown
 
 function validateHostCallbacks(call: PageCall, host: Record<string, unknown>): void {
   const preflight = host.preflight
-  if (isRecord(preflight) && Object.hasOwn(preflight, 'report') && typeof preflight.report !== 'function') {
+  if (isRecord(preflight) && Object.hasOwn(preflight, 'report') && preflight.report !== undefined && typeof preflight.report !== 'function') {
     throw new RenderRefusedError(
       'The preflight option needs a report function; pass preflight: { profile, report(report) {} }, or omit report to clear this refusal.',
     )
   }
   if (call !== 'pagesPdf') return
   const skipRefused = host.skipRefused
-  if (skipRefused !== undefined && (!isRecord(skipRefused) || typeof skipRefused.report !== 'function')) {
+  if (skipRefused !== undefined && (!isRecord(skipRefused) || (skipRefused.report !== undefined && typeof skipRefused.report !== 'function'))) {
     throw new RenderRefusedError(
       'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
     )
@@ -114,8 +115,10 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Page
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)
   if (!result.success) throw renderOptionRefusal(result.error)
   validateHostCallbacks(call, split.host)
+  const merged = mergeNested(result.data, split.host)
   return {
-    ...mergeNested(result.data, split.host),
+    ...merged,
+    ...(merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
     ...parseRenderHostOptions(value, result.data.limits, true),
   }
 }

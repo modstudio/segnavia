@@ -93,7 +93,7 @@ export function renderPreflightSchema(call: RenderCall) {
     ['preflight'],
     { profile: PreflightProfileInput.optional() },
     'The preflight option needs an object; pass preflight: { profile }, or omit preflight to clear this refusal.',
-  ).transform((value): ComposedPreflight => ({ profile: resolvePreflightProfile(value.profile), seed: [] }))
+  )
 }
 
 export const RenderPreflight = renderPreflightSchema('pagePdf')
@@ -107,7 +107,7 @@ export function resolveRenderPreflight(preflight: RenderPreflightOptions | undef
   }
   const result = renderPreflightSchema(call).safeParse({ ...(preflight.profile === undefined ? {} : { profile: preflight.profile }) })
   if (!result.success) throw renderOptionRefusal(result.error)
-  return { ...result.data, ...(preflight.report === undefined ? {} : { report: preflight.report }) }
+  return { profile: resolvePreflightProfile(result.data.profile), seed: [], ...(preflight.report === undefined ? {} : { report: preflight.report }) }
 }
 
 export function withPreflightSeed(preflight: ComposedPreflight | undefined, seed: PreflightEntry[] | undefined): ComposedPreflight | undefined {
