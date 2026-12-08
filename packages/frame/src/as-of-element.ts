@@ -1,7 +1,9 @@
 import { type AsOfDay, carryMoment, type Zone } from '@segnavia/format'
 import { type AsOfInputs, parseAsOfInputs } from '@segnavia/html'
 
-export interface AsOfElementProperties extends Pick<AsOfInputs, 'anchors' | 'moment'> {
+export interface AsOfElementProperties {
+  anchors?: AsOfInputs['anchors'] | undefined
+  moment?: AsOfInputs['moment'] | undefined
   asOf: { zone?: Zone } | undefined
 }
 
