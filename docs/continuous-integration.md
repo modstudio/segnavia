@@ -52,6 +52,14 @@ include that fixture.
 formatting and lint with Biome, types, every unit test, package shape, and a
 release dry run.
 
+Package shape packs every package as a host installs it and compiles every
+published entry point from consumer projects that check library declarations
+(`skipLibCheck: false`) under `strict`, `exactOptionalPropertyTypes`,
+`noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`,
+`noFallthroughCasesInSwitch` and `noPropertyAccessFromIndexSignature`. The
+published declarations must hold for the strictest consumer, not only for this
+repository's own settings.
+
 Repository structure includes each package README's entry table, which
 `bun run readmes` generates from the package's exports and the runtime rules in
 `architecture.ts`; the gate refuses a table that no longer matches.
