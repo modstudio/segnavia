@@ -271,6 +271,7 @@ export function copiesPrint(copies: readonly PrintFrameOptions[]): PrintFrameOpt
 export function pagesSheetsExceeded(sheets: number | undefined, limits: Limits | undefined): LimitExceeded | undefined {
   const limit = limits?.sheets
   if (sheets !== undefined && limit !== undefined && sheets > limit) return limitExceeded('sheets', sheets, limit)
+  return undefined
 }
 
 function refusePagesSheets(options: PrintFrameOptions): void {

@@ -131,7 +131,7 @@ export class SegnaviaPage extends PageParseOptionsElement {
     if (this.pageValue) this.loadValue(this.pageValue)
   }
 
-  protected brandsChanged() {
+  protected override brandsChanged() {
     if (this.pageInput !== undefined) this.load(this.pageInput)
   }
 
@@ -387,6 +387,7 @@ export class SegnaviaPage extends PageParseOptionsElement {
   }
   private onMessage = (event: MessageEvent) => {
     handlePageElementMessage(this, event, {
+      composedFrame: this.composedFrame,
       resolvedSlots: this.resolvedSlots,
       slotFrame: this.slotFrame,
       layoutFrame: this.layoutFrame,

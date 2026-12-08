@@ -28,12 +28,14 @@ export function windowPageIndex(pages: PaginateTargetPage[], flow: string, top: 
       if (win.flow === flow && top >= win.start && top < win.end) return index
     }
   }
+  return undefined
 }
 
 export function openerPageIndex(pages: PaginateTargetPage[], flow: string): number | undefined {
   for (const [index, page] of pages.entries()) {
     if (!page.blank && page.flow === flow && page.sectionOpening) return index
   }
+  return undefined
 }
 
 export function pageIndexForTarget(pages: PaginateTargetPage[], target: PaginateTarget): number | undefined {

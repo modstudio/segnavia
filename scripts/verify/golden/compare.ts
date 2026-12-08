@@ -25,6 +25,7 @@ export function firstGoldenDifference(expected: GoldenPdf, actual: GoldenPdf): G
   if (!same(expected.fonts, actual.fonts)) return { field: 'embedded fonts', expected: expected.fonts, actual: actual.fonts }
   if (!same(expected.info, actual.info)) return { field: 'Info fields', expected: expected.info, actual: actual.info }
   if (expected.xmp !== actual.xmp) return { field: 'XMP fields', expected: expected.xmp, actual: actual.xmp }
+  return undefined
 }
 
 export function goldenFailure(fixture: string, difference: GoldenDifference): string {

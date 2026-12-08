@@ -137,6 +137,7 @@ function validatePageGeometry(measurements: Measurements, page: PlanPage, pageNu
       refusal: `page ${pageNumber} no longer matches the plan: page geometry ${JSON.stringify(page.pageGeometry)} became ${JSON.stringify(actual)}; compute a new plan to clear this refusal`,
     }
   }
+  return undefined
 }
 
 function savedPage(measurements: Measurements, pages: BookPlan['pages'], page: BookPlan['pages'][number], pageIndex: number): PlanPage {
@@ -209,6 +210,7 @@ function firstDifferingVariable(saved: Record<string, string>, actual: Record<st
 // The composer selects a page's content by its flow, so a saved page may name only a measured flow.
 function validateFlow(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
   if (!measurements.flows.some((flow) => flow.id === page.flow)) return fieldRefusal(pageNumber, 'flow', `names missing flow ${JSON.stringify(page.flow)}`)
+  return undefined
 }
 
 function validateStart(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
@@ -227,6 +229,7 @@ function validateStart(measurements: Measurements, page: PlanPage, pageNumber: n
   if (!actual || actual.flow !== page.start.flow || actual.block !== page.start.block || actual.line !== page.start.line || actual.id !== page.start.id) {
     return pageRefusal(pageNumber, blockName(measurements, page.start))
   }
+  return undefined
 }
 
 function validateWindows(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
@@ -237,6 +240,7 @@ function validateWindows(measurements: Measurements, page: PlanPage, pageNumber:
       return fieldRefusal(pageNumber, `windows.${index}`, `is outside flow ${JSON.stringify(window.flow)} line boxes`)
     }
   }
+  return undefined
 }
 
 function validateNotes(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
@@ -246,6 +250,7 @@ function validateNotes(measurements: Measurements, page: PlanPage, pageNumber: n
       return fieldRefusal(pageNumber, `notes.${index}`, `is outside note ${JSON.stringify(fragment.id)} line boxes`)
     }
   }
+  return undefined
 }
 
 function fingerprintRefusal(measurements: Measurements, saved: SavedPlan, page: PlanPage, pageNumber: number, pageIndex: number): ReplayPlanResult {

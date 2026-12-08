@@ -74,6 +74,7 @@ export function packedPackageRefusal(
   if (manifest.version !== sharedVersion)
     return `${manifest.name}@${manifest.version} does not match ${sharedVersion}, the version shared by the other packages.`
   if (!hasLicense) return `${manifest.name}@${manifest.version} does not contain LICENSE.`
+  return undefined
 }
 
 export function registryState(exitCode: number, stdout: string, stderr: string): RegistryState {
@@ -92,4 +93,5 @@ export function releaseDecision(state: RegistryState, isPrivate: boolean): Relea
 export function publishedPackageRefusal(name: string, version: string, localIntegrity: string, registryIntegrity: string): string | undefined {
   if (localIntegrity !== registryIntegrity)
     return `${name}@${version} has local integrity ${localIntegrity} but npm has ${registryIntegrity}. Release a new version.`
+  return undefined
 }

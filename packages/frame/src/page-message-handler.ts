@@ -10,7 +10,6 @@ import { dispatchSoundPlay } from './sound-play.ts'
 
 interface PageMessageHost extends HTMLElement {
   loadGeneration: number
-  composedFrame?: PageFrameIdentity
   documentWrites: number
   frameHeight: PageFrameHeightState
   frameReady: boolean
@@ -21,6 +20,7 @@ interface PageMessageHost extends HTMLElement {
 }
 
 export interface PageMessageFields {
+  composedFrame: PageFrameIdentity | undefined
   resolvedSlots: PreparedSlots | undefined
   slotFrame: PageFrameIdentity | undefined
   layoutFrame: PageFrameIdentity | undefined
@@ -32,13 +32,13 @@ export interface PageMessageFields {
 export function handlePageElementMessage(
   target: unknown,
   event: MessageEvent,
-  { resolvedSlots, slotFrame, layoutFrame, loadedDocument, sounds, documentIsFinal }: PageMessageFields,
+  { composedFrame, resolvedSlots, slotFrame, layoutFrame, loadedDocument, sounds, documentIsFinal }: PageMessageFields,
 ): void {
   const host = target as PageMessageHost
   const frame = host.querySelector('iframe')
   const currentFrame = { frame, generation: host.loadGeneration }
   handlePageFrameMessage(host, event, {
-    composedFrame: host.composedFrame,
+    composedFrame,
     currentFrame,
     documentIsFinal,
     documentIsLoaded: loadedDocument === host.documentWrites,

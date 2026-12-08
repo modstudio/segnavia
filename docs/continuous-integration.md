@@ -49,8 +49,11 @@ include that fixture.
 ## Locally
 
 `bun run check` is the full gate CI runs. It checks repository structure,
-formatting and lint with Biome, types, every unit test, package shape, and a
-release dry run.
+formatting and lint with Biome, type-aware lint with ESLint, types, every unit
+test, package shape, and a release dry run. The `lint` and `strict types` steps
+cover the source roots listed in `architecture.ts`'s strict set. That set starts
+empty and grows as packages are brought under every strict ESLint and TypeScript
+rule; `tsconfig.strict.json` must list exactly the same roots.
 
 Package shape packs every package as a host installs it and compiles every
 published entry point from consumer projects that check library declarations

@@ -11,6 +11,7 @@ function codePoint(hex: string): number {
 
 function aboveMax(hex: string, token: string): UnicodeRangeParse | undefined {
   if (codePoint(hex) > MAX_CODE_POINT) return { ok: false, reason: `${token} has a code point above ${MAX_CODE_POINT_HEX}` }
+  return undefined
 }
 
 function malformed(token: string): UnicodeRangeParse {

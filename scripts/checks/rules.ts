@@ -7,6 +7,7 @@ import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium
 import { checkManifestReads } from './manifest-reads.ts'
 import { entriesRegion, entryRows, entryTable, firstDifferingEntry, missingSourceCondition, type PackageExports, sourceConditionRefusal } from './readme.ts'
 import { blankComments, comments, stripComments } from './source-text.ts'
+import { SUPPRESSION_TERMS } from './suppressions.ts'
 
 export interface SourceFile {
   path: string
@@ -364,12 +365,10 @@ export function checkComments(file: SourceFile): Finding[] {
   return findings
 }
 
-const TYPE_SCRIPT_SUPPRESSIONS = ['nocheck', 'ignore', 'expect-error']
-
 export function checkTypeScriptSuppressions(file: SourceFile): Finding[] {
-  if (!/^(?:packages|scripts)\//.test(file.path)) return []
-  const directive = TYPE_SCRIPT_SUPPRESSIONS.map((name) => `@ts-${name}`).find((candidate) => file.text.includes(candidate))
-  return directive ? [{ rule: 'type-suppression', path: file.path, message: `${directive} disables type safety; fix the types instead.` }] : []
+  if (!/^(?:packages|scripts|fixtures)\//.test(file.path)) return []
+  const directive = SUPPRESSION_TERMS.find((candidate) => file.text.includes(candidate))
+  return directive ? [{ rule: 'suppression', path: file.path, message: `${directive} suppresses a check; fix the code instead.` }] : []
 }
 
 export function checkChromiumEnvironmentRead(file: SourceFile): Finding[] {

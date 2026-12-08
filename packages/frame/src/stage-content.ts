@@ -75,6 +75,7 @@ function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions
   } catch (error) {
     if (!(error instanceof StyleSheetRefusedError || error instanceof MotifRefusedError) || !options.failed) throw error
     options.failed(error)
+    return undefined
   }
 }
 

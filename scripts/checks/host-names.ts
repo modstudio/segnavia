@@ -6,4 +6,5 @@ export function hostNamesFile(root: string, commonDir: string, exists: (file: st
 
   const main = path.join(path.dirname(commonDir), 'host-names.local')
   if (exists(main)) return main
+  return undefined
 }

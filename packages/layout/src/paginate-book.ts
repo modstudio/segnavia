@@ -83,6 +83,7 @@ function paginateBookWithPageFace(
         if (candidate.footnoteRefs?.some((ref) => ref.note === id)) return candidate
       }
     }
+    return undefined
   }
 
   function noteRefusal(id: string): PaginateBookRefusal {

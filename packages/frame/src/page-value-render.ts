@@ -50,6 +50,7 @@ function pageHasSlotWorkOrReport(page: HtmlPage, slots: SlotsOptions, handlers: 
   } catch (error) {
     handlers.report(error)
     handlers.fit()
+    return undefined
   }
 }
 

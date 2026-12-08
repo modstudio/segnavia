@@ -28,7 +28,7 @@ class TestElement extends EventTarget {
   removeAttribute(name: string) {
     this.attributes.delete(name)
   }
-  dispatchEvent(event: Event) {
+  override dispatchEvent(event: Event) {
     this.events.push(event)
     return super.dispatchEvent(event)
   }

@@ -241,6 +241,7 @@ function applyResolved(
   }
   element.attribs.src = resolved.src
   for (const attribute of PLACEMENT_ATTRIBUTES) delete element.attribs[attribute]
+  return undefined
 }
 
 function abortable<T>(work: () => Promise<T>, signal: AbortSignal): Promise<T> {

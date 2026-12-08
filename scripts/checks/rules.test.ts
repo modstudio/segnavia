@@ -21,6 +21,7 @@ import {
   readmeFindings,
   type Workspace,
 } from './rules.ts'
+import { SUPPRESSION_TERMS } from './suppressions.ts'
 import { checkVueImports } from './vue-imports.ts'
 
 const workspace = (name: string, exports = ['.']): Workspace => ({
@@ -376,11 +377,11 @@ describe('writing rules', () => {
     expect(checkTrackerKeys({ path: 'packages/frame/README.md', text: 'See SEGNA-12.', imports: [] })).toHaveLength(1)
   })
 
-  test('TypeScript suppression directives are caught in packages and scripts', () => {
-    for (const path of ['packages/render/src/example.ts', 'scripts/example.ts'])
-      for (const name of ['nocheck', 'ignore', 'expect-error']) {
-        const file = { path, text: `// @ts-${name}`, imports: [] }
-        expect(checkTypeScriptSuppressions(file).map((finding) => finding.rule)).toEqual(['type-suppression'])
+  test('suppression directives are caught in packages, scripts and fixtures', () => {
+    for (const path of ['packages/render/src/example.ts', 'scripts/example.ts', 'fixtures/example.ts'])
+      for (const term of SUPPRESSION_TERMS) {
+        const file = { path, text: `// ${term}`, imports: [] }
+        expect(checkTypeScriptSuppressions(file).map((finding) => finding.rule)).toEqual(['suppression'])
       }
     expect(checkTypeScriptSuppressions({ path: 'docs/example.ts', text: `// @ts-${'ignore'}`, imports: [] })).toEqual([])
   })

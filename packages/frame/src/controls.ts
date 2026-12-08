@@ -60,7 +60,7 @@ export class SegnaviaMute extends SegnaviaControl {
     button.setAttribute('aria-label', state.muted ? this.labels.unmute : this.labels.mute)
     button.setAttribute('aria-pressed', String(state.muted))
   }
-  protected clicked() {
+  protected override clicked() {
     if (this.playback) this.playback.setMuted(!this.playback.state.muted)
   }
 }
@@ -80,7 +80,7 @@ export class SegnaviaCaptions extends SegnaviaDeckControl {
     button.setAttribute('aria-label', state.captionsVisible ? this.labels.hideCaptions : this.labels.showCaptions)
     button.setAttribute('aria-pressed', String(state.captionsVisible))
   }
-  protected clicked() {
+  protected override clicked() {
     if (this.deckController) this.deckController.setCaptionsVisible(!this.deckController.state.captionsVisible)
   }
 }
@@ -99,7 +99,7 @@ export class SegnaviaPlay extends SegnaviaControl {
     icon(this.root, 'pause').hidden = !state.playing
     button.setAttribute('aria-label', state.playing ? this.labels.pause : this.labels.play)
   }
-  protected clicked() {
+  protected override clicked() {
     void this.playback?.toggle()?.catch(() => {})
   }
 }
@@ -125,7 +125,7 @@ export class SegnaviaStep extends SegnaviaDeckControl {
     button.setAttribute('aria-label', this.forward ? this.labels.next : this.labels.previous)
     button.disabled = this.forward ? stepForwardDisabled(state) : state.index === 0
   }
-  protected clicked() {
+  protected override clicked() {
     void (this.forward ? this.deckController?.next() : this.deckController?.previous())?.catch(() => {})
   }
 }
@@ -150,11 +150,11 @@ export class SegnaviaCounter extends SegnaviaDeckControl {
 export class SegnaviaFullscreen extends SegnaviaDeckControl {
   private explicitTarget: Element | null = null
 
-  connectedCallback() {
+  override connectedCallback() {
     super.connectedCallback()
     document.addEventListener('fullscreenchange', this.onFullscreen)
   }
-  disconnectedCallback() {
+  override disconnectedCallback() {
     super.disconnectedCallback()
     document.removeEventListener('fullscreenchange', this.onFullscreen)
   }
@@ -190,7 +190,7 @@ export class SegnaviaFullscreen extends SegnaviaDeckControl {
       windowMode ? (full ? this.labels.exitPresentation : this.labels.enterPresentation) : full ? this.labels.exitFullscreen : this.labels.enterFullscreen,
     )
   }
-  protected clicked() {
+  protected override clicked() {
     this.toggle()
   }
   toggle() {
@@ -214,7 +214,7 @@ export class SegnaviaTrack extends SegnaviaControl {
   private timeline: DeckTimeline | null = null
   private dragging = false
   private listening = false
-  connectedCallback() {
+  override connectedCallback() {
     super.connectedCallback()
     if (this.listening) return
     this.listening = true
@@ -335,7 +335,7 @@ export class SegnaviaTrack extends SegnaviaControl {
     fill?.part.toggle('segment-fill-done', state === 'done')
     fill?.part.toggle('segment-fill-current', state === 'current')
   }
-  protected clicked(event: Event) {
+  protected override clicked(event: Event) {
     if (this.playback?.state.playback === 'continuous') return
     const go = (event.target as Element).closest('button')?.dataset.go
     if (go !== undefined) void this.deckController?.go(Number(go))?.catch(() => {})

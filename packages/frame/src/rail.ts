@@ -110,7 +110,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     return '<ol part="rail"></ol>'
   }
 
-  connectedCallback() {
+  override connectedCallback() {
     super.connectedCallback()
     this.setAttribute('role', 'listbox')
     this.root.addEventListener('keydown', this.onKey as EventListener)
@@ -119,7 +119,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     this.resize.observe(this)
   }
 
-  disconnectedCallback() {
+  override disconnectedCallback() {
     super.disconnectedCallback()
     this.observer?.disconnect()
     this.resize.disconnect()
@@ -199,7 +199,7 @@ export class SegnaviaRail extends SegnaviaDeckControl {
     for (const frame of this.root.querySelectorAll<HTMLIFrameElement>('iframe')) frame.contentWindow?.postMessage({ type: MESSAGE.inspect }, '*')
   }
 
-  protected clicked(event: Event) {
+  protected override clicked(event: Event) {
     const itemSettings = (event.target as Element).closest<HTMLButtonElement>('.item-settings')
     if (itemSettings) {
       this.itemSettings?.open()

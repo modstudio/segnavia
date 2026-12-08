@@ -71,8 +71,12 @@ another tool's API.
 - Validate once, at the edge: `Document.parse` where input arrives, typed
   values inside.
 - A refusal names what it could not establish and what clears it.
-- Biome owns formatting and lint (`biome.json`). Configure a rule there;
-  never suppress it inline. Cognitive complexity is capped there too.
+- Biome owns formatting and lint (`biome.json`). ESLint adds type-aware
+  rules and size caps for the strict packages listed in `STRICT_SOURCE_ROOTS`
+  (`architecture.ts`, `eslint.config.ts`), and `tsconfig.strict.json` checks
+  them under the strict compiler flags. Configure a rule in its owner's
+  config; never suppress one inline (`checkTypeScriptSuppressions`).
+  Cognitive complexity is capped in both.
 - A source file stops at `FILE_CEILING_LINES` (`architecture.ts`). Split out
   a concern rather than raising the ceiling.
 

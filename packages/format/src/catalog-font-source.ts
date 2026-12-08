@@ -128,6 +128,7 @@ export function fontSources(...sources: readonly FontSource[]): FontSource {
         const font = await source.font(name, options)
         if (font !== undefined) return font
       }
+      return undefined
     },
   }
 }

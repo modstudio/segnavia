@@ -41,7 +41,7 @@ test('board Document input, change detail and editing bridge stay in the host sh
       optimistic(board: Board) {
         this.value = this.holdBoardEdit(board)
       }
-      protected brandsChanged() {
+      protected override brandsChanged() {
         this.repaints++
       }
     }
