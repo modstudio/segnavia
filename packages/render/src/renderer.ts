@@ -172,8 +172,7 @@ type StampPdfHostExtensions = OptionalHostOptions<Omit<LegacyStampPdfOptions, ke
 export type StampPdfOptions = SchemaOptionsWithHostExtensions<StampPdfDataOptions, StampPdfHostExtensions>
 export type PdfPageImageOptions = PdfPageImageDataOptions
 export type ParsedPdfPageImageOptions = PdfPageImageOptions & { page: number }
-type ProofImageHostExtensions = { profile?: Uint8Array }
-export type ProofImageOptions = SchemaOptionsWithHostExtensions<ProofImageDataOptions, ProofImageHostExtensions>
+export type ProofImageOptions = ProofImageDataOptions & { profile: Uint8Array }
 export interface Renderer {
   bookPdf(book: DocumentInput, options?: BookPdfOptions): Promise<Uint8Array>
   bookPlan(book: DocumentInput, options?: BookPlanOptions): Promise<Plan>
