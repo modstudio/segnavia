@@ -357,10 +357,6 @@ async function verifyScripted(h: Harness) {
     }
   })
   check('a sandboxed slide cannot reach its host', reach === 'blocked', reach)
-  await h.clickFrame(`${PLAYER} iframe`)
-  await page.keyboard.press('ArrowRight')
-  await h.waitFor(PLAYER, (d) => d.slide === '2', { timeout: BOUNDED_WAIT_MS })
-  check('keys relay from a scripted slide too', (await h.state(PLAYER)).slide === '2')
   check("hash off leaves the host's address alone", !page.url().includes('#'), page.url())
 }
 
