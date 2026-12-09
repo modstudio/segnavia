@@ -356,6 +356,7 @@ test('emits input JSON Schema for render options and host limits', () => {
       },
     },
   })
+  expect(schemas.deckPdf?.properties).not.toHaveProperty('nonce')
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
 })
 
@@ -420,6 +421,7 @@ test('derived option types accept readonly, iterable and callback values typed c
     origins: new Set(approvals),
     inline: (source) => source,
     layoutScripts: [],
+    nonce: 'typed-host-nonce',
     preflight: { profile: 'strict', report: () => undefined },
     imposition,
   }
@@ -439,5 +441,6 @@ test('derived option types accept readonly, iterable and callback values typed c
   expect(parseRenderCallOptions('bookPdf', bookPdf).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('bookPlan', bookPlan).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('deckPdf', deck).inline?.('asset')).toBe('asset')
+  expect(parseRenderCallOptions('deckPdf', deck).nonce).toBe('typed-host-nonce')
   expect(parseRenderCallOptions('deckVideo', video).origins).toEqual([...approvals])
 })

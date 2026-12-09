@@ -103,6 +103,12 @@ test('keeps deck host-only values outside schemas and preserves them at the meth
   const progress = () => undefined
   expect(RENDER_OPTION_SCHEMAS.deckPdf.safeParse({ inline }).success).toBe(false)
   expect(parseRenderCallOptions('deckPdf', { inline }).inline).toBe(inline)
+  const nonceResult = RENDER_OPTION_SCHEMAS.deckPdf.safeParse({ nonce: 'abc' })
+  expect(nonceResult.success).toBe(false)
+  if (!nonceResult.success) {
+    expect(nonceResult.error.issues[0]?.message).toBe('deckPdf options.nonce: unknown option "nonce"; remove it to clear this refusal')
+  }
+  expect(parseRenderCallOptions('deckPdf', { nonce: 'abc' }).nonce).toBe('abc')
   const video = { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', onProgress: progress }
   expect(RENDER_OPTION_SCHEMAS.deckVideo.safeParse(video).success).toBe(false)
   expect(parseRenderCallOptions('deckVideo', video).onProgress).toBe(progress)

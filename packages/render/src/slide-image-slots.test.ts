@@ -153,6 +153,27 @@ test('deckPdf passes its bound fixed day to rendered slide HTML', async () => {
   }
 })
 
+test('deckPdf passes a typed host nonce through to its print document', async () => {
+  renderedHtml = []
+  const { openRenderer } = await import('./index.ts')
+  const renderer = await openRenderer({ executablePath: '/fake/chromium' })
+  try {
+    await renderer.deckPdf(
+      {
+        type: 'document',
+        kind: 'deck',
+        title: 'Nonce deck',
+        size: { width: 400, height: 200 },
+        children: [{ type: 'slide', id: 'one', content: { kind: 'html', html: '<p>Slide</p>' } }],
+      },
+      { effects: false, nonce: 'typed-host-nonce' },
+    )
+    expect(renderedHtml.some((html) => html.includes('typed-host-nonce'))).toBe(true)
+  } finally {
+    await renderer.close()
+  }
+})
+
 test('slideImage without as-of inputs leaves PNG bytes undated and unchanged', async () => {
   const { pngChunk } = await import('./png-chunk.ts')
   const signature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])

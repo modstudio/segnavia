@@ -128,7 +128,7 @@ async function renderHtmlSlides(
             // refuses author code while leaving the print bridge running.
             scripts: true,
             html: htmlSlideDocument(deck, html, {
-              nonce: newNonce(),
+              nonce: opts.nonce ?? newNonce(),
               baseCss: slideBaseCss,
               css: opts.css,
               printAtMs,
@@ -275,7 +275,7 @@ async function imposedDeckPdf(
         const html =
           'kind' in slide.content && slide.content.kind === 'html'
             ? htmlSlideDocument(deck, slide.content.html, {
-                nonce: newNonce(),
+                nonce: opts.nonce ?? newNonce(),
                 baseCss,
                 css: opts.css,
                 printAtMs: slide.printAtMs ?? 0,
