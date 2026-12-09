@@ -51,6 +51,13 @@ const HOST_PATHS = {
   pagesPdf: PAGES_PDF_HOST_PATHS,
 } as const satisfies Record<RenderOptionSchemaCall, readonly HostPath[]>
 
+const DRAW_PLACED_PDFS = {
+  bookPdf: true,
+  bookPlan: false,
+  pagePdf: true,
+  pagesPdf: true,
+} as const satisfies Record<RenderOptionSchemaCall, boolean>
+
 function heldAt(value: Record<string, unknown>, path: HostPath): { found: boolean; value?: unknown } {
   if (!Object.hasOwn(value, path[0])) return { found: false }
   if (path.length === 1) return { found: true, value: value[path[0]] }
@@ -144,6 +151,6 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Rend
   return {
     ...merged,
     ...(merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
-    ...parseRenderHostOptions(value, result.data.limits, true),
+    ...parseRenderHostOptions(value, result.data.limits, DRAW_PLACED_PDFS[call]),
   }
 }

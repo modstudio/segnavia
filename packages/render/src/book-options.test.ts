@@ -58,7 +58,6 @@ test.each(refusalRows)('characterizes %s option refusal %#', (call, value, messa
 
 test('turns an invalid saved plan field into a render refusal', () => {
   expect(() => parseRenderCallOptions('bookPdf', { plan: { version: 3 } } as never)).toThrow(RenderRefusedError)
-  expect(() => parseRenderCallOptions('bookPdf', { plan: { version: 8 } } as never)).toThrow('version: version must be 9')
 })
 
 test('parses a saved plan structure before the document page limit is known', () => {

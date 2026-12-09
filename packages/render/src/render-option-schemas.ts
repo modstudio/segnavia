@@ -1,4 +1,5 @@
-import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, Plan, renderIssuePath, Zone } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, Plan, renderIssuePath } from '@segnavia/format'
+import { AsOfZone } from '@segnavia/html'
 import { z } from 'zod'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
@@ -119,13 +120,7 @@ function serializableRenderShape(call: SchemaCall) {
 }
 
 function asOfShape(call: SchemaCall, validateZone = false) {
-  const zoneRefusal = (input: unknown) => `asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(input)} to an accepted zone.`
-  const stringZone = validateZone ? z.string({ error: (issue) => zoneRefusal(issue.input) }).optional() : stringOption(call, 'asOf.zone')
-  const zone = validateZone
-    ? stringZone.refine((value) => value === undefined || Zone.safeParse(value).success, {
-        error: (issue) => zoneRefusal(issue.input),
-      })
-    : stringZone
+  const zone = validateZone ? AsOfZone.optional() : stringOption(call, 'asOf.zone')
   const asOf = unknownFirstRenderObject(
     call,
     ['asOf'],

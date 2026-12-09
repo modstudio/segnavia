@@ -7,9 +7,9 @@ import type { InputRefusal } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type {
   ComposedRenderInput,
-  ComposedRenderOptions,
   PageImageOptions,
   PageRenderOptions,
+  ParsedComposedRenderOptions,
   ParsedPageRenderOptions,
   ProofImageOptions,
   RenderOptions,
@@ -80,7 +80,7 @@ export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
   skipRefused?: { report(refused: readonly InputRefusal[]): void }
 }
 export type BookPdfOptions = SchemaOptionsWithHostExtensions<BookPdfDataOptions, BookPdfHostExtensions>
-export type ParsedBookPdfOptions = Omit<BookPdfOptions, 'preflight' | 'progress'> & ComposedRenderOptions
+export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
 export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
 export interface StampPdfOptions extends PdfOptions, Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> {
   watermark?: Watermark

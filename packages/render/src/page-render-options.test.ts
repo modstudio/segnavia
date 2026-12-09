@@ -171,8 +171,14 @@ test('emits input JSON Schema for render options and host limits', () => {
   const plainSchemas = JSON.parse(JSON.stringify(schemas)) as Record<string, { properties?: Record<string, unknown>; type?: string }>
   const planSchema = plainSchemas.bookPdf?.properties?.plan
   if (planSchema === undefined) throw new Error('bookPdf JSON Schema needs a plan property')
-  const planBranches = (planSchema as { anyOf: Array<{ type?: string }> }).anyOf
-  expect(planBranches.some((branch) => branch.type === 'object')).toBe(true)
+  const planBranches = (planSchema as { anyOf?: unknown }).anyOf
+  if (!Array.isArray(planBranches)) throw new Error('bookPdf plan JSON Schema needs an anyOf branch list')
+  const planObjectBranch = planBranches.find(
+    (branch): branch is { properties?: Record<string, unknown>; type: 'object' } =>
+      typeof branch === 'object' && branch !== null && 'type' in branch && branch.type === 'object',
+  )
+  if (planObjectBranch === undefined) throw new Error('bookPdf plan JSON Schema needs an object branch')
+  expect(planObjectBranch.properties?.version).toBeDefined()
   expect(plainSchemas).toMatchObject({
     pagePdf: {
       type: 'object',
