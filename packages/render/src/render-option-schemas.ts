@@ -137,12 +137,11 @@ function serializableRenderShape(call: SchemaCall) {
   }
 }
 
-function asOfShape(call: SchemaCall, validateZone = false) {
-  const zone = validateZone ? AsOfZone.optional() : stringOption(call, 'asOf.zone')
+function asOfShape(call: SchemaCall) {
   const asOf = unknownFirstRenderObject(
     call,
     ['asOf'],
-    { zone },
+    { zone: AsOfZone.optional() },
     `${call} options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.`,
   )
   return { moment: z.number({ error: 'moment must be finite epoch milliseconds.' }).optional(), asOf: asOf.optional() }
@@ -204,7 +203,7 @@ export const BookPdfOptionsSchema = unknownFirstRenderObject(
     ...serializableRenderShape('bookPdf'),
     preflight: renderPreflightSchema('bookPdf').optional(),
     protection: protectionSchema('bookPdf').optional(),
-    ...asOfShape('bookPdf', true),
+    ...asOfShape('bookPdf'),
     watermark: watermarkSchema('bookPdf').optional(),
     plan: planSchema().optional(),
     breaks: breaksSchema('bookPdf'),
@@ -215,7 +214,7 @@ export const BookPdfOptionsSchema = unknownFirstRenderObject(
 export const BookPlanOptionsSchema = unknownFirstRenderObject(
   'bookPlan',
   [],
-  { ...serializableRenderShape('bookPlan'), ...asOfShape('bookPlan', true), breaks: breaksSchema('bookPlan') },
+  { ...serializableRenderShape('bookPlan'), ...asOfShape('bookPlan'), breaks: breaksSchema('bookPlan') },
   'bookPlan options need to be an object; pass an options object to clear this refusal.',
 )
 
@@ -237,14 +236,14 @@ function positiveNumber(call: ImageCall, field: 'scale' | 'width') {
 
 function imageShape(call: ImageCall) {
   return {
-    ...serializableRenderShape(call),
-    ...asOfShape(call, call === 'slideImage'),
-    preflight: renderPreflightSchema(call).optional(),
     format: imageFormat(call),
     omitBackground: booleanOption(call, 'omitBackground'),
     quality: imageQuality(call),
     scale: positiveNumber(call, 'scale'),
     width: positiveNumber(call, 'width'),
+    ...serializableRenderShape(call),
+    ...asOfShape(call),
+    preflight: renderPreflightSchema(call).optional(),
     watermark: watermarkSchema(call).optional(),
   }
 }
@@ -261,24 +260,28 @@ const page = z.number({ error: pageMessage }).int({ error: pageMessage }).positi
 export const PageImageOptionsSchema = unknownFirstRenderObject(
   'pageImage',
   [],
-  { ...imageShape('pageImage'), page },
+  { page, ...imageShape('pageImage') },
   'pageImage options need to be an object; pass an options object to clear this refusal.',
   (value) => imageRefusal(value),
 )
 
 const coverWidthRefusal = (value: unknown) => `Cover image width is ${String(value)}; use a positive integer pixel width to clear this refusal.`
+export const CoverImageWidthSchema = z
+  .number({ error: (issue) => coverWidthRefusal(issue.input) })
+  .int({ error: (issue) => coverWidthRefusal(issue.input) })
+  .positive({ error: (issue) => coverWidthRefusal(issue.input) })
+
 const { scale: _coverScale, width: _coverWidth, ...coverShape } = imageShape('coverImage')
+const { format: coverFormat, omitBackground: coverOmitBackground, quality: coverQuality, ...coverSharedShape } = coverShape
 export const CoverImageOptionsSchema = unknownFirstRenderObject(
   'coverImage',
   [],
   {
-    ...coverShape,
-    width: z
-      .number({ error: (issue) => coverWidthRefusal(issue.input) })
-      .int({ error: (issue) => coverWidthRefusal(issue.input) })
-      .positive({
-        error: (issue) => coverWidthRefusal(issue.input),
-      }),
+    format: coverFormat,
+    omitBackground: coverOmitBackground,
+    quality: coverQuality,
+    width: CoverImageWidthSchema,
+    ...coverSharedShape,
   },
   'coverImage options need to be an object; pass an options object to clear this refusal.',
   (value) => imageRefusal(value),

@@ -27,7 +27,7 @@ import type {
   PagesPdfInputOptions,
   PdfPageImageOptions,
   RenderCall,
-  SlideImageInputOptions,
+  SlideImageOptions,
   StampPdfOptions,
 } from './renderer.ts'
 
@@ -116,7 +116,7 @@ export const DECK_PDF_OPTION_KEYS = {
 export const SLIDE_IMAGE_OPTION_KEYS = {
   ...schemaOptionKeys(SlideImageOptionsSchema.shape),
   ...SLIDE_IMAGE_HOST_OPTION_KEYS,
-} as const satisfies Record<keyof SlideImageInputOptions, true>
+} as const satisfies Record<keyof SlideImageOptions, true>
 
 export const PROOF_IMAGE_OPTION_KEYS = {
   profile: true,

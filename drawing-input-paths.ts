@@ -194,8 +194,10 @@ export const NON_DRAWING_INPUTS = [
   'packages/render/src/asset-refusal.ts',
   'packages/render/src/errors.ts',
   'packages/render/src/progress.ts',
+  'packages/render/src/protection-options.ts',
   'packages/render/src/render-deadline.ts',
   'packages/render/src/render-option-errors.ts',
   'packages/render/src/render-option-keys.ts',
+  'packages/render/src/render-option-schemas.ts',
   'packages/render/src/renderer.ts',
 ] as const

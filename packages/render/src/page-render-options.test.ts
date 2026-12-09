@@ -14,6 +14,15 @@ const imposition: ImpositionInput = {
   cell: { width: 2.625, height: 1 },
   margin: { top: 0.5, right: 0, bottom: 0, left: 0.1875 },
   gap: { column: 0.125, row: 0 },
+  sides: 'one',
+  flip: 'long',
+  fill: 'sequence',
+  fit: 'contain',
+  skip: 0,
+  dir: 'ltr',
+  marks: false,
+  cornerMarks: false,
+  markColor: 'black',
 }
 
 test('accepts imposition for pagesPdf and refuses it for pagePdf', () => {
@@ -89,7 +98,7 @@ const renderOptionSamples = {
   },
   bookPlan: { ...sharedRenderDataSample, breaks: ['chapter-2'] },
   pagePdf: pagePdfDataSample,
-  pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: false },
+  pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: undefined },
   pageImage: {
     ...sharedRenderDataSample,
     preflight: { profile: 'strict' },
@@ -126,10 +135,20 @@ test('schema output survives render-call parsing for every render option schema'
   for (const call of Object.keys(RENDER_OPTION_SCHEMAS) as Array<keyof typeof RENDER_OPTION_SCHEMAS>) {
     const sample = renderOptionSamples[call]
     expect(Object.keys(sample).sort()).toEqual(Object.keys(RENDER_OPTION_SCHEMAS[call].shape).sort())
-    const direct = parseRenderCallOptions(call, sample as never)
     const output = RENDER_OPTION_SCHEMAS[call].parse(sample)
+    expect(output as unknown).toEqual(sample)
+    const direct = parseRenderCallOptions(call, sample as never)
     expect(parseRenderCallOptions(call, output as never)).toEqual(direct)
   }
+})
+
+test.each(['pagePdf', 'pagesPdf'] as const)('%s refuses an unaccepted asOf zone', (call) => {
+  const value = { asOf: { zone: 'Bogus/Zone' } }
+  const message = 'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.'
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value)).toThrow(message)
 })
 
 const refusalRows = [

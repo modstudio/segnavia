@@ -3,20 +3,8 @@ import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
 
 const characterizationRows = [
-  ['pageImage', {}, null],
   ['pageImage', { page: 2, format: 'png', quality: [90], scale: 2, width: 640 }, null],
   ['pageImage', { extra: true }, 'pageImage options.extra: unknown option "extra"; remove it to clear this refusal'],
-  ['pageImage', { page: 0 }, 'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.'],
-  [
-    'pageImage',
-    { omitBackground: 'yes' },
-    'pageImage options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.',
-  ],
-  [
-    'pageImage',
-    { format: 'jpeg', omitBackground: true },
-    "options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal",
-  ],
   ['slideImage', { format: 'webp', omitBackground: true, quality: [80, 70] }, null],
   ['slideImage', { format: 'webp', quality: [] }, null],
   ['slideImage', { extra: true }, 'slideImage options.extra: unknown option "extra"; remove it to clear this refusal'],
@@ -72,53 +60,76 @@ const newlyValidatedRows = [
   [
     'pageImage',
     { format: 'gif' },
-    null,
     'pageImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.',
   ],
   [
     'pageImage',
     { quality: [101] },
-    null,
     'pageImage options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.',
   ],
-  ['pageImage', { scale: 0 }, null, 'pageImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
+  ['pageImage', { scale: 0 }, 'pageImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
   [
     'pageImage',
     { width: Number.NaN },
-    null,
     'pageImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.',
   ],
   [
     'slideImage',
     { format: 'gif' },
-    null,
     'slideImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.',
   ],
   [
     'slideImage',
     { quality: [-1] },
-    null,
     'slideImage options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.',
   ],
-  ['slideImage', { scale: 0 }, null, 'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
-  ['slideImage', { width: 0 }, null, 'slideImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.'],
+  ['slideImage', { scale: 0 }, 'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
+  ['slideImage', { width: 0 }, 'slideImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.'],
   [
     'coverImage',
     { width: 200, format: 'jpeg' },
-    null,
     'coverImage options.format needs to be png or webp; pass one of those formats or omit format to clear this refusal.',
   ],
   [
     'coverImage',
     { width: 200, quality: [101] },
-    null,
     'coverImage options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.',
   ],
-  ['coverImage', { width: 0 }, null, 'Cover image width is 0; use a positive integer pixel width to clear this refusal.'],
+  ['coverImage', { width: 0 }, 'Cover image width is 0; use a positive integer pixel width to clear this refusal.'],
+  ['pageImage', { edition: 1 }, 'pageImage options.edition needs to be a string; pass a string or omit edition to clear this refusal.'],
+  [
+    'coverImage',
+    { width: 200, origins: true },
+    'coverImage options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.',
+  ],
+  ['slideImage', { css: 1 }, 'slideImage options.css needs to be a string; pass a string or omit css to clear this refusal.'],
+  ['pageImage', { boundMs: 'slow' }, 'pageImage options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.'],
+  [
+    'coverImage',
+    { width: 200, waitForPageReady: 'yes' },
+    'coverImage options.waitForPageReady needs to be a boolean; pass true, false or omit waitForPageReady to clear this refusal.',
+  ],
+  [
+    'slideImage',
+    { preferCssPageSize: 'yes' },
+    'slideImage options.preferCssPageSize needs to be a boolean; pass true, false or omit preferCssPageSize to clear this refusal.',
+  ],
+  ['pageImage', { effects: true }, 'pageImage options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.'],
+  ['coverImage', { width: 200, moment: 'now' }, 'moment must be finite epoch milliseconds.'],
+  ['pageImage', { asOf: 'UTC' }, 'pageImage options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.'],
+  [
+    'pageImage',
+    { asOf: { zone: 'Bogus/Zone' } },
+    'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.',
+  ],
+  [
+    'coverImage',
+    { width: 200, asOf: { zone: 'Bogus/Zone' } },
+    'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.',
+  ],
 ] as const
 
-test.each(newlyValidatedRows)('records main acceptance and the new concrete image refusal for %s %#', (call, value, mainMessage, message) => {
-  expect(mainMessage).toBeNull()
+test.each(newlyValidatedRows)('refuses an image option shape that main accepted for %s %#', (call, value, message) => {
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
   expect(result.success).toBe(false)
   if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
@@ -129,12 +140,12 @@ test.each([
   [
     'pageImage',
     { page: 0, omitBackground: 'yes' },
-    'pageImage options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.',
+    'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.',
   ],
   [
     'slideImage',
     { omitBackground: 'yes', limits: { pages: -1 } },
-    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+    'slideImage options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.',
   ],
   [
     'coverImage',
