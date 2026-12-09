@@ -89,8 +89,16 @@ test.each([
   ],
   ['pageImage', { scale: 0 }, 'pageImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
   ['pageImage', { width: Number.NaN }, 'pageImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.'],
-  ['slideImage', { scale: Number.POSITIVE_INFINITY }, 'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
-  ['coverImage', { width: Number.MAX_SAFE_INTEGER + 1 }, `Cover image width is ${Number.MAX_SAFE_INTEGER + 1}; use a positive integer pixel width to clear this refusal.`],
+  [
+    'slideImage',
+    { scale: Number.POSITIVE_INFINITY },
+    'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.',
+  ],
+  [
+    'coverImage',
+    { width: Number.MAX_SAFE_INTEGER + 1 },
+    `Cover image width is ${Number.MAX_SAFE_INTEGER + 1}; use a positive integer pixel width to clear this refusal.`,
+  ],
 ] as const)('keeps concrete image field refusal parity for %s %#', (call, value, message) => {
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
   expect(result.success).toBe(false)
@@ -99,11 +107,7 @@ test.each([
 })
 
 test.each([
-  [
-    'pageImage',
-    { page: 0, omitBackground: 'yes' },
-    'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.',
-  ],
+  ['pageImage', { page: 0, omitBackground: 'yes' }, 'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.'],
   [
     'slideImage',
     { omitBackground: 'yes', limits: { pages: -1 } },

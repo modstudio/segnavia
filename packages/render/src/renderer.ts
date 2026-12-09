@@ -7,6 +7,7 @@ import type { InputRefusal } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type {
   ComposedRenderInput,
+  ComposedRenderOptions,
   ImageOptions,
   PageRenderOptions,
   ParsedComposedRenderOptions,
@@ -93,7 +94,8 @@ type PageImageHostExtensions = OptionalHostOptions<Omit<LegacyPageImageOptions, 
   [Field in ImageHostFields]?: HostExtendedField<PageImageDataOptions[Field], LegacyPageImageOptions[Field]> | undefined
 }
 export type PageImageOptions = SchemaOptionsWithHostExtensions<PageImageDataOptions, PageImageHostExtensions>
-export type ParsedPageImageOptions = ParsedComposedRenderOptions<PageImageOptions>
+type ParsedImageOptions<Options> = Omit<Options, 'preflight' | 'progress'> & ComposedRenderOptions
+export type ParsedPageImageOptions = ParsedImageOptions<PageImageOptions>
 type LegacyCoverImageOptions = Omit<LegacyPageImageOptions, (typeof COVER_IMAGE_OMITTED)[number]> & {
   width: number
   format?: 'webp' | 'png'
@@ -102,13 +104,13 @@ type CoverImageHostExtensions = OptionalHostOptions<Omit<LegacyCoverImageOptions
   [Field in ImageHostFields]?: HostExtendedField<CoverImageDataOptions[Field], LegacyCoverImageOptions[Field]> | undefined
 }
 export type CoverImageOptions = SchemaOptionsWithHostExtensions<CoverImageDataOptions, CoverImageHostExtensions>
-export type ParsedCoverImageOptions = ParsedComposedRenderOptions<CoverImageOptions>
+export type ParsedCoverImageOptions = ParsedImageOptions<CoverImageOptions>
 type LegacySlideImageOptions = ImageOptions & ComposedRenderInput & AsOfInputs & Pick<PrintOptions, 'inline'>
 type SlideImageHostExtensions = OptionalHostOptions<Omit<LegacySlideImageOptions, keyof SlideImageDataOptions>> & {
   [Field in ImageHostFields]?: HostExtendedField<SlideImageDataOptions[Field], LegacySlideImageOptions[Field]> | undefined
 }
 export type SlideImageOptions = SchemaOptionsWithHostExtensions<SlideImageDataOptions, SlideImageHostExtensions>
-export type ParsedSlideImageOptions = ParsedComposedRenderOptions<SlideImageOptions>
+export type ParsedSlideImageOptions = ParsedImageOptions<SlideImageOptions>
 export type BookPdfOptions = SchemaOptionsWithHostExtensions<BookPdfDataOptions, BookPdfHostExtensions>
 export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
 export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
