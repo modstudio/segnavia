@@ -1,5 +1,34 @@
 # @segnavia/format
 
+## 0.66.4
+
+### Patch Changes
+
+- b905809: RENDER_OPTION_SCHEMAS and renderOptionJsonSchemas now export the serializable options for pageImage, coverImage and slideImage. parseRenderCallOptions validates those calls with the same schemas used by the renderer, while PageImageOptions, CoverImageOptions and SlideImageOptions derive their data fields from the schema outputs and layer host-only fields on top.
+
+  The image schemas now refuse formats outside each call's enum (including JPEG for coverImage), qualities that are not integers from 0 through 100, non-positive scale and width values, and non-positive or fractional coverImage widths at options parse; those values previously reached the renderer. They also newly refuse non-string edition or css, non-array origins, non-number boundMs or moment, non-boolean waitForPageReady or preferCssPageSize, and malformed effects or asOf shapes. A malformed image preflight now names pageImage, coverImage or slideImage where it previously named pagePdf.
+
+  All schema calls now validate asOf.zone with AsOfZone; pageImage, coverImage, pagePdf and pagesPdf gain that refusal at options parse. For inputs with several faults, a newly validated image field can surface before a limits, progress, preflight or watermark refusal, and coverImage can report the transparent-JPEG rule before an invalid width. The transparent-JPEG sentence itself is unchanged.
+
+  The image and cover drawing versions rose because these renderer inputs now pass through the exported option schemas, with no visual change.
+
+- 5c4c66e: RENDER_OPTION_SCHEMAS, parseRenderCallOptions and renderOptionJsonSchemas now cover bookPdf and bookPlan, and BookPdfOptions and BookPlanOptions derive their serializable fields from those schemas.
+
+  Malformed bookPdf and bookPlan breaks now refuse with `<call> options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.` instead of being accepted. When progress and a later data field are both malformed, the data-field refusal is reported first.
+
+  HTML now exports the shared `AsOfZone` schema used by render option schemas and as-of input parsing.
+
+  Format raises the image and cover drawing versions because render option inputs changed.
+
+- 6d23b7c: RENDER_OPTION_SCHEMAS and parseRenderCallOptions now cover deckPdf and deckVideo, and DeckPdfOptions is exported alongside the schema-derived DeckVideoOptions.
+  deckPdf keeps its CSP nonce host-only: typed hosts can pass it, while the exported data schema and JSON Schema exclude it.
+  deckPdf models every notesPaper print field at the option boundary. Invalid notesPaper fields move earlier while keeping print preparation's existing "The notesPaper setting is invalid" refusal sentence.
+  deckPdf layout values outside slides or notes, forms values other than refuse, and invalid imposition values are now refused at the option boundary.
+  deckPdf and deckVideo now refuse an `asOf.zone` that `Intl.DateTimeFormat` does not accept, following the same zone rule as the other render option schemas.
+  IMAGE_DRAWING_VERSION and COVER_DRAWING_VERSION rise together because the recorded render drawing inputs changed.
+
+  When deckVideo options contain both an invalid data field and invalid host-only slots, the data-field refusal is now reported first.
+
 ## 0.66.3
 
 ### Patch Changes

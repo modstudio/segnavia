@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/diagrams",
   "description": "Optional offline Mermaid diagrams for Segnavia documents.",
-  "version": "0.66.3",
+  "version": "0.66.4",
   "type": "module",
   "license": "MIT",
   "repository": {
