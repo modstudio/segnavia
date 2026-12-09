@@ -20,7 +20,11 @@ class RecordingElement {
   textContent = ''
   type = ''
 
-  constructor(readonly localName: string) {}
+  readonly localName: string
+
+  constructor(localName: string) {
+    this.localName = localName
+  }
 
   addEventListener() {}
 

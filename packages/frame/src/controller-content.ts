@@ -3,15 +3,31 @@ import { resolveControllerContent, takeResolvedContent } from './controller-reso
 import type { ControllerOptions, ResolvedContent } from './controller-types.ts'
 
 export class ControllerContent {
+  private prefetched: Map<string, Promise<ResolvedContent>>
+  private options: () => ControllerOptions
+  private resolveUrl: (path: string) => string
+  private shots: Map<string, Promise<PublishedShot>>
+  private deck: () => Deck | null
+  private device: () => Device
+  private signal: () => AbortSignal
+
   constructor(
-    private prefetched: Map<string, Promise<ResolvedContent>>,
-    private options: () => ControllerOptions,
-    private resolveUrl: (path: string) => string,
-    private shots: Map<string, Promise<PublishedShot>>,
-    private deck: () => Deck | null,
-    private device: () => Device,
-    private signal: () => AbortSignal,
-  ) {}
+    prefetched: Map<string, Promise<ResolvedContent>>,
+    options: () => ControllerOptions,
+    resolveUrl: (path: string) => string,
+    shots: Map<string, Promise<PublishedShot>>,
+    deck: () => Deck | null,
+    device: () => Device,
+    signal: () => AbortSignal,
+  ) {
+    this.prefetched = prefetched
+    this.options = options
+    this.resolveUrl = resolveUrl
+    this.shots = shots
+    this.deck = deck
+    this.device = device
+    this.signal = signal
+  }
 
   resolve(slide: Slide, index: number): Promise<ResolvedContent> {
     return takeResolvedContent(this.prefetched, slide.id, () => this.fresh(slide, index))

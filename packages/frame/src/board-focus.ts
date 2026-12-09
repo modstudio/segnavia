@@ -29,10 +29,13 @@ interface BoardFocusAdapterFacts {
 }
 
 export class BoardFocusAdapter {
-  constructor(
-    private readonly host: HTMLElement,
-    private readonly facts: BoardFocusAdapterFacts,
-  ) {}
+  private readonly host: HTMLElement
+  private readonly facts: BoardFocusAdapterFacts
+
+  constructor(host: HTMLElement, facts: BoardFocusAdapterFacts) {
+    this.host = host
+    this.facts = facts
+  }
 
   focus(id?: string) {
     if (id) this.facts.entityNode(id)?.focus()

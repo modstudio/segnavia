@@ -70,7 +70,11 @@ export class SurfacePreflightCoordinator<Key extends SurfacePreflightKey = Surfa
   private unit: PreflightCoverageUnit = 'page'
   private entries = new Map<Key, readonly PreflightEntry[]>()
 
-  constructor(private target: EventTarget) {}
+  private target: EventTarget
+
+  constructor(target: EventTarget) {
+    this.target = target
+  }
 
   get profile(): PreflightProfileInput {
     return this.input

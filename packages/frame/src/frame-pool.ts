@@ -4,14 +4,8 @@ import type { FrameEntry } from './frame-entry.ts'
 import { poolContentValue } from './frame-pool-content.ts'
 import { addFrame, canReuseFrame, type FrameEvents, removeFrame, syncFrames } from './frame-pool-entry.ts'
 import type { PoolOptions } from './frame-pool-options.ts'
+import { type PendingTurn, TURN_SWAP_TIMEOUT_MS } from './frame-pool-turn.ts'
 import { type TurnTransition, transitionFor } from './transition.ts'
-
-interface PendingTurn {
-  id: string
-  visibleId: string
-  running: boolean
-  cancel: () => void
-}
 
 export class FramePool {
   private entries = new Map<string, FrameEntry>()
@@ -19,12 +13,17 @@ export class FramePool {
   private deck: DeckState['deck'] = null
   private pending: PendingTurn | null = null
   private controller: DeckController | null = null
-  constructor(
-    private host: HTMLElement,
-    private changed: () => void,
-    private frameEvents: FrameEvents,
-    private loaded: (slideId: string) => void = () => {},
-  ) {}
+  private host: HTMLElement
+  private changed: () => void
+  private frameEvents: FrameEvents
+  private loaded: (slideId: string) => void
+
+  constructor(host: HTMLElement, changed: () => void, frameEvents: FrameEvents, loaded: (slideId: string) => void = () => {}) {
+    this.host = host
+    this.changed = changed
+    this.frameEvents = frameEvents
+    this.loaded = loaded
+  }
   clear() {
     this.cancelPending()
     this.turn++
@@ -396,4 +395,4 @@ export class FramePool {
   }
 }
 
-export const TURN_SWAP_TIMEOUT_MS = 250
+export { TURN_SWAP_TIMEOUT_MS }

@@ -45,8 +45,11 @@ export class TestNode extends TestElement {
     return null
   }
 
-  constructor(readonly tagName = 'div') {
+  readonly tagName
+
+  constructor(tagName = 'div') {
     super()
+    this.tagName = tagName
   }
 }
 

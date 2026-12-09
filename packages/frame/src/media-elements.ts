@@ -25,8 +25,11 @@ class AudioPlayback extends EventTarget implements Playback {
     lockedFrom: 1,
   }
 
-  constructor(private readonly audio: HTMLAudioElement) {
+  private readonly audio: HTMLAudioElement
+
+  constructor(audio: HTMLAudioElement) {
     super()
+    this.audio = audio
     for (const name of ['play', 'pause', 'timeupdate', 'durationchange', 'volumechange', 'ended']) audio.addEventListener(name, this.read)
   }
 

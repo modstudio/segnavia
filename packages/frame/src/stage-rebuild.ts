@@ -10,12 +10,22 @@ export function stageRebuildAction(controllerUnchanged: boolean, shownFrameMount
 export class StageFrameRebuilder {
   private generation = 0
 
+  private pool: Pick<FramePool, 'clear' | 'hasMountedFrame'>
+  private attached: () => DeckController | null
+  private connected: () => boolean
+  private update: (state: DeckState) => void
+
   constructor(
-    private pool: Pick<FramePool, 'clear' | 'hasMountedFrame'>,
-    private attached: () => DeckController | null,
-    private connected: () => boolean,
-    private update: (state: DeckState) => void,
-  ) {}
+    pool: Pick<FramePool, 'clear' | 'hasMountedFrame'>,
+    attached: () => DeckController | null,
+    connected: () => boolean,
+    update: (state: DeckState) => void,
+  ) {
+    this.pool = pool
+    this.attached = attached
+    this.connected = connected
+    this.update = update
+  }
 
   rebuild(controller: DeckController | null, controllerUnchanged: boolean) {
     const generation = ++this.generation

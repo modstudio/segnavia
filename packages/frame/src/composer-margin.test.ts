@@ -33,10 +33,13 @@ class FakeElement {
   children: FakeElement[] = []
   style: Record<string, string> = {}
   textContent = ''
-  constructor(
-    readonly tagName: string,
-    private box = rect(0, 0, 6, 10),
-  ) {}
+  readonly tagName: string
+  private box
+
+  constructor(tagName: string, box = rect(0, 0, 6, 10)) {
+    this.tagName = tagName
+    this.box = box
+  }
   setAttribute(name: string, value: string) {
     this.attributes.set(name, value)
   }

@@ -95,12 +95,16 @@ export class TableStyleMapper {
   private readonly usedOwnCells = new Set<string>()
   private readonly reported = new Set<string>()
 
-  constructor(
-    private readonly styles: IdmlStyle[],
-    private readonly swatches: IdmlSwatch[],
-    private readonly report: ReportCollector,
-    private readonly overrideClass: (declarations: string) => string | undefined,
-  ) {
+  private readonly styles: IdmlStyle[]
+  private readonly swatches: IdmlSwatch[]
+  private readonly report: ReportCollector
+  private readonly overrideClass: (declarations: string) => string | undefined
+
+  constructor(styles: IdmlStyle[], swatches: IdmlSwatch[], report: ReportCollector, overrideClass: (declarations: string) => string | undefined) {
+    this.styles = styles
+    this.swatches = swatches
+    this.report = report
+    this.overrideClass = overrideClass
     this.tableClasses = uniqueClasses(styles, 'table', 'idml-t-')
     this.cellClassesById = uniqueClasses(styles, 'cell', 'idml-cell-')
   }

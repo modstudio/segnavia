@@ -177,12 +177,17 @@ test('ink searches every selected element and refuses a missing string', async (
   const previous = { DOMRect: Reflect.get(globalThis, 'DOMRect'), NodeFilter: Reflect.get(globalThis, 'NodeFilter') }
   Object.assign(globalThis, {
     DOMRect: class {
-      constructor(
-        readonly x: number,
-        readonly y: number,
-        readonly width: number,
-        readonly height: number,
-      ) {}
+      readonly x: number
+      readonly y: number
+      readonly width: number
+      readonly height: number
+
+      constructor(x: number, y: number, width: number, height: number) {
+        this.x = x
+        this.y = y
+        this.width = width
+        this.height = height
+      }
     },
     NodeFilter: { SHOW_TEXT: 4 },
   })

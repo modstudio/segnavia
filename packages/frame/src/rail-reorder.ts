@@ -25,7 +25,11 @@ export class RailReorder {
   private enabled = false
   private listeners = new Set<(intent: RailReorderIntent) => void>()
 
-  constructor(private options: RailReorderOptions) {}
+  private options: RailReorderOptions
+
+  constructor(options: RailReorderOptions) {
+    this.options = options
+  }
 
   attach() {
     this.options.root.addEventListener('keydown', this.keydown as EventListener)

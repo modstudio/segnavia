@@ -8,10 +8,13 @@ export class BoardDecorations {
   private measuringNode: HTMLElement | undefined
   private dropTargetId: string | undefined
 
-  constructor(
-    private readonly surface: HTMLElement,
-    private readonly mounted: (node: HTMLElement, id: string) => void,
-  ) {}
+  private readonly surface: HTMLElement
+  private readonly mounted: (node: HTMLElement, id: string) => void
+
+  constructor(surface: HTMLElement, mounted: (node: HTMLElement, id: string) => void) {
+    this.surface = surface
+    this.mounted = mounted
+  }
 
   get nodes(): ReadonlyMap<string, HTMLElement> {
     return new Map([...this.sectionNodes, ...this.labelNodes])

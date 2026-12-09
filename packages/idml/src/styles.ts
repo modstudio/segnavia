@@ -184,13 +184,16 @@ export class StyleMapper {
   private nextOverride = 1
   private readonly reportedStyleProperties = new Set<string>()
 
-  constructor(
-    styles: IdmlStyle[],
-    private readonly swatches: IdmlSwatch[],
-    private readonly report: ReportCollector,
-    private readonly bookDirection: TextDirection,
-    private readonly fonts?: FontMapper,
-  ) {
+  private readonly swatches: IdmlSwatch[]
+  private readonly report: ReportCollector
+  private readonly bookDirection: TextDirection
+  private readonly fonts: FontMapper | undefined
+
+  constructor(styles: IdmlStyle[], swatches: IdmlSwatch[], report: ReportCollector, bookDirection: TextDirection, fonts?: FontMapper) {
+    this.swatches = swatches
+    this.report = report
+    this.bookDirection = bookDirection
+    this.fonts = fonts
     this.byId = new Map(styles.map((style) => [style.id, style]))
     const taken = new Set<string>()
     for (const style of styles) {

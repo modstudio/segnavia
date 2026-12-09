@@ -4,13 +4,19 @@ export class TargetBinding<T extends HTMLElement> {
   private propertyTarget: T | null | undefined
   private active: T | null = null
 
-  constructor(
-    private readonly companion: HTMLElement,
-    private readonly events: Readonly<Record<string, EventListener>>,
-    private readonly changed: () => void,
-    private readonly attribute = 'for',
-    private readonly localName = 'segnavia-board',
-  ) {}
+  private readonly companion: HTMLElement
+  private readonly events: Readonly<Record<string, EventListener>>
+  private readonly changed: () => void
+  private readonly attribute
+  private readonly localName
+
+  constructor(companion: HTMLElement, events: Readonly<Record<string, EventListener>>, changed: () => void, attribute = 'for', localName = 'segnavia-board') {
+    this.companion = companion
+    this.events = events
+    this.changed = changed
+    this.attribute = attribute
+    this.localName = localName
+  }
 
   get target(): T | null {
     return this.propertyTarget === undefined ? this.attributeTarget() : this.propertyTarget

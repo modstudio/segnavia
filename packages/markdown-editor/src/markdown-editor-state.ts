@@ -8,7 +8,11 @@ import { richEditorState } from './markdown-rich-commands.ts'
 export class MarkdownEditorStateEmitter {
   private key = ''
 
-  constructor(private readonly dispatch: (state: MarkdownEditorStateDetail) => void) {}
+  private readonly dispatch: (state: MarkdownEditorStateDetail) => void
+
+  constructor(dispatch: (state: MarkdownEditorStateDetail) => void) {
+    this.dispatch = dispatch
+  }
 
   source(view: EditorView | null, canUndo = view ? undoDepth(view.state) > 0 : false, canRedo = view ? redoDepth(view.state) > 0 : false) {
     this.emit({ marks: [], nodes: [], canUndo, canRedo })

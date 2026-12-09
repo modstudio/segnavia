@@ -71,10 +71,12 @@ class BoardEditingController implements BoardEditing, BoardPointerDelegate {
   private readonly textEditing: BoardTextEditing
   private stopped = false
 
-  constructor(
-    private readonly board: SegnaviaBoard,
-    private readonly options: BoardEditingOptions,
-  ) {
+  private readonly board: SegnaviaBoard
+  private readonly options: BoardEditingOptions
+
+  constructor(board: SegnaviaBoard, options: BoardEditingOptions) {
+    this.board = board
+    this.options = options
     this.enabled = boardEditorFlags(options.editors)
     this.input = new BoardEditingInput(board, this.enabled, {
       current: () => (this.state ? boardFromDocument(this.state.value) : null),

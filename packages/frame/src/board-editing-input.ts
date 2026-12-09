@@ -57,11 +57,15 @@ export class BoardEditingInput implements BoardPointerDelegate {
   private gesture: Gesture | null = null
   private spaceHeld = false
 
-  constructor(
-    private readonly board: SegnaviaBoard,
-    private readonly enabled: BoardEditorFlags,
-    private readonly callbacks: Callbacks,
-  ) {}
+  private readonly board: SegnaviaBoard
+  private readonly enabled: BoardEditorFlags
+  private readonly callbacks: Callbacks
+
+  constructor(board: SegnaviaBoard, enabled: BoardEditorFlags, callbacks: Callbacks) {
+    this.board = board
+    this.enabled = enabled
+    this.callbacks = callbacks
+  }
 
   pointerDown(event: PointerEvent): boolean {
     if (event.pointerType === 'touch' || event.button !== 0 || this.spaceHeld) return false

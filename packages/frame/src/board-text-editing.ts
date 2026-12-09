@@ -60,14 +60,25 @@ export class BoardTextEditing {
   private readonly editor: BoardTextEditor
   private capturedSection: string | undefined
 
+  private readonly board: SegnaviaBoard
+  private readonly bridge: BoardEditingBridge
+  private readonly enabled: BoardEditorFlags
+  private readonly limits: BoardEditingOptions['limits']
+  private readonly apply: (board: Board, edit: BoardEdit) => void
+
   constructor(
-    private readonly board: SegnaviaBoard,
-    private readonly bridge: BoardEditingBridge,
-    private readonly enabled: BoardEditorFlags,
-    private readonly limits: BoardEditingOptions['limits'],
-    private readonly apply: (board: Board, edit: BoardEdit) => void,
+    board: SegnaviaBoard,
+    bridge: BoardEditingBridge,
+    enabled: BoardEditorFlags,
+    limits: BoardEditingOptions['limits'],
+    apply: (board: Board, edit: BoardEdit) => void,
     stateChanged: () => void,
   ) {
+    this.board = board
+    this.bridge = bridge
+    this.enabled = enabled
+    this.limits = limits
+    this.apply = apply
     this.editor = new BoardTextEditor(board, bridge.overlay, bridge, this.resolve, apply, stateChanged)
     board.addEventListener('dblclick', this.onDoubleClick)
   }

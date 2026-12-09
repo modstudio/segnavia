@@ -16,10 +16,13 @@ export class OverlayControlsVisibility {
   private hidden = false
   private timer: number | null = null
 
-  constructor(
-    private changed: (hidden: boolean) => void,
-    private timers: Timers = browserTimers,
-  ) {}
+  private changed: (hidden: boolean) => void
+  private timers: Timers
+
+  constructor(changed: (hidden: boolean) => void, timers: Timers = browserTimers) {
+    this.changed = changed
+    this.timers = timers
+  }
 
   setPlaying(playing: boolean) {
     if (playing === this.playing) return

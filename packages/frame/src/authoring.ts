@@ -1,41 +1,15 @@
 import type { Deck } from '@segnavia/format'
 import { AuthoringItemSettings } from './authoring-item-settings.ts'
-import { type MoveSlideHandler, moveSlideOptimistically } from './authoring-move.ts'
+import { moveSlideOptimistically } from './authoring-move.ts'
 import { AuthoringPrintMoment, type SavePrintMoment, type SavePrintMomentInput } from './authoring-print-moment.ts'
 import { NOTES_CSS } from './authoring-style.ts'
+import type { AuthoringErrorDetail, AuthoringHandlers, AuthoringOptions, DirtyChangeDetail } from './authoring-types.ts'
 import { deckPreservesNotes, internalDeckLoad, isInternalDeck, preserveNotesForLoad } from './deck-load-origin.ts'
 import type { ItemSettingsSection } from './item-settings-section.ts'
 import { activeNavigationGuard, addNavigationGuard, type NavigationGuardReason } from './navigation-guard.ts'
 import { NotesSaveQueue } from './notes-save.ts'
 import type { SegnaviaPlayer } from './player.ts'
 import type { SegnaviaRail } from './rail.ts'
-
-export interface SaveNotesInput {
-  slideId: string
-  notes: string
-}
-
-export interface AuthoringHandlers {
-  moveSlide?: MoveSlideHandler
-  saveNotes?: (input: SaveNotesInput) => Promise<void>
-  savePrintMoment?: SavePrintMoment
-}
-
-export interface AuthoringOptions {
-  notesMaxLength?: number
-  itemSettings?: boolean
-}
-
-export interface AuthoringErrorDetail {
-  operation: 'move' | 'notes' | 'printMoment'
-  slideId: string
-  message: string
-  error: unknown
-}
-
-export interface DirtyChangeDetail {
-  dirty: boolean
-}
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -59,12 +33,15 @@ export class AuthoringController extends EventTarget {
   private removeNavigationGuard: (() => void) | null = null
   private itemSettings: AuthoringItemSettings
 
-  constructor(
-    private player: SegnaviaPlayer,
-    private handlers: AuthoringHandlers,
-    readonly options: AuthoringOptions & { notesMaxLength: number },
-  ) {
+  private player: SegnaviaPlayer
+  private handlers: AuthoringHandlers
+  readonly options: AuthoringOptions & { notesMaxLength: number }
+
+  constructor(player: SegnaviaPlayer, handlers: AuthoringHandlers, options: AuthoringOptions & { notesMaxLength: number }) {
     super()
+    this.player = player
+    this.handlers = handlers
+    this.options = options
     if (handlers.moveSlide) this.attachReorder()
     if (handlers.saveNotes) this.attachNotes(handlers.saveNotes)
     if (handlers.savePrintMoment) this.attachPrintMoment(handlers.savePrintMoment)
@@ -392,6 +369,6 @@ export function attachAuthoring(player: SegnaviaPlayer, handlers: AuthoringHandl
   return new AuthoringController(player, handlers, { notesMaxLength: options.notesMaxLength ?? 20_000, itemSettings: options.itemSettings ?? false })
 }
 
+export type { AuthoringErrorDetail, AuthoringHandlers, AuthoringOptions, DirtyChangeDetail, SaveNotesInput } from './authoring-types.ts'
 export { slideSettingsSection } from './slide-settings-section.ts'
-
 export type { SavePrintMomentInput }

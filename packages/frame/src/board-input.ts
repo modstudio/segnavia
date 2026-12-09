@@ -22,11 +22,15 @@ export class BoardPointerInput {
   private readonly delegatedPointers = new Set<number>()
   delegate: BoardPointerDelegate | null = null
 
-  constructor(
-    private readonly host: HTMLElement,
-    private readonly gestures: BoardGestures,
-    private readonly callbacks: BoardPointerCallbacks,
-  ) {}
+  private readonly host: HTMLElement
+  private readonly gestures: BoardGestures
+  private readonly callbacks: BoardPointerCallbacks
+
+  constructor(host: HTMLElement, gestures: BoardGestures, callbacks: BoardPointerCallbacks) {
+    this.host = host
+    this.gestures = gestures
+    this.callbacks = callbacks
+  }
 
   connect() {
     this.host.addEventListener('wheel', this.gestures.onWheel, { passive: false })

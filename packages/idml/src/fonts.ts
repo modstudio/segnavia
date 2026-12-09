@@ -53,11 +53,15 @@ export class FontMapper {
   private readonly cache = new Map<string, FontReference | undefined>()
   private readonly references = new Map<string, FontReference>()
 
-  constructor(
-    private readonly fonts: IdmlFont[],
-    private readonly map: IdmlFontMap | undefined,
-    private readonly report: ReportCollector,
-  ) {}
+  private readonly fonts: IdmlFont[]
+  private readonly map: IdmlFontMap | undefined
+  private readonly report: ReportCollector
+
+  constructor(fonts: IdmlFont[], map: IdmlFontMap | undefined, report: ReportCollector) {
+    this.fonts = fonts
+    this.map = map
+    this.report = report
+  }
 
   declarations(family: string | undefined, style: string | undefined, location: string): string[] {
     if (!family) return []

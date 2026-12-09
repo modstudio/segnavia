@@ -65,7 +65,11 @@ export function boardEvent(name: keyof BoardEventDetails | BoardSignalEventName,
 export class BoardViewEventDispatcher {
   private pending = 0
 
-  constructor(private readonly target: EventTarget) {}
+  private readonly target: EventTarget
+
+  constructor(target: EventTarget) {
+    this.target = target
+  }
 
   schedule(detail: () => BoardViewDetail): void {
     if (this.pending) return

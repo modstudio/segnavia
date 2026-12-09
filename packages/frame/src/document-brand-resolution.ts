@@ -32,12 +32,22 @@ export function resolveDocumentBrands(
 export class DocumentBrandLoader {
   private controller: AbortController | undefined
 
+  private readonly current: () => Document[]
+  private readonly pending: () => void
+  private readonly commit: (sources: ReturnType<typeof pageOrPrintedFromDocument>[], pages: HtmlPage[]) => void
+  private readonly refuse: (error: unknown) => void
+
   constructor(
-    private readonly current: () => Document[],
-    private readonly pending: () => void,
-    private readonly commit: (sources: ReturnType<typeof pageOrPrintedFromDocument>[], pages: HtmlPage[]) => void,
-    private readonly refuse: (error: unknown) => void,
-  ) {}
+    current: () => Document[],
+    pending: () => void,
+    commit: (sources: ReturnType<typeof pageOrPrintedFromDocument>[], pages: HtmlPage[]) => void,
+    refuse: (error: unknown) => void,
+  ) {
+    this.current = current
+    this.pending = pending
+    this.commit = commit
+    this.refuse = refuse
+  }
 
   abort(): void {
     this.controller?.abort()

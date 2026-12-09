@@ -8,11 +8,15 @@ export class BoardGestures {
   private lastPinch: Pinch | null = null
   dragged = false
 
-  constructor(
-    private readonly host: HTMLElement,
-    private readonly view: () => BoardView,
-    private readonly setView: (view: BoardView) => void,
-  ) {}
+  private readonly host: HTMLElement
+  private readonly view: () => BoardView
+  private readonly setView: (view: BoardView) => void
+
+  constructor(host: HTMLElement, view: () => BoardView, setView: (view: BoardView) => void) {
+    this.host = host
+    this.view = view
+    this.setView = setView
+  }
 
   local(event: { clientX: number; clientY: number }): Point {
     const box = this.host.getBoundingClientRect()

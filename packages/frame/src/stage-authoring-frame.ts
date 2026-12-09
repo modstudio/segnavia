@@ -5,7 +5,11 @@ export class StageAuthoringFrame {
   private waiters = new Map<string, Set<{ resolve: () => void; reject: (reason: unknown) => void }>>()
   private readyFrames = new WeakSet<HTMLIFrameElement>()
 
-  constructor(private pool: Pick<FramePool, 'activeFrame' | 'frameForSlide' | 'frames' | 'hasAuthoringFrame'>) {}
+  private pool: Pick<FramePool, 'activeFrame' | 'frameForSlide' | 'frames' | 'hasAuthoringFrame'>
+
+  constructor(pool: Pick<FramePool, 'activeFrame' | 'frameForSlide' | 'frames' | 'hasAuthoringFrame'>) {
+    this.pool = pool
+  }
 
   ready(slideId: string): Promise<void> {
     const frame = this.pool.frameForSlide(slideId)

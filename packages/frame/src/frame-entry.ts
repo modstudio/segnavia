@@ -30,11 +30,15 @@ export class FrameEntry {
   private loadWaiters = new Set<() => void>()
   private selectionWaiters = new Set<() => void>()
 
-  constructor(
-    readonly id: string,
-    readonly value: ContentValue,
-    readonly content: ResolvedContent,
-  ) {}
+  readonly id: string
+  readonly value: ContentValue
+  readonly content: ResolvedContent
+
+  constructor(id: string, value: ContentValue, content: ResolvedContent) {
+    this.id = id
+    this.value = value
+    this.content = content
+  }
 
   markLoaded(options: FrameReadinessOptions) {
     if (this.loaded) return

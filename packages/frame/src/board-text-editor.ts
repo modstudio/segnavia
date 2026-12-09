@@ -39,14 +39,27 @@ export function limitedInsertion(current: string, start: number, end: number, in
 export class BoardTextEditor {
   private activeEditor: ActiveEditor | null = null
 
+  private readonly board: SegnaviaBoard
+  private readonly overlay: HTMLElement
+  private readonly source: TextEditorSource
+  private readonly resolve: (id: string) => BoardTextTarget | undefined
+  private readonly change: (board: Board, edit: BoardEdit) => void
+  private readonly stateChanged: () => void
+
   constructor(
-    private readonly board: SegnaviaBoard,
-    private readonly overlay: HTMLElement,
-    private readonly source: TextEditorSource,
-    private readonly resolve: (id: string) => BoardTextTarget | undefined,
-    private readonly change: (board: Board, edit: BoardEdit) => void,
-    private readonly stateChanged: () => void,
+    board: SegnaviaBoard,
+    overlay: HTMLElement,
+    source: TextEditorSource,
+    resolve: (id: string) => BoardTextTarget | undefined,
+    change: (board: Board, edit: BoardEdit) => void,
+    stateChanged: () => void,
   ) {
+    this.board = board
+    this.overlay = overlay
+    this.source = source
+    this.resolve = resolve
+    this.change = change
+    this.stateChanged = stateChanged
     board.addEventListener('keydown', this.onBoardKeyDown)
     board.addEventListener('segnavia-board-view', this.refresh)
   }

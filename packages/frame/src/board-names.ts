@@ -11,10 +11,13 @@ export class BoardNames {
   private provider: BoardItemNames | undefined
   private generation = 0
 
-  constructor(
-    private readonly changed: () => void,
-    private readonly failed: (items: BoardItem[], error: unknown) => void,
-  ) {}
+  private readonly changed: () => void
+  private readonly failed: (items: BoardItem[], error: unknown) => void
+
+  constructor(changed: () => void, failed: (items: BoardItem[], error: unknown) => void) {
+    this.changed = changed
+    this.failed = failed
+  }
 
   update(items: BoardItem[], provider: BoardItemNames | undefined) {
     if (provider !== this.provider) {

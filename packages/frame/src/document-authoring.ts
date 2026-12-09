@@ -31,12 +31,15 @@ export class DocumentAuthoringController extends EventTarget {
   private identityError: string | null = null
   private currentPage = 0
 
-  constructor(
-    private document: SegnaviaDocument,
-    private handlers: DocumentAuthoringHandlers,
-    private options: DocumentAuthoringOptions,
-  ) {
+  private document: SegnaviaDocument
+  private handlers: DocumentAuthoringHandlers
+  private options: DocumentAuthoringOptions
+
+  constructor(document: SegnaviaDocument, handlers: DocumentAuthoringHandlers, options: DocumentAuthoringOptions) {
     super()
+    this.document = document
+    this.handlers = handlers
+    this.options = options
     this.currentPage = document.currentPageIndex
     this.rail.className = 'segnavia-document__rail'
     this.unsubscribe = this.rail.subscribeReorder(({ fromIndex, toIndex }) => void this.move(fromIndex, toIndex))

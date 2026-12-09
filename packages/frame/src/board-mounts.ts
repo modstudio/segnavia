@@ -4,12 +4,17 @@ import type { BoardItemTitles } from './board-titles.ts'
 export class BoardMounts {
   readonly nodes = new Map<string, HTMLElement>()
 
-  constructor(
-    private readonly surface: HTMLElement,
-    private readonly titles: BoardItemTitles,
-    private readonly mounted: (node: HTMLElement, id: string) => void,
-    private readonly removed: (id: string) => void,
-  ) {}
+  private readonly surface: HTMLElement
+  private readonly titles: BoardItemTitles
+  private readonly mounted: (node: HTMLElement, id: string) => void
+  private readonly removed: (id: string) => void
+
+  constructor(surface: HTMLElement, titles: BoardItemTitles, mounted: (node: HTMLElement, id: string) => void, removed: (id: string) => void) {
+    this.surface = surface
+    this.titles = titles
+    this.mounted = mounted
+    this.removed = removed
+  }
 
   mount(item: BoardItem): HTMLElement {
     const node = document.createElement('div')
