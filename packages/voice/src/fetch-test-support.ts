@@ -8,10 +8,9 @@ function requestUrl(input: string | URL | Request): string {
 }
 
 export function installFetch(handler: (url: string, init: RequestInit) => FetchReply): void {
-  const replacement = Object.assign(
-    async (input: string | URL | Request, init?: RequestInit) => handler(requestUrl(input), init ?? {}),
-    { preconnect: globalThis.fetch.preconnect },
-  )
+  const replacement = Object.assign(async (input: string | URL | Request, init?: RequestInit) => handler(requestUrl(input), init ?? {}), {
+    preconnect: globalThis.fetch.preconnect,
+  })
   spyOn(globalThis, 'fetch').mockImplementation(replacement)
 }
 

@@ -82,8 +82,7 @@ function validateInlineIpaEntry(term: string, ipa: string | undefined, form: Inl
   if (ipa === undefined) return
   if (form === 'phoneme-tag' && term.includes(' ')) {
     throw new Error(
-      `cannot write inline IPA for multi-word term "${term}" as a phoneme tag; ` +
-        'split the term or use a provider that reads slashes',
+      `cannot write inline IPA for multi-word term "${term}" as a phoneme tag; split the term or use a provider that reads slashes`,
     )
   }
   if (form === 'phoneme-tag' && /[\p{Cc}<>&"]/u.test(term)) {

@@ -177,9 +177,7 @@ describe('lexicon provider', () => {
     }
     const wrapped = lexiconProvider(inner, lexicon)
     expect(wrapped.inlineIpa).toBeUndefined()
-    expect(() =>
-      lexiconProvider(wrapped, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true }),
-    ).toThrow(
+    expect(() => lexiconProvider(wrapped, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true })).toThrow(
       `provider ${wrapped.id} declares no inline IPA form; use a provider whose model reads inline IPA ` +
         '(see the voice docs) or preview the respelling without phonemes',
     )
@@ -191,11 +189,8 @@ describe('lexicon provider', () => {
       inlineIpa: 'phoneme-tag',
       synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
     }
-    expect(() =>
-      lexiconProvider(inner, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true }),
-    ).toThrow(
-      'cannot write inline IPA for multi-word term "Yom Tov" as a phoneme tag; ' +
-        'split the term or use a provider that reads slashes',
+    expect(() => lexiconProvider(inner, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true })).toThrow(
+      'cannot write inline IPA for multi-word term "Yom Tov" as a phoneme tag; ' + 'split the term or use a provider that reads slashes',
     )
   })
 

@@ -117,8 +117,7 @@ export function elevenLabsProvider(options: {
     pronunciation_dictionary_id: id,
     ...(versionId === undefined ? {} : { version_id: versionId }),
   }))
-  if (locators.length > 3)
-    throw new Error(`ElevenLabs accepts at most 3 pronunciation dictionaries; received ${String(locators.length)}.`)
+  if (locators.length > 3) throw new Error(`ElevenLabs accepts at most 3 pronunciation dictionaries; received ${String(locators.length)}.`)
   const baseId = `elevenlabs-${model}-${options.voice}`
   const dictionaryId = locators.length > 0 ? `-${JSON.stringify(locators)}` : ''
   return {

@@ -23,7 +23,12 @@ describe('ElevenLabs lexicon publishing', () => {
       name: 'Shared words',
       description: 'Pronunciations used in narration',
       phonemes: true,
-      lexicon: { entries: [{ term: 'route', say: 'root', ipa: 'ɹuːt' }, { term: 'SQL', say: 'sequel' }] },
+      lexicon: {
+        entries: [
+          { term: 'route', say: 'root', ipa: 'ɹuːt' },
+          { term: 'SQL', say: 'sequel' },
+        ],
+      },
     })
     expect(keyReads).toBe(1)
     expect(await publishing).toEqual({ id: 'dictionary-a', versionId: 'version-a' })
@@ -68,9 +73,7 @@ describe('ElevenLabs lexicon publishing', () => {
       url: 'https://api.elevenlabs.io/v1/pronunciation-dictionaries/dictionary-a/set-rules',
       signal: controller.signal,
       body: {
-        rules: [
-          { type: 'alias', string_to_replace: 'יום טוב', alias: 'יוםטוב', case_sensitive: false, word_boundaries: true },
-        ],
+        rules: [{ type: 'alias', string_to_replace: 'יום טוב', alias: 'יוםטוב', case_sensitive: false, word_boundaries: true }],
       },
     })
   })
@@ -163,9 +166,7 @@ describe('ElevenLabs lexicon publishing', () => {
     expect(stringField(refusals[0], 'message')).toContain('YOM TOV')
     expect(stringField(refusals[1], 'subject')).toBe('shabbos')
     expect(stringField(refusals[1], 'message')).toContain('SHABBOS')
-    expect(stringField(error, 'message')).toMatch(
-      /Yom Tov.*yom tov.*YOM TOV.*Shabbos.*SHABBOS.*one term stays in each collision group/,
-    )
+    expect(stringField(error, 'message')).toMatch(/Yom Tov.*yom tov.*YOM TOV.*Shabbos.*SHABBOS.*one term stays in each collision group/)
   })
 
   test('rejects when the request signal is aborted', async () => {

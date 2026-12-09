@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { alignedProvider, elevenLabsProvider, pacedProvider, wordsFromCharacters, type InlineIpaForm } from './index.ts'
 import { rejection, stringField } from './fetch-test-support.ts'
+import { alignedProvider, elevenLabsProvider, type InlineIpaForm, pacedProvider, wordsFromCharacters } from './index.ts'
 
 function timingsAreOrdered(words: readonly { startMs: number; endMs: number }[]): boolean {
   return words.every((word, index) => word.endMs > word.startMs && (index === 0 || word.startMs > (words[index - 1]?.endMs ?? 0)))

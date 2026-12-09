@@ -15,16 +15,16 @@ function directionContext(editor: Editor, position: number): { dir: 'ltr' | 'rtl
   const resolved = editor.state.doc.resolve(position)
   let dir: 'ltr' | 'rtl' | undefined
   for (let depth = resolved.depth; depth >= 0 && !dir; depth--) {
-    const declared = resolved.node(depth).attrs.dir
+    const declared: unknown = Reflect.get(resolved.node(depth).attrs, 'dir')
     if (declared === 'ltr' || declared === 'rtl') dir = declared
   }
   let lang: string | undefined
-  for (let element: Element | null = editor.view.dom; element && (!dir || !lang); ) {
+  for (let element: Element | null = editor.view.dom; element !== null && (dir === undefined || lang === undefined); ) {
     const declared = element.getAttribute('dir')
     if (!dir && (declared === 'ltr' || declared === 'rtl')) dir = declared
-    if (!lang) lang = element.getAttribute('lang') || undefined
+    lang ??= element.getAttribute('lang') ?? undefined
     const root = element.getRootNode()
-    element = element.parentElement ?? (root && 'host' in root ? (root as ShadowRoot).host : null)
+    element = element.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
   }
   return { dir, lang }
 }
@@ -60,7 +60,7 @@ function drawnAtom(name: string, draw: HtmlAtomOptions['draw']): HTMLElement | u
   return dom
 }
 
-export function htmlAtom(options: HtmlAtomOptions) {
+export function htmlAtom(options: HtmlAtomOptions): ReturnType<typeof TiptapNode.create> {
   return TiptapNode.create({
     name: HTML_ATOM_NAME,
     group: 'inline',
@@ -83,12 +83,14 @@ export function htmlAtom(options: HtmlAtomOptions) {
       ]
     },
     renderHTML({ node }) {
-      const name = String(node.attrs.name ?? '')
+      const nameValue: unknown = Reflect.get(node.attrs, 'name')
+      const name = typeof nameValue === 'string' ? nameValue : ''
       return ['span', { [HTML_ATOM_ATTRIBUTE]: name }, `{{${name}}}`]
     },
     addNodeView() {
       return ({ editor, getPos, node }) => {
-        const name = String(node.attrs.name ?? '')
+        const nameValue: unknown = Reflect.get(node.attrs, 'name')
+        const name = typeof nameValue === 'string' ? nameValue : ''
         let dom: HTMLElement | undefined
         try {
           dom = drawnAtom(name, options.draw)
@@ -105,13 +107,15 @@ export function htmlAtom(options: HtmlAtomOptions) {
 
 export function atomizeHtmlEditor(editor: Editor): boolean {
   const atom = editor.schema.nodes[HTML_ATOM_NAME]
-  if (!atom) return false
+  if (atom === undefined) return false
   const replacements: { from: number; to: number; name: string; marks: typeof editor.state.doc.marks }[] = []
   editor.state.doc.descendants((node, position) => {
-    if (!node.isText || !node.text) return
-    for (const match of node.text.matchAll(DOUBLE_BRACE_ATOM_TOKEN)) {
-      const name = match[1]
-      if (match.index === undefined || !name) continue
+    if (!node.isText) return
+    const text = node.text
+    if (text === undefined) return
+    for (const match of text.matchAll(DOUBLE_BRACE_ATOM_TOKEN)) {
+      const name = match[1] ?? ''
+      if (name.length === 0) continue
       replacements.push({ from: position + match.index, to: position + match.index + match[0].length, name, marks: node.marks })
     }
   })

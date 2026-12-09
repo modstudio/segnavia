@@ -256,4 +256,10 @@ export const PACKAGES: Record<string, PackageRule> = {
 export type StrictSourceRoot = `packages/${keyof typeof PACKAGES & string}` | 'scripts' | 'fixtures'
 
 // Source roots graduate into this set once every strict lint and compiler rule passes.
-export const STRICT_SOURCE_ROOTS: readonly StrictSourceRoot[] = ['packages/diagrams', 'packages/react', 'packages/capture']
+export const STRICT_SOURCE_ROOTS: readonly StrictSourceRoot[] = [
+  'packages/diagrams',
+  'packages/react',
+  'packages/capture',
+  'packages/voice',
+  'packages/html-editor',
+]
