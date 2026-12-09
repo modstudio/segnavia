@@ -3,6 +3,8 @@ import type { MotifsOptions } from '@segnavia/frame/motifs'
 import type { PrintOptions } from '@segnavia/frame/print-document'
 import type { AsOfInputs } from '@segnavia/html'
 import type { COVER_IMAGE_OMITTED } from './cover-image.ts'
+import type { DeckPdfDataOptions } from './deck-render-option-schemas.ts'
+import type { DeckVideoDataOptions } from './deck-video-option-schema.ts'
 import type { InputRefusal } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type {
@@ -18,7 +20,6 @@ import type {
 import type { MergedPdf, MergePart } from './pdf-merge.ts'
 import type { RenderPreflightOptions } from './preflight.ts'
 import type { PdfOptions } from './protection-options.ts'
-import type { DeckPdfDataOptions, DeckVideoDataOptions } from './deck-render-option-schemas.ts'
 import type {
   BookPdfDataOptions,
   BookPlanDataOptions,
@@ -119,10 +120,27 @@ type DeckPdfHostExtensions = OptionalHostOptions<Omit<LegacyDeckPdfOptions, keyo
   [Field in DeckPdfHostFields]?: HostExtendedField<DeckPdfDataOptions[Field], LegacyDeckPdfOptions[Field]> | undefined
 }
 export type DeckPdfOptions = SchemaOptionsWithHostExtensions<DeckPdfDataOptions, DeckPdfHostExtensions>
-export type ParsedDeckPdfOptions = ParsedComposedRenderOptions<DeckPdfOptions> & PdfOptions & PrintOptions & AsOfInputs & { watermark?: Watermark }
+export type ParsedDeckPdfOptions = Omit<DeckPdfOptions, 'preflight' | 'progress'> &
+  ComposedRenderOptions &
+  PdfOptions &
+  PrintOptions &
+  AsOfInputs & { watermark?: Watermark }
 type LegacyDeckVideoOptions = Pick<
   RenderOptions,
-  'newId' | 'edition' | 'origins' | 'assets' | 'css' | 'fonts' | 'fontSource' | 'brandSource' | 'fontLoad' | 'localFonts' | 'limits' | 'boundMs' | 'slots' | 'placements'
+  | 'newId'
+  | 'edition'
+  | 'origins'
+  | 'assets'
+  | 'css'
+  | 'fonts'
+  | 'fontSource'
+  | 'brandSource'
+  | 'fontLoad'
+  | 'localFonts'
+  | 'limits'
+  | 'boundMs'
+  | 'slots'
+  | 'placements'
 > &
   AsOfInputs & {
     size: { width: number; height: number }

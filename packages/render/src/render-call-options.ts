@@ -1,9 +1,10 @@
+import { DECK_PDF_HOST_PATHS } from './deck-render-option-schemas.ts'
+import { DECK_VIDEO_HOST_PATHS } from './deck-video-option-schema.ts'
 import { RenderRefusedError } from './errors.ts'
 import { parseRenderHostOptions } from './options.ts'
 import { type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import { renderOptionRefusal } from './render-option-errors.ts'
 import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
-import { DECK_PDF_HOST_PATHS, DECK_VIDEO_HOST_PATHS } from './deck-render-option-schemas.ts'
 import {
   BOOK_PDF_HOST_PATHS,
   BOOK_PLAN_HOST_PATHS,

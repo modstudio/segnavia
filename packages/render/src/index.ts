@@ -314,11 +314,11 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
 
     async deckVideo(input, opts) {
-      const options = parseRenderCallOptions('deckVideo', opts)
-      return withinRenderPermit(options.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
-        const signal = options.signal ? AbortSignal.any([options.signal, deadline.signal]) : deadline.signal
-        const deck = await resolveRenderDeck(input, deckVideoNewId(input, options.newId), options.brandSource, signal, options.edition)
-        const parsed = prepareDeckVideoOptions(deck, options)
+      const renderOptions = parseRenderCallOptions('deckVideo', opts)
+      return withinRenderPermit(renderOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
+        const signal = renderOptions.signal ? AbortSignal.any([renderOptions.signal, deadline.signal]) : deadline.signal
+        const deck = await resolveRenderDeck(input, deckVideoNewId(input, renderOptions.newId), renderOptions.brandSource, signal, renderOptions.edition)
+        const parsed = prepareDeckVideoOptions(deck, renderOptions)
         enforceDeckLimits(deck, parsed.limits)
         const established = await resolveRenderDayContext(deck, parsed, signal)
         const { value: filled } = await fillDeckForDay(deck, established.day, established.slots, signal)

@@ -1,11 +1,7 @@
 import { renderIssuePath } from '@segnavia/format'
 import type { CoverImageOptions } from './cover-image.ts'
-import {
-  DECK_PDF_HOST_OPTION_KEYS,
-  DECK_VIDEO_HOST_OPTION_KEYS,
-  DeckPdfOptionsSchema,
-  DeckVideoOptionsSchema,
-} from './deck-render-option-schemas.ts'
+import { DECK_PDF_HOST_OPTION_KEYS, DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
+import { DECK_VIDEO_HOST_OPTION_KEYS, DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type { ProofImageOptions } from './options.ts'
