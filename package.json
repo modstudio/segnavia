@@ -23,6 +23,7 @@
     "version": "changeset version && bun install",
     "release": "bun scripts/publish.ts",
     "review:log": "bun scripts/review-log.ts",
+    "strict:probe": "bun scripts/strict-probe.ts",
     "setup:php": "composer install --working-dir=fixtures/php-host --no-interaction"
   },
   "dependencies": {
