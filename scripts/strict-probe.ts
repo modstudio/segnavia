@@ -11,13 +11,15 @@ const ROOT = path.resolve(import.meta.dir, '..')
 
 function parseRoot(value: string | undefined): StrictSourceRoot {
   if (value === 'scripts' || value === 'fixtures') return value
-  if (value?.startsWith('packages/') && value.slice('packages/'.length) in PACKAGES && !value.slice('packages/'.length).includes('/')) {
+  const packageName = value?.startsWith('packages/') ? value.slice('packages/'.length) : undefined
+  if (packageName !== undefined && Object.hasOwn(PACKAGES, packageName) && !packageName.includes('/')) {
     return value as StrictSourceRoot
   }
   throw new Error('Usage: bun run strict:probe <packages/name|scripts|fixtures>')
 }
 
 export function strictProbeEslintConfig(root: StrictSourceRoot): Linter.Config[] {
+  // The probe uses the gate's own strict ESLint config builder.
   return strictEslintConfig([root]) as Linter.Config[]
 }
 
@@ -37,13 +39,15 @@ async function typescriptProblems(root: StrictSourceRoot): Promise<string[]> {
   }
   try {
     await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`)
-    const process = Bun.spawn([path.join(ROOT, 'node_modules/.bin/tsc'), '--pretty', 'false', '-p', configPath], {
+    const tsc = Bun.spawn([path.join(ROOT, 'node_modules/.bin/tsc'), '--pretty', 'false', '-p', configPath], {
       cwd: ROOT,
       stdout: 'pipe',
       stderr: 'pipe',
     })
-    const [stdout, stderr] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited])
-    return typescriptErrorCodes(`${stdout}\n${stderr}`)
+    const [stdout, stderr, exitCode] = await Promise.all([new Response(tsc.stdout).text(), new Response(tsc.stderr).text(), tsc.exited])
+    const output = `${stdout}\n${stderr}`
+    if (exitCode !== 0 && !/\berror TS\d+:/u.test(output)) throw new Error(`tsc exited ${exitCode} without diagnostics:\n${output}`)
+    return typescriptErrorCodes(output, path.join(ROOT, root), ROOT)
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true })
   }

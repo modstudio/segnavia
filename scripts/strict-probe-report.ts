@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 export interface ProblemCount {
   label: string
   count: number
@@ -17,8 +19,15 @@ export function countProblems(labels: Iterable<string>): ProblemCount[] {
     .sort((left, right) => right.count - left.count || left.label.localeCompare(right.label))
 }
 
-export function typescriptErrorCodes(output: string): string[] {
-  return [...output.matchAll(/\berror TS(\d+):/g)].map((match) => `TS${match[1]}`)
+export function typescriptErrorCodes(output: string, root: string, cwd: string): string[] {
+  const rootPath = path.resolve(root)
+  return [...output.matchAll(/^(.+)\(\d+,\d+\): error TS(\d+):/gm)]
+    .filter((match) => {
+      const filePath = path.resolve(cwd, match[1] ?? '')
+      const relativePath = path.relative(rootPath, filePath)
+      return relativePath === '' || (!relativePath.startsWith(`..${path.sep}`) && !path.isAbsolute(relativePath))
+    })
+    .map((match) => `TS${match[2]}`)
 }
 
 function formatSection(title: string, problems: readonly ProblemCount[]): string[] {
