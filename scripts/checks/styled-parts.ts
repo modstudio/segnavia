@@ -36,7 +36,7 @@ function exportedNames(value: string): string[] {
 function resolvedExportConstant(source: string, reference: string, devices: readonly string[]): string[] | null {
   const name = /^\$\{([A-Z][A-Z0-9_]*)\}$/.exec(reference)?.[1]
   if (!name) return null
-  const declaration = new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\.join\\(\\s*(['"])\\,\\2\\s*\\)`).exec(source)?.[1]
+  const declaration = new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\.join\\(\\s*(['"]),\\2\\s*,?\\s*\\)`).exec(source)?.[1]
   if (!declaration) return null
   const shape = /^\s*((?:['"][^'"]+['"]\s*,\s*)+)\.\.\.DEVICES\.map\(\s*\(?(\w+)\)?\s*=>\s*`([^`]*)`\s*\)\s*$/.exec(declaration)
   if (!shape?.[1] || !shape[2] || !shape[3]) return null

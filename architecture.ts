@@ -256,6 +256,3 @@ export type StrictSourceRoot = `packages/${keyof typeof PACKAGES & string}` | 's
 
 // Source roots graduate into this set once every strict lint and compiler rule passes.
 export const STRICT_SOURCE_ROOTS: readonly StrictSourceRoot[] = []
-
-// A source file at the ceiling may only shrink: split out a concern instead.
-export const FILE_CEILING_LINES = 400

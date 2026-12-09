@@ -29,7 +29,9 @@ const input: StyledPartsInput = {
     },
     'segnavia-player': {
       path: 'player.ts',
-      text: `const DEVICE_EXPORT_PARTS = ['device-option', 'device-option-checked', ...DEVICES.map((device) => \`device-\${device}\`)].join(',')
+      text: `const DEVICE_EXPORT_PARTS = ['device-option', 'device-option-checked', ...DEVICES.map((device) => \`device-\${device}\`)].join(
+          ',',
+        )
         <div part="body"><x exportparts="button:play-button"></x><x exportparts="\${DEVICE_EXPORT_PARTS}"></x>`,
     },
   },

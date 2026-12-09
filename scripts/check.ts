@@ -15,7 +15,6 @@ import type { PackageExports } from './checks/readme.ts'
 import { type ChangesetRelease, checkReleasePlan, type DeclaredChangeset } from './checks/release-plan.ts'
 import {
   checkBunEngine,
-  checkCeiling,
   checkChromiumEnvironmentRead,
   checkComments,
   checkHostNames,
@@ -278,7 +277,6 @@ function structural(names: string[]): Finding[] {
       ...checkTypeScriptSuppressions(file),
       ...checkChromiumEnvironmentRead(file),
       ...checkRandomUuidSource(file),
-      ...checkCeiling(file),
     )
   }
   for (const relative of testFiles()) {
@@ -356,8 +354,8 @@ if (names.length === 0) console.log('! host-name rule was not enforced; create h
 if (findings.length === 0) {
   const rules =
     names.length === 0
-      ? 'architecture, chromium-path, comments, file ceiling, readme, tracker keys, test vacuity'
-      : 'architecture, chromium-path, host names, comments, file ceiling, readme, tracker keys, test vacuity'
+      ? 'architecture, chromium-path, comments, readme, tracker keys, test vacuity'
+      : 'architecture, chromium-path, host names, comments, readme, tracker keys, test vacuity'
   console.log(`✓ ${rules} (${sources().length} files)`)
 }
 

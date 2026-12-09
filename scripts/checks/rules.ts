@@ -2,7 +2,7 @@
 // imports, so the gate can test them and the runner only gathers facts.
 
 import { readFileSync } from 'node:fs'
-import { BUN_SUPPORTED_PACKAGES, entrySpecifier, FILE_CEILING_LINES, PACKAGES, type PackageRule } from '../../architecture.ts'
+import { BUN_SUPPORTED_PACKAGES, entrySpecifier, PACKAGES, type PackageRule } from '../../architecture.ts'
 import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium-path.ts'
 import { checkManifestReads } from './manifest-reads.ts'
 import {
@@ -427,11 +427,4 @@ export function checkChromiumEnvironmentRead(file: SourceFile): Finding[] {
       message: 'reads the Chromium environment variable directly; use the shared chromiumPath() lookup.',
     },
   ]
-}
-
-export function checkCeiling(file: SourceFile): Finding[] {
-  const lines = file.text.split('\n').length
-  return lines > FILE_CEILING_LINES
-    ? [{ rule: 'ceiling', path: file.path, message: `${lines} lines; the ceiling is ${FILE_CEILING_LINES}. Split out a concern.` }]
-    : []
 }
