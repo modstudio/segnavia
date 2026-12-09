@@ -5,11 +5,11 @@ import { parseRenderHostOptions } from './options.ts'
 import { type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import { renderOptionRefusal } from './render-option-errors.ts'
 import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
+import type { HostPath } from './render-option-schema-shared.ts'
 import {
   BOOK_PDF_HOST_PATHS,
   BOOK_PLAN_HOST_PATHS,
   COVER_IMAGE_HOST_PATHS,
-  type HostPath,
   PAGE_IMAGE_HOST_PATHS,
   PAGE_PDF_HOST_PATHS,
   PAGES_PDF_HOST_PATHS,
@@ -202,9 +202,7 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Rend
   const merged = mergeNested(result.data, split.host)
   return {
     ...merged,
-    ...(call === 'deckVideo' || merged.preflight === undefined
-      ? {}
-      : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
+    ...(call === 'deckVideo' || merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
     ...parseRenderHostOptions(value, result.data.limits, DRAW_PLACED_PDFS[call]),
   }
 }

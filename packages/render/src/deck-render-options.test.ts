@@ -18,6 +18,17 @@ const deck = {
 const rows = [
   ['deckPdf', {}, null],
   ['deckPdf', { layout: 'notes', notesPaper: { paper: 'letter' }, labels: { noSpeakerNotes: 'None' }, forms: 'refuse' }, null],
+  // Main's parseDeckPdfOptions accepted both malformed notesPaper values; the schema adds the authored refusals named in the changeset.
+  [
+    'deckPdf',
+    { notesPaper: { paper: 'bogus' } },
+    'deckPdf options.notesPaper.paper is invalid; pass a valid options.notesPaper.paper or omit notesPaper to clear this refusal.',
+  ],
+  [
+    'deckPdf',
+    { notesPaper: { paper: 'letter', margin: { blockStart: -1 } } },
+    'deckPdf options.notesPaper.margin.blockStart is invalid; pass a valid options.notesPaper.margin.blockStart or omit notesPaper to clear this refusal.',
+  ],
   ['deckPdf', { extra: true }, 'deckPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
   [
     'deckPdf',
@@ -45,26 +56,6 @@ const rows = [
     'deckVideo',
     { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: false, limits: { pages: -1 } },
     'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
-  ],
-  [
-    'deckVideo',
-    { size: { width: 17, height: 1080 }, outputPath: 'video.mp4', captions: false },
-    'deckVideo size width is odd; pass an even width for H.264 yuv420p to clear this refusal.',
-  ],
-  [
-    'deckVideo',
-    { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'video.mp4', captions: false },
-    'deckVideo fps is 61; pass an integer from 1 through 60 to clear this refusal.',
-  ],
-  [
-    'deckVideo',
-    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: true },
-    "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false.",
-  ],
-  [
-    'deckVideo',
-    { size: { width: 1920, height: 1080 }, outputPath: '' },
-    'deckVideo outputPath is missing; pass the MP4 output file path to clear this refusal.',
   ],
   [
     'deckVideo',

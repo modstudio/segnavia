@@ -1,12 +1,10 @@
-import { Imposition, Limits, LogicalMargin, Orientation, OriginApproval, PageWidths, Paper, renderIssuePath } from '@segnavia/format'
+import { Imposition, Limits, LogicalMargin, Orientation, OriginApproval, PageWidths, Paper } from '@segnavia/format'
 import { z } from 'zod'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
 import { renderOptionError, unknownFirstRenderObject } from './render-option-errors.ts'
-import type { HostPath } from './render-option-schemas.ts'
+import { asOfShape, authoredSharedSchema, booleanOption, effectsSchema, type HostPath, stringOption } from './render-option-schema-shared.ts'
 import { watermarkSchema } from './watermark-options.ts'
-
-type DeckCall = 'deckPdf'
 
 export const DECK_PDF_HOST_PATHS = [
   ['newId'],
@@ -40,67 +38,7 @@ function hostOptionKeys(paths: readonly HostPath[]): Record<string, true> {
 type DeckPdfHostKey = Extract<(typeof DECK_PDF_HOST_PATHS)[number], readonly [string]>[0]
 export const DECK_PDF_HOST_OPTION_KEYS = hostOptionKeys(DECK_PDF_HOST_PATHS) as Record<DeckPdfHostKey, true>
 
-interface UnionIssue {
-  errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
-}
-
-function authoredSharedSchema<T extends z.ZodType>(call: DeckCall, root: string, schema: T) {
-  return z.union([schema, z.never()], {
-    error: (issue) => {
-      const first = (issue as UnionIssue).errors?.[0]?.[0]
-      if (first === undefined) return `${call} options.${root} is invalid; pass a valid ${root} or omit it to clear this refusal.`
-      if (first.code === 'custom' || first.code === 'unrecognized_keys') return first.message
-      const path = renderIssuePath(['options', root, ...first.path])
-      return `${call} ${path} is invalid; pass a valid ${path} or omit ${root} to clear this refusal.`
-    },
-  })
-}
-
-function stringOption(call: DeckCall, path: string) {
-  return z.string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` }).optional()
-}
-
-function booleanOption(call: DeckCall, path: string) {
-  return z.boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` }).optional()
-}
-
-function asOfSchema(call: DeckCall) {
-  return unknownFirstRenderObject(
-    call,
-    ['asOf'],
-    { zone: stringOption(call, 'asOf.zone') },
-    `${call} options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.`,
-  )
-}
-
-function effectsSchema(call: DeckCall) {
-  const raster = unknownFirstRenderObject(
-    call,
-    ['effects', 'raster'],
-    {
-      dpi: z
-        .number({ error: `${call} options.effects.raster.dpi needs to be a number; pass a number or omit effects.raster.dpi to clear this refusal.` })
-        .optional(),
-      quality: z
-        .number({ error: `${call} options.effects.raster.quality needs to be a number; pass a number or omit effects.raster.quality to clear this refusal.` })
-        .optional(),
-    },
-    `${call} options.effects.raster needs to be an object; pass an object or omit effects.raster to clear this refusal.`,
-  )
-  const object = unknownFirstRenderObject(
-    call,
-    ['effects'],
-    { raster: raster.optional() },
-    `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
-  )
-  return z
-    .union([z.literal(false), object], {
-      error: `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
-    })
-    .optional()
-}
-
-function composedDataShape(call: DeckCall) {
+function composedDataShape(call: 'deckPdf') {
   return {
     edition: stringOption(call, 'edition'),
     origins: z
@@ -115,28 +53,48 @@ function composedDataShape(call: DeckCall) {
     preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
     pageWidths: PageWidths.optional(),
     effects: effectsSchema(call),
-    moment: z.number({ error: 'moment must be finite epoch milliseconds.' }).optional(),
-    asOf: asOfSchema(call).optional(),
+    ...asOfShape(call, true),
   }
 }
 
-const NotesPaper = z
-  .strictObject(
-    {
-      paper: Paper,
-      orientation: Orientation.optional(),
-      margin: z
-        .strictObject({
-          blockStart: LogicalMargin.shape.blockStart.removeDefault().optional(),
-          blockEnd: LogicalMargin.shape.blockEnd.removeDefault().optional(),
-          inlineStart: LogicalMargin.shape.inlineStart.removeDefault().optional(),
-          inlineEnd: LogicalMargin.shape.inlineEnd.removeDefault().optional(),
-        })
-        .optional(),
-    },
-    { error: renderOptionError('deckPdf', ['notesPaper']) },
-  )
-  .optional()
+const NotesPaperMargin = z.strictObject(
+  {
+    blockStart: LogicalMargin.shape.blockStart.removeDefault().optional(),
+    blockEnd: LogicalMargin.shape.blockEnd.removeDefault().optional(),
+    inlineStart: LogicalMargin.shape.inlineStart.removeDefault().optional(),
+    inlineEnd: LogicalMargin.shape.inlineEnd.removeDefault().optional(),
+  },
+  { error: renderOptionError('deckPdf', ['notesPaper', 'margin']) },
+)
+
+function notesPaperRefusal(path: readonly PropertyKey[]): string {
+  const optionPath = ['options', 'notesPaper', ...path].map(String).join('.')
+  return `deckPdf ${optionPath} is invalid; pass a valid ${optionPath} or omit notesPaper to clear this refusal.`
+}
+
+function notesPaperPrecheck(value: Record<string, unknown>): string | undefined {
+  for (const [field, schema] of [
+    ['paper', Paper],
+    ['orientation', Orientation.optional()],
+    ['margin', NotesPaperMargin.optional()],
+  ] as const) {
+    const result = schema.safeParse(value[field])
+    if (!result.success) {
+      const issue = result.error.issues[0]
+      if (issue?.code === 'unrecognized_keys') return undefined
+      return notesPaperRefusal([field, ...(issue?.path ?? [])])
+    }
+  }
+  return undefined
+}
+
+const NotesPaper = unknownFirstRenderObject(
+  'deckPdf',
+  ['notesPaper'],
+  { paper: Paper, orientation: Orientation.optional(), margin: NotesPaperMargin.optional() },
+  notesPaperRefusal([]),
+  notesPaperPrecheck,
+).optional()
 
 export const DeckPdfOptionsSchema = unknownFirstRenderObject(
   'deckPdf',

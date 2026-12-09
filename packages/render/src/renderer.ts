@@ -118,7 +118,7 @@ type LegacyDeckPdfOptions = ComposedRenderInput & PdfOptions & PrintOptions & As
 type DeckPdfHostFields = PagePdfHostFields | 'imposition'
 type DeckPdfHostExtensions = OptionalHostOptions<Omit<LegacyDeckPdfOptions, keyof DeckPdfDataOptions>> & {
   [Field in DeckPdfHostFields]?: HostExtendedField<DeckPdfDataOptions[Field], LegacyDeckPdfOptions[Field]> | undefined
-}
+} & { nonce?: string | undefined }
 export type DeckPdfOptions = SchemaOptionsWithHostExtensions<DeckPdfDataOptions, DeckPdfHostExtensions>
 export type ParsedDeckPdfOptions = Omit<DeckPdfOptions, 'preflight' | 'progress'> &
   ComposedRenderOptions &

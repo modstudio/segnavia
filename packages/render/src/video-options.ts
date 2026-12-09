@@ -10,6 +10,7 @@ import {
   type NewId,
 } from '@segnavia/format'
 import type { SlotPrintOptions } from '@segnavia/html'
+import { CAPTIONS_NEED_PLAYER_CSS } from './deck-video-option-schema.ts'
 import { RenderRefusedError } from './errors.ts'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import type { DeckVideoOptions } from './renderer.ts'
@@ -86,7 +87,7 @@ export function prepareDeckVideoOptions(deck: Deck, parsed: DeckVideoOptions): P
   if (parsed.signal?.aborted) refuse('deckVideo was aborted; pass a signal that has not been aborted to clear this refusal.')
   const basis = deckVideoBasisInputs(deck, { ...parsed, fps, untimedHoldMs })
   if (basis.captions && !parsed.playerCss) {
-    refuse("Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false.")
+    refuse(CAPTIONS_NEED_PLAYER_CSS)
   }
   return {
     ...parsed,

@@ -77,6 +77,12 @@ test.each([
   expect(JSON.parse(outcome.stderr).refusal.subject).toBe(`options.${path}`)
 })
 
+test('a serialized deck request cannot supply the host CSP nonce', async () => {
+  const outcome = await runRenderRequest(request('deck', { nonce: 'untrusted' }), environment, opened().open)
+  expect(outcome.exitCode).toBe(2)
+  expect(JSON.parse(outcome.stderr).refusal.message).toBe('deckPdf options.nonce: unknown option "nonce"; remove it to clear this refusal')
+})
+
 test('passes Chromium environment settings and a directory font source', async () => {
   const calls: unknown[][] = []
   const host = opened(calls)
@@ -142,10 +148,10 @@ test('oversized stdin exits 2 under an injected bound', async () => {
   expect(JSON.parse(outcome.stderr).refusal.subject).toBe('stdin')
 })
 
-test('an unknown option and library refusal close while unavailable errors exit 1', async () => {
+test('an unknown serialized option is refused before open while renderer failures close', async () => {
   const unknown = opened()
   expect((await runRenderRequest(request('page', { extra: true }), environment, unknown.open)).exitCode).toBe(2)
-  expect(unknown.closed()).toBe(1)
+  expect(unknown.closed()).toBe(0)
 
   const refused = opened([], new Refusal('document', 'no'))
   expect((await runRenderRequest(request('page'), environment, refused.open)).exitCode).toBe(2)

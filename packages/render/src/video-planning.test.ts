@@ -76,6 +76,10 @@ describe('video options', () => {
     expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x' })).toThrow('pass an even width')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('1 through 60')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: '' })).toThrow('pass the MP4 output file path')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('pass an even width')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x', playerCss: '@import "theme.css"' })).toThrow(
+      'playerCss contains @import',
+    )
     const controller = new AbortController()
     controller.abort()
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', signal: controller.signal })).toThrow('signal')
@@ -84,6 +88,12 @@ describe('video options', () => {
     expect(() =>
       parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: null as unknown as Record<string, string> }),
     ).toThrow('needs to be a plain object')
+    class PlayerStyleInput {
+      '--segnavia-caption-size' = '18px'
+    }
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: new PlayerStyleInput() })).toThrow(
+      'needs to be a plain object',
+    )
     expect(() =>
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },
