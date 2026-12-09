@@ -15,9 +15,9 @@ import {
 import '@segnavia/frame/player'
 import type { SegnaviaDocument } from '@segnavia/frame'
 import type { SegnaviaPlayer } from '@segnavia/frame/player'
-import { createElement, forwardRef, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, forwardRef, isValidElement, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react'
 import { type AnyElementDescriptor, ELEMENTS, type ElementFor, type PropsFor } from './elements.ts'
-import { syncElementProps } from './react-props.ts'
+import { type PropElement, syncElementProps } from './react-props.ts'
 
 type ElementWithController = HTMLElement & {
   controller?: DeckController | null
@@ -28,7 +28,19 @@ function assignRef<T>(ref: Ref<T>, value: T | null) {
   else if (ref) ref.current = value
 }
 
-export function createComponent<D extends AnyElementDescriptor>(descriptor: D) {
+function isPropElement(value: unknown): value is PropElement {
+  return value instanceof EventTarget && 'setAttribute' in value && 'removeAttribute' in value
+}
+
+function isReactNode(value: unknown): value is ReactNode {
+  if (value === null || value === undefined) return true
+  if (['string', 'number', 'bigint', 'boolean'].includes(typeof value)) return true
+  if (isValidElement(value)) return true
+  if (Array.isArray(value)) return value.every(isReactNode)
+  return typeof value === 'object' && ('$$typeof' in value || Symbol.iterator in value || 'then' in value)
+}
+
+export function createComponent<D extends AnyElementDescriptor>(descriptor: D): ReturnType<typeof forwardRef<ElementFor<D>, PropsFor<D>>> {
   type T = ElementFor<D>
   type P = PropsFor<D> & { children?: ReactNode }
   return forwardRef<T, P>(function SegnaviaReactComponent(props, forwardedRef) {
@@ -36,6 +48,7 @@ export function createComponent<D extends AnyElementDescriptor>(descriptor: D) {
     const forwarded = useRef(forwardedRef)
     const previous = useRef<Record<string, unknown>>({})
     const { children, ...values } = props
+    if (!isReactNode(children)) throw new Error(`The ${descriptor.tag} children are not valid React nodes.`)
     const setElement = useCallback((node: T | null) => {
       element.current = node
       assignRef(forwarded.current, node)
@@ -48,8 +61,9 @@ export function createComponent<D extends AnyElementDescriptor>(descriptor: D) {
     }, [forwardedRef])
     useEffect(() => {
       if (!element.current) return
-      const next = values as Record<string, unknown>
-      const cleanup = syncElementProps(descriptor, element.current as unknown as HTMLElement, next, previous.current)
+      if (!isPropElement(element.current)) throw new Error(`The ${descriptor.tag} ref is not an HTML element.`)
+      const next = Object.fromEntries(Object.entries(values))
+      const cleanup = syncElementProps(descriptor, element.current, next, previous.current)
       previous.current = next
       return cleanup
     })
@@ -58,7 +72,7 @@ export function createComponent<D extends AnyElementDescriptor>(descriptor: D) {
       {
         ref: setElement,
       },
-      children as ReactNode,
+      children,
     )
   })
 }
@@ -96,9 +110,13 @@ export function useDeckController(element: ElementWithController | null): DeckCo
     const next = element?.controller ?? null
     setController(next)
     if (!next) return
-    const changed = () => render((value) => value + 1)
+    const changed = () => {
+      render((value) => value + 1)
+    }
     next.addEventListener('change', changed)
-    return () => next.removeEventListener('change', changed)
+    return () => {
+      next.removeEventListener('change', changed)
+    }
   }, [element])
   return controller
 }
@@ -147,7 +165,9 @@ export function useDocumentAuthoring(
       setController(null)
     }
   }, [document])
-  useEffect(() => controller?.update(handlers, options), [controller, handlers, options])
+  useEffect(() => {
+    controller?.update(handlers, options)
+  }, [controller, handlers, options])
   return controller
 }
 
@@ -164,7 +184,9 @@ export function useItemSettings(element: SegnaviaItemSettings | null, handlers: 
       setController(null)
     }
   }, [element])
-  useEffect(() => controller?.update(handlers), [controller, handlers])
+  useEffect(() => {
+    controller?.update(handlers)
+  }, [controller, handlers])
   return controller
 }
 

@@ -1,11 +1,5 @@
 import type {
   AsOfDay,
-  BoardChangeDetail,
-  BoardErrorDetail,
-  BoardItemActionDetail,
-  BoardOpenDetail,
-  BoardSelectionDetail,
-  BoardViewDetail,
   ComposeProgress,
   ControllerOptions,
   DeckController,
@@ -16,9 +10,7 @@ import type {
   OmittedImpositionMark,
   PreflightReport,
   PrintInput,
-  SegnaviaBoard,
   SegnaviaBook,
-  SegnaviaDocument,
   SegnaviaImage,
   SegnaviaPage,
   SegnaviaPaper,
@@ -33,19 +25,7 @@ import type { FormsOption } from '@segnavia/frame/bridge'
 import type {
   PaperPickerLabelOverrides,
   PlayerLabels,
-  SegnaviaCaption,
-  SegnaviaCaptions,
-  SegnaviaCounter,
-  SegnaviaFullscreen,
-  SegnaviaMute,
-  SegnaviaNotes,
   SegnaviaPaperPicker,
-  SegnaviaPlay,
-  SegnaviaRail,
-  SegnaviaRefusal,
-  SegnaviaStep,
-  SegnaviaTime,
-  SegnaviaTrack,
 } from '@segnavia/frame/controls'
 import type { ItemSettingsControls, ItemSettingsLabels, SegnaviaItemSettings } from '@segnavia/frame/item-settings'
 import type { PlayerControls, PlayerFit, SegnaviaPlayer } from '@segnavia/frame/player'
@@ -54,12 +34,6 @@ import type { HTMLAttributes, ReactNode } from 'react'
 export type ElementProps<E> = Omit<HTMLAttributes<E>, 'children'> & { children?: ReactNode }
 export type CustomEventProp<D = unknown> = (event: CustomEvent<D>) => void
 export type ErrorEventProp = (event: ErrorEvent) => void
-type ControlProps<E extends HTMLElement> = ElementProps<E> & {
-  controller?: DeckController | null
-  labels?: Partial<PlayerLabels>
-  for?: string
-}
-
 export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
   edition?: string
   labels?: Partial<PlayerLabels>
@@ -157,7 +131,7 @@ export interface ThumbnailProps extends ElementProps<SegnaviaThumbnail> {
   moment?: SegnaviaThumbnail['moment']
   serveFrame?: SegnaviaThumbnail['serveFrame']
   onAsof?: CustomEventProp<AsOfDay>
-  onSegnaviaThumbnailError?: CustomEventProp<unknown>
+  onSegnaviaThumbnailError?: CustomEventProp
 }
 
 export interface ImageProps extends ElementProps<SegnaviaImage> {
@@ -308,86 +282,5 @@ export interface PaperProps extends Omit<ElementProps<SegnaviaPaper>, 'onError' 
   onMarksomitted?: CustomEventProp<{ omittedMarks: OmittedImpositionMark[] }>
 }
 
-export interface BoardProps extends ElementProps<SegnaviaBoard> {
-  forms?: FormsOption
-  edition?: string
-  board?: SegnaviaBoard['board']
-  motifs?: SegnaviaBoard['motifs']
-  placements?: SegnaviaBoard['placements']
-  pageWidths?: SegnaviaBoard['pageWidths']
-  fonts?: SegnaviaBoard['fonts']
-  origins?: SegnaviaBoard['origins']
-  anchors?: SegnaviaBoard['anchors']
-  asOf?: SegnaviaBoard['asOf']
-  moment?: SegnaviaBoard['moment']
-  brands?: SegnaviaBoard['brands']
-  view?: SegnaviaBoard['view']
-  kindIcon?: SegnaviaBoard['kindIcon']
-  selection?: SegnaviaBoard['selection']
-  selected?: SegnaviaBoard['selected']
-  itemActions?: SegnaviaBoard['itemActions']
-  labels?: SegnaviaBoard['labels']
-  liveWidth?: SegnaviaBoard['liveWidth']
-  revealMaxZoom?: SegnaviaBoard['revealMaxZoom']
-  resolveItem?: SegnaviaBoard['resolveItem']
-  itemNames?: SegnaviaBoard['itemNames']
-  serveFrame?: SegnaviaBoard['serveFrame']
-  onSegnaviaBoardChange?: CustomEventProp<BoardChangeDetail>
-  onSegnaviaBoardError?: CustomEventProp<BoardErrorDetail>
-  onSegnaviaBoardIcons?: CustomEventProp
-  onSegnaviaBoardItemAction?: CustomEventProp<BoardItemActionDetail>
-  onSegnaviaBoardNames?: CustomEventProp
-  onSegnaviaBoardOpen?: CustomEventProp<BoardOpenDetail>
-  onSegnaviaBoardSelection?: CustomEventProp<BoardSelectionDetail>
-  onSegnaviaBoardView?: CustomEventProp<BoardViewDetail>
-}
-
-export interface DocumentProps extends Omit<ElementProps<SegnaviaDocument>, 'onError'> {
-  edition?: string
-  pages?: DocumentInput[]
-  print?: PrintInput | null
-  css?: string
-  cspExtra?: string
-  forms?: FormsOption
-  origins?: SegnaviaDocument['origins']
-  slots?: SegnaviaDocument['slots']
-  motifs?: SegnaviaDocument['motifs']
-  fonts?: SegnaviaDocument['fonts']
-  brands?: SegnaviaDocument['brands']
-  placements?: SegnaviaDocument['placements']
-  anchors?: SegnaviaDocument['anchors']
-  asOf?: SegnaviaDocument['asOf']
-  moment?: SegnaviaDocument['moment']
-  onAsof?: CustomEventProp<AsOfDay>
-  profile?: SegnaviaDocument['profile']
-  onPreflight?: CustomEventProp<PreflightReport>
-  onFontfailure?: CustomEventProp<FontFailureDetail>
-  onError?: ErrorEventProp
-  onSegnaviaDocumentSlots?: CustomEventProp<null>
-  onSegnaviaDocumentPage?: CustomEventProp<{ index: number }>
-  onSegnaviaDocumentChange?: CustomEventProp<null>
-  pageWidths?: SegnaviaDocument['pageWidths']
-  unstyled?: boolean
-}
-
-export type PlayProps = ControlProps<SegnaviaPlay>
-export type StepProps = ControlProps<SegnaviaStep> & {
-  to?: 'previous' | 'next'
-}
-export type TrackProps = ControlProps<SegnaviaTrack>
-export type CounterProps = ControlProps<SegnaviaCounter>
-export type TimeProps = ControlProps<SegnaviaTime>
-export type MuteProps = ControlProps<SegnaviaMute>
-export type CaptionsProps = ControlProps<SegnaviaCaptions>
-export type CaptionProps = ControlProps<SegnaviaCaption>
-export type NotesProps = ControlProps<SegnaviaNotes>
-export type FullscreenProps = ControlProps<SegnaviaFullscreen> & {
-  mode?: 'window' | 'native'
-  target?: string
-  targetElement?: Element | null
-}
-export type RailProps = ControlProps<SegnaviaRail> & { mountMargin?: number }
-export type RefusalProps = ElementProps<SegnaviaRefusal> & {
-  labels?: Partial<PlayerLabels>
-  refusal?: SegnaviaRefusal['refusal']
-}
+export type { BoardProps, DocumentProps } from './board-document-props.ts'
+export type * from './control-props.ts'
