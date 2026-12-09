@@ -75,7 +75,7 @@ const typeScriptTestRules = {
 
 const globs = (roots: readonly StrictSourceRoot[], suffix: string) => roots.map((root) => `${root}/${suffix}`)
 
-export function eslintConfig(strictRoots: readonly StrictSourceRoot[] = STRICT_SOURCE_ROOTS) {
+export function strictEslintConfig(strictRoots: readonly StrictSourceRoot[]) {
   const ignores = { ignores: STRICT_LINT_IGNORES }
   if (strictRoots.length === 0) return [ignores]
   const sourceFiles = strictSourceFileGlobs(strictRoots)
@@ -108,4 +108,4 @@ export function eslintConfig(strictRoots: readonly StrictSourceRoot[] = STRICT_S
   ]
 }
 
-export default eslintConfig()
+export default strictEslintConfig(STRICT_SOURCE_ROOTS)

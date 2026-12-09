@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Linter } from 'eslint'
 import { ESLint } from 'eslint'
-import { eslintConfig } from '../../eslint.config.ts'
+import { strictEslintConfig } from '../../eslint.config.ts'
+import { strictProbeEslintConfig } from '../strict-probe.ts'
 import { selectChangedStrictSourceFiles } from './strict-files.ts'
 
 const root = new URL('../..', import.meta.url).pathname
@@ -11,7 +12,7 @@ describe('strict ESLint config', () => {
     const eslint = new ESLint({
       cwd: root,
       overrideConfigFile: true,
-      overrideConfig: eslintConfig(['fixtures']) as Linter.Config[],
+      overrideConfig: strictEslintConfig(['fixtures']) as Linter.Config[],
       warnIgnored: false,
     })
     const source = 'function value(input: unknown) { return input as object }\nvalue({})\n'
@@ -57,7 +58,7 @@ describe('strict ESLint config', () => {
     const eslint = new ESLint({
       cwd: root,
       overrideConfigFile: true,
-      overrideConfig: eslintConfig(['fixtures']) as Linter.Config[],
+      overrideConfig: strictEslintConfig(['fixtures']) as Linter.Config[],
       warnIgnored: false,
     })
     const overlongCode = `${'const value = "'}${'x'.repeat(125)}"\n`
@@ -70,5 +71,9 @@ describe('strict ESLint config', () => {
     expect(overlongUrl.trimEnd().length).toBe(141)
     expect(codeResult?.messages.filter((message) => message.ruleId === 'max-len').map((message) => message.severity)).toEqual([2])
     expect(urlResult?.messages.filter((message) => message.ruleId === 'max-len')).toEqual([])
+  })
+
+  test('the probe applies the gate configuration for its root', () => {
+    expect(strictProbeEslintConfig('packages/format')).toEqual(strictEslintConfig(['packages/format']) as Linter.Config[])
   })
 })
