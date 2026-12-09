@@ -11,7 +11,6 @@ import {
 } from '@segnavia/html'
 import { type Browser, type BrowserContext, chromium, type Page as Tab } from 'playwright-core'
 import { prepareRenderBook } from './book-expansion.ts'
-import { parseBookPdfOptions, parseBookPlanOptions } from './book-options.ts'
 import { printBookPartWithPlacedPdf } from './book-placed-pdf.ts'
 import { renderBrowserBookPdf, renderBrowserBookPlan } from './book-render.ts'
 import { resolveRenderDeck } from './brand.ts'
@@ -152,7 +151,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       })
     },
     async bookPdf(input, opts = {}) {
-      const parsedOptions = parseBookPdfOptions(opts)
+      const parsedOptions = parseRenderCallOptions('bookPdf', opts)
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const { book, options, fontCss: resolvedFontCss, fontFailures, established, preflight } = await prepareRenderBook(input, parsedOptions, deadline.signal)
         const seededOptions = { ...options, preflight: withPreflightSeed(options.preflight, preflight) }
@@ -183,7 +182,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       })
     },
     async bookPlan(input, opts = {}) {
-      opts = parseBookPlanOptions(opts)
+      opts = parseRenderCallOptions('bookPlan', opts)
       return withinRenderPermit(opts.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const { book, options, fontCss: resolvedFontCss, fontFailures, established } = await prepareRenderBook(input, opts, deadline.signal)
         const progress = renderProgressReporter(opts.progress, renderProgressStages({ compose: true }))

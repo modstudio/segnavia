@@ -1,4 +1,5 @@
 import { type AnchorSource, type AsOf, type AsOfDay, carryMoment, resolveDocumentDay, type SlotsOptions, Zone } from '@segnavia/format'
+import { z } from 'zod'
 import { slotsForDay } from './day-slots.ts'
 
 export interface AsOfInputs {
@@ -7,12 +8,20 @@ export interface AsOfInputs {
   asOf?: { zone?: Zone; report?: (days: AsOfDay[]) => void }
 }
 
+function asOfZoneRefusal(input: unknown): string {
+  return `asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(input)} to an accepted zone.`
+}
+
+export const AsOfZone = z
+  .string({ error: (issue) => asOfZoneRefusal(issue.input) })
+  .refine((value) => Zone.safeParse(value).success, { error: (issue) => asOfZoneRefusal(issue.input) })
+
 export function parseAsOfInputs<T extends AsOfInputs>(inputs: T): T {
   if (inputs.moment !== undefined && !Number.isFinite(inputs.moment)) throw new RangeError('moment must be finite epoch milliseconds.')
   if (inputs.asOf?.zone !== undefined) {
-    const zone = Zone.safeParse(inputs.asOf.zone)
+    const zone = AsOfZone.safeParse(inputs.asOf.zone)
     if (!zone.success) {
-      throw new RangeError(`asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(inputs.asOf.zone)} to an accepted zone.`)
+      throw new RangeError(zone.error.issues[0]?.message ?? asOfZoneRefusal(inputs.asOf.zone))
     }
   }
   return inputs

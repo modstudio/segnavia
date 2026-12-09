@@ -95,6 +95,7 @@ export {
 } from './document-commands.ts'
 export {
   type AsOfInputs,
+  AsOfZone,
   type DocumentDayContextOptions,
   type DocumentDayContexts,
   type EstablishedPageDay,

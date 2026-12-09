@@ -3,11 +3,27 @@ import { parseRenderHostOptions } from './options.ts'
 import { type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import { renderOptionRefusal } from './render-option-errors.ts'
 import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
-import { type HostPath, PAGE_PDF_HOST_PATHS, PAGES_PDF_HOST_PATHS, RENDER_OPTION_SCHEMAS, type RenderOptionSchemaCall } from './render-option-schemas.ts'
-import type { PagePdfOptions, PagesPdfOptions, ParsedPagePdfOptions, ParsedPagesPdfOptions } from './renderer.ts'
+import {
+  BOOK_PDF_HOST_PATHS,
+  BOOK_PLAN_HOST_PATHS,
+  type HostPath,
+  PAGE_PDF_HOST_PATHS,
+  PAGES_PDF_HOST_PATHS,
+  RENDER_OPTION_SCHEMAS,
+  type RenderOptionSchemaCall,
+} from './render-option-schemas.ts'
+import type {
+  BookPdfOptions,
+  BookPlanOptions,
+  PagePdfOptions,
+  PagesPdfOptions,
+  ParsedBookPdfOptions,
+  ParsedPagePdfOptions,
+  ParsedPagesPdfOptions,
+} from './renderer.ts'
 
-type PageCall = 'pagePdf' | 'pagesPdf'
 type DataNormalizer = (value: unknown) => unknown
+type RenderSchemaOptions = BookPdfOptions | BookPlanOptions | PagePdfOptions | PagesPdfOptions
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))
@@ -22,14 +38,25 @@ const materializeOrigins: DataNormalizer = (value) => (isIterable(value) && !Arr
 const omitEmptyHostObject: DataNormalizer = (value) => (isRecord(value) && Object.keys(value).length === 0 ? undefined : value)
 
 const DATA_NORMALIZERS = {
+  bookPdf: { origins: materializeOrigins },
+  bookPlan: { origins: materializeOrigins },
   pagePdf: { origins: materializeOrigins },
   pagesPdf: { origins: materializeOrigins, skipRefused: omitEmptyHostObject },
-} as const satisfies Record<PageCall, Readonly<Record<string, DataNormalizer>>>
+} as const satisfies Record<RenderOptionSchemaCall, Readonly<Record<string, DataNormalizer>>>
 
 const HOST_PATHS = {
+  bookPdf: BOOK_PDF_HOST_PATHS,
+  bookPlan: BOOK_PLAN_HOST_PATHS,
   pagePdf: PAGE_PDF_HOST_PATHS,
   pagesPdf: PAGES_PDF_HOST_PATHS,
-} as const satisfies Record<PageCall, readonly HostPath[]>
+} as const satisfies Record<RenderOptionSchemaCall, readonly HostPath[]>
+
+const DRAW_PLACED_PDFS = {
+  bookPdf: true,
+  bookPlan: false,
+  pagePdf: true,
+  pagesPdf: true,
+} as const satisfies Record<RenderOptionSchemaCall, boolean>
 
 function heldAt(value: Record<string, unknown>, path: HostPath): { found: boolean; value?: unknown } {
   if (!Object.hasOwn(value, path[0])) return { found: false }
@@ -60,7 +87,7 @@ function withPath(value: Record<string, unknown>, path: HostPath, held: unknown)
   return { ...value, [path[0]]: { ...(isRecord(parent) ? parent : {}), [path[1]]: held } }
 }
 
-function normalizedData(call: PageCall, value: Record<string, unknown>): Record<string, unknown> {
+function normalizedData(call: RenderOptionSchemaCall, value: Record<string, unknown>): Record<string, unknown> {
   const result = { ...value }
   for (const [key, normalize] of Object.entries(DATA_NORMALIZERS[call])) {
     if (Object.hasOwn(result, key)) result[key] = normalize(result[key])
@@ -68,7 +95,7 @@ function normalizedData(call: PageCall, value: Record<string, unknown>): Record<
   return result
 }
 
-function splitHostOptions(call: PageCall, value: Record<string, unknown>) {
+function splitHostOptions(call: RenderOptionSchemaCall, value: Record<string, unknown>) {
   const known = RENDER_OPTION_KEYS[call]
   let data = { ...value }
   let host: Record<string, unknown> = {}
@@ -91,7 +118,7 @@ function mergeNested(data: Record<string, unknown>, host: Record<string, unknown
   return result
 }
 
-function validateHostCallbacks(call: PageCall, value: Record<string, unknown>, host: Record<string, unknown>): void {
+function validateHostCallbacks(call: RenderOptionSchemaCall, value: Record<string, unknown>, host: Record<string, unknown>): void {
   const preflight = host.preflight
   if (isRecord(preflight) && Object.hasOwn(preflight, 'report') && preflight.report !== undefined && typeof preflight.report !== 'function') {
     throw new RenderRefusedError(
@@ -109,8 +136,13 @@ function validateHostCallbacks(call: PageCall, value: Record<string, unknown>, h
 
 export function parseRenderCallOptions(call: 'pagePdf', value: PagePdfOptions): ParsedPagePdfOptions
 export function parseRenderCallOptions(call: 'pagesPdf', value: PagesPdfOptions): ParsedPagesPdfOptions
-export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions): ParsedPagePdfOptions | ParsedPagesPdfOptions
-export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: PagePdfOptions | PagesPdfOptions) {
+export function parseRenderCallOptions(call: 'bookPdf', value: BookPdfOptions): ParsedBookPdfOptions
+export function parseRenderCallOptions(call: 'bookPlan', value: BookPlanOptions): BookPlanOptions
+export function parseRenderCallOptions(
+  call: RenderOptionSchemaCall,
+  value: RenderSchemaOptions,
+): BookPlanOptions | ParsedBookPdfOptions | ParsedPagePdfOptions | ParsedPagesPdfOptions
+export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: RenderSchemaOptions) {
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)
   if (!result.success) throw renderOptionRefusal(result.error)
@@ -119,6 +151,6 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Page
   return {
     ...merged,
     ...(merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
-    ...parseRenderHostOptions(value, result.data.limits, true),
+    ...parseRenderHostOptions(value, result.data.limits, DRAW_PLACED_PDFS[call]),
   }
 }

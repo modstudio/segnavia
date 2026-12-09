@@ -263,7 +263,7 @@ export type SlideImageOptions = ImageOptions & ComposedRenderInput & AsOfInputs
 
 export type ComposedRenderOptions = RenderOptions & { preflight?: ComposedPreflight }
 
-export type ParsedComposedRenderOptions<T extends ComposedRenderInput> = Omit<T, 'preflight' | 'progress'> & ComposedRenderOptions
+export type ParsedComposedRenderOptions<T> = Omit<T, 'preflight' | 'progress'> & ComposedRenderOptions
 
 export function parseComposedRenderOptions<T extends ComposedRenderInput>(options: T, drawPlacedPdfs = false): ParsedComposedRenderOptions<T> {
   const parsed = parseRenderOptions(options, drawPlacedPdfs)
