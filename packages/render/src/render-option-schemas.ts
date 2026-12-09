@@ -14,6 +14,7 @@ import {
   type SchemaCall,
   serializableRenderShape,
 } from './render-option-schema-shared.ts'
+import type { RenderCall } from './renderer.ts'
 import { watermarkSchema } from './watermark-options.ts'
 
 export const PAGE_PDF_HOST_PATHS = [
@@ -288,7 +289,7 @@ export const RENDER_OPTION_SCHEMAS = {
   pdfPageImage: PdfPageImageOptionsSchema,
   stampPdf: StampPdfOptionsSchema,
   mergePdfs: MergePdfsOptionsSchema,
-} as const
+} as const satisfies Record<RenderCall, unknown>
 
 export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS
 export type BookPdfDataOptions = z.output<typeof BookPdfOptionsSchema>

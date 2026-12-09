@@ -138,7 +138,11 @@ function placementPdfFailure(error: unknown): PlacementResolutionError {
   return new PlacementResolutionError(error instanceof ReceivedPdfError ? error.reason : 'unreadable', message)
 }
 
-function checkedPlacements(placements: NonNullable<RenderOptions['placements']>, limits: ReturnType<typeof parseLimits>, drawPlacedPdfs: boolean) {
+function checkedPlacements(
+  placements: NonNullable<RenderOptions['placements']>,
+  limits: ReturnType<typeof parseLimits>,
+  drawPlacedPdfs: boolean,
+): NonNullable<RenderOptions['placements']> {
   if (!drawPlacedPdfs) return placements
   if (placements[PLACED_PDF_SOURCES]) return placements
   const checked = new Map<string, ReturnType<typeof loadPdf>>()

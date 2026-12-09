@@ -1,18 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import { RenderRefusedError } from './errors.ts'
-import { parseProtection } from './protection-options.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+
+function protectionThroughCall(value: unknown) {
+  return parseRenderCallOptions('bookPdf', { protection: value } as never).protection
+}
 
 describe('PDF protection options', () => {
   test('copies the supported password and permission fields', () => {
     expect(
-      parseProtection(
-        {
-          ownerPassword: 'owner',
-          openPassword: 'open',
-          permissions: { print: 'low', copy: true, modify: true, annotate: true, fillForms: true, assemble: true },
-        },
-        'bookPdf',
-      ),
+      protectionThroughCall({
+        ownerPassword: 'owner',
+        openPassword: 'open',
+        permissions: { print: 'low', copy: true, modify: true, annotate: true, fillForms: true, assemble: true },
+      }),
     ).toEqual({
       ownerPassword: 'owner',
       openPassword: 'open',
@@ -30,14 +31,14 @@ describe('PDF protection options', () => {
     [{ permissions: { copy: 'yes' } }, 'protection.permissions.copy', 'true or false'],
     [{ permissions: { accessibility: false } }, 'protection.permissions.accessibility', 'remove it'],
   ])('refuses invalid %s and names the field and remedy', (value, field, remedy) => {
-    expect(() => parseProtection(value, 'bookPdf')).toThrow(RenderRefusedError)
-    expect(() => parseProtection(value, 'bookPdf')).toThrow(new RegExp(`${field}.*${remedy}`))
+    expect(() => protectionThroughCall(value)).toThrow(RenderRefusedError)
+    expect(() => protectionThroughCall(value)).toThrow(new RegExp(`${field}.*${remedy}`))
   })
 
   test('does not echo a qpdf-option-shaped password in its refusal', () => {
     const secret = '-SECRETDASH'
     try {
-      parseProtection({ ownerPassword: secret }, 'bookPdf')
+      protectionThroughCall({ ownerPassword: secret })
       throw new Error('expected refusal')
     } catch (error) {
       expect(error).toBeInstanceOf(RenderRefusedError)
@@ -46,11 +47,9 @@ describe('PDF protection options', () => {
   })
 
   test('refuses unknown nested options with the render call path', () => {
-    expect(() => parseProtection({ extra: true }, 'bookPdf')).toThrow(RenderRefusedError)
-    expect(() => parseProtection({ extra: true }, 'bookPdf')).toThrow(
-      'bookPdf options.protection.extra: unknown option "extra"; remove it to clear this refusal',
-    )
-    expect(() => parseProtection({ permissions: { extra: true } }, 'bookPdf')).toThrow(
+    expect(() => protectionThroughCall({ extra: true })).toThrow(RenderRefusedError)
+    expect(() => protectionThroughCall({ extra: true })).toThrow('bookPdf options.protection.extra: unknown option "extra"; remove it to clear this refusal')
+    expect(() => protectionThroughCall({ permissions: { extra: true } })).toThrow(
       'bookPdf options.protection.permissions.extra: unknown option "extra"; remove it to clear this refusal',
     )
   })

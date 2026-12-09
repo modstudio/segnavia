@@ -116,11 +116,6 @@ export function parseWatermark(value: unknown, call: WatermarkRenderCall): Water
   return result.data
 }
 
-export function parseWatermarkOption<T extends { watermark?: Watermark }>(parsed: T, call: WatermarkRenderCall): T {
-  const watermark = parseWatermark(parsed.watermark, call)
-  return { ...parsed, ...(watermark === undefined ? {} : { watermark }) }
-}
-
 export function watermarkPageNumbers(watermark: Watermark, laidOutPageCount: number, validateRange = true): number[] {
   const pages = watermark.pages ?? 'all'
   if (pages === 'all') return Array.from({ length: laidOutPageCount }, (_, index) => index + 1)

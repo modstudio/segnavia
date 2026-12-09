@@ -128,6 +128,11 @@ test('stampPdf keeps live font faces host-only', () => {
   expect(parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft' }, fonts }).fonts).toBe(fonts)
 })
 
+test('stampPdf preserves a host-supplied asset budget', () => {
+  const assetBudget = { bytes: 5 }
+  expect(parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft' }, assetBudget }).assetBudget).toBe(assetBudget)
+})
+
 test('received watermark selection maps layer pages to physical pages and validates the range', async () => {
   const withTab = (async (_setup, body) => body({ evaluate: async () => {}, pdf: () => layerPages(1) } as never)) as TabRunner
   const output = await stampReceivedPdf(await receivedFixture(), { watermark: { text: 'Draft', pages: [2] } }, {} as RenderDeadline, withTab)

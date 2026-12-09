@@ -22,7 +22,7 @@ import { renderDeckPdf, resolveDeckFonts } from './deck-pdf.ts'
 import { renderDeckVideo } from './deck-video.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
 import { pdfWithBackdropRasters } from './effects/raster.ts'
-import { launchUnavailable, relaunchUnavailable } from './errors.ts'
+import { launchUnavailable, RenderRefusedError, relaunchUnavailable } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { NO_NETWORK_ARGS } from './no-network-args.ts'
 import { copyLimits, enforceDeckLimits, innerLimits, type OverflowEntry } from './options.ts'
@@ -351,9 +351,13 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
 
     async proofImage(input, opts) {
       opts = parseRenderCallOptions('proofImage', opts)
+      if (!(opts.profile instanceof Uint8Array)) {
+        throw new RenderRefusedError('proofImage profile needs to be a Uint8Array; pass profile bytes as a Uint8Array to clear this refusal.')
+      }
+      const proofOptions = { ...opts, profile: opts.profile }
       return withinRenderPermit(RENDER_BOUND_MS, acquire, release, (deadline) =>
         withTab({ viewport: { width: 1, height: 1 }, scripts: true, html: '<!doctype html>', readiness: renderReadiness('refuse', false), deadline }, (tab) =>
-          proofRasterImage(tab, input, opts),
+          proofRasterImage(tab, input, proofOptions),
         ),
       )
     },

@@ -105,7 +105,11 @@ async function encode(
   return output
 }
 
-export async function proofRasterImage(tab: Tab, image: Uint8Array, options: ProofImageOptions & Pick<ImageOptions, 'quality'>): Promise<Uint8Array> {
+export async function proofRasterImage(
+  tab: Tab,
+  image: Uint8Array,
+  options: ProofImageOptions & { profile: Uint8Array } & Pick<ImageOptions, 'quality'>,
+): Promise<Uint8Array> {
   const table = proofTable(options.profile)
   const decoded = await decode(tab, image)
   return encode(tab, decoded.width, decoded.height, proofRgba(table, decoded.rgba), options.format ?? 'png', options.quality)

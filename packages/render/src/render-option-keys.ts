@@ -1,7 +1,6 @@
 import { renderIssuePath } from '@segnavia/format'
 import { DECK_PDF_HOST_OPTION_KEYS, DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
 import { DECK_VIDEO_HOST_OPTION_KEYS, DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
-import { RenderRefusedError } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import {
   BOOK_PDF_HOST_OPTION_KEYS,
@@ -133,9 +132,4 @@ export function unknownOptionIssues(call: RenderCall, options: unknown, known: K
   return Object.keys(options)
     .filter((key) => !Object.hasOwn(known, key))
     .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
-}
-
-export function refuseUnknownNestedOptions(call: RenderCall, options: unknown, known: KnownOptionKeys, path: readonly PropertyKey[]): void {
-  const issues = unknownOptionIssues(call, options, known, path)
-  if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
 }

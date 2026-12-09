@@ -206,9 +206,16 @@ function checkHostValues(call: RenderOptionSchemaCall, value: RenderSchemaOption
   if (call === 'stampPdf' && hostValue.fonts !== undefined && !Array.isArray(hostValue.fonts)) {
     throw new RenderRefusedError('stampPdf fonts needs to be an array; pass an array of font faces or omit fonts to clear this refusal.')
   }
+  if (
+    call === 'proofImage' &&
+    (hostValue as { profile?: unknown }).profile !== undefined &&
+    !((hostValue as { profile?: unknown }).profile instanceof Uint8Array)
+  ) {
+    throw new RenderRefusedError('proofImage profile needs to be a Uint8Array; pass profile bytes as a Uint8Array to clear this refusal.')
+  }
   const placements = hostValue.placements ? checkedPlacements(hostValue.placements, limits, DRAW_PLACED_PDFS[call]) : undefined
   return {
-    ...(HOST_PATHS[call].some(([key]) => key === 'assetBudget') ? { assetBudget: { bytes: 0 } } : {}),
+    ...(HOST_PATHS[call].some(([key]) => key === 'assetBudget') && hostValue.assetBudget === undefined ? { assetBudget: { bytes: 0 } } : {}),
     progress: checkRenderProgress(hostValue.progress),
     ...(placements === undefined ? {} : { placements }),
   }
