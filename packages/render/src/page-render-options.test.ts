@@ -339,7 +339,13 @@ test('emits input JSON Schema for render options and host limits', () => {
     deckVideo: {
       type: 'object',
       properties: {
-        size: { type: 'object', properties: { width: { type: 'integer' }, height: { type: 'integer' } } },
+        size: {
+          type: 'object',
+          properties: {
+            width: { type: 'integer', minimum: 16, maximum: 4096, multipleOf: 2 },
+            height: { type: 'integer', minimum: 16, maximum: 4096, multipleOf: 2 },
+          },
+        },
         fps: { type: 'integer', minimum: 1, maximum: 60 },
         captions: { type: 'boolean' },
         untimedHoldMs: { type: 'number', minimum: 0 },

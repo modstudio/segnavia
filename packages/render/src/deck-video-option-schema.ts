@@ -62,7 +62,7 @@ const PlayerStyle = z.strictObject(
 const VideoSize = unknownFirstRenderObject(
   'deckVideo',
   ['size'],
-  { width: z.number().int(), height: z.number().int() },
+  { width: z.number().int().min(16).max(4096).multipleOf(2), height: z.number().int().min(16).max(4096).multipleOf(2) },
   'deckVideo options.size needs integer width and height; pass even integers from 16 through 4096 to clear this refusal.',
   (value) => {
     for (const name of ['width', 'height'] as const) {

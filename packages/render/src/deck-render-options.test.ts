@@ -27,6 +27,16 @@ const rows = [
   ['deckPdf', { moment: Number.NaN }, 'moment must be finite epoch milliseconds.'],
   [
     'deckPdf',
+    { limits: { pages: Number.MAX_SAFE_INTEGER + 1 } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'deckPdf',
+    { limits: { pages: Number.POSITIVE_INFINITY } },
+    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
+  ],
+  [
+    'deckPdf',
     { watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
     'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
   ],
@@ -51,6 +61,26 @@ const rows = [
     { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: true },
     "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false.",
   ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: '' },
+    'deckVideo outputPath is missing; pass the MP4 output file path to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', untimedHoldMs: Number.NaN },
+    'deckVideo untimedHoldMs needs to be a nonnegative finite number; pass one to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', device: 'watch' },
+    'deckVideo device needs to be desktop, tablet or phone; pass one of those devices or omit it to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerCss: '@import "theme.css"' },
+    'deckVideo playerCss contains @import; the video chrome takes no external resources. Remove it, and pass fonts through the fonts option, to clear this refusal.',
+  ],
 ] as const
 
 test.each(rows)('records the current %s option outcome %#', (call, value, message) => {
@@ -66,4 +96,14 @@ test.each(rows)('records the current %s option outcome %#', (call, value, messag
   expect(result.success).toBe(false)
   if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
   expect(parse).toThrow(message)
+})
+
+test('keeps deck host-only values outside schemas and preserves them at the method edge', () => {
+  const inline = (source: string) => source
+  const progress = () => undefined
+  expect(RENDER_OPTION_SCHEMAS.deckPdf.safeParse({ inline }).success).toBe(false)
+  expect(parseRenderCallOptions('deckPdf', { inline }).inline).toBe(inline)
+  const video = { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', onProgress: progress }
+  expect(RENDER_OPTION_SCHEMAS.deckVideo.safeParse(video).success).toBe(false)
+  expect(parseRenderCallOptions('deckVideo', video).onProgress).toBe(progress)
 })
