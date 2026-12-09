@@ -5,7 +5,7 @@ import type { Linter } from 'eslint'
 import { ESLint } from 'eslint'
 import { PACKAGES, type StrictSourceRoot } from '../architecture.ts'
 import { strictEslintConfig } from '../eslint.config.ts'
-import { countProblems, formatStrictProbeReport, typescriptErrorCodes } from './strict-probe-report.ts'
+import { countProblems, formatStrictProbeReport, typescriptErrorCodes, typescriptProbeFailed } from './strict-probe-report.ts'
 
 const ROOT = path.resolve(import.meta.dir, '..')
 
@@ -46,7 +46,7 @@ async function typescriptProblems(root: StrictSourceRoot): Promise<string[]> {
     })
     const [stdout, stderr, exitCode] = await Promise.all([new Response(tsc.stdout).text(), new Response(tsc.stderr).text(), tsc.exited])
     const output = `${stdout}\n${stderr}`
-    if (exitCode !== 0 && !/\berror TS\d+:/u.test(output)) throw new Error(`tsc exited ${exitCode} without diagnostics:\n${output}`)
+    if (typescriptProbeFailed(output, exitCode)) throw new Error(`tsc probe failed with exit code ${exitCode}:\n${output}`)
     return typescriptErrorCodes(output, path.join(ROOT, root), ROOT)
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true })

@@ -30,6 +30,10 @@ export function typescriptErrorCodes(output: string, root: string, cwd: string):
     .map((match) => `TS${match[2]}`)
 }
 
+export function typescriptProbeFailed(output: string, exitCode: number): boolean {
+  return /^error TS\d+:/mu.test(output) || (exitCode !== 0 && !/\berror TS\d+:/u.test(output))
+}
+
 function formatSection(title: string, problems: readonly ProblemCount[]): string[] {
   const total = problems.reduce((sum, problem) => sum + problem.count, 0)
   const rows = problems.length === 0 ? ['  (none)'] : problems.map((problem) => `  ${problem.count.toLocaleString('en-US')}  ${problem.label}`)

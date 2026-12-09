@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { countProblems, formatStrictProbeReport, typescriptErrorCodes } from './strict-probe-report.ts'
+import { countProblems, formatStrictProbeReport, typescriptErrorCodes, typescriptProbeFailed } from './strict-probe-report.ts'
 
 describe('strict probe report', () => {
   test('counts problems by descending frequency and then label', () => {
@@ -17,6 +17,10 @@ describe('strict probe report', () => {
       '/repo/packages/layout/src/c.ts(3,4): error TS7006: inside absolute',
     ].join('\n')
     expect(typescriptErrorCodes(output, '/repo/packages/layout', '/repo')).toEqual(['TS2375', 'TS7006'])
+  })
+
+  test('fails the probe for a TypeScript diagnostic without a file location', () => {
+    expect(typescriptProbeFailed("error TS5023: Unknown compiler option 'broken'.", 2)).toBe(true)
   })
 
   test('formats both sections and their totals', () => {
