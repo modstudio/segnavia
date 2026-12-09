@@ -7,7 +7,7 @@ import { atomizeHtmlEditor } from './html-editor-atom.ts'
 import { commandRefusal, htmlEditorCommands, runHtmlEditorCommand } from './html-editor-commands.ts'
 import { htmlEditorExtensions } from './html-editor-extensions.ts'
 import { attachHtmlEditor, detachHtmlEditor, htmlEditorTestSeam } from './html-editor-internals.ts'
-import { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabels, htmlEditorLabels } from './html-editor-labels.ts'
+import { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabelOverrides, type HtmlEditorLabels, htmlEditorLabels } from './html-editor-labels.ts'
 import { HTML_EDITOR_COMMANDS, type HtmlEditorCommand, type HtmlEditorCommands } from './html-editor-policy.ts'
 import { HtmlEditorStateEmitter } from './html-editor-state.ts'
 
@@ -24,7 +24,8 @@ const DEFAULT_PROFILE = HtmlProfile.parse({ blocks: { p: true }, marks: [] })
 export interface SegnaviaHtmlEditor extends HTMLElement {
   html: string
   profile: HtmlProfileValue
-  labels: HtmlEditorLabels
+  get labels(): HtmlEditorLabels
+  set labels(value: HtmlEditorLabelOverrides | undefined)
   drawAtom: ((name: string) => Node | string) | undefined
   readonly commands: HtmlEditorCommands
   readonly dropped: DroppedContent[]
@@ -98,8 +99,8 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
     return this.words
   }
 
-  set labels(value: Partial<HtmlEditorLabels>) {
-    const next = htmlEditorLabels(value)
+  set labels(value: HtmlEditorLabelOverrides | undefined) {
+    const next = htmlEditorLabels(value ?? {})
     if (next.editor === this.words.editor && next.atom === this.words.atom) return
     this.words = next
     this.mount.setAttribute('aria-label', this.words.editor)
@@ -223,7 +224,7 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
   }
 }
 
-export { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabels } from './html-editor-labels.ts'
+export { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabelOverrides, type HtmlEditorLabels } from './html-editor-labels.ts'
 export { HTML_EDITOR_COMMANDS, type HtmlEditorCommand, type HtmlEditorCommands } from './html-editor-policy.ts'
 export const SegnaviaHtmlEditor: new () => SegnaviaHtmlEditor = HtmlEditorElement
 if (!customElements.get(HTML_EDITOR_TAG)) customElements.define(HTML_EDITOR_TAG, SegnaviaHtmlEditor)

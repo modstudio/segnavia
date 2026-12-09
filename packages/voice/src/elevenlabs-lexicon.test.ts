@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { arrayField, installFetch, numberField, rejection, requestJson, stringField } from './fetch-test-support.ts'
+import { arrayField, installFetch, numberField, rejection, requestJson, stringField } from './fetch.test-helper.ts'
 import { archiveElevenLabsLexicon, publishElevenLabsLexicon } from './index.ts'
 
 describe('ElevenLabs lexicon publishing', () => {
@@ -173,7 +173,10 @@ describe('ElevenLabs lexicon publishing', () => {
     const controller = new AbortController()
     const reason = new DOMException('Publishing cancelled', 'AbortError')
     controller.abort(reason)
-    installFetch(() => Promise.reject(reason))
+    installFetch((_url, init) => {
+      init.signal?.throwIfAborted()
+      return Response.json({ id: 'unexpected' })
+    })
     const error = await rejection(
       publishElevenLabsLexicon({
         apiKey: () => 'secret',
@@ -293,7 +296,10 @@ describe('ElevenLabs lexicon publishing', () => {
     const controller = new AbortController()
     const reason = new DOMException('Archiving cancelled', 'AbortError')
     controller.abort(reason)
-    installFetch(() => Promise.reject(reason))
+    installFetch((_url, init) => {
+      init.signal?.throwIfAborted()
+      return new Response(null, { status: 204 })
+    })
     const aborted = await rejection(
       archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a', signal: controller.signal }),
     )

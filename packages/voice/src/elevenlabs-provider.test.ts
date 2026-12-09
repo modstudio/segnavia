@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { installFetch, jsonRecord, rejection, stringField } from './fetch-test-support.ts'
+import { installFetch, jsonRecord, rejection, stringField } from './fetch.test-helper.ts'
 import { elevenLabsProvider, narrate, type VoiceProvider } from './index.ts'
 
 const alignmentReply = (characters: string[]): Response =>
@@ -14,6 +14,12 @@ const alignmentReply = (characters: string[]): Response =>
       character_end_times_seconds: characters.map((_, index) => index * 0.1 + 0.08),
     },
   })
+
+function cachedTimings(directory: string): string {
+  const timings = readdirSync(directory).find((name) => name.endsWith('.json'))
+  if (timings === undefined) throw new Error('Expected narration timings in the cache.')
+  return path.join(directory, timings)
+}
 
 describe('ElevenLabs provider', () => {
   const realFetch = globalThis.fetch
@@ -178,19 +184,30 @@ describe('ElevenLabs provider', () => {
     )
   })
 
-  test.each([
-    ['uses script spelling for captions while retaining provider timings', 'Kah-dosh', ['Kadosh']],
-    ['leaves provider words unchanged when alignment and script word counts differ', 'Kah dosh', ['Kah', 'dosh']],
-  ])('%s', async (_name, alignment, captions) => {
-    installFetch(() => alignmentReply(Array.from(alignment)))
+  test('uses script spelling for captions while retaining provider timings', async () => {
+    installFetch(() => alignmentReply(Array.from('Kah-dosh')))
     const speech = await elevenLabsProvider({ voice: 'v', apiKey: () => 'k' }).synthesize('Kadosh')
-    expect(speech.words.map((word) => word.text)).toEqual(captions)
+    expect(speech.words).toEqual([{ text: 'Kadosh', startMs: 0, endMs: 780 }])
+  })
+
+  test('leaves provider words unchanged when alignment and script word counts differ', async () => {
+    installFetch(() => alignmentReply(Array.from('Kah dosh')))
+    const speech = await elevenLabsProvider({ voice: 'v', apiKey: () => 'k' }).synthesize('Kadosh')
+    expect(speech.words.map((word) => word.text)).toEqual(['Kah', 'dosh'])
   })
 
   test('a refusal names the status and the reason', async () => {
     installFetch(() => new Response('quota exceeded', { status: 429 }))
     const error = await rejection(elevenLabsProvider({ voice: 'v', apiKey: () => 'k' }).synthesize('x'))
     expect(stringField(error, 'message')).toContain('429 quota exceeded')
+  })
+
+  test('refuses a malformed synthesis reply with the clearing action', async () => {
+    installFetch(() => Response.json({ audio_base64: '' }))
+    const error = await rejection(elevenLabsProvider({ voice: 'v', apiKey: () => 'k' }).synthesize('x'))
+    expect(stringField(error, 'message')).toBe(
+      'ElevenLabs returned an invalid synthesis reply. Retry synthesis; if it persists, correct the provider response.',
+    )
   })
 })
 
@@ -222,6 +239,19 @@ describe('narration cache', () => {
     await narrate(provider, 'one', { cacheDirectory: directory, voice: 'other' })
     expect(voiced).toEqual(['one', 'two', 'one'])
     expect(again.audio).toMatch(/^[0-9a-f]{16}\.wav$/)
+  })
+
+  test('an invalid cache entry names the file to delete', async () => {
+    const provider: VoiceProvider = {
+      id: 'cache-validation',
+      synthesize: async (text) => ({ words: [{ text, startMs: 0, endMs: 100 }], durationMs: 100, audio: null }),
+    }
+    await narrate(provider, 'one', { cacheDirectory: directory })
+    const timings = cachedTimings(directory)
+    writeFileSync(timings, JSON.stringify({ durationMs: 'invalid' }))
+
+    const error = await rejection(narrate(provider, 'one', { cacheDirectory: directory }))
+    expect(stringField(error, 'message')).toBe(`The narration cache ${timings} is invalid. Delete it so narration can rebuild it.`)
   })
 
   test('an abort during synthesis rejects and writes no cache files', async () => {

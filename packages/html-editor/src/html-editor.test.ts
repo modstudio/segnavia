@@ -86,6 +86,13 @@ describe('segnavia-html-editor', () => {
     expect(cleanHtml(element.html, profile).html).toBe(element.html)
   })
 
+  test('uses the profile first heading when no level is supplied', () => {
+    const { element } = mount(profile, '<p>title</p>')
+
+    expect(element.run('heading')).toBe(true)
+    expect(element.html).toBe('<h2>title</h2>')
+  })
+
   test('turns valid double-brace tokens into whole atoms and serializes canonical token text', () => {
     const atomProfile = { ...profile, atoms: { pattern: 'double-brace' as const } }
     const { editor, element } = mount(atomProfile, '<p>{{first_name}} {{ order.total }} {{1abc}} {{a b}} {first}</p>')
@@ -168,6 +175,28 @@ describe('segnavia-html-editor', () => {
     expect(atom?.textContent).toBe('first_name')
     expect(atom?.contentEditable).toBe('false')
     expect(atom?.getAttribute('aria-label')).toBe('Field \u2067first_name\u2069')
+  })
+
+  test('continues past an empty language to the host language', () => {
+    const atomProfile = { ...profile, atoms: { pattern: 'double-brace' as const } }
+    const host = document.createElement('section')
+    host.setAttribute('lang', 'he')
+    const element = new SegnaviaHtmlEditor()
+    element.setAttribute('lang', '')
+    element.profile = atomProfile
+    element.labels = { atom: (name) => name }
+    element.html = '<p>{{first_name}}</p>'
+    host.append(element)
+    document.body.append(host)
+
+    expect(element.shadowRoot?.querySelector('[data-html-atom]')?.getAttribute('aria-label')).toBe('\u2067first_name\u2069')
+  })
+
+  test('an undefined label override keeps the English labels', () => {
+    const element = new SegnaviaHtmlEditor()
+    element.labels = undefined
+
+    expect(element.labels.editor).toBe('HTML editor')
   })
 
   test('uses drawAtom nodes and treats drawAtom strings as literal text', () => {

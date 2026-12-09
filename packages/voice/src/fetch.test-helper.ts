@@ -1,5 +1,3 @@
-import { spyOn } from 'bun:test'
-
 type FetchReply = Response | Promise<Response>
 
 function requestUrl(input: string | URL | Request): string {
@@ -8,10 +6,11 @@ function requestUrl(input: string | URL | Request): string {
 }
 
 export function installFetch(handler: (url: string, init: RequestInit) => FetchReply): void {
-  const replacement = Object.assign(async (input: string | URL | Request, init?: RequestInit) => handler(requestUrl(input), init ?? {}), {
-    preconnect: globalThis.fetch.preconnect,
-  })
-  spyOn(globalThis, 'fetch').mockImplementation(replacement)
+  const replacement: typeof globalThis.fetch = Object.assign(
+    async (input: string | URL | Request, init?: RequestInit) => handler(requestUrl(input), init ?? {}),
+    { preconnect: globalThis.fetch.preconnect },
+  )
+  globalThis.fetch = replacement
 }
 
 export function requestJson(init: RequestInit): unknown {

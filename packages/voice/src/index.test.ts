@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { rejection, stringField } from './fetch-test-support.ts'
+import { rejection, stringField } from './fetch.test-helper.ts'
 import { alignedProvider, elevenLabsProvider, type InlineIpaForm, pacedProvider, wordsFromCharacters } from './index.ts'
 
 function timingsAreOrdered(words: readonly { startMs: number; endMs: number }[]): boolean {

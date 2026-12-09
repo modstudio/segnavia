@@ -137,7 +137,9 @@ export function elevenLabsProvider(options: {
       })
       if (!response.ok) throw new Error(`ElevenLabs refused the synthesis: ${String(response.status)} ${await response.text()}`)
       const body: unknown = await response.json()
-      if (!isElevenLabsReply(body)) throw new Error('ElevenLabs returned an invalid synthesis reply.')
+      if (!isElevenLabsReply(body)) {
+        throw new Error('ElevenLabs returned an invalid synthesis reply. Retry synthesis; if it persists, correct the provider response.')
+      }
       const { characters, character_start_times_seconds: starts, character_end_times_seconds: ends } = body.alignment
       const words = wordsFromCharacters(characters, starts, ends)
       return {
@@ -232,7 +234,9 @@ export async function narrate(
   const timings = path.join(options.cacheDirectory, `${hash}.json`)
   if (existsSync(timings)) {
     const cached: unknown = JSON.parse(readFileSync(timings, 'utf8'))
-    if (!isNarrated(cached)) throw new Error(`The narration cache ${timings} is invalid.`)
+    if (!isNarrated(cached)) {
+      throw new Error(`The narration cache ${timings} is invalid. Delete it so narration can rebuild it.`)
+    }
     return cached
   }
   const synthesisOptions =

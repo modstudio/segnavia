@@ -1,7 +1,12 @@
-import { HTML_PROFILE_DIRECTIONS, type HtmlProfile, type HtmlProfileAlignment, type HtmlProfileHeadingLevel } from '@segnavia/html'
+import {
+  HTML_PROFILE_DIRECTIONS,
+  type HtmlProfile,
+  type HtmlProfileAlignment,
+  type HtmlProfileHeadingLevel,
+} from '@segnavia/html'
 import type { Editor } from '@tiptap/core'
 import { htmlEditorBlockTypes } from './html-editor-extensions.ts'
-import type { HtmlEditorCommand, HtmlEditorCommands } from './html-editor-policy.ts'
+import { HTML_EDITOR_COMMANDS, type HtmlEditorCommand, type HtmlEditorCommands } from './html-editor-policy.ts'
 
 function currentBlockType(editor: Editor, profile: HtmlProfile): string | undefined {
   return htmlEditorBlockTypes(profile).find((name) => editor.isActive(name))
@@ -23,7 +28,13 @@ function stringArgument(args: Record<string, unknown> | undefined, name: string)
 
 function headingLevel(args: Record<string, unknown> | undefined): HtmlProfileHeadingLevel | undefined {
   const value = argument(args, 'level')
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 || value === 6 ? value : undefined
+  if (value === undefined) return undefined
+  const level = Number(value)
+  return isHeadingLevel(level) ? level : undefined
+}
+
+function isHeadingLevel(value: number): value is HtmlProfileHeadingLevel {
+  return Number.isInteger(value) && value >= 1 && value <= 6
 }
 
 function alignment(profile: HtmlProfile, args: Record<string, unknown> | undefined): HtmlProfileAlignment | undefined {
@@ -102,15 +113,17 @@ const COMMAND_DEFINITIONS = {
   },
   heading: {
     profileField: () => 'blocks.h',
-    admitted: (profile, args) =>
-      args === undefined || !Object.hasOwn(args, 'level')
+    admitted: (profile, args) => {
+      const level = headingLevel(args)
+      return argument(args, 'level') === undefined
         ? profile.blocks.h !== undefined
-        : profile.blocks.h?.includes(headingLevel(args) ?? 1) === true,
-    run: (editor, _profile, args) =>
+        : level !== undefined && profile.blocks.h?.includes(level) === true
+    },
+    run: (editor, profile, args) =>
       editor
         .chain()
         .focus()
-        .toggleHeading({ level: headingLevel(args) ?? 1 })
+        .toggleHeading({ level: headingLevel(args) ?? profile.blocks.h?.[0] ?? 1 })
         .run(),
     active: (editor) => editor.isActive('heading'),
     canRun: (editor, profile) => editor.can().toggleHeading({ level: profile.blocks.h?.[0] ?? 1 }),
@@ -199,17 +212,11 @@ export function htmlEditorCommands(editor: Editor | null, profile: HtmlProfile):
     active: editor === null ? false : COMMAND_DEFINITIONS[command].active(editor, profile),
     enabled: Boolean(editor && commandAdmitted(profile, command) && COMMAND_DEFINITIONS[command].canRun(editor, profile)),
   })
-  return {
-    bold: state('bold'),
-    italic: state('italic'),
-    underline: state('underline'),
-    link: state('link'),
-    heading: state('heading'),
-    'bullet-list': state('bullet-list'),
-    'ordered-list': state('ordered-list'),
-    align: state('align'),
-    direction: state('direction'),
-    undo: state('undo'),
-    redo: state('redo'),
-  }
+  const commands: Partial<HtmlEditorCommands> = Object.fromEntries(HTML_EDITOR_COMMANDS.map((command) => [command, state(command)]))
+  if (!hasEveryCommand(commands)) throw new Error('Could not build every HTML editor command state.')
+  return commands
+}
+
+function hasEveryCommand(commands: Partial<HtmlEditorCommands>): commands is HtmlEditorCommands {
+  return HTML_EDITOR_COMMANDS.every((command) => commands[command] !== undefined)
 }

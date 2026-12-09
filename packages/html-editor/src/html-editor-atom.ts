@@ -11,6 +11,10 @@ export interface HtmlAtomOptions {
   label: (name: string) => string
 }
 
+function isShadowRoot(root: Node): root is ShadowRoot {
+  return root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root
+}
+
 function directionContext(editor: Editor, position: number): { dir: 'ltr' | 'rtl' | undefined; lang: string | undefined } {
   const resolved = editor.state.doc.resolve(position)
   let dir: 'ltr' | 'rtl' | undefined
@@ -22,9 +26,10 @@ function directionContext(editor: Editor, position: number): { dir: 'ltr' | 'rtl
   for (let element: Element | null = editor.view.dom; element !== null && (dir === undefined || lang === undefined); ) {
     const declared = element.getAttribute('dir')
     if (!dir && (declared === 'ltr' || declared === 'rtl')) dir = declared
-    lang ??= element.getAttribute('lang') ?? undefined
+    const declaredLang = element.getAttribute('lang')
+    if (lang === undefined && declaredLang) lang = declaredLang
     const root = element.getRootNode()
-    element = element.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
+    element = element.parentElement ?? (isShadowRoot(root) ? root.host : null)
   }
   return { dir, lang }
 }
