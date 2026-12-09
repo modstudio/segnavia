@@ -1,60 +1,49 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
-import type { Linter } from 'eslint'
-import { ESLint } from 'eslint'
 import { PACKAGES, type StrictSourceRoot } from '../architecture.ts'
-import { strictEslintConfig } from '../eslint.config.ts'
-import { countProblems, formatStrictProbeReport, typescriptErrorCodes, typescriptProbeFailed } from './strict-probe-report.ts'
+import { eslintStrictReport, strictReportEslintConfig, typescriptStrictReport } from './checks/strict-reports.ts'
+import { countProblems, formatStrictProbeReport } from './strict-probe-report.ts'
 
 const ROOT = path.resolve(import.meta.dir, '..')
 
-function parseRoot(value: string | undefined): StrictSourceRoot {
+function isPackageRoot(value: string | undefined): value is `packages/${keyof typeof PACKAGES}` {
+  if (!value?.startsWith('packages/')) return false
+  const packageName = value.slice('packages/'.length)
+  return Object.hasOwn(PACKAGES, packageName) && !packageName.includes('/')
+}
+
+export function parseRoot(value: string | undefined): StrictSourceRoot {
   if (value === 'scripts' || value === 'fixtures') return value
-  const packageName = value?.startsWith('packages/') ? value.slice('packages/'.length) : undefined
-  if (packageName !== undefined && Object.hasOwn(PACKAGES, packageName) && !packageName.includes('/')) {
-    return value as StrictSourceRoot
-  }
+  if (isPackageRoot(value)) return value
   throw new Error('Usage: bun run strict:probe <packages/name|scripts|fixtures>')
 }
 
-export function strictProbeEslintConfig(root: StrictSourceRoot): Linter.Config[] {
-  // The probe uses the gate's own strict ESLint config builder.
-  return strictEslintConfig([root]) as Linter.Config[]
+export function strictProbeEslintConfig(root: StrictSourceRoot) {
+  return strictReportEslintConfig([root])
 }
 
 async function eslintProblems(root: StrictSourceRoot): Promise<string[]> {
-  const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: strictProbeEslintConfig(root), warnIgnored: false })
-  const results = await eslint.lintFiles([`${root}/**/*.{ts,tsx}`])
-  return results.flatMap((result) => result.messages.map((message) => message.ruleId ?? 'unattributed'))
+  const report = await eslintStrictReport(ROOT, [root])
+  return report.findings.map((finding) => finding.rule)
 }
 
 async function typescriptProblems(root: StrictSourceRoot): Promise<string[]> {
-  const temporaryDirectory = await mkdtemp(path.join(tmpdir(), 'segnavia-strict-probe-'))
-  const configPath = path.join(temporaryDirectory, 'tsconfig.json')
-  const config = {
-    extends: path.join(ROOT, 'tsconfig.strict.json'),
-    compilerOptions: { typeRoots: [path.join(ROOT, 'node_modules/@types')] },
-    include: [path.join(ROOT, root)],
-  }
-  try {
-    await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`)
-    const tsc = Bun.spawn([path.join(ROOT, 'node_modules/.bin/tsc'), '--pretty', 'false', '-p', configPath], {
-      cwd: ROOT,
-      stdout: 'pipe',
-      stderr: 'pipe',
-    })
-    const [stdout, stderr, exitCode] = await Promise.all([new Response(tsc.stdout).text(), new Response(tsc.stderr).text(), tsc.exited])
-    const output = `${stdout}\n${stderr}`
-    if (typescriptProbeFailed(output, exitCode)) throw new Error(`tsc probe failed with exit code ${exitCode}:\n${output}`)
-    return typescriptErrorCodes(output, path.join(ROOT, root), ROOT)
-  } finally {
-    await rm(temporaryDirectory, { recursive: true, force: true })
-  }
+  const report = await typescriptStrictReport(ROOT, root)
+  return report.findings.map((finding) => finding.rule)
+}
+
+async function machineReport(root: StrictSourceRoot, kind: string, files: string[]): Promise<void> {
+  if (kind === 'eslint') console.log((await eslintStrictReport(ROOT, [root], files.length === 0 ? undefined : files)).raw)
+  else if (kind === 'tsc') process.stdout.write((await typescriptStrictReport(ROOT, root)).raw)
+  else throw new Error('Usage: bun run strict:probe <root> --report eslint|tsc [files...]')
 }
 
 async function main(): Promise<void> {
   const root = parseRoot(process.argv[2])
+  const reportIndex = process.argv.indexOf('--report')
+  if (reportIndex >= 0) {
+    await machineReport(root, process.argv[reportIndex + 1] ?? '', process.argv.slice(reportIndex + 2))
+    return
+  }
   const [eslint, typescript] = await Promise.all([eslintProblems(root), typescriptProblems(root)])
   console.log(formatStrictProbeReport({ root, eslint: countProblems(eslint), typescript: countProblems(typescript) }))
 }
