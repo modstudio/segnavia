@@ -7,12 +7,13 @@ import path from 'node:path'
 import getReleasePlan from '@changesets/get-release-plan'
 import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { PACKAGES, REACT_PACKAGE_ALLOWLIST, SOURCE_CONDITION, STRICT_SOURCE_ROOTS } from '../architecture.ts'
+import { type CheckPart, parseCheckPart, passedStep, selectCheckParts } from './check-parts.ts'
 import { selectChangedTests } from './checks/changed.ts'
 import { checkDrawingInputs } from './checks/drawing-inputs.ts'
-import { hostNamesFile } from './checks/host-names.ts'
+import { readHostNames } from './checks/host-names.ts'
 import { checkRandomUuidSource } from './checks/random-uuid-source.ts'
 import type { PackageExports } from './checks/readme.ts'
-import { type ChangesetRelease, checkReleasePlan, type DeclaredChangeset } from './checks/release-plan.ts'
+import { type ChangesetRelease, checkReleasePlan, type DeclaredChangeset, reportReleasePlan } from './checks/release-plan.ts'
 import {
   checkBunEngine,
   checkChromiumEnvironmentRead,
@@ -53,18 +54,6 @@ const tsxTranspiler = new Bun.Transpiler({ loader: 'tsx' })
 function scanImports(relative: string, text: string): string[] {
   const transpiler = relative.endsWith('.tsx') ? tsxTranspiler : tsTranspiler
   return transpiler.scanImports(text).map((entry) => entry.path)
-}
-
-function hostNames(): string[] {
-  const commonDir = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT })
-    .stdout.toString()
-    .trim()
-  const file = hostNamesFile(ROOT, commonDir, existsSync)
-  if (!file) return []
-  return readFileSync(file, 'utf8')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith('#'))
 }
 
 function workspaces(): Map<string, Workspace> {
@@ -302,18 +291,7 @@ async function run(name: string, command: string[]): Promise<boolean> {
 
 async function checkPlannedReleaseBumps(): Promise<boolean> {
   const plan = await getReleasePlan(ROOT)
-  const releaseFindings = checkReleasePlan(plan.changesets as DeclaredChangeset[], plan.releases as ChangesetRelease[])
-  if (releaseFindings.length === 0) {
-    console.log('✓ release plan')
-    return true
-  }
-  console.error('\n✗ release plan')
-  for (const finding of releaseFindings) {
-    console.error(
-      `${finding.name}: planned ${finding.planned} exceeds declared maximum ${finding.declaredMaximum}; a peer or dependency range is pulling a larger bump.`,
-    )
-  }
-  return false
+  return reportReleasePlan(checkReleasePlan(plan.changesets as DeclaredChangeset[], plan.releases as ChangesetRelease[]))
 }
 
 function changedFiles(staged: boolean): string[] {
@@ -321,63 +299,78 @@ function changedFiles(staged: boolean): string[] {
   return [...new Set(changes.flatMap((change) => [change.basePath, change.headPath]).filter((file) => file !== undefined))]
 }
 
-const names = hostNames()
-const findings = structural(names)
-try {
-  const drawingRecord = readDrawingInputRecord(ROOT)
-  const currentDrawingWithoutChanges = drawingInputState(ROOT, [])
-  let changedDrawingFiles: string[] = []
-  if (drawingRecord.fingerprint !== currentDrawingWithoutChanges.fingerprint) {
-    const changedDrawing = changedDrawingInputPaths(() => changedFiles(false))
-    changedDrawingFiles = changedDrawing.paths
-    if (changedDrawing.failure) findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: changedDrawing.failure })
-  }
-  const currentDrawing = { ...currentDrawingWithoutChanges, changedFiles: changedDrawingFiles }
-  for (const message of checkDrawingInputs(drawingRecord, currentDrawing)) {
-    findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message })
-  }
-} catch (error) {
-  findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: error instanceof Error ? error.message : String(error) })
-}
-for (const finding of findings) console.error(`✗ ${finding.rule}  ${finding.path}: ${finding.message}`)
-if (names.length === 0) console.log('! host-name rule was not enforced; create host-names.local to enable it.')
-if (findings.length === 0) {
-  const rules =
-    names.length === 0
-      ? 'architecture, chromium-path, comments, readme, tracker keys, test vacuity'
-      : 'architecture, chromium-path, host names, comments, readme, tracker keys, test vacuity'
-  console.log(`✓ ${rules} (${sources().length} files)`)
-}
-
-const changed = process.argv.includes('--changed')
-const staged = process.argv.includes('--staged')
+const changed = process.argv.includes('--changed'),
+  staged = process.argv.includes('--staged')
 const selection = changed ? selectChangedTests(changedFiles(staged), PACKAGES) : undefined
 const testPaths = selection
   ? [...selection.packages.map((name) => `packages/${name}`), ...(selection.scripts ? ['scripts'] : [])]
   : ['packages', 'scripts']
 
-const results = [
-  await checkStrictRatchet(ROOT, staged),
-  await run('biome', ['bunx', 'biome', 'check', '.']),
-  await run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.']),
-]
-const lintFiles = changed ? selectChangedStrictSourceFiles(changedFiles(staged), STRICT_SOURCE_ROOTS) : STRICT_SOURCE_ROOTS
-if (lintFiles.length > 0) results.push(await run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles]))
-else console.log('✓ lint (no strict files selected)')
-if (STRICT_SOURCE_ROOTS.length > 0) results.push(await run('strict types', ['bunx', 'tsc', '-p', 'tsconfig.strict.json']))
-else console.log('✓ strict types (strict set is empty)')
-if (testPaths.length > 0)
-  results.push(await run(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths]))
-else console.log('✓ unit tests (none selected)')
-if (!selection || selection.packageChecks) {
-  results.push(await run('package shape', ['bun', '--conditions=@segnavia/source', 'scripts/check-packages.ts']))
-  results.push(await checkPlannedReleaseBumps())
-  results.push(await run('release dry run', ['bun', 'run', 'release', '--dry-run', '--offline']))
+function structuralStep(): boolean {
+  const names = readHostNames(ROOT)
+  const findings = structural(names)
+  try {
+    const drawingRecord = readDrawingInputRecord(ROOT)
+    const unchangedDrawing = drawingInputState(ROOT, [])
+    let changedDrawingFiles: string[] = []
+    if (drawingRecord.fingerprint !== unchangedDrawing.fingerprint) {
+      const changedDrawing = changedDrawingInputPaths(() => changedFiles(false))
+      changedDrawingFiles = changedDrawing.paths
+      if (changedDrawing.failure) findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: changedDrawing.failure })
+    }
+    for (const message of checkDrawingInputs(drawingRecord, { ...unchangedDrawing, changedFiles: changedDrawingFiles }))
+      findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message })
+  } catch (error) {
+    findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: error instanceof Error ? error.message : String(error) })
+  }
+  for (const finding of findings) console.error(`✗ ${finding.rule}  ${finding.path}: ${finding.message}`)
+  if (names.length === 0) console.log('! host-name rule was not enforced; create host-names.local to enable it.')
+  if (findings.length === 0) {
+    const rules = `architecture, chromium-path, ${names.length === 0 ? '' : 'host names, '}comments, readme, tracker keys, test vacuity`
+    console.log(`✓ ${rules} (${sources().length} files)`)
+  }
+  return findings.length === 0
 }
+
+const lintFiles = changed ? selectChangedStrictSourceFiles(changedFiles(staged), STRICT_SOURCE_ROOTS) : STRICT_SOURCE_ROOTS
+
+const steps: Record<CheckPart, readonly (() => boolean | Promise<boolean>)[]> = {
+  code: [
+    structuralStep,
+    () => checkStrictRatchet(ROOT, staged),
+    () => run('biome', ['bunx', 'biome', 'check', '.']),
+    () => run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.']),
+    () =>
+      lintFiles.length > 0
+        ? run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles])
+        : passedStep('lint', 'no strict files selected'),
+    () =>
+      STRICT_SOURCE_ROOTS.length > 0
+        ? run('strict types', ['bunx', 'tsc', '-p', 'tsconfig.strict.json'])
+        : passedStep('strict types', 'strict set is empty'),
+    () =>
+      testPaths.length > 0
+        ? run(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths])
+        : passedStep('unit tests', 'none selected'),
+  ],
+  package: [
+    () => run('package shape', ['bun', '--conditions=@segnavia/source', 'scripts/check-packages.ts']),
+    checkPlannedReleaseBumps,
+    () => run('release dry run', ['bun', 'run', 'release', '--dry-run', '--offline']),
+  ],
+}
+
+const parsedPart = parseCheckPart(process.argv.slice(2))
+if (!parsedPart.ok) {
+  console.error(parsedPart.message)
+  process.exit(1)
+}
+const results: boolean[] = []
+for (const part of selectCheckParts(parsedPart.part, changed, selection?.packageChecks ?? false))
+  for (const step of steps[part]) results.push(await step())
 
 const hooks = Bun.spawnSync(['git', 'config', 'core.hooksPath'], { cwd: ROOT }).stdout.toString().trim()
 if (hooks !== '.githooks') console.warn('! git hooks are not configured; run `bun run setup`.')
 
-const failed = findings.length > 0 || results.includes(false)
-console.log(failed ? '\ncheck failed' : '\ncheck passed')
-process.exit(failed ? 1 : 0)
+console.log(results.includes(false) ? '\ncheck failed' : '\ncheck passed')
+process.exit(results.includes(false) ? 1 : 0)

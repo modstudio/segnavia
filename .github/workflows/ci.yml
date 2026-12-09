@@ -37,7 +37,24 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Check
-        run: bun run check
+        run: bun run check --part code
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: oven-sh/setup-bun@735343b667d3e6f658f44d0eca948eb6282f2b76 # v2.0.2
+        with:
+          bun-version: 1.4.2
+      - uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Package
+        run: bun run check --part package
 
   build-demo:
     name: Build demo
@@ -164,13 +181,14 @@ jobs:
 
   ci:
     name: CI passed
-    needs: [check, build-demo, verify-demo, verify-render]
+    needs: [check, package, build-demo, verify-demo, verify-render]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Require every CI job to succeed
         if: >-
           needs.check.result != 'success' ||
+          needs.package.result != 'success' ||
           needs.build-demo.result != 'success' ||
           needs.verify-demo.result != 'success' ||
           needs.verify-render.result != 'success'

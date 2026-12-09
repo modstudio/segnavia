@@ -5,8 +5,10 @@ The `CI` workflow runs for every pull request to `main` and every push to
 success only when every job below succeeds:
 
 - `check` checks out full history, installs the locked dependencies and runs
-  `bun run check` on Ubuntu. Full history supplies the merge base with
-  `origin/main` used by the strict-finding comparison.
+  the code part of `bun run check` on Ubuntu. Full history supplies the merge
+  base with `origin/main` used by the strict-finding comparison.
+- `Package` runs the package part of the gate in parallel: package shape, the
+  release plan and the release dry run.
 - `build-demo` builds the browser demo on Ubuntu. The demo writes its own
   `audio/tone.wav`, then the job uploads `out/` for the verifier jobs.
 - `verify-demo` downloads that build and runs three Ubuntu jobs, each with one
@@ -50,7 +52,7 @@ include that fixture.
 
 ## Locally
 
-`bun run check` is the full gate CI runs. It checks repository structure,
+`bun run check` is the full gate CI runs as two parallel jobs. It checks repository structure,
 formatting and lint with Biome, type-aware lint with ESLint, types, every unit
 test, package shape, and a release dry run. The `lint` and `strict types` steps
 cover the source roots listed in `architecture.ts`'s strict set. That set starts
