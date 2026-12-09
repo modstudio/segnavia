@@ -193,7 +193,7 @@ function loadSlottedPage(harness: ReturnType<typeof selectionHarness>) {
   harness.page.slots = {
     fill: { id: 'filled', values: { logo: { asset: 'logo' } } },
     resolveAsset: () => asset.promise,
-  }
+  } as SlotsOptions
   harness.page.load({
     ...htmlPage('<img data-slot-src="logo">'),
     data: { slots: [{ key: 'logo', label: 'Logo', type: 'image' }] },

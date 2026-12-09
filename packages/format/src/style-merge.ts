@@ -99,7 +99,7 @@ function validateTokens(sheet: MergedStyleSheet): MergeStyleSheetsResult | undef
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
       const token = tokenReference(entry.value[property as keyof TextStyle])
-      const tokenGroup = 'tokenGroup' in fact ? fact.tokenGroup : undefined
+      const tokenGroup = 'tokenGroup' in fact ? (fact.tokenGroup as TextStyleTokenGroup) : undefined
       if (token === undefined || tokenGroup === undefined || sheet.tokens[tokenGroup][token] !== undefined) continue
       return refusal(
         `textStyles.${name}.${property}.token`,

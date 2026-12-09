@@ -6,8 +6,8 @@ const bytes = (source: string) => new TextEncoder().encode(source)
 
 async function setup() {
   const document = await PDFDocument.create()
-  const pattern = document.context.obj({ Type: 'Pattern', PatternType: 2 })
-  const other = document.context.obj({ Type: 'Pattern', PatternType: 2 })
+  const pattern = document.context.obj({ Type: 'Pattern', PatternType: 2 }) as PDFDict
+  const other = document.context.obj({ Type: 'Pattern', PatternType: 2 }) as PDFDict
   const resolve = (name: string) => (name === 'P1' ? pattern : name === 'P2' ? other : undefined)
   const bounds: PaintedBounds = new WeakMap()
   return { bounds, other, pattern, resolve }
@@ -52,7 +52,7 @@ test('a stroked horizontal line grows a degenerate path into a box', async () =>
 test('gs applies /LW from the ExtGState to a stroke', async () => {
   const { bounds, pattern, resolve } = await setup()
   const document = await PDFDocument.create()
-  const graphicsState = document.context.obj({ Type: 'ExtGState', LW: 4 })
+  const graphicsState = document.context.obj({ Type: 'ExtGState', LW: 4 }) as PDFDict
   recordPatternPaintedBounds(bytes('/GS1 gs /Pattern CS /P1 SCN 0 0 10 10 re S'), resolve, bounds, (name) =>
     name === 'GS1' ? graphicsState : undefined,
   )
@@ -75,7 +75,7 @@ test('feeding a second stream keeps the selected pattern', async () => {
 
 test('a clip then sh records the clip box on the shading', async () => {
   const document = await PDFDocument.create()
-  const shading = document.context.obj({ ShadingType: 1 })
+  const shading = document.context.obj({ ShadingType: 1 }) as PDFDict
   const bounds: PaintedBounds = new WeakMap()
   const shadingBounds: PaintedBounds = new WeakMap()
   recordPatternPaintedBounds(
@@ -91,7 +91,7 @@ test('a clip then sh records the clip box on the shading', async () => {
 
 test('sh without a clip marks the shading unbounded', async () => {
   const document = await PDFDocument.create()
-  const shading = document.context.obj({ ShadingType: 1 })
+  const shading = document.context.obj({ ShadingType: 1 }) as PDFDict
   const shadingBounds: PaintedBounds = new WeakMap()
   recordPatternPaintedBounds(
     bytes('/S1 sh'),

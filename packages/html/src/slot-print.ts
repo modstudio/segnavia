@@ -58,7 +58,7 @@ export function assertSlotPrintOptions(options: SlotPrintOptions | undefined): v
 
 /** Single-copy fill paths refuse `fills`; print and PDF jobs loop it themselves. */
 export function assertSingleSlotCopy(options: SlotsOptions | undefined): void {
-  const print = options
+  const print = options as SlotPrintOptions | undefined
   assertSlotPrintOptions(print)
   if (print?.fills) {
     throw new RangeError(

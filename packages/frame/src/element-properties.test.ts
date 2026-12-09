@@ -267,7 +267,7 @@ test('a continuous deck track renders segments beyond the furthest reach as lock
   const fillParts = slides.map(() => new Set<string>())
   const part = (names: Set<string>) => ({ toggle: (name: string, force: boolean) => (force ? names.add(name) : names.delete(name)) })
   const segments = slides.map((_, index) => ({
-    dataset: {},
+    dataset: {} as Record<string, string>,
     part: part(segmentParts[index] as Set<string>),
     querySelector: () => ({ part: part(fillParts[index] as Set<string>) }),
     style: { setProperty() {} },
@@ -304,7 +304,7 @@ test('a segmented deck track keeps every segment state part in sync', () => {
   const fillParts = slides.map(() => new Set<string>())
   const part = (names: Set<string>) => ({ toggle: (name: string, force: boolean) => (force ? names.add(name) : names.delete(name)) })
   const segments = slides.map((_, index) => ({
-    dataset: { go: String(index) },
+    dataset: { go: String(index) } as Record<string, string>,
     part: part(segmentParts[index] as Set<string>),
     querySelector: () => ({ part: part(fillParts[index] as Set<string>) }),
     style: { setProperty() {} },

@@ -39,7 +39,8 @@ test('render preparation applies student and teacher editions to books and pages
   expect(text(studentBook)).not.toContain('Paris')
   expect(text(teacherBook)).toContain('Paris')
 
-  const page = async (edition: 'student' | 'teacher') => prepareRenderedPage(worksheetPage, { edition }, undefined, signal, 'screen')
+  const page = async (edition: 'student' | 'teacher') =>
+    prepareRenderedPage(worksheetPage, { edition } as ParsedPageRenderOptions, undefined, signal, 'screen')
   expect(text(await page('student'))).not.toContain('Paris')
   expect(text(await page('teacher'))).toContain('Paris')
 })

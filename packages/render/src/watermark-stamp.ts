@@ -131,7 +131,7 @@ function stampEmbeddedPage(
     PDFNumber.of(bounds.y),
     PDFNumber.of(bounds.x + bounds.width),
     PDFNumber.of(bounds.y + bounds.height),
-  ])
+  ]) as PDFArray
   const properties = output.context.obj({ Type: 'Pagination', Subtype: 'Watermark', BBox: bbox })
   page.pushOperators(PDFOperator.of('BDC' as never, [PDFName.of('Artifact'), properties as never]))
   if (placement.matrix) page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...placement.matrix))

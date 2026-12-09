@@ -67,7 +67,7 @@ export function defineStylesheetPropertyAccessors(
     prototype,
     () => {
       const defaults: StylesheetPropertyValues = { css: '', cspExtra: '', forms: undefined, origins: [] }
-      return Object.fromEntries(properties.map((name) => [name, defaults[name]]))
+      return Object.fromEntries(properties.map((name) => [name, defaults[name]])) as Partial<StylesheetPropertyValues>
     },
     changed,
     {

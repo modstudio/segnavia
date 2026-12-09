@@ -427,7 +427,7 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
   const visibleRoots = continuingFlowRoots(visible)
-  const document = parse('')
+  const document = parse('') as Document
   document.children =
     requestedBuild === 'galley'
       ? [
