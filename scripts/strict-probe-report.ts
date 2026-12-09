@@ -11,6 +11,8 @@ export interface StrictProbeReport {
   typescript: readonly ProblemCount[]
 }
 
+export const TYPESCRIPT_DIAGNOSTIC = /^(.*)\((\d+),(\d+)\): error TS(\d+): (.*)$/u
+
 export function countProblems(labels: Iterable<string>): ProblemCount[] {
   const counts = new Map<string, number>()
   for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1)
@@ -20,14 +22,17 @@ export function countProblems(labels: Iterable<string>): ProblemCount[] {
 }
 
 export function typescriptErrorCodes(output: string, root: string, cwd: string): string[] {
-  const rootPath = path.resolve(root)
-  return [...output.matchAll(/^(.+)\(\d+,\d+\): error TS(\d+):/gm)]
+  const rootPath = path.resolve(cwd, root)
+  return output
+    .split('\n')
+    .map((line) => TYPESCRIPT_DIAGNOSTIC.exec(line))
+    .filter((match) => match !== null)
     .filter((match) => {
       const filePath = path.resolve(cwd, match[1] ?? '')
       const relativePath = path.relative(rootPath, filePath)
       return relativePath === '' || (!relativePath.startsWith(`..${path.sep}`) && !path.isAbsolute(relativePath))
     })
-    .map((match) => `TS${match[2]}`)
+    .map((match) => `TS${match[4]}`)
 }
 
 export function typescriptProbeFailed(output: string, exitCode: number): boolean {

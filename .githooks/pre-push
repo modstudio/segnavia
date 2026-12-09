@@ -5,6 +5,11 @@ risk_paths='^packages/html/src/sanitize|^packages/frame/src/bridge|^packages/for
 test_fixture_paths='(^|/)(__tests__|[Tt][Ee][Ss][Tt][Ss]?|[Ff][Ii][Xx][Tt][Uu][Rr][Ee][Ss]?)/|\.(test|spec)\.[jt]sx?$|\.[Ff][Ii][Xx][Tt][Uu][Rr][Ee][Ss]?\.'
 failed=0
 
+if ! bun run check --changed; then
+  echo "pre-push: branch check failed; fix the reported findings and retry the push." >&2
+  exit 1
+fi
+
 json_field() {
   sed -n "s/^  \"$2\":[[:space:]]*\"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}$/\1/p" "$1" | head -n 1
 }

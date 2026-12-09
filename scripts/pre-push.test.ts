@@ -32,6 +32,7 @@ function makeRepository(): { repository: string; base: string } {
   git(repository, 'init', '-q', '-b', 'main')
   git(repository, 'config', 'user.email', 'test@example.com')
   git(repository, 'config', 'user.name', 'Test')
+  writeFileSync(join(repository, 'package.json'), `${JSON.stringify({ scripts: { check: 'true' } })}\n`)
   const base = commit(repository, 'README.md', 'seed\n', 'seed')
   git(repository, 'switch', '-qc', 'feature/SEGNA-130')
   return { repository, base }

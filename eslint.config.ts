@@ -1,4 +1,5 @@
 import js from '@eslint/js'
+import type { Linter } from 'eslint'
 import jest from 'eslint-plugin-jest'
 import sonarjs from 'eslint-plugin-sonarjs'
 import tseslint from 'typescript-eslint'
@@ -110,7 +111,7 @@ export function strictEslintConfig(strictRoots: readonly StrictSourceRoot[]) {
       settings: { jest: { globalPackage: 'bun:test' } },
       rules: typeScriptTestRules,
     },
-  ]
+  ] as Linter.Config[]
 }
 
 export default strictEslintConfig(STRICT_SOURCE_ROOTS)
