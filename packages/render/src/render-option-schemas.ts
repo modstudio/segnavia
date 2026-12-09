@@ -1,14 +1,20 @@
-import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, Plan, renderIssuePath } from '@segnavia/format'
-import { AsOfZone } from '@segnavia/html'
+import { DocumentMetadata, Imposition, Plan } from '@segnavia/format'
 import { z } from 'zod'
+import { DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
+import { DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
+import {
+  asOfShape,
+  authoredSharedSchema,
+  booleanOption,
+  type HostPath,
+  hostOptionKeys,
+  type SchemaCall,
+  serializableRenderShape,
+} from './render-option-schema-shared.ts'
 import { watermarkSchema } from './watermark-options.ts'
-
-type ImageCall = 'pageImage' | 'coverImage' | 'slideImage'
-type SchemaCall = 'bookPdf' | 'bookPlan' | 'pagePdf' | 'pagesPdf' | ImageCall
-export type HostPath = readonly [string] | readonly [string, string]
 
 export const PAGE_PDF_HOST_PATHS = [
   ['newId'],
@@ -40,116 +46,22 @@ const IMAGE_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['proof'] as const] as const
 export const PAGE_IMAGE_HOST_PATHS = IMAGE_HOST_PATHS
 export const COVER_IMAGE_HOST_PATHS = PAGE_PDF_HOST_PATHS
 export const SLIDE_IMAGE_HOST_PATHS = [...IMAGE_HOST_PATHS, ['inline'] as const] as const
-type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
-type BookPlanHostKey = Extract<(typeof BOOK_PLAN_HOST_PATHS)[number], readonly [string]>[0]
-type PageImageHostKey = Extract<(typeof PAGE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
-type CoverImageHostKey = Extract<(typeof COVER_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
-type SlideImageHostKey = Extract<(typeof SLIDE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
-
-export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  PagePdfHostKey,
-  true
->
+export const PAGE_PDF_HOST_OPTION_KEYS = hostOptionKeys(PAGE_PDF_HOST_PATHS)
 export const BOOK_PDF_HOST_OPTION_KEYS = PAGE_PDF_HOST_OPTION_KEYS
-export const BOOK_PLAN_HOST_OPTION_KEYS = Object.fromEntries(BOOK_PLAN_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  BookPlanHostKey,
-  true
->
-export const PAGE_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(PAGE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  PageImageHostKey,
-  true
->
-export const COVER_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(
-  COVER_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
-) as Record<CoverImageHostKey, true>
-export const SLIDE_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(
-  SLIDE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
-) as Record<SlideImageHostKey, true>
+export const BOOK_PLAN_HOST_OPTION_KEYS = hostOptionKeys(BOOK_PLAN_HOST_PATHS)
+export const PAGE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(PAGE_IMAGE_HOST_PATHS)
+export const COVER_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(COVER_IMAGE_HOST_PATHS)
+export const SLIDE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(SLIDE_IMAGE_HOST_PATHS)
 
-interface UnionIssue {
-  errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
-}
-
-function authoredSharedSchema<T extends z.ZodType>(call: SchemaCall, root: string, schema: T) {
-  return z.union([schema, z.never()], {
-    error: (issue) => {
-      const first = (issue as UnionIssue).errors?.[0]?.[0]
-      if (first === undefined) return `${call} options.${root} is invalid; pass a valid ${root} or omit it to clear this refusal.`
-      if (first.code === 'custom' || first.code === 'unrecognized_keys') return first.message
-      const path = renderIssuePath(['options', root, ...first.path])
-      return `${call} ${path} is invalid; pass a valid ${path} or omit ${root} to clear this refusal.`
-    },
-  })
-}
-
-function stringOption(call: SchemaCall, path: string) {
-  return z.string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` }).optional()
-}
-
-function booleanOption(call: SchemaCall, path: string) {
-  return z.boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` }).optional()
-}
-
-function effectsSchema(call: SchemaCall) {
-  const raster = unknownFirstRenderObject(
-    call,
-    ['effects', 'raster'],
-    {
-      dpi: z
-        .number({ error: `${call} options.effects.raster.dpi needs to be a number; pass a number or omit effects.raster.dpi to clear this refusal.` })
-        .optional(),
-      quality: z
-        .number({
-          error: `${call} options.effects.raster.quality needs to be a number; pass a number or omit effects.raster.quality to clear this refusal.`,
-        })
-        .optional(),
-    },
-    `${call} options.effects.raster needs to be an object; pass an object or omit effects.raster to clear this refusal.`,
-  )
-  const object = unknownFirstRenderObject(
-    call,
-    ['effects'],
-    { raster: raster.optional() },
-    `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
-  )
-  return z
-    .union([z.literal(false), object], {
-      error: `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
-    })
-    .optional()
-}
-
-function serializableRenderShape(call: SchemaCall) {
-  return {
-    edition: stringOption(call, 'edition'),
-    origins: z
-      .array(OriginApproval, {
-        error: `${call} options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.`,
-      })
-      .optional(),
-    css: stringOption(call, 'css'),
-    limits: Limits.optional(),
-    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
-    waitForPageReady: booleanOption(call, 'waitForPageReady'),
-    preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
-    pageWidths: PageWidths.optional(),
-    effects: effectsSchema(call),
-  }
-}
-
-function asOfShape(call: SchemaCall) {
-  const asOf = unknownFirstRenderObject(
-    call,
-    ['asOf'],
-    { zone: AsOfZone.optional() },
-    `${call} options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.`,
-  )
-  return { moment: z.number({ error: 'moment must be finite epoch milliseconds.' }).optional(), asOf: asOf.optional() }
-}
+type ImageCall = Extract<SchemaCall, 'pageImage' | 'coverImage' | 'slideImage'>
 
 function breaksSchema(call: Extract<SchemaCall, 'bookPdf' | 'bookPlan'>) {
   const message = `${call} options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.`
   return z.array(z.string({ error: message }), { error: message }).optional()
+}
+
+interface UnionIssue {
+  errors?: Array<Array<{ message: string; path: PropertyKey[] }>>
 }
 
 function planSchema() {
@@ -303,6 +215,8 @@ export const RENDER_OPTION_SCHEMAS = {
   pageImage: PageImageOptionsSchema,
   coverImage: CoverImageOptionsSchema,
   slideImage: SlideImageOptionsSchema,
+  deckPdf: DeckPdfOptionsSchema,
+  deckVideo: DeckVideoOptionsSchema,
 } as const
 
 export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS

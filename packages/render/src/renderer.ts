@@ -3,6 +3,8 @@ import type { MotifsOptions } from '@segnavia/frame/motifs'
 import type { PrintOptions } from '@segnavia/frame/print-document'
 import type { AsOfInputs } from '@segnavia/html'
 import type { COVER_IMAGE_OMITTED } from './cover-image.ts'
+import type { DeckPdfDataOptions } from './deck-render-option-schemas.ts'
+import type { DeckVideoDataOptions } from './deck-video-option-schema.ts'
 import type { InputRefusal } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type {
@@ -27,7 +29,7 @@ import type {
   PagesPdfDataOptions,
   SlideImageDataOptions,
 } from './render-option-schemas.ts'
-import type { DeckVideo, DeckVideoOptions } from './video-options.ts'
+import type { DeckVideo, DeckVideoProgress } from './video-options.ts'
 import type { Watermark } from './watermark-options.ts'
 
 export const RENDER_BOUND_MS = 60_000
@@ -112,6 +114,51 @@ type SlideImageHostExtensions = OptionalHostOptions<Omit<LegacySlideImageOptions
 export type SlideImageOptions = SchemaOptionsWithHostExtensions<SlideImageDataOptions, SlideImageHostExtensions>
 export type ParsedSlideImageOptions = ParsedImageOptions<SlideImageOptions>
 export type BookPdfOptions = SchemaOptionsWithHostExtensions<BookPdfDataOptions, BookPdfHostExtensions>
+type LegacyDeckPdfOptions = ComposedRenderInput & PdfOptions & PrintOptions & AsOfInputs & { watermark?: Watermark }
+type DeckPdfHostFields = PagePdfHostFields | 'imposition'
+type DeckPdfHostExtensions = OptionalHostOptions<Omit<LegacyDeckPdfOptions, keyof DeckPdfDataOptions>> & {
+  [Field in DeckPdfHostFields]?: HostExtendedField<DeckPdfDataOptions[Field], LegacyDeckPdfOptions[Field]> | undefined
+} & { nonce?: string | undefined }
+export type DeckPdfOptions = SchemaOptionsWithHostExtensions<DeckPdfDataOptions, DeckPdfHostExtensions>
+export type ParsedDeckPdfOptions = Omit<DeckPdfOptions, 'preflight' | 'progress'> &
+  ComposedRenderOptions &
+  PdfOptions &
+  PrintOptions &
+  AsOfInputs & { watermark?: Watermark }
+type LegacyDeckVideoOptions = Pick<
+  RenderOptions,
+  | 'newId'
+  | 'edition'
+  | 'origins'
+  | 'assets'
+  | 'css'
+  | 'fonts'
+  | 'fontSource'
+  | 'brandSource'
+  | 'fontLoad'
+  | 'localFonts'
+  | 'limits'
+  | 'boundMs'
+  | 'slots'
+  | 'placements'
+> &
+  AsOfInputs & {
+    size: { width: number; height: number }
+    fps?: number
+    captions?: boolean
+    untimedHoldMs?: number
+    device?: import('@segnavia/format').Device
+    playerStyle?: Record<string, string>
+    playerCss?: string
+    outputPath: string
+    onProgress?: (progress: DeckVideoProgress) => void
+    signal?: AbortSignal
+  }
+type DeckVideoHostFields = 'origins' | 'asOf'
+type DeckVideoHostExtensions = OptionalHostOptions<Omit<LegacyDeckVideoOptions, keyof DeckVideoDataOptions>> & {
+  [Field in DeckVideoHostFields]?: HostExtendedField<DeckVideoDataOptions[Field], LegacyDeckVideoOptions[Field]> | undefined
+}
+export type DeckVideoOptions = SchemaOptionsWithHostExtensions<DeckVideoDataOptions, DeckVideoHostExtensions>
 export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
 export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
 export interface StampPdfOptions extends PdfOptions, Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> {
@@ -133,7 +180,7 @@ export interface Renderer {
   pagesPdf(pages: PageOrPrintedInput[], options?: PagesPdfOptions): Promise<Uint8Array>
   pageImage(page: PageOrPrintedInput, options?: PageImageOptions): Promise<Uint8Array>
   coverImage(cover: CoverInput, options: CoverImageOptions): Promise<Uint8Array>
-  deckPdf(deck: DocumentInput, options?: ComposedRenderInput & PdfOptions & PrintOptions & AsOfInputs & { watermark?: Watermark }): Promise<Uint8Array>
+  deckPdf(deck: DocumentInput, options?: DeckPdfOptions): Promise<Uint8Array>
   deckVideo(deck: DocumentInput, options: DeckVideoOptions): Promise<DeckVideo>
   slideImage(deck: DocumentInput, index: number, options?: SlideImageOptions): Promise<Uint8Array>
   proofImage(image: Uint8Array, options: ProofImageOptions): Promise<Uint8Array>

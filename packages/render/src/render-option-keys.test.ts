@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test'
-import { DECK_VIDEO_OPTION_KEYS } from './deck-video-option-keys.ts'
 import type { ProofImageOptions } from './options.ts'
 import type { PdfPermissions, PERMISSION_OPTION_KEYS, PROTECTION_OPTION_KEYS, Protection } from './protection-options.ts'
 import {
@@ -7,6 +6,7 @@ import {
   type BOOK_PLAN_OPTION_KEYS,
   type COVER_IMAGE_OPTION_KEYS,
   type DECK_PDF_OPTION_KEYS,
+  DECK_VIDEO_OPTION_KEYS,
   type PAGE_IMAGE_OPTION_KEYS,
   type PAGE_PDF_OPTION_KEYS,
   type PAGES_PDF_OPTION_KEYS,

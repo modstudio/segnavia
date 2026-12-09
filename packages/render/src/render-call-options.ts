@@ -1,13 +1,15 @@
+import { DECK_PDF_HOST_PATHS } from './deck-render-option-schemas.ts'
+import { DECK_VIDEO_HOST_PATHS } from './deck-video-option-schema.ts'
 import { RenderRefusedError } from './errors.ts'
 import { parseRenderHostOptions } from './options.ts'
 import { type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import { renderOptionRefusal } from './render-option-errors.ts'
 import { RENDER_OPTION_KEYS } from './render-option-keys.ts'
+import type { HostPath } from './render-option-schema-shared.ts'
 import {
   BOOK_PDF_HOST_PATHS,
   BOOK_PLAN_HOST_PATHS,
   COVER_IMAGE_HOST_PATHS,
-  type HostPath,
   PAGE_IMAGE_HOST_PATHS,
   PAGE_PDF_HOST_PATHS,
   PAGES_PDF_HOST_PATHS,
@@ -19,11 +21,14 @@ import type {
   BookPdfOptions,
   BookPlanOptions,
   CoverImageOptions,
+  DeckPdfOptions,
+  DeckVideoOptions,
   PageImageOptions,
   PagePdfOptions,
   PagesPdfOptions,
   ParsedBookPdfOptions,
   ParsedCoverImageOptions,
+  ParsedDeckPdfOptions,
   ParsedPageImageOptions,
   ParsedPagePdfOptions,
   ParsedPagesPdfOptions,
@@ -32,7 +37,16 @@ import type {
 } from './renderer.ts'
 
 type DataNormalizer = (value: unknown) => unknown
-type RenderSchemaOptions = BookPdfOptions | BookPlanOptions | PagePdfOptions | PagesPdfOptions | PageImageOptions | CoverImageOptions | SlideImageOptions
+type RenderSchemaOptions =
+  | BookPdfOptions
+  | BookPlanOptions
+  | CoverImageOptions
+  | DeckPdfOptions
+  | DeckVideoOptions
+  | PageImageOptions
+  | PagePdfOptions
+  | PagesPdfOptions
+  | SlideImageOptions
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))
@@ -54,6 +68,8 @@ const DATA_NORMALIZERS = {
   pageImage: { origins: materializeOrigins },
   coverImage: { origins: materializeOrigins },
   slideImage: { origins: materializeOrigins },
+  deckPdf: { origins: materializeOrigins },
+  deckVideo: { origins: materializeOrigins },
 } as const satisfies Record<RenderOptionSchemaCall, Readonly<Record<string, DataNormalizer>>>
 
 const HOST_PATHS = {
@@ -64,6 +80,8 @@ const HOST_PATHS = {
   pageImage: PAGE_IMAGE_HOST_PATHS,
   coverImage: COVER_IMAGE_HOST_PATHS,
   slideImage: SLIDE_IMAGE_HOST_PATHS,
+  deckPdf: DECK_PDF_HOST_PATHS,
+  deckVideo: DECK_VIDEO_HOST_PATHS,
 } as const satisfies Record<RenderOptionSchemaCall, readonly HostPath[]>
 
 const DRAW_PLACED_PDFS = {
@@ -74,6 +92,8 @@ const DRAW_PLACED_PDFS = {
   pageImage: false,
   coverImage: false,
   slideImage: false,
+  deckPdf: false,
+  deckVideo: false,
 } as const satisfies Record<RenderOptionSchemaCall, boolean>
 
 function heldAt(value: Record<string, unknown>, path: HostPath): { found: boolean; value?: unknown } {
@@ -159,10 +179,21 @@ export function parseRenderCallOptions(call: 'bookPlan', value: BookPlanOptions)
 export function parseRenderCallOptions(call: 'pageImage', value: PageImageOptions): ParsedPageImageOptions
 export function parseRenderCallOptions(call: 'coverImage', value: CoverImageOptions): ParsedCoverImageOptions
 export function parseRenderCallOptions(call: 'slideImage', value: SlideImageOptions): ParsedSlideImageOptions
+export function parseRenderCallOptions(call: 'deckPdf', value: DeckPdfOptions): ParsedDeckPdfOptions
+export function parseRenderCallOptions(call: 'deckVideo', value: DeckVideoOptions): DeckVideoOptions
 export function parseRenderCallOptions(
   call: RenderOptionSchemaCall,
   value: RenderSchemaOptions,
-): ParsedPagePdfOptions | ParsedPagesPdfOptions | ParsedPageImageOptions | ParsedCoverImageOptions | ParsedSlideImageOptions
+):
+  | BookPlanOptions
+  | DeckVideoOptions
+  | ParsedBookPdfOptions
+  | ParsedCoverImageOptions
+  | ParsedDeckPdfOptions
+  | ParsedPageImageOptions
+  | ParsedPagePdfOptions
+  | ParsedPagesPdfOptions
+  | ParsedSlideImageOptions
 export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: RenderSchemaOptions) {
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)
@@ -171,7 +202,7 @@ export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: Rend
   const merged = mergeNested(result.data, split.host)
   return {
     ...merged,
-    ...(merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
+    ...(call === 'deckVideo' || merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
     ...parseRenderHostOptions(value, result.data.limits, DRAW_PLACED_PDFS[call]),
   }
 }

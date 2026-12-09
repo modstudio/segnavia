@@ -1,7 +1,8 @@
 import { directoryFontSource } from '../directory-font-source.ts'
-import { parseDeckPdfOptions } from '../entry-options.ts'
 import { type InputRefusal, inputRefusalJson, RenderRefusedError } from '../errors.ts'
 import { parseRenderCallOptions } from '../render-call-options.ts'
+import { renderOptionRefusal } from '../render-option-errors.ts'
+import { RENDER_OPTION_SCHEMAS, type RenderOptionSchemaCall } from '../render-option-schemas.ts'
 import { type BookPdfOptions, CONTAINER_ARGS, type DeckPdfInputOptions, type PagePdfOptions, type PagesPdfInputOptions, type Renderer } from '../renderer.ts'
 import { outcomeFromError, parseRenderRequest, type RenderOutcome, type RenderRequest } from './protocol.ts'
 
@@ -73,6 +74,19 @@ function functionOptionPath(value: unknown, path: string[] = []): string | undef
   return undefined
 }
 
+const RENDER_CALL = {
+  page: 'pagePdf',
+  pages: 'pagesPdf',
+  book: 'bookPdf',
+  deck: 'deckPdf',
+} as const satisfies Record<RenderRequest['render'], RenderOptionSchemaCall>
+
+function validateCliDataOptions(request: RenderRequest): void {
+  const options = request.render === 'pages' && request.options.skipRefused === true ? { ...request.options, skipRefused: false } : request.options
+  const result = RENDER_OPTION_SCHEMAS[RENDER_CALL[request.render]].safeParse(options)
+  if (!result.success) throw renderOptionRefusal(result.error)
+}
+
 function cliOptions(request: RenderRequest, environment: RenderEnvironment): { options: Record<string, unknown>; refused: InputRefusal[] } {
   const refused = functionOptionPath(request.options)
   if (refused)
@@ -80,6 +94,7 @@ function cliOptions(request: RenderRequest, environment: RenderEnvironment): { o
       code: 'render-request',
       subject: `options.${refused}`,
     })
+  validateCliDataOptions(request)
   if (request.fonts && !environment.SEGNAVIA_FONTS)
     throw new RenderRefusedError('The fonts catalog requires SEGNAVIA_FONTS; set it to the catalog root to clear this refusal.', {
       code: 'render-request',
@@ -113,7 +128,7 @@ function renderRequest(renderer: Renderer, request: RenderRequest, options: Reco
     case 'book':
       return renderer.bookPdf(request.document as never, parseRenderCallOptions('bookPdf', options as never))
     case 'deck':
-      return renderer.deckPdf(request.document as never, parseDeckPdfOptions(options as never))
+      return renderer.deckPdf(request.document as never, parseRenderCallOptions('deckPdf', options as never))
   }
 }
 

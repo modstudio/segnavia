@@ -46,6 +46,8 @@ export {
   CONTAINER_ARGS,
   type CoverImageOptions,
   DEFAULT_JS_HEAP_MB,
+  type DeckPdfOptions,
+  type DeckVideoOptions,
   PAGE_READY_BOUND_MS,
   type PageImageOptions,
   type PagePdfOptions,
@@ -58,5 +60,5 @@ export {
   type StampPdfOptions,
 } from './renderer.ts'
 export { filledBook } from './slot-fill.ts'
-export type { DeckVideo, DeckVideoOptions, DeckVideoProgress } from './video-options.ts'
+export type { DeckVideo, DeckVideoProgress } from './video-options.ts'
 export { Watermark } from './watermark-options.ts'

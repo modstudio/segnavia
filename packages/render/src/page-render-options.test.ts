@@ -1,9 +1,18 @@
 import { expect, test } from 'bun:test'
-import { type ImpositionInput, Limits, type OriginApproval, type Plan } from '@segnavia/format'
-import { z } from 'zod'
+import type { ImpositionInput, OriginApproval, Plan } from '@segnavia/format'
 import { parseRenderCallOptions } from './render-call-options.ts'
-import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
-import type { BookPdfOptions, BookPlanOptions, CoverImageOptions, PageImageOptions, PagePdfOptions, PagesPdfOptions, SlideImageOptions } from './renderer.ts'
+import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
+import type {
+  BookPdfOptions,
+  BookPlanOptions,
+  CoverImageOptions,
+  DeckPdfOptions,
+  DeckVideoOptions,
+  PageImageOptions,
+  PagePdfOptions,
+  PagesPdfOptions,
+  SlideImageOptions,
+} from './renderer.ts'
 
 const imposition: ImpositionInput = {
   paper: 'letter',
@@ -129,6 +138,48 @@ const renderOptionSamples = {
     width: 640,
     watermark: { text: 'Draft', opacity: 0.5 },
   },
+  deckPdf: {
+    edition: 'proof',
+    origins: [{ origin: 'https://assets.example', kinds: ['image', 'font'] }],
+    css: 'html { color: black }',
+    limits: { pages: 3 },
+    boundMs: 1_000,
+    waitForPageReady: true,
+    preferCssPageSize: true,
+    pageWidths: { standard: 640 },
+    effects: { raster: { dpi: 144, quality: 80 } },
+    moment: 0,
+    asOf: { zone: 'UTC' },
+    preflight: { profile: 'strict' },
+    protection: { ownerPassword: 'owner' },
+    layout: 'notes',
+    notesPaper: { paper: 'letter', orientation: 'portrait', margin: { blockStart: 10 }, bleed: 3, safe: 4, marks: true, markColor: 'registration' },
+    imposition,
+    title: 'Deck',
+    labels: { noSpeakerNotes: 'None' },
+    notesFont: 'Body',
+    baseCss: 'body { margin: 0 }',
+    forms: 'refuse',
+    omitHtmlSlideFrames: false,
+    watermark: { text: 'Draft', opacity: 0.5 },
+  },
+  deckVideo: {
+    edition: 'proof',
+    origins: [{ origin: 'https://assets.example', kinds: ['image', 'font'] }],
+    css: 'html { color: black }',
+    limits: { pages: 3 },
+    boundMs: 1_000,
+    moment: 0,
+    asOf: { zone: 'UTC' },
+    size: { width: 1920, height: 1080 },
+    playerStyle: { '--segnavia-caption-size': '18px' },
+    playerCss: 'segnavia-player::part(caption) { color: white }',
+    fps: 30,
+    captions: true,
+    untimedHoldMs: 5_000,
+    device: 'desktop',
+    outputPath: 'video.mp4',
+  },
 } as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
 
 test('schema output survives render-call parsing for every render option schema', () => {
@@ -142,7 +193,7 @@ test('schema output survives render-call parsing for every render option schema'
   }
 })
 
-test.each(['pagePdf', 'pagesPdf'] as const)('%s refuses an unaccepted asOf zone', (call) => {
+test.each(['pagePdf', 'pagesPdf', 'deckPdf', 'deckVideo'] as const)('%s refuses an unaccepted asOf zone', (call) => {
   const value = { asOf: { zone: 'Bogus/Zone' } }
   const message = 'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.'
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
@@ -215,70 +266,6 @@ test.each(refusalRows)('keeps schema and method outcomes equal for %s %#', (call
   expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
 })
 
-test('emits input JSON Schema for render options and host limits', () => {
-  const schemas = renderOptionJsonSchemas()
-  const plainSchemas = JSON.parse(JSON.stringify(schemas)) as Record<string, { properties?: Record<string, unknown>; type?: string }>
-  const planSchema = plainSchemas.bookPdf?.properties?.plan
-  if (planSchema === undefined) throw new Error('bookPdf JSON Schema needs a plan property')
-  const planBranches = (planSchema as { anyOf?: unknown }).anyOf
-  if (!Array.isArray(planBranches)) throw new Error('bookPdf plan JSON Schema needs an anyOf branch list')
-  const planObjectBranch = planBranches.find(
-    (branch): branch is { properties?: Record<string, unknown>; type: 'object' } =>
-      typeof branch === 'object' && branch !== null && 'type' in branch && branch.type === 'object',
-  )
-  if (planObjectBranch === undefined) throw new Error('bookPdf plan JSON Schema needs an object branch')
-  expect(planObjectBranch.properties?.version).toBeDefined()
-  expect(plainSchemas).toMatchObject({
-    pagePdf: {
-      type: 'object',
-      properties: {
-        protection: { properties: { ownerPassword: { type: 'string' } } },
-        watermark: { properties: { opacity: { type: 'number', exclusiveMinimum: 0, maximum: 1 } } },
-        preflight: { properties: { profile: { anyOf: expect.any(Array) } } },
-      },
-    },
-    bookPdf: {
-      type: 'object',
-      properties: {
-        breaks: { type: 'array', items: { type: 'string' } },
-      },
-    },
-    bookPlan: { type: 'object', properties: { breaks: { type: 'array', items: { type: 'string' } } } },
-    pagesPdf: { type: 'object' },
-    pageImage: {
-      type: 'object',
-      properties: {
-        format: { type: 'string', enum: ['png', 'jpeg', 'webp'] },
-        omitBackground: { type: 'boolean' },
-        quality: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 100 } },
-        scale: { type: 'number', exclusiveMinimum: 0 },
-        width: { type: 'number', exclusiveMinimum: 0 },
-        page: { type: 'integer', exclusiveMinimum: 0 },
-      },
-    },
-    coverImage: {
-      type: 'object',
-      properties: {
-        format: { type: 'string', enum: ['png', 'webp'] },
-        omitBackground: { type: 'boolean' },
-        quality: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 100 } },
-        width: { type: 'integer', exclusiveMinimum: 0 },
-      },
-    },
-    slideImage: {
-      type: 'object',
-      properties: {
-        format: { type: 'string', enum: ['png', 'jpeg', 'webp'] },
-        omitBackground: { type: 'boolean' },
-        quality: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 100 } },
-        scale: { type: 'number', exclusiveMinimum: 0 },
-        width: { type: 'number', exclusiveMinimum: 0 },
-      },
-    },
-  })
-  expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
-})
-
 test.each([
   ['pagePdf', { protection: { extra: true } }, 'pagePdf options.protection.extra: unknown option "extra"; remove it to clear this refusal'],
   [
@@ -336,6 +323,22 @@ test('derived option types accept readonly, iterable and callback values typed c
   }
   const coverImage: CoverImageOptions = { width: 640, origins: approvals, preflight: { report: () => undefined } }
   const slideImage: SlideImageOptions = { origins: approvals, inline: (src) => src, preflight: { report: () => undefined } }
+  const deck: DeckPdfOptions = {
+    origins: new Set(approvals),
+    inline: (source) => source,
+    layoutScripts: [],
+    nonce: 'typed-host-nonce',
+    preflight: { profile: 'strict', report: () => undefined },
+    imposition,
+  }
+  const video: DeckVideoOptions = {
+    origins: new Set(approvals),
+    size: { width: 1920, height: 1080 },
+    outputPath: 'video.mp4',
+    onProgress: () => undefined,
+    signal: new AbortController().signal,
+    asOf: { zone: 'UTC', report: () => undefined },
+  }
   expect(parseRenderCallOptions('pagePdf', page).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('pagesPdf', pages).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('pageImage', pageImage).proof?.profile).toEqual(Uint8Array.of(1))
@@ -343,4 +346,7 @@ test('derived option types accept readonly, iterable and callback values typed c
   expect(parseRenderCallOptions('slideImage', slideImage).inline).toBe(slideImage.inline)
   expect(parseRenderCallOptions('bookPdf', bookPdf).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('bookPlan', bookPlan).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('deckPdf', deck).inline?.('asset')).toBe('asset')
+  expect(parseRenderCallOptions('deckPdf', deck).nonce).toBe('typed-host-nonce')
+  expect(parseRenderCallOptions('deckVideo', video).origins).toEqual([...approvals])
 })
