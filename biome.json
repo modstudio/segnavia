@@ -22,5 +22,8 @@
       "complexity": { "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } } }
     }
   },
-  "overrides": [{ "includes": ["scripts/**", "fixtures/**"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } }]
+  "overrides": [
+    { "includes": [], "formatter": { "lineWidth": 140 } },
+    { "includes": ["scripts/**", "fixtures/**"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } }
+  ]
 }

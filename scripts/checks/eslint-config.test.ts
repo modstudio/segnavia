@@ -52,4 +52,23 @@ describe('strict ESLint config', () => {
       'packages/format/src/index.ts',
     ])
   })
+
+  test('caps strict source lines at 140 characters while ignoring URLs', async () => {
+    const eslint = new ESLint({
+      cwd: root,
+      overrideConfigFile: true,
+      overrideConfig: eslintConfig(['fixtures']) as Linter.Config[],
+      warnIgnored: false,
+    })
+    const overlongCode = `${'const value = "'}${'x'.repeat(125)}"\n`
+    const overlongUrl = `// https://example.test/${'x'.repeat(117)}\n`
+
+    const [codeResult] = await eslint.lintText(overlongCode, { filePath: 'fixtures/eslint-strict/source.ts' })
+    const [urlResult] = await eslint.lintText(overlongUrl, { filePath: 'fixtures/eslint-strict/source.ts' })
+
+    expect(overlongCode.trimEnd().length).toBe(141)
+    expect(overlongUrl.trimEnd().length).toBe(141)
+    expect(codeResult?.messages.filter((message) => message.ruleId === 'max-len').map((message) => message.severity)).toEqual([2])
+    expect(urlResult?.messages.filter((message) => message.ruleId === 'max-len')).toEqual([])
+  })
 })

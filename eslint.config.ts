@@ -27,6 +27,7 @@ const typeAwareRules = {
 
 const typeScriptCaps = {
   'max-depth': ['error', 3],
+  'max-len': ['error', { code: 140, ignoreComments: false, ignoreUrls: true }],
   'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
   'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
   'max-params': ['error', 4],
