@@ -29,9 +29,23 @@ describe('lexicon provider', () => {
   })
 
   test.each([
-    ['English', 'Yom Tov sameach', { term: 'Yom Tov', say: 'YomTov' }, 'YomTov sameach', 'Yom Tov', 'sameach'],
-    ['Hebrew', 'יום טוב שמח', { term: 'יום טוב', say: 'יוםטוב' }, 'יוםטוב שמח', 'יום טוב', 'שמח'],
-  ])("restores the author's %s phrase to one spoken word", async (_name, script, entry, spoken, phrase, finalWord) => {
+    {
+      name: 'English',
+      script: 'Yom Tov sameach',
+      entry: { term: 'Yom Tov', say: 'YomTov' },
+      spoken: 'YomTov sameach',
+      phrase: 'Yom Tov',
+      finalWord: 'sameach',
+    },
+    {
+      name: 'Hebrew',
+      script: 'יום טוב שמח',
+      entry: { term: 'יום טוב', say: 'יוםטוב' },
+      spoken: 'יוםטוב שמח',
+      phrase: 'יום טוב',
+      finalWord: 'שמח',
+    },
+  ])("restores the author's $name phrase to one spoken word", async ({ script, entry, spoken, phrase, finalWord }) => {
     const received: string[] = []
     const inner: VoiceProvider = {
       id: 'voice',
@@ -150,7 +164,8 @@ describe('lexicon provider', () => {
   test('refuses phoneme preview when the provider declares no inline form', () => {
     const inner: VoiceProvider = { id: 'voice', synthesize: async () => ({ words: [], durationMs: 0, audio: null }) }
     expect(() => lexiconProvider(inner, lexicon, { phonemes: true })).toThrow(
-      'provider voice declares no inline IPA form; use a provider whose model reads inline IPA (see the voice docs) or preview the respelling without phonemes',
+      'provider voice declares no inline IPA form; use a provider whose model reads inline IPA ' +
+        '(see the voice docs) or preview the respelling without phonemes',
     )
   })
 
@@ -162,8 +177,11 @@ describe('lexicon provider', () => {
     }
     const wrapped = lexiconProvider(inner, lexicon)
     expect(wrapped.inlineIpa).toBeUndefined()
-    expect(() => lexiconProvider(wrapped, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true })).toThrow(
-      `provider ${wrapped.id} declares no inline IPA form; use a provider whose model reads inline IPA (see the voice docs) or preview the respelling without phonemes`,
+    expect(() =>
+      lexiconProvider(wrapped, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true }),
+    ).toThrow(
+      `provider ${wrapped.id} declares no inline IPA form; use a provider whose model reads inline IPA ` +
+        '(see the voice docs) or preview the respelling without phonemes',
     )
   })
 
@@ -173,8 +191,11 @@ describe('lexicon provider', () => {
       inlineIpa: 'phoneme-tag',
       synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
     }
-    expect(() => lexiconProvider(inner, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true })).toThrow(
-      'cannot write inline IPA for multi-word term "Yom Tov" as a phoneme tag; split the term or use a provider that reads slashes',
+    expect(() =>
+      lexiconProvider(inner, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true }),
+    ).toThrow(
+      'cannot write inline IPA for multi-word term "Yom Tov" as a phoneme tag; ' +
+        'split the term or use a provider that reads slashes',
     )
   })
 
@@ -185,7 +206,8 @@ describe('lexicon provider', () => {
       synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
     }
     expect(() => lexiconProvider(inner, { entries: [{ term: 'route', say: 'root', ipa }] }, { phonemes: true })).toThrow(
-      'cannot write inline IPA for term "route" because its IPA contains a control character or one of <, >, ", /; remove that character',
+      'cannot write inline IPA for term "route" because its IPA contains a control character or ' +
+        'one of <, >, ", /; remove that character',
     )
   })
 
@@ -196,7 +218,8 @@ describe('lexicon provider', () => {
       synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
     }
     expect(() => lexiconProvider(inner, { entries: [{ term: 'route', say: 'root', ipa: 'a&b' }] }, { phonemes: true })).toThrow(
-      'cannot write inline IPA for term "route" because its IPA contains a control character or one of <, >, &, ", /; remove that character',
+      'cannot write inline IPA for term "route" because its IPA contains a control character or ' +
+        'one of <, >, &, ", /; remove that character',
     )
   })
 
@@ -209,7 +232,8 @@ describe('lexicon provider', () => {
         synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
       }
       expect(() => lexiconProvider(inner, { entries: [{ term, say: 'root', ipa: 'ruːt' }] }, { phonemes: true })).toThrow(
-        `cannot write inline IPA for term "${term}" as a phoneme tag because the term contains a control character or one of <, >, &, "; remove that character or use a provider that reads slashes`,
+        `cannot write inline IPA for term "${term}" as a phoneme tag because the term contains a control character or ` +
+          'one of <, >, &, "; remove that character or use a provider that reads slashes',
       )
     },
   )

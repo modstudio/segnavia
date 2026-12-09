@@ -68,29 +68,38 @@ function validateInlineIpa(inner: VoiceProvider, lexicon: Lexicon): InlineIpaFor
   const form = inner.inlineIpa
   if (form === undefined) {
     throw new Error(
-      `provider ${inner.id} declares no inline IPA form; use a provider whose model reads inline IPA (see the voice docs) or preview the respelling without phonemes`,
+      `provider ${inner.id} declares no inline IPA form; use a provider whose model reads inline IPA ` +
+        '(see the voice docs) or preview the respelling without phonemes',
     )
   }
   for (const entry of lexicon.entries) {
-    if (entry.ipa === undefined) continue
-    if (form === 'phoneme-tag' && entry.term.includes(' ')) {
-      throw new Error(
-        `cannot write inline IPA for multi-word term "${entry.term}" as a phoneme tag; split the term or use a provider that reads slashes`,
-      )
-    }
-    if (form === 'phoneme-tag' && /[\p{Cc}<>&"]/u.test(entry.term)) {
-      throw new Error(
-        `cannot write inline IPA for term "${entry.term}" as a phoneme tag because the term contains a control character or one of <, >, &, "; remove that character or use a provider that reads slashes`,
-      )
-    }
-    const unsafeIpa = form === 'phoneme-tag' ? /[\p{Cc}<>&"/]/u : /[\p{Cc}<>"/]/u
-    if (unsafeIpa.test(entry.ipa)) {
-      throw new Error(
-        `cannot write inline IPA for term "${entry.term}" because its IPA contains a control character or one of <, >, ${form === 'phoneme-tag' ? '&, ' : ''}", /; remove that character`,
-      )
-    }
+    validateInlineIpaEntry(entry.term, entry.ipa, form)
   }
   return form
+}
+
+function validateInlineIpaEntry(term: string, ipa: string | undefined, form: InlineIpaForm): void {
+  if (ipa === undefined) return
+  if (form === 'phoneme-tag' && term.includes(' ')) {
+    throw new Error(
+      `cannot write inline IPA for multi-word term "${term}" as a phoneme tag; ` +
+        'split the term or use a provider that reads slashes',
+    )
+  }
+  if (form === 'phoneme-tag' && /[\p{Cc}<>&"]/u.test(term)) {
+    throw new Error(
+      `cannot write inline IPA for term "${term}" as a phoneme tag because the term contains a control character or one of ` +
+        '<, >, &, "; remove that character or use a provider that reads slashes',
+    )
+  }
+  const unsafeIpa = form === 'phoneme-tag' ? /[\p{Cc}<>&"/]/u : /[\p{Cc}<>"/]/u
+  if (unsafeIpa.test(ipa)) {
+    const ampersand = form === 'phoneme-tag' ? '&, ' : ''
+    throw new Error(
+      `cannot write inline IPA for term "${term}" because its IPA contains a control character or one of ` +
+        `<, >, ${ampersand}", /; remove that character`,
+    )
+  }
 }
 
 export function lexiconProvider(inner: VoiceProvider, lexicon: Lexicon, options: { phonemes?: boolean } = {}): VoiceProvider {

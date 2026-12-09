@@ -29,29 +29,29 @@ export interface Speech {
  * accept. See the ElevenLabs model documentation for each model's support.
  */
 export interface VoiceSettings {
-  stability?: number
-  similarity_boost?: number
-  style?: number
-  speed?: number
-  use_speaker_boost?: boolean
+  stability?: number | undefined
+  similarity_boost?: number | undefined
+  style?: number | undefined
+  speed?: number | undefined
+  use_speaker_boost?: boolean | undefined
 }
 
 export interface VoiceSynthesisOptions {
-  voiceSettings?: VoiceSettings
-  signal?: AbortSignal
+  voiceSettings?: VoiceSettings | undefined
+  signal?: AbortSignal | undefined
 }
 
 export type InlineIpaForm = 'phoneme-tag' | 'slashes'
 
 export interface VoiceProvider {
   id: string
-  inlineIpa?: InlineIpaForm
+  inlineIpa?: InlineIpaForm | undefined
   synthesize(text: string, voice?: string, options?: VoiceSynthesisOptions): Promise<Speech>
 }
 
 export interface PronunciationDictionary {
   id: string
-  versionId?: string
+  versionId?: string | undefined
 }
 
 // ElevenLabs documents phoneme tags as compatible only with eleven_flash_v2,
@@ -70,13 +70,13 @@ const ELEVENLABS_INLINE_IPA: Readonly<Partial<Record<string, InlineIpaForm>>> = 
 export function wordsFromCharacters(characters: string[], startsSec: number[], endsSec: number[]): Word[] {
   const words: Word[] = []
   let current: Word | null = null
-  characters.forEach((character, index) => {
+  for (const [index, character] of characters.entries()) {
     const start = Math.round((startsSec[index] ?? 0) * 1000)
     const end = Math.round((endsSec[index] ?? 0) * 1000)
     if (/\s/.test(character)) {
-      if (current) words.push(current)
+      if (current !== null) words.push(current)
       current = null
-      return
+      continue
     }
     if (current) {
       current.text += character
@@ -84,8 +84,8 @@ export function wordsFromCharacters(characters: string[], startsSec: number[], e
     } else {
       current = { text: character, startMs: start, endMs: end }
     }
-  })
-  if (current) words.push(current)
+  }
+  if (current !== null) words.push(current)
   return words
 }
 
@@ -95,7 +95,7 @@ export function wordsFromCharacters(characters: string[], startsSec: number[], e
 export function pacedProvider(options: { wordsPerMinute?: number } = {}): VoiceProvider {
   const wordsPerMinute = options.wordsPerMinute ?? 160
   return {
-    id: `paced-v2-${wordsPerMinute}`,
+    id: `paced-v2-${String(wordsPerMinute)}`,
     async synthesize(text) {
       return { ...pacedWords(text, wordsPerMinute), audio: null }
     },
@@ -107,8 +107,8 @@ export function pacedProvider(options: { wordsPerMinute?: number } = {}): VoiceP
 export function elevenLabsProvider(options: {
   apiKey: () => string
   voice: string
-  model?: string
-  pronunciationDictionaries?: readonly PronunciationDictionary[]
+  model?: string | undefined
+  pronunciationDictionaries?: readonly PronunciationDictionary[] | undefined
 }): VoiceProvider {
   const model = options.model ?? 'eleven_multilingual_v2'
   // Built once, so the id and every request say the same thing even if the
@@ -117,7 +117,8 @@ export function elevenLabsProvider(options: {
     pronunciation_dictionary_id: id,
     ...(versionId === undefined ? {} : { version_id: versionId }),
   }))
-  if (locators.length > 3) throw new Error(`ElevenLabs accepts at most 3 pronunciation dictionaries; received ${locators.length}.`)
+  if (locators.length > 3)
+    throw new Error(`ElevenLabs accepts at most 3 pronunciation dictionaries; received ${String(locators.length)}.`)
   const baseId = `elevenlabs-${model}-${options.voice}`
   const dictionaryId = locators.length > 0 ? `-${JSON.stringify(locators)}` : ''
   return {
@@ -126,7 +127,7 @@ export function elevenLabsProvider(options: {
     async synthesize(text, voice = options.voice, synthesisOptions) {
       const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}/with-timestamps`, {
         method: 'POST',
-        signal: synthesisOptions?.signal,
+        ...(synthesisOptions?.signal === undefined ? {} : { signal: synthesisOptions.signal }),
         headers: { 'xi-api-key': options.apiKey(), 'content-type': 'application/json' },
         body: JSON.stringify({
           text,
@@ -135,11 +136,9 @@ export function elevenLabsProvider(options: {
           ...(synthesisOptions?.voiceSettings === undefined ? {} : { voice_settings: synthesisOptions.voiceSettings }),
         }),
       })
-      if (!response.ok) throw new Error(`ElevenLabs refused the synthesis: ${response.status} ${await response.text()}`)
-      const body = (await response.json()) as {
-        audio_base64: string
-        alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] }
-      }
+      if (!response.ok) throw new Error(`ElevenLabs refused the synthesis: ${String(response.status)} ${await response.text()}`)
+      const body: unknown = await response.json()
+      if (!isElevenLabsReply(body)) throw new Error('ElevenLabs returned an invalid synthesis reply.')
       const { characters, character_start_times_seconds: starts, character_end_times_seconds: ends } = body.alignment
       const words = wordsFromCharacters(characters, starts, ends)
       return {
@@ -156,7 +155,7 @@ export function elevenLabsProvider(options: {
 // without timestamps. Both halves are the host's.
 export function alignedProvider(options: {
   id: string
-  inlineIpa?: InlineIpaForm
+  inlineIpa?: InlineIpaForm | undefined
   speak: (
     text: string,
     voice?: string,
@@ -171,7 +170,9 @@ export function alignedProvider(options: {
       const audio = await options.speak(text, voice, synthesisOptions)
       const words = await options.align(audio.bytes, text)
       const expected = splitWords(text).length
-      if (words.length !== expected) throw new Error(`The aligner placed ${words.length} words; the narration has ${expected}.`)
+      if (words.length !== expected) {
+        throw new Error(`The aligner placed ${String(words.length)} words; the narration has ${String(expected)}.`)
+      }
       return { words, durationMs: audio.durationMs, audio: { bytes: audio.bytes, extension: audio.extension } }
     },
   }
@@ -183,10 +184,42 @@ export interface Narrated {
   audio: string | null
 }
 
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'number')
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+function isElevenLabsReply(value: unknown): value is {
+  audio_base64: string
+  alignment: { characters: string[]; character_start_times_seconds: number[]; character_end_times_seconds: number[] }
+} {
+  if (value === null || typeof value !== 'object' || !('audio_base64' in value) || typeof value.audio_base64 !== 'string') return false
+  if (!('alignment' in value) || value.alignment === null || typeof value.alignment !== 'object') return false
+  const alignment = value.alignment
+  return (
+    'characters' in alignment &&
+    isStringArray(alignment.characters) &&
+    'character_start_times_seconds' in alignment &&
+    isNumberArray(alignment.character_start_times_seconds) &&
+    'character_end_times_seconds' in alignment &&
+    isNumberArray(alignment.character_end_times_seconds)
+  )
+}
+
+function isNarrated(value: unknown): value is Narrated {
+  if (value === null || typeof value !== 'object') return false
+  if (!('durationMs' in value) || typeof value.durationMs !== 'number') return false
+  if (!('audio' in value) || (value.audio !== null && typeof value.audio !== 'string')) return false
+  return 'words' in value && Array.isArray(value.words)
+}
+
 export async function narrate(
   provider: VoiceProvider,
   text: string,
-  options: { cacheDirectory: string; voice?: string } & VoiceSynthesisOptions,
+  options: { cacheDirectory: string; voice?: string | undefined } & VoiceSynthesisOptions,
 ): Promise<Narrated> {
   options.signal?.throwIfAborted()
   // The signal is excluded because cancellation controls the work, not the audio it produces.
@@ -198,7 +231,11 @@ export async function narrate(
     .slice(0, 16)
   mkdirSync(options.cacheDirectory, { recursive: true })
   const timings = path.join(options.cacheDirectory, `${hash}.json`)
-  if (existsSync(timings)) return JSON.parse(readFileSync(timings, 'utf8')) as Narrated
+  if (existsSync(timings)) {
+    const cached: unknown = JSON.parse(readFileSync(timings, 'utf8'))
+    if (!isNarrated(cached)) throw new Error(`The narration cache ${timings} is invalid.`)
+    return cached
+  }
   const synthesisOptions =
     options.voiceSettings === undefined && options.signal === undefined
       ? undefined

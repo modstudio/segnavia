@@ -39,11 +39,11 @@ async function dictionaryRequest(options: {
   path: string
   method: 'PATCH' | 'POST'
   body: unknown
-  signal?: AbortSignal
+  signal?: AbortSignal | undefined
 }): Promise<Response> {
   const response = await fetch(`${ELEVENLABS_API}${options.path}`, {
     method: options.method,
-    signal: options.signal,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
     headers: { 'xi-api-key': options.apiKey(), 'content-type': 'application/json' },
     body: JSON.stringify(options.body),
   })
@@ -62,18 +62,18 @@ async function dictionaryReply(response: Response): Promise<PronunciationDiction
     throw new LexiconRefusedError(response.status, 'the reply named no dictionary id')
   }
   const versionId = 'version_id' in body && typeof body.version_id === 'string' ? body.version_id : undefined
-  return { id: body.id, versionId }
+  return { id: body.id, ...(versionId === undefined ? {} : { versionId }) }
 }
 
 export async function publishElevenLabsLexicon(options: {
   apiKey: () => string
   lexicon: Lexicon
   name: string
-  description?: string
-  dictionaryId?: string
-  phonemes?: boolean
-  caseSensitive?: boolean
-  signal?: AbortSignal
+  description?: string | undefined
+  dictionaryId?: string | undefined
+  phonemes?: boolean | undefined
+  caseSensitive?: boolean | undefined
+  signal?: AbortSignal | undefined
 }): Promise<PronunciationDictionary | null> {
   if (options.lexicon.entries.length === 0 && options.dictionaryId === undefined) return null
 
@@ -98,7 +98,7 @@ export async function publishElevenLabsLexicon(options: {
     apiKey: options.apiKey,
     path,
     method: 'POST',
-    signal: options.signal,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
     body: updating
       ? { rules }
       : { name: options.name, ...(options.description === undefined ? {} : { description: options.description }), rules },
@@ -109,13 +109,13 @@ export async function publishElevenLabsLexicon(options: {
 export async function archiveElevenLabsLexicon(options: {
   apiKey: () => string
   dictionaryId: string
-  signal?: AbortSignal
+  signal?: AbortSignal | undefined
 }): Promise<void> {
   await dictionaryRequest({
     apiKey: options.apiKey,
     path: `pronunciation-dictionaries/${encodeURIComponent(options.dictionaryId)}`,
     method: 'PATCH',
-    signal: options.signal,
+    ...(options.signal === undefined ? {} : { signal: options.signal }),
     body: { archived: true },
   })
 }
