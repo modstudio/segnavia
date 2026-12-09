@@ -1,12 +1,18 @@
-import type { JSONContent } from '@tiptap/core'
 import type { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { richMarkdownManager, richSchema, scopedRichMarkdownManager } from './markdown-rich-extensions.ts'
 import { isLockedToken, isSilentToken, lockedFenceLabel, lockedNode, type MarkedToken } from './markdown-rich-locked.ts'
 import { normalizeReferenceLabel, RAW_INLINE_NAME } from './markdown-rich-raw-inline.ts'
 import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-rich-source-attrs.ts'
+import { richJsonAttrs, type RichJsonAttrs } from './markdown-rich-json.ts'
 
-type Json = JSONContent
+interface Json {
+  type?: string | undefined
+  text?: string | undefined
+  attrs?: RichJsonAttrs | undefined
+  marks?: Json[] | undefined
+  content?: Json[] | undefined
+}
 export type RichDocumentNode = Json | Node
 interface Block {
   raw: string
@@ -31,8 +37,8 @@ export interface DocumentBodyTransform {
   join: (editable: string, retained: string) => string
 }
 export interface RichDocumentOptions {
-  bodyTransform?: DocumentBodyTransform
-  lockedFences?: Record<string, string>
+  bodyTransform?: DocumentBodyTransform | undefined
+  lockedFences?: Record<string, string> | undefined
 }
 
 let cachedOriginal: CachedOriginal | undefined
@@ -40,6 +46,38 @@ const objectKeys = new WeakMap<object, string>()
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+interface SemanticRecord {
+  type?: unknown
+  text?: unknown
+  marks?: unknown
+  attrs?: unknown
+}
+function isSemanticRecord(value: unknown): value is SemanticRecord {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+function recordValue(record: object, name: string): unknown {
+  return Object.entries(record).find(([key]) => key === name)?.[1]
+}
+function isJson(value: unknown): value is Json {
+  return isRecord(value)
+}
+function jsonNodes(value: unknown): Json[] {
+  return Array.isArray(value) ? value.filter(isJson) : []
+}
+function markedTokens(value: unknown): MarkedToken[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item): MarkedToken[] => {
+    if (!isRecord(item)) return []
+    const type = recordValue(item, 'type')
+    const raw = recordValue(item, 'raw')
+    if (typeof type !== 'string' || typeof raw !== 'string') return []
+    const langValue = recordValue(item, 'lang')
+    const depthValue = recordValue(item, 'depth')
+    const lang = typeof langValue === 'string' ? langValue : undefined
+    const depth = typeof depthValue === 'number' ? depthValue : undefined
+    return [{ type, raw, lang, depth }]
+  })
 }
 function keptAttrs(attrs: Record<string, unknown>): Record<string, unknown> | undefined {
   const kept = Object.fromEntries(
@@ -50,14 +88,19 @@ function keptAttrs(attrs: Record<string, unknown>): Record<string, unknown> | un
 function canonical(node: Json): unknown {
   const next: Record<string, unknown> = { type: node.type }
   if (typeof node.text === 'string') next.text = node.text
-  const attrs = node.attrs && isRecord(node.attrs) ? keptAttrs(node.attrs) : undefined
+  const attrs = node.attrs ? keptAttrs(Object.fromEntries(Object.entries(node.attrs))) : undefined
   if (attrs) next.attrs = attrs
-  if (node.marks?.length) next.marks = node.marks.map((mark) => canonical(mark as Json))
-  if (node.content?.length) next.content = node.content.map(canonical)
+  const marks = jsonNodes(node.marks)
+  const content = jsonNodes(node.content)
+  if (marks.length) next.marks = marks.map(canonical)
+  if (content.length) next.content = content.map(canonical)
   return next
 }
 function asJson(node: RichDocumentNode): Json {
-  return node instanceof Node ? node.toJSON() : node
+  if (!(node instanceof Node)) return node
+  const json: unknown = node.toJSON()
+  if (!isJson(json)) throw new Error('Rich Markdown node did not serialize to an object.')
+  return json
 }
 function nodeKey(node: RichDocumentNode): string {
   const cached = objectKeys.get(node)
@@ -68,7 +111,7 @@ function nodeKey(node: RichDocumentNode): string {
 }
 const isEmptyParagraph = (node: RichDocumentNode) => {
   const json = asJson(node)
-  return json.type === 'paragraph' && !json.content?.length && !json.text
+  return json.type === 'paragraph' && jsonNodes(json.content).length === 0 && !json.text
 }
 const dropTrailingEmptyParagraph = <T extends RichDocumentNode>(nodes: readonly T[]): readonly T[] => {
   const last = nodes.at(-1)
@@ -80,7 +123,7 @@ function parseBlock(manager: MarkdownManager, token: MarkedToken, raw: string, l
   if (isSilentToken(token)) return []
   if (isLockedToken(token, lockedFences)) return [lockedNode(raw, lockedFenceLabel(lockedFences, token.lang))]
   const parsed = manager.parse(raw)
-  return (Node.fromJSON(richSchema(), parsed).toJSON().content ?? []) as Json[]
+  return jsonNodes(Node.fromJSON(richSchema(), parsed).toJSON().content)
 }
 
 function definitionLabels(tokens: readonly MarkedToken[]): Set<string> {
@@ -95,7 +138,7 @@ function definitionLabels(tokens: readonly MarkedToken[]): Set<string> {
 function blocks(markdown: string, labels: ReadonlySet<string>, lockedFences: Record<string, string> = {}): Block[] {
   const out: Block[] = []
   const manager = scopedRichMarkdownManager(labels)
-  const tokens = manager.instance.lexer(markdown) as MarkedToken[]
+  const tokens = markedTokens(manager.instance.lexer(markdown))
   let at = 0
   let prevEnd = 0
   for (const token of tokens) {
@@ -124,7 +167,7 @@ function originalEntry(original: string, options: RichDocumentOptions): CachedOr
     return cachedOriginal
   const split = options.bodyTransform?.split(original)
   const editable = split?.editable ?? original
-  const initialTokens = richMarkdownManager().instance.lexer(editable) as MarkedToken[]
+  const initialTokens = markedTokens(richMarkdownManager().instance.lexer(editable))
   const labels = definitionLabels(initialTokens)
   const editableBlocks = blocks(editable, labels, options.lockedFences)
   const nodes = editableBlocks.flatMap((block) => block.nodes)
@@ -169,10 +212,10 @@ function semantic(value: unknown, attrNodeType?: unknown): unknown {
     for (const item of values) {
       const previous = merged.at(-1)
       if (
-        isRecord(item) &&
+        isSemanticRecord(item) &&
         item.type === 'text' &&
         typeof item.text === 'string' &&
-        isRecord(previous) &&
+        isSemanticRecord(previous) &&
         previous.type === 'text' &&
         typeof previous.text === 'string' &&
         JSON.stringify(previous.marks) === JSON.stringify(item.marks)
@@ -183,11 +226,15 @@ function semantic(value: unknown, attrNodeType?: unknown): unknown {
     return merged
   }
   if (!isRecord(value)) return value
-  if (value.type === RAW_INLINE_NAME && isRecord(value.attrs) && /^\\(?:\[|\])$/.test(String(value.attrs.source))) {
-    return { type: 'text', text: value.attrs.display }
+  const semanticValue = isSemanticRecord(value) ? value : {}
+  const attrs = richJsonAttrs(semanticValue.attrs)
+  if (semanticValue.type === RAW_INLINE_NAME && /^\\(?:\[|\])$/.test(String(attrs.source))) {
+    return { type: 'text', text: attrs.display }
   }
   return meaningfulAttributes(
-    Object.fromEntries(Object.entries(value).map(([key, item]) => [key, semantic(item, key === 'attrs' ? value.type : undefined)])),
+    Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, semantic(item, key === 'attrs' ? semanticValue.type : undefined)]),
+    ),
     {},
     attrNodeType,
   )
@@ -227,10 +274,12 @@ function dangerousBracketOffsets(markdown: string, manager: MarkdownManager): nu
       pending.push(...[...value].reverse())
       continue
     }
-    const token = value as Record<string, unknown>
-    const raw = typeof token.raw === 'string' ? token.raw : ''
-    const type = token.type
-    const source = typeof token.source === 'string' ? token.source : raw
+    const token = Object.fromEntries(Object.entries(value))
+    const rawValue = recordValue(token, 'raw')
+    const raw = typeof rawValue === 'string' ? rawValue : ''
+    const type = recordValue(token, 'type')
+    const sourceValue = recordValue(token, 'source')
+    const source = typeof sourceValue === 'string' ? sourceValue : raw
     if ((type === 'link' || type === 'image' || type === RAW_INLINE_NAME) && source.includes('[')) {
       sources.push(raw || source)
       continue
@@ -269,7 +318,9 @@ function serializeNodes(nodes: readonly RichDocumentNode[], definitionLabels: Re
   const protect = (node: Json): Json => ({
     ...node,
     text:
-      node.type === 'text' && typeof node.text === 'string' && !node.marks?.some((mark) => mark.type === 'link')
+      node.type === 'text' &&
+      typeof node.text === 'string' &&
+      !jsonNodes(node.marks).some((mark) => mark.type === 'link')
         ? node.text.replaceAll('[', textOpenMarker).replaceAll(']', textCloseMarker)
         : node.text,
     attrs:
@@ -279,7 +330,7 @@ function serializeNodes(nodes: readonly RichDocumentNode[], definitionLabels: Re
             source: node.attrs.source.replaceAll('&', marker).replaceAll('\\[', openMarker).replaceAll('\\]', closeMarker),
           }
         : node.attrs,
-    content: node.content?.map(protect),
+    content: jsonNodes(node.content).map(protect),
   })
   const manager = scopedRichMarkdownManager(definitionLabels)
   const render = (content: Json[]) =>
@@ -356,7 +407,7 @@ function stitch(entry: CachedOriginal, edited: readonly RichDocumentNode[], keys
 }
 
 export function parseRichDocument(markdown: string, options: RichDocumentOptions = {}): Json[] {
-  return dropTrailingEmptyParagraph(originalEntry(markdown, options).nodes) as Json[]
+  return [...dropTrailingEmptyParagraph(originalEntry(markdown, options).nodes)]
 }
 export function saveRichDocument(original: string, edited: readonly RichDocumentNode[], options: RichDocumentOptions = {}): string {
   const prepared = dropTrailingEmptyParagraph(edited)

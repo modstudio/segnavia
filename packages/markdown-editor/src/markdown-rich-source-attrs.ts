@@ -2,8 +2,12 @@ import type { JSONContent } from '@tiptap/core'
 import { RAW_INLINE_NAME } from './markdown-rich-raw-inline.ts'
 
 interface MeaningfulOptions {
-  keepEmptyArrays?: boolean
-  omitDefaultTableSpans?: boolean
+  keepEmptyArrays?: boolean | undefined
+  omitDefaultTableSpans?: boolean | undefined
+}
+
+function recordValue(value: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value))
 }
 
 export function isRecordedSourceAttr(key: string, nodeType: unknown): boolean {
@@ -13,8 +17,8 @@ export function isRecordedSourceAttr(key: string, nodeType: unknown): boolean {
 export function meaningfulAttributes(value: unknown, options: MeaningfulOptions = {}, attrNodeType?: unknown): unknown {
   if (Array.isArray(value)) return value.map((item) => meaningfulAttributes(item, options))
   if (!value || typeof value !== 'object') return value
-  const record = value as Record<string, unknown>
-  const nodeType = record.type ?? attrNodeType
+  const record = recordValue(value)
+  const nodeType = record['type'] ?? attrNodeType
   const out: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(record)) {
     if (key === 'dir' || isRecordedSourceAttr(key, nodeType) || item === null || item === undefined) continue
@@ -31,10 +35,12 @@ export function withoutRecordedSourceAttrs(value: JSONContent): JSONContent {
   const attrs = value.attrs
     ? Object.fromEntries(Object.entries(value.attrs).filter(([key]) => !isRecordedSourceAttr(key, value.type)))
     : value.attrs
+  const marks = value.marks?.map((mark) => withoutRecordedSourceAttrs(mark))
+  const content = value.content?.map(withoutRecordedSourceAttrs)
   return {
     ...value,
-    attrs,
-    marks: value.marks?.map((mark) => withoutRecordedSourceAttrs(mark)) as JSONContent['marks'],
-    content: value.content?.map(withoutRecordedSourceAttrs),
+    ...(attrs === undefined ? {} : { attrs }),
+    ...(marks === undefined ? {} : { marks }),
+    ...(content === undefined ? {} : { content }),
   }
 }

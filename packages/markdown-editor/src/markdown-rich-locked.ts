@@ -1,5 +1,5 @@
 import { isDiagramFence, isGithubAlertBlock } from '@segnavia/html'
-import { Node } from '@tiptap/core'
+import { Node, type JSONContent } from '@tiptap/core'
 
 export const LOCKED_BLOCK_NAME = 'lockedBlock'
 const FOOTNOTE_OPENING = /^ {0,3}\[\^/m
@@ -7,8 +7,8 @@ const FOOTNOTE_OPENING = /^ {0,3}\[\^/m
 export interface MarkedToken {
   type: string
   raw: string
-  lang?: string
-  depth?: number
+  lang?: string | undefined
+  depth?: number | undefined
 }
 
 function matchFootnoteDefinition(src: string): string | undefined {
@@ -72,7 +72,7 @@ export function isSilentToken(token: MarkedToken): boolean {
   return token.type === 'def' || (token.type === 'html' && isHtmlComment(token.raw))
 }
 
-export function lockedNode(source: string, label?: string) {
+export function lockedNode(source: string, label?: string | undefined): JSONContent {
   return { type: LOCKED_BLOCK_NAME, attrs: { source, label: label ?? null, dir: 'auto' } }
 }
 

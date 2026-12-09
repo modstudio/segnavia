@@ -2,8 +2,9 @@ import { type FontReference, persistedFontManifestWithReferences } from '@segnav
 import { createPageElement, HEADLESS_ELEMENTS, SegnaviaPage } from '@segnavia/frame'
 import type { FontsOptions } from '@segnavia/frame/fonts'
 import { safeMarkdownUrl } from '@segnavia/html'
-import { Editor, type JSONContent } from '@tiptap/core'
-import type { Node } from '@tiptap/pm/model'
+import { type AnyExtension, Editor, type JSONContent, type Node as TiptapNode } from '@tiptap/core'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import type { MarkdownEditorLabels } from './markdown-editor-labels.ts'
 import { labelRawInline, type RawInlineIndicator, selectedRawInlineAtom } from './markdown-raw-inline-indication.ts'
 import { type RichEditorState, richEditorState, richKeyboard } from './markdown-rich-commands.ts'
 import { richExtensions } from './markdown-rich-extensions.ts'
@@ -19,13 +20,13 @@ import {
 if (!customElements.get(HEADLESS_ELEMENTS.page)) customElements.define(HEADLESS_ELEMENTS.page, SegnaviaPage)
 
 interface LockedViewOptions {
-  alertLabels?: Record<string, string>
+  alertLabels?: Record<string, string> | undefined
   css: () => string
   fontReferences: FontReference[]
-  fonts?: FontsOptions
+  fonts?: FontsOptions | undefined
 }
 
-function lockedView(options: () => LockedViewOptions) {
+function lockedView(options: () => LockedViewOptions): TiptapNode {
   return LockedBlock.extend({
     addNodeView() {
       return ({ node }) => {
@@ -33,7 +34,7 @@ function lockedView(options: () => LockedViewOptions) {
         dom.part.add('locked-block')
         dom.dir = 'auto'
         dom.contentEditable = 'false'
-        const label = typeof node.attrs.label === 'string' ? node.attrs.label : null
+        const label = typeof node.attrs['label'] === 'string' ? node.attrs['label'] : null
         if (label) {
           dom.dataset.lockedLabel = label
           const text = document.createElement('span')
@@ -52,7 +53,7 @@ function lockedView(options: () => LockedViewOptions) {
             kind: 'page',
             settings: { scripts: 'refuse' },
             style: { fonts: fontManifest },
-            children: [{ type: 'page', body: { markdown: String(node.attrs.source ?? '') } }],
+            children: [{ type: 'page', body: { markdown: String(node.attrs['source'] ?? '') } }],
           }
           dom.append(page)
         }
@@ -62,28 +63,37 @@ function lockedView(options: () => LockedViewOptions) {
   })
 }
 
-function rawInlineView(options: () => RichAdapterOptions) {
+function rawInlineView(options: () => RichAdapterOptions): TiptapNode {
   return RawInline.extend({
     addNodeView() {
       return ({ node }) => {
         const dom = document.createElement('span')
         dom.part.add('raw-inline')
         dom.setAttribute(RAW_INLINE_ATTRIBUTE, '')
-        dom.setAttribute(RAW_INLINE_SOURCE_ATTRIBUTE, String(node.attrs.source ?? ''))
-        dom.setAttribute(RAW_INLINE_DISPLAY_ATTRIBUTE, String(node.attrs.display ?? ''))
+        dom.setAttribute(RAW_INLINE_SOURCE_ATTRIBUTE, String(node.attrs['source'] ?? ''))
+        dom.setAttribute(RAW_INLINE_DISPLAY_ATTRIBUTE, String(node.attrs['display'] ?? ''))
         dom.dir = 'auto'
         dom.contentEditable = 'false'
-        dom.textContent = String(node.attrs.display ?? '')
+        dom.textContent = String(node.attrs['display'] ?? '')
         labelRawInline(dom, options().labels())
-        dom.addEventListener('pointerenter', () => options().indicator.pointerEnter(dom))
-        dom.addEventListener('pointerleave', () => options().indicator.pointerLeave(dom))
-        return { dom, destroy: () => options().indicator.pointerLeave(dom) }
+        dom.addEventListener('pointerenter', () => {
+          options().indicator.pointerEnter(dom)
+        })
+        dom.addEventListener('pointerleave', () => {
+          options().indicator.pointerLeave(dom)
+        })
+        return {
+          dom,
+          destroy: () => {
+            options().indicator.pointerLeave(dom)
+          },
+        }
       }
     },
   })
 }
 
-function extensions(options: () => RichAdapterOptions, keyboard: Parameters<typeof richKeyboard>[0]) {
+function extensions(options: () => RichAdapterOptions, keyboard: Parameters<typeof richKeyboard>[0]): AnyExtension[] {
   return [
     ...richExtensions().map((extension) => {
       if (extension.name === LOCKED_BLOCK_NAME) return lockedView(options)
@@ -109,10 +119,10 @@ export type RichAdapterOptions = LockedViewOptions & {
   editLocked: () => boolean
   linkOrigins: () => Iterable<string> | undefined
   linkRequest: (href: string | null) => void
-  labels: () => import('./markdown-editor-labels.ts').MarkdownEditorLabels
+  labels: () => MarkdownEditorLabels
   mount: HTMLElement
   indicator: RawInlineIndicator
-  change: (content: readonly Node[]) => void
+  change: (content: readonly ProseMirrorNode[]) => void
   save: () => void
   state: (state: RichEditorState) => void
   toggleMode: () => boolean
@@ -135,7 +145,9 @@ export function mountRichEditor(options: RichAdapterOptions): Editor {
       },
       transformPastedHTML: (html) => pastedHtml(html, options.linkOrigins()),
     },
-    onUpdate: ({ editor: instance }) => options.change(Array.from(instance.state.doc.content.content)),
+    onUpdate: ({ editor: instance }) => {
+      options.change(Array.from(instance.state.doc.content.content))
+    },
     onTransaction: ({ editor: instance }) => {
       options.state(richEditorState(instance))
       options.indicator.selectionSelect(selectedRawInlineAtom(instance))
@@ -144,7 +156,9 @@ export function mountRichEditor(options: RichAdapterOptions): Editor {
       options.state(richEditorState(instance))
       options.indicator.selectionSelect(selectedRawInlineAtom(instance))
     },
-    onBlur: () => options.indicator.end(),
+    onBlur: () => {
+      options.indicator.end()
+    },
   })
   options.state(richEditorState(editor))
   return editor

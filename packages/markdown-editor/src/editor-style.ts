@@ -3,6 +3,6 @@ import { EDITOR_CSS } from './editor-css.ts'
 
 export { EDITOR_CSS } from './editor-css.ts'
 
-export function ensureEditorStyle(element: Element) {
+export function ensureEditorStyle(element: Element): void {
   ensureStyle(element, 'markdown-editor', EDITOR_CSS)
 }

@@ -1,4 +1,9 @@
-import { type AppFont, type FontFace as FontFaceData, type FontReference, fontManifestWithReferences } from '@segnavia/format'
+import {
+  type AppFont,
+  type FontFace as FontFaceData,
+  type FontReference,
+  fontManifestWithReferences,
+} from '@segnavia/format'
 import {
   appNames,
   FontRefusedError,
@@ -15,6 +20,12 @@ function nativeFace(face: FontFaceData): FontFace {
   if (face.unicodeRange !== undefined) descriptors.unicodeRange = face.unicodeRange
   const source = 'data' in face ? new Uint8Array(face.data).buffer : `url(${JSON.stringify(face.url)})`
   return new FontFace(face.family, source, descriptors)
+}
+
+function missingAppFont(name: string): FontRefusedError {
+  return new FontRefusedError(
+    `markdown editor could not establish app font ${JSON.stringify(name)}; make that font available from the source to clear this refusal.`,
+  )
 }
 
 export async function registerMarkdownEditorFonts(
@@ -45,10 +56,7 @@ export async function registerMarkdownEditorFonts(
       requireAppFontName(name, 'markdown editor')
       const resolved = await fonts.source.font(name, { signal })
       signal.throwIfAborted()
-      if (!resolved)
-        throw new FontRefusedError(
-          `markdown editor could not establish app font ${JSON.stringify(name)}; make that font available from the source to clear this refusal.`,
-        )
+      if (!resolved) throw missingAppFont(name)
       app.set(name, resolved)
       const property = `--segnavia-font-${name}`
       element.style.setProperty(property, `${JSON.stringify(resolved.family)},${resolved.generic ?? 'sans-serif'}`)

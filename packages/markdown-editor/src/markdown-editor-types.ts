@@ -23,6 +23,6 @@ export interface SegnaviaMarkdownEditor extends Omit<HTMLElement, 'title'> {
   unstyled: boolean
   run<C extends MarkdownEditorCommand>(
     command: C,
-    args?: C extends keyof MarkdownEditorCommandArgs ? MarkdownEditorCommandArgs[C] : never,
+    args?: (C extends keyof MarkdownEditorCommandArgs ? MarkdownEditorCommandArgs[C] : never) | undefined,
   ): boolean
 }
