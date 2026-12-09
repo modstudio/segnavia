@@ -38,12 +38,33 @@ export interface RendererOptions {
 
 type LegacyPagePdfOptions = PageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 type PagePdfHostFields = 'origins' | 'effects' | 'preflight' | 'asOf' | 'pageWidths' | 'protection' | 'watermark'
-export type PagePdfOptions = Omit<PagePdfDataOptions, PagePdfHostFields> &
-  Pick<LegacyPagePdfOptions, PagePdfHostFields> &
-  Omit<LegacyPagePdfOptions, keyof PagePdfDataOptions>
+type OptionalHostOptions<Options> = { [Field in keyof Options]?: Options[Field] | undefined }
+type KeysOfUnion<Value> = Value extends unknown ? keyof Value : never
+type ValueAtKey<Value, Key extends PropertyKey> = Value extends unknown ? (Key extends keyof Value ? Value[Key] : never) : never
+type AddedHostFields<Data, Host> = {
+  [Field in Exclude<KeysOfUnion<NonNullable<Host>>, KeysOfUnion<NonNullable<Data>>>]?: ValueAtKey<NonNullable<Host>, Field> | undefined
+}
+type HostExtendedField<Data, Host, FullData = Data> =
+  | Data
+  | Host
+  | (Data extends object ? Data & AddedHostFields<FullData, Extract<NonNullable<Host>, object>> : Data)
+type SchemaOptionsWithHostExtensions<DataOptions, HostExtensions> = Omit<DataOptions, keyof HostExtensions> & {
+  [Field in keyof HostExtensions]?: (Field extends keyof DataOptions ? DataOptions[Field] : never) | HostExtensions[Field] | undefined
+}
+type PagePdfHostExtensions = OptionalHostOptions<Omit<LegacyPagePdfOptions, keyof PagePdfDataOptions>> & {
+  [Field in PagePdfHostFields]?: HostExtendedField<PagePdfDataOptions[Field], LegacyPagePdfOptions[Field]> | undefined
+}
+type LegacyPagesPdfOptions = LegacyPagePdfOptions & {
+  imposition?: ImpositionInput
+  skipRefused?: false | { report(refused: readonly InputRefusal[]): void }
+}
+type PagesPdfHostFields = PagePdfHostFields | 'imposition' | 'skipRefused'
+type PagesPdfHostExtensions = OptionalHostOptions<Omit<LegacyPagesPdfOptions, keyof PagesPdfDataOptions>> & {
+  [Field in PagesPdfHostFields]?: HostExtendedField<PagesPdfDataOptions[Field], LegacyPagesPdfOptions[Field]> | undefined
+}
+export type PagePdfOptions = SchemaOptionsWithHostExtensions<PagePdfDataOptions, PagePdfHostExtensions>
 export type ParsedPagePdfOptions = ParsedPageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
-export type PagesPdfOptions = PagePdfOptions &
-  Pick<PagesPdfDataOptions, 'imposition'> & { skipRefused?: false | { report(refused: readonly InputRefusal[]): void } }
+export type PagesPdfOptions = SchemaOptionsWithHostExtensions<PagesPdfDataOptions, PagesPdfHostExtensions>
 export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
   imposition?: ImpositionInput
   skipRefused?: { report(refused: readonly InputRefusal[]): void }

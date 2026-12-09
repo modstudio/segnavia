@@ -60,8 +60,9 @@ published entry point from consumer projects that check library declarations
 (`skipLibCheck: false`) under `strict`, `exactOptionalPropertyTypes`,
 `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`,
 `noFallthroughCasesInSwitch` and `noPropertyAccessFromIndexSignature`. The
-published declarations must hold for the strictest consumer, not only for this
-repository's own settings.
+same consumer asserts that each `RENDER_OPTION_SCHEMAS` parse output is
+assignable to its renderer method's options. The published declarations must
+hold for the strictest consumer, not only for this repository's own settings.
 
 Repository structure includes each package README's entry table, which
 `bun run readmes` generates from the package's exports and the runtime rules in

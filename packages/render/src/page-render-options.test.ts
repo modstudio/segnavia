@@ -27,7 +27,51 @@ test('pagesPdf skipping requires a refusal report', () => {
   const report = () => {}
   expect(parseRenderCallOptions('pagesPdf', { skipRefused: { report } }).skipRefused?.report).toBe(report)
   expect(parseRenderCallOptions('pagesPdf', { skipRefused: false } as never).skipRefused).toBeUndefined()
+  expect(parseRenderCallOptions('pagesPdf', { skipRefused: undefined }).skipRefused).toBeUndefined()
+  expect(() => parseRenderCallOptions('pagesPdf', { skipRefused: {} } as never)).toThrow(
+    'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+  )
+  expect(() => parseRenderCallOptions('pagesPdf', { skipRefused: { report: undefined } } as never)).toThrow(
+    'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+  )
   expect(() => parseRenderCallOptions('pagesPdf', { skipRefused: true } as never)).toThrow('options.skipRefused needs a report function')
+})
+
+test('treats an explicitly undefined host callback as absent', () => {
+  expect(parseRenderCallOptions('pagePdf', { preflight: { profile: 'strict', report: undefined } }).preflight).toMatchObject({ seed: [] })
+})
+
+const sharedDataSample = {
+  edition: 'proof',
+  origins: [{ origin: 'https://assets.example', kinds: ['image', 'font'] }],
+  css: 'html { color: black }',
+  limits: { pages: 3 },
+  boundMs: 1_000,
+  waitForPageReady: true,
+  preferCssPageSize: true,
+  pageWidths: { standard: 640 },
+  effects: { raster: { dpi: 144, quality: 80 } },
+  moment: 0,
+  asOf: { zone: 'UTC' },
+  preflight: { profile: 'strict' },
+  protection: { ownerPassword: 'owner', permissions: { print: 'low' } },
+  watermark: { text: 'Draft', opacity: 0.5 },
+  metadata: { title: 'Title' },
+} as const
+
+const renderOptionSamples = {
+  pagePdf: sharedDataSample,
+  pagesPdf: { ...sharedDataSample, imposition, skipRefused: false },
+} as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
+
+test('schema output survives render-call parsing for every render option schema', () => {
+  for (const call of Object.keys(RENDER_OPTION_SCHEMAS) as Array<keyof typeof RENDER_OPTION_SCHEMAS>) {
+    const sample = renderOptionSamples[call]
+    expect(Object.keys(sample).sort()).toEqual(Object.keys(RENDER_OPTION_SCHEMAS[call].shape).sort())
+    const direct = parseRenderCallOptions(call, sample as never)
+    const output = RENDER_OPTION_SCHEMAS[call].parse(sample)
+    expect(parseRenderCallOptions(call, output as never)).toEqual(direct)
+  }
 })
 
 const refusalRows = [
@@ -143,6 +187,7 @@ test('keeps host-only options out of the schema while the method parser preserve
 test('derived option types accept readonly, iterable and callback values typed callers pass', () => {
   const approvals: readonly OriginApproval[] = [{ origin: 'https://assets.example', kinds: ['image', 'font'] as const }]
   const page: PagePdfOptions = {
+    asOf: undefined,
     origins: new Set(approvals),
     limits: { pages: 3 },
     pageWidths: { standard: 640 },
