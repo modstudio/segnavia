@@ -1,5 +1,4 @@
 import { renderIssuePath } from '@segnavia/format'
-import type { CoverImageOptions } from './cover-image.ts'
 import { DECK_PDF_HOST_OPTION_KEYS, DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
 import { DECK_VIDEO_HOST_OPTION_KEYS, DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
 import { RenderRefusedError } from './errors.ts'
@@ -34,34 +33,6 @@ import type {
   StampPdfOptions,
 } from './renderer.ts'
 
-const RENDER_KEYS = {
-  newId: true,
-  edition: true,
-  origins: true,
-  assets: true,
-  assetBudget: true,
-  css: true,
-  fonts: true,
-  fontSource: true,
-  brandSource: true,
-  fontLoad: true,
-  progress: true,
-  localFonts: true,
-  limits: true,
-  boundMs: true,
-  waitForPageReady: true,
-  preferCssPageSize: true,
-  beforeOutput: true,
-  slots: true,
-  placements: true,
-  pageWidths: true,
-  effects: true,
-  overflow: true,
-  marks: true,
-  press: true,
-} as const
-
-const AS_OF_KEYS = { moment: true, anchors: true, asOf: true } as const
 function schemaOptionKeys<const Shape extends Record<string, unknown>>(shape: Shape): Record<keyof Shape, true> {
   return Object.fromEntries(Object.keys(shape).map((key) => [key, true])) as Record<keyof Shape, true>
 }

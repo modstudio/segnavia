@@ -106,7 +106,7 @@ const DeckVideoOptionsObject = unknownFirstRenderObject(
     css: stringOption('deckVideo', 'css'),
     limits: Limits.optional(),
     boundMs: z.number({ error: 'deckVideo options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.' }).optional(),
-    ...asOfShape('deckVideo', true),
+    ...asOfShape('deckVideo'),
     size: VideoSize,
     playerStyle: PlayerStyle.optional(),
     playerCss: PlayerCss.optional(),

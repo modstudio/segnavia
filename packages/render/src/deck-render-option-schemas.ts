@@ -96,7 +96,7 @@ export const DeckPdfOptionsSchema = unknownFirstRenderObject(
   [],
   {
     ...serializableRenderShape('deckPdf'),
-    ...asOfShape('deckPdf', true),
+    ...asOfShape('deckPdf'),
     preflight: renderPreflightSchema('deckPdf').optional(),
     protection: protectionSchema('deckPdf').optional(),
     layout: z

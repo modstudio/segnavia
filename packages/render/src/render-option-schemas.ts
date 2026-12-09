@@ -5,7 +5,15 @@ import { DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
-import { asOfShape, authoredSharedSchema, type HostPath, hostOptionKeys, type SchemaCall, serializableRenderShape } from './render-option-schema-shared.ts'
+import {
+  asOfShape,
+  authoredSharedSchema,
+  booleanOption,
+  type HostPath,
+  hostOptionKeys,
+  type SchemaCall,
+  serializableRenderShape,
+} from './render-option-schema-shared.ts'
 import { watermarkSchema } from './watermark-options.ts'
 
 export const PAGE_PDF_HOST_PATHS = [
@@ -44,6 +52,8 @@ export const BOOK_PLAN_HOST_OPTION_KEYS = hostOptionKeys(BOOK_PLAN_HOST_PATHS)
 export const PAGE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(PAGE_IMAGE_HOST_PATHS)
 export const COVER_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(COVER_IMAGE_HOST_PATHS)
 export const SLIDE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(SLIDE_IMAGE_HOST_PATHS)
+
+type ImageCall = Extract<SchemaCall, 'pageImage' | 'coverImage' | 'slideImage'>
 
 function breaksSchema(call: Extract<SchemaCall, 'bookPdf' | 'bookPlan'>) {
   const message = `${call} options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.`

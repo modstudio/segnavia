@@ -81,12 +81,11 @@ export function serializableRenderShape(call: SchemaCall) {
   }
 }
 
-export function asOfShape(call: SchemaCall, validateZone = false) {
-  const zone = validateZone ? AsOfZone.optional() : stringOption(call, 'asOf.zone')
+export function asOfShape(call: SchemaCall) {
   const asOf = unknownFirstRenderObject(
     call,
     ['asOf'],
-    { zone },
+    { zone: AsOfZone.optional() },
     `${call} options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.`,
   )
   return { moment: z.number({ error: 'moment must be finite epoch milliseconds.' }).optional(), asOf: asOf.optional() }

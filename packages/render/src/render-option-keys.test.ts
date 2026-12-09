@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { CoverImageOptions } from './cover-image.ts'
-import type { PageImageOptions, ProofImageOptions } from './options.ts'
+import type { ProofImageOptions } from './options.ts'
 import type { PdfPermissions, PERMISSION_OPTION_KEYS, PROTECTION_OPTION_KEYS, Protection } from './protection-options.ts'
 import {
   type BOOK_PDF_OPTION_KEYS,
