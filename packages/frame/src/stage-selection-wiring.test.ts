@@ -263,8 +263,11 @@ test('stage device property and attribute rebuild at device size without changin
 })
 
 class TestController extends EventTarget {
-  constructor(public state: DeckState) {
+  public state: DeckState
+
+  constructor(state: DeckState) {
     super()
+    this.state = state
   }
   connectWindow() {}
   disconnectWindow() {}

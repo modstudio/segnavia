@@ -13,10 +13,13 @@ interface EditionLoad {
 export class ControllerEdition {
   private lastLoad: EditionLoad | undefined
 
-  constructor(
-    private readonly options: EditionOptions,
-    private readonly reload: (load: EditionLoad) => void,
-  ) {}
+  private readonly options: EditionOptions
+  private readonly reload: (load: EditionLoad) => void
+
+  constructor(options: EditionOptions, reload: (load: EditionLoad) => void) {
+    this.options = options
+    this.reload = reload
+  }
 
   get value(): string | undefined {
     return this.options.edition

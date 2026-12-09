@@ -18,7 +18,7 @@
     "rules": {
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error", "noConsole": { "level": "error", "options": { "allow": ["warn", "error"] } } },
-      "style": { "useImportType": "error", "noNonNullAssertion": "error" },
+      "style": { "useImportType": "error", "noNonNullAssertion": "error", "noParameterProperties": "error" },
       "complexity": { "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } } }
     }
   },

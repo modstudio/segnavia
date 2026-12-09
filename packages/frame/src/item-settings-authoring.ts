@@ -40,11 +40,13 @@ export class ItemSettingsController extends EventTarget {
   private pending = new Map<string, PendingCreate>()
   private stopped = false
 
-  constructor(
-    private host: ItemSettingsAuthoringHost,
-    private handlers: ItemSettingsHandlers,
-  ) {
+  private host: ItemSettingsAuthoringHost
+  private handlers: ItemSettingsHandlers
+
+  constructor(host: ItemSettingsAuthoringHost, handlers: ItemSettingsHandlers) {
     super()
+    this.host = host
+    this.handlers = handlers
     this.queue = new FillSaveQueue(
       (fill) => this.handlers.saveFill(fill),
       (fill) => {

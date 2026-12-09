@@ -26,14 +26,28 @@ export function selectBoardNode(selection: readonly string[], id: string, toggle
 export class BoardSelection {
   private value: string[] = []
 
+  private readonly host: HTMLElement
+  private readonly items: () => ReadonlyMap<string, BoardItem>
+  private readonly labels: () => ReadonlyMap<string, BoardLabel>
+  private readonly sections: () => ReadonlyMap<string, BoardSection>
+  private readonly nodes: () => ReadonlyMap<string, HTMLElement>
+  private readonly markDecorationSelected: (id: string, selected: boolean) => void
+
   constructor(
-    private readonly host: HTMLElement,
-    private readonly items: () => ReadonlyMap<string, BoardItem>,
-    private readonly labels: () => ReadonlyMap<string, BoardLabel>,
-    private readonly sections: () => ReadonlyMap<string, BoardSection>,
-    private readonly nodes: () => ReadonlyMap<string, HTMLElement>,
-    private readonly markDecorationSelected: (id: string, selected: boolean) => void,
-  ) {}
+    host: HTMLElement,
+    items: () => ReadonlyMap<string, BoardItem>,
+    labels: () => ReadonlyMap<string, BoardLabel>,
+    sections: () => ReadonlyMap<string, BoardSection>,
+    nodes: () => ReadonlyMap<string, HTMLElement>,
+    markDecorationSelected: (id: string, selected: boolean) => void,
+  ) {
+    this.host = host
+    this.items = items
+    this.labels = labels
+    this.sections = sections
+    this.nodes = nodes
+    this.markDecorationSelected = markDecorationSelected
+  }
 
   get selection(): readonly string[] {
     return [...this.value]

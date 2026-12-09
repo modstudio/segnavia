@@ -16,10 +16,13 @@ export class StageRefusalState {
 
   // A frame failure is a fact on the shown slide's frame, so the state reads it
   // when it recomputes rather than recording it.
-  constructor(
-    private host: HTMLElement,
-    private shownFrameRefusal: (state: DeckState) => SlideFrameError | null = () => null,
-  ) {}
+  private host: HTMLElement
+  private shownFrameRefusal: (state: DeckState) => SlideFrameError | null
+
+  constructor(host: HTMLElement, shownFrameRefusal: (state: DeckState) => SlideFrameError | null = () => null) {
+    this.host = host
+    this.shownFrameRefusal = shownFrameRefusal
+  }
 
   get refusal(): Refusal | null {
     return this.shown

@@ -11,7 +11,11 @@ type TitleInputOptions = {
 }
 
 export class MarkdownEditorTitleInput {
-  constructor(private readonly options: TitleInputOptions) {}
+  private readonly options: TitleInputOptions
+
+  constructor(options: TitleInputOptions) {
+    this.options = options
+  }
 
   connect() {
     const { field } = this.options

@@ -10,7 +10,11 @@ class FakeNode {
   nodeValue: string | null = null
   parentNode: FakeElement | null = null
 
-  constructor(readonly nodeType: number) {}
+  readonly nodeType: number
+
+  constructor(nodeType: number) {
+    this.nodeType = nodeType
+  }
 
   get firstChild(): FakeNode | null {
     return this instanceof FakeElement ? (this.children[0] ?? null) : null
@@ -45,11 +49,13 @@ class FakeElement extends FakeNode {
   whiteSpace = 'normal'
   style: { breakAfter?: string; breakBefore?: string } = {}
 
-  constructor(
-    readonly tagName: string,
-    readonly marked = false,
-  ) {
+  readonly tagName: string
+  readonly marked
+
+  constructor(tagName: string, marked = false) {
     super(1)
+    this.tagName = tagName
+    this.marked = marked
   }
 
   get parentElement(): FakeElement | null {

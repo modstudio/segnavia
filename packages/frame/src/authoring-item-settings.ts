@@ -7,11 +7,12 @@ export class AuthoringItemSettings {
   private enabled = false
   private attached = false
 
-  constructor(
-    private player: SegnaviaPlayer,
-    private printMoment: () => AuthoringPrintMoment | null,
-    enabled: boolean,
-  ) {
+  private player: SegnaviaPlayer
+  private printMoment: () => AuthoringPrintMoment | null
+
+  constructor(player: SegnaviaPlayer, printMoment: () => AuthoringPrintMoment | null, enabled: boolean) {
+    this.player = player
+    this.printMoment = printMoment
     this.update(enabled)
   }
 

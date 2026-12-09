@@ -58,7 +58,11 @@ export class BoardResolutions {
   private readonly entries = new Map<string, BoardResolutionEntry>()
   private readonly lastUnavailable = new Map<string, { kind: BoardItem['kind']; value: UnavailableBoardItem }>()
 
-  constructor(private readonly boardBrandFailed: (error: unknown) => void = () => {}) {}
+  private readonly boardBrandFailed: (error: unknown) => void
+
+  constructor(boardBrandFailed: (error: unknown) => void = () => {}) {
+    this.boardBrandFailed = boardBrandFailed
+  }
 
   configure(document: Document | null, brands: BrandsOptions | undefined) {
     const brandName = document?.brand

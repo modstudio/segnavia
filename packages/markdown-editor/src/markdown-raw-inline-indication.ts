@@ -72,7 +72,11 @@ export class RawInlineIndicator {
   private selection: HTMLElement | null = null
   private key = 'null'
 
-  constructor(private readonly dispatch: (detail: RawInlineIndicationDetail | null) => void) {}
+  private readonly dispatch: (detail: RawInlineIndicationDetail | null) => void
+
+  constructor(dispatch: (detail: RawInlineIndicationDetail | null) => void) {
+    this.dispatch = dispatch
+  }
 
   pointerEnter(atom: HTMLElement) {
     this.pointer = atom

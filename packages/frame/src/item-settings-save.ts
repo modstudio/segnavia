@@ -28,12 +28,22 @@ export class FillSaveQueue {
   private timers = new Map<string, number>()
   private disposed = false
 
+  private save: (fill: Fill) => Promise<void>
+  private replaceVisible: (fill: Fill) => void
+  private failed: (id: string, error: unknown) => void
+  private time: Timers
+
   constructor(
-    private save: (fill: Fill) => Promise<void>,
-    private replaceVisible: (fill: Fill) => void,
-    private failed: (id: string, error: unknown) => void,
-    private time: Timers = browserTimers,
-  ) {}
+    save: (fill: Fill) => Promise<void>,
+    replaceVisible: (fill: Fill) => void,
+    failed: (id: string, error: unknown) => void,
+    time: Timers = browserTimers,
+  ) {
+    this.save = save
+    this.replaceVisible = replaceVisible
+    this.failed = failed
+    this.time = time
+  }
 
   setSave(save: (fill: Fill) => Promise<void>) {
     this.save = save

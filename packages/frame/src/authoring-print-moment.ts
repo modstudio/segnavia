@@ -29,12 +29,10 @@ export class AuthoringPrintMoment {
   private sectionChanges = new Set<() => void>()
   private sectionBeforeNavigate = new Set<() => void>()
 
-  constructor(
-    private player: SegnaviaPlayer,
-    save: SavePrintMoment,
-    dirtyChanged: () => void,
-    failed: (slideId: string, error: unknown) => void,
-  ) {
+  private player: SegnaviaPlayer
+
+  constructor(player: SegnaviaPlayer, save: SavePrintMoment, dirtyChanged: () => void, failed: (slideId: string, error: unknown) => void) {
+    this.player = player
     this.rail = player.authoringRail()
     this.queue = new PrintMomentSaveQueue(save, dirtyChanged, this.changed, failed)
     window.addEventListener('message', this.onMessage)

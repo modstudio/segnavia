@@ -25,11 +25,14 @@ export function selectedPlayerDevice(width: number, offered: readonly Device[], 
 export class PlayerDeviceView {
   private control: SegnaviaDevice
 
-  constructor(
-    private host: PlayerDeviceHost,
-    private root: ShadowRoot,
-    private stage: SegnaviaStage,
-  ) {
+  private host: PlayerDeviceHost
+  private root: ShadowRoot
+  private stage: SegnaviaStage
+
+  constructor(host: PlayerDeviceHost, root: ShadowRoot, stage: SegnaviaStage) {
+    this.host = host
+    this.root = root
+    this.stage = stage
     this.control = root.querySelector('segnavia-device') as SegnaviaDevice
     this.control.addEventListener('change', this.onChange)
   }

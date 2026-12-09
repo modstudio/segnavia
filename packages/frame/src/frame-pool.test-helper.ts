@@ -23,7 +23,10 @@ export class FramePoolTestElement {
   private listeners = new Map<string, Listener[]>()
   private parent: FramePoolTestElement | null = null
 
-  constructor(readonly tagName: string) {
+  readonly tagName: string
+
+  constructor(tagName: string) {
+    this.tagName = tagName
     if (tagName === 'iframe') this.contentWindow = {}
   }
 

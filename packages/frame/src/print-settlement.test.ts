@@ -14,8 +14,11 @@ function deferred() {
 }
 
 class FakeImage extends EventTarget {
-  constructor(readonly complete: boolean) {
+  readonly complete: boolean
+
+  constructor(complete: boolean) {
     super()
+    this.complete = complete
   }
 
   settle(type: 'load' | 'error') {

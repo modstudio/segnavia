@@ -5,10 +5,13 @@ export interface ReloadClock {
 
 export class ReloadCoalescer {
   private timer: unknown
-  constructor(
-    private readonly clock: ReloadClock,
-    private readonly run: () => void,
-  ) {}
+  private readonly clock: ReloadClock
+  private readonly run: () => void
+
+  constructor(clock: ReloadClock, run: () => void) {
+    this.clock = clock
+    this.run = run
+  }
 
   schedule(delay: number): void {
     if (this.timer !== undefined) this.clock.clear(this.timer)

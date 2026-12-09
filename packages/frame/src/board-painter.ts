@@ -13,7 +13,11 @@ export class BoardPainter {
   private readonly frameInputs = new Map<string, BoardFrameInputs>()
   private readonly disposals = new Map<string, () => void>()
 
-  constructor(private readonly mountCover = mountDesignedCover) {}
+  private readonly mountCover
+
+  constructor(mountCover = mountDesignedCover) {
+    this.mountCover = mountCover
+  }
 
   paint(
     node: HTMLElement,

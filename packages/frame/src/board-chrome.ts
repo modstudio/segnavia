@@ -9,13 +9,25 @@ export class BoardChrome {
   private labelOverrides: Partial<BoardLabels> = {}
   private resolvedLabels = boardLabels({})
 
+  private readonly titles: BoardItemTitles
+  private readonly items: () => readonly BoardItem[]
+  private readonly mounted: (id: string) => boolean
+  private readonly name: (id: string) => string
+  private readonly direction: () => TextDirection
+
   constructor(
-    private readonly titles: BoardItemTitles,
-    private readonly items: () => readonly BoardItem[],
-    private readonly mounted: (id: string) => boolean,
-    private readonly name: (id: string) => string,
-    private readonly direction: () => TextDirection,
-  ) {}
+    titles: BoardItemTitles,
+    items: () => readonly BoardItem[],
+    mounted: (id: string) => boolean,
+    name: (id: string) => string,
+    direction: () => TextDirection,
+  ) {
+    this.titles = titles
+    this.items = items
+    this.mounted = mounted
+    this.name = name
+    this.direction = direction
+  }
 
   render(item: BoardItem) {
     this.titles.content(item, this.name(item.id), this.direction(), this.kindIcon, this.itemActions, this.resolvedLabels)

@@ -9,11 +9,12 @@ class FixtureElement {
   parentNode: FixtureElement | null = null
   textContent = ''
 
-  constructor(
-    readonly tagName: string,
-    attributes: Record<string, string> = {},
-    readonly top = 0,
-  ) {
+  readonly tagName: string
+  readonly top
+
+  constructor(tagName: string, attributes: Record<string, string> = {}, top = 0) {
+    this.tagName = tagName
+    this.top = top
     for (const [name, value] of Object.entries(attributes)) this.attributes.set(name, value)
   }
 
@@ -69,7 +70,11 @@ class FixtureElement {
 }
 
 class FixtureDocument {
-  constructor(readonly root: FixtureElement) {}
+  readonly root: FixtureElement
+
+  constructor(root: FixtureElement) {
+    this.root = root
+  }
 
   querySelectorAll(selector: string): FixtureElement[] {
     return [this.root, ...this.root.querySelectorAll('*')].filter((node) => node.matches(selector))

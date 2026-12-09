@@ -24,15 +24,14 @@ export class DeckRefusedError extends Refusal {
 export class SlideRefusedError extends Refusal {
   override name = 'SlideRefusedError'
 
-  constructor(
-    readonly index: number,
-    slideId: string,
-    cause: unknown,
-  ) {
+  readonly index: number
+
+  constructor(index: number, slideId: string, cause: unknown) {
     super('slide', `Slide "${slideId}" could not be established. Show it successfully or load another deck to clear this refusal. ${causeMessage(cause)}`, {
       subject: slideId,
       cause,
       refusals: nestedRefusals(cause),
     })
+    this.index = index
   }
 }

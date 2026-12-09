@@ -11,11 +11,14 @@ export interface PlayerSoundElement {
 export class PlayerSoundPlayback {
   private soundSlide: number | undefined
 
-  constructor(
-    private readonly deck: Playback,
-    private readonly sound: PlayerSoundElement,
-    private readonly visible: (visible: boolean) => void,
-  ) {
+  private readonly deck: Playback
+  private readonly sound: PlayerSoundElement
+  private readonly visible: (visible: boolean) => void
+
+  constructor(deck: Playback, sound: PlayerSoundElement, visible: (visible: boolean) => void) {
+    this.deck = deck
+    this.sound = sound
+    this.visible = visible
     sound.controller.addEventListener('change', this.onSoundChange)
   }
 

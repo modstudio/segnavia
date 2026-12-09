@@ -29,13 +29,16 @@ export class NotesSaveQueue {
   private timersBySlide = new Map<string, number>()
   private messages = new Map<string, string>()
 
+  private timers: Timers
+
   constructor(
     save: Save,
     dirtyChanged: (dirty: boolean) => void,
-    private timers: Timers = browserTimers,
+    timers: Timers = browserTimers,
     changed: (slideId: string) => void = () => {},
     failed: (slideId: string, error: unknown) => void = () => {},
   ) {
+    this.timers = timers
     this.core = new OptimisticSaveCore(
       save,
       (slideId, notes) => ({ slideId, notes }),

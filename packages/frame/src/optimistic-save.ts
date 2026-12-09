@@ -13,14 +13,28 @@ export class OptimisticSaveCore<Value, Input> {
   private entries = new Map<string, Entry<Value>>()
   private wasDirty = false
 
+  private save: (input: Input) => Promise<void>
+  private input: (slideId: string, value: Value) => Input
+  private equal: (left: Value, right: Value) => boolean
+  private dirtyChanged: (dirty: boolean) => void
+  private changed: (slideId: string) => void
+  private failed: (slideId: string, error: unknown) => void
+
   constructor(
-    private save: (input: Input) => Promise<void>,
-    private input: (slideId: string, value: Value) => Input,
-    private equal: (left: Value, right: Value) => boolean,
-    private dirtyChanged: (dirty: boolean) => void,
-    private changed: (slideId: string) => void = () => {},
-    private failed: (slideId: string, error: unknown) => void = () => {},
-  ) {}
+    save: (input: Input) => Promise<void>,
+    input: (slideId: string, value: Value) => Input,
+    equal: (left: Value, right: Value) => boolean,
+    dirtyChanged: (dirty: boolean) => void,
+    changed: (slideId: string) => void = () => {},
+    failed: (slideId: string, error: unknown) => void = () => {},
+  ) {
+    this.save = save
+    this.input = input
+    this.equal = equal
+    this.dirtyChanged = dirtyChanged
+    this.changed = changed
+    this.failed = failed
+  }
 
   get dirty(): boolean {
     return [...this.entries.values()].some((entry) => this.unsettled(entry))

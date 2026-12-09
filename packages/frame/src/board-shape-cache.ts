@@ -16,7 +16,11 @@ export class BoardShapeCache {
   value: ComputedBoardShapes = EMPTY_COMPUTED_SHAPES
   facts: Readonly<Record<string, BoardItemFact>> = {}
 
-  constructor(private readonly decorations: BoardDecorations) {}
+  private readonly decorations: BoardDecorations
+
+  constructor(decorations: BoardDecorations) {
+    this.decorations = decorations
+  }
 
   clear() {
     this.value = EMPTY_COMPUTED_SHAPES

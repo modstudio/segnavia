@@ -31,7 +31,11 @@ export class ControllerPlayback {
   private mark: Position = { index: 0, ms: 0 }
   private watched: WatchedModel = createWatchedModel([])
 
-  constructor(private host: PlaybackHost) {}
+  private host: PlaybackHost
+
+  constructor(host: PlaybackHost) {
+    this.host = host
+  }
 
   resetWatched(sources: readonly WatchedSlideSource[], position: Position, seed: WatchedSeed = []): WatchedState {
     this.watched = createWatchedModel(sources, seed)

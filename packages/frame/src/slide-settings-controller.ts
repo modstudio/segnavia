@@ -18,12 +18,21 @@ export class SlideSettingsController {
   private internalNavigation = false
   private lastIndex: number
 
+  private player: SegnaviaPlayer
+  private registry: () => readonly SlideSetting[]
+  private info: (slideId: string) => SlideSettingInfo
+  private viewSlide: (slide: Slide) => Slide
+
   constructor(
-    private player: SegnaviaPlayer,
-    private registry: () => readonly SlideSetting[],
-    private info: (slideId: string) => SlideSettingInfo,
-    private viewSlide: (slide: Slide) => Slide,
+    player: SegnaviaPlayer,
+    registry: () => readonly SlideSetting[],
+    info: (slideId: string) => SlideSettingInfo,
+    viewSlide: (slide: Slide) => Slide,
   ) {
+    this.player = player
+    this.registry = registry
+    this.info = info
+    this.viewSlide = viewSlide
     this.rail = player.authoringRail()
     this.lastIndex = player.controller.state.index
     player.controller.addEventListener('change', this.changed)

@@ -18,7 +18,11 @@ function installFakes() {
     onboundary: ((event: { name: string; charIndex: number }) => void) | null = null
     onend: (() => void) | null = null
     onerror: (() => void) | null = null
-    constructor(public text: string) {}
+    public text: string
+
+    constructor(text: string) {
+      this.text = text
+    }
   }
   Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: FakeUtterance })
   Object.defineProperty(window, 'speechSynthesis', {
