@@ -203,7 +203,11 @@ function structural(names: string[]): Finding[] {
   const rootManifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
   const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as { compilerOptions: { customConditions?: string[] } }
   const strictTsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.strict.json'), 'utf8')) as { include?: string[] }
-  findings.push(...checkStrictTypeScriptManifest(STRICT_SOURCE_ROOTS, strictTsconfig.include ?? []))
+  const biomeConfig = JSON.parse(readFileSync(path.join(ROOT, 'biome.json'), 'utf8')) as {
+    overrides?: { includes?: string[]; formatter?: { lineWidth?: number } }[]
+  }
+  const strictBiomeIncludes = biomeConfig.overrides?.find((override) => override.formatter?.lineWidth === 140)?.includes
+  findings.push(...checkStrictTypeScriptManifest(STRICT_SOURCE_ROOTS, strictTsconfig.include ?? [], strictBiomeIncludes))
   const packages = Object.keys(PACKAGES).map((name) => {
     const relative = `packages/${name}/package.json`
     const manifest = JSON.parse(readFileSync(path.join(ROOT, relative), 'utf8')) as { exports: Record<string, Record<string, string>> }
