@@ -6,5 +6,5 @@
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": []
+  "include": ["packages/diagrams", "packages/react", "packages/capture"]
 }

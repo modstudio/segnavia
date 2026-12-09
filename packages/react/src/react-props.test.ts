@@ -16,12 +16,7 @@ class FakeElement extends EventTarget {
 describe('React element prop wiring', () => {
   test('updates properties and attributes after construction', () => {
     const element = new FakeElement()
-    syncElementProps(
-      ELEMENTS.player,
-      element as unknown as HTMLElement,
-      { labels: { play: 'Start' }, rail: true, transitionDuration: 300 },
-      {},
-    )
+    syncElementProps(ELEMENTS.player, element, { labels: { play: 'Start' }, rail: true, transitionDuration: 300 }, {})
     expect(element.labels).toEqual({ play: 'Start' })
     expect(element.attributes).toEqual(
       new Map([
@@ -29,12 +24,7 @@ describe('React element prop wiring', () => {
         ['transition-duration', '300'],
       ]),
     )
-    syncElementProps(
-      ELEMENTS.player,
-      element as unknown as HTMLElement,
-      { labels: { play: 'Go' }, rail: false },
-      { rail: true, transitionDuration: 300 },
-    )
+    syncElementProps(ELEMENTS.player, element, { labels: { play: 'Go' }, rail: false }, { rail: true, transitionDuration: 300 })
     expect(element.labels).toEqual({ play: 'Go' })
     expect(element.attributes.size).toBe(0)
   })
@@ -42,7 +32,7 @@ describe('React element prop wiring', () => {
   test('turns on callbacks into event listeners and cleans them up', () => {
     const element = new FakeElement()
     let changes = 0
-    const cleanup = syncElementProps(ELEMENTS.player, element as unknown as HTMLElement, { onChange: () => changes++ }, {})
+    const cleanup = syncElementProps(ELEMENTS.player, element, { onChange: () => changes++ }, {})
     element.dispatchEvent(new Event('change'))
     cleanup()
     element.dispatchEvent(new Event('change'))
@@ -52,7 +42,7 @@ describe('React element prop wiring', () => {
   test('uses the element descriptor for custom event names', () => {
     const element = new FakeElement()
     let labels = 0
-    const cleanup = syncElementProps(ELEMENTS.player, element as unknown as HTMLElement, { onSegnaviaLabels: () => labels++ }, {})
+    const cleanup = syncElementProps(ELEMENTS.player, element, { onSegnaviaLabels: () => labels++ }, {})
     element.dispatchEvent(new Event('segnavia-labels'))
     cleanup()
     element.dispatchEvent(new Event('segnavia-labels'))
@@ -66,11 +56,11 @@ describe('React element prop wiring', () => {
     const descriptor = { tag: 'segnavia-board', properties: [], events: { onPick: 'segnavia-board-select' } } as const
     const cleanup = syncElementProps(
       descriptor,
-      element as unknown as HTMLElement,
+      element,
       {
         onPick: (event: Event) => {
-          if (event.type === 'pick') picks++
-          if (event.type === 'segnavia-board-select') boardSelections++
+          picks += Number(event.type === 'pick')
+          boardSelections += Number(event.type === 'segnavia-board-select')
         },
       },
       {},
@@ -86,25 +76,25 @@ describe('React element prop wiring', () => {
 
   test('reflects the page bounded boolean as an attribute', () => {
     const element = new FakeElement()
-    syncElementProps(ELEMENTS.page, element as unknown as HTMLElement, { bounded: true }, {})
+    syncElementProps(ELEMENTS.page, element, { bounded: true }, {})
     expect(element.attributes.get('bounded')).toBe('')
-    syncElementProps(ELEMENTS.page, element as unknown as HTMLElement, { bounded: false }, { bounded: true })
+    syncElementProps(ELEMENTS.page, element, { bounded: false }, { bounded: true })
     expect(element.attributes.has('bounded')).toBe(false)
   })
 
   test('reflects the page label as an attribute', () => {
     const element = new FakeElement()
-    syncElementProps(ELEMENTS.page, element as unknown as HTMLElement, { label: 'Notice' }, {})
+    syncElementProps(ELEMENTS.page, element, { label: 'Notice' }, {})
     expect(element.attributes.get('label')).toBe('Notice')
-    syncElementProps(ELEMENTS.page, element as unknown as HTMLElement, { label: undefined }, { label: 'Notice' })
+    syncElementProps(ELEMENTS.page, element, { label: undefined }, { label: 'Notice' })
     expect(element.attributes.has('label')).toBe(false)
   })
 
   test('forwards the stage bridge ready timeout as a property', () => {
-    const element = new FakeElement() as unknown as HTMLElement & { bridgeReadyTimeoutMs?: number }
+    const element = new FakeElement()
     syncElementProps(ELEMENTS.stage, element, { bridgeReadyTimeoutMs: 25 }, {})
-    expect(element.bridgeReadyTimeoutMs).toBe(25)
-    expect((element as unknown as FakeElement).attributes.size).toBe(0)
+    expect(Reflect.get(element, 'bridgeReadyTimeoutMs')).toBe(25)
+    expect(element.attributes.size).toBe(0)
   })
 
   test.each([
@@ -128,14 +118,14 @@ describe('React element prop wiring', () => {
     [ELEMENTS.book, 'pageWidths'],
     [ELEMENTS.thumbnail, 'pageWidths'],
   ] as const)('removes and replaces the %s object property', (descriptor, property) => {
-    const element = new FakeElement() as unknown as HTMLElement & Record<string, unknown>
+    const element = new FakeElement()
     const first = { value: 1 }
     const replacement = { value: 2 }
     syncElementProps(descriptor, element, { [property]: first }, {})
-    expect(element[property]).toBe(first)
+    expect(Reflect.get(element, property)).toBe(first)
     syncElementProps(descriptor, element, {}, { [property]: first })
-    expect(element[property]).toBeUndefined()
+    expect(Reflect.get(element, property)).toBeUndefined()
     syncElementProps(descriptor, element, { [property]: replacement }, {})
-    expect(element[property]).toBe(replacement)
+    expect(Reflect.get(element, property)).toBe(replacement)
   })
 })

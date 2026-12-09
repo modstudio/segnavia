@@ -20,7 +20,7 @@ const typeAwareRules = {
     'error',
     { selector: 'import', format: ['camelCase', 'PascalCase'] },
     { selector: 'typeLike', format: ['PascalCase'] },
-    { selector: 'function', format: ['camelCase'] },
+    { selector: 'function', format: ['camelCase', 'PascalCase'] },
     { selector: 'parameter', format: ['camelCase', 'PascalCase'], leadingUnderscore: 'allow' },
     { selector: 'variable', format: ['camelCase', 'PascalCase'] },
     { selector: 'variable', modifiers: ['const', 'global'], format: ['camelCase', 'UPPER_CASE', 'PascalCase'] },
@@ -29,6 +29,8 @@ const typeAwareRules = {
     'error',
     { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
   ],
+  '@typescript-eslint/no-empty-object-type': ['error', { allowInterfaces: 'with-single-extends' }],
+  '@typescript-eslint/no-namespace': ['error', { allowDeclarations: true }],
 }
 
 const typeScriptCaps = {

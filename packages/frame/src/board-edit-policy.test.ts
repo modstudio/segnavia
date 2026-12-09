@@ -23,6 +23,10 @@ import {
 } from './board-edit-policy.ts'
 import { applyBoardOps, editBoardFromFrame, prepareBoardApply } from './board-editing-command.ts'
 
+function isSetFields(operation: DocumentOp): operation is Extract<DocumentOp, { type: 'setFields' }> {
+  return operation.type === 'setFields'
+}
+
 const value = (x: number, title = 'Board'): Document =>
   DocumentSchema.parse({
     type: 'document',
@@ -119,9 +123,8 @@ describe('board edit queue policy', () => {
     )
     const transition = applyBoardEdit(boardEditQueue(before), prepared.applied, { kind: 'apply', label: 'add label', ids: [] })
     expect(transition.state.undo).toHaveLength(1)
-    expect(transition.state.jobs[0]?.ops).toContainEqual(
-      expect.objectContaining({ type: 'setFields', id: 'label', fields: { size: { width: 48, height: 20 } } }),
-    )
+    const sizeUpdate = transition.state.jobs[0]?.ops.filter(isSetFields).find((operation) => operation.id === 'label')
+    expect(sizeUpdate?.fields).toEqual({ size: { width: 48, height: 20 } })
     expect(transition.state.value.children.find((node) => node.id === 'label')).toMatchObject({ size: { width: 48, height: 20 } })
   })
 

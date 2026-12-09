@@ -18,16 +18,13 @@ export interface FlowIdentity {
   session?: string
 }
 
-export interface HostSession<Extras> {
+interface HostSessionBase {
   // Options for every flow's browser context: storage state, locale, timezone.
   context?: BrowserContextOptions
   // Per flow and device, for a host whose runs need different sessions or context.
   contextFor?(flow: FlowIdentity): BrowserContextOptions | Promise<BrowserContextOptions>
   // Applied to every document a flow opens: what must not appear in a shot.
   injectCss?: string
-  // Helpers a host's flows need beside the engine's own, such as an API
-  // client or seeded data. Built per flow, so costly ones can be lazy.
-  extras?(page: Page, flow: FlowIdentity): Extras | Promise<Extras>
   // Called before each navigation, for a host that must wait for capacity.
   beforeNavigate?(url: string): Promise<void>
   observe?(response: Response, flow: FlowIdentity): void
@@ -35,6 +32,11 @@ export interface HostSession<Extras> {
   refuseShot?(shot: ShotSpec, flow: FlowIdentity): string | null
   close?(): Promise<void>
 }
+
+export type ExtrasFactory<Extras> = (page: Page, flow: FlowIdentity) => Extras | Promise<Extras>
+
+export type HostSession<Extras> = HostSessionBase &
+  ([Extras] extends [Record<string, never>] ? { extras?: ExtrasFactory<Extras> } : { extras: ExtrasFactory<Extras> })
 
 export interface Host<Extras = Record<string, never>> {
   open(env: { browser: Browser; baseUrl: string }): Promise<HostSession<Extras>>

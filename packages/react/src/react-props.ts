@@ -13,20 +13,37 @@ function eventName(name: string): string {
     .toLowerCase()
 }
 
-function syncValue(element: HTMLElement, properties: Set<string>, name: string, value: unknown, previous: unknown) {
+function isEventListener(value: unknown): value is EventListener {
+  return typeof value === 'function'
+}
+
+export interface PropElement extends EventTarget {
+  setAttribute(name: string, value: string): void
+  removeAttribute(name: string): void
+}
+
+interface SyncValueOptions {
+  element: PropElement
+  properties: Set<string>
+  name: string
+  value: unknown
+  previous: unknown
+}
+
+function syncValue({ element, properties, name, value, previous }: SyncValueOptions): void {
   if (Object.is(value, previous)) return
   if (properties.has(name)) {
-    ;(element as unknown as Record<string, unknown>)[name] = value
+    Reflect.set(element, name, value)
     return
   }
   const attribute = attributeName(name)
   if (value === false || value === null || value === undefined) element.removeAttribute(attribute)
-  else element.setAttribute(attribute, value === true ? '' : String(value))
+  else element.setAttribute(attribute, value === true ? '' : Reflect.apply(String, undefined, [value]))
 }
 
 export function syncElementProps(
   descriptor: RuntimeElementDescriptor,
-  element: HTMLElement,
+  element: PropElement,
   props: Record<string, unknown>,
   previous: Record<string, unknown>,
 ): () => void {
@@ -36,15 +53,17 @@ export function syncElementProps(
     if (name === 'children' || name === 'ref' || name === 'key') continue
     const value = props[name]
     if (/^on[A-Z]/.test(name)) {
-      if (typeof value === 'function') {
-        const listener = value as EventListener
+      if (isEventListener(value)) {
+        const listener = value
         const type = descriptor.events[name] ?? eventName(name)
         element.addEventListener(type, listener)
-        cleanups.push(() => element.removeEventListener(type, listener))
+        cleanups.push(() => {
+          element.removeEventListener(type, listener)
+        })
       }
       continue
     }
-    syncValue(element, properties, name, value, previous[name])
+    syncValue({ element, properties, name, value, previous: previous[name] })
   }
   return () => {
     for (const cleanup of cleanups) cleanup()

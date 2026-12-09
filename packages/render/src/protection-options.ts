@@ -115,6 +115,6 @@ export function permissionArguments(permissions: PdfPermissions = {}): string[] 
   return entries(PERMISSION_TABLE).map(([field, rule]) => {
     const value = permissions[field] ?? rule.defaultValue
     const argumentValue = field === 'print' ? (value === 'high' ? 'full' : value) : value ? rule.enabledValue : rule.disabledValue
-    return `--${rule.argument}=${argumentValue}`
+    return `--${rule.argument}=${String(argumentValue)}`
   })
 }

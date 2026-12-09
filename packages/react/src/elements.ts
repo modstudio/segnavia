@@ -71,10 +71,8 @@ export interface ElementDescriptor<E extends object, P extends object, Tag exten
   readonly props?: P
 }
 
-export function invertEvents<ReactEvent extends `on${string}`>(
-  events: Readonly<Record<string, ReactEvent>>,
-): Readonly<Partial<Record<ReactEvent, string>>> {
-  return Object.fromEntries(Object.entries(events).map(([event, reactEvent]) => [reactEvent, event])) as Partial<Record<ReactEvent, string>>
+export function invertEvents(events: Readonly<Record<string, `on${string}`>>): Readonly<Record<string, string>> {
+  return Object.fromEntries(Object.entries(events).map(([event, reactEvent]) => [reactEvent, event]))
 }
 
 const reactEvents =
@@ -249,5 +247,6 @@ export const ELEMENTS = {
 } as const
 
 export type AnyElementDescriptor = RuntimeElementDescriptor
-export type ElementFor<D> = D extends ElementDescriptor<infer E, infer _P, infer _Tag> ? E : never
-export type PropsFor<D> = D extends ElementDescriptor<infer _E, infer P, infer _Tag> ? P : never
+type DescriptorParts<D> = D extends ElementDescriptor<infer E, infer P, infer Tag> ? { element: E; props: P; tag: Tag } : never
+export type ElementFor<D> = DescriptorParts<D>['element']
+export type PropsFor<D> = DescriptorParts<D>['props']
