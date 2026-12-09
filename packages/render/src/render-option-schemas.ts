@@ -87,6 +87,10 @@ function breaksSchema(call: Extract<SchemaCall, 'bookPdf' | 'bookPlan'>) {
   return z.array(z.string({ error: message }), { error: message }).optional()
 }
 
+interface UnionIssue {
+  errors?: Array<Array<{ message: string; path: PropertyKey[] }>>
+}
+
 function planSchema() {
   return z.union([Plan, z.never()], {
     error: (issue) => {

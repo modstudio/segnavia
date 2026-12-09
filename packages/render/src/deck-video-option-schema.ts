@@ -56,7 +56,7 @@ const PlayerStyle = Object.assign(
     return value
   }, playerStyleObject),
   { shape: playerStyleObject.shape },
-) as typeof playerStyleObject
+) as unknown as typeof playerStyleObject
 
 const VideoSize = unknownFirstRenderObject(
   'deckVideo',
