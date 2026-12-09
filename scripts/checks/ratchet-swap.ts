@@ -1,4 +1,5 @@
 // Automatic recovery requires this module at the run's base; swap.json and its backups also permit an exact manual restore.
+import { createHash } from 'node:crypto'
 import {
   chmodSync,
   copyFileSync,
@@ -25,10 +26,12 @@ interface BackupEntry {
   mode?: number
   mtimeMs?: number
   path: string
+  swappedSha256?: string
 }
 
 interface RecoveryRecord {
   entries: BackupEntry[]
+  pid: number
 }
 
 function isBackupEntry(value: unknown): value is BackupEntry {
@@ -42,13 +45,22 @@ function isBackupEntry(value: unknown): value is BackupEntry {
     'existed' in value &&
     typeof value.existed === 'boolean' &&
     (!('mode' in value) || typeof value.mode === 'number') &&
-    (!('mtimeMs' in value) || typeof value.mtimeMs === 'number')
+    (!('mtimeMs' in value) || typeof value.mtimeMs === 'number') &&
+    (!('swappedSha256' in value) || (typeof value.swappedSha256 === 'string' && /^[a-f\d]{64}$/u.test(value.swappedSha256)))
   )
 }
 
 function isRecoveryRecord(value: unknown): value is RecoveryRecord {
   return (
-    value !== null && typeof value === 'object' && 'entries' in value && Array.isArray(value.entries) && value.entries.every(isBackupEntry)
+    value !== null &&
+    typeof value === 'object' &&
+    'entries' in value &&
+    Array.isArray(value.entries) &&
+    value.entries.every(isBackupEntry) &&
+    'pid' in value &&
+    typeof value.pid === 'number' &&
+    Number.isInteger(value.pid) &&
+    value.pid > 0
   )
 }
 
@@ -101,13 +113,11 @@ function readRecord(record: string): RecoveryRecord {
   if (!isRecoveryRecord(parsed)) throw new Error(`Could not read ratchet recovery record '${record}'.`)
   return {
     entries: parsed.entries.map((entry) => ({ ...entry, path: safePath(entry.path), backup: safePath(entry.backup) })),
+    pid: parsed.pid,
   }
 }
 
-export function restorePendingSwap(cwd: string): boolean {
-  const state = statePaths(cwd)
-  if (!existsSync(state.record)) return false
-  const record = readRecord(state.record)
+function restoreRecord(cwd: string, state: ReturnType<typeof statePaths>, record: RecoveryRecord): void {
   for (const entry of record.entries) {
     const target = path.join(cwd, entry.path)
     if (!entry.existed) {
@@ -120,6 +130,48 @@ export function restorePendingSwap(cwd: string): boolean {
     if (entry.mtimeMs !== undefined) utimesSync(target, new Date(), new Date(entry.mtimeMs))
   }
   rmSync(state.directory, { recursive: true, force: true })
+}
+
+function processIsAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function sha256(content: Uint8Array): string {
+  return createHash('sha256').update(content).digest('hex')
+}
+
+function matchesSwappedState(cwd: string, entry: BackupEntry): boolean {
+  const target = path.join(cwd, entry.path)
+  if (entry.swappedSha256 === undefined) return !existsSync(target)
+  if (!existsSync(target)) return false
+  try {
+    return sha256(readFileSync(target)) === entry.swappedSha256
+  } catch {
+    return false
+  }
+}
+
+export function restorePendingSwap(cwd: string): boolean {
+  const state = statePaths(cwd)
+  if (!existsSync(state.record)) return false
+  const record = readRecord(state.record)
+  if (processIsAlive(record.pid)) {
+    throw new Error(`Ratchet swap '${state.directory}' belongs to live process ${String(record.pid)}; wait for it to finish.`)
+  }
+  const differing = record.entries.filter((entry) => !matchesSwappedState(cwd, entry)).map((entry) => entry.path)
+  if (differing.length > 0) {
+    const restores = record.entries
+      .map((entry) => (entry.existed ? `copy '${entry.backup}' to '${entry.path}'` : `delete '${entry.path}'`))
+      .join(', ')
+    const refusal = `Refusing stale ratchet restore from '${state.directory}': swapped paths differ: ${differing.join(', ')}.`
+    throw new Error(`${refusal} Restore by hand: from that directory, ${restores}, then delete the directory.`)
+  }
+  restoreRecord(cwd, state, record)
   return true
 }
 
@@ -132,18 +184,41 @@ function affectedPaths(changes: readonly ChangedPath[]): string[] {
   return [...affected].sort()
 }
 
-function createRecord(cwd: string, changes: readonly ChangedPath[]): RecoveryRecord {
+function swappedSha256(cwd: string, base: string, relative: string, changes: readonly ChangedPath[]): string | undefined {
+  const hasBase = changes.some((change) => change.basePath === relative)
+  return hasBase ? sha256(git(cwd, ['show', `${base}:${relative}`])) : undefined
+}
+
+function createRecord(cwd: string, base: string, changes: readonly ChangedPath[]): RecoveryRecord {
   const state = statePaths(cwd)
-  mkdirSync(path.join(state.directory, 'backups'), { recursive: true })
+  mkdirSync(state.directory, { recursive: true })
+  try {
+    writeFileSync(state.record, `${JSON.stringify({ entries: [], pid: process.pid }, null, 2)}\n`, { flag: 'wx' })
+  } catch {
+    const owner = readRecord(state.record)
+    if (processIsAlive(owner.pid)) {
+      throw new Error(`Ratchet swap '${state.directory}' belongs to live process ${String(owner.pid)}; wait for it to finish.`)
+    }
+    throw new Error(`A stale ratchet swap appeared at '${state.directory}'; run the check again to recover it.`)
+  }
+  mkdirSync(path.join(state.directory, 'backups'))
   const entries = affectedPaths(changes).map((relative, index): BackupEntry => {
     const source = path.join(cwd, relative)
     const backup = `backups/${String(index)}`
-    if (!existsSync(source)) return { path: relative, backup, existed: false }
+    const swapped = swappedSha256(cwd, base, relative, changes)
+    if (!existsSync(source)) return { path: relative, backup, existed: false, ...(swapped === undefined ? {} : { swappedSha256: swapped }) }
     const metadata = statSync(source)
     copyFileSync(source, path.join(state.directory, backup))
-    return { path: relative, backup, existed: true, mode: metadata.mode, mtimeMs: metadata.mtimeMs }
+    return {
+      path: relative,
+      backup,
+      existed: true,
+      mode: metadata.mode,
+      mtimeMs: metadata.mtimeMs,
+      ...(swapped === undefined ? {} : { swappedSha256: swapped }),
+    }
   })
-  const record = { entries }
+  const record = { entries, pid: process.pid }
   const temporary = path.join(state.directory, 'swap.pending.json')
   writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`)
   renameSync(temporary, state.record)
@@ -161,11 +236,11 @@ function applyBase(cwd: string, base: string, changes: readonly ChangedPath[]): 
 }
 
 export async function withBaseSwap<T>(cwd: string, base: string, changes: readonly ChangedPath[], run: () => Promise<T>): Promise<T> {
-  restorePendingSwap(cwd)
   if (changes.length === 0) return run()
-  createRecord(cwd, changes)
+  createRecord(cwd, base, changes)
   const restoreAndExit = (signal: NodeJS.Signals) => {
-    restorePendingSwap(cwd)
+    const state = statePaths(cwd)
+    restoreRecord(cwd, state, readRecord(state.record))
     process.exit(signal === 'SIGINT' ? 130 : 143)
   }
   process.once('SIGINT', restoreAndExit)
@@ -176,6 +251,7 @@ export async function withBaseSwap<T>(cwd: string, base: string, changes: readon
   } finally {
     process.off('SIGINT', restoreAndExit)
     process.off('SIGTERM', restoreAndExit)
-    restorePendingSwap(cwd)
+    const state = statePaths(cwd)
+    restoreRecord(cwd, state, readRecord(state.record))
   }
 }
