@@ -249,7 +249,7 @@ function imageShape(call: ImageCall) {
   }
 }
 
-function imageRefusal(call: ImageCall, value: Record<string, unknown>): string | undefined {
+function imageRefusal(value: Record<string, unknown>): string | undefined {
   return value.omitBackground && value.format === 'jpeg'
     ? "options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal"
     : undefined
@@ -263,7 +263,7 @@ export const PageImageOptionsSchema = unknownFirstRenderObject(
   [],
   { ...imageShape('pageImage'), page },
   'pageImage options need to be an object; pass an options object to clear this refusal.',
-  (value) => imageRefusal('pageImage', value),
+  (value) => imageRefusal(value),
 )
 
 const coverWidthRefusal = (value: unknown) => `Cover image width is ${String(value)}; use a positive integer pixel width to clear this refusal.`
@@ -281,7 +281,7 @@ export const CoverImageOptionsSchema = unknownFirstRenderObject(
       }),
   },
   'coverImage options need to be an object; pass an options object to clear this refusal.',
-  (value) => imageRefusal('coverImage', value),
+  (value) => imageRefusal(value),
 )
 
 export const SlideImageOptionsSchema = unknownFirstRenderObject(
@@ -289,7 +289,7 @@ export const SlideImageOptionsSchema = unknownFirstRenderObject(
   [],
   imageShape('slideImage'),
   'slideImage options need to be an object; pass an options object to clear this refusal.',
-  (value) => imageRefusal('slideImage', value),
+  (value) => imageRefusal(value),
 )
 
 export const RENDER_OPTION_SCHEMAS = {

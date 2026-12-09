@@ -32,14 +32,7 @@ import type {
 } from './renderer.ts'
 
 type DataNormalizer = (value: unknown) => unknown
-type RenderSchemaOptions =
-  | BookPdfOptions
-  | BookPlanOptions
-  | PagePdfOptions
-  | PagesPdfOptions
-  | PageImageOptions
-  | CoverImageOptions
-  | SlideImageOptions
+type RenderSchemaOptions = BookPdfOptions | BookPlanOptions | PagePdfOptions | PagesPdfOptions | PageImageOptions | CoverImageOptions | SlideImageOptions
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value))

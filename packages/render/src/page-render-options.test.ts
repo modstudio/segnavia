@@ -58,6 +58,9 @@ const sharedRenderDataSample = {
 const pagePdfDataSample = {
   ...sharedRenderDataSample,
   preflight: { profile: 'strict' },
+  protection: { ownerPassword: 'owner', permissions: { print: 'low' } },
+  watermark: { text: 'Draft', opacity: 0.5 },
+  metadata: { title: 'Title' },
 } as const
 
 const plan: Plan = {
@@ -89,6 +92,7 @@ const renderOptionSamples = {
   pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: false },
   pageImage: {
     ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
     format: 'jpeg',
     omitBackground: false,
     quality: [90, 80],
@@ -99,6 +103,7 @@ const renderOptionSamples = {
   },
   coverImage: {
     ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
     format: 'webp',
     omitBackground: true,
     quality: [90, 80],
@@ -107,6 +112,7 @@ const renderOptionSamples = {
   },
   slideImage: {
     ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
     format: 'png',
     omitBackground: true,
     quality: [90, 80],
