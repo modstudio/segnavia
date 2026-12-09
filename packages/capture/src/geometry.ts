@@ -48,9 +48,8 @@ export function chooseArrowSide(box: Box, viewport: PixelSize, preferred: Side |
     return preferred
   }
   // Ties go to the earlier side in reading order, mirrored for right to left.
-  const order: readonly Side[] = direction === 'rtl' ? ['right', 'left', 'top', 'bottom'] : SIDES
+  const order: readonly [Side, Side, Side, Side] = direction === 'rtl' ? ['right', 'left', 'top', 'bottom'] : SIDES
   const first = order[0]
-  if (first === undefined) throw new Error('The arrow side order is empty.')
   return order.reduce((best, side) => (room[side] > room[best] ? side : best), first)
 }
 

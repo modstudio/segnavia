@@ -33,7 +33,7 @@ interface HostSessionBase {
   close?(): Promise<void>
 }
 
-type ExtrasFactory<Extras> = (page: Page, flow: FlowIdentity) => Extras | Promise<Extras>
+export type ExtrasFactory<Extras> = (page: Page, flow: FlowIdentity) => Extras | Promise<Extras>
 
 export type HostSession<Extras> = HostSessionBase &
   ([Extras] extends [Record<string, never>] ? { extras?: ExtrasFactory<Extras> } : { extras: ExtrasFactory<Extras> })

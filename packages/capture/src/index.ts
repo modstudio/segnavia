@@ -8,11 +8,11 @@ import path from 'node:path'
 import { type Device, Manifest, type PixelSize, type Shot } from '@segnavia/format'
 import { type Browser, type BrowserContextOptions, chromium, type Page } from 'playwright-core'
 import { assembleManifest, capturePlan, resolveDevices } from './capture-plan.ts'
-import type { FlowIdentity, Host, HostSession } from './host.ts'
+import type { ExtrasFactory, FlowIdentity, Host, HostSession } from './host.ts'
 import { type ImageOutput, type ShotSpec, takeShot } from './shot.ts'
 
 export { chooseArrowSide, layoutAnnotation } from './geometry.ts'
-export type { FlowIdentity, Host, HostSession } from './host.ts'
+export type { ExtrasFactory, FlowIdentity, Host, HostSession } from './host.ts'
 export type { ImageOutput, ShotSpec, Target } from './shot.ts'
 
 export interface FlowContext<Extras> {
@@ -95,29 +95,33 @@ function injectStyle(css: string) {
 
 type Resolved = Required<Pick<CaptureConfig, 'viewport' | 'scale' | 'output'>> & CaptureConfig & { log: (message: string) => void }
 
-type CompleteHostSession<Extras> = HostSession<Extras> & {
-  extras(page: Page, flow: FlowIdentity): Extras | Promise<Extras>
+type SessionWithoutExtras = Omit<HostSession<Record<string, never>>, 'extras'>
+
+interface OpenedHostSession<Extras> {
+  session: SessionWithoutExtras
+  extras: ExtrasFactory<Extras>
 }
 
 interface OpenHost {
   open(env: { browser: Browser; baseUrl: string }): Promise<
     {
-      extras?(page: Page, flow: FlowIdentity): unknown
-    } & Omit<HostSession<Record<string, never>>, 'extras'>
+      extras?: ExtrasFactory<unknown>
+    } & SessionWithoutExtras
   >
 }
 
-async function openHost<Extras>(host: Host<Extras>, env: { browser: Browser; baseUrl: string }): Promise<CompleteHostSession<Extras>>
-async function openHost(host: OpenHost, env: { browser: Browser; baseUrl: string }): Promise<CompleteHostSession<unknown>> {
+async function openHost<Extras>(host: Host<Extras>, env: { browser: Browser; baseUrl: string }): Promise<OpenedHostSession<Extras>>
+async function openHost(host: OpenHost, env: { browser: Browser; baseUrl: string }): Promise<OpenedHostSession<unknown>> {
   const session = await host.open(env)
-  return { ...session, extras: session.extras?.bind(session) ?? (() => ({})) }
+  return { session, extras: session.extras?.bind(session) ?? (() => ({})) }
 }
 
 interface RunFlowOptions<Extras> {
   flow: Flow<Extras>
   device: Device
   browser: Browser
-  session: CompleteHostSession<Extras>
+  session: SessionWithoutExtras
+  extras: ExtrasFactory<Extras>
   config: Resolved
 }
 
@@ -143,7 +147,7 @@ interface RecordShotOptions {
   flowName: string
   device: Device
   identity: FlowIdentity
-  session: HostSession<unknown>
+  session: Pick<SessionWithoutExtras, 'refuseShot'>
   config: Resolved
   staging: string
   state: FlowState
@@ -176,12 +180,12 @@ interface FlowContextOptions<Extras> extends RunFlowOptions<Extras> {
 }
 
 async function createFlowContext<Extras>(options: FlowContextOptions<Extras>): Promise<FlowContext<Extras>> {
-  const { flow, device, session, config, page, identity, staging, state, shots } = options
+  const { flow, device, session, extras, config, page, identity, staging, state, shots } = options
   const flowContext: FlowContext<Extras> = {
     flow: flow.name,
     device,
     page,
-    extras: await session.extras(page, identity),
+    extras: await extras(page, identity),
     log: (message) => {
       config.log(`    ${message}`)
     },
@@ -218,7 +222,7 @@ async function createFlowContext<Extras>(options: FlowContextOptions<Extras>): P
   return flowContext
 }
 
-async function runFlow<Extras>({ flow, device, browser, session, config }: RunFlowOptions<Extras>): Promise<FlowResult> {
+async function runFlow<Extras>({ flow, device, browser, session, extras, config }: RunFlowOptions<Extras>): Promise<FlowResult> {
   const staging = path.join(config.outputDirectory, '.staging', flow.name, device)
   rmSync(staging, { recursive: true, force: true })
   mkdirSync(staging, { recursive: true })
@@ -240,7 +244,7 @@ async function runFlow<Extras>({ flow, device, browser, session, config }: RunFl
   const page = await context.newPage()
   try {
     if (session.observe) page.on('response', (response) => session.observe?.(response, identity))
-    const flowContext = await createFlowContext({ flow, device, browser, session, config, page, identity, staging, state, shots })
+    const flowContext = await createFlowContext({ flow, device, browser, session, extras, config, page, identity, staging, state, shots })
     await flow.run(flowContext)
     promoteShots(shots, staging, config.outputDirectory)
     return { name: flow.name, device, ok: true, shots }
@@ -277,6 +281,8 @@ function writeManifest(directory: string, results: FlowResult[]): Manifest {
   return manifest
 }
 
+export function capture(host: Host, flows: Flow<Record<string, never>>[], config: CaptureConfig): Promise<CaptureRun>
+export function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[], config: CaptureConfig): Promise<CaptureRun>
 export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[], config: CaptureConfig): Promise<CaptureRun> {
   const resolved: Resolved = { ...DEFAULTS, ...config, log: config.log ?? (() => {}) }
   const selected = selectFlows(flows, config.flows)
@@ -288,17 +294,24 @@ export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[],
   })
   const results: FlowResult[] = []
   try {
-    const session = await openHost(host, { browser, baseUrl: resolved.baseUrl })
+    const opened = await openHost(host, { browser, baseUrl: resolved.baseUrl })
     try {
       for (const run of plan) {
         const { flow, device, viewport } = run
         resolved.log(`flow ${flow.name} (${device})`)
-        const result = await runFlow({ flow, device, browser, session, config: { ...resolved, viewport } })
+        const result = await runFlow({
+          flow,
+          device,
+          browser,
+          session: opened.session,
+          extras: opened.extras,
+          config: { ...resolved, viewport },
+        })
         resolved.log(result.ok ? `  ok: ${String(result.shots.length)} shots` : `  FAILED: ${result.error ?? 'unknown failure'}`)
         results.push(result)
       }
     } finally {
-      await session.close?.()
+      await opened.session.close?.()
     }
   } finally {
     await browser.close()

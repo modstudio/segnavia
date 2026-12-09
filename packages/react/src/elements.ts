@@ -71,9 +71,7 @@ export interface ElementDescriptor<E extends object, P extends object, Tag exten
   readonly props?: P
 }
 
-export function invertEvents<ReactEvent extends `on${string}`>(
-  events: Readonly<Record<string, ReactEvent>>,
-): Readonly<Record<string, string>> {
+export function invertEvents(events: Readonly<Record<string, `on${string}`>>): Readonly<Record<string, string>> {
   return Object.fromEntries(Object.entries(events).map(([event, reactEvent]) => [reactEvent, event]))
 }
 

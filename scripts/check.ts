@@ -30,6 +30,7 @@ import {
   readmeFindings,
   type Workspace,
 } from './checks/rules.ts'
+import { runStep } from './checks/run-step.ts'
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
 import { selectChangedStrictSourceFiles } from './checks/strict-files.ts'
 import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
@@ -280,16 +281,6 @@ function structural(names: string[]): Finding[] {
   return findings
 }
 
-async function run(name: string, command: string[]): Promise<boolean> {
-  // Under a hook, git's location variables point at the repository being
-  // committed; a step that runs git elsewhere must not inherit them.
-  const proc = Bun.spawn(command, { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: cleanGitEnv() })
-  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
-  if (code !== 0) console.error(`\n✗ ${name}\n${(out + err).trim()}`)
-  else console.log(`✓ ${name}`)
-  return code === 0
-}
-
 async function checkPlannedReleaseBumps(): Promise<boolean> {
   const plan = await getReleasePlan(ROOT)
   return reportReleasePlan(checkReleasePlan(plan.changesets as DeclaredChangeset[], plan.releases as ChangesetRelease[]))
@@ -336,11 +327,11 @@ const steps: Record<CheckPart, readonly (() => boolean | Promise<boolean>)[]> = 
   code: [
     structuralStep,
     () => checkStrictRatchet(ROOT, staged),
-    () => run('biome', ['bunx', 'biome', 'check', '.']),
-    () => run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.']),
+    () => runStep('biome', ['bunx', 'biome', 'check', '.'], { cwd: ROOT, env: cleanGitEnv() }),
+    () => runStep('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.'], { cwd: ROOT, env: cleanGitEnv() }),
     () =>
       lintFiles.length > 0
-        ? run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles])
+        ? runStep('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles], { cwd: ROOT, env: cleanGitEnv() })
         : passedStep('lint', 'no strict files selected'),
     () =>
       STRICT_SOURCE_ROOTS.length > 0
@@ -348,13 +339,17 @@ const steps: Record<CheckPart, readonly (() => boolean | Promise<boolean>)[]> = 
         : passedStep('strict types', 'strict set is empty'),
     () =>
       testPaths.length > 0
-        ? run(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths])
+        ? runStep(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths], {
+            cwd: ROOT,
+            env: cleanGitEnv(),
+          })
         : passedStep('unit tests', 'none selected'),
   ],
   package: [
-    () => run('package shape', ['bun', '--conditions=@segnavia/source', 'scripts/check-packages.ts']),
+    () =>
+      runStep('package shape', ['bun', '--conditions=@segnavia/source', 'scripts/check-packages.ts'], { cwd: ROOT, env: cleanGitEnv() }),
     checkPlannedReleaseBumps,
-    () => run('release dry run', ['bun', 'run', 'release', '--dry-run', '--offline']),
+    () => runStep('release dry run', ['bun', 'run', 'release', '--dry-run', '--offline'], { cwd: ROOT, env: cleanGitEnv() }),
   ],
 }
 

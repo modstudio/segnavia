@@ -15,7 +15,7 @@ import {
 import '@segnavia/frame/player'
 import type { SegnaviaDocument } from '@segnavia/frame'
 import type { SegnaviaPlayer } from '@segnavia/frame/player'
-import { createElement, forwardRef, isValidElement, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, forwardRef, type PropsWithoutRef, type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from 'react'
 import { type AnyElementDescriptor, ELEMENTS, type ElementFor, type PropsFor } from './elements.ts'
 import { type PropElement, syncElementProps } from './react-props.ts'
 
@@ -32,23 +32,14 @@ function isPropElement(value: unknown): value is PropElement {
   return value instanceof EventTarget && 'setAttribute' in value && 'removeAttribute' in value
 }
 
-function isReactNode(value: unknown): value is ReactNode {
-  if (value === null || value === undefined) return true
-  if (['string', 'number', 'bigint', 'boolean'].includes(typeof value)) return true
-  if (isValidElement(value)) return true
-  if (Array.isArray(value)) return value.every(isReactNode)
-  return typeof value === 'object' && ('$$typeof' in value || Symbol.iterator in value || 'then' in value)
-}
-
 export function createComponent<D extends AnyElementDescriptor>(descriptor: D): ReturnType<typeof forwardRef<ElementFor<D>, PropsFor<D>>> {
   type T = ElementFor<D>
-  type P = PropsFor<D> & { children?: ReactNode }
-  return forwardRef<T, P>(function SegnaviaReactComponent(props, forwardedRef) {
+  type P = Omit<PropsFor<D>, 'children'> & { children?: ReactNode }
+  return forwardRef<T, P>(function SegnaviaReactComponent(props: PropsWithoutRef<P> & { children?: ReactNode }, forwardedRef) {
     const element = useRef<T | null>(null)
     const forwarded = useRef(forwardedRef)
     const previous = useRef<Record<string, unknown>>({})
     const { children, ...values } = props
-    if (!isReactNode(children)) throw new Error(`The ${descriptor.tag} children are not valid React nodes.`)
     const setElement = useCallback((node: T | null) => {
       element.current = node
       assignRef(forwarded.current, node)

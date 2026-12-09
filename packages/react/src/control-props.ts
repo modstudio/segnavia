@@ -14,7 +14,7 @@ import type {
   SegnaviaTime,
   SegnaviaTrack,
 } from '@segnavia/frame/controls'
-import type { ElementProps } from './props.ts'
+import type { ElementProps } from './element-props.ts'
 
 type ControlProps<E extends HTMLElement> = ElementProps<E> & {
   controller?: DeckController | null

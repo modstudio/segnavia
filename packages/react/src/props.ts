@@ -25,11 +25,9 @@ import type { FormsOption } from '@segnavia/frame/bridge'
 import type { PaperPickerLabelOverrides, PlayerLabels, SegnaviaPaperPicker } from '@segnavia/frame/controls'
 import type { ItemSettingsControls, ItemSettingsLabels, SegnaviaItemSettings } from '@segnavia/frame/item-settings'
 import type { PlayerControls, PlayerFit, SegnaviaPlayer } from '@segnavia/frame/player'
-import type { HTMLAttributes, ReactNode } from 'react'
+import type { CustomEventProp, ElementProps, ErrorEventProp } from './element-props.ts'
 
-export type ElementProps<E> = Omit<HTMLAttributes<E>, 'children'> & { children?: ReactNode }
-export type CustomEventProp<D = unknown> = (event: CustomEvent<D>) => void
-export type ErrorEventProp = (event: ErrorEvent) => void
+export type { CustomEventProp, ElementProps, ErrorEventProp } from './element-props.ts'
 export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
   edition?: string
   labels?: Partial<PlayerLabels>
