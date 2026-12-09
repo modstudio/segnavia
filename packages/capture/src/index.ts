@@ -281,9 +281,11 @@ function writeManifest(directory: string, results: FlowResult[]): Manifest {
   return manifest
 }
 
-export function capture(host: Host, flows: Flow<Record<string, never>>[], config: CaptureConfig): Promise<CaptureRun>
-export function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[], config: CaptureConfig): Promise<CaptureRun>
-export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[], config: CaptureConfig): Promise<CaptureRun> {
+export async function capture<Extras = Record<string, never>>(
+  host: Host<Extras>,
+  flows: Flow<Extras>[],
+  config: CaptureConfig,
+): Promise<CaptureRun> {
   const resolved: Resolved = { ...DEFAULTS, ...config, log: config.log ?? (() => {}) }
   const selected = selectFlows(flows, config.flows)
   const plan = capturePlan(selected, resolveDevices(config.devices), resolved.viewport)
