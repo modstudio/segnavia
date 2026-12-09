@@ -114,7 +114,7 @@ async function render(renderer: Renderer, input: DocumentInput, css: string, key
 
 function blankDetail(plan: Plan, index: number): string {
   const page = plan.pages[index]
-  return `page=${index + 1}, blank=${page?.blank}, folio=${plan.folios[index] ?? '<none>'}, face=${page?.face}, side=${page?.side}`
+  return `page=${String(index + 1)}, blank=${String(page?.blank)}, folio=${plan.folios[index] ?? '<none>'}, face=${String(page?.face)}, side=${String(page?.side)}`
 }
 
 function containsText(value: string, expected: string): boolean {
@@ -224,7 +224,8 @@ async function verifyRecto(renderer: Renderer, check: Check, hebrew: boolean, cs
         compact(blankText) === 'HEAD[]FOLIO[]' &&
         next?.face === 'recto' &&
         next.side === (hebrew ? 'left' : 'right'),
-      `${blankDetail(recto.plan, blank)}, blank-furniture=${JSON.stringify(compact(blankText))}, next-face=${next?.face}, next-side=${next?.side}, compared-direction=${hebrew ? 'rtl' : 'ltr'}`,
+      `${blankDetail(recto.plan, blank)}, blank-furniture=${JSON.stringify(compact(blankText))}, next-face=${String(next?.face)}, ` +
+        `next-side=${String(next?.side)}, compared-direction=${hebrew ? 'rtl' : 'ltr'}`,
     )
   } finally {
     recto.close()

@@ -1,5 +1,6 @@
 import type { DeckController } from '@segnavia/frame'
 import type {
+  PlayerLabels,
   SegnaviaCaption,
   SegnaviaCaptions,
   SegnaviaCounter,
@@ -12,7 +13,6 @@ import type {
   SegnaviaStep,
   SegnaviaTime,
   SegnaviaTrack,
-  PlayerLabels,
 } from '@segnavia/frame/controls'
 import type { ElementProps } from './props.ts'
 

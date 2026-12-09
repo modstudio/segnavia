@@ -100,9 +100,11 @@ type CompleteHostSession<Extras> = HostSession<Extras> & {
 }
 
 interface OpenHost {
-  open(env: { browser: Browser; baseUrl: string }): Promise<{
-    extras?(page: Page, flow: FlowIdentity): unknown
-  } & Omit<HostSession<Record<string, never>>, 'extras'>>
+  open(env: { browser: Browser; baseUrl: string }): Promise<
+    {
+      extras?(page: Page, flow: FlowIdentity): unknown
+    } & Omit<HostSession<Record<string, never>>, 'extras'>
+  >
 }
 
 async function openHost<Extras>(host: Host<Extras>, env: { browser: Browser; baseUrl: string }): Promise<CompleteHostSession<Extras>>
@@ -112,11 +114,11 @@ async function openHost(host: OpenHost, env: { browser: Browser; baseUrl: string
 }
 
 interface RunFlowOptions<Extras> {
-  flow: Flow<Extras>,
-  device: Device,
-  browser: Browser,
-  session: CompleteHostSession<Extras>,
-  config: Resolved,
+  flow: Flow<Extras>
+  device: Device
+  browser: Browser
+  session: CompleteHostSession<Extras>
+  config: Resolved
 }
 
 function promoteShots(shots: readonly Shot[], staging: string, outputDirectory: string): void {

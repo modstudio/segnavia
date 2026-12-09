@@ -415,7 +415,7 @@ try {
   await verifyLongDeckNotes(renderer, work, check)
   await verifyDocumentPressGeometry(renderer, work, check)
   const shots = path.join(work, 'shots')
-  const run = await capture(
+  const run = await capture<Record<string, never>>(
     { open: async () => ({}) },
     [
       {

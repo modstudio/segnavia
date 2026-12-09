@@ -34,7 +34,7 @@ import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects
 import { selectChangedStrictSourceFiles } from './checks/strict-files.ts'
 import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
 import { checkStrictRatchet, strictChangedPaths } from './checks/strict-ratchet.ts'
-import { strictTypesFailed } from './checks/strict-reports.ts'
+import { runStrictTypes } from './checks/strict-types.ts'
 import { checkStyledAppearance } from './checks/styled-appearance.ts'
 import {
   checkStyledParts,
@@ -290,19 +290,6 @@ async function run(name: string, command: string[]): Promise<boolean> {
   return code === 0
 }
 
-async function checkStrictTypes(): Promise<boolean> {
-  const command = ['bunx', 'tsc', '--pretty', 'false', '-p', 'tsconfig.strict.json']
-  const proc = Bun.spawn(command, { cwd: ROOT, stdout: 'pipe', stderr: 'pipe', env: cleanGitEnv() })
-  const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited])
-  const raw = [out, err].filter(Boolean).join('\n')
-  if (strictTypesFailed(raw, code, STRICT_SOURCE_ROOTS, ROOT)) {
-    console.error(`\n✗ strict types\n${raw.trim()}`)
-    return false
-  }
-  console.log('✓ strict types')
-  return true
-}
-
 async function checkPlannedReleaseBumps(): Promise<boolean> {
   const plan = await getReleasePlan(ROOT)
   return reportReleasePlan(checkReleasePlan(plan.changesets as DeclaredChangeset[], plan.releases as ChangesetRelease[]))
@@ -326,13 +313,10 @@ function structuralStep(): boolean {
   try {
     const drawingRecord = readDrawingInputRecord(ROOT)
     const unchangedDrawing = drawingInputState(ROOT, [])
-    let changedDrawingFiles: string[] = []
-    if (drawingRecord.fingerprint !== unchangedDrawing.fingerprint) {
-      const changedDrawing = changedDrawingInputPaths(() => changedFiles(false))
-      changedDrawingFiles = changedDrawing.paths
-      if (changedDrawing.failure) findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: changedDrawing.failure })
-    }
-    for (const message of checkDrawingInputs(drawingRecord, { ...unchangedDrawing, changedFiles: changedDrawingFiles }))
+    const changedDrawing =
+      drawingRecord.fingerprint === unchangedDrawing.fingerprint ? { paths: [] } : changedDrawingInputPaths(() => changedFiles(false))
+    if (changedDrawing.failure) findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: changedDrawing.failure })
+    for (const message of checkDrawingInputs(drawingRecord, { ...unchangedDrawing, changedFiles: changedDrawing.paths }))
       findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message })
   } catch (error) {
     findings.push({ rule: 'drawing-inputs', path: 'drawing-inputs.json', message: error instanceof Error ? error.message : String(error) })
@@ -360,7 +344,7 @@ const steps: Record<CheckPart, readonly (() => boolean | Promise<boolean>)[]> = 
         : passedStep('lint', 'no strict files selected'),
     () =>
       STRICT_SOURCE_ROOTS.length > 0
-        ? checkStrictTypes()
+        ? runStrictTypes(ROOT, STRICT_SOURCE_ROOTS, cleanGitEnv())
         : passedStep('strict types', 'strict set is empty'),
     () =>
       testPaths.length > 0

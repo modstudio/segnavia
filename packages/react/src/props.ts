@@ -22,11 +22,7 @@ import type {
   StageReserve,
 } from '@segnavia/frame'
 import type { FormsOption } from '@segnavia/frame/bridge'
-import type {
-  PaperPickerLabelOverrides,
-  PlayerLabels,
-  SegnaviaPaperPicker,
-} from '@segnavia/frame/controls'
+import type { PaperPickerLabelOverrides, PlayerLabels, SegnaviaPaperPicker } from '@segnavia/frame/controls'
 import type { ItemSettingsControls, ItemSettingsLabels, SegnaviaItemSettings } from '@segnavia/frame/item-settings'
 import type { PlayerControls, PlayerFit, SegnaviaPlayer } from '@segnavia/frame/player'
 import type { HTMLAttributes, ReactNode } from 'react'

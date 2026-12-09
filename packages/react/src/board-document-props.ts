@@ -14,7 +14,7 @@ import type {
   SegnaviaDocument,
 } from '@segnavia/frame'
 import type { FormsOption } from '@segnavia/frame/bridge'
-import type { ElementProps, ErrorEventProp, CustomEventProp } from './props.ts'
+import type { CustomEventProp, ElementProps, ErrorEventProp } from './props.ts'
 
 export interface BoardProps extends ElementProps<SegnaviaBoard> {
   forms?: FormsOption

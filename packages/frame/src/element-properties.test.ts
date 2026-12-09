@@ -98,7 +98,7 @@ test('the table covers every public frame element and safe event name', () => {
   }
   expect(ELEMENT_PROPERTIES.board.properties).toContain('selected')
   expect(ELEMENT_PROPERTIES.board.properties).toContain('origins')
-  expect(ELEMENT_PROPERTIES.board.properties).toEqual(expect.arrayContaining(['anchors', 'asOf', 'moment']))
+  for (const property of ['anchors', 'asOf', 'moment'] as const) expect(ELEMENT_PROPERTIES.board.properties).toContain(property)
   for (const element of ['stage', 'thumbnail', 'board', 'page', 'paper', 'document', 'book', 'player'] as const) {
     expect(ELEMENT_PROPERTIES[element].properties).toContain('forms')
   }
@@ -106,10 +106,10 @@ test('the table covers every public frame element and safe event name', () => {
   expect(ELEMENT_PROPERTIES.page.properties).toContain('profile')
   expect(ELEMENT_PROPERTIES.page.properties).toContain('newId')
   expect(ELEMENT_PROPERTIES.page.events).toEqual(['asof', 'ready', 'preflight', 'fontfailure', 'error', 'composeprogress'])
-  expect(ELEMENT_PROPERTIES.paper.properties).toEqual(expect.arrayContaining(['anchors', 'asOf', 'moment']))
+  for (const property of ['anchors', 'asOf', 'moment'] as const) expect(ELEMENT_PROPERTIES.paper.properties).toContain(property)
   expect(ELEMENT_PROPERTIES.paper.events).toEqual(['asof', 'fontfailure', 'error', 'change', 'marksomitted'])
   expect(ELEMENT_PROPERTIES.book.properties).toContain('profile')
-  expect(ELEMENT_PROPERTIES.book.properties).toEqual(expect.arrayContaining(['anchors', 'asOf', 'moment']))
+  for (const property of ['anchors', 'asOf', 'moment'] as const) expect(ELEMENT_PROPERTIES.book.properties).toContain(property)
   expect(ELEMENT_PROPERTIES.book.events).toEqual(['asof', 'preflight', 'fontfailure', 'ready', 'error', 'composeprogress'])
   expect(ELEMENT_PROPERTIES.document.properties).toContain('profile')
   expect(ELEMENT_PROPERTIES.document.events).toEqual([
@@ -122,7 +122,7 @@ test('the table covers every public frame element and safe event name', () => {
     'segnavia-document-change',
   ])
   expect(ELEMENT_PROPERTIES.stage.properties).toContain('profile')
-  expect(ELEMENT_PROPERTIES.stage.properties).toEqual(expect.arrayContaining(['anchors', 'asOf', 'moment']))
+  for (const property of ['anchors', 'asOf', 'moment'] as const) expect(ELEMENT_PROPERTIES.stage.properties).toContain(property)
   expect(ELEMENT_PROPERTIES.stage.events).toEqual([
     'asof',
     'segnavia-controller',
@@ -134,9 +134,9 @@ test('the table covers every public frame element and safe event name', () => {
     'error',
     'refusalchange',
   ])
-  expect(ELEMENT_PROPERTIES.thumbnail.properties).toEqual(expect.arrayContaining(['anchors', 'asOf', 'moment']))
+  for (const property of ['anchors', 'asOf', 'moment'] as const) expect(ELEMENT_PROPERTIES.thumbnail.properties).toContain(property)
   expect(ELEMENT_PROPERTIES.thumbnail.events).toEqual(['asof', 'segnavia-thumbnail-error'])
-  expect(ELEMENT_PROPERTIES.player.properties).toEqual(expect.arrayContaining(['anchors', 'asOf', 'moment']))
+  for (const property of ['anchors', 'asOf', 'moment'] as const) expect(ELEMENT_PROPERTIES.player.properties).toContain(property)
 })
 
 test('every declared property is an accessor on its element prototype', async () => {
