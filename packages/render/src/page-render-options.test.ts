@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { type ImpositionInput, type OriginApproval, type Plan } from '@segnavia/format'
+import type { ImpositionInput, OriginApproval, Plan } from '@segnavia/format'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
 import type {
