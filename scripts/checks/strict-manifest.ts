@@ -15,7 +15,7 @@ export function checkStrictTypeScriptManifest(
       message: `include must equal architecture.ts STRICT_SOURCE_ROOTS (expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}).`,
     })
   }
-  const expectedBiomeIncludes = expected.map((root) => `${root}/**`)
+  const expectedBiomeIncludes = expected.map((root) => `${root}/**`).sort()
   const actualBiomeIncludes = biomeIncludes === undefined ? undefined : [...biomeIncludes].sort()
   if (
     actualBiomeIncludes === undefined ||

@@ -29,3 +29,9 @@ test('the Biome 140-column override include list must equal the strict manifest 
     },
   ])
 })
+
+test('a root that prefixes another agrees with the Biome override in either order', () => {
+  const roots = ['packages/html', 'packages/html-editor']
+  expect(checkStrictTypeScriptManifest(roots, roots, ['packages/html/**', 'packages/html-editor/**'])).toEqual([])
+  expect(checkStrictTypeScriptManifest(roots, roots, ['packages/html-editor/**', 'packages/html/**'])).toEqual([])
+})
