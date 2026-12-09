@@ -19,6 +19,7 @@ const measured = (path: string, measure: number, rule = 'max-lines', symbol?: st
   rule,
   message: `File has ${String(measure)} lines. Maximum allowed is 300.`,
   measure,
+  ...(rule === 'max-lines' ? { fileLevel: true as const } : {}),
   ...(symbol === undefined ? {} : { symbol }),
 })
 
@@ -63,6 +64,19 @@ describe('strict finding ratchet', () => {
     ])
   })
 
+  test('pairs symbols before assigning remaining measures', () => {
+    const rule = 'max-lines-per-function'
+    const baz = measured('source.ts', 70, rule, 'baz')
+    const head = [measured('source.ts', 60, rule, 'foo'), measured('source.ts', 50, rule, 'bar'), baz]
+    expect(
+      ratchetDecision({
+        base: [measured('source.ts', 60, rule, 'foo'), measured('source.ts', 55, rule, 'bar')],
+        head,
+        change: change(['source.ts']),
+      }),
+    ).toEqual([{ ...baz, reason: 'introduced' }])
+  })
+
   test('refuses a new over-cap file', () => {
     const added = measured('added.ts', 320)
     expect(ratchetDecision({ base: [], head: [added], change: change(['added.ts']) })).toEqual([{ ...added, reason: 'introduced' }])
@@ -98,5 +112,13 @@ describe('strict finding ratchet', () => {
         change: change(['first.ts', 'second.ts']),
       }),
     ).toEqual([{ ...moved, reason: 'introduced' }])
+  })
+
+  test('uses finding metadata rather than a rule name for file-level move policy', () => {
+    const moved = { ...measured('second.ts', 320, 'future-file-measure'), fileLevel: true as const }
+    const original = { ...measured('first.ts', 340, 'future-file-measure'), fileLevel: true as const }
+    expect(ratchetDecision({ base: [original], head: [moved], change: change(['first.ts', 'second.ts']) })).toEqual([
+      { ...moved, reason: 'introduced' },
+    ])
   })
 })

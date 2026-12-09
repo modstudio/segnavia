@@ -30,6 +30,7 @@ describe('strict report parsers', () => {
         rule: 'max-lines',
         message: 'File has too many lines (312). Maximum allowed is 300.',
         measure: 312,
+        fileLevel: true,
       },
     ])
   })

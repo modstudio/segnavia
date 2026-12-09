@@ -5,6 +5,7 @@ export interface StrictFinding {
   message: string
   measure?: number
   symbol?: string
+  fileLevel?: true
 }
 
 export interface RatchetChange {
@@ -13,8 +14,6 @@ export interface RatchetChange {
 }
 
 export type RefusedFinding = StrictFinding & ({ reason: 'introduced' } | { reason: 'grew'; previousMeasure: number })
-
-const FILE_MEASURE_RULE = 'max-lines'
 
 export function normalizedFindingMessage(message: string): string {
   return message.replace(/\d+/gu, '#')
@@ -56,14 +55,11 @@ function measuredGroups(findings: readonly StrictFinding[]): Map<string, Indexed
   return groups
 }
 
-function findPair(base: IndexedFinding[], head: IndexedFinding, used: Set<number>): IndexedFinding | undefined {
-  if (head.finding.symbol !== undefined) {
-    const symbolPair = base.find((candidate) => !used.has(candidate.index) && candidate.finding.symbol === head.finding.symbol)
-    if (symbolPair) return symbolPair
-  }
-  return base
-    .filter((candidate) => !used.has(candidate.index))
-    .sort((left, right) => (right.finding.measure ?? 0) - (left.finding.measure ?? 0))[0]
+function recordMeasuredPair(refused: Map<number, RefusedFinding>, head: IndexedFinding, base: IndexedFinding): void {
+  const headMeasure = head.finding.measure
+  const baseMeasure = base.finding.measure
+  if (headMeasure === undefined || baseMeasure === undefined || headMeasure <= baseMeasure) return
+  refused.set(head.index, { ...head.finding, reason: 'grew', previousMeasure: baseMeasure })
 }
 
 function measuredRefusals(base: readonly StrictFinding[], head: readonly StrictFinding[]): Map<number, RefusedFinding> {
@@ -72,24 +68,30 @@ function measuredRefusals(base: readonly StrictFinding[], head: readonly StrictF
   for (const [key, headGroup] of measuredGroups(head)) {
     const baseGroup = baseGroups.get(key) ?? []
     const used = new Set<number>()
-    const orderedHead = [...headGroup].sort((left, right) => (right.finding.measure ?? 0) - (left.finding.measure ?? 0))
-    for (const candidate of orderedHead) {
-      const pair = findPair(baseGroup, candidate, used)
+    const pairedHead = new Set<number>()
+    for (const candidate of headGroup) {
+      if (candidate.finding.symbol === undefined) continue
+      const pair = baseGroup.find(
+        (baseCandidate) => !used.has(baseCandidate.index) && baseCandidate.finding.symbol === candidate.finding.symbol,
+      )
+      if (!pair) continue
+      used.add(pair.index)
+      pairedHead.add(candidate.index)
+      recordMeasuredPair(refused, candidate, pair)
+    }
+    const remainingHead = headGroup
+      .filter((candidate) => !pairedHead.has(candidate.index))
+      .sort((left, right) => (right.finding.measure ?? 0) - (left.finding.measure ?? 0))
+    const remainingBase = baseGroup
+      .filter((candidate) => !used.has(candidate.index))
+      .sort((left, right) => (right.finding.measure ?? 0) - (left.finding.measure ?? 0))
+    for (const [offset, candidate] of remainingHead.entries()) {
+      const pair = remainingBase[offset]
       if (!pair) {
         refused.set(candidate.index, { ...candidate.finding, reason: 'introduced' })
         continue
       }
-      used.add(pair.index)
-      const candidateMeasure = candidate.finding.measure
-      const pairMeasure = pair.finding.measure
-      if (candidateMeasure === undefined || pairMeasure === undefined || candidateMeasure <= pairMeasure) continue
-      if (candidateMeasure > pairMeasure) {
-        refused.set(candidate.index, {
-          ...candidate.finding,
-          reason: 'grew',
-          previousMeasure: pairMeasure,
-        })
-      }
+      recordMeasuredPair(refused, candidate, pair)
     }
   }
   return refused
@@ -111,7 +113,7 @@ function unmatchedBase(base: readonly StrictFinding[], head: readonly StrictFind
 }
 
 function consumeMove(finding: StrictFinding, disappeared: StrictFinding[], change: RatchetChange): boolean {
-  if (finding.rule === FILE_MEASURE_RULE || !change.changedPaths.has(finding.path)) return false
+  if (finding.fileLevel || !change.changedPaths.has(finding.path)) return false
   const key = moveFingerprint(finding)
   const index = disappeared.findIndex(
     (candidate) =>

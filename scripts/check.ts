@@ -32,7 +32,7 @@ import {
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
 import { selectChangedStrictSourceFiles } from './checks/strict-files.ts'
 import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
-import { checkStrictRatchet, strictChangedPaths } from './checks/strict-reports.ts'
+import { checkStrictRatchet, strictChangedPaths } from './checks/strict-ratchet.ts'
 import { checkStyledAppearance } from './checks/styled-appearance.ts'
 import {
   checkStyledParts,

@@ -4,8 +4,9 @@ import path from 'node:path'
 import { ESLint as ESLintRunner } from 'eslint'
 import { PACKAGES, type StrictSourceRoot } from '../../architecture.ts'
 import { strictEslintConfig } from '../../eslint.config.ts'
-import { type RatchetChange, type RefusedFinding, ratchetDecision, type StrictFinding } from './ratchet.ts'
-import { type ChangedPath, changedPaths, restorePendingSwap, withBaseSwap } from './ratchet-swap.ts'
+import { TYPESCRIPT_DIAGNOSTIC, typescriptProbeFailed } from '../strict-probe-report.ts'
+import type { StrictFinding } from './ratchet.ts'
+import { strictSourceFileGlobs } from './strict-files.ts'
 
 export interface StrictReport {
   findings: StrictFinding[]
@@ -81,23 +82,23 @@ function isRawLintResult(value: unknown): value is RawLintResult {
   )
 }
 
-const MEASURE_PATTERNS: Readonly<Record<string, RegExp>> = {
-  'max-lines': /File has too many lines \((\d+)\)/u,
-  'max-lines-per-function': /has too many lines \((\d+)\)/u,
-  complexity: /has a complexity of (\d+)/u,
-  'max-params': /has too many parameters \((\d+)\)/u,
-  'max-depth': /nested too deeply \((\d+)\)/u,
-  'max-len': /has a length of (\d+)/u,
-  'sonarjs/cognitive-complexity': /Cognitive Complexity from (\d+)/u,
+const MEASURE_PATTERNS: Readonly<Record<string, { pattern: RegExp; fileLevel?: true }>> = {
+  'max-lines': { pattern: /File has too many lines \((\d+)\)/u, fileLevel: true },
+  'max-lines-per-function': { pattern: /has too many lines \((\d+)\)/u },
+  complexity: { pattern: /has a complexity of (\d+)/u },
+  'max-params': { pattern: /has too many parameters \((\d+)\)/u },
+  'max-depth': { pattern: /nested too deeply \((\d+)\)/u },
+  'max-len': { pattern: /has a length of (\d+)/u },
+  'sonarjs/cognitive-complexity': { pattern: /Cognitive Complexity from (\d+)/u },
 }
 
 function measure(rule: string, message: string): number | undefined {
-  const value = MEASURE_PATTERNS[rule]?.exec(message)?.[1]
+  const value = MEASURE_PATTERNS[rule]?.pattern.exec(message)?.[1]
   return value === undefined ? undefined : Number(value)
 }
 
-function symbol(rule: string, message: string): string | undefined {
-  if (rule === 'max-lines') return undefined
+function symbol(fileLevel: boolean, message: string): string | undefined {
+  if (fileLevel) return undefined
   return /(?:Function|Method|Arrow function) ['"]([^'"]+)['"]/u.exec(message)?.[1]
 }
 
@@ -109,7 +110,8 @@ export function parseEslintReport(raw: string, cwd: string): StrictFinding[] {
     result.messages.map((problem) => {
       const rule = problem.ruleId ?? 'eslint'
       const problemMeasure = measure(rule, problem.message)
-      const problemSymbol = symbol(rule, problem.message)
+      const fileLevel = MEASURE_PATTERNS[rule]?.fileLevel === true
+      const problemSymbol = symbol(fileLevel, problem.message)
       return {
         path: path.relative(cwd, result.filePath),
         line: problem.line,
@@ -117,18 +119,17 @@ export function parseEslintReport(raw: string, cwd: string): StrictFinding[] {
         message: problem.message,
         ...(problemMeasure === undefined ? {} : { measure: problemMeasure }),
         ...(problemSymbol === undefined ? {} : { symbol: problemSymbol }),
+        ...(fileLevel ? { fileLevel: true as const } : {}),
       }
     }),
   )
 }
 
-const TSC_DIAGNOSTIC = /^(.*)\((\d+),(\d+)\): error TS(\d+): (.*)$/u
-
 export function parseTypescriptReport(raw: string, root: StrictSourceRoot, cwd: string): StrictFinding[] {
   const rootPath = path.resolve(cwd, root)
   const findings: StrictFinding[] = []
   for (const line of raw.split('\n')) {
-    const match = TSC_DIAGNOSTIC.exec(line)
+    const match = TYPESCRIPT_DIAGNOSTIC.exec(line)
     if (!match) continue
     const diagnosticPath = match[1]
     const diagnosticCode = match[4]
@@ -161,14 +162,10 @@ export async function eslintStrictReport(
     overrideConfig: strictReportEslintConfig(roots),
     warnIgnored: false,
   })
-  const targets = files === undefined ? roots.map((root) => `${root}/**/*.{ts,tsx}`) : [...files]
+  const targets = files === undefined ? strictSourceFileGlobs(roots) : [...files]
   const results = targets.length === 0 ? [] : await eslint.lintFiles(targets)
   const raw = JSON.stringify(results)
   return { raw, findings: parseEslintReport(raw, cwd) }
-}
-
-function typescriptProbeFailed(output: string, exitCode: number): boolean {
-  return /^error TS\d+:/mu.test(output) || (exitCode !== 0 && !/\berror TS\d+:/u.test(output))
 }
 
 export async function typescriptStrictReport(cwd: string, root: StrictSourceRoot): Promise<StrictReport> {
@@ -206,68 +203,4 @@ export async function collectStrictFindings(
     ...roots.map((root) => typescriptStrictReport(cwd, root)),
   ])
   return [...eslint.findings, ...typescript.flatMap((report) => report.findings)]
-}
-
-function strictBase(cwd: string, staged: boolean): string {
-  if (staged) return 'HEAD'
-  const result = Bun.spawnSync(['git', 'merge-base', 'HEAD', 'origin/main'], { cwd, stderr: 'pipe' })
-  const mergeBase = result.stdout.toString().trim()
-  if (result.exitCode !== 0 || mergeBase === '') throw new Error('Could not find the merge base with origin/main.')
-  return mergeBase
-}
-
-export function strictChangedPaths(cwd: string, staged: boolean): ChangedPath[] {
-  return changedPaths(cwd, strictBase(cwd, staged), staged)
-}
-
-function strictFiles(changes: readonly ChangedPath[], side: 'base' | 'head'): string[] {
-  const files = changes.flatMap((change) => {
-    const file = side === 'base' ? change.basePath : change.headPath
-    return file !== undefined && /\.tsx?$/u.test(file) ? [file] : []
-  })
-  return [...new Set(files)]
-}
-
-function ratchetChange(changes: readonly ChangedPath[]): RatchetChange {
-  const changed = changes.flatMap((change) => [change.basePath, change.headPath]).filter((file) => file !== undefined)
-  const renames = changes.flatMap((change): [string, string][] =>
-    change.status === 'renamed' && change.headPath !== undefined && change.basePath !== undefined
-      ? [[change.headPath, change.basePath]]
-      : [],
-  )
-  return { changedPaths: new Set(changed), renames: new Map(renames) }
-}
-
-function printRatchetRefusal(finding: RefusedFinding): void {
-  const previous = finding.reason === 'grew' ? String(finding.previousMeasure) : ''
-  const reason =
-    finding.reason === 'grew'
-      ? ['grew from ', previous, ' to ', String(finding.measure), '; shrink it to ', previous, ' or below'].join('')
-      : 'introduced by this change; fix it, or remove the change that caused it'
-  console.error(`✗ strict-ratchet  ${finding.path}:${String(finding.line)}: ${finding.rule} ${finding.message} (${reason})`)
-}
-
-export async function checkStrictRatchet(cwd: string, staged: boolean): Promise<boolean> {
-  try {
-    restorePendingSwap(cwd)
-    const base = strictBase(cwd, staged)
-    const changes = changedPaths(cwd, base, staged)
-    const change = ratchetChange(changes)
-    const roots = strictRootsForChanges([...change.changedPaths], !staged)
-    const headFiles = staged ? strictFiles(changes, 'head') : undefined
-    const baseFiles = staged ? strictFiles(changes, 'base') : undefined
-    const head = await collectStrictFindings(cwd, roots, headFiles)
-    const baseFindings = await withBaseSwap(cwd, base, changes, () => collectStrictFindings(cwd, roots, baseFiles))
-    const refused = ratchetDecision({ base: baseFindings, head, change })
-    if (refused.length === 0) {
-      console.log(`✓ strict-ratchet (${roots.length.toLocaleString('en-US')} roots)`)
-      return true
-    }
-    for (const finding of refused) printRatchetRefusal(finding)
-    return false
-  } catch (error) {
-    console.error(`✗ strict-ratchet  could not compare strict findings: ${error instanceof Error ? error.message : String(error)}`)
-    console.error('  Fix the reported tool or base error, then run the check again.')
-    return false
-  }
 }

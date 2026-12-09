@@ -22,6 +22,7 @@ export interface ChangedPath {
 
 interface BackupEntry {
   backup: string
+  backupSha256?: string
   existed: boolean
   mode?: number
   mtimeMs?: number
@@ -42,6 +43,7 @@ function isBackupEntry(value: unknown): value is BackupEntry {
     typeof value.path === 'string' &&
     'backup' in value &&
     typeof value.backup === 'string' &&
+    (!('backupSha256' in value) || (typeof value.backupSha256 === 'string' && /^[a-f\d]{64}$/u.test(value.backupSha256))) &&
     'existed' in value &&
     typeof value.existed === 'boolean' &&
     (!('mode' in value) || typeof value.mode === 'number') &&
@@ -156,6 +158,17 @@ function matchesSwappedState(cwd: string, entry: BackupEntry): boolean {
   }
 }
 
+function matchesBackupState(cwd: string, entry: BackupEntry): boolean {
+  const target = path.join(cwd, entry.path)
+  if (!entry.existed) return !existsSync(target)
+  if (entry.backupSha256 === undefined || !existsSync(target)) return false
+  try {
+    return sha256(readFileSync(target)) === entry.backupSha256
+  } catch {
+    return false
+  }
+}
+
 export function restorePendingSwap(cwd: string): boolean {
   const state = statePaths(cwd)
   if (!existsSync(state.record)) return false
@@ -163,7 +176,9 @@ export function restorePendingSwap(cwd: string): boolean {
   if (processIsAlive(record.pid)) {
     throw new Error(`Ratchet swap '${state.directory}' belongs to live process ${String(record.pid)}; wait for it to finish.`)
   }
-  const differing = record.entries.filter((entry) => !matchesSwappedState(cwd, entry)).map((entry) => entry.path)
+  const differing = record.entries
+    .filter((entry) => !matchesSwappedState(cwd, entry) && !matchesBackupState(cwd, entry))
+    .map((entry) => entry.path)
   if (differing.length > 0) {
     const restores = record.entries
       .map((entry) => (entry.existed ? `copy '${entry.backup}' to '${entry.path}'` : `delete '${entry.path}'`))
@@ -215,6 +230,7 @@ function createRecord(cwd: string, base: string, changes: readonly ChangedPath[]
       existed: true,
       mode: metadata.mode,
       mtimeMs: metadata.mtimeMs,
+      backupSha256: sha256(readFileSync(source)),
       ...(swapped === undefined ? {} : { swappedSha256: swapped }),
     }
   })
