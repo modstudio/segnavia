@@ -3,11 +3,12 @@ import type { TabRunner } from './browser-tab.ts'
 import { RenderRefusedError } from './errors.ts'
 import { enforceImageBytes } from './image-bytes.ts'
 import { loadPdf } from './pdf-load.ts'
-import { type ParsedPdfPageImageOptions, parsePdfPageImageOptions } from './pdf-page-image-options.ts'
 import { rasterPdfPageInBrowser } from './pdfjs-browser.ts'
 import { sourcePdfMediaPage } from './placed-pdf-source.ts'
 import { MAX_PROOF_IMAGE_PIXELS } from './proof-image.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 import { type RenderDeadline, withinRenderPermit } from './render-deadline.ts'
+import type { ParsedPdfPageImageOptions } from './renderer.ts'
 import { RENDER_BOUND_MS, type Renderer } from './renderer.ts'
 
 export interface PdfPageImagePlan {
@@ -63,7 +64,7 @@ export async function renderPdfPageImage(
 
 export function createPdfPageImageOperation(acquire: () => Promise<void>, release: () => void, withTab: TabRunner): Renderer['pdfPageImage'] {
   return async (input, opts) => {
-    const options = parsePdfPageImageOptions(opts)
+    const options = parseRenderCallOptions('pdfPageImage', opts)
     return withinRenderPermit(RENDER_BOUND_MS, acquire, release, (deadline) => renderPdfPageImage(input, options, deadline, withTab))
   }
 }

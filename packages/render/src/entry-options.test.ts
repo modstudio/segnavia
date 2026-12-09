@@ -28,6 +28,12 @@ test.each([0, -1, 1.5, '2', Number.NaN])('pageImage refuses invalid page selecto
   )
 })
 
+test('proofImage keeps profile bytes host-only', () => {
+  const profile = Uint8Array.of(1, 2, 3)
+  expect(RENDER_OPTION_SCHEMAS.proofImage.safeParse({ profile: [1, 2, 3] }).success).toBe(false)
+  expect(parseRenderCallOptions('proofImage', { profile, format: 'png' })).toMatchObject({ profile, format: 'png' })
+})
+
 test('pageImage accepts an absent or positive-integer page selector', () => {
   expect(parseRenderCallOptions('pageImage', {})).not.toHaveProperty('page')
   expect(parseRenderCallOptions('pageImage', { page: 2 })).toMatchObject({ page: 2 })

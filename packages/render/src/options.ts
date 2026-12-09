@@ -10,8 +10,8 @@ import {
   type NewId,
   type OmittedImpositionMark,
   type OriginApproval,
-  PageWidths,
-  parseLimits,
+  type PageWidths,
+  type parseLimits,
   placedPdfPage,
   resolveLimits,
 } from '@segnavia/format'
@@ -23,7 +23,7 @@ import { ReceivedPdfError, RenderLimitError, RenderRefusedError } from './errors
 import type { LocalFontsOptions } from './local-fonts.ts'
 import { loadPdf } from './pdf-load.ts'
 import { sourcePdfPageFacts } from './placed-pdf-source.ts'
-import { type ComposedPreflight, type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
+import type { ComposedPreflight, RenderPreflightOptions } from './preflight.ts'
 import type { PressReport } from './press/types.ts'
 import { RenderProgress, type RenderProgressOptions } from './progress.ts'
 import type { Watermark } from './watermark-options.ts'
@@ -178,41 +178,14 @@ function checkedPlacements(placements: NonNullable<RenderOptions['placements']>,
   }
 }
 
-export function parseRenderOptions<T extends RenderOptions>(options: T, drawPlacedPdfs = false): Omit<T, 'progress'> & RenderOptions {
-  if (typeof options.localFonts === 'object' && options.localFonts !== null && 'limits' in options.localFonts) {
-    parseLimits({ localFonts: { limits: options.localFonts.limits } }, 'host')
-  }
-  const limits = parseLimits(options.limits, 'host')
-  const placements = options.placements ? checkedPlacements(options.placements, limits, drawPlacedPdfs) : undefined
-  return {
-    ...options,
-    origins: options.origins === undefined ? undefined : [...options.origins],
-    assetBudget: { bytes: 0 },
-    limits,
-    progress: parseRenderProgress(options.progress),
-    ...(placements ? { placements } : {}),
-    ...(options.pageWidths === undefined ? {} : { pageWidths: PageWidths.parse(options.pageWidths) }),
-  }
-}
-
-function parseRenderProgress(value: unknown): RenderProgressOptions | undefined {
+export function checkRenderProgress(value: unknown): RenderProgressOptions | undefined {
   if (value === undefined) return undefined
   const result = RenderProgress.safeParse(value)
   if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The progress option is invalid; omit progress to clear this refusal.')
   return { report: result.data.report }
 }
 
-export function parseRenderHostOptions(options: RenderOptions, limits: Limits | undefined, drawPlacedPdfs = false): Partial<RenderOptions> {
-  if (typeof options.localFonts === 'object' && options.localFonts !== null && 'limits' in options.localFonts) {
-    parseLimits({ localFonts: { limits: options.localFonts.limits } }, 'host')
-  }
-  const placements = options.placements ? checkedPlacements(options.placements, limits, drawPlacedPdfs) : undefined
-  return {
-    assetBudget: { bytes: 0 },
-    progress: parseRenderProgress(options.progress),
-    ...(placements === undefined ? {} : { placements }),
-  }
-}
+export { checkedPlacements }
 
 export function innerLimits(limits: Limits | undefined): Limits | undefined {
   if (limits === undefined) return undefined
@@ -257,17 +230,6 @@ export type ComposedRenderOptions = RenderOptions & { preflight?: ComposedPrefli
 
 export type ParsedComposedRenderOptions<T> = Omit<T, 'preflight' | 'progress'> & ComposedRenderOptions
 
-export function parseComposedRenderOptions<T extends ComposedRenderInput>(options: T, drawPlacedPdfs = false): ParsedComposedRenderOptions<T> {
-  const parsed = parseRenderOptions(options, drawPlacedPdfs)
-  const preflight = resolveRenderPreflight(options.preflight)
-  return { ...parsed, ...(preflight === undefined ? {} : { preflight }) } as ParsedComposedRenderOptions<T>
-}
-
 export type PageRenderOptions = ComposedRenderInput & AsOfInputs
 
 export type ParsedPageRenderOptions = ComposedRenderOptions & AsOfInputs
-
-export interface ProofImageOptions {
-  profile: Uint8Array
-  format?: 'png' | 'jpeg' | 'webp'
-}

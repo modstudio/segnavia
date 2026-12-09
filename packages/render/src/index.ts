@@ -22,7 +22,6 @@ import { renderDeckPdf, resolveDeckFonts } from './deck-pdf.ts'
 import { renderDeckVideo } from './deck-video.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
 import { pdfWithBackdropRasters } from './effects/raster.ts'
-import { parseProofImageOptions } from './entry-options.ts'
 import { launchUnavailable, relaunchUnavailable } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { NO_NETWORK_ARGS } from './no-network-args.ts'
@@ -56,7 +55,6 @@ import { slotCopyProgress } from './slot-copy-progress.ts'
 import { slotsForDocument } from './slot-document.ts'
 import { fillDeckForDay, filledPage } from './slot-fill.ts'
 import { stampReceivedPdf } from './stamp-pdf.ts'
-import { parseStampPdfOptions } from './stamp-pdf-options.ts'
 import { deckVideoNewId, prepareDeckVideoOptions } from './video-options.ts'
 import { watermarkCopyStamper, watermarkPartFromFacts } from './watermark-stamp.ts'
 
@@ -142,7 +140,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
   const renderer: Renderer = {
     mergePdfs: createMergePdfsOperation(acquire, release, RENDER_BOUND_MS),
     async stampPdf(bytes, opts = {}) {
-      const parsedOptions = parseStampPdfOptions(opts)
+      const parsedOptions = parseRenderCallOptions('stampPdf', opts)
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const output = await stampReceivedPdf(bytes, parsedOptions, deadline, withTab)
         return protectPdf(output, parsedOptions, deadline)
@@ -352,7 +350,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
 
     async proofImage(input, opts) {
-      opts = parseProofImageOptions(opts)
+      opts = parseRenderCallOptions('proofImage', opts)
       return withinRenderPermit(RENDER_BOUND_MS, acquire, release, (deadline) =>
         withTab({ viewport: { width: 1, height: 1 }, scripts: true, html: '<!doctype html>', readiness: renderReadiness('refuse', false), deadline }, (tab) =>
           proofRasterImage(tab, input, opts),

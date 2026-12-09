@@ -1,4 +1,4 @@
-import type { CoverInput, DocumentInput, DocumentMetadata, FontFace, ImpositionInput, Limits, PageBoxName, PageOrPrintedInput, Plan } from '@segnavia/format'
+import type { CoverInput, DocumentInput, DocumentMetadata, FontFace, ImpositionInput, Limits, PageOrPrintedInput, Plan } from '@segnavia/format'
 import type { MotifsOptions } from '@segnavia/frame/motifs'
 import type { PrintOptions } from '@segnavia/frame/print-document'
 import type { AsOfInputs } from '@segnavia/html'
@@ -14,7 +14,6 @@ import type {
   PageRenderOptions,
   ParsedComposedRenderOptions,
   ParsedPageRenderOptions,
-  ProofImageOptions,
   RenderOptions,
 } from './options.ts'
 import type { MergedPdf, MergePart } from './pdf-merge.ts'
@@ -27,7 +26,10 @@ import type {
   PageImageDataOptions,
   PagePdfDataOptions,
   PagesPdfDataOptions,
+  PdfPageImageDataOptions,
+  ProofImageDataOptions,
   SlideImageDataOptions,
+  StampPdfDataOptions,
 } from './render-option-schemas.ts'
 import type { DeckVideo, DeckVideoProgress } from './video-options.ts'
 import type { Watermark } from './watermark-options.ts'
@@ -161,18 +163,16 @@ type DeckVideoHostExtensions = OptionalHostOptions<Omit<LegacyDeckVideoOptions, 
 export type DeckVideoOptions = SchemaOptionsWithHostExtensions<DeckVideoDataOptions, DeckVideoHostExtensions>
 export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
 export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
-export interface StampPdfOptions extends PdfOptions, Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> {
-  watermark?: Watermark
-  limits?: Limits
-  fonts?: FontFace[]
-  boundMs?: number
+type LegacyStampPdfOptions = PdfOptions &
+  Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> & { watermark?: Watermark; limits?: Limits; fonts?: FontFace[]; boundMs?: number }
+type StampPdfHostFields = 'origins' | 'watermark' | 'protection'
+type StampPdfHostExtensions = OptionalHostOptions<Omit<LegacyStampPdfOptions, keyof StampPdfDataOptions>> & {
+  [Field in StampPdfHostFields]?: HostExtendedField<StampPdfDataOptions[Field], LegacyStampPdfOptions[Field]> | undefined
 }
-export interface PdfPageImageOptions {
-  page?: number
-  box?: PageBoxName
-  width: number
-  limits?: Limits
-}
+export type StampPdfOptions = SchemaOptionsWithHostExtensions<StampPdfDataOptions, StampPdfHostExtensions>
+export type PdfPageImageOptions = PdfPageImageDataOptions
+export type ParsedPdfPageImageOptions = PdfPageImageOptions & { page: number }
+export type ProofImageOptions = ProofImageDataOptions & { profile: Uint8Array }
 export interface Renderer {
   bookPdf(book: DocumentInput, options?: BookPdfOptions): Promise<Uint8Array>
   bookPlan(book: DocumentInput, options?: BookPlanOptions): Promise<Plan>

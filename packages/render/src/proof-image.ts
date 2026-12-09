@@ -4,8 +4,9 @@ import { buildProofTable } from './color/proof.ts'
 import { type ProofTable, WELL_FORMED_ICC_PROFILE } from './color/types.ts'
 import { colorProfileRefusal, RenderColorProfileError, RenderRefusedError } from './errors.ts'
 import { imageMime } from './image-format.ts'
-import type { ImageOptions, ProofImageOptions } from './options.ts'
+import type { ImageOptions } from './options.ts'
 import { proofRgba } from './proof-image-transform.ts'
+import type { ProofImageOptions } from './renderer.ts'
 
 export const MAX_PROOF_IMAGE_PIXELS = 50_000_000
 export const MAX_PROOF_IMAGE_BYTES = 200_000_000

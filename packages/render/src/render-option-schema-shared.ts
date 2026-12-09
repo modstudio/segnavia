@@ -3,7 +3,20 @@ import { AsOfZone } from '@segnavia/html'
 import { z } from 'zod'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
 
-export type SchemaCall = 'bookPdf' | 'bookPlan' | 'coverImage' | 'deckPdf' | 'deckVideo' | 'pageImage' | 'pagePdf' | 'pagesPdf' | 'slideImage'
+export type SchemaCall =
+  | 'bookPdf'
+  | 'bookPlan'
+  | 'coverImage'
+  | 'deckPdf'
+  | 'deckVideo'
+  | 'mergePdfs'
+  | 'pageImage'
+  | 'pagePdf'
+  | 'pagesPdf'
+  | 'pdfPageImage'
+  | 'proofImage'
+  | 'slideImage'
+  | 'stampPdf'
 export type HostPath = readonly [string] | readonly [string, string]
 
 type TopLevelHostKey<Paths extends readonly HostPath[]> = Extract<Paths[number], readonly [string]>[0]

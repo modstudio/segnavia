@@ -4,12 +4,13 @@ import { type BookDestination, explicit, namedDestinations, pdfAnnotationDestina
 import { writeOutlineNodes } from './book-structure.ts'
 import { writeDocumentMetadata } from './document-metadata.ts'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
-import { type MergePdfsOptions, parseMergePdfsOptions } from './merge-pdf-options.ts'
+import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import { enforcePdfBytes } from './pdf-finish.ts'
 import { classifyPdfRewriteFailure, loadPdf } from './pdf-load.ts'
 import { combinedPdfOutline } from './pdf-merge-outline.ts'
 import { type PdfOutlineItem, readPdfOutline } from './pdf-outline-read.ts'
 import { copyPdfParts } from './pdf-structure-merge.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 import { type RenderDeadline, withinRenderPermit } from './render-deadline.ts'
 
 export interface MergePart {
@@ -233,7 +234,7 @@ export function createMergePdfsOperation(
   defaultBoundMs: number,
 ): (parts: MergePart[], options: MergePdfsOptions) => Promise<MergedPdf> {
   return async (parts, options) => {
-    const parsed = parseMergePdfsOptions(options)
+    const parsed = parseRenderCallOptions('mergePdfs', options)
     return withinRenderPermit(parsed.boundMs ?? defaultBoundMs, acquire, release, (deadline) => mergePdfParts(parts, parsed, deadline))
   }
 }

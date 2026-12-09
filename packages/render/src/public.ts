@@ -29,7 +29,6 @@ export type {
   OverflowEntry,
   OverflowPart,
   OverflowReport,
-  ProofImageOptions,
   RenderOptions,
 } from './options.ts'
 export { type MergedPdf, type MergePart, type PdfPartRefusal, PdfPartsRefusedError } from './pdf-merge.ts'
@@ -53,6 +52,7 @@ export {
   type PagePdfOptions,
   type PagesPdfOptions,
   type PdfPageImageOptions,
+  type ProofImageOptions,
   RENDER_BOUND_MS,
   type Renderer,
   type RendererOptions,
