@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/html",
   "description": "Safe authored HTML, Markdown conversion, and data binding for Segnavia documents.",
-  "version": "0.66.2",
+  "version": "0.66.3",
   "type": "module",
   "license": "MIT",
   "repository": {

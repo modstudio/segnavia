@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/markdown-editor",
   "description": "Markdown source and rich-text editing elements for Segnavia.",
-  "version": "0.66.2",
+  "version": "0.66.3",
   "type": "module",
   "license": "MIT",
   "repository": {
