@@ -1,5 +1,4 @@
 import { directoryFontSource } from '../directory-font-source.ts'
-import { parseDeckPdfOptions } from '../entry-options.ts'
 import { type InputRefusal, inputRefusalJson, RenderRefusedError } from '../errors.ts'
 import { parseRenderCallOptions } from '../render-call-options.ts'
 import { type BookPdfOptions, CONTAINER_ARGS, type DeckPdfInputOptions, type PagePdfOptions, type PagesPdfInputOptions, type Renderer } from '../renderer.ts'
@@ -113,7 +112,7 @@ function renderRequest(renderer: Renderer, request: RenderRequest, options: Reco
     case 'book':
       return renderer.bookPdf(request.document as never, parseRenderCallOptions('bookPdf', options as never))
     case 'deck':
-      return renderer.deckPdf(request.document as never, parseDeckPdfOptions(options as never))
+      return renderer.deckPdf(request.document as never, parseRenderCallOptions('deckPdf', options as never))
   }
 }
 

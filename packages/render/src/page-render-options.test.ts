@@ -3,7 +3,17 @@ import { type ImpositionInput, Limits, type OriginApproval, type Plan } from '@s
 import { z } from 'zod'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
-import type { BookPdfOptions, BookPlanOptions, CoverImageOptions, PageImageOptions, PagePdfOptions, PagesPdfOptions, SlideImageOptions } from './renderer.ts'
+import type {
+  BookPdfOptions,
+  BookPlanOptions,
+  CoverImageOptions,
+  DeckPdfOptions,
+  DeckVideoOptions,
+  PageImageOptions,
+  PagePdfOptions,
+  PagesPdfOptions,
+  SlideImageOptions,
+} from './renderer.ts'
 
 const imposition: ImpositionInput = {
   paper: 'letter',
@@ -128,6 +138,48 @@ const renderOptionSamples = {
     scale: 2,
     width: 640,
     watermark: { text: 'Draft', opacity: 0.5 },
+  },
+  deckPdf: {
+    edition: 'proof',
+    origins: [{ origin: 'https://assets.example', kinds: ['image', 'font'] }],
+    css: 'html { color: black }',
+    limits: { pages: 3 },
+    boundMs: 1_000,
+    waitForPageReady: true,
+    preferCssPageSize: true,
+    pageWidths: { standard: 640 },
+    effects: { raster: { dpi: 144, quality: 80 } },
+    moment: 0,
+    asOf: { zone: 'UTC' },
+    preflight: { profile: 'strict' },
+    protection: { ownerPassword: 'owner' },
+    layout: 'notes',
+    notesPaper: { paper: 'letter', orientation: 'portrait', margin: { blockStart: 10 }, bleed: 3, safe: 4, marks: true, markColor: 'registration' },
+    imposition,
+    title: 'Deck',
+    labels: { noSpeakerNotes: 'None' },
+    notesFont: 'Body',
+    baseCss: 'body { margin: 0 }',
+    forms: 'refuse',
+    omitHtmlSlideFrames: false,
+    watermark: { text: 'Draft', opacity: 0.5 },
+  },
+  deckVideo: {
+    edition: 'proof',
+    origins: [{ origin: 'https://assets.example', kinds: ['image', 'font'] }],
+    css: 'html { color: black }',
+    limits: { pages: 3 },
+    boundMs: 1_000,
+    moment: 0,
+    asOf: { zone: 'UTC' },
+    size: { width: 1920, height: 1080 },
+    playerStyle: { '--segnavia-caption-size': '18px' },
+    playerCss: 'segnavia-player::part(caption) { color: white }',
+    fps: 30,
+    captions: true,
+    untimedHoldMs: 5_000,
+    device: 'desktop',
+    outputPath: 'video.mp4',
   },
 } as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
 
@@ -275,6 +327,28 @@ test('emits input JSON Schema for render options and host limits', () => {
         width: { type: 'number', exclusiveMinimum: 0 },
       },
     },
+    deckPdf: {
+      type: 'object',
+      properties: {
+        layout: { type: 'string' },
+        notesPaper: { type: 'object', properties: { paper: expect.any(Object) } },
+        labels: { type: 'object', properties: { noSpeakerNotes: { type: 'string' } } },
+        forms: { type: 'string' },
+      },
+    },
+    deckVideo: {
+      type: 'object',
+      properties: {
+        size: { type: 'object', properties: { width: { type: 'integer' }, height: { type: 'integer' } } },
+        fps: { type: 'integer', minimum: 1, maximum: 60 },
+        captions: { type: 'boolean' },
+        untimedHoldMs: { type: 'number', minimum: 0 },
+        device: { type: 'string' },
+        playerStyle: { type: 'object' },
+        playerCss: { type: 'string' },
+        outputPath: { type: 'string' },
+      },
+    },
   })
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
 })
@@ -336,6 +410,21 @@ test('derived option types accept readonly, iterable and callback values typed c
   }
   const coverImage: CoverImageOptions = { width: 640, origins: approvals, preflight: { report: () => undefined } }
   const slideImage: SlideImageOptions = { origins: approvals, inline: (src) => src, preflight: { report: () => undefined } }
+  const deck: DeckPdfOptions = {
+    origins: new Set(approvals),
+    inline: (source) => source,
+    layoutScripts: [],
+    preflight: { profile: 'strict', report: () => undefined },
+    imposition,
+  }
+  const video: DeckVideoOptions = {
+    origins: new Set(approvals),
+    size: { width: 1920, height: 1080 },
+    outputPath: 'video.mp4',
+    onProgress: () => undefined,
+    signal: new AbortController().signal,
+    asOf: { zone: 'UTC', report: () => undefined },
+  }
   expect(parseRenderCallOptions('pagePdf', page).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('pagesPdf', pages).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('pageImage', pageImage).proof?.profile).toEqual(Uint8Array.of(1))
@@ -343,4 +432,6 @@ test('derived option types accept readonly, iterable and callback values typed c
   expect(parseRenderCallOptions('slideImage', slideImage).inline).toBe(slideImage.inline)
   expect(parseRenderCallOptions('bookPdf', bookPdf).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('bookPlan', bookPlan).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('deckPdf', deck).inline?.('asset')).toBe('asset')
+  expect(parseRenderCallOptions('deckVideo', video).origins).toEqual([...approvals])
 })

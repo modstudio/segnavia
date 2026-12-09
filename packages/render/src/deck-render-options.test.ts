@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
-import { parseDeckPdfOptions } from './entry-options.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
 import { parseDeckVideoOptions } from './video-options.ts'
 
 const deck = {
@@ -53,7 +54,16 @@ const rows = [
 ] as const
 
 test.each(rows)('records the current %s option outcome %#', (call, value, message) => {
-  const parse = () => (call === 'deckPdf' ? parseDeckPdfOptions(value as never) : parseDeckVideoOptions(deck, value as never))
-  if (message === null) expect(parse()).toMatchObject(value)
-  else expect(parse).toThrow(message)
+  const parse = () => (call === 'deckPdf' ? parseRenderCallOptions('deckPdf', value as never) : parseDeckVideoOptions(deck, value as never))
+  const schema = RENDER_OPTION_SCHEMAS[call]
+  if (message === null) {
+    expect(parse()).toMatchObject(value)
+    const output = schema.parse(value)
+    expect(schema.parse(output)).toEqual(output)
+    return
+  }
+  const result = schema.safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(parse).toThrow(message)
 })

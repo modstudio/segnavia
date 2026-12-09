@@ -1,6 +1,7 @@
 import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, Plan, renderIssuePath } from '@segnavia/format'
 import { AsOfZone } from '@segnavia/html'
 import { z } from 'zod'
+import { DeckPdfOptionsSchema, DeckVideoOptionsSchema } from './deck-render-option-schemas.ts'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
@@ -303,6 +304,8 @@ export const RENDER_OPTION_SCHEMAS = {
   pageImage: PageImageOptionsSchema,
   coverImage: CoverImageOptionsSchema,
   slideImage: SlideImageOptionsSchema,
+  deckPdf: DeckPdfOptionsSchema,
+  deckVideo: DeckVideoOptionsSchema,
 } as const
 
 export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS

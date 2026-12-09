@@ -1,4 +1,11 @@
 import { renderIssuePath } from '@segnavia/format'
+import type { CoverImageOptions } from './cover-image.ts'
+import {
+  DECK_PDF_HOST_OPTION_KEYS,
+  DECK_VIDEO_HOST_OPTION_KEYS,
+  DeckPdfOptionsSchema,
+  DeckVideoOptionsSchema,
+} from './deck-render-option-schemas.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type { ProofImageOptions } from './options.ts'
@@ -94,24 +101,14 @@ export const COVER_IMAGE_OPTION_KEYS = {
 } as const satisfies Record<keyof CoverImageOptions, true>
 
 export const DECK_PDF_OPTION_KEYS = {
-  ...RENDER_KEYS,
-  preflight: true,
-  protection: true,
-  layout: true,
-  notesPaper: true,
-  imposition: true,
-  title: true,
-  labels: true,
-  notesFont: true,
-  inline: true,
-  baseCss: true,
-  forms: true,
-  nonce: true,
-  omitHtmlSlideFrames: true,
-  layoutScripts: true,
-  ...AS_OF_KEYS,
-  watermark: true,
+  ...schemaOptionKeys(DeckPdfOptionsSchema.shape),
+  ...DECK_PDF_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof DeckPdfInputOptions, true>
+
+export const DECK_VIDEO_OPTION_KEYS = {
+  ...schemaOptionKeys(DeckVideoOptionsSchema.shape),
+  ...DECK_VIDEO_HOST_OPTION_KEYS,
+} as const satisfies Record<keyof import('./renderer.ts').DeckVideoInputOptions, true>
 
 export const SLIDE_IMAGE_OPTION_KEYS = {
   ...schemaOptionKeys(SlideImageOptionsSchema.shape),
@@ -158,12 +155,13 @@ export const RENDER_OPTION_KEYS = {
   pageImage: PAGE_IMAGE_OPTION_KEYS,
   coverImage: COVER_IMAGE_OPTION_KEYS,
   deckPdf: DECK_PDF_OPTION_KEYS,
+  deckVideo: DECK_VIDEO_OPTION_KEYS,
   slideImage: SLIDE_IMAGE_OPTION_KEYS,
   proofImage: PROOF_IMAGE_OPTION_KEYS,
   pdfPageImage: PDF_PAGE_IMAGE_OPTION_KEYS,
   stampPdf: STAMP_PDF_OPTION_KEYS,
   mergePdfs: MERGE_PDFS_OPTION_KEYS,
-} as const satisfies Record<Exclude<RenderCall, 'deckVideo'>, KnownOptionKeys>
+} as const satisfies Record<RenderCall, KnownOptionKeys>
 
 export function unknownOptionIssues(call: RenderCall, options: unknown, known: KnownOptionKeys, path: readonly PropertyKey[] = []): string[] {
   if (!options || typeof options !== 'object' || Array.isArray(options)) return []
@@ -172,7 +170,7 @@ export function unknownOptionIssues(call: RenderCall, options: unknown, known: K
     .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
 }
 
-export function refuseUnknownOptions(call: Exclude<RenderCall, 'deckVideo'>, options: unknown): void {
+export function refuseUnknownOptions(call: Exclude<RenderCall, 'deckPdf' | 'deckVideo'>, options: unknown): void {
   const issues = unknownOptionIssues(call, options, RENDER_OPTION_KEYS[call])
   if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
 }
