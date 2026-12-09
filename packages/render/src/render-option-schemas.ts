@@ -119,10 +119,11 @@ function serializableRenderShape(call: SchemaCall) {
 }
 
 function asOfShape(call: SchemaCall, validateZone = false) {
-  const stringZone = stringOption(call, 'asOf.zone')
+  const zoneRefusal = (input: unknown) => `asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(input)} to an accepted zone.`
+  const stringZone = validateZone ? z.string({ error: (issue) => zoneRefusal(issue.input) }).optional() : stringOption(call, 'asOf.zone')
   const zone = validateZone
     ? stringZone.refine((value) => value === undefined || Zone.safeParse(value).success, {
-        error: (issue) => `asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(issue.input)} to an accepted zone.`,
+        error: (issue) => zoneRefusal(issue.input),
       })
     : stringZone
   const asOf = unknownFirstRenderObject(

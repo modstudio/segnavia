@@ -34,6 +34,7 @@ const refusalRows = [
     { asOf: { zone: 'Europe/Berlin ' } },
     'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Europe/Berlin " to an accepted zone.',
   ],
+  ['bookPlan', { asOf: { zone: 3 } }, 'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change 3 to an accepted zone.'],
   [
     'bookPdf',
     { pageWidths: { standard: -1 } },
