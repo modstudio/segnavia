@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/format",
   "description": "Shared document models, validation, and JSON Schema for Segnavia.",
-  "version": "0.66.4",
+  "version": "0.66.5",
   "type": "module",
   "license": "MIT",
   "repository": {

@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/capture",
   "description": "Scripted browser capture for flows, screenshots, and measured annotations.",
-  "version": "0.66.4",
+  "version": "0.66.5",
   "type": "module",
   "license": "MIT",
   "repository": {
