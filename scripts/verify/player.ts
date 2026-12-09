@@ -108,10 +108,12 @@ async function verifyDeviceSwitch(h: Harness) {
   const { page, check } = h
   await page.goto(h.url('device.html'))
   await h.waitFor(PLAYER, (d) => d.slide === '1')
-  await page.locator(PLAYER).evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; play(): Promise<void> } }) => {
-    await player.controller.go(1)
-    await player.controller.play()
-  })
+  await page
+    .locator(PLAYER)
+    .evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; play(): Promise<void> } }) => {
+      await player.controller.go(1)
+      await player.controller.play()
+    })
   await h.waitFor(PLAYER, (d) => d.slide === '2' && d.word !== '')
   const control = page.locator(`${PLAYER} segnavia-device`)
   const deviceState = () =>
@@ -133,11 +135,19 @@ async function verifyDeviceSwitch(h: Harness) {
 
   await page.keyboard.press('ArrowRight')
   const arrowState = await deviceState()
-  check('a device arrow selects and keeps focus after rendering', arrowState.device === 'tablet' && arrowState.focused, JSON.stringify(arrowState))
+  check(
+    'a device arrow selects and keeps focus after rendering',
+    arrowState.device === 'tablet' && arrowState.focused,
+    JSON.stringify(arrowState),
+  )
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   const wrapState = await deviceState()
-  check('device arrows wrap from the last device to the first', wrapState.device === 'desktop' && wrapState.focused, JSON.stringify(wrapState))
+  check(
+    'device arrows wrap from the last device to the first',
+    wrapState.device === 'desktop' && wrapState.focused,
+    JSON.stringify(wrapState),
+  )
 
   await control.locator('[data-device="tablet"]').focus()
   await page.keyboard.press(' ')
@@ -149,7 +159,12 @@ async function verifyDeviceSwitch(h: Harness) {
   const before = await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { slideElapsedMs: number } } }) => {
     const stage = player.shadowRoot?.querySelector('segnavia-stage') as HTMLElement
     const box = stage.getBoundingClientRect()
-    return { slide: player.dataset.slide, playing: player.dataset.playing, elapsed: player.controller.state.slideElapsedMs, ratio: box.width / box.height }
+    return {
+      slide: player.dataset.slide,
+      playing: player.dataset.playing,
+      elapsed: player.controller.state.slideElapsedMs,
+      ratio: box.width / box.height,
+    }
   })
   await page.locator(`${PLAYER} segnavia-device [data-device="phone"]`).click()
   await deviceState()
@@ -200,7 +215,11 @@ async function verifyDynamicPlayerOptions(h: Harness) {
     player.remove()
     return result
   }, h.url('deck.json'))
-  check('player policy attributes set before src override the loaded deck', state.playback === 'continuous' && !state.captionsVisible, JSON.stringify(state))
+  check(
+    'player policy attributes set before src override the loaded deck',
+    state.playback === 'continuous' && !state.captionsVisible,
+    JSON.stringify(state),
+  )
 }
 
 async function verifyControlBar(h: Harness, mode: 'segmented' | 'continuous') {
@@ -252,7 +271,12 @@ async function verifyControlBar(h: Harness, mode: 'segmented' | 'continuous') {
         JSON.stringify(geometry),
       )
     }
-    if (width === 560) check('560px bar hides its counter and notes panel', geometry.counter === 'none' && geometry.notes === 'none', JSON.stringify(geometry))
+    if (width === 560)
+      check(
+        '560px bar hides its counter and notes panel',
+        geometry.counter === 'none' && geometry.notes === 'none',
+        JSON.stringify(geometry),
+      )
     if (width === 360) check('360px bar hides presentation', geometry.presentation === 'none', JSON.stringify(geometry))
     await h.evidence(`player-${mode}-${width}.png`)
   }
@@ -302,12 +326,16 @@ async function verifyContinuousPlayer(h: Harness) {
   await h.waitFor(PLAYER, (d) => d.slide === '1')
   const partsCaptions = page.locator(`${PLAYER} segnavia-captions button`)
   if ((await partsCaptions.getAttribute('aria-pressed')) === 'false') await partsCaptions.click()
-  await page.locator(PLAYER).evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; play(): Promise<void> } }) => {
-    await player.controller.go(1)
-    await player.controller.play()
-  })
+  await page
+    .locator(PLAYER)
+    .evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; play(): Promise<void> } }) => {
+      await player.controller.go(1)
+      await player.controller.play()
+    })
   await h.waitFor(PLAYER, (d) => d.word !== '')
-  const wordOutline = await page.locator(`${PLAYER} segnavia-caption span.word-current`).evaluate((word) => getComputedStyle(word).outlineColor)
+  const wordOutline = await page
+    .locator(`${PLAYER} segnavia-caption span.word-current`)
+    .evaluate((word) => getComputedStyle(word).outlineColor)
   check('a ::part(word-current) host style applies', wordOutline === 'rgb(255, 0, 255)', wordOutline)
   await verifySlottedPlayIcons(h)
 }
@@ -327,7 +355,11 @@ async function verifySlottedPlayIcons(h: Harness) {
       }
     })
   const stopped = await activeIcon()
-  check('a player play-icon slot replaces the built-in icon', stopped.slot === 'icon-play' && stopped.custom === 'play', JSON.stringify(stopped))
+  check(
+    'a player play-icon slot replaces the built-in icon',
+    stopped.slot === 'icon-play' && stopped.custom === 'play',
+    JSON.stringify(stopped),
+  )
   await page.locator(`${PLAYER} .bar segnavia-play button`).click()
   await h.waitFor(PLAYER, (d) => d.playing === 'true')
   const playing = await activeIcon()
@@ -377,5 +409,9 @@ async function verifyPrefetch(h: Harness) {
   await h.waitFor(PLAYER, (d) => d.slide === '2')
   await page.waitForTimeout(300)
   const twice = [...new Set(minted)].filter((index) => minted.filter((m) => m === index).length > (index === 0 ? 2 : 1))
-  check('prefetch resolves the next slide ahead, and the shown slide is never minted twice', minted.includes(2) && twice.length === 0, `minted=${minted}`)
+  check(
+    'prefetch resolves the next slide ahead, and the shown slide is never minted twice',
+    minted.includes(2) && twice.length === 0,
+    `minted=${minted}`,
+  )
 }

@@ -18,7 +18,9 @@ export function resolveFontFace(data: Uint8Array, format: FontFormat, postscript
     return extractFace(data, postscriptName)
   }
   if (format === 'collection')
-    throw new FontFaceRefusedError('font declared as a collection does not contain a font collection; send bytes with a ttcf signature to clear this refusal.')
+    throw new FontFaceRefusedError(
+      'font declared as a collection does not contain a font collection; send bytes with a ttcf signature to clear this refusal.',
+    )
   if (!postscriptName || detected === 'woff' || detected === 'woff2') {
     return { data, format }
   }

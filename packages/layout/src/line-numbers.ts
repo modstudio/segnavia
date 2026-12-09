@@ -1,4 +1,11 @@
-import { formatNumber, type LineNumbers, type Measurements, numberSystemMaximum, type Plan, type ResolvedLineNumbers } from '@segnavia/format'
+import {
+  formatNumber,
+  type LineNumbers,
+  type Measurements,
+  numberSystemMaximum,
+  type Plan,
+  type ResolvedLineNumbers,
+} from '@segnavia/format'
 import { windowAnchorTop } from './plan-windows.ts'
 
 export interface NumberedLine {
@@ -53,7 +60,11 @@ export function lineKeyedLabelsScript(): string {
   return `${windowLines.toString()}\n${countedPlanLines.toString()}\n${lineKeyedLabels.toString()}\nvar lineKeyedLabels=${lineKeyedLabels.name};`
 }
 
-export function resolveMarginSide(side: LineNumbers['side'], page: Pick<Plan['pages'][number], 'side'>, direction: 'ltr' | 'rtl'): 'left' | 'right' {
+export function resolveMarginSide(
+  side: LineNumbers['side'],
+  page: Pick<Plan['pages'][number], 'side'>,
+  direction: 'ltr' | 'rtl',
+): 'left' | 'right' {
   if (side === 'outer') return page.side
   if (side === 'inner') return page.side === 'left' ? 'right' : 'left'
   if (side === 'start') return direction === 'ltr' ? 'left' : 'right'

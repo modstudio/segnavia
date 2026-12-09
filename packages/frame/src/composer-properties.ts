@@ -7,7 +7,9 @@ import { blockSubject, type SourceGeometry, type StagedSource, stagedSourceExclu
 type LineBoxes = (element: HTMLElement) => readonly unknown[]
 
 export function directMeasurementNodes(element: HTMLElement): Node[] {
-  const nodes = Array.from(element.childNodes).filter((node) => node.nodeType === 1 || (node.nodeType === 3 && (node.textContent ?? '').length > 0))
+  const nodes = Array.from(element.childNodes).filter(
+    (node) => node.nodeType === 1 || (node.nodeType === 3 && (node.textContent ?? '').length > 0),
+  )
   return nodes.length > 0 ? nodes : [element]
 }
 
@@ -22,7 +24,8 @@ export function graphemeInlineExtent(node: Node, writingMode: string): number {
     texts.push(found)
     found = walker.nextNode() as Text | null
   }
-  if (texts.length === 0 && 'getBoundingClientRect' in node) return logicalExtent((node as HTMLElement).getBoundingClientRect(), writingMode, 'inline')
+  if (texts.length === 0 && 'getBoundingClientRect' in node)
+    return logicalExtent((node as HTMLElement).getBoundingClientRect(), writingMode, 'inline')
   let total = 0
   for (const text of texts) {
     for (const part of segmenter.segment(text.data)) {
@@ -61,11 +64,13 @@ export function measurePropertyElement(element: HTMLElement, lineBoxes: LineBoxe
   const authored = element.getAttribute('data-measure') ?? ''
   const model = MEASURE_KIND_MODEL[authored as MeasureKind]
   const measure = MEASURERS[authored as MeasureKind]
-  if (!model || !measure) throw new Error(`data-measure ${JSON.stringify(authored)} is unknown; use a supported measure kind to clear this refusal`)
+  if (!model || !measure)
+    throw new Error(`data-measure ${JSON.stringify(authored)} is unknown; use a supported measure kind to clear this refusal`)
   const kind = authored as MeasureKind
   const name = element.getAttribute('data-measure-as') ?? ''
   const id = blockSubject(element)
-  if (!id) throw new Error('data-measure has no identified block subject; add data-segnavia-id to it or a block ancestor to clear this refusal')
+  if (!id)
+    throw new Error('data-measure has no identified block subject; add data-segnavia-id to it or a block ancestor to clear this refusal')
   const value = measuredValue(element, kind, lineBoxes)
   return { id, name, kind, value: kind === 'line-count' ? Math.round(value) : Math.round(value * 10_000) / 10_000, unit: model.unit }
 }
@@ -73,8 +78,11 @@ export function measurePropertyElement(element: HTMLElement, lineBoxes: LineBoxe
 export function requireMeasuredLayout(element: HTMLElement): void {
   if (element.getClientRects().length > 0) return
   const id = blockSubject(element)
-  if (!id) throw new Error('data-measure has no identified block subject; add data-segnavia-id to it or a block ancestor to clear this refusal')
-  throw new Error(`data-measure on block "${id}" has no layout boxes; make the element laid out or remove data-measure to clear this refusal`)
+  if (!id)
+    throw new Error('data-measure has no identified block subject; add data-segnavia-id to it or a block ancestor to clear this refusal')
+  throw new Error(
+    `data-measure on block "${id}" has no layout boxes; make the element laid out or remove data-measure to clear this refusal`,
+  )
 }
 
 export function propertySources(

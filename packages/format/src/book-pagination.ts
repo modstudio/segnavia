@@ -33,7 +33,9 @@ export function resolveBookPagination(book: Book): BookViewPagination | undefine
           ),
         }
       : {}),
-    recordSlotsByFlow: Object.fromEntries(bookSections(book).flatMap(({ entry }) => ('values' in entry && entry.values ? [[entry.id, entry.values]] : []))),
+    recordSlotsByFlow: Object.fromEntries(
+      bookSections(book).flatMap(({ entry }) => ('values' in entry && entry.values ? [[entry.id, entry.values]] : [])),
+    ),
     ...(book.variables.some(variableReadsDocumentFacts) ? { document: bookVariableDocumentFacts(book) } : {}),
   }
 }

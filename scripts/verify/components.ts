@@ -18,7 +18,9 @@ export async function verifyComponents(h: Harness) {
     'a standalone presentation control defaults to window mode',
     await page.locator('segnavia-stage').evaluate((stage) => stage.hasAttribute('data-presenting')),
   )
-  await page.locator('segnavia-stage').evaluate((stage: HTMLElement & { controller: { stopPresenting(): void } }) => stage.controller.stopPresenting())
+  await page
+    .locator('segnavia-stage')
+    .evaluate((stage: HTMLElement & { controller: { stopPresenting(): void } }) => stage.controller.stopPresenting())
   await presentation.evaluate((control) => control.setAttribute('mode', 'native'))
 
   await page.locator('segnavia-step[to="next"] button').click()
@@ -42,7 +44,10 @@ export async function verifyComponents(h: Harness) {
 
   await page.click('#mine')
   await h.waitFor('segnavia-stage', (d) => d.slide === '4')
-  check("the host's own button and the styled ones drive one controller", (await page.locator('segnavia-counter span').textContent()) === '4 / 4')
+  check(
+    "the host's own button and the styled ones drive one controller",
+    (await page.locator('segnavia-counter span').textContent()) === '4 / 4',
+  )
   await page.locator('segnavia-track button[data-go="0"]').click()
   await h.waitFor('segnavia-stage', (d) => d.slide === '1')
   check('a track segment jumps to its slide', (await h.state('segnavia-stage')).slide === '1')

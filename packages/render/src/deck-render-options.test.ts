@@ -68,7 +68,9 @@ const rows = [
 
 test.each(rows)('records the current %s option outcome %#', (call, value, message) => {
   const parse = () =>
-    call === 'deckPdf' ? parseRenderCallOptions('deckPdf', value as never) : prepareDeckVideoOptions(deck, parseRenderCallOptions('deckVideo', value as never))
+    call === 'deckPdf'
+      ? parseRenderCallOptions('deckPdf', value as never)
+      : prepareDeckVideoOptions(deck, parseRenderCallOptions('deckVideo', value as never))
   const schema = RENDER_OPTION_SCHEMAS[call]
   if (message === null) {
     expect(parse()).toMatchObject(value)

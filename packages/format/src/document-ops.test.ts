@@ -6,7 +6,13 @@ import { fingerprintDocument } from './document-fingerprint.ts'
 import { inverseBatch, invertOps } from './document-invert.ts'
 import { DocumentBatch, type DocumentOp } from './document-op.ts'
 import { DOCUMENT_NODE_MODEL } from './document-op-model.ts'
-import { generatedCandidateDocuments, generatedDocument, generatedDocumentOfKind, randomEdit, sampledNodeTypes } from './document-op-test-helper.ts'
+import {
+  generatedCandidateDocuments,
+  generatedDocument,
+  generatedDocumentOfKind,
+  randomEdit,
+  sampledNodeTypes,
+} from './document-op-test-helper.ts'
 import { rebaseOps } from './document-rebase.ts'
 import { jsonSchemas } from './json-schemas.ts'
 
@@ -63,7 +69,9 @@ describe('document operation properties', () => {
     const target = randomEdit(before, seed)
     const forward = batch(before, diffDocuments(before, target))
     const current = target
-    expect(() => applyOps(current, forward)).toThrow(/document batch stale:.*(node|expected fingerprint).*rebuild the batch against the current document/)
+    expect(() => applyOps(current, forward)).toThrow(
+      /document batch stale:.*(node|expected fingerprint).*rebuild the batch against the current document/,
+    )
   })
 
   property('a mismatched prior refuses atomically', (seed) => {
@@ -115,14 +123,18 @@ describe('document operation refusals', () => {
   test('refuses setContent with both content and unset', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const op = { type: 'setContent', id: firstNode(before).id, field: 'notes', content: 'next', unset: true, prior: 'old' }
-    expect(() => applyOps(before, { base: fingerprintDocument(before), ops: [op] } as never)).toThrow(/keys "content" and "unset" cannot both be present/)
+    expect(() => applyOps(before, { base: fingerprintDocument(before), ops: [op] } as never)).toThrow(
+      /keys "content" and "unset" cannot both be present/,
+    )
     expect(DocumentBatch.safeParse({ base: 'base', ops: [op] }).success).toBe(false)
   })
 
   test('refuses setContent with both prior and priorAbsent', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const op = { type: 'setContent', id: firstNode(before).id, field: 'notes', content: 'next', prior: 'old', priorAbsent: true }
-    expect(() => applyOps(before, { base: fingerprintDocument(before), ops: [op] } as never)).toThrow(/keys "prior" and "priorAbsent" cannot both be present/)
+    expect(() => applyOps(before, { base: fingerprintDocument(before), ops: [op] } as never)).toThrow(
+      /keys "prior" and "priorAbsent" cannot both be present/,
+    )
     expect(DocumentBatch.safeParse({ base: 'base', ops: [op] }).success).toBe(false)
   })
 
@@ -139,7 +151,9 @@ describe('document operation refusals', () => {
     const slide = firstNode(before)
     const op: DocumentOp = { type: 'setContent', id: slide.id, field: 'notes', content: 'next', prior: 'wrong' }
     const staleBase = `fnv1a64:${'0'.repeat(16)}`
-    expect(() => applyOps(before, { base: staleBase, ops: [op] })).toThrow(/op 0 \(setContent\).*node.*field "notes" expected "wrong" but found/)
+    expect(() => applyOps(before, { base: staleBase, ops: [op] })).toThrow(
+      /op 0 \(setContent\).*node.*field "notes" expected "wrong" but found/,
+    )
   })
 
   test('refuses a missing node with the operation and clearance', () => {
@@ -163,7 +177,12 @@ describe('document operation refusals', () => {
   test('refuses an out-of-range index', () => {
     const before = generatedDocumentOfKind('deck', 2)
     const slide = firstNode(before)
-    const op: DocumentOp = { type: 'insert', parent: { kind: 'node', id: before.id }, index: 9, node: { ...slide, id: 'inserted' } as never }
+    const op: DocumentOp = {
+      type: 'insert',
+      parent: { kind: 'node', id: before.id },
+      index: 9,
+      node: { ...slide, id: 'inserted' } as never,
+    }
     expect(() => applyOps(before, batch(before, [op]))).toThrow(/index 9 is outside 0\.\.2.*rebuild the batch/)
   })
 
@@ -199,7 +218,12 @@ describe('document operation refusals', () => {
 
   test('fingerprint, apply, and diff refuse an unparsed document', () => {
     const parsed = generatedDocumentOfKind('deck', 1)
-    const unparsed = { type: 'document', kind: 'deck', title: 'Deck', children: [{ type: 'slide', content: { kind: 'html', html: HEBREW } }] } as never
+    const unparsed = {
+      type: 'document',
+      kind: 'deck',
+      title: 'Deck',
+      children: [{ type: 'slide', content: { kind: 'html', html: HEBREW } }],
+    } as never
     expect(() => fingerprintDocument(unparsed)).toThrow(/fingerprintDocument refused:.*parse it first/)
     expect(() => applyOps(unparsed, { base: fingerprintDocument(parsed), ops: [] })).toThrow(/applyOps refused:.*parse it first/)
     expect(() => diffDocuments(unparsed, parsed)).toThrow(/diffDocuments first document refused:.*parse it first/)
@@ -220,7 +244,8 @@ describe('document operation refusals', () => {
 })
 
 describe('document diff insertion ordering', () => {
-  const book = (id: string, children: unknown[]) => Document.parse({ type: 'document', id, kind: 'book', title: 'Book', mode: 'continuous', children })
+  const book = (id: string, children: unknown[]) =>
+    Document.parse({ type: 'document', id, kind: 'book', title: 'Book', mode: 'continuous', children })
   const flow = { type: 'flow', id: 'n1', html: HEBREW }
   const section = { type: 'section', id: 'sb', title: 'Section', children: [flow] }
 
@@ -240,7 +265,15 @@ describe('document diff insertion ordering', () => {
 
 describe('document diff sibling removal ordering', () => {
   const positions: Record<string, number> = { a: 0, b: 100, c: 200 }
-  const item = (id: string) => ({ type: 'item' as const, id, kind: 'media' as const, address: `asset-${id}`, x: positions[id], y: 0, width: 100 })
+  const item = (id: string) => ({
+    type: 'item' as const,
+    id,
+    kind: 'media' as const,
+    address: `asset-${id}`,
+    x: positions[id],
+    y: 0,
+    width: 100,
+  })
   const board = (ids: string[]) =>
     Document.parse({
       type: 'document',
@@ -347,7 +380,9 @@ describe('board document operations', () => {
     if (!section || !item) throw new Error('generated board lacks its section or item')
     const after = Document.parse({
       ...structuredClone(before),
-      children: before.children.map((node) => (node.id === section.id ? { ...node, items: [item.id], cells: [{ id: item.id, row: 0, column: 0 }] } : node)),
+      children: before.children.map((node) =>
+        node.id === section.id ? { ...node, items: [item.id], cells: [{ id: item.id, row: 0, column: 0 }] } : node,
+      ),
     })
     const ops = diffDocuments(before, after)
     expect(ops.map((op) => op.type)).toEqual(['setMember', 'setCells'])
@@ -365,7 +400,9 @@ describe('board document operations', () => {
     })
     const after = Document.parse({
       ...structuredClone(before),
-      children: before.children.filter((node) => node.id !== item.id).map((node) => (node.id === section.id ? { ...node, items: [] } : node)),
+      children: before.children
+        .filter((node) => node.id !== item.id)
+        .map((node) => (node.id === section.id ? { ...node, items: [] } : node)),
     })
     const ops = diffDocuments(before, after)
     expect(ops.findIndex((op) => op.type === 'setMember')).toBeLessThan(ops.findIndex((op) => op.type === 'remove'))

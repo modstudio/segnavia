@@ -63,9 +63,9 @@ describe('Plan', () => {
     expect(() => Plan.parse({ ...plan(), pages: [{ ...page(), start: { flow: 'chapter', block: 0, line: -1 } }] })).toThrow(
       /pages.0.start.line.*non-negative.*clear this refusal/,
     )
-    expect(() => Plan.parse({ ...plan(), pages: [{ ...page(), windows: [{ flow: 'chapter', start: 11, end: 10, top: 0, column: 0, columns: 1 }] }] })).toThrow(
-      /pages.0.windows.0.end.*before its start.*clear this refusal/,
-    )
+    expect(() =>
+      Plan.parse({ ...plan(), pages: [{ ...page(), windows: [{ flow: 'chapter', start: 11, end: 10, top: 0, column: 0, columns: 1 }] }] }),
+    ).toThrow(/pages.0.windows.0.end.*before its start.*clear this refusal/)
     expect(() => Plan.parse({ ...plan(), folios: [] })).toThrow(/folios.*pages.*compute a new plan to clear this refusal/)
     expect(() => Plan.parse({ ...plan(), folioPrints: [] })).toThrow(/folioPrints.*pages.*compute a new plan to clear this refusal/)
     expect(() => Plan.parse({ ...plan(), numberingTotals: [] })).toThrow(/numberingTotals.*pages.*compute a new plan to clear this refusal/)
@@ -83,7 +83,9 @@ describe('Plan', () => {
       expect(error).toMatchObject({ exceeded: [{ measure: 'pages', actual: 510, limit: 400 }] })
       expect((error as Error).message).toContain("raise the host's limits.pages")
     }
-    expect(() => Plan.parse(value, { limits: resolveLimits(undefined, undefined) })).toThrow('declare a higher limits.pages on the document')
+    expect(() => Plan.parse(value, { limits: resolveLimits(undefined, undefined) })).toThrow(
+      'declare a higher limits.pages on the document',
+    )
   })
 
   test('safeParse applies the same page bound as parse', () => {

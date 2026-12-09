@@ -117,7 +117,11 @@ describe('book element input', () => {
 
   test('sanitizes book CSS and places it after generated fonts', () => {
     const rendered = bookFrame(
-      { html: '<main class="lead">Book</main>', style: { css: '.lead{color:purple;background:url(https://example.test/ink.png)}' }, scripts: 'refuse' },
+      {
+        html: '<main class="lead">Book</main>',
+        style: { css: '.lead{color:purple;background:url(https://example.test/ink.png)}' },
+        scripts: 'refuse',
+      },
       { css: '@font-face{font-family:Held;src:url(data:font/woff2;base64,AA==)}' },
     )
     expect(rendered.srcdoc).not.toContain('example.test')
@@ -155,16 +159,18 @@ describe('book element input', () => {
     )
     expect(rendered.srcdoc).toContain('"presentation":{"spread":true,"reportPlace":true}')
     expect(rendered.srcdoc).toContain('"region-overset":"warning"')
-    expect(bookFrame({ html: '<main data-segnavia-galleys></main>', scripts: 'refuse', pagination }, { profile: 'off' }).srcdoc).not.toContain('"preflight"')
+    expect(
+      bookFrame({ html: '<main data-segnavia-galleys></main>', scripts: 'refuse', pagination }, { profile: 'off' }).srcdoc,
+    ).not.toContain('"preflight"')
     expect(
       bookFrame(
         { html: '<main data-segnavia-galleys></main>', scripts: 'refuse', pagination },
         { profile: { 'region-overset': 'off', 'furniture-overset': 'off' } },
       ).srcdoc,
     ).toContain('"preflight"')
-    expect(bookFrame({ html: '<main data-segnavia-galleys></main>', scripts: 'refuse', pagination }, { profile: 'strict' }).srcdoc).toContain(
-      '"region-overset":"error"',
-    )
+    expect(
+      bookFrame({ html: '<main data-segnavia-galleys></main>', scripts: 'refuse', pagination }, { profile: 'strict' }).srcdoc,
+    ).toContain('"region-overset":"error"')
     expect(rendered.srcdoc.indexOf('.font-marker')).toBeLessThan(rendered.srcdoc.indexOf('.lead{color:purple}'))
   })
 
@@ -197,8 +203,10 @@ describe('book fonts', () => {
     const book = new SegnaviaBook()
     Object.defineProperty(book, 'isConnected', { configurable: true, get: () => true })
     ;(book as unknown as { hasAttribute: (name: string) => boolean }).hasAttribute = (name) => name === 'spread' && spread
-    ;(book as unknown as { mountFrames: (view: Parameters<typeof bookFrame>[0], css: string | undefined) => void }).mountFrames = (view, css) =>
-      mounted.push(bookFrame(view, { css, spread, layout: book.layout }))
+    ;(book as unknown as { mountFrames: (view: Parameters<typeof bookFrame>[0], css: string | undefined) => void }).mountFrames = (
+      view,
+      css,
+    ) => mounted.push(bookFrame(view, { css, spread, layout: book.layout }))
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).error)
       return true
@@ -261,8 +269,10 @@ describe('book fonts', () => {
     const book = new SegnaviaBook()
     Object.defineProperty(book, 'isConnected', { configurable: true, get: () => true })
     ;(book as unknown as { hasAttribute: (name: string) => boolean }).hasAttribute = (name) => name === 'spread' && spread
-    ;(book as unknown as { mountFrames: (view: Parameters<typeof bookFrame>[0], css: string | undefined) => void }).mountFrames = (view, css) =>
-      mounted.push(bookFrame(view, { css, spread, layout: book.layout }))
+    ;(book as unknown as { mountFrames: (view: Parameters<typeof bookFrame>[0], css: string | undefined) => void }).mountFrames = (
+      view,
+      css,
+    ) => mounted.push(bookFrame(view, { css, spread, layout: book.layout }))
     book.fonts = { source: { font: async () => ({ family: 'Body Serif', faces: [], generic: 'serif' }) } }
     book.view = { html: '<main>Initial</main>', title: 'Initial' }
     await Promise.resolve()
@@ -280,7 +290,12 @@ describe('book fonts', () => {
   test('fonts and view assigned before connection mount the latest frame on connect', async () => {
     const previousDocument = globalThis.document
     const previousWindow = globalThis.window
-    const frames: Array<{ srcdoc: string; title: string; dataset: Record<string, string>; setAttribute: (name: string, value: string) => void }> = []
+    const frames: Array<{
+      srcdoc: string
+      title: string
+      dataset: Record<string, string>
+      setAttribute: (name: string, value: string) => void
+    }> = []
     Object.defineProperty(globalThis, 'document', {
       configurable: true,
       writable: true,
@@ -325,7 +340,12 @@ describe('book fonts', () => {
   })
 
   test('setting fonts mounts a frame whose srcdoc carries the resolved css', async () => {
-    const frames: Array<{ srcdoc: string; title: string; dataset: Record<string, string>; setAttribute: (name: string, value: string) => void }> = []
+    const frames: Array<{
+      srcdoc: string
+      title: string
+      dataset: Record<string, string>
+      setAttribute: (name: string, value: string) => void
+    }> = []
     const previous = globalThis.document
     Object.defineProperty(globalThis, 'document', {
       configurable: true,

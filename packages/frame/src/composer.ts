@@ -25,7 +25,14 @@ import {
 } from '@segnavia/html'
 import { layoutScript, regionBox } from '@segnavia/layout'
 import type { ScreenPresentation } from './book-presentation.ts'
-import { BOOK_LAYOUTS, bookPresentationScript, embeddedBookPresentationFunctions, pageGrid, pageScale, spreadSlots } from './book-presentation.ts'
+import {
+  BOOK_LAYOUTS,
+  bookPresentationScript,
+  embeddedBookPresentationFunctions,
+  pageGrid,
+  pageScale,
+  spreadSlots,
+} from './book-presentation.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './bridge.ts'
 import {
   embeddedDressPlanPagesFunctions,
@@ -183,7 +190,8 @@ export function pageReferenceFolio(
   options: { folioPrints: readonly (boolean | null)[]; division: BookNumberingDivision; authored: boolean },
 ): PageReferenceFolio {
   const folio = folios[page - 1]
-  if (options.folioPrints[page - 1] === false) return options.authored ? { refusal: pageNotPrintedRefusal(id, options.division) } : { folio: '' }
+  if (options.folioPrints[page - 1] === false)
+    return options.authored ? { refusal: pageNotPrintedRefusal(id, options.division) } : { folio: '' }
   if (folio !== undefined) return { folio: typeof folio === 'string' ? folio : (folio?.text ?? '') }
   return {
     refusal: `page reference target ${id} lands on page ${page}, beyond the ${folios.length} computed folios; shorten the book to ${folios.length} pages or fewer to clear this refusal`,

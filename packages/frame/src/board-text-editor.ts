@@ -87,7 +87,8 @@ export class BoardTextEditor {
   }
 
   private onBoardKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || this.activeEditor || this.board.selection.length !== 1) return
+    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || this.activeEditor || this.board.selection.length !== 1)
+      return
     const id = this.board.selection[0]
     const target = id ? this.resolve(id) : undefined
     if (!target || (event.composedPath()[0] !== this.board && !event.composedPath().includes(target.focusNode))) return
@@ -105,7 +106,13 @@ export class BoardTextEditor {
     textarea.rows = 1
     textarea.value = target.text
     textarea.setAttribute('aria-label', target.ariaLabel)
-    const active: ActiveEditor = { target, textarea, openedText: target.text, previousVisibility: target.node.style.visibility, growing: false }
+    const active: ActiveEditor = {
+      target,
+      textarea,
+      openedText: target.text,
+      previousVisibility: target.node.style.visibility,
+      growing: false,
+    }
     this.activeEditor = active
     this.stateChanged()
     target.node.style.visibility = 'hidden'
@@ -124,8 +131,21 @@ export class BoardTextEditor {
 
   private onBeforeInput = (event: InputEvent) => {
     const textarea = this.activeEditor?.textarea
-    if (!textarea || event.isComposing || !event.inputType.startsWith('insert') || event.inputType === 'insertFromPaste' || event.data === null) return
-    const inserted = limitedInsertion(textarea.value, textarea.selectionStart, textarea.selectionEnd, event.data, this.activeEditor?.target.limit)
+    if (
+      !textarea ||
+      event.isComposing ||
+      !event.inputType.startsWith('insert') ||
+      event.inputType === 'insertFromPaste' ||
+      event.data === null
+    )
+      return
+    const inserted = limitedInsertion(
+      textarea.value,
+      textarea.selectionStart,
+      textarea.selectionEnd,
+      event.data,
+      this.activeEditor?.target.limit,
+    )
     if (inserted === event.data) return
     event.preventDefault()
     textarea.setRangeText(inserted, textarea.selectionStart, textarea.selectionEnd, 'end')
@@ -197,7 +217,11 @@ export class BoardTextEditor {
     if (result.ok) this.change(result.board, target.edit)
     else
       this.board.dispatchEvent(
-        new CustomEvent('segnavia-board-edit-error', { detail: { edit: target.edit, error: result.refusal }, bubbles: true, composed: true }),
+        new CustomEvent('segnavia-board-edit-error', {
+          detail: { edit: target.edit, error: result.refusal },
+          bubbles: true,
+          composed: true,
+        }),
       )
   }
 

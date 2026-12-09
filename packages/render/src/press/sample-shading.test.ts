@@ -31,7 +31,12 @@ const profileBytes = buildPressProfile('mft1')
 const profile = readProfile(profileBytes)
 const convert = (rgb: [number, number, number]) => pressColor(profile, rgb)
 
-function setResources(document: PDFDocument, page: ReturnType<PDFDocument['addPage']>, resources: Record<string, unknown>, content: string): void {
+function setResources(
+  document: PDFDocument,
+  page: ReturnType<PDFDocument['addPage']>,
+  resources: Record<string, unknown>,
+  content: string,
+): void {
   page.node.set(PDFName.of('Resources'), document.context.obj(resources as never))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream(content)))
 }
@@ -150,7 +155,8 @@ test('sampling Chromium conic at compass points matches evaluating the program a
     expect(rgb).toHaveLength(3)
     const expected = pressColor(profile, unpackRgb8(packedRgb8([rgb[0] ?? 0, rgb[1] ?? 0, rgb[2] ?? 0])))
     const found = readSampleCmyk(samples, size.n, i, j)
-    for (let channel = 0; channel < 4; channel++) expect(Math.abs((found[channel] ?? 0) - (expected[channel] ?? 0))).toBeLessThanOrEqual(1 / 255 + 1e-12)
+    for (let channel = 0; channel < 4; channel++)
+      expect(Math.abs((found[channel] ?? 0) - (expected[channel] ?? 0))).toBeLessThanOrEqual(1 / 255 + 1e-12)
   }
 })
 
@@ -158,7 +164,8 @@ test('8-bit samples stay within one 8-bit step of the press color', () => {
   const samples = sampleShadingToCmyk(parseCalculator('{ pop pop 0.4 0.2 0.8 }'), [0, 1, 0, 1], { n: 2, m: 2 }, convert)
   const found = readSampleCmyk(samples, 2, 0, 0)
   const expected = pressColor(profile, [0.4, 0.2, 0.8])
-  for (let channel = 0; channel < 4; channel++) expect(Math.abs((found[channel] ?? 0) - (expected[channel] ?? 0))).toBeLessThanOrEqual(1 / 255 + 1e-12)
+  for (let channel = 0; channel < 4; channel++)
+    expect(Math.abs((found[channel] ?? 0) - (expected[channel] ?? 0))).toBeLessThanOrEqual(1 / 255 + 1e-12)
 })
 
 test('converts a function-based RGB shading into a DeviceCMYK sampled function', async () => {
@@ -183,7 +190,9 @@ test('converts a function-based RGB shading into a DeviceCMYK sampled function',
       BBox: [0, 0, 1, 1],
     }),
   )
-  const pattern = document.context.register(document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: [10, 0, 0, 10, 0, 0], Shading: shading }))
+  const pattern = document.context.register(
+    document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: [10, 0, 0, 10, 0, 0], Shading: shading }),
+  )
   setResources(document, document.addPage([20, 20]), { Pattern: { P1: pattern } }, '/Pattern cs /P1 scn')
   const converted = await rewritePressPdf(await document.save(), profileBytes)
   expect(converted.report.sampledShadings).toBe(1)
@@ -209,7 +218,10 @@ test('converts a function-based RGB shading into a DeviceCMYK sampled function',
   const leftoverType4 = output.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.lookup(PDFName.of('FunctionType'))?.toString() === '4')
+    .filter(
+      (object): object is PDFRawStream =>
+        object instanceof PDFRawStream && object.dict.lookup(PDFName.of('FunctionType'))?.toString() === '4',
+    )
   expect(leftoverType4).toHaveLength(1)
 })
 
@@ -232,7 +244,9 @@ test('a painted fill sizes the sampled function from that box, not the full doma
       Function: fn,
     }),
   )
-  const pattern = document.context.register(document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: [10, 0, 0, 10, 0, 0], Shading: shading }))
+  const pattern = document.context.register(
+    document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: [10, 0, 0, 10, 0, 0], Shading: shading }),
+  )
   setResources(document, document.addPage([20, 20]), { Pattern: { P1: pattern } }, '/Pattern cs /P1 scn 0 0 1 1 re f')
   const converted = await rewritePressPdf(await document.save(), profileBytes)
   const output = await PDFDocument.load(converted.bytes)
@@ -255,7 +269,9 @@ test('the read-back inspection refuses a function-based shading still in RGB', a
       Filter: 'Fl' + 'ateDecode',
     }),
   )
-  const shading = document.context.register(document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: [0, 1, 0, 1], Function: fn }))
+  const shading = document.context.register(
+    document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: [0, 1, 0, 1], Function: fn }),
+  )
   setResources(document, document.addPage([10, 10]), { Shading: { Bad: shading } }, '/Bad sh')
   await expect(inspectPressPdf(await document.save())).rejects.toThrow(/ShadingType 1 FunctionType 4 color space DeviceRGB/)
 })
@@ -318,7 +334,9 @@ const untouchedBudget = { calculatorOperations: 2, decodedBytes: 7, shadingSampl
 test('a shading that would exceed the document sample ceiling is refused by name', async () => {
   const { document, shading } = await type4Shading([0, 1, 0, 1])
   const budget = { decodedBytes: 0, shadingSamples: MAX_DOCUMENT_SHADING_SAMPLES }
-  expect(() => replaceType1Function(document, shading, undefined, convert, budget, { x0: 0, y0: 0, x1: 1, y1: 1 })).toThrow(/document shading samples/)
+  expect(() => replaceType1Function(document, shading, undefined, convert, budget, { x0: 0, y0: 0, x1: 1, y1: 1 })).toThrow(
+    /document shading samples/,
+  )
 })
 
 test('sample bytes are charged to the content budget before evaluation', async () => {

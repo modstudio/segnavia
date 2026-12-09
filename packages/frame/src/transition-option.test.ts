@@ -19,6 +19,8 @@ describe('stage transition option', () => {
     expect(parseTransitionProperty({ kind: 'fade' })).toEqual({ kind: 'fade', duration: 300 })
     expect(parseTransitionProperty('none')).toBe('none')
     expect(() => parseTransitionProperty({ kind: 'spin' } as never)).toThrow("transition.kind must be one of 'none', 'fade', or 'slide'")
-    expect(() => parseTransitionProperty({ kind: 'fade', duration: 2001 })).toThrow('transition.duration must be an integer from 0 to 2000 milliseconds')
+    expect(() => parseTransitionProperty({ kind: 'fade', duration: 2001 })).toThrow(
+      'transition.duration must be an integer from 0 to 2000 milliseconds',
+    )
   })
 })

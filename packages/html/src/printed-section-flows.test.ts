@@ -59,7 +59,10 @@ test('a printed record collects prefixed heading destinations outside the flow',
 })
 
 test('a designed-pages section collects its heading destinations outside the flow', () => {
-  const { html, destinations } = printedSectionFlows([{ id: 'designed', pages: [{ html: '<h1 data-segnavia-id="art">Art</h1>' }] }], [{ parent: 'body' }])
+  const { html, destinations } = printedSectionFlows(
+    [{ id: 'designed', pages: [{ html: '<h1 data-segnavia-id="art">Art</h1>' }] }],
+    [{ parent: 'body' }],
+  )
   expect(destinationFacts(html)).toEqual({ targetBlocks: 0, headingIds: ['art'], hrefs: [] })
   expect(destinations).toEqual(['art'])
 })

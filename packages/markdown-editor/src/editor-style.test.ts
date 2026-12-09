@@ -97,7 +97,9 @@ describe('markdown editor styles', () => {
     try {
       const { TaskItem } = await import('@tiptap/extension-list')
       const taskItem = TaskItem.configure({ nested: true })
-      const addNodeView = taskItem.config.addNodeView as unknown as (() => (properties: Record<string, unknown>) => { dom: unknown }) | undefined
+      const addNodeView = taskItem.config.addNodeView as unknown as
+        | (() => (properties: Record<string, unknown>) => { dom: unknown })
+        | undefined
       if (!addNodeView) throw new Error('expected TaskItem to provide a node view')
       const nodeView = addNodeView.call(taskItem)({
         node: { attrs: { checked: false }, textContent: 'Pending' },

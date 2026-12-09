@@ -25,7 +25,11 @@ export async function verifyPressProof(renderer: Renderer, profileBytes: Uint8Ar
   const originalBytes = await renderer.pageImage(page)
   const proofedBytes = await renderer.pageImage(page, { proof: { profile: profileBytes } })
   const suppliedBytes = await renderer.proofImage(originalBytes, { profile: profileBytes })
-  const [original, proofed, supplied] = await Promise.all([pixels(renderer, originalBytes), pixels(renderer, proofedBytes), pixels(renderer, suppliedBytes)])
+  const [original, proofed, supplied] = await Promise.all([
+    pixels(renderer, originalBytes),
+    pixels(renderer, proofedBytes),
+    pixels(renderer, suppliedBytes),
+  ])
   const profile = readProfile(profileBytes)
   let maximum = 0
   for (const [x, y] of [

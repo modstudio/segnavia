@@ -5,7 +5,14 @@ import { frameStyleSheets } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
 import { parseBookFixture } from '@segnavia/html'
 import { type PDFArray, type PDFDict, PDFDocument, PDFHexString, PDFName } from 'pdf-lib'
-import { awaitBookComposition, continuousBookNeedsScripts, lastBookPlanText, renderBrowserBookPdf, renderBrowserBookPlan, usesKeepWith } from './book-render.ts'
+import {
+  awaitBookComposition,
+  continuousBookNeedsScripts,
+  lastBookPlanText,
+  renderBrowserBookPdf,
+  renderBrowserBookPlan,
+  usesKeepWith,
+} from './book-render.ts'
 import { RenderRefusedError } from './errors.ts'
 import { renderProgressReporter, renderProgressStages } from './progress.ts'
 
@@ -42,7 +49,9 @@ test('book composition reports the bounded preflight once before refusing its er
     evaluate: async (_function: unknown, name: unknown) => (name === PREFLIGHT_ATTRIBUTE ? attribute : null),
   } as never
 
-  await expect(awaitBookComposition(tab, { profile: PREFLIGHT_PRESETS.strict, seed: [], report: (report) => reports.push(report) })).rejects.toThrow(message)
+  await expect(
+    awaitBookComposition(tab, { profile: PREFLIGHT_PRESETS.strict, seed: [], report: (report) => reports.push(report) }),
+  ).rejects.toThrow(message)
   expect(reports).toHaveLength(1)
   expect((reports[0] as { issues: Array<{ subject: string }> }).issues[0]?.subject).toHaveLength(256)
 })
@@ -61,7 +70,9 @@ test('typed paragraph keeps enable scripts for continuous books', () => {
 
 test('a continuous book layer enables scripts when it carries a layout provider runtime', () => {
   const layoutScripts: LoadedLayoutScript[] = [{ name: 'test', script: 'DRAW', priority: 0, order: 0, selects: '[data-layout]' }]
-  expect(continuousBookNeedsScripts('<div>Margin layer without provider content</div>', [], undefined, 'refuse', true, layoutScripts)).toBe(true)
+  expect(continuousBookNeedsScripts('<div>Margin layer without provider content</div>', [], undefined, 'refuse', true, layoutScripts)).toBe(
+    true,
+  )
 })
 
 test('bookPlan turns a style sheet that cannot merge into a render refusal before opening a tab', async () => {

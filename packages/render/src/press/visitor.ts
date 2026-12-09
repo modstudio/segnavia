@@ -4,7 +4,13 @@ import { type FunctionDecision, shadingFunctionAction } from './policy.ts'
 
 export interface PressGraphActions {
   beginContentsSequence?: () => void
-  content: (object: PDFObject, stream: PDFRawStream, replace: (stream: PDFRawStream) => void, resources: PDFDict | undefined, mask: MaskContext) => void
+  content: (
+    object: PDFObject,
+    stream: PDFRawStream,
+    replace: (stream: PDFRawStream) => void,
+    resources: PDFDict | undefined,
+    mask: MaskContext,
+  ) => void
   // Every use, including a stream already seen, so each owner's resources can be checked before a rewrite.
   contentContext?: (stream: PDFRawStream, resources: PDFDict | undefined) => void
   endContentsSequence?: () => void
@@ -154,7 +160,8 @@ function visitXObjects(state: WalkState, resources: PDFDict, context: MaskContex
   for (const [name, object] of xObjects?.entries() ?? []) {
     const found = stream(state, object)
     if (!found) continue
-    if (nameOf(found.dict.get(key('Subtype'))) === 'Image') state.actions?.image(found, context, (replacement) => xObjects?.set(name, replacement))
+    if (nameOf(found.dict.get(key('Subtype'))) === 'Image')
+      state.actions?.image(found, context, (replacement) => xObjects?.set(name, replacement))
     else
       visitContent(
         state,
@@ -216,8 +223,20 @@ function visitPageContents(state: WalkState, page: PDFDict, contents: PDFObject 
   for (const resources of nested) visitResources(state, resources)
 }
 
-function traverse(document: PDFDocument, maskSources: WeakMap<PDFRawStream, Exclude<MaskContext, 'none'>>, actions?: PressGraphActions): void {
-  const state: WalkState = { document, maskSources, actions, functions: new WeakSet(), references: new Set(), resources: new WeakSet(), streams: new WeakSet() }
+function traverse(
+  document: PDFDocument,
+  maskSources: WeakMap<PDFRawStream, Exclude<MaskContext, 'none'>>,
+  actions?: PressGraphActions,
+): void {
+  const state: WalkState = {
+    document,
+    maskSources,
+    actions,
+    functions: new WeakSet(),
+    references: new Set(),
+    resources: new WeakSet(),
+    streams: new WeakSet(),
+  }
   for (const page of document.getPages()) {
     actions?.group(page.node, undefined, 'none')
     const pageResources = page.node.Resources()

@@ -24,5 +24,7 @@ test('refuses when the optional provider is unavailable', async () => {
 
 test('prefers a registered provider', async () => {
   registerDiagramProvider(async () => 'REGISTERED')
-  expect((await resolveRenderLayoutScripts(diagram, async () => Promise.reject(new Error('must not import'))))[0]?.script).toBe('REGISTERED')
+  expect((await resolveRenderLayoutScripts(diagram, async () => Promise.reject(new Error('must not import'))))[0]?.script).toBe(
+    'REGISTERED',
+  )
 })

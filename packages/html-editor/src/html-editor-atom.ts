@@ -29,7 +29,11 @@ function directionContext(editor: Editor, position: number): { dir: 'ltr' | 'rtl
   return { dir, lang }
 }
 
-function defaultAtom(name: string, label: (name: string) => string, context: { dir: 'ltr' | 'rtl' | undefined; lang: string | undefined }): HTMLElement {
+function defaultAtom(
+  name: string,
+  label: (name: string) => string,
+  context: { dir: 'ltr' | 'rtl' | undefined; lang: string | undefined },
+): HTMLElement {
   const dom = document.createElement('span')
   const isolate = resolveDirection(context.dir, context.lang, name) === 'rtl' ? '\u2067' : '\u2066'
   dom.part.add('atom')

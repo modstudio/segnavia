@@ -25,7 +25,8 @@ Object.assign(globalThis, {
 const { SegnaviaStage } = await import('./stage.ts')
 const { SegnaviaDocument } = await import('./document.ts')
 
-const cleanReport = () => boundPreflightReport({ entries: [], facts: { pageCount: 1, pages: [], fits: [], regions: [] } }, PREFLIGHT_PRESETS.default)
+const cleanReport = () =>
+  boundPreflightReport({ entries: [], facts: { pageCount: 1, pages: [], fits: [], regions: [] } }, PREFLIGHT_PRESETS.default)
 
 test('stage surface reports incomplete slide coverage in slide units', () => {
   const shownContent = { kind: 'html' as const, html: '<p>First</p>' }

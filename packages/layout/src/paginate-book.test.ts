@@ -9,7 +9,10 @@ function rebuilt() {
 function fixtures(): PaginateBookInput[] {
   return [
     input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 12, 0)], 'One')] }),
-    input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 8, 0, { footnoteRefs: [{ note: 'n1', line: 5 }] })])], notes: [note('n1', 3)] }),
+    input({
+      flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 8, 0, { footnoteRefs: [{ note: 'n1', line: 5 }] })])],
+      notes: [note('n1', 3)],
+    }),
     input({
       geometry: { textHeight: 50, notesGap: 10 },
       flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 2, 0, { footnoteRefs: [{ note: 'n1', line: 1 }] })])],
@@ -27,7 +30,12 @@ function fixtures(): PaginateBookInput[] {
       notes: [note('n1', 5)],
       flows: [
         flow('toc', 'contents', [block('text', 'p', 0, 1, 2, 0)]),
-        flow('c1', 'chapter', [block('heading', 'h2', 1, 1, 1, 0), block('text', 'p', 1, 2, 6, 10, { footnoteRefs: [{ note: 'n1', line: 2 }] })], 'א'),
+        flow(
+          'c1',
+          'chapter',
+          [block('heading', 'h2', 1, 1, 1, 0), block('text', 'p', 1, 2, 6, 10, { footnoteRefs: [{ note: 'n1', line: 2 }] })],
+          'א',
+        ),
         flow('c2', 'chapter', [block('table', 'table', 2, 1, 8, 0)], 'ב'),
         { id: 'spread', kind: 'fixed', pages: 2, parentRules: [{ parent: 'ornament' }] },
         flow('c3', 'chapter', [
@@ -79,7 +87,13 @@ function fixtures(): PaginateBookInput[] {
     }),
     input({
       geometry: { textHeight: 200, notesGap: 10 },
-      flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), block('text', 'p', 1, 1, 4, 50, { columns: 2 }), block('text', 'p', 1, 2, 2, 120)])],
+      flows: [
+        flow('c1', 'chapter', [
+          block('text', 'p', 1, 0, 3, 0),
+          block('text', 'p', 1, 1, 4, 50, { columns: 2 }),
+          block('text', 'p', 1, 2, 2, 120),
+        ]),
+      ],
     }),
     input({
       geometry: { textHeight: 200, notesGap: 10 },
@@ -282,12 +296,16 @@ describe('paginateBook', () => {
     const prefix = block('text', 'p', 1, 1, 4, 0)
     const figure = block('figure', 'figure', 1, 2, 4, 40, { keepTogether: true })
     const table = block('table', 'table', 1, 3, 4, 80, { keepTogether: true })
-    const pages = paginateBook(input({ geometry: { textHeight: 50, notesGap: 10 }, flows: [flow('c1', 'chapter', [prefix, figure, table])] })).pages
+    const pages = paginateBook(
+      input({ geometry: { textHeight: 50, notesGap: 10 }, flows: [flow('c1', 'chapter', [prefix, figure, table])] }),
+    ).pages
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 40, 0)], [win('c1', 40, 80, 0)], [win('c1', 80, 120, 0)]])
   })
 
   test('orphans and widows use the block computed values', () => {
-    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 11, 0, { orphans: 2, widows: 2 })])] })).pages
+    const pages = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 11, 0, { orphans: 2, widows: 2 })])] }),
+    ).pages
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 50, 0)], [win('c1', 50, 90, 0)], [win('c1', 90, 110, 0)]])
   })
 
@@ -330,7 +348,15 @@ describe('paginateBook', () => {
     const chapter = (id: string, chapter: number) => flow(id, 'chapter', [block('text', 'p', chapter, 1, 3, 0)], id)
     for (const direction of ['ltr', 'rtl'] as const) {
       const pages = paginateBook(input({ settings: { ...settings, direction }, flows: [chapter('c1', 1), chapter('c2', 2)] })).pages
-      expect(pages.map((page) => ({ kind: page.kind, number: page.number, blank: page.blank, opener: page.sectionOpening, sequence: page.sequence }))).toEqual([
+      expect(
+        pages.map((page) => ({
+          kind: page.kind,
+          number: page.number,
+          blank: page.blank,
+          opener: page.sectionOpening,
+          sequence: page.sequence,
+        })),
+      ).toEqual([
         { kind: 'body', number: 1, blank: false, opener: true, sequence: 'body' },
         { kind: 'blank', number: 2, blank: true, opener: false, sequence: 'body' },
         { kind: 'body', number: 3, blank: false, opener: true, sequence: 'body' },
@@ -339,7 +365,9 @@ describe('paginateBook', () => {
   })
 
   test('an oversized pre is refused by tag, chapter and position', () => {
-    const result = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'pre', 1, 1, 1, 0, { lines: [{ top: 0, bottom: 80 }] })])] }))
+    const result = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'pre', 1, 1, 1, 0, { lines: [{ top: 0, bottom: 80 }] })])] }),
+    )
     expect(result.pages).toEqual([])
     expect(result.refusals).toEqual([
       {
@@ -357,7 +385,13 @@ describe('paginateBook', () => {
     const chapter = flow('c1', 'chapter', [block('text', 'p', 1, 1, 12, 0)], 'One')
     const pages = paginateBook(input({ settings, flows: [preface, contents, chapter] })).pages
     expect(
-      pages.map((page) => ({ kind: page.kind, number: page.number, sequence: page.sequence, flow: page.windows[0]?.flow ?? page.flow, blank: page.blank })),
+      pages.map((page) => ({
+        kind: page.kind,
+        number: page.number,
+        sequence: page.sequence,
+        flow: page.windows[0]?.flow ?? page.flow,
+        blank: page.blank,
+      })),
     ).toEqual([
       { kind: 'front', number: 1, sequence: 'front', flow: 'preface', blank: false },
       { kind: 'front', number: 2, sequence: 'front', flow: 'preface', blank: false },

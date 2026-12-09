@@ -3,7 +3,16 @@ import path from 'node:path'
 import { buildInPageLinkDemo } from './build-in-page-link-demo.ts'
 import { buildPrintedPagesViewerDemo } from './build-printed-pages-viewer-demo.ts'
 import { buildScriptedDependencyDemo } from './build-scripted-dependency-demo.ts'
-import { emptyDirectionPage, fixedPage, fluidPage, hebrewPage, markdownPage, ownDirectionPage, postcardPage, rightToLeftDivPage } from './demo-page-fixtures.ts'
+import {
+  emptyDirectionPage,
+  fixedPage,
+  fluidPage,
+  hebrewPage,
+  markdownPage,
+  ownDirectionPage,
+  postcardPage,
+  rightToLeftDivPage,
+} from './demo-page-fixtures.ts'
 
 const printedLines = (text: string) =>
   `<style>body{font:16px sans-serif}p{margin:0 0 12px}</style>${Array.from({ length: 70 }, (_, index) => `<p>${text} ${index + 1}</p>`).join('')}`
@@ -66,7 +75,9 @@ export const PAGE_DEMO_PAGES = [
       kind: 'page',
       asOf: { kind: 'current', zone: 'UTC' },
       size: { width: 420, height: 120 },
-      children: [{ type: 'page', body: { html: '<p style="font:24px sans-serif">Data as of <time data-slot-value="asOf.date"></time></p>' } }],
+      children: [
+        { type: 'page', body: { html: '<p style="font:24px sans-serif">Data as of <time data-slot-value="asOf.date"></time></p>' } },
+      ],
     },
   },
 ] as const

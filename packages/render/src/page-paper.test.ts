@@ -37,7 +37,9 @@ describe('printed page setup', () => {
 
   test('a CSS page size is refused for bleed or marks', () => {
     expect(() => assertPrintOptions(Print.parse({ paper: 'a4', marks: true }), true)).toThrow(RenderRefusedError)
-    expect(() => assertPrintOptions(Print.parse({ paper: 'a4', marks: true }), true)).toThrow('Remove preferCssPageSize, or remove the bleed and marks')
+    expect(() => assertPrintOptions(Print.parse({ paper: 'a4', marks: true }), true)).toThrow(
+      'Remove preferCssPageSize, or remove the bleed and marks',
+    )
     expect(() => assertPrintOptions(Print.parse({ paper: 'a4' }), true)).not.toThrow()
   })
 
@@ -115,7 +117,9 @@ test('per-page crop marks stay outside the translated page content', async () =>
   const print = Print.parse({ paper: 'a4', bleed: 3, marks: true })
   const boxes = printBoxes(print)
   const source = await PDFDocument.create()
-  source.addPage([pt(boxes.bleedBox.width), pt(boxes.bleedBox.height)]).pushOperators(beginMarkedContent('OriginalContent'), endMarkedContent())
+  source
+    .addPage([pt(boxes.bleedBox.width), pt(boxes.bleedBox.height)])
+    .pushOperators(beginMarkedContent('OriginalContent'), endMarkedContent())
 
   const text = await pageContent(await addPressBoxesByPage(await source.save(), [boxes]))
   const translationStart = text.search(/q\s+1 0 0 1 [^\n]+ cm/)

@@ -5,7 +5,10 @@ export function resolveDocumentEditions(documents: Document[], edition: string |
   return documents.map((document) => resolveEdition(document, edition))
 }
 
-export function parseDocumentEditions(inputs: DocumentInput[], edition: string | undefined): { authored: Document[]; resolved: Document[] } {
+export function parseDocumentEditions(
+  inputs: DocumentInput[],
+  edition: string | undefined,
+): { authored: Document[]; resolved: Document[] } {
   const authored = inputs.map((input) => parseDocument(input))
   return { authored, resolved: resolveDocumentEditions(authored, edition) }
 }

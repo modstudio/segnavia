@@ -45,7 +45,13 @@ describe('line-keyed note series document', () => {
           lineNumbers: {},
           notes: [{ name: 'sources', key: 'line', placement: 'page', numbering: 'book', marker: 'arabic' }],
           body: [
-            { id: 'one', ...chapter('One', '<p data-line-numbers>Before <em data-lemma>long lemma</em> <span data-note="sources">body</span> after</p>') },
+            {
+              id: 'one',
+              ...chapter(
+                'One',
+                '<p data-line-numbers>Before <em data-lemma>long lemma</em> <span data-note="sources">body</span> after</p>',
+              ),
+            },
           ],
         }),
       ),
@@ -65,7 +71,12 @@ describe('line-keyed note series document', () => {
           lang: 'he',
           lineNumbers: {},
           notes: [{ name: 'sources', key: 'line', placement: 'page', numbering: 'book' }],
-          body: [{ id: 'one', ...chapter('א', '<p data-line-numbers dir="rtl">טקסט <em data-lemma>דיבור</em> <span data-note="sources">הערה</span></p>') }],
+          body: [
+            {
+              id: 'one',
+              ...chapter('א', '<p data-line-numbers dir="rtl">טקסט <em data-lemma>דיבור</em> <span data-note="sources">הערה</span></p>'),
+            },
+          ],
         }),
       ),
     )
@@ -118,6 +129,8 @@ describe('line-keyed note series document', () => {
       ),
     )
     expect(result.issues).toContainEqual(expect.stringContaining('mark its containing block or container with data-line-numbers'))
-    expect(result.issues).toContainEqual(expect.stringContaining('write a separate note at this place or move it to a counter-keyed series'))
+    expect(result.issues).toContainEqual(
+      expect.stringContaining('write a separate note at this place or move it to a counter-keyed series'),
+    )
   })
 })

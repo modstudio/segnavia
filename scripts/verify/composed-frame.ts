@@ -6,7 +6,9 @@ export async function composedFrame(h: Harness, selector: string, description: s
   const frame = await element?.contentFrame()
   if (!frame) throw new Error(`${description} did not load.`)
   await frame.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 20_000 },
   )

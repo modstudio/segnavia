@@ -27,7 +27,9 @@ export async function writePlacedMediaBook(site: string): Promise<void> {
     ],
   }
   const book = bookFromDocument(Document.parse(document))
-  const svg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="2400"><rect width="240" height="2400" fill="#2b6cb0"/></svg>')
+  const svg = encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="2400"><rect width="240" height="2400" fill="#2b6cb0"/></svg>',
+  )
   const expanded = await expandFrameBookValue(
     book,
     undefined,

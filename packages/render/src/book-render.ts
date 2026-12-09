@@ -51,10 +51,13 @@ import { slotsForDocument } from './slot-document.ts'
 import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
 export async function awaitBookComposition(tab: Tab, preflight?: ParsedBookPdfOptions['preflight']): Promise<void> {
-  await tab.waitForFunction(({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed), {
-    composed: BOOK_COMPOSED_ATTRIBUTE,
-    failed: BOOK_FAILURE_ATTRIBUTE,
-  })
+  await tab.waitForFunction(
+    ({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed),
+    {
+      composed: BOOK_COMPOSED_ATTRIBUTE,
+      failed: BOOK_FAILURE_ATTRIBUTE,
+    },
+  )
   await awaitPreflightReport(tab, preflight)
   const failure = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), BOOK_FAILURE_ATTRIBUTE)
   if (failure) throw new RenderRefusedError(failure)
@@ -171,7 +174,13 @@ function bookSrcdoc(
   })
 }
 
-function paginatedBookTabSetup(book: Book, html: string, slots: PreparedSlots, options: RenderOptions, progress?: RenderProgressReporter): TabSetup {
+function paginatedBookTabSetup(
+  book: Book,
+  html: string,
+  slots: PreparedSlots,
+  options: RenderOptions,
+  progress?: RenderProgressReporter,
+): TabSetup {
   if (!book.page) throw new RenderRefusedError('Printing a book needs page; set page before calling bookPdf.')
   const sizes = bookPageGeometries(book).map((geometry) =>
     book.print && usesPressLayout(book.print) ? pressBoxes(geometry.paper, book.print).bleedBox : geometry.paper,
@@ -260,7 +269,11 @@ async function printBook(
         scripts: continuousBookNeedsScripts(html, sheets ?? [], renderOptions.css, book.scripts, marginLayer, resolvedLayoutScripts),
         html: srcdoc,
         slots,
-        readiness: renderReadiness(marginLayer ? 'refuse' : book.scripts, renderOptions.waitForPageReady !== false, resolvedLayoutScripts.length > 0),
+        readiness: renderReadiness(
+          marginLayer ? 'refuse' : book.scripts,
+          renderOptions.waitForPageReady !== false,
+          resolvedLayoutScripts.length > 0,
+        ),
         boundMs: renderOptions.boundMs,
         beforeOutput:
           renderOptions.beforeOutput || (renderOptions.watermark && !marginLayer)
@@ -329,7 +342,9 @@ export async function renderBrowserBookPdf(
   day: AsOfDay,
 ): Promise<Uint8Array> {
   if (book.mode !== 'paginated' && (options.plan !== undefined || options.breaks !== undefined)) {
-    return Promise.reject(new RenderRefusedError('bookPdf with plan or breaks needs a paginated book; set mode to paginated to clear this refusal'))
+    return Promise.reject(
+      new RenderRefusedError('bookPdf with plan or breaks needs a paginated book; set mode to paginated to clear this refusal'),
+    )
   }
   if (options.plan !== undefined) {
     options = { ...options, plan: parseBookRenderPlan(options.plan, resolveLimits(book.limits, options.limits)) }
@@ -342,13 +357,29 @@ export async function renderBrowserBookPdf(
     {
       print: async (html, book, slots, renderOptions, part, layerCss = '') => {
         resolvedLayouts ??= resolveRenderLayoutScripts(bookDocument(book).html)
-        return printBook(html, book, slots, renderOptions, part, layerCss, fontCss, await resolvedLayouts, dependencies.fontFailures ?? [], dependencies)
+        return printBook(
+          html,
+          book,
+          slots,
+          renderOptions,
+          part,
+          layerCss,
+          fontCss,
+          await resolvedLayouts,
+          dependencies.fontFailures ?? [],
+          dependencies,
+        )
       },
       ...(withTab
         ? {
             textBaselines: (pdf: Uint8Array, pages: readonly number[]) =>
               withTab(
-                { viewport: { width: 1, height: 1 }, scripts: true, html: '<!doctype html>', readiness: renderReadiness('refuse', false, false) },
+                {
+                  viewport: { width: 1, height: 1 },
+                  scripts: true,
+                  html: '<!doctype html>',
+                  readiness: renderReadiness('refuse', false, false),
+                },
                 (tab) => pdfPageHighestTextBaselinesInBrowser(tab, pdf, pages),
               ),
           }

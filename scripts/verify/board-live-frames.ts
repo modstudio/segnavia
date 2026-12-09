@@ -26,7 +26,10 @@ export async function showTwoLiveItems(h: Harness) {
   await h.page.waitForFunction(
     () => {
       const root = document.querySelector('segnavia-board')?.shadowRoot
-      return [...(root?.querySelectorAll('segnavia-thumbnail') ?? [])].filter((thumbnail) => thumbnail.shadowRoot?.querySelector('iframe')).length >= 2
+      return (
+        [...(root?.querySelectorAll('segnavia-thumbnail') ?? [])].filter((thumbnail) => thumbnail.shadowRoot?.querySelector('iframe'))
+          .length >= 2
+      )
     },
     undefined,
     { timeout: BOUNDED_WAIT_MS },
@@ -37,10 +40,12 @@ export async function checkPanKeepsFrames(h: Harness) {
   await h.page.waitForFunction(
     () => {
       const loadedFrames = (window as typeof window & { boardLoadedFrames: WeakSet<HTMLIFrameElement> }).boardLoadedFrames
-      return [...(document.querySelector('segnavia-board')?.shadowRoot?.querySelectorAll('segnavia-thumbnail') ?? [])].every((thumbnail) => {
-        const frame = thumbnail.shadowRoot?.querySelector('iframe')
-        return !frame || loadedFrames.has(frame)
-      })
+      return [...(document.querySelector('segnavia-board')?.shadowRoot?.querySelectorAll('segnavia-thumbnail') ?? [])].every(
+        (thumbnail) => {
+          const frame = thumbnail.shadowRoot?.querySelector('iframe')
+          return !frame || loadedFrames.has(frame)
+        },
+      )
     },
     undefined,
     { timeout: BOUNDED_WAIT_MS },
@@ -57,9 +62,17 @@ export async function checkPanKeepsFrames(h: Harness) {
     const current = [...(board.shadowRoot?.querySelectorAll('segnavia-thumbnail') ?? [])].flatMap((thumbnail) =>
       thumbnail.shadowRoot?.querySelector('iframe') ? [thumbnail.shadowRoot.querySelector('iframe') as HTMLIFrameElement] : [],
     )
-    return { loads, same: frames.length === current.length && frames.every((frame, index) => frame === current[index]), count: frames.length }
+    return {
+      loads,
+      same: frames.length === current.length && frames.every((frame, index) => frame === current[index]),
+      count: frames.length,
+    }
   })
-  h.check('panning keeps every live board frame mounted without reloading it', result.count >= 2 && result.loads === 0 && result.same, JSON.stringify(result))
+  h.check(
+    'panning keeps every live board frame mounted without reloading it',
+    result.count >= 2 && result.loads === 0 && result.same,
+    JSON.stringify(result),
+  )
 }
 
 export async function checkBoardUpdateKeepsFrames(h: Harness) {

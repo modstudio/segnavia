@@ -189,7 +189,14 @@ function urlFinding(value: string, dataFonts: boolean, fontFace: boolean, findin
   return finding
 }
 
-function functionFinding(source: string, list: CssToken[], at: number, end: number, dataFonts: boolean, fontFace: boolean): string | undefined {
+function functionFinding(
+  source: string,
+  list: CssToken[],
+  at: number,
+  end: number,
+  dataFonts: boolean,
+  fontFace: boolean,
+): string | undefined {
   const token = list[at]
   if (token?.kind === 'bad-url') return 'url()'
   if (token?.kind === 'url') return urlFinding(token.value, dataFonts, fontFace)
@@ -230,7 +237,14 @@ interface CleanUnit {
   text: string
 }
 
-function cleanStatement(source: string, list: CssToken[], start: number, edge: number, dataFonts: boolean, removed: CssRemovedUnit[]): CleanUnit {
+function cleanStatement(
+  source: string,
+  list: CssToken[],
+  start: number,
+  edge: number,
+  dataFonts: boolean,
+  removed: CssRemovedUnit[],
+): CleanUnit {
   const first = list[start]
   const delimiter = list[edge]
   if (!first || !delimiter) return { character: source.length, next: edge, text: '' }
@@ -239,7 +253,15 @@ function cleanStatement(source: string, list: CssToken[], start: number, edge: n
   return { character: delimiter.end, next: edge + 1, text: unsafe.length === 0 ? source.slice(first.start, delimiter.end) : '' }
 }
 
-function cleanBlockRule(source: string, list: CssToken[], start: number, edge: number, end: number, dataFonts: boolean, removed: CssRemovedUnit[]): CleanUnit {
+function cleanBlockRule(
+  source: string,
+  list: CssToken[],
+  start: number,
+  edge: number,
+  end: number,
+  dataFonts: boolean,
+  removed: CssRemovedUnit[],
+): CleanUnit {
   const first = list[start]
   const delimiter = list[edge]
   if (!first || !delimiter) return { character: source.length, next: end, text: '' }
@@ -266,7 +288,14 @@ function cleanBlockRule(source: string, list: CssToken[], start: number, edge: n
   }
 }
 
-function cleanRuleUnit(source: string, list: CssToken[], start: number, end: number, dataFonts: boolean, removed: CssRemovedUnit[]): CleanUnit {
+function cleanRuleUnit(
+  source: string,
+  list: CssToken[],
+  start: number,
+  end: number,
+  dataFonts: boolean,
+  removed: CssRemovedUnit[],
+): CleanUnit {
   const first = list[start]
   if (!first) return { character: source.length, next: end, text: '' }
   const edge = boundary(list, start, end)
@@ -391,7 +420,9 @@ export function sanitizeCss(
   const list = cssTokens(source)
   preflight?.push(...cssPreflightFindings(source, list, definitions))
   const removed: CssRemovedUnit[] = []
-  const css = declarations ? cleanDeclarations(source, list, 0, list.length, dataFonts, removed) : cleanRules(source, list, 0, list.length, dataFonts, removed)
+  const css = declarations
+    ? cleanDeclarations(source, list, 0, list.length, dataFonts, removed)
+    : cleanRules(source, list, 0, list.length, dataFonts, removed)
   const auditRemoved = lexicalFindings(css, dataFonts)
   if (auditRemoved.length > 0) recordCssRemoved(removed, auditRemoved, css)
   return { css: auditRemoved.length > 0 ? '' : css, removed }

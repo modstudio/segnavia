@@ -20,9 +20,9 @@ test('a scripted slot fill refuses before an unresolved declared font', async ()
     style: { fonts: { missing: { faces: [{}] } } },
   }
   const signal = new AbortController().signal
-  await expect(prepareShownPage(page, undefined, { fill: { id: 'held', values: { name: 'Filled' } } }, undefined, signal)).rejects.toBeInstanceOf(
-    SlotFillRefusedError,
-  )
+  await expect(
+    prepareShownPage(page, undefined, { fill: { id: 'held', values: { name: 'Filled' } } }, undefined, signal),
+  ).rejects.toBeInstanceOf(SlotFillRefusedError)
 })
 
 test('a page binding its day with placements injects the reserved slots once', async () => {
@@ -57,7 +57,14 @@ test('a scripted motif page refuses the effective slots that include its day', a
   }
   const motifs = {
     source: {
-      motif: async () => ({ key: 'dated', revision: '1', label: 'Dated', fields: [], fonts: [], versions: [{ lang: 'en', html: '<p>Dated</p>' }] }),
+      motif: async () => ({
+        key: 'dated',
+        revision: '1',
+        label: 'Dated',
+        fields: [],
+        fonts: [],
+        versions: [{ lang: 'en', html: '<p>Dated</p>' }],
+      }),
     },
   }
   await expect(

@@ -19,7 +19,9 @@ test('document paints its sheets immediately, then resolves and reports one shar
   let slotCalls = 0
   let paints = 0
   const events: unknown[] = []
-  const pages = Array.from({ length: 3 }, (_, index) => Page.parse({ id: String(index), html: '<p>Page</p>', asOf: { kind: 'anchor', anchor: 'week' } }))
+  const pages = Array.from({ length: 3 }, (_, index) =>
+    Page.parse({ id: String(index), html: '<p>Page</p>', asOf: { kind: 'anchor', anchor: 'week' } }),
+  )
   const documentViewer = {
     isConnected: true,
     sourceValues: pages,

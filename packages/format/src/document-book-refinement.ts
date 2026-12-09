@@ -16,15 +16,21 @@ function refineBookPages(section: Extract<DocumentNode, { type: 'section' }>, pa
     ctx.addIssue({
       code: 'custom',
       path: [...path, 'children'],
-      message: 'a templated section needs regions on every page; add regions to every page or remove them from every page to clear this refusal',
+      message:
+        'a templated section needs regions on every page; add regions to every page or remove them from every page to clear this refusal',
     })
   }
   if (templated && section.template === undefined) {
-    ctx.addIssue({ code: 'custom', path: [...path, 'template'], message: 'a templated section needs template; name a template to clear this refusal' })
+    ctx.addIssue({
+      code: 'custom',
+      path: [...path, 'template'],
+      message: 'a templated section needs template; name a template to clear this refusal',
+    })
   }
   pages.forEach((page, pageIndex) => {
     if (templated && page.body !== undefined) unsupported([...path, 'children', pageIndex, 'body'], 'templated page field body', ctx)
-    if (!templated && page.template !== undefined) unsupported([...path, 'children', pageIndex, 'template'], 'designed page field template', ctx)
+    if (!templated && page.template !== undefined)
+      unsupported([...path, 'children', pageIndex, 'template'], 'designed page field template', ctx)
     if (!templated && (!page.body || !('html' in page.body))) {
       ctx.addIssue({
         code: 'custom',
@@ -35,13 +41,19 @@ function refineBookPages(section: Extract<DocumentNode, { type: 'section' }>, pa
   })
 }
 
-function refineBookSection(section: Extract<DocumentNode, { type: 'section' }>, division: Division, path: (string | number)[], ctx: z.RefinementCtx): void {
+function refineBookSection(
+  section: Extract<DocumentNode, { type: 'section' }>,
+  division: Division,
+  path: (string | number)[],
+  ctx: z.RefinementCtx,
+): void {
   const kinds = new Set(section.children.map((child) => child.type))
   if (kinds.size !== 1 || !['page', 'flow', 'placed'].includes(section.children[0]?.type ?? '')) {
     ctx.addIssue({
       code: 'custom',
       path: [...path, 'children'],
-      message: 'a book section needs only page nodes, one flow node or one placed node; keep one supported child form to clear this refusal',
+      message:
+        'a book section needs only page nodes, one flow node or one placed node; keep one supported child form to clear this refusal',
     })
   }
   if ((kinds.has('flow') || kinds.has('placed')) && section.children.length !== 1) {
@@ -99,7 +111,13 @@ function refineBookEntries(
   })
 }
 
-function refineBookLeaf(node: DocumentNode, division: Division, nodePath: (string | number)[], contentsOptions: { count: number }, ctx: z.RefinementCtx): void {
+function refineBookLeaf(
+  node: DocumentNode,
+  division: Division,
+  nodePath: (string | number)[],
+  contentsOptions: { count: number },
+  ctx: z.RefinementCtx,
+): void {
   if (!['contents', 'flow', 'placed', 'record'].includes(node.type)) {
     ctx.addIssue({
       code: 'custom',
@@ -113,15 +131,24 @@ function refineBookLeaf(node: DocumentNode, division: Division, nodePath: (strin
       ctx.addIssue({
         code: 'custom',
         path: node.contentsDepth !== undefined ? [...nodePath, 'contentsDepth'] : [...nodePath, 'pageNumbers'],
-        message: 'only one contents node may set contentsDepth or pageNumbers; keep those options on one contents node to clear this refusal',
+        message:
+          'only one contents node may set contentsDepth or pageNumbers; keep those options on one contents node to clear this refusal',
       })
     }
   }
   if (node.type === 'flow' && division === 'body' && node.title === undefined) {
-    ctx.addIssue({ code: 'custom', path: [...nodePath, 'title'], message: 'a body flow needs a title; provide title to clear this refusal' })
+    ctx.addIssue({
+      code: 'custom',
+      path: [...nodePath, 'title'],
+      message: 'a body flow needs a title; provide title to clear this refusal',
+    })
   }
   if (node.type === 'record' && division === 'body' && node.title === undefined) {
-    ctx.addIssue({ code: 'custom', path: [...nodePath, 'title'], message: 'a body record needs a title; provide title to clear this refusal' })
+    ctx.addIssue({
+      code: 'custom',
+      path: [...nodePath, 'title'],
+      message: 'a body record needs a title; provide title to clear this refusal',
+    })
   }
 }
 

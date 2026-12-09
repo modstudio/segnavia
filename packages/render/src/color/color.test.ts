@@ -39,7 +39,9 @@ function errors(ours: readonly (readonly number[])[], oracle: ArrayLike<number>,
   return Array.from({ length: channels }, (_, channel) =>
     ours
       .map((values, index) =>
-        Math.abs(checked(values, channel, 'engine result') * 255 - checked(oracle, index * channels + channel, 'LittleCMS result') * oracleScale),
+        Math.abs(
+          checked(values, channel, 'engine result') * 255 - checked(oracle, index * channels + channel, 'LittleCMS result') * oracleScale,
+        ),
       )
       .sort((a, b) => a - b),
   )
@@ -164,15 +166,23 @@ test('the light-black conversion applies black point compensation', () => {
     'uncompensated B2A result',
   )
   expect(
-    Math.max(...toPress(profile, [0, 0, 0]).map((value, channel) => Math.abs(value - checked(withoutCompensation, channel, 'uncompensated B2A result')))),
+    Math.max(
+      ...toPress(profile, [0, 0, 0]).map((value, channel) =>
+        Math.abs(value - checked(withoutCompensation, channel, 'uncompensated B2A result')),
+      ),
+    ),
   ).toBeGreaterThan(3 / 255)
 })
 
 test('the gray light-black conversion applies black point compensation', () => {
   const profile = readProfile(checked(grayModels, grayModels.length - 1, 'gray profile models').bytes)
   const rgb: [number, number, number] = [0.2, 0.2, 0.2]
-  const withoutCompensation = profile.b2a.run(tableEncode(profile.pcs, profile.b2a.encoding, profile.majorVersion, labToXyz(srgbToLab(rgb)), true))
-  expect(Math.abs(checked(toGray(profile, rgb), 0, 'gray result') - checked(withoutCompensation, 0, 'uncompensated B2A result'))).toBeGreaterThan(3 / 255)
+  const withoutCompensation = profile.b2a.run(
+    tableEncode(profile.pcs, profile.b2a.encoding, profile.majorVersion, labToXyz(srgbToLab(rgb)), true),
+  )
+  expect(
+    Math.abs(checked(toGray(profile, rgb), 0, 'gray result') - checked(withoutCompensation, 0, 'uncompensated B2A result')),
+  ).toBeGreaterThan(3 / 255)
 })
 
 test('fast proof stays close to exact CMYK and gray proof', () => {
@@ -192,7 +202,9 @@ test('fast proof stays close to exact CMYK and gray proof', () => {
       )
       // A 65-point table measured below 2.3 bytes on this fixed sample; three bytes include float and platform variation.
       const exact = proof(profile, rgb)
-      expect(Math.max(...fastProof(table, rgb).map((value, channel) => Math.abs(value - checked(exact, channel, 'exact proof')) * 255))).toBeLessThanOrEqual(3)
+      expect(
+        Math.max(...fastProof(table, rgb).map((value, channel) => Math.abs(value - checked(exact, channel, 'exact proof')) * 255)),
+      ).toBeLessThanOrEqual(3)
     }
     expect(proofPixels(table, Uint8Array.from([0, 127, 255]))).toHaveLength(3)
   }

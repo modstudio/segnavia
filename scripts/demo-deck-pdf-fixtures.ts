@@ -30,7 +30,10 @@ export function backgroundDeck(scripts: Scripts, image: string) {
       {
         type: 'slide',
         id: 'body-background',
-        content: { kind: 'html', html: '<style>body{margin:0;min-height:100vh;background:rgb(120,120,120)}</style><h1>Body background</h1>' },
+        content: {
+          kind: 'html',
+          html: '<style>body{margin:0;min-height:100vh;background:rgb(120,120,120)}</style><h1>Body background</h1>',
+        },
         notes: 'Body background notes.',
       },
       {
@@ -58,7 +61,11 @@ export function handoutDeck(scripts: Scripts, image: string, shot: Shot) {
     title: `PDF handout ${scripts}`,
     settings: { scripts },
     children: [
-      { type: 'slide', id: 'root-background', content: { kind: 'html', html: '<style>html{background:rgb(60,60,60)}</style><h1>Slide 1</h1>' } },
+      {
+        type: 'slide',
+        id: 'root-background',
+        content: { kind: 'html', html: '<style>html{background:rgb(60,60,60)}</style><h1>Slide 1</h1>' },
+      },
       {
         type: 'slide',
         id: 'body-background',

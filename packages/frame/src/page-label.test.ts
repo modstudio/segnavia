@@ -62,7 +62,8 @@ function pageHarness() {
       sheet = next
       frame = next?.frame
     },
-    querySelector: (selector: string) => (selector === 'iframe' ? (frame ?? null) : selector === '.segnavia-page__sheet' ? (sheet ?? null) : null),
+    querySelector: (selector: string) =>
+      selector === 'iframe' ? (frame ?? null) : selector === '.segnavia-page__sheet' ? (sheet ?? null) : null,
   })
   Object.assign(globalThis, {
     document: {

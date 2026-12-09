@@ -23,7 +23,11 @@ export function boardFocusOrder(board: Board, shapes: BoardShapes): string[] {
       if (claimedLabels.has(label.id)) return false
       const box = labelRectangle(label, shapes)
       const region = section.rectangle
-      const contained = box.x >= region.x && box.y >= region.y && box.x + box.width <= region.x + region.width && box.y + box.height <= region.y + region.height
+      const contained =
+        box.x >= region.x &&
+        box.y >= region.y &&
+        box.x + box.width <= region.x + region.width &&
+        box.y + box.height <= region.y + region.height
       if (contained) claimedLabels.add(label.id)
       return contained
     })

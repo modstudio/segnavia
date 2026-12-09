@@ -36,7 +36,9 @@ export function composerPageGeometries(pagination: BookViewPagination): Composer
     const parents = geometry.parents.map((parent) => {
       const resolved = furniture.get(parent.name)
       if (!resolved)
-        throw new Error(`Page geometry parent "${parent.name}" has no matching pagination parent; add it to pagination.parents to clear this refusal`)
+        throw new Error(
+          `Page geometry parent "${parent.name}" has no matching pagination parent; add it to pagination.parents to clear this refusal`,
+        )
       return composerParentGeometry({ ...resolved, margin: parent.margin }, paper)
     })
     return {

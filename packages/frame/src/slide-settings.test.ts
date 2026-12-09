@@ -9,7 +9,9 @@ const htmlSlide = { id: 'html', content: { kind: 'html' as const, html: '<p>Slid
 test('print frame applies only to animated HTML slides', () => {
   expect(printFrame?.appliesTo(htmlSlide, { animated: true, lengthMs: 1200 })).toBe(true)
   expect(printFrame?.appliesTo(htmlSlide, { animated: false, lengthMs: null })).toBe(false)
-  expect(printFrame?.appliesTo({ id: 'image', content: { kind: 'image', src: 'slide.png', alt: '' } }, { animated: true, lengthMs: 1200 })).toBe(false)
+  expect(
+    printFrame?.appliesTo({ id: 'image', content: { kind: 'image', src: 'slide.png', alt: '' } }, { animated: true, lengthMs: 1200 }),
+  ).toBe(false)
 })
 
 test('print frame labels its current value', () => {

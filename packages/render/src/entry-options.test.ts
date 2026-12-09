@@ -8,7 +8,11 @@ const characterizationRows = [
   ['slideImage', { format: 'webp', omitBackground: true, quality: [80, 70] }, null],
   ['slideImage', { format: 'webp', quality: [] }, null],
   ['slideImage', { extra: true }, 'slideImage options.extra: unknown option "extra"; remove it to clear this refusal'],
-  ['slideImage', { asOf: { zone: 'Bogus/Zone' } }, 'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.'],
+  [
+    'slideImage',
+    { asOf: { zone: 'Bogus/Zone' } },
+    'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.',
+  ],
 ] as const
 
 test.each(characterizationRows)('keeps current image option outcome for %s %#', (call, value, message) => {
@@ -54,7 +58,9 @@ test.each([
   ['slideImage', () => parseRenderCallOptions('slideImage', { format: 'jpeg', omitBackground: true })],
   ['coverImage', () => parseRenderCallOptions('coverImage', { width: 200, format: 'jpeg', omitBackground: true } as never)],
 ])('%s refuses transparent JPEG output', (_call, parse) => {
-  expect(parse).toThrow("options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal")
+  expect(parse).toThrow(
+    "options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal",
+  )
 })
 
 test.each([
@@ -73,23 +79,51 @@ test('image renders refuse a non-boolean omitBackground value', () => {
 })
 
 const newlyValidatedRows = [
-  ['proofImage', { format: 'gif' }, 'proofImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'],
-  ['pageImage', { format: 'gif' }, 'pageImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'],
+  [
+    'proofImage',
+    { format: 'gif' },
+    'proofImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.',
+  ],
+  [
+    'pageImage',
+    { format: 'gif' },
+    'pageImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.',
+  ],
   [
     'pageImage',
     { quality: [101] },
     'pageImage options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.',
   ],
-  ['pageImage', { scale: 0 }, 'pageImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
-  ['pageImage', { width: Number.NaN }, 'pageImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.'],
-  ['slideImage', { format: 'gif' }, 'slideImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'],
+  [
+    'pageImage',
+    { scale: 0 },
+    'pageImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.',
+  ],
+  [
+    'pageImage',
+    { width: Number.NaN },
+    'pageImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.',
+  ],
+  [
+    'slideImage',
+    { format: 'gif' },
+    'slideImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.',
+  ],
   [
     'slideImage',
     { quality: [-1] },
     'slideImage options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.',
   ],
-  ['slideImage', { scale: 0 }, 'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
-  ['slideImage', { width: 0 }, 'slideImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.'],
+  [
+    'slideImage',
+    { scale: 0 },
+    'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.',
+  ],
+  [
+    'slideImage',
+    { width: 0 },
+    'slideImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.',
+  ],
   [
     'coverImage',
     { width: 200, format: 'jpeg' },
@@ -108,7 +142,11 @@ const newlyValidatedRows = [
     'coverImage options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.',
   ],
   ['slideImage', { css: 1 }, 'slideImage options.css needs to be a string; pass a string or omit css to clear this refusal.'],
-  ['pageImage', { boundMs: 'slow' }, 'pageImage options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.'],
+  [
+    'pageImage',
+    { boundMs: 'slow' },
+    'pageImage options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.',
+  ],
   [
     'coverImage',
     { width: 200, waitForPageReady: 'yes' },
@@ -119,10 +157,18 @@ const newlyValidatedRows = [
     { preferCssPageSize: 'yes' },
     'slideImage options.preferCssPageSize needs to be a boolean; pass true, false or omit preferCssPageSize to clear this refusal.',
   ],
-  ['pageImage', { effects: true }, 'pageImage options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.'],
+  [
+    'pageImage',
+    { effects: true },
+    'pageImage options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.',
+  ],
   ['coverImage', { width: 200, moment: 'now' }, 'moment must be finite epoch milliseconds.'],
   ['pageImage', { asOf: 'UTC' }, 'pageImage options.asOf needs to be an object; pass an object or omit asOf to clear this refusal.'],
-  ['pageImage', { asOf: { zone: 'Bogus/Zone' } }, 'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.'],
+  [
+    'pageImage',
+    { asOf: { zone: 'Bogus/Zone' } },
+    'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.',
+  ],
   [
     'coverImage',
     { width: 200, asOf: { zone: 'Bogus/Zone' } },
@@ -138,7 +184,11 @@ test.each(newlyValidatedRows)('refuses an image option shape that main accepted 
 })
 
 test.each([
-  ['pageImage', { page: 0, omitBackground: 'yes' }, 'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.'],
+  [
+    'pageImage',
+    { page: 0, omitBackground: 'yes' },
+    'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.',
+  ],
   [
     'slideImage',
     { omitBackground: 'yes', limits: { pages: -1 } },

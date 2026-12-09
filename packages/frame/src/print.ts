@@ -110,7 +110,9 @@ async function printFrame(options: PrintFrameOptions): Promise<void> {
     win.document.close()
     const frames = [...win.document.querySelectorAll('iframe')]
     const images = [...win.document.querySelectorAll('img')]
-    const pendingNaturalImages = [...win.document.querySelectorAll<HTMLImageElement>('[data-segnavia-image-layer] img')].filter((image) => !image.complete)
+    const pendingNaturalImages = [...win.document.querySelectorAll<HTMLImageElement>('[data-segnavia-image-layer] img')].filter(
+      (image) => !image.complete,
+    )
     const placeAfterLoad = () => placePrintImages(win.document)
     pendingNaturalImages.forEach((image) => {
       image.addEventListener('load', placeAfterLoad)
@@ -123,7 +125,9 @@ async function printFrame(options: PrintFrameOptions): Promise<void> {
     const deadlineAt = options.deadlineAt ?? Date.now() + (options.deadlineMs ?? SLIDES_READY_DEADLINE_MS)
     const deadline = new Promise<void>((resolve) => win.setTimeout(resolve, Math.max(0, deadlineAt - Date.now())))
     const measured = new Map<string, number>()
-    const refuseKeys = new Set(options.slots.declarations.filter((declaration) => declaration.overflow === 'refuse').map((declaration) => declaration.key))
+    const refuseKeys = new Set(
+      options.slots.declarations.filter((declaration) => declaration.overflow === 'refuse').map((declaration) => declaration.key),
+    )
     // Fit is a separate bridge message from ready. Print waits for every marked
     // refuse report, bounded by the same deadline, so a slow frame cannot print
     // an overflowed refuse slot before its measurement arrives.
@@ -152,7 +156,8 @@ async function printFrame(options: PrintFrameOptions): Promise<void> {
     placePrintImages(win.document)
     const sheetsLimit = options.limits?.sheets
     const pagination = paginateNotes(win.document, sheetsLimit)
-    if (sheetsLimit !== undefined && pagination.exceeded) throw new LimitExceededError('sheets', pagination.sheets, sheetsLimit, { atLeast: true })
+    if (sheetsLimit !== undefined && pagination.exceeded)
+      throw new LimitExceededError('sheets', pagination.sheets, sheetsLimit, { atLeast: true })
     await waitForPaint(win.requestAnimationFrame.bind(win), Math.max(PAINT_FALLBACK_MS, deadlineAt - Date.now()))
     if (options.print) await options.print(win)
     else {
@@ -212,7 +217,12 @@ export async function preparedDeckValuePrint(
     ...preparedPrintOptions,
     notesPaper: printOptions.notesPaper ? { ...printOptions.notesPaper, ...removedPressFields } : undefined,
   }
-  return { ...resolvedDeck.size, html: printableDeckValue({ ...preparedDeck, print: undefined }, browserOptions), ...options, slots: resolvedSlots }
+  return {
+    ...resolvedDeck.size,
+    html: printableDeckValue({ ...preparedDeck, print: undefined }, browserOptions),
+    ...options,
+    slots: resolvedSlots,
+  }
 }
 
 async function preparedPagesPrint(
@@ -239,7 +249,14 @@ async function preparedPagesPrint(
       ...options,
       deadlineAt: options.deadlineAt ?? Date.now() + (options.deadlineMs ?? SLIDES_READY_DEADLINE_MS),
     })
-    return { ...paperBoxSize(printable.paper), html: printable.html, ...options, slots: resolvedSlots, sheets: printable.sheets, strictFrameReadiness: true }
+    return {
+      ...paperBoxSize(printable.paper),
+      html: printable.html,
+      ...options,
+      slots: resolvedSlots,
+      sheets: printable.sheets,
+      strictFrameReadiness: true,
+    }
   }
   const printable = printableHtmlPagesDocument(filled, imposition, options)
   return {
@@ -317,7 +334,11 @@ export interface BrowserPagesPrintOptions extends Omit<PrintablePagesOptions, 's
   brands?: BrandsOptions
 }
 
-export async function printPages(pagesInput: PageOrPrintedInput[], impositionInput: ImpositionInput, options: BrowserPagesPrintOptions = {}): Promise<void> {
+export async function printPages(
+  pagesInput: PageOrPrintedInput[],
+  impositionInput: ImpositionInput,
+  options: BrowserPagesPrintOptions = {},
+): Promise<void> {
   options = { ...options, limits: parseLimits(options.limits, 'host'), pageWidths: parsePageWidths(options.pageWidths) }
   const deadlineAt = Date.now() + (options.deadlineMs ?? SLIDES_READY_DEADLINE_MS)
   const signal = new AbortController().signal

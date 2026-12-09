@@ -61,7 +61,9 @@ describe('architecture rules', () => {
 
   test('a types-only entry is documented without a runtime', () => {
     const exports = { './vue-types': { '@segnavia/source': './src/vue-types.ts' } }
-    expect(entryRows('@segnavia/frame', exports, PACKAGES.frame as Workspace['rule'])).toEqual([{ entry: '@segnavia/frame/vue-types', runtime: 'types only' }])
+    expect(entryRows('@segnavia/frame', exports, PACKAGES.frame as Workspace['rule'])).toEqual([
+      { entry: '@segnavia/frame/vue-types', runtime: 'types only' },
+    ])
   })
 
   test('a missing source condition is a README refusal', () => {
@@ -178,7 +180,9 @@ describe('architecture rules', () => {
   test('a test-only dependency may be imported only by tests and test helpers', () => {
     const testOnly = { ...workspace('render'), rule: { ...workspace('render').rule, testImports: ['happy-dom'] } }
     expect(checkImports({ path: 'packages/render/src/example.test.ts', text: '', imports: ['happy-dom'] }, testOnly, all)).toEqual([])
-    expect(checkImports({ path: 'packages/render/src/example.test-helper.ts', text: '', imports: ['happy-dom'] }, testOnly, all)).toEqual([])
+    expect(checkImports({ path: 'packages/render/src/example.test-helper.ts', text: '', imports: ['happy-dom'] }, testOnly, all)).toEqual(
+      [],
+    )
     expect(checkImports({ path: 'packages/render/src/example.ts', text: '', imports: ['happy-dom'] }, testOnly, all)[0]?.message).toContain(
       'may not import happy-dom',
     )
@@ -203,7 +207,9 @@ describe('architecture rules', () => {
 
   test('a server-safe entry point may not reach a browser-only file', () => {
     const file = { path: 'packages/frame/src/bridge.ts', text: '', imports: ['./deck.ts', './svg.ts'] }
-    expect(checkImports(file, workspace('frame'), all).map((f) => f.message)).toEqual(['a server-safe entry point imports "./deck.ts", which is browser-only.'])
+    expect(checkImports(file, workspace('frame'), all).map((f) => f.message)).toEqual([
+      'a server-safe entry point imports "./deck.ts", which is browser-only.',
+    ])
   })
 
   test('package.json and architecture.ts must agree both ways', () => {
@@ -253,23 +259,39 @@ describe('architecture rules', () => {
   })
 
   test('only the Vue type entries may import Vue and runtime modules cannot import them', () => {
-    expect(checkVueImports({ path: 'packages/frame/src/vue.ts', text: "import type { DefineComponent } from 'vue'", imports: [] })).toEqual([])
-    expect(checkVueImports({ path: 'packages/frame/src/index.ts', text: "import type {} from 'vue'", imports: [] })[0]?.message).toContain('may import vue')
+    expect(checkVueImports({ path: 'packages/frame/src/vue.ts', text: "import type { DefineComponent } from 'vue'", imports: [] })).toEqual(
+      [],
+    )
+    expect(checkVueImports({ path: 'packages/frame/src/index.ts', text: "import type {} from 'vue'", imports: [] })[0]?.message).toContain(
+      'may import vue',
+    )
     expect(checkVueImports({ path: 'packages/frame/src/index.ts', text: "import './vue.ts'", imports: [] })[0]?.message).toContain(
       'runtime module may not import',
     )
-    for (const text of ["import type { Ref } from 'vue'", "import type {\n  Ref,\n  App,\n} from 'vue'", "import { type Ref } from 'vue'"]) {
+    for (const text of [
+      "import type { Ref } from 'vue'",
+      "import type {\n  Ref,\n  App,\n} from 'vue'",
+      "import { type Ref } from 'vue'",
+    ]) {
       expect(checkVueImports({ path: 'packages/frame/src/index.ts', text, imports: [] })).toHaveLength(1)
     }
     expect(
-      checkVueImports({ path: 'packages/frame/src/index.ts', text: "import type {\n  FrameVueEventDetails,\n} from './vue.ts'", imports: [] }),
+      checkVueImports({
+        path: 'packages/frame/src/index.ts',
+        text: "import type {\n  FrameVueEventDetails,\n} from './vue.ts'",
+        imports: [],
+      }),
     ).toHaveLength(1)
-    expect(checkVueImports({ path: 'packages/frame/src/index.ts', text: "export type { FrameVueEventDetails } from './vue.ts'", imports: [] })).toHaveLength(1)
+    expect(
+      checkVueImports({ path: 'packages/frame/src/index.ts', text: "export type { FrameVueEventDetails } from './vue.ts'", imports: [] }),
+    ).toHaveLength(1)
   })
 
   test('a Vue entry refuses a value import with the type-only fix', () => {
     const findings = checkVueImports({ path: 'packages/frame/src/vue.ts', text: "import { h } from 'vue'", imports: [] })
-    expect(findings.map((finding) => finding.message)).toEqual(["a types-only Vue entry may import vue only with 'import type' or type-only specifiers."])
+    expect(findings.map((finding) => finding.message)).toEqual([
+      "a types-only Vue entry may import vue only with 'import type' or type-only specifiers.",
+    ])
   })
 
   test('a nested relative import resolving to a Vue entry is refused', () => {
@@ -279,8 +301,13 @@ describe('architecture rules', () => {
 
   test('a server-safe entry must name an existing source file', () => {
     const frame = workspace('frame')
-    const drifted = { ...frame, sources: (frame.rule.serverSafe ?? []).filter((entry) => entry !== 'src/bridge.ts').map((entry) => `packages/frame/${entry}`) }
-    expect(checkManifest(drifted).map((finding) => finding.message)).toEqual(['@segnavia/frame serverSafe entry src/bridge.ts names no source file.'])
+    const drifted = {
+      ...frame,
+      sources: (frame.rule.serverSafe ?? []).filter((entry) => entry !== 'src/bridge.ts').map((entry) => `packages/frame/${entry}`),
+    }
+    expect(checkManifest(drifted).map((finding) => finding.message)).toEqual([
+      '@segnavia/frame serverSafe entry src/bridge.ts names no source file.',
+    ])
   })
 
   test('a data read must name an exported entry point', () => {
@@ -303,7 +330,12 @@ describe('architecture rules', () => {
       scripts: { test: 'bun --conditions=@segnavia/wrong test' },
     }
     const findings = checkSourceResolution(inputs)
-    expect(findings.map((finding) => finding.path)).toEqual(['packages/format/package.json', 'packages/format/package.json', 'tsconfig.json', 'package.json'])
+    expect(findings.map((finding) => finding.path)).toEqual([
+      'packages/format/package.json',
+      'packages/format/package.json',
+      'tsconfig.json',
+      'package.json',
+    ])
     expect(findings.every((finding) => finding.message.includes(SOURCE_CONDITION))).toBe(true)
   })
 })
@@ -325,7 +357,10 @@ describe('writing rules', () => {
       `const { ${CHROMIUM_ENVIRONMENT_VARIABLE} } = process.env`,
     ])
       expect(checkChromiumEnvironmentRead({ ...direct, text })).toHaveLength(1)
-    for (const text of [`// process.env.${CHROMIUM_ENVIRONMENT_VARIABLE}`, `const help = 'set ${CHROMIUM_ENVIRONMENT_VARIABLE} to override the browser'`])
+    for (const text of [
+      `// process.env.${CHROMIUM_ENVIRONMENT_VARIABLE}`,
+      `const help = 'set ${CHROMIUM_ENVIRONMENT_VARIABLE} to override the browser'`,
+    ])
       expect(checkChromiumEnvironmentRead({ ...direct, text })).toEqual([])
     const belowComment = { ...direct, text: `/*\n one\n two\n*/\nconst browser = process.env.${CHROMIUM_ENVIRONMENT_VARIABLE}` }
     expect(checkChromiumEnvironmentRead(belowComment)[0]?.path).toBe('scripts/example.ts:5')

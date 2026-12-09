@@ -97,7 +97,8 @@ describe('printableDeckValue', () => {
   test('prints a placeholder only when some slides have notes and others do not', () => {
     const narration = (text: string) => ({ text, words: [], durationMs: 0, audio: null })
     const html = (id: string) => ({ id, content: { kind: 'html' as const, html: id } })
-    const notesOf = (document: string) => [...document.matchAll(/<div class="notes" dir="auto">([\s\S]*?)<\/div>/g)].map((match) => match[1])
+    const notesOf = (document: string) =>
+      [...document.matchAll(/<div class="notes" dir="auto">([\s\S]*?)<\/div>/g)].map((match) => match[1])
     const mixed = Deck.parse({
       ...deck,
       slides: [{ ...html('a'), notes: 'Has notes' }, html('b')],
@@ -113,7 +114,10 @@ describe('printableDeckValue', () => {
       slides: [{ ...html('a'), narration: narration('Spoken') }, html('b')],
     })
     expect(notesOf(printableDeckValue(spoken, { layout: 'notes' }))).toEqual(['Spoken', 'No speaker notes'])
-    expect(notesOf(printableDeckValue(mixed, { layout: 'notes', labels: { noSpeakerNotes: 'אין הערות' } }))).toEqual(['Has notes', 'אין הערות'])
+    expect(notesOf(printableDeckValue(mixed, { layout: 'notes', labels: { noSpeakerNotes: 'אין הערות' } }))).toEqual([
+      'Has notes',
+      'אין הערות',
+    ])
   })
 
   test('escapes notes without adding executable code to the print document', () => {
@@ -190,7 +194,10 @@ describe('printableDeckValue', () => {
       slides: [
         { id: 'shot', content: { kind: 'shot', src: 'tall.png', shot: tallShot, fit: 'focus', frame: false } },
         { id: 'image', content: { kind: 'image', src: 'plain.png', alt: 'Plain image', fit: 'width' } },
-        { id: 'framed-shot', content: { kind: 'shot', src: 'wide.png', shot: { ...tallShot, size: { width: 1280, height: 400 }, annotations: [] } } },
+        {
+          id: 'framed-shot',
+          content: { kind: 'shot', src: 'wide.png', shot: { ...tallShot, size: { width: 1280, height: 400 }, annotations: [] } },
+        },
       ],
     })
     const html = printableDeckValue(fitted)
@@ -263,7 +270,9 @@ describe('printableDeckValue', () => {
 
   test('refuses notes together with an imposition', () => {
     expect(() => printableDeckValue(deck, { layout: 'notes', imposition: handout })).toThrow(
-      new RangeError("layout: 'notes' and imposition cannot be combined. Remove either layout: 'notes' or imposition to clear this refusal."),
+      new RangeError(
+        "layout: 'notes' and imposition cannot be combined. Remove either layout: 'notes' or imposition to clear this refusal.",
+      ),
     )
   })
 })
@@ -345,7 +354,9 @@ describe('printablePageValues', () => {
         { id: 'back', content: { kind: 'html', html: '<p>back</p>' } },
       ],
     })
-    expect(printableDeckValueDocument(twoSlides, { imposition: twoSided, nonce: 'test' }).html.match(/<section class="paper"/g)).toHaveLength(2)
+    expect(
+      printableDeckValueDocument(twoSlides, { imposition: twoSided, nonce: 'test' }).html.match(/<section class="paper"/g),
+    ).toHaveLength(2)
   })
 
   test.each(['contain', 'cover'] as const)('places and scales a fixed page with %s', (mode) => {
@@ -386,6 +397,8 @@ describe('printablePageValues', () => {
     expect(html).toContain('img-src data:')
   })
   test('refuses an empty collection', () => {
-    expect(() => printablePageValues([], grid)).toThrow(new RangeError('There is nothing to print. Pass at least one page to clear this refusal.'))
+    expect(() => printablePageValues([], grid)).toThrow(
+      new RangeError('There is nothing to print. Pass at least one page to clear this refusal.'),
+    )
   })
 })

@@ -28,7 +28,9 @@ export function meaningfulAttributes(value: unknown, options: MeaningfulOptions 
 }
 
 export function withoutRecordedSourceAttrs(value: JSONContent): JSONContent {
-  const attrs = value.attrs ? Object.fromEntries(Object.entries(value.attrs).filter(([key]) => !isRecordedSourceAttr(key, value.type))) : value.attrs
+  const attrs = value.attrs
+    ? Object.fromEntries(Object.entries(value.attrs).filter(([key]) => !isRecordedSourceAttr(key, value.type)))
+    : value.attrs
   return {
     ...value,
     attrs,

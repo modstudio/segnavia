@@ -9,7 +9,11 @@ export type BoardItemRef = z.infer<typeof BoardItemRef>
 export const BoardSectionRef = z.union([z.object({ id: z.string() }), z.object({ title: z.string() })])
 export type BoardSectionRef = z.infer<typeof BoardSectionRef>
 
-export const BoardEntityRef = z.union([z.object({ id: z.string() }), z.object({ address: z.string().min(1) }), z.object({ title: z.string() })])
+export const BoardEntityRef = z.union([
+  z.object({ id: z.string() }),
+  z.object({ address: z.string().min(1) }),
+  z.object({ title: z.string() }),
+])
 export type BoardEntityRef = z.infer<typeof BoardEntityRef>
 
 const SectionTarget = z
@@ -18,7 +22,10 @@ const SectionTarget = z
     after: BoardItemRef.optional(),
     before: BoardItemRef.optional(),
   })
-  .refine((target) => !(target.after && target.before), 'a section target cannot have both after and before; provide at most one ordering anchor')
+  .refine(
+    (target) => !(target.after && target.before),
+    'a section target cannot have both after and before; provide at most one ordering anchor',
+  )
 
 export const BoardTarget = z.union([
   SectionTarget,
@@ -52,7 +59,11 @@ const ItemResizeCommand = z.object({
   width: z.number(),
   anchor: z.enum(['top-start', 'top-end', 'bottom-start', 'bottom-end']).optional(),
 })
-const ArrangeCommand = z.object({ type: z.literal('arrange'), section: BoardSectionRef.optional(), columns: z.number().int().positive().optional() })
+const ArrangeCommand = z.object({
+  type: z.literal('arrange'),
+  section: BoardSectionRef.optional(),
+  columns: z.number().int().positive().optional(),
+})
 
 const SectionAddCommand = z.object({
   type: z.literal('section-add'),
@@ -62,7 +73,11 @@ const SectionAddCommand = z.object({
   items: z.array(BoardItemRef).optional(),
   target: PlacementTarget.optional(),
 })
-const SectionRemoveCommand = z.object({ type: z.literal('section-remove'), section: BoardSectionRef, members: z.enum(['release', 'remove']) })
+const SectionRemoveCommand = z.object({
+  type: z.literal('section-remove'),
+  section: BoardSectionRef,
+  members: z.enum(['release', 'remove']),
+})
 const SectionSetCommand = z
   .object({
     type: z.literal('section-set'),
@@ -76,7 +91,12 @@ const SectionSetCommand = z
   })
 
 const LabelRef = z.object({ id: z.string() })
-const LabelAddCommand = z.object({ type: z.literal('label-add'), id: z.string().optional(), text: z.string(), target: PlacementTarget.optional() })
+const LabelAddCommand = z.object({
+  type: z.literal('label-add'),
+  id: z.string().optional(),
+  text: z.string(),
+  target: PlacementTarget.optional(),
+})
 const LabelRemoveCommand = z.object({ type: z.literal('label-remove'), labels: z.array(LabelRef).min(1) })
 const LabelSetCommand = z
   .object({

@@ -9,13 +9,20 @@ import { inspectPressPdf, rewritePressPdf } from './adapter.ts'
 
 const profile = buildGrayProfile('trc-gamma')
 
-function setResources(document: PDFDocument, page: ReturnType<PDFDocument['addPage']>, resources: Record<string, unknown>, content: string): void {
+function setResources(
+  document: PDFDocument,
+  page: ReturnType<PDFDocument['addPage']>,
+  resources: Record<string, unknown>,
+  content: string,
+): void {
   page.node.set(PDFName.of('Resources'), document.context.obj(resources as never))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream(content)))
 }
 
 function type2(document: PDFDocument, from: number[], to: number[]) {
-  return document.context.register(document.context.obj({ FunctionType: 2, Domain: [0, 1], Range: [0, 1, 0, 1, 0, 1], C0: from, C1: to, N: 1 }))
+  return document.context.register(
+    document.context.obj({ FunctionType: 2, Domain: [0, 1], Range: [0, 1, 0, 1, 0, 1], C0: from, C1: to, N: 1 }),
+  )
 }
 
 test('writes gray operators and a one-channel output intent through a gray profile', async () => {
@@ -73,9 +80,20 @@ test('gray shadings, groups, and generated effect images have one output compone
   const ruleC = effect(Uint8Array.of(255, 0, 0, 0, 0, 255), {})
   const rule1 = effect(Uint8Array.of(0, 0, 0), { SegnaviaEffectColor: [0.2, 0.4, 0.6] })
   const group = document.context.register(
-    document.context.stream('', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 1, 1], Resources: {}, Group: { S: 'Transparency', CS: 'DeviceRGB' } }),
+    document.context.stream('', {
+      Type: 'XObject',
+      Subtype: 'Form',
+      BBox: [0, 0, 1, 1],
+      Resources: {},
+      Group: { S: 'Transparency', CS: 'DeviceRGB' },
+    }),
   )
-  setResources(document, document.addPage([20, 20]), { Shading: { S: shading }, XObject: { C: ruleC, I: rule1, G: group } }, '/S sh /C Do /I Do /G Do')
+  setResources(
+    document,
+    document.addPage([20, 20]),
+    { Shading: { S: shading }, XObject: { C: ruleC, I: rule1, G: group } },
+    '/S sh /C Do /I Do /G Do',
+  )
   const converted = await rewritePressPdf(await document.save(), profile)
   expect(converted.report).toMatchObject({ destination: 'gray', gradientStops: 2, groups: 1 })
   const output = await PDFDocument.load(converted.bytes)
@@ -83,7 +101,9 @@ test('gray shadings, groups, and generated effect images have one output compone
   const foundShading = objects.find((object): object is PDFDict => object instanceof PDFDict && object.has(PDFName.of('ShadingType')))
   expect(foundShading?.get(PDFName.of('ColorSpace'))?.toString()).toBe('/DeviceGray')
   expect(foundShading?.lookup(PDFName.of('Background'), PDFArray).size()).toBe(1)
-  const images = objects.filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.has(PDFName.of('SegnaviaGeneratedEffect')))
+  const images = objects.filter(
+    (object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.has(PDFName.of('SegnaviaGeneratedEffect')),
+  )
   expect(images[0]?.dict.get(PDFName.of('ColorSpace'))?.toString()).toBe('/DeviceGray')
   expect(images[1]?.dict.get(PDFName.of('ColorSpace'))?.toString()).toContain('/Indexed /DeviceGray 0')
   expect(decodePDFRawStream(images[0] as PDFRawStream).decode()).toHaveLength(2)
@@ -101,7 +121,9 @@ test('a Type 1 shading becomes a one-channel sampled function', async () => {
     }),
   )
   const shading = document.context.register(document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: domain, Function: fn }))
-  const pattern = document.context.register(document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: [10, 0, 0, 10, 0, 0], Shading: shading }))
+  const pattern = document.context.register(
+    document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: [10, 0, 0, 10, 0, 0], Shading: shading }),
+  )
   setResources(document, document.addPage([20, 20]), { Pattern: { P1: pattern } }, '/Pattern cs /P1 scn')
   const converted = await rewritePressPdf(await document.save(), profile)
   expect(converted.report.sampledShadings).toBe(1)
@@ -131,7 +153,12 @@ test('gray mask sources use PDF luminosity without changing alpha opacity data',
   const transfer = document.context.register(document.context.stream(Uint8Array.of(9, 8, 7), { FunctionType: 4 }))
   const luminosityMask = document.context.register(document.context.obj({ S: 'Luminosity', G: luminositySource }))
   const alphaMask = document.context.register(document.context.obj({ S: 'Alpha', G: alphaSource, TR: transfer }))
-  setResources(document, document.addPage([20, 20]), { ExtGState: { Lum: { SMask: luminosityMask }, Alpha: { SMask: alphaMask } } }, '/Lum gs /Alpha gs')
+  setResources(
+    document,
+    document.addPage([20, 20]),
+    { ExtGState: { Lum: { SMask: luminosityMask }, Alpha: { SMask: alphaMask } } },
+    '/Lum gs /Alpha gs',
+  )
   const converted = await rewritePressPdf(await document.save(), profile)
   const output = await PDFDocument.load(converted.bytes)
   const lum = output.context.lookup(luminositySource) as PDFRawStream

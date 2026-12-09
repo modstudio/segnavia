@@ -83,7 +83,9 @@ test('unsafe recorded link-title quotes fall back to a reparseable quote', () =>
     ['עברית [link](/target (mixed עברית)).\n', ')'],
   ] as const) {
     const nodes = structuredClone(parseRichDocument(source))
-    const mark = nodes[0]?.content?.find((node) => node.marks?.some((item) => item.type === 'link'))?.marks?.find((item) => item.type === 'link')
+    const mark = nodes[0]?.content
+      ?.find((node) => node.marks?.some((item) => item.type === 'link'))
+      ?.marks?.find((item) => item.type === 'link')
     if (!mark?.attrs || typeof mark.attrs.title !== 'string') throw new Error('missing link title')
     mark.attrs.title += punctuation
     const saved = saveRichDocument(source, nodes)
@@ -164,7 +166,9 @@ test('command-created nodes use the current default source forms', () => {
     },
     { type: 'codeBlock', attrs: { language: 'ts' }, content: [{ type: 'text', text: 'code' }] },
   ]
-  expect(saveRichDocument('', nodes)).toBe('## Heading\n\n*em* **strong**  \n[link](/target "title")\n\n- Bullet\n\n1. Ordered\n\n```ts\ncode\n```\n')
+  expect(saveRichDocument('', nodes)).toBe(
+    '## Heading\n\n*em* **strong**  \n[link](/target "title")\n\n- Bullet\n\n1. Ordered\n\n```ts\ncode\n```\n',
+  )
 })
 
 test('a recorded form that changes meaning in its new context falls back to the default', () => {

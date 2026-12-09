@@ -4,7 +4,13 @@ import { ReportCollector } from './report.ts'
 import { StyleMapper } from './styles.ts'
 import type { IdmlStyle } from './types.ts'
 
-const style = (id: string, name: string, properties: Record<string, string>, basedOn?: string, kind: IdmlStyle['kind'] = 'paragraph'): IdmlStyle => ({
+const style = (
+  id: string,
+  name: string,
+  properties: Record<string, string>,
+  basedOn?: string,
+  kind: IdmlStyle['kind'] = 'paragraph',
+): IdmlStyle => ({
   id,
   name,
   kind,
@@ -17,7 +23,11 @@ test('flattens based-on chains through the root and stops at cycles', () => {
   const report = new ReportCollector()
   const mapper = new StyleMapper(
     [
-      style('root', '$ID/[No paragraph style]', { ParagraphDirection: 'RightToLeftDirection', AppliedLanguage: '$ID/Hebrew', PointSize: '10' }),
+      style('root', '$ID/[No paragraph style]', {
+        ParagraphDirection: 'RightToLeftDirection',
+        AppliedLanguage: '$ID/Hebrew',
+        PointSize: '10',
+      }),
       style('a', 'A', { SpaceAfter: '4' }, 'b'),
       style('b', 'B', { PointSize: '12' }, 'a'),
     ],
@@ -37,8 +47,18 @@ test('flattens based-on chains through the root and stops at cycles', () => {
 test('maps physical alignment and hanging indents to logical sides', () => {
   const mapper = new StyleMapper(
     [
-      style('rtl', 'RTL', { ParagraphDirection: 'RightToLeftDirection', Justification: 'RightAlign', RightIndent: '52', FirstLineIndent: '-52' }),
-      style('ltr', 'LTR', { ParagraphDirection: 'LeftToRightDirection', Justification: 'LeftAlign', LeftIndent: '20', FirstLineIndent: '-5' }),
+      style('rtl', 'RTL', {
+        ParagraphDirection: 'RightToLeftDirection',
+        Justification: 'RightAlign',
+        RightIndent: '52',
+        FirstLineIndent: '-52',
+      }),
+      style('ltr', 'LTR', {
+        ParagraphDirection: 'LeftToRightDirection',
+        Justification: 'LeftAlign',
+        LeftIndent: '20',
+        FirstLineIndent: '-5',
+      }),
     ],
     [],
     new ReportCollector(),
@@ -114,7 +134,13 @@ test('uses the plain shading color for full and unspecified tint', () => {
 test('reports unresolved shading colors and unsupported text-width shading', () => {
   const report = new ReportCollector()
   const mapper = new StyleMapper(
-    [style('missing', 'Missing', { ParagraphShadingOn: 'true', ParagraphShadingColor: 'Color/Missing', ParagraphShadingWidth: 'TextWidth' })],
+    [
+      style('missing', 'Missing', {
+        ParagraphShadingOn: 'true',
+        ParagraphShadingColor: 'Color/Missing',
+        ParagraphShadingWidth: 'TextWidth',
+      }),
+    ],
     [],
     report,
     'ltr',
@@ -155,7 +181,15 @@ test('reports shading options that do not have CSS equivalents', () => {
 
 test('maps paragraph spacing and indents without shading', () => {
   const mapper = new StyleMapper(
-    [style('plain', 'Plain', { ParagraphDirection: 'RightToLeftDirection', SpaceBefore: '4', SpaceAfter: '3', RightIndent: '10', LeftIndent: '20' })],
+    [
+      style('plain', 'Plain', {
+        ParagraphDirection: 'RightToLeftDirection',
+        SpaceBefore: '4',
+        SpaceAfter: '3',
+        RightIndent: '10',
+        LeftIndent: '20',
+      }),
+    ],
     [],
     new ReportCollector(),
     'rtl',
@@ -240,7 +274,9 @@ test('maps paragraph composition settings to Segnavia custom properties', () => 
     'ltr',
   )
   mapper.styleClass('body', 'paragraph')
-  expect(mapper.css()).toBe('.idml-p-body{--segnavia-composer:single-line;--segnavia-word-spacing:85% 100% 120%;--segnavia-hyphenate:false}')
+  expect(mapper.css()).toBe(
+    '.idml-p-body{--segnavia-composer:single-line;--segnavia-word-spacing:85% 100% 120%;--segnavia-hyphenate:false}',
+  )
   expect(report.data().unsupportedStyleProperties).toEqual({})
 })
 

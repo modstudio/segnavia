@@ -78,11 +78,17 @@ test('boardItemFrom maps media answers to the unchanged board image answer', asy
 test('boardItemFrom keeps a resolved sound for its board face', async () => {
   const sound = { format: 'mp3' as const, durationMs: 1_000, title: { text: 'Theme' } }
   const resolved = { kind: 'sound' as const, sound, src: 'theme.mp3' }
-  await expect(boardItemFrom(async () => resolved)({ id: 'theme', kind: 'sound', address: 'theme', x: 0, y: 0, width: 120 })).resolves.toBe(resolved)
+  await expect(boardItemFrom(async () => resolved)({ id: 'theme', kind: 'sound', address: 'theme', x: 0, y: 0, width: 120 })).resolves.toBe(
+    resolved,
+  )
 })
 
 test('deck media content resolves through placements as existing image content', async () => {
-  const controller = new DeckController({ placements: { resolve: async () => ({ kind: 'media', media, src }) }, hash: null, persist: false })
+  const controller = new DeckController({
+    placements: { resolve: async () => ({ kind: 'media', media, src }) },
+    hash: null,
+    persist: false,
+  })
   await controller.loadDeckValue({
     title: 'Placed',
     size: { width: 640, height: 360 },
@@ -148,7 +154,9 @@ test('deck print resolution collects sound placements in slide order', async () 
 
 test('declared deck sound refuses print without placements while screen keeps its placeholder', async () => {
   const content = { media: { kind: 'sound' as const, address: 'theme' } }
-  await expect(resolveMediaContent(content, undefined, 'print', 640, new AbortController().signal)).rejects.toBeInstanceOf(SoundPrintRefusedError)
+  await expect(resolveMediaContent(content, undefined, 'print', 640, new AbortController().signal)).rejects.toBeInstanceOf(
+    SoundPrintRefusedError,
+  )
   await expect(resolveMediaContent(content, undefined, 'screen', 640, new AbortController().signal)).resolves.toMatchObject({
     kind: 'image',
     src: placementPlaceholderSource(),
@@ -175,7 +183,11 @@ test('deck media reports each unusable resolver answer and keeps the placeholder
   ] as const
   for (const entry of cases) {
     const reports: Array<{ reason: string }> = []
-    const controller = new DeckController({ placements: { resolve: entry.resolve, report: (report) => reports.push(report) }, hash: null, persist: false })
+    const controller = new DeckController({
+      placements: { resolve: entry.resolve, report: (report) => reports.push(report) },
+      hash: null,
+      persist: false,
+    })
     await controller.loadDeckValue({
       title: 'Placed',
       size: { width: 640, height: 360 },
@@ -190,7 +202,11 @@ test('deck media reports each unusable resolver answer and keeps the placeholder
 test('changing controller placements re-resolves the shown media slide', async () => {
   const first = 'data:image/png;base64,AA=='
   const second = 'data:image/png;base64,AQ=='
-  const controller = new DeckController({ placements: { resolve: async () => ({ kind: 'media', media, src: first }) }, hash: null, persist: false })
+  const controller = new DeckController({
+    placements: { resolve: async () => ({ kind: 'media', media, src: first }) },
+    hash: null,
+    persist: false,
+  })
   await controller.loadDeckValue({
     title: 'Placed',
     size: { width: 640, height: 360 },

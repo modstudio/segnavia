@@ -27,8 +27,10 @@ test('reports before refusing an error with the preview message', () => {
   const calls: string[] = []
   const message = 'Shorten region body to clear it.'
   expect(() =>
-    handlePreflightAttribute(JSON.stringify({ issues: [{ check: 'region-overset', subject: 'body', message }], facts }), PREFLIGHT_PRESETS.strict, () =>
-      calls.push('report'),
+    handlePreflightAttribute(
+      JSON.stringify({ issues: [{ check: 'region-overset', subject: 'body', message }], facts }),
+      PREFLIGHT_PRESETS.strict,
+      () => calls.push('report'),
     ),
   ).toThrow(new RenderRefusedError(message))
   expect(calls).toEqual(['report'])

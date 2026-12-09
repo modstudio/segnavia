@@ -55,7 +55,11 @@ test('refuses parentRules on a template used by a record', () => {
 
 // vacuity-allow: expectRenameIssue asserts the exact issue path and message.
 test('refuses the renamed document rules field', () => {
-  expectRenameIssue(bookDocument({ rules: { every: 'body' } }), ['rules'], 'document field rules was renamed; use parentRules instead to clear this refusal')
+  expectRenameIssue(
+    bookDocument({ rules: { every: 'body' } }),
+    ['rules'],
+    'document field rules was renamed; use parentRules instead to clear this refusal',
+  )
 })
 
 // vacuity-allow: expectRenameIssue asserts the exact issue path and message.
@@ -70,14 +74,27 @@ test('refuses the renamed template parents field', () => {
 // vacuity-allow: expectRenameIssue asserts each exact issue path and message.
 test('refuses renamed parents fields on document nodes', () => {
   for (const [node, path, field] of [
-    [{ type: 'section', title: 'One', parents: { recto: 'body' }, children: [{ type: 'flow', html: '<p>One</p>' }] }, ['children', 0, 'parents'], 'section'],
+    [
+      { type: 'section', title: 'One', parents: { recto: 'body' }, children: [{ type: 'flow', html: '<p>One</p>' }] },
+      ['children', 0, 'parents'],
+      'section',
+    ],
     [{ type: 'contents', title: 'Contents', parents: { recto: 'body' } }, ['children', 0, 'parents'], 'contents'],
     [
-      { type: 'part', name: 'one', parents: { recto: 'body' }, children: [{ type: 'section', children: [{ type: 'flow', html: '<p>One</p>' }] }] },
+      {
+        type: 'part',
+        name: 'one',
+        parents: { recto: 'body' },
+        children: [{ type: 'section', children: [{ type: 'flow', html: '<p>One</p>' }] }],
+      },
       ['children', 0, 'parents'],
       'part',
     ],
   ] as const) {
-    expectRenameIssue(bookDocument({ children: [node] }), [...path], `${field} field parents was renamed; use parentRules instead to clear this refusal`)
+    expectRenameIssue(
+      bookDocument({ children: [node] }),
+      [...path],
+      `${field} field parents was renamed; use parentRules instead to clear this refusal`,
+    )
   }
 })

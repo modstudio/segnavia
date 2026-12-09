@@ -59,7 +59,12 @@ describe('Document', () => {
   })
 
   test('keeps optional ids and refuses nodes outside the kind profile', () => {
-    const parsed = Document.parse({ type: 'document', id: 'page-doc', kind: 'page', children: [{ type: 'page', id: 'body', body: { html: '<p>Body</p>' } }] })
+    const parsed = Document.parse({
+      type: 'document',
+      id: 'page-doc',
+      kind: 'page',
+      children: [{ type: 'page', id: 'body', body: { html: '<p>Body</p>' } }],
+    })
     expect(parsed.id).toBe('page-doc')
     expect(parsed.children[0]?.id).toBe('body')
     expect(() => Document.parse({ type: 'document', kind: 'deck', children: [{ type: 'flow', html: '<p>Body</p>' }] })).toThrow(
@@ -72,7 +77,12 @@ describe('Document', () => {
       /root field transition is not allowed in a book document; use one of .*mode.* to clear this refusal/,
     )
     expect(() =>
-      Document.parse({ type: 'document', kind: 'deck', footnotes: { restart: 'chapter' }, children: [{ type: 'slide', content: { kind: 'html', html: '' } }] }),
+      Document.parse({
+        type: 'document',
+        kind: 'deck',
+        footnotes: { restart: 'chapter' },
+        children: [{ type: 'slide', content: { kind: 'html', html: '' } }],
+      }),
     ).toThrow(/root field footnotes is not allowed in a deck document; use one of .*transition.* to clear this refusal/)
   })
 
@@ -99,7 +109,9 @@ describe('Document', () => {
         children: [{ type: 'slide', id: 'one', content: { kind: 'html', html: '' } }],
       }).settings,
     ).toEqual({ scripts: 'refuse', lang: 'he' })
-    expect(Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'rtl' }, children: [] }).settings).toEqual({ dir: 'rtl' })
+    expect(Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'rtl' }, children: [] }).settings).toEqual({
+      dir: 'rtl',
+    })
   })
 
   test('keeps direction policy in profiles and refuses limits where the current pipeline cannot carry them', () => {
@@ -162,7 +174,14 @@ describe('Document', () => {
       },
       {
         ...root,
-        children: [{ type: 'division', name: 'end', settings: { numbering: { system: 'arabic', start: 1, restart: false, counted: true } }, children: [] }],
+        children: [
+          {
+            type: 'division',
+            name: 'end',
+            settings: { numbering: { system: 'arabic', start: 1, restart: false, counted: true } },
+            children: [],
+          },
+        ],
       },
       { ...root, children: [{ type: 'section', title: 'One', template: 'body', children: [{ type: 'flow', html: '' }] }] },
       { ...root, children: [{ type: 'section', title: 'One', contents: false, children: [{ type: 'flow', html: '' }] }] },
@@ -197,7 +216,13 @@ describe('Document', () => {
   })
 
   test('refuses section numbering for continuous books and accepts it with printed-page rules', () => {
-    const section = { type: 'section' as const, id: 'one', title: 'One', numbering: { restart: 4 }, children: [{ type: 'flow' as const, html: '' }] }
+    const section = {
+      type: 'section' as const,
+      id: 'one',
+      title: 'One',
+      numbering: { restart: 4 },
+      children: [{ type: 'flow' as const, html: '' }],
+    }
     expect(() => Document.parse({ type: 'document', kind: 'book', title: 'Book', mode: 'continuous', children: [section] })).toThrow(
       /use the paginated layout.*clear this refusal/,
     )
@@ -306,8 +331,16 @@ describe('Document', () => {
   })
 
   test('accepts a declared book section page geometry and refuses unknown or continuous use', () => {
-    const geometry = { paper: 'letter' as const, orientation: 'landscape' as const, margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } }
-    const bookPage = { paper: 'letter' as const, orientation: 'portrait' as const, margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } }
+    const geometry = {
+      paper: 'letter' as const,
+      orientation: 'landscape' as const,
+      margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 },
+    }
+    const bookPage = {
+      paper: 'letter' as const,
+      orientation: 'portrait' as const,
+      margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 },
+    }
     const base = {
       type: 'document' as const,
       kind: 'book' as const,
@@ -315,7 +348,9 @@ describe('Document', () => {
       mode: 'paginated' as const,
       page: bookPage,
       style: { pageGeometries: { wide: geometry } },
-      children: [{ type: 'section' as const, title: 'Wide', pageGeometry: 'wide', children: [{ type: 'flow' as const, html: '<p>Text</p>' }] }],
+      children: [
+        { type: 'section' as const, title: 'Wide', pageGeometry: 'wide', children: [{ type: 'flow' as const, html: '<p>Text</p>' }] },
+      ],
     }
     expect(Document.parse(base).children[0]).toMatchObject({ pageGeometry: 'wide' })
     expect(() => Document.parse({ ...base, children: [{ ...base.children[0], pageGeometry: 'missing' }] })).toThrow(
@@ -326,8 +361,21 @@ describe('Document', () => {
 
   test.each(['deck', 'book', 'printed', 'page', 'board'] as const)('accepts a brand name on a %s document', (kind) => {
     const inputs = {
-      deck: { type: 'document', kind, title: 'Deck', brand: 'publisher', children: [{ type: 'slide', content: { kind: 'html', html: '' } }] },
-      book: { type: 'document', kind, title: 'Book', mode: 'continuous', brand: 'publisher', children: [{ type: 'flow', title: 'Body', html: '' }] },
+      deck: {
+        type: 'document',
+        kind,
+        title: 'Deck',
+        brand: 'publisher',
+        children: [{ type: 'slide', content: { kind: 'html', html: '' } }],
+      },
+      book: {
+        type: 'document',
+        kind,
+        title: 'Book',
+        mode: 'continuous',
+        brand: 'publisher',
+        children: [{ type: 'flow', title: 'Body', html: '' }],
+      },
       printed: {
         type: 'document',
         kind,
@@ -344,7 +392,12 @@ describe('Document', () => {
   })
 
   test('profiles accept only the print shape belonging to each trim', () => {
-    const deck = { type: 'document', kind: 'deck', title: 'Deck', children: [{ type: 'slide', id: 'one', content: { kind: 'html', html: '' } }] } as const
+    const deck = {
+      type: 'document',
+      kind: 'deck',
+      title: 'Deck',
+      children: [{ type: 'slide', id: 'one', content: { kind: 'html', html: '' } }],
+    } as const
     expect(Document.parse({ ...deck, print: { bleed: 3 } }).print?.bleed).toBe(3)
     expect(() => Document.parse({ ...deck, print: { paper: 'a4' } })).toThrow("a deck's trim is its slide size")
     expect(() => Document.parse({ ...deck, print: { safe: 100 } })).toThrow('safe must leave area inside the trim')
@@ -357,8 +410,8 @@ describe('Document', () => {
       children: [{ type: 'flow', html: '<p>Body</p>' }],
     } as const
     expect(() => Document.parse({ ...book, print: { paper: 'a4' } })).toThrow("a book's trim is page.paper")
-    expect(() => Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'ltr' }, print: { bleed: 3 }, children: [] })).toThrow(
-      'a board has no printed piece to trim',
-    )
+    expect(() =>
+      Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'ltr' }, print: { bleed: 3 }, children: [] }),
+    ).toThrow('a board has no printed piece to trim')
   })
 })

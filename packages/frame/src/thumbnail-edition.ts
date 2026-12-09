@@ -15,6 +15,9 @@ export function changeThumbnailEditionSource(
   }
 }
 
-export function resolveThumbnailEditionSource(source: ThumbnailEditionSource | null, edition: string | undefined): ThumbnailEditionSource | null {
+export function resolveThumbnailEditionSource(
+  source: ThumbnailEditionSource | null,
+  edition: string | undefined,
+): ThumbnailEditionSource | null {
   return source && { kind: source.kind, document: resolveEdition(source.document, edition) }
 }

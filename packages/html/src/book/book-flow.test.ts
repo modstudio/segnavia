@@ -21,7 +21,11 @@ describe('book flow', () => {
 
   test('reads the position keys written for ordinary and suffixed blocks', () => {
     expect(parseBookPositionKey(bookBlockPosition('chapter:held', 3))).toEqual({ flow: 'chapter:held', index: 3 })
-    expect(parseBookPositionKey(bookBlockPosition('chapter:held', 3, 'footnotes'))).toEqual({ flow: 'chapter:held', index: 3, suffix: 'footnotes' })
+    expect(parseBookPositionKey(bookBlockPosition('chapter:held', 3, 'footnotes'))).toEqual({
+      flow: 'chapter:held',
+      index: 3,
+      suffix: 'footnotes',
+    })
     expect(parseBookPositionKey('missing-index')).toBeUndefined()
   })
   test('shows held pages, responsive columns and continuous notes with the galley positions', () => {
@@ -38,12 +42,16 @@ describe('book flow', () => {
           template: 'lesson',
           pages: [{ regions: { heading: '<h1 data-segnavia-id="lesson-heading">Lesson</h1>', reading: '<p>Words</p>' } }],
         },
-        { title: 'One', html: '<style>.opening{font-weight:bold}</style><p data-columns="2">A<span data-note="footnote">note</span></p><p>After</p>' },
+        {
+          title: 'One',
+          html: '<style>.opening{font-weight:bold}</style><p data-columns="2">A<span data-note="footnote">note</span></p><p>After</p>',
+        },
       ],
     })
     const galley = bookDocument(book).html
     const flow = bookDocument(book, { build: 'flow' }).html
-    const positions = (html: string) => [...html.matchAll(/data-segnavia-position="([^"]+)"/g)].flatMap((match) => (match[1] ? [match[1]] : []))
+    const positions = (html: string) =>
+      [...html.matchAll(/data-segnavia-position="([^"]+)"/g)].flatMap((match) => (match[1] ? [match[1]] : []))
 
     expect(flow).toMatch(/<figure[^>]*data-segnavia-designed-page="1"[^>]*data-segnavia-flow-page[^>]*>/)
     expect(flow).toMatch(/<figure[^>]*data-segnavia-templated-page="1"[^>]*data-segnavia-flow-page[^>]*>/)

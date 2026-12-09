@@ -6,7 +6,9 @@ export async function copyfitFrame(h: Harness, id: string): Promise<Frame> {
   const frame = await handle?.contentFrame()
   if (!frame) throw new Error(`The copyfit frame ${id} did not load.`)
   await frame.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 20_000 },
   )

@@ -29,7 +29,8 @@ async function colorResidues(bytes: Uint8Array, forbiddenSpaces: Set<string>, fo
       for (let index = 0; index < array.size(); index++) scanObject(array.get(index))
       return
     }
-    if (object instanceof PDFDict) for (const [, value] of (object as { entries(): Iterable<[unknown, unknown]> }).entries()) scanObject(value)
+    if (object instanceof PDFDict)
+      for (const [, value] of (object as { entries(): Iterable<[unknown, unknown]> }).entries()) scanObject(value)
   }
   for (const [, object] of document.context.enumerateIndirectObjects()) {
     if (object instanceof PDFRawStream) {
@@ -62,4 +63,5 @@ export const processColorResidues = (bytes: Uint8Array): Promise<ColorResidues> 
   colorResidues(bytes, new Set(['/DeviceRGB', '/DeviceCMYK', '/CalRGB']), new Set(['rg', 'RG', 'k', 'K']))
 
 /** Independently scans CMYK press output for RGB names and operators. */
-export const processRgbResidues = (bytes: Uint8Array): Promise<ColorResidues> => colorResidues(bytes, new Set(['/DeviceRGB', '/CalRGB']), new Set(['rg', 'RG']))
+export const processRgbResidues = (bytes: Uint8Array): Promise<ColorResidues> =>
+  colorResidues(bytes, new Set(['/DeviceRGB', '/CalRGB']), new Set(['rg', 'RG']))

@@ -50,7 +50,11 @@ async function run(command: string[], cwd = ROOT, inheritStdin = false): Promise
 
 async function output(command: string[], cwd = ROOT): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const process = Bun.spawn(command, { cwd, stdout: 'pipe', stderr: 'pipe' })
-  const [stdout, stderr, exitCode] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited])
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(process.stdout).text(),
+    new Response(process.stderr).text(),
+    process.exited,
+  ])
   return { exitCode, stdout, stderr }
 }
 
@@ -85,7 +89,9 @@ async function gitReleaseFacts(tag: string): Promise<{ releasedCommit: string; t
   const head = await output(['git', 'rev-parse', 'HEAD'])
   if (head.exitCode !== 0 || head.stdout.trim().length === 0) {
     const detail = (head.stderr || head.stdout).trim()
-    throw new Error(`Could not establish the released commit from HEAD.${detail ? ` ${detail}` : ''} Check out the commit to release, then release again.`)
+    throw new Error(
+      `Could not establish the released commit from HEAD.${detail ? ` ${detail}` : ''} Check out the commit to release, then release again.`,
+    )
   }
 
   const existingTag = await output(['git', 'rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`])
@@ -230,7 +236,13 @@ if (dryRun) console.log(notes)
 for (const plan of plans) {
   const item = plan.package
   const result =
-    plan.decision === 'hold' ? 'held (private, not published)' : plan.decision === 'skip' ? 'skip (already published)' : dryRun ? 'would publish' : 'publish'
+    plan.decision === 'hold'
+      ? 'held (private, not published)'
+      : plan.decision === 'skip'
+        ? 'skip (already published)'
+        : dryRun
+          ? 'would publish'
+          : 'publish'
   console.log(`${item.manifest.name}@${item.manifest.version} ${item.size} bytes — ${result}`)
   if (plan.decision === 'publish' && !dryRun) await run(['npm', 'publish', item.tarball, '--access', 'public'], ROOT, true)
 }

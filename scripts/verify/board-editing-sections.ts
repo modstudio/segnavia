@@ -206,7 +206,9 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   })
   h.check(
     'attaching editing sends one settle change that stores cells and fits the section',
-    attached.changes.filter((kind) => kind === 'settle').length === 1 && attached.section.cells?.length === 2 && attached.section.rectangle.height > 236,
+    attached.changes.filter((kind) => kind === 'settle').length === 1 &&
+      attached.section.cells?.length === 2 &&
+      attached.section.rectangle.height > 236,
     JSON.stringify(attached),
   )
   await reset()
@@ -214,7 +216,10 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
       cells: Array<{ id: string; row: number; column: number }>
     }
-    return { cells: structuredClone(section.cells), changes: (window as unknown as DemoWindow).boardChanges.map((change) => change.edit.kind) }
+    return {
+      cells: structuredClone(section.cells),
+      changes: (window as unknown as DemoWindow).boardChanges.map((change) => change.edit.kind),
+    }
   })
   h.check(
     'assigning a host board with stored cells does not derive them or settle again',

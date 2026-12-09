@@ -79,7 +79,9 @@ test('the selected orientation part follows aria-pressed', () => {
     words: { portrait: 'Portrait', landscape: 'Landscape' },
   })
 
-  expect([...buttons.values()].map((button) => [button.attributes['aria-pressed'], button.parts.has('orientation-option-pressed')])).toEqual([
+  expect(
+    [...buttons.values()].map((button) => [button.attributes['aria-pressed'], button.parts.has('orientation-option-pressed')]),
+  ).toEqual([
     ['false', false],
     ['true', true],
   ])

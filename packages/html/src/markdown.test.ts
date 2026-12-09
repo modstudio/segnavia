@@ -57,7 +57,9 @@ describe('bodyHtml', () => {
   test('renders checked and unchecked task items as print-safe checkbox fields', () => {
     const html = bodyHtml({ markdown: '- [ ] open\n- [x] complete' })
     expect(html).toContain('<span data-segnavia-field="checkbox" role="img" aria-label="unchecked"></span> open')
-    expect(html).toContain('<span data-segnavia-field="checkbox" data-segnavia-field-checked role="img" aria-label="checked"></span> complete')
+    expect(html).toContain(
+      '<span data-segnavia-field="checkbox" data-segnavia-field-checked role="img" aria-label="checked"></span> complete',
+    )
     expect(html).not.toContain('<input')
   })
 
@@ -119,7 +121,9 @@ describe('bodyHtml', () => {
     const html = bodyHtml({ markdown: `![approved](${approved}) ![refused](${refused})` }, options)
     expect(html).toContain(`src="${approved}"`)
     expect(html).not.toContain(`src="${refused}"`)
-    expect(findActiveContent(`<img src="${refused}">`, options)).toEqual([expect.stringContaining('origin https://outside.example')] as string[])
+    expect(findActiveContent(`<img src="${refused}">`, options)).toEqual([
+      expect.stringContaining('origin https://outside.example'),
+    ] as string[])
   })
 
   test('memoizes converted images by every iterable origin policy', () => {
@@ -156,7 +160,9 @@ test('resolvePageHtml lowers markdown with page options and prefers stored HTML'
   const remoteImage = Page.parse({ markdown: '![a](https://images.example/a.png)' })
   expect(resolvePageHtml(Page.parse({ markdown: '> [!NOTE]\n> שלום', dir: 'rtl', lang: 'he' })).html).toContain('<bdi>הערה</bdi>')
   expect(resolvePageHtml(Page.parse({ markdown: '> [!NOTE]\n> Read', dir: 'rtl' })).html).toContain('<bdi>הערה</bdi>')
-  expect(resolvePageHtml(Page.parse({ markdown: '> [!NOTE]\n> Read' }), { alertLabels: { note: 'Memo' } }).html).toContain('<bdi>Memo</bdi>')
+  expect(resolvePageHtml(Page.parse({ markdown: '> [!NOTE]\n> Read' }), { alertLabels: { note: 'Memo' } }).html).toContain(
+    '<bdi>Memo</bdi>',
+  )
   expect(resolvePageHtml(remoteImage, { origins: [{ origin: 'https://images.example', kinds: ['image'] }] }).html).toContain(
     'src="https://images.example/a.png"',
   )
@@ -169,7 +175,10 @@ test('resolvePrintedPageHtml keeps the stored-HTML requirement for an implicit b
   const page = Page.parse({
     markdown: '# Heading',
     print: { paper: 'letter' },
-    printedPages: { parents: [{ name: 'body', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } }], parentRules: [{ parent: 'body' }] },
+    printedPages: {
+      parents: [{ name: 'body', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } }],
+      parentRules: [{ parent: 'body' }],
+    },
   })
   expect(() => resolvePrintedPageHtml(page)).toThrow('pass its Document input through @segnavia/html parseDocument')
 })

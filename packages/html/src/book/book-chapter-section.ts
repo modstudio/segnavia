@@ -4,7 +4,12 @@ import { parse } from '../sanitize.ts'
 import { type BuiltSection, flowAttribs, languageAttribs, recordAttribs, sectionNode } from './book-held.ts'
 import type { BookBuild } from './types.ts'
 
-export function chapterSection(chapter: Omit<Chapter, 'title'> & { title?: RunText }, index: number, division: BookDivision, build: BookBuild): BuiltSection {
+export function chapterSection(
+  chapter: Omit<Chapter, 'title'> & { title?: RunText },
+  index: number,
+  division: BookDivision,
+  build: BookBuild,
+): BuiltSection {
   const recordValues = chapter.values
   const record = chapter.record
   chapter = bindRecordValues(chapter)

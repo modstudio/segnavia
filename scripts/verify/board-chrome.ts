@@ -8,7 +8,10 @@ export async function checkBoardChrome(h: Harness) {
   await list.locator('[data-board-item="deck-small"]').waitFor({ state: 'visible', timeout: BOUNDED_WAIT_MS })
   await board.evaluate((element) => {
     const value = element as HTMLElement & { fitAll(): void; selection: readonly string[] }
-    const state = window as typeof window & { boardValue(target: Element): { direction: 'ltr' | 'rtl' }; setBoardValue(target: Element, value: unknown): void }
+    const state = window as typeof window & {
+      boardValue(target: Element): { direction: 'ltr' | 'rtl' }
+      setBoardValue(target: Element, value: unknown): void
+    }
     state.setBoardValue(value, { ...state.boardValue(value), direction: 'ltr' })
     value.selection = []
     value.fitAll()
@@ -33,11 +36,19 @@ export async function checkBoardChrome(h: Harness) {
     const board = document.querySelector('segnavia-board') as (HTMLElement & { selection: readonly string[] }) | null
     const node = board?.shadowRoot?.querySelector('[data-board-item="deck-small"]')
     const events = (window as typeof window & { boardSelections: Array<{ items: Array<{ id: string }> }> }).boardSelections
-    return { selection: board?.selection, attribute: node?.hasAttribute('data-selected'), events: events.length, detail: events[0]?.items[0]?.id }
+    return {
+      selection: board?.selection,
+      attribute: node?.hasAttribute('data-selected'),
+      events: events.length,
+      detail: events[0]?.items[0]?.id,
+    }
   })
   h.check(
     'clicking an item selects and marks it and emits one selection event',
-    selection.selection?.join() === 'deck-small' && selection.attribute === true && selection.events === 1 && selection.detail === 'deck-small',
+    selection.selection?.join() === 'deck-small' &&
+      selection.attribute === true &&
+      selection.events === 1 &&
+      selection.detail === 'deck-small',
     JSON.stringify(selection),
   )
 
@@ -96,7 +107,11 @@ export async function checkBoardChrome(h: Harness) {
   const afterAction = await h.page.evaluate(() => {
     const board = document.querySelector('segnavia-board') as HTMLElement & { selection: readonly string[]; view: BoardView }
     const actions = (window as typeof window & { boardActions: Array<{ action: string; item: { id: string } }> }).boardActions
-    return { selection: board.selection, view: board.view, actions: actions.map((entry) => ({ action: entry.action, item: entry.item.id })) }
+    return {
+      selection: board.selection,
+      view: board.view,
+      actions: actions.map((entry) => ({ action: entry.action, item: entry.item.id })),
+    }
   })
   h.check(
     'Download emits once without changing selection or view',
@@ -148,14 +163,18 @@ export async function checkBoardChrome(h: Harness) {
   })
   h.check(
     'a long title truncates within its item width',
-    Boolean(truncation.item && truncation.title && truncation.title <= truncation.item + 1 && (truncation.scroll ?? 0) > (truncation.client ?? 0)),
+    Boolean(
+      truncation.item && truncation.title && truncation.title <= truncation.item + 1 && (truncation.scroll ?? 0) > (truncation.client ?? 0),
+    ),
     JSON.stringify(truncation),
   )
   await board.evaluate((element) => (element as HTMLElement & { reveal(id: string): boolean }).reveal('deck-small'))
 
   await item.focus()
   await h.page.keyboard.press('Escape')
-  selection = (await board.evaluate((element) => ({ selection: (element as HTMLElement & { selection: readonly string[] }).selection }))) as typeof selection
+  selection = (await board.evaluate((element) => ({
+    selection: (element as HTMLElement & { selection: readonly string[] }).selection,
+  }))) as typeof selection
   h.check('Escape clears board selection', selection.selection?.length === 0, JSON.stringify(selection))
   await item.click()
   const boardBox = await board.boundingBox()
@@ -182,7 +201,10 @@ export async function checkBoardChrome(h: Harness) {
 
   await board.evaluate((element) => {
     const value = element as HTMLElement & { fitAll(): void }
-    const state = window as typeof window & { boardValue(target: Element): { direction: 'ltr' | 'rtl' }; setBoardValue(target: Element, value: unknown): void }
+    const state = window as typeof window & {
+      boardValue(target: Element): { direction: 'ltr' | 'rtl' }
+      setBoardValue(target: Element, value: unknown): void
+    }
     state.setBoardValue(value, { ...state.boardValue(value), direction: 'rtl' })
     value.fitAll()
   })
@@ -242,8 +264,13 @@ async function checkListToggle(h: Harness) {
     restored.display !== 'none' && restored.width > 0 && Math.abs((restored.board ?? 0) - before) <= 1 && restored.pressed === 'true',
     JSON.stringify({ before, restored }),
   )
-  await toolbar.evaluate((element) => element.addEventListener('segnavia-board-list-toggle', (event) => event.preventDefault(), { once: true }))
+  await toolbar.evaluate((element) =>
+    element.addEventListener('segnavia-board-list-toggle', (event) => event.preventDefault(), { once: true }),
+  )
   await toolbar.locator('[slot="icon-list"]').click()
-  const canceled = await list.evaluate((element) => ({ hidden: (element as HTMLElement).hidden, width: element.getBoundingClientRect().width }))
+  const canceled = await list.evaluate((element) => ({
+    hidden: (element as HTMLElement).hidden,
+    width: element.getBoundingClientRect().width,
+  }))
   h.check('canceling the list toggle leaves the list shown', canceled.hidden === false && canceled.width > 0, JSON.stringify(canceled))
 }

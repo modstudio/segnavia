@@ -80,7 +80,16 @@ export function twoPageSeriesFixture(hebrew: boolean): DocumentInput {
     mode: 'paginated',
     settings: { lang: hebrew ? 'he' : 'en' },
     page: { paper: 'a5', margin: { blockStart: 16, blockEnd: 16, inlineStart: 18, inlineEnd: 12 } },
-    noteSeries: [{ type: 'noteSeries', name: 'commentary', placement: 'page', numbering: 'book', marker: 'arabic', title: hebrew ? 'פירוש' : 'Commentary' }],
+    noteSeries: [
+      {
+        type: 'noteSeries',
+        name: 'commentary',
+        placement: 'page',
+        numbering: 'book',
+        marker: 'arabic',
+        title: hebrew ? 'פירוש' : 'Commentary',
+      },
+    ],
     children: [
       {
         type: 'division',
@@ -97,7 +106,9 @@ export function twoPageSeriesFixture(hebrew: boolean): DocumentInput {
                 }<span data-note="footnote">${hebrew ? 'מקור קצר לסדרה הראשונה.' : 'A short source in the first series.'}</span> ${
                   hebrew ? 'ולפירוש ארוך' : 'and a long commentary'
                 }<span data-note="commentary">${commentary}</span>.</p><p>${
-                  hebrew ? 'עוד טקסט בעמוד מראה שההערות נשארות בתחתיתו.' : 'More page text shows that both note groups remain at the page foot.'
+                  hebrew
+                    ? 'עוד טקסט בעמוד מראה שההערות נשארות בתחתיתו.'
+                    : 'More page text shows that both note groups remain at the page foot.'
                 }</p>`,
               },
             ],

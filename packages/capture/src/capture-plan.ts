@@ -27,7 +27,11 @@ export interface DeviceFlowShots {
   shots: Shot[]
 }
 
-export function capturePlan<Flow>(flows: readonly Flow[], devices: readonly Device[], desktopViewport: PixelSize): CapturePlanEntry<Flow>[] {
+export function capturePlan<Flow>(
+  flows: readonly Flow[],
+  devices: readonly Device[],
+  desktopViewport: PixelSize,
+): CapturePlanEntry<Flow>[] {
   return flows.flatMap((flow) =>
     devices.map((device) => ({
       flow,

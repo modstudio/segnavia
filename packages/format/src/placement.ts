@@ -39,7 +39,9 @@ function addCropAxisIssue(crop: Partial<Record<CropSide, string>>, first: CropSi
     return
   }
   if ((one ?? 0) + (two ?? 0) < 100) return
-  const percentageEdges = [one === undefined ? undefined : first, two === undefined ? undefined : second].filter((edge): edge is CropSide => edge !== undefined)
+  const percentageEdges = [one === undefined ? undefined : first, two === undefined ? undefined : second].filter(
+    (edge): edge is CropSide => edge !== undefined,
+  )
   const subject = percentageEdges.join(' and ')
   ctx.addIssue({
     code: 'custom',
@@ -122,7 +124,9 @@ function parsePlacement(input: PlacementInput, container: PlacementContainer, pl
   for (const field of Object.keys(PLACEMENT_SETTING_NEEDS) as (keyof typeof PLACEMENT_SETTING_NEEDS)[]) {
     const need = PLACEMENT_SETTING_NEEDS[field]
     if (placement[field] !== undefined && placement.kind !== 'media') {
-      throw new PlacementRefusedError(`${field} could not be accepted on ${placement.kind}; remove ${field} or place media to clear this refusal`)
+      throw new PlacementRefusedError(
+        `${field} could not be accepted on ${placement.kind}; remove ${field} or place media to clear this refusal`,
+      )
     }
     if (placement[field] !== undefined && need === 'pages' && placed && !MEDIA_FORMATS[placed.format].pages) {
       throw new PlacementRefusedError(

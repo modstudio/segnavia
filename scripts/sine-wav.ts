@@ -31,6 +31,7 @@ export function sineWav(seconds: number): Uint8Array {
   writeAscii(bytes, 36, 'data')
   view.setUint32(40, dataBytes, true)
   const omega = (2 * Math.PI * FREQUENCY) / SAMPLE_RATE
-  for (let i = 0; i < sampleCount; i++) view.setInt16(HEADER_BYTES + i * BYTES_PER_SAMPLE, Math.round(Math.sin(omega * i) * AMPLITUDE) || 0, true)
+  for (let i = 0; i < sampleCount; i++)
+    view.setInt16(HEADER_BYTES + i * BYTES_PER_SAMPLE, Math.round(Math.sin(omega * i) * AMPLITUDE) || 0, true)
   return bytes
 }

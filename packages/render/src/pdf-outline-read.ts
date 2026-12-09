@@ -27,7 +27,10 @@ function itemDestination(document: PDFDocument, item: PDFDict, names: ReadonlyMa
   throw new PdfOutlineReadError('A PDF outline destination does not resolve to a page in its part.')
 }
 
-export function readPdfOutline(document: PDFDocument, names: ReadonlyMap<string, BookDestination> = namedDestinations(document)): PdfOutlineItem[] {
+export function readPdfOutline(
+  document: PDFDocument,
+  names: ReadonlyMap<string, BookDestination> = namedDestinations(document),
+): PdfOutlineItem[] {
   const root = pdfObject(document, document.catalog.get(key('Outlines')))
   if (!(root instanceof PDFDict)) return []
   const visited = new Set<PDFObject>()

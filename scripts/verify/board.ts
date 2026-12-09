@@ -61,7 +61,11 @@ async function checkUrlDeckRefusesScripts(h: Harness) {
     const state = window as typeof window & { boardScriptRan?: boolean }
     return { ran: state.boardScriptRan, sandbox: frame?.getAttribute('sandbox') }
   })
-  h.check('a live board URL deck refuses scripts with an empty sandbox', result.ran === false && result.sandbox === '', JSON.stringify(result))
+  h.check(
+    'a live board URL deck refuses scripts with an empty sandbox',
+    result.ran === false && result.sandbox === '',
+    JSON.stringify(result),
+  )
 }
 async function checkFailedLiveMount(h: Harness) {
   await showItem(h, 'paper-empty')
@@ -123,7 +127,9 @@ async function checkReconnect(h: Harness) {
     .catch(() => {})
   const result = await h.page.locator('segnavia-board').evaluate((element) => ({
     item: Boolean(element.shadowRoot?.querySelector('[data-board-item="deck-url"]')),
-    live: Boolean(element.shadowRoot?.querySelector('[data-board-item="deck-url"] segnavia-thumbnail')?.shadowRoot?.querySelector('iframe')),
+    live: Boolean(
+      element.shadowRoot?.querySelector('[data-board-item="deck-url"] segnavia-thumbnail')?.shadowRoot?.querySelector('iframe'),
+    ),
   }))
   h.check('reconnecting a board at the same size restores its items and live content', result.item && result.live, JSON.stringify(result))
 }
@@ -132,7 +138,9 @@ async function placementFacts(h: Harness) {
   return h.page.locator('segnavia-board').evaluate((element) => {
     const board = element as HTMLElement & { view: unknown }
     const value = (
-      window as typeof window & { boardValue(target: Element): { items: BoardItem[]; labels: Array<{ text: string; x: number; y: number }> } }
+      window as typeof window & {
+        boardValue(target: Element): { items: BoardItem[]; labels: Array<{ text: string; x: number; y: number }> }
+      }
     ).boardValue(board)
     const host = board.getBoundingClientRect()
     const boxes: MountedBox[] = [...(board.shadowRoot?.querySelectorAll<HTMLElement>('[data-board-item]') ?? [])].map((item) => {
@@ -160,8 +168,12 @@ async function checkPlacement(h: Harness, moment: string) {
       width: item.width * (facts.view as { zoom: number }).zoom,
       height: itemHeight(item, shape) * (facts.view as { zoom: number }).zoom,
     }
-    return Math.max(Math.abs(box.x - expected.x), Math.abs(box.y - expected.y), Math.abs(box.width - expected.width), Math.abs(box.height - expected.height)) <=
-      1
+    return Math.max(
+      Math.abs(box.x - expected.x),
+      Math.abs(box.y - expected.y),
+      Math.abs(box.width - expected.width),
+      Math.abs(box.height - expected.height),
+    ) <= 1
       ? []
       : [`${box.id}: ${JSON.stringify({ box, expected })}`]
   })
@@ -170,7 +182,9 @@ async function checkPlacement(h: Harness, moment: string) {
     const label = facts.board.labels.find((entry) => entry.text === box.text)
     if (!label) return [`${box.text}: missing data`]
     const point = boardToScreen(facts.view as Parameters<typeof boardToScreen>[0], label)
-    return Math.max(Math.abs(box.x - point.x), Math.abs(box.y - point.y)) <= 1 ? [] : [`${box.text}: ${JSON.stringify({ box, expected: point })}`]
+    return Math.max(Math.abs(box.x - point.x), Math.abs(box.y - point.y)) <= 1
+      ? []
+      : [`${box.text}: ${JSON.stringify({ box, expected: point })}`]
   })
   h.check(`board labels match boardToScreen ${moment}`, facts.labels.length > 0 && labelMismatches.length === 0, labelMismatches.join('; '))
 }
@@ -182,7 +196,10 @@ export async function verifyBoard(h: Harness) {
   // Initial auto-section settlement writes through the asynchronous host seam.
   // Let that write finish before checks start assigning newer host board values.
   await h.page.waitForFunction(
-    () => (window as typeof window & { boardChanges?: Array<{ edit: { kind: string } }> }).boardChanges?.some((change) => change.edit.kind === 'settle'),
+    () =>
+      (window as typeof window & { boardChanges?: Array<{ edit: { kind: string } }> }).boardChanges?.some(
+        (change) => change.edit.kind === 'settle',
+      ),
     undefined,
     { timeout: BOUNDED_WAIT_MS },
   )
@@ -243,9 +260,13 @@ export async function verifyBoard(h: Harness) {
       coverFacts.csp.includes('nonce-'),
     JSON.stringify(coverFacts),
   )
-  await h.page.waitForFunction(() => document.querySelector('segnavia-board')?.shadowRoot?.querySelectorAll('[data-board-item]').length, undefined, {
-    timeout: BOUNDED_WAIT_MS,
-  })
+  await h.page.waitForFunction(
+    () => document.querySelector('segnavia-board')?.shadowRoot?.querySelectorAll('[data-board-item]').length,
+    undefined,
+    {
+      timeout: BOUNDED_WAIT_MS,
+    },
+  )
   await h.page.waitForFunction(
     () => {
       const root = document.querySelector('segnavia-board')?.shadowRoot
@@ -258,7 +279,9 @@ export async function verifyBoard(h: Harness) {
         shot: 'Shot',
       }
       return (
-        Object.entries(labels).every(([id, label]) => root?.querySelector(`[data-board-item="${id}"]`)?.getAttribute('aria-label') === label) &&
+        Object.entries(labels).every(
+          ([id, label]) => root?.querySelector(`[data-board-item="${id}"]`)?.getAttribute('aria-label') === label,
+        ) &&
         Boolean(root?.querySelector('[data-board-item="image"] img')) &&
         Boolean(root?.querySelector('[data-board-item="shot"] img'))
       )
@@ -304,16 +327,26 @@ export async function verifyBoard(h: Harness) {
   )
   await search.fill('creating')
   const filtered = await list.locator('[data-board-item]').evaluateAll((items) => items.map((item) => item.getAttribute('data-board-item')))
-  h.check('typing an item name filters the board list immediately', filtered.length === 1 && filtered[0] === 'deck-small', filtered.join(','))
+  h.check(
+    'typing an item name filters the board list immediately',
+    filtered.length === 1 && filtered[0] === 'deck-small',
+    filtered.join(','),
+  )
   await search.fill('far')
   await list.locator('[data-board-item="deck-far"]').click()
-  await h.page.waitForFunction(() => Boolean(document.querySelector('segnavia-board')?.shadowRoot?.querySelector('[data-board-item="deck-far"]')), undefined, {
-    timeout: BOUNDED_WAIT_MS,
-  })
+  await h.page.waitForFunction(
+    () => Boolean(document.querySelector('segnavia-board')?.shadowRoot?.querySelector('[data-board-item="deck-far"]')),
+    undefined,
+    {
+      timeout: BOUNDED_WAIT_MS,
+    },
+  )
   const revealed = await board.evaluate((element) => {
     const item = element.shadowRoot?.querySelector('[data-board-item="deck-far"]')?.getBoundingClientRect()
     const viewport = element.getBoundingClientRect()
-    return Boolean(item && item.left >= viewport.left && item.right <= viewport.right && item.top >= viewport.top && item.bottom <= viewport.bottom)
+    return Boolean(
+      item && item.left >= viewport.left && item.right <= viewport.right && item.top >= viewport.top && item.bottom <= viewport.bottom,
+    )
   })
   h.check('clicking a listed far item reveals it mounted and on screen', revealed, String(revealed))
   await search.fill('')
@@ -324,7 +357,10 @@ export async function verifyBoard(h: Harness) {
   const small = board.locator('[data-board-item="deck-small"]')
   const initialTier = await board.evaluate((element) => {
     const item = element.shadowRoot?.querySelector('[data-board-item="deck-small"]')
-    return { width: item?.getBoundingClientRect().width ?? 0, iframe: Boolean(item?.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('iframe')) }
+    return {
+      width: item?.getBoundingClientRect().width ?? 0,
+      iframe: Boolean(item?.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('iframe')),
+    }
   })
   h.check('a board item narrower than 240px has no iframe', initialTier.width < 240 && !initialTier.iframe, JSON.stringify(initialTier))
 
@@ -338,7 +374,10 @@ export async function verifyBoard(h: Harness) {
     .waitForFunction(
       () => {
         const item = document.querySelector('segnavia-board')?.shadowRoot?.querySelector('[data-board-item="deck-small"]')
-        return (item?.getBoundingClientRect().width ?? 0) >= 240 && Boolean(item?.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('iframe'))
+        return (
+          (item?.getBoundingClientRect().width ?? 0) >= 240 &&
+          Boolean(item?.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('iframe'))
+        )
       },
       undefined,
       { timeout: BOUNDED_WAIT_MS },
@@ -346,7 +385,10 @@ export async function verifyBoard(h: Harness) {
     .catch(() => {})
   const live = await board.evaluate((element) => {
     const item = element.shadowRoot?.querySelector('[data-board-item="deck-small"]')
-    return { width: item?.getBoundingClientRect().width ?? 0, iframe: Boolean(item?.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('iframe')) }
+    return {
+      width: item?.getBoundingClientRect().width ?? 0,
+      iframe: Boolean(item?.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('iframe')),
+    }
   })
   h.check('zooming a board item past 240px mounts its live element', live.width >= 240 && live.iframe, JSON.stringify(live))
   await checkPlacement(h, 'after zooming at a point')

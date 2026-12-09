@@ -2,13 +2,29 @@
 // in a document that a viewer renders and a renderer prints. One rule for
 // both, so a preview never shows what the printed copy refuses.
 
-import { type AssetRefusal, assetRefusalText, DATA_IMAGE_MEDIA_TYPES, type FetchKind, type OriginApproval, originDecision, originSet } from '@segnavia/format'
+import {
+  type AssetRefusal,
+  assetRefusalText,
+  DATA_IMAGE_MEDIA_TYPES,
+  type FetchKind,
+  type OriginApproval,
+  originDecision,
+  originSet,
+} from '@segnavia/format'
 import render from 'dom-serializer'
 import { type ChildNode, type Document, type Element, isTag } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import { assetCss } from './asset-css.ts'
 import { scriptsOffRefusal, srcsetAssetRefusal } from './asset-refusal.ts'
-import { defaultLinkPolicy, LINK_ELEMENTS, type LinkPolicy, linkAllowed, type ResolvedLinkPolicy, resolveLinkPolicy, urlParserText } from './link-policy.ts'
+import {
+  defaultLinkPolicy,
+  LINK_ELEMENTS,
+  type LinkPolicy,
+  linkAllowed,
+  type ResolvedLinkPolicy,
+  resolveLinkPolicy,
+  urlParserText,
+} from './link-policy.ts'
 import { MARKDOWN_CONVERTER_POLICY } from './markdown-policy.ts'
 
 // Elements that reach outside the document, embed another one, or submit.
@@ -143,7 +159,8 @@ function srcsetCandidates(value: string): string[] | undefined {
     const candidate = SRCSET_CANDIDATE.exec(value)
     if (!candidate) return undefined
     const descriptor = candidate[2]
-    if (descriptor && !SRCSET_WIDTH.test(descriptor) && !(SRCSET_DENSITY.test(descriptor) && Number.parseFloat(descriptor) > 0)) return undefined
+    if (descriptor && !SRCSET_WIDTH.test(descriptor) && !(SRCSET_DENSITY.test(descriptor) && Number.parseFloat(descriptor) > 0))
+      return undefined
     candidates.push(candidate[1] ?? '')
   }
   return candidates.length > 0 ? candidates : undefined
@@ -176,13 +193,20 @@ function safeUrl(tag: string, attribute: string, value: string, links: ResolvedL
 /** The URL decision used when schema-based authoring admits a link or image. */
 export function safeMarkdownUrl(attribute: 'href', value: string, approvals?: Iterable<string>): boolean
 export function safeMarkdownUrl(attribute: 'src', value: string, approvals?: Iterable<OriginApproval>): boolean
-export function safeMarkdownUrl(attribute: 'href' | 'src', value: string, approvals?: Iterable<string> | Iterable<OriginApproval>): boolean {
+export function safeMarkdownUrl(
+  attribute: 'href' | 'src',
+  value: string,
+  approvals?: Iterable<string> | Iterable<OriginApproval>,
+): boolean {
   if (attribute === 'src') {
     if (safeImageSource(value)) return true
     return originDecision(value, 'image', approvals as Iterable<OriginApproval> | undefined, false).allowed
   }
   const linkOrigins = approvals as Iterable<string> | undefined
-  return linkAllowed(value, linkPolicyFromConverter(MARKDOWN_CONVERTER_POLICY.urls, linkOrigins === undefined ? undefined : originSet(linkOrigins)))
+  return linkAllowed(
+    value,
+    linkPolicyFromConverter(MARKDOWN_CONVERTER_POLICY.urls, linkOrigins === undefined ? undefined : originSet(linkOrigins)),
+  )
 }
 
 export function refusedElement(element: Element, refused: ReadonlySet<string>, keepScripts: boolean): boolean {

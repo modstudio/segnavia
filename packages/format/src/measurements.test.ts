@@ -63,7 +63,12 @@ test('measurements default measured properties and carry their kind and unit', (
   }
   expect(Measurements.parse(input).properties).toEqual([])
   expect(
-    Measurements.parse({ ...input, properties: [{ id: 'words', name: '--widest', kind: 'max-content-inline:children', value: 84.25, unit: 'px' }] }).properties,
+    Measurements.parse({
+      ...input,
+      properties: [{ id: 'words', name: '--widest', kind: 'max-content-inline:children', value: 84.25, unit: 'px' }],
+    }).properties,
   ).toEqual([{ id: 'words', name: '--widest', kind: 'max-content-inline:children', value: 84.25, unit: 'px' }])
-  expect(() => Measurements.parse({ ...input, properties: [{ id: 'words', name: '--widest', kind: 'line-count', value: 2, unit: 'px' }] })).toThrow()
+  expect(() =>
+    Measurements.parse({ ...input, properties: [{ id: 'words', name: '--widest', kind: 'line-count', value: 2, unit: 'px' }] }),
+  ).toThrow()
 })

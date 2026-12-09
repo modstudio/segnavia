@@ -66,7 +66,8 @@ export class BoardItemTitles {
     name.dir = resolveDirection(undefined, undefined, text)
     const actionArea = document.createElement('span')
     actionArea.part.add('item-actions')
-    for (const [index, action] of actionsForKind(actions, item.kind).entries()) actionArea.append(this.action(action, item, text, labels, index))
+    for (const [index, action] of actionsForKind(actions, item.kind).entries())
+      actionArea.append(this.action(action, item, text, labels, index))
     container.append(icon, name, actionArea)
   }
 

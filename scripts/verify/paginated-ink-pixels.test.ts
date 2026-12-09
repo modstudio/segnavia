@@ -52,7 +52,9 @@ describe('paginated ink pixels', () => {
     expect(stacked.image.width).toBe(2)
     expect(isInk(stacked.image.data[0] ?? 255, stacked.image.data[1] ?? 255, stacked.image.data[2] ?? 255)).toBe(true)
     const second = 2 * 4
-    expect(isInk(stacked.image.data[second] ?? 255, stacked.image.data[second + 1] ?? 255, stacked.image.data[second + 2] ?? 255)).toBe(false)
+    expect(isInk(stacked.image.data[second] ?? 255, stacked.image.data[second + 1] ?? 255, stacked.image.data[second + 2] ?? 255)).toBe(
+      false,
+    )
   })
 
   test('union of stacked bands matches galley ink that appears in either window', () => {

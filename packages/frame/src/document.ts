@@ -11,7 +11,14 @@ import {
   type PrintInput,
   type SlotsOptions,
 } from '@segnavia/format'
-import { type EstablishedPageDay, fillAsOfBindings, type HtmlPage, parseDocument, resolveDocumentDayContexts, resolvePageHtml } from '@segnavia/html'
+import {
+  type EstablishedPageDay,
+  fillAsOfBindings,
+  type HtmlPage,
+  parseDocument,
+  resolveDocumentDayContexts,
+  resolvePageHtml,
+} from '@segnavia/html'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import type { AssetPlacementsOptions as PlacementsOptions } from './board-policy.ts'
@@ -298,7 +305,9 @@ export class SegnaviaDocument extends DocumentAsOfElement {
           this.paintResolved(print)
           return
         }
-        const refusal = this.pageValues.map((page) => slotFillRefusal(page.scripts, page.slots, this.slotOptions)).find((error) => error !== undefined)
+        const refusal = this.pageValues
+          .map((page) => slotFillRefusal(page.scripts, page.slots, this.slotOptions))
+          .find((error) => error !== undefined)
         if (refusal) throw refusal
         const resolved = await prepareSlotCollection(declarations, this.slotOptions, controller.signal)
         if (!this.isConnected || controller.signal.aborted || generation !== this.slotGeneration) return

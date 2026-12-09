@@ -9,7 +9,12 @@ describe('fontCoverageGaps', () => {
   })
 
   test('covers a declared code-point set by value', () => {
-    expect(fontCoverageGaps({ unicodeRange: 'U+0000-05FF' }, [{ unicodeRange: 'u+0000-00ff' }, { unicodeRange: 'U+01??,U+0200-05FF,U+0180-02FF' }])).toEqual([])
+    expect(
+      fontCoverageGaps({ unicodeRange: 'U+0000-05FF' }, [
+        { unicodeRange: 'u+0000-00ff' },
+        { unicodeRange: 'U+01??,U+0200-05FF,U+0180-02FF' },
+      ]),
+    ).toEqual([])
     expect(fontCoverageGaps({ unicodeRange: 'U+0000-05FF' }, [{ unicodeRange: 'U+0000-00FF,U+0200-05FF' }])).toEqual([
       { weight: 400, unicodeRange: 'U+0100-01FF' },
     ])
@@ -37,7 +42,9 @@ describe('fontCoverageGaps', () => {
   })
 
   test('reports a Hebrew declaration not covered by a Latin face', () => {
-    expect(fontCoverageGaps({ unicodeRange: 'U+0590-05FF' }, [{ unicodeRange: 'U+0000-007F' }])).toEqual([{ weight: 400, unicodeRange: 'U+0590-05FF' }])
+    expect(fontCoverageGaps({ unicodeRange: 'U+0590-05FF' }, [{ unicodeRange: 'U+0000-007F' }])).toEqual([
+      { weight: 400, unicodeRange: 'U+0590-05FF' },
+    ])
   })
 
   test('fails closed over an unreadable declaration', () => {

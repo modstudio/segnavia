@@ -33,7 +33,9 @@ test('measures composed letter papers in whole CSS pixels', () => {
 })
 
 test('uses per-page printing for press or multiple composed paper geometries', () => {
-  expect(usesPrintedPagePdfPlan(printedPagePdfPlan([{ width: 210, height: 297 }], Print.parse({ paper: 'a4', bleed: 3, marks: true })))).toBe(true)
+  expect(
+    usesPrintedPagePdfPlan(printedPagePdfPlan([{ width: 210, height: 297 }], Print.parse({ paper: 'a4', bleed: 3, marks: true }))),
+  ).toBe(true)
   expect(
     usesPrintedPagePdfPlan(
       printedPagePdfPlan(

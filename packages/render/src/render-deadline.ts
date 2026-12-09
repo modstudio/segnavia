@@ -10,7 +10,10 @@ export interface RenderDeadline {
 export async function withinBound<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const bound = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new RenderTimeoutError(`The render did not finish within ${ms / 1000}s. Raise boundMs or simplify the page.`)), ms)
+    timer = setTimeout(
+      () => reject(new RenderTimeoutError(`The render did not finish within ${ms / 1000}s. Raise boundMs or simplify the page.`)),
+      ms,
+    )
   })
   try {
     return await Promise.race([work, bound])

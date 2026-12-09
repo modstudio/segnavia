@@ -94,7 +94,10 @@ describe('designed cover layout', () => {
       const origins: readonly OriginApproval[] = [{ origin: 'https://images.example', kinds: ['image'] }]
       const pageWidths = { standard: 900 }
       try {
-        const mounted = mountDesignedCover({ kind: 'live', cover: Cover.parse({ page: pageDocument('<p>Cover</p>') }) }, () => {}, { origins, pageWidths })
+        const mounted = mountDesignedCover({ kind: 'live', cover: Cover.parse({ page: pageDocument('<p>Cover</p>') }) }, () => {}, {
+          origins,
+          pageWidths,
+        })
         const page = created.find((element) => element instanceof SegnaviaPage) as InstanceType<typeof SegnaviaPage> | undefined
         expect(page?.origins).toEqual(origins)
         expect(page?.pageWidths).toEqual(pageWidths)

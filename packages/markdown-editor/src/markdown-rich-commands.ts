@@ -7,7 +7,10 @@ import { LOCKED_BLOCK_NAME } from './markdown-rich-locked.ts'
 type Args = Record<string, unknown> | undefined
 type Apply = (editor: Editor, args: Args) => boolean
 
-const commandKeys = Object.fromEntries(MARKDOWN_EDITOR_COMMANDS.map(({ name, key }) => [name, key])) as Record<MarkdownEditorCommand, string>
+const commandKeys = Object.fromEntries(MARKDOWN_EDITOR_COMMANDS.map(({ name, key }) => [name, key])) as Record<
+  MarkdownEditorCommand,
+  string
+>
 
 export const RICH_KEYBOARD_COMMANDS = MARKDOWN_EDITOR_COMMANDS.filter(
   ({ name }) => name !== 'heading' && name !== 'toggle-mode' && name !== 'edit-in-source',
@@ -69,13 +72,19 @@ export function lockedBlockSourceOffset(markdown: string, source: string, occurr
   return offset
 }
 
-export function richKeyboard(options: { editLocked: () => boolean; linkRequest: (href: string | null) => void; save: () => void; toggleMode: () => boolean }) {
+export function richKeyboard(options: {
+  editLocked: () => boolean
+  linkRequest: (href: string | null) => void
+  save: () => void
+  toggleMode: () => boolean
+}) {
   return Extension.create({
     name: 'segnaviaKeyboard',
     priority: 1000,
     addKeyboardShortcuts() {
-      const tableOnly = (command: keyof Pick<typeof RICH_COMMANDS, 'add-row' | 'delete-row' | 'add-column' | 'delete-column' | 'delete-table'>) =>
-        this.editor.isActive('table') && RICH_COMMANDS[command].apply(this.editor, undefined)
+      const tableOnly = (
+        command: keyof Pick<typeof RICH_COMMANDS, 'add-row' | 'delete-row' | 'add-column' | 'delete-column' | 'delete-table'>,
+      ) => this.editor.isActive('table') && RICH_COMMANDS[command].apply(this.editor, undefined)
       const commandShortcuts = Object.fromEntries(
         RICH_KEYBOARD_COMMANDS.map((command) => [commandKeys[command], () => RICH_COMMANDS[command].apply(this.editor, undefined)]),
       )

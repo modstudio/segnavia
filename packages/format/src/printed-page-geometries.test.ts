@@ -2,7 +2,15 @@ import { expect, test } from 'bun:test'
 import { printedSectionPapers } from './printed-page-geometries.ts'
 
 const source = {
-  print: { paper: 'letter' as const, orientation: 'portrait' as const, margin: undefined, bleed: 0, safe: 0, marks: false, markColor: 'black' as const },
+  print: {
+    paper: 'letter' as const,
+    orientation: 'portrait' as const,
+    margin: undefined,
+    bleed: 0,
+    safe: 0,
+    marks: false,
+    markColor: 'black' as const,
+  },
   style: {
     pageGeometries: {
       wide: {
@@ -30,7 +38,9 @@ test('expands printed sections into their composed papers and orientations', () 
 })
 
 test('refuses an undeclared printed section geometry by section and name', () => {
-  expect(() => printedSectionPapers({ ...source, printedPages: { parents: [], sections: [{ id: 'missing', pageGeometry: 'large' }] } })).toThrow(
+  expect(() =>
+    printedSectionPapers({ ...source, printedPages: { parents: [], sections: [{ id: 'missing', pageGeometry: 'large' }] } }),
+  ).toThrow(
     'Section "missing" names unknown page geometry "large"; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.',
   )
 })

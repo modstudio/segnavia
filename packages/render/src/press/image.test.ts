@@ -226,7 +226,11 @@ test('uses an injected decoder for DCT images and validates its dimensions', asy
   const document = await PDFDocument.create()
   const image = addImage(document, Uint8Array.of(1, 2, 3), { filter: 'DCTDecode' })
   paint(document, { I: image })
-  const converted = await rewritePressPdf(await document.save(), profileBytes, 3, async () => ({ width: 1, height: 1, rgb: Uint8Array.of(51, 102, 153) }))
+  const converted = await rewritePressPdf(await document.save(), profileBytes, 3, async () => ({
+    width: 1,
+    height: 1,
+    rgb: Uint8Array.of(51, 102, 153),
+  }))
   const [found] = await outputImages(converted.bytes)
   expect(decodedImageSamples(found as PDFRawStream)).toEqual(Uint8Array.of(exactByte(51, 102, 153)))
   await expect(
@@ -263,7 +267,13 @@ test('reports a decoder returning no RGB samples as a press conversion failure',
   const image = addImage(document, Uint8Array.of(1, 2, 3), { filter: 'DCTDecode' })
   paint(document, { I: image })
   try {
-    await rewritePressPdf(await document.save(), profileBytes, 3, async () => ({ width: 1, height: 1, rgb: undefined as unknown as Uint8Array }), 'convert')
+    await rewritePressPdf(
+      await document.save(),
+      profileBytes,
+      3,
+      async () => ({ width: 1, height: 1, rgb: undefined as unknown as Uint8Array }),
+      'convert',
+    )
     throw new Error('Expected the press conversion to fail')
   } catch (error) {
     expect(error).toBeInstanceOf(RenderRefusedError)

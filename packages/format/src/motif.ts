@@ -131,14 +131,22 @@ const validateMotif = (motif: { fields: MotifField[]; versions: MotifVersion[] }
       if (!field?.choices) {
         ctx.addIssue({ code: 'custom', path: ['versions', index, 'when', key], message: `when key "${key}" must name a choice field` })
       } else if (!field.choices.includes(value)) {
-        ctx.addIssue({ code: 'custom', path: ['versions', index, 'when', key], message: `when value "${value}" must be one of the choices for "${key}"` })
+        ctx.addIssue({
+          code: 'custom',
+          path: ['versions', index, 'when', key],
+          message: `when value "${value}" must be one of the choices for "${key}"`,
+        })
       }
     }
     const conditions = Object.entries(version.when ?? {}).sort(([left], [right]) => left.localeCompare(right))
     const signature = JSON.stringify([version.lang.toLowerCase(), conditions])
     const previous = seen.get(signature)
     if (previous !== undefined) {
-      ctx.addIssue({ code: 'custom', path: ['versions', index], message: `version duplicates version ${previous + 1} for the same lang and when values` })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['versions', index],
+        message: `version duplicates version ${previous + 1} for the same lang and when values`,
+      })
     } else seen.set(signature, index)
   })
 }
@@ -195,12 +203,17 @@ export function chooseMotifVersion(motif: Motif, values: { lang?: string } & Rec
       if (versionLang !== normalized && versionPrimary !== primary) return false
       return Object.entries(version.when ?? {}).every(([key, value]) => resolved[key] === value)
     })
-    .map((match) => ({ ...match, exact: match.version.lang.toLowerCase() === normalized, specificity: Object.keys(match.version.when ?? {}).length }))
+    .map((match) => ({
+      ...match,
+      exact: match.version.lang.toLowerCase() === normalized,
+      specificity: Object.keys(match.version.when ?? {}).length,
+    }))
 
   if (matches.length === 0) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
   matches.sort((left, right) => Number(right.exact) - Number(left.exact) || right.specificity - left.specificity)
   const best = matches[0] as (typeof matches)[number]
   const tied = matches.filter((match) => match.exact === best.exact && match.specificity === best.specificity)
-  if (tied.length > 1) return { ok: false, reason: `versions ${tied.map((match) => match.index + 1).join(', ')} match equally specifically` }
+  if (tied.length > 1)
+    return { ok: false, reason: `versions ${tied.map((match) => match.index + 1).join(', ')} match equally specifically` }
   return { ok: true, version: best.version, index: best.index }
 }

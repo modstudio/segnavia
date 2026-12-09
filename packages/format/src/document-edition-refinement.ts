@@ -25,8 +25,12 @@ function conditionNames(value: string): string[] {
 function editionHtml(document: EditionDocument): HtmlLocation[] {
   return [
     ...contentHtml(document.children),
-    ...document.templates.flatMap((template, index) => htmlValues({ ...template, type: 'template' }).map((html) => ({ html, path: ['templates', index] }))),
-    ...document.parentPages.flatMap((parent, index) => htmlValues({ ...parent, type: 'parentPage' }).map((html) => ({ html, path: ['parentPages', index] }))),
+    ...document.templates.flatMap((template, index) =>
+      htmlValues({ ...template, type: 'template' }).map((html) => ({ html, path: ['templates', index] })),
+    ),
+    ...document.parentPages.flatMap((parent, index) =>
+      htmlValues({ ...parent, type: 'parentPage' }).map((html) => ({ html, path: ['parentPages', index] })),
+    ),
   ]
 }
 
@@ -34,7 +38,11 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
   const declared = new Set(document.conditions.map((condition) => condition.name))
   const editions = new Set(document.editions.map((edition) => edition.name))
   if (document.conditions.length > 0 && document.defaultEdition === undefined) {
-    ctx.addIssue({ code: 'custom', path: ['defaultEdition'], message: 'conditions need a defaultEdition; declare defaultEdition to clear this refusal' })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['defaultEdition'],
+      message: 'conditions need a defaultEdition; declare defaultEdition to clear this refusal',
+    })
   }
   if (document.defaultEdition !== undefined && !editions.has(document.defaultEdition)) {
     ctx.addIssue({
@@ -57,7 +65,8 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
   walkDocumentNodes(document.children, (node, path) => {
     if (!('conditions' in node) || node.conditions === undefined) return
     node.conditions.forEach((name, index) => {
-      if (!declared.has(name)) ctx.addIssue({ code: 'custom', path: [...path, 'conditions', index], message: unknownConditionIssue(`${node.type} node`, name) })
+      if (!declared.has(name))
+        ctx.addIssue({ code: 'custom', path: [...path, 'conditions', index], message: unknownConditionIssue(`${node.type} node`, name) })
     })
   })
   for (const location of editionHtml(document)) {
@@ -73,7 +82,11 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
       }
       for (const name of names) {
         if (declared.has(name)) continue
-        ctx.addIssue({ code: 'custom', path: location.path, message: `${renderedPath}: ${unknownConditionIssue('data-segnavia-condition', name)}` })
+        ctx.addIssue({
+          code: 'custom',
+          path: location.path,
+          message: `${renderedPath}: ${unknownConditionIssue('data-segnavia-condition', name)}`,
+        })
       }
     }
   }

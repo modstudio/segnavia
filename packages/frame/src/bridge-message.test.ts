@@ -12,7 +12,10 @@ function soundMessage(data: unknown, source: object, frameSource: object = sourc
 
 test('accepts only an exact bounded sound-play message from the named frame', () => {
   const source = {}
-  expect(soundMessage({ type: MESSAGE.soundPlay, placement: 'x'.repeat(256) }, source)).toEqual({ type: MESSAGE.soundPlay, placement: 'x'.repeat(256) })
+  expect(soundMessage({ type: MESSAGE.soundPlay, placement: 'x'.repeat(256) }, source)).toEqual({
+    type: MESSAGE.soundPlay,
+    placement: 'x'.repeat(256),
+  })
   expect(soundMessage({ type: MESSAGE.soundPlay, placement: 'x'.repeat(257) }, source)).toBeNull()
   expect(soundMessage({ type: MESSAGE.soundPlay, placement: 0 }, source)).toBeNull()
   expect(soundMessage({ type: MESSAGE.soundPlay }, source)).toBeNull()

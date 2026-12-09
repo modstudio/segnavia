@@ -10,7 +10,10 @@ import type { ParsedPagesPdfOptions } from './renderer.ts'
 import { pageSlotFillRefusal } from './slot-fill.ts'
 
 function validateInputFonts(
-  input: { page: { style?: { fonts?: Parameters<typeof fontManifestWithReferences>[0] } }; fonts: Parameters<typeof fontManifestWithReferences>[1] },
+  input: {
+    page: { style?: { fonts?: Parameters<typeof fontManifestWithReferences>[0] } }
+    fonts: Parameters<typeof fontManifestWithReferences>[1]
+  },
   options: ParsedPagesPdfOptions,
 ): void {
   const { manifest, undeclared } = fontManifestWithReferences(input.page.style?.fonts, input.fonts)
@@ -22,7 +25,9 @@ function validateInputFonts(
     )
   }
   if (!options.fontSource && names[0] !== undefined) {
-    throw new RenderRefusedError(`The input could not establish app font ${JSON.stringify(names[0])}; supply a FontSource to clear this refusal.`)
+    throw new RenderRefusedError(
+      `The input could not establish app font ${JSON.stringify(names[0])}; supply a FontSource to clear this refusal.`,
+    )
   }
 }
 
@@ -74,7 +79,10 @@ export async function preparePagesPdfInputs(inputs: readonly PageOrPrintedInput[
   }
 }
 
-export function preparePagesPdfSlotInputs(inputs: Awaited<ReturnType<typeof preparePagesPdfInputs>>['accepted'], slots: SlotPrintOptions | undefined) {
+export function preparePagesPdfSlotInputs(
+  inputs: Awaited<ReturnType<typeof preparePagesPdfInputs>>['accepted'],
+  slots: SlotPrintOptions | undefined,
+) {
   return settleRenderInputs(
     inputs,
     async (input) => {

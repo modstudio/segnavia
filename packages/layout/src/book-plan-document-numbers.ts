@@ -25,7 +25,10 @@ export function bookPlanDocumentNumbers(
     numbering.body,
   )
   const records = Object.fromEntries(
-    [...recordFlows].map(([flow, record]) => [flow, { index: formatNumber(record.index, numbering.body), count: formatNumber(record.count, numbering.body) }]),
+    [...recordFlows].map(([flow, record]) => [
+      flow,
+      { index: formatNumber(record.index, numbering.body), count: formatNumber(record.count, numbering.body) },
+    ]),
   )
   return { documentFolios: numbers.documentFolios, documentTotal: numbers.documentTotal, recordTotals: numbers.recordTotals, records }
 }

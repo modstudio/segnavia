@@ -44,7 +44,12 @@ function bodyColumnGap(model: IdmlModel, stories: IdmlStory[], report: ReportCol
   return selected
 }
 
-function anchoredFrameIssue(frame: IdmlAnchoredFrame, storyPages: { has(story: string): boolean }, depth: number, ancestors: Set<string>): string | undefined {
+function anchoredFrameIssue(
+  frame: IdmlAnchoredFrame,
+  storyPages: { has(story: string): boolean },
+  depth: number,
+  ancestors: Set<string>,
+): string | undefined {
   if (frame.position !== 'InlinePosition') return frame.position
   if (ancestors.has(frame.story)) return 'cycle'
   if (storyPages.has(frame.story)) return 'InlinePosition'
@@ -60,7 +65,10 @@ function importedStyle(css: string, references: FontReference[]): DocumentInput[
 }
 
 export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: ParentPage[]): void {
-  const html = [...chapters.map((chapter) => chapter.html), ...parents.flatMap((parent) => Object.values(parent.regions).map((region) => region.html))].join('')
+  const html = [
+    ...chapters.map((chapter) => chapter.html),
+    ...parents.flatMap((parent) => Object.values(parent.regions).map((region) => region.html)),
+  ].join('')
   const active = findActiveContent(html)
   if (active.length > 0) throw refusal(`the imported document contains active content (${active.join(', ')})`, 'remove that active content')
 }
@@ -88,7 +96,9 @@ function partBody(chapters: ImportedChapter[], conversion: IdmlConversion, newId
   const marker = conversion.answers.parts
   if ('none' in marker) return chapters.map((chapter) => chapterSection(chapter, newId))
   const byStory = new Map(chapters.map((chapter) => [chapter.story, chapter]))
-  const body: DocumentChild[] = conversion.parts.leadingStories.flatMap((story) => byStory.get(story) ?? []).map((chapter) => chapterSection(chapter, newId))
+  const body: DocumentChild[] = conversion.parts.leadingStories
+    .flatMap((story) => byStory.get(story) ?? [])
+    .map((chapter) => chapterSection(chapter, newId))
   for (const [index, part] of conversion.parts.parts.entries()) {
     const runChapters = part.stories.flatMap((story) => byStory.get(story) ?? [])
     const openerStories = new Set(part.openerStories)
@@ -158,7 +168,11 @@ export function modelToDocument(
         const nestedAncestors = new Set(ancestors)
         nestedAncestors.add(frame.story)
         const html = renderStory(nested, depth + 1, nestedAncestors, master).html
-        const style = anchoredFrameStyle(frame, (color) => resolveSwatchColor(color, model.swatches ?? [], report, frame.location, 'fill'), direction)
+        const style = anchoredFrameStyle(
+          frame,
+          (color) => resolveSwatchColor(color, model.swatches ?? [], report, frame.location, 'fill'),
+          direction,
+        )
         return `<span class="idml-anchored" style="${style}">${html}</span>`
       },
     })
@@ -184,7 +198,12 @@ export function modelToDocument(
     const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
     const page = document.children[0]
     const identified = page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : deferred
-    return { story: story.id, title: story.id, html: identified.replace(/\bdata-idml-variable=/g, 'data-variable='), ...(parentRules ? { parentRules } : {}) }
+    return {
+      story: story.id,
+      title: story.id,
+      html: identified.replace(/\bdata-idml-variable=/g, 'data-variable='),
+      ...(parentRules ? { parentRules } : {}),
+    }
   })
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)

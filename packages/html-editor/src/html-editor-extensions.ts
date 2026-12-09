@@ -1,4 +1,10 @@
-import { HTML_PROFILE_DIRECTIONS, HTML_PROFILE_MAPPING, type HtmlProfile, type HtmlProfileBlock, type HtmlProfileMark } from '@segnavia/html'
+import {
+  HTML_PROFILE_DIRECTIONS,
+  HTML_PROFILE_MAPPING,
+  type HtmlProfile,
+  type HtmlProfileBlock,
+  type HtmlProfileMark,
+} from '@segnavia/html'
 import { type AnyExtension, type Attribute, Extension, getExtensionField } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { HTML_ATOM_NAME, type HtmlAtomOptions, htmlAtom } from './html-editor-atom.ts'
@@ -77,7 +83,9 @@ function profileAttributes(profile: HtmlProfile): AnyExtension | undefined {
             return profile.align?.includes(value as NonNullable<HtmlProfile['align']>[number]) ? value : null
           },
           renderHTML: (attrs: Record<string, unknown>) =>
-            attrs.textAlign ? { [HTML_PROFILE_MAPPING.align.attribute]: `${HTML_PROFILE_MAPPING.align.property}:${String(attrs.textAlign)}` } : {},
+            attrs.textAlign
+              ? { [HTML_PROFILE_MAPPING.align.attribute]: `${HTML_PROFILE_MAPPING.align.property}:${String(attrs.textAlign)}` }
+              : {},
         }
       }
       return [{ types, attributes }]

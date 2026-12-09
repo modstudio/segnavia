@@ -6,7 +6,9 @@ import { Motif } from './motif.ts'
 import { Orientation, Paper } from './paper.ts'
 
 export const STYLE_NAME = /^[a-z][a-z0-9-]*$/
-const StyleName = z.string().regex(STYLE_NAME, 'names must start with a lowercase letter and contain only lowercase letters, digits and hyphens')
+const StyleName = z
+  .string()
+  .regex(STYLE_NAME, 'names must start with a lowercase letter and contain only lowercase letters, digits and hyphens')
 
 export const DATA_IMAGE_MEDIA_TYPES = String.raw`(?:png|jpeg|gif|webp|svg\+xml)`
 const LOGO_DATA_IMAGE = new RegExp(`^data:image/${DATA_IMAGE_MEDIA_TYPES}(?:[;,])`, 'i')

@@ -34,7 +34,9 @@ export function pressSafeAreaIssues(press: Pick<PressGeometry, 'safe'>, trim: { 
     issues.push(`safe is ${press.safe}mm on the left and right, but the trim is ${trim.width}mm wide; safe must leave area inside the trim`)
   }
   if (press.safe * 2 >= trim.height) {
-    issues.push(`safe is ${press.safe}mm on the top and bottom, but the trim is ${trim.height}mm high; safe must leave area inside the trim`)
+    issues.push(
+      `safe is ${press.safe}mm on the top and bottom, but the trim is ${trim.height}mm high; safe must leave area inside the trim`,
+    )
   }
   return issues
 }

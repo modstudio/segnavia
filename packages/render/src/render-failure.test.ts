@@ -12,7 +12,8 @@ test('maps crash, close and disconnect and passes other errors through', () => {
       facts: { crashed: true, disconnected: false, closed: false, heapMb: 128 },
       error: raw,
       name: 'RenderRefusedError',
-      message: "The page crashed, most likely by passing the renderer's JavaScript heap limit of 128 MB. Simplify the page or raise jsHeapMb.",
+      message:
+        "The page crashed, most likely by passing the renderer's JavaScript heap limit of 128 MB. Simplify the page or raise jsHeapMb.",
     },
     {
       facts: { crashed: false, disconnected: false, closed: true, heapMb: 2048 },
@@ -30,7 +31,8 @@ test('maps crash, close and disconnect and passes other errors through', () => {
       facts: { crashed: true, disconnected: true, closed: true, heapMb: 64 },
       error: raw,
       name: 'RenderRefusedError',
-      message: "The page crashed, most likely by passing the renderer's JavaScript heap limit of 64 MB. Simplify the page or raise jsHeapMb.",
+      message:
+        "The page crashed, most likely by passing the renderer's JavaScript heap limit of 64 MB. Simplify the page or raise jsHeapMb.",
     },
     {
       facts: { crashed: false, disconnected: true, closed: true, heapMb: 64 },

@@ -39,6 +39,8 @@ export function blockContextAllowed(kind: BlockKind, parent: string): boolean {
 export function requireBlockContext(kind: BlockKind, parent: string): void {
   if (!blockContextAllowed(kind, parent)) {
     const parentRule = BLOCK_CONTEXT[parent as BlockKind]?.children === 'none' ? `; parent "${parent}" accepts no block children` : ''
-    throw new Error(`block kind "${kind}" cannot stand in parent "${parent}"${parentRule}; place it directly in ${accepted(kind)} to clear this refusal`)
+    throw new Error(
+      `block kind "${kind}" cannot stand in parent "${parent}"${parentRule}; place it directly in ${accepted(kind)} to clear this refusal`,
+    )
   }
 }

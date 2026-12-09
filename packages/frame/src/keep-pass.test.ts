@@ -182,7 +182,9 @@ describe('keep pass', () => {
 
       apply(root, [kept])
 
-      expect(root.children.map((node) => node.nodeValue)).toEqual(direction === 'next' ? [null, '\u2060', 'word'] : ['word', '\u2060', null])
+      expect(root.children.map((node) => node.nodeValue)).toEqual(
+        direction === 'next' ? [null, '\u2060', 'word'] : ['word', '\u2060', null],
+      )
       expect(kept.children).toHaveLength(1)
     }
   })

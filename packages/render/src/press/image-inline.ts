@@ -31,7 +31,8 @@ async function convertOne(state: ImageState, header: string, bytes: Uint8Array, 
   const color = value(header, 'CS', 'ColorSpace')?.replace('/', '')
   const imageMask = value(header, 'IM', 'ImageMask') === 'true'
   if (imageMask || color === 'G' || color === 'DeviceGray' || color === 'CMYK' || color === 'DeviceCMYK') return undefined
-  if (color !== 'RGB' && color !== 'DeviceRGB') return refuse(`inline image color space ${color ?? 'missing'}`, 'DeviceRGB, DeviceGray, or DeviceCMYK')
+  if (color !== 'RGB' && color !== 'DeviceRGB')
+    return refuse(`inline image color space ${color ?? 'missing'}`, 'DeviceRGB, DeviceGray, or DeviceCMYK')
   const width = numberValue(header, 'W', 'Width')
   const height = numberValue(header, 'H', 'Height')
   const bits = numberValue(header, 'BPC', 'BitsPerComponent')
@@ -54,7 +55,8 @@ function inlineImageHeader(replacement: PDFRawStream): string {
   const width = replacement.dict.get(PDFName.of('Width'))?.toString()
   const height = replacement.dict.get(PDFName.of('Height'))?.toString()
   const cmyk = replacement.dict.get(PDFName.of('ColorSpace'))?.toString() === '/DeviceCMYK'
-  if (replacement.dict.get(PDFName.of('Filter'))?.toString() === '/DCTDecode') return `BI /W ${width} /H ${height} /CS /CMYK /BPC 8 /F /DCT ID\n`
+  if (replacement.dict.get(PDFName.of('Filter'))?.toString() === '/DCTDecode')
+    return `BI /W ${width} /H ${height} /CS /CMYK /BPC 8 /F /DCT ID\n`
   const channels = cmyk ? 4 : 1
   return `BI /W ${width} /H ${height} /CS /${cmyk ? 'CMYK' : 'G'} /BPC 8 /F /FlateDecode /DP << /Predictor 15 /Colors ${channels} /Columns ${width} /BitsPerComponent 8 >> ID\n`
 }

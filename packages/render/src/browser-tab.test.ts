@@ -19,7 +19,10 @@ describe('asset route decision', () => {
   const answer = { body: new Uint8Array([1, 2]), contentType: 'text/javascript' }
 
   test('fulfills approved answers and names approved misses', async () => {
-    expect(await assetRouteDecision(url, 'script', origins, async () => answer, new AbortController().signal)).toEqual({ action: 'fulfill', ...answer })
+    expect(await assetRouteDecision(url, 'script', origins, async () => answer, new AbortController().signal)).toEqual({
+      action: 'fulfill',
+      ...answer,
+    })
     expect(await assetRouteDecision(url, 'script', origins, undefined, new AbortController().signal)).toEqual({ action: 'missing', url })
   })
 
@@ -52,9 +55,9 @@ describe('asset route decision', () => {
         adviceFor: 'author',
       },
     })
-    expect(await assetRouteDecision('https://cdn.jsdelivr.net/npm/example/index.js', 'script', origins, undefined, new AbortController().signal)).toMatchObject(
-      { action: 'abort', cause: { code: 'unversioned-script', adviceFor: 'author' } },
-    )
+    expect(
+      await assetRouteDecision('https://cdn.jsdelivr.net/npm/example/index.js', 'script', origins, undefined, new AbortController().signal),
+    ).toMatchObject({ action: 'abort', cause: { code: 'unversioned-script', adviceFor: 'author' } })
   })
 
   test('answers only requests under an approved path prefix', async () => {
@@ -66,7 +69,10 @@ describe('asset route decision', () => {
       requested.push(requestedUrl)
       return answer
     }
-    expect(await assetRouteDecision(allowed, 'font', approvals, lookup, new AbortController().signal)).toEqual({ action: 'fulfill', ...answer })
+    expect(await assetRouteDecision(allowed, 'font', approvals, lookup, new AbortController().signal)).toEqual({
+      action: 'fulfill',
+      ...answer,
+    })
     expect(await assetRouteDecision(refused, 'style', approvals, lookup, new AbortController().signal)).toEqual({
       action: 'abort',
       cause: {
@@ -204,7 +210,9 @@ test('the live document route fulfills once and refuses later reserved-origin re
     { settled: () => false, opened: () => {}, crashed: () => {} },
     async () => undefined,
   )
-  await expect(rendering).rejects.toMatchObject({ refusals: [{ subject: RENDER_DOCUMENT_URL }, { subject: `${RENDER_DOCUMENT_URL}asset` }] })
+  await expect(rendering).rejects.toMatchObject({
+    refusals: [{ subject: RENDER_DOCUMENT_URL }, { subject: `${RENDER_DOCUMENT_URL}asset` }],
+  })
   const headers = { 'Content-Security-Policy': `sandbox ${RENDER_DOCUMENT_SANDBOX}` }
   expect(calls.fulfilled).toEqual([{ body: html, contentType: 'text/html; charset=utf-8', headers }])
   expect(calls.aborted).toEqual([RENDER_DOCUMENT_URL, `${RENDER_DOCUMENT_URL}asset`, RENDER_DOCUMENT_URL])
@@ -233,7 +241,13 @@ test('the browser tab exposes and re-bounds the progress reporter only when supp
   expect(exposed.has(RENDER_PROGRESS_BINDING)).toBe(false)
 
   const reports: unknown[] = []
-  await renderInBrowserTab(browser, { ...setup, progressReport: (progress) => reports.push(progress) }, undefined, state, async () => undefined)
+  await renderInBrowserTab(
+    browser,
+    { ...setup, progressReport: (progress) => reports.push(progress) },
+    undefined,
+    state,
+    async () => undefined,
+  )
   const report = exposed.get(RENDER_PROGRESS_BINDING)
   expect(report).toBeFunction()
   report?.({ pages: 2, total: 5 })

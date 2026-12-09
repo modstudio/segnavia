@@ -25,7 +25,13 @@ const Positioned = z.object({ after: z.string().nullable() })
 
 export const DocumentOp = z.union([
   z.object({ type: z.literal('insert'), parent: DocumentLocation, index: z.number().int().nonnegative(), node: OperableNode }),
-  z.object({ type: z.literal('remove'), id: z.string().min(1), prior: OperableNode, parent: DocumentLocation, index: z.number().int().nonnegative() }),
+  z.object({
+    type: z.literal('remove'),
+    id: z.string().min(1),
+    prior: OperableNode,
+    parent: DocumentLocation,
+    index: z.number().int().nonnegative(),
+  }),
   z.object({
     type: z.literal('move'),
     id: z.string().min(1),
@@ -42,8 +48,19 @@ export const DocumentOp = z.union([
     z.strictObject({ ...ContentTarget, unset: z.literal(true), priorAbsent: z.literal(true) }),
   ]),
   z.object({ type: z.literal('setStyle'), ...SetChange }),
-  z.object({ type: z.literal('setMember'), section: z.string().min(1), item: z.string().min(1), from: Positioned.nullable(), to: Positioned.nullable() }),
-  z.object({ type: z.literal('setCells'), section: z.string().min(1), from: z.array(GridCell).nullable(), to: z.array(GridCell).nullable() }),
+  z.object({
+    type: z.literal('setMember'),
+    section: z.string().min(1),
+    item: z.string().min(1),
+    from: Positioned.nullable(),
+    to: Positioned.nullable(),
+  }),
+  z.object({
+    type: z.literal('setCells'),
+    section: z.string().min(1),
+    from: z.array(GridCell).nullable(),
+    to: z.array(GridCell).nullable(),
+  }),
 ])
 export type DocumentOp = z.infer<typeof DocumentOp>
 

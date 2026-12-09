@@ -16,7 +16,8 @@ function headFrame(id: string, story: string, x: number): string {
 }
 
 function story(id: string, text: string, folio: 'nested' | 'sibling' | false = false): TestZipEntry {
-  const content = folio === 'nested' ? `<Content>${text}<?ACE 18?></Content>` : `<Content>${text}</Content>${folio === 'sibling' ? '<?ACE 18?>' : ''}`
+  const content =
+    folio === 'nested' ? `<Content>${text}<?ACE 18?></Content>` : `<Content>${text}</Content>${folio === 'sibling' ? '<?ACE 18?>' : ''}`
   return {
     name: `Stories/${id}.xml`,
     content: `<Story Self="${id}"><ParagraphStyleRange><CharacterStyleRange>${content}</CharacterStyleRange></ParagraphStyleRange></Story>`,
@@ -57,7 +58,11 @@ test('composes matching page-level base folios below a master own head templates
     xml: `<MasterSpread Self="child" Name="Child">${page('child-left', 0, 'base')}${page('child-right', 100, 'base')}${headFrame('child-left-frame', 'child-left-story', 0)}${headFrame('child-right-frame', 'child-right-story', 100)}</MasterSpread>`,
   }
   const result = await importIdml(
-    await masterPackage([baseMaster, child], 'child', [...baseStories, story('child-left-story', 'Own verso'), story('child-right-story', 'Own recto')]),
+    await masterPackage([baseMaster, child], 'child', [
+      ...baseStories,
+      story('child-left-story', 'Own verso'),
+      story('child-right-story', 'Own recto'),
+    ]),
   )
   expect(bookFromDocument(result.document).parentPages.map((parent) => parent.name)).toEqual(['idml-child-recto', 'idml-child-verso'])
   const recto = bookFromDocument(result.document).parentPages[0]?.regions.head?.html ?? ''
@@ -78,7 +83,11 @@ test('suppresses inherited master items when the master spread or page disables 
     xml: `<MasterSpread Self="hidden" Name="Hidden" ShowMasterItems="false">${page('hidden-left', 0, 'base')}${page('hidden-right', 100, 'base')}${headFrame('hidden-left-frame', 'hidden-left-story', 0)}${headFrame('hidden-right-frame', 'hidden-right-story', 100)}</MasterSpread>`,
   }
   const result = await importIdml(
-    await masterPackage([baseMaster, hidden], 'hidden', [...baseStories, story('hidden-left-story', 'Own verso'), story('hidden-right-story', 'Own recto')]),
+    await masterPackage([baseMaster, hidden], 'hidden', [
+      ...baseStories,
+      story('hidden-left-story', 'Own verso'),
+      story('hidden-right-story', 'Own recto'),
+    ]),
   )
   const heads = bookFromDocument(result.document)
     .parentPages.map((parent) => parent.regions.head?.html ?? '')
@@ -116,7 +125,9 @@ test('reports a page-level master base cycle and stops recursion', async () => {
     id: 'second',
     xml: `<MasterSpread Self="second" Name="Second">${page('second-page', 0, 'first')}${headFrame('second-frame', 'second-story', 0)}</MasterSpread>`,
   }
-  const result = await importIdml(await masterPackage([first, second], 'first', [story('first-story', 'First'), story('second-story', 'Second')]))
+  const result = await importIdml(
+    await masterPackage([first, second], 'first', [story('first-story', 'First'), story('second-story', 'Second')]),
+  )
   expect(bookFromDocument(result.document).parentPages[0]?.regions.head?.html).toContain('First')
   expect(bookFromDocument(result.document).parentPages[0]?.regions.head?.html).toContain('Second')
   expect(result.report.unsupportedElements['master base cycle']).toBe(1)
@@ -213,7 +224,10 @@ test('reports unknown page-level bases and off-region frames in consumed bases',
   }
   const unknownResult = await importIdml(await masterPackage([unknown], 'unknown-child', []))
   expect(unknownResult.report.unsupportedElements['master base unknown:missing']).toBe(2)
-  expect(unknownResult.report.locations['element:master base unknown:missing']).toEqual(['Unknown Child#unknown-right', 'Unknown Child#unknown-left'])
+  expect(unknownResult.report.locations['element:master base unknown:missing']).toEqual([
+    'Unknown Child#unknown-right',
+    'Unknown Child#unknown-left',
+  ])
 
   const offRegionBase = {
     id: 'off-region-base',

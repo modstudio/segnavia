@@ -109,7 +109,8 @@ export const PagesPdfOptionsSchema = unknownFirstRenderObject(
     imposition: authoredSharedSchema('pagesPdf', 'imposition', Imposition).optional(),
     skipRefused: z
       .literal(false, {
-        error: 'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
+        error:
+          'pagesPdf options.skipRefused needs a report function; pass skipRefused: { report(refused) {} }, or omit it to clear this refusal.',
       })
       .transform(() => undefined)
       .optional(),
@@ -142,12 +143,18 @@ export const BookPlanOptionsSchema = unknownFirstRenderObject(
 function imageFormat(call: ImageCall) {
   const formats = call === 'coverImage' ? (['png', 'webp'] as const) : (['png', 'jpeg', 'webp'] as const)
   const choices = call === 'coverImage' ? 'png or webp' : 'png, jpeg or webp'
-  return z.enum(formats, { error: `${call} options.format needs to be ${choices}; pass one of those formats or omit format to clear this refusal.` }).optional()
+  return z
+    .enum(formats, {
+      error: `${call} options.format needs to be ${choices}; pass one of those formats or omit format to clear this refusal.`,
+    })
+    .optional()
 }
 
 function imageQuality(call: ImageCall) {
   const message = `${call} options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.`
-  return z.array(z.number({ error: message }).int({ error: message }).min(0, { error: message }).max(100, { error: message }), { error: message }).optional()
+  return z
+    .array(z.number({ error: message }).int({ error: message }).min(0, { error: message }).max(100, { error: message }), { error: message })
+    .optional()
 }
 
 function positiveNumber(call: ImageCall, field: 'scale' | 'width') {
@@ -186,7 +193,8 @@ export const PageImageOptionsSchema = unknownFirstRenderObject(
   (value) => imageRefusal(value),
 )
 
-const coverWidthRefusal = (value: unknown) => `Cover image width is ${String(value)}; use a positive integer pixel width to clear this refusal.`
+const coverWidthRefusal = (value: unknown) =>
+  `Cover image width is ${String(value)}; use a positive integer pixel width to clear this refusal.`
 export const CoverImageWidthSchema = z
   .number({ error: (issue) => coverWidthRefusal(issue.input) })
   .int({ error: (issue) => coverWidthRefusal(issue.input) })
@@ -216,7 +224,8 @@ export const SlideImageOptionsSchema = unknownFirstRenderObject(
   (value) => imageRefusal(value),
 )
 
-const proofFormatMessage = 'proofImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'
+const proofFormatMessage =
+  'proofImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'
 export const ProofImageOptionsSchema = unknownFirstRenderObject(
   'proofImage',
   [],
@@ -226,7 +235,8 @@ export const ProofImageOptionsSchema = unknownFirstRenderObject(
 
 const pdfPageMessage = 'pdfPageImage page needs to be a positive integer; pass a 1-based page number to clear this refusal.'
 const pdfPageWidthMessage = 'pdfPageImage width needs to be a positive integer; pass a width in whole CSS pixels to clear this refusal.'
-const pdfPageBoxMessage = 'pdfPageImage box needs to be media, crop, bleed, trim or art; pass a supported PDF page box or omit box to clear this refusal.'
+const pdfPageBoxMessage =
+  'pdfPageImage box needs to be media, crop, bleed, trim or art; pass a supported PDF page box or omit box to clear this refusal.'
 export const PdfPageImageOptionsSchema = unknownFirstRenderObject(
   'pdfPageImage',
   [],
@@ -269,7 +279,9 @@ export const MergePdfsOptionsSchema = unknownFirstRenderObject(
     metadata: authoredSharedSchema('mergePdfs', 'metadata', DocumentMetadata),
     limits: Limits.optional(),
     boundMs: nonNegativeBound('mergePdfs'),
-    skipRefused: z.boolean({ error: 'mergePdfs skipRefused needs to be a boolean; pass true, false, or omit it to clear this refusal.' }).optional(),
+    skipRefused: z
+      .boolean({ error: 'mergePdfs skipRefused needs to be a boolean; pass true, false, or omit it to clear this refusal.' })
+      .optional(),
   },
   'mergePdfs metadata is required; pass options.metadata to clear this refusal.',
   (value) => (value.metadata === undefined ? 'mergePdfs metadata is required; pass options.metadata to clear this refusal.' : undefined),

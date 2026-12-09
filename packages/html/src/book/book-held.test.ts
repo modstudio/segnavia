@@ -60,7 +60,9 @@ describe('held section contents', () => {
     const section = { kind: 'designed', title: 'Gallery', pages: [{ html: '<h1 id="art">Art</h1><h2 id="detail">Detail</h2>' }] }
 
     expect(bookDocument(paginatedBook({ ...section, contents: false })).headings).toEqual([])
-    expect(bookDocument(paginatedBook({ ...section, contents: true })).headings.map(({ id, level, text }) => ({ id, level, text }))).toEqual([
+    expect(
+      bookDocument(paginatedBook({ ...section, contents: true })).headings.map(({ id, level, text }) => ({ id, level, text })),
+    ).toEqual([
       { id: 'section-1', level: 1, text: 'Gallery' },
       { id: 'art', level: 1, text: 'Art' },
       { id: 'detail', level: 2, text: 'Detail' },
@@ -77,7 +79,9 @@ describe('held section contents', () => {
     const templates = [{ name: 'lesson', html: '<div data-region="heading"></div>' }]
 
     expect(bookDocument(paginatedBook({ ...section, contents: false }, templates)).headings).toEqual([])
-    expect(bookDocument(paginatedBook({ ...section, contents: true }, templates)).headings.map(({ id, level, text }) => ({ id, level, text }))).toEqual([
+    expect(
+      bookDocument(paginatedBook({ ...section, contents: true }, templates)).headings.map(({ id, level, text }) => ({ id, level, text })),
+    ).toEqual([
       { id: 'section-1', level: 1, text: 'Lessons' },
       { id: 'lesson', level: 1, text: 'Lesson' },
       { id: 'topic', level: 2, text: 'Topic' },

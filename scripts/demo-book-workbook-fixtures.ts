@@ -6,7 +6,8 @@ export const workbookCss =
 const lessonHtml = (alt: boolean) =>
   `<div class="lesson${alt ? ' lesson-alt' : ''}"><div class="lesson-heading" data-region="heading"></div><div class="lesson-reading" data-region="reading-text" style="block-size:3em;max-block-size:3em;overflow:visible"></div><div class="lesson-table" data-region="table" dir="rtl"></div></div>`
 
-const fitHtml = '<div class="lesson"><div class="lesson-heading" data-region="heading"></div><div class="lesson-fit" data-region="lesson-text"></div></div>'
+const fitHtml =
+  '<div class="lesson"><div class="lesson-heading" data-region="heading"></div><div class="lesson-fit" data-region="lesson-text"></div></div>'
 
 const fittedRegion = (text: string) =>
   `<p data-fit="size, leading" data-fit-min="48pt, 1.1" data-fit-step="1pt, 0.05" data-fit-axis="both" data-pointed style="font-size:75pt;line-height:1.35;block-size:90pt;max-block-size:90pt;overflow:visible;white-space:nowrap">${text}</p>`
@@ -58,7 +59,9 @@ export function workbookFixture(hebrew: boolean): DocumentInput {
             children: [
               {
                 type: 'page',
-                body: { html: `<div class="copyright-page"><p>© <span data-slot-value="school">${hebrew ? 'בית ספר' : 'School'}</span></p></div>` },
+                body: {
+                  html: `<div class="copyright-page"><p>© <span data-slot-value="school">${hebrew ? 'בית ספר' : 'School'}</span></p></div>`,
+                },
               },
             ],
           },

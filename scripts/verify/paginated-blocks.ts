@@ -42,8 +42,14 @@ export function inspectPaginatedBlocks(flowIds?: { table?: string; wrapped?: str
     const lastNote = Math.max(...notePages.map((page) => page.number))
     const afterChapter = held.find((page) => page.number === lastChapter + 1)
     const next = held.find((page) => page.number === lastNote + 1)
-    const otherChapter = held.some((page) => page.number >= firstNote && page.number <= lastNote && page.flow !== flow && page.role !== 'blank')
-    const ok = afterChapter?.flow === flow && !otherChapter && nextAfterNotesOk(next, chapter, chapterFlows) && notePages.every((page) => page.role !== 'blank')
+    const otherChapter = held.some(
+      (page) => page.number >= firstNote && page.number <= lastNote && page.flow !== flow && page.role !== 'blank',
+    )
+    const ok =
+      afterChapter?.flow === flow &&
+      !otherChapter &&
+      nextAfterNotesOk(next, chapter, chapterFlows) &&
+      notePages.every((page) => page.role !== 'blank')
     return { ok, detail: `${flow}:${lastChapter}->${firstNote}-${lastNote}:${next ? `${next.role}:${next.flow}` : 'end'}` }
   }
 

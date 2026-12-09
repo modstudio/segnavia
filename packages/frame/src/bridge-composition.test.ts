@@ -54,7 +54,8 @@ function compositionBridge(
       observe() {}
     },
   }
-  if (progressCallback && installCallback) Object.assign(window, { [progressCallback]: (progress: unknown) => messages.push({ callback: progress }) })
+  if (progressCallback && installCallback)
+    Object.assign(window, { [progressCallback]: (progress: unknown) => messages.push({ callback: progress }) })
   Function(
     'document',
     'parent',
@@ -63,8 +64,13 @@ function compositionBridge(
     'ResizeObserver',
     'setTimeout',
     bridgeForHost({ reportHeight, readyAfterAttribute: 'data-done', failureAttribute, progressAttribute, progressCallback }),
-  )(document, { postMessage: (message: unknown) => messages.push(message) }, window, MutationObserver, window.ResizeObserver, (callback: () => void) =>
-    timers.push(callback),
+  )(
+    document,
+    { postMessage: (message: unknown) => messages.push(message) },
+    window,
+    MutationObserver,
+    window.ResizeObserver,
+    (callback: () => void) => timers.push(callback),
   )
   return {
     attributes,
@@ -146,7 +152,10 @@ describe('composed frame bridge', () => {
     const frame = { contentWindow: source } as HTMLIFrameElement
     const event = (data: unknown, eventSource: MessageEventSource | null = source) => ({ source: eventSource, data }) as MessageEvent
     const atBound = 'x'.repeat(COMPOSE_FAILURE_TEXT_LIMIT)
-    expect(messageFrom(event({ type: MESSAGE.composeFailure, text: atBound }), frame)).toEqual({ type: MESSAGE.composeFailure, text: atBound })
+    expect(messageFrom(event({ type: MESSAGE.composeFailure, text: atBound }), frame)).toEqual({
+      type: MESSAGE.composeFailure,
+      text: atBound,
+    })
     expect(messageFrom(event({ type: MESSAGE.composeFailure, text: `${atBound}x` }), frame)).toBeNull()
     expect(messageFrom(event({ type: MESSAGE.composeFailure, text: '' }), frame)).toBeNull()
     expect(messageFrom(event({ type: MESSAGE.composeFailure, text: 1 }), frame)).toBeNull()
@@ -216,7 +225,10 @@ describe('composed frame bridge', () => {
       severity: 'error',
       id: 'forged',
     }))
-    const data = { type: MESSAGE.preflight, report: { issues, omitted: { 'region-overset': 4, unknown: 10 }, facts: { pageCount: 1, pages: [], fits: [] } } }
+    const data = {
+      type: MESSAGE.preflight,
+      report: { issues, omitted: { 'region-overset': 4, unknown: 10 }, facts: { pageCount: 1, pages: [], fits: [] } },
+    }
     const accepted = messageFrom({ source, data } as MessageEvent, frame, PREFLIGHT_PRESETS.default)
     expect(accepted?.report?.issues).toHaveLength(64)
     expect(accepted?.report?.issues[0]?.severity).toBe('warning')

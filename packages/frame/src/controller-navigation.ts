@@ -43,7 +43,13 @@ export function writeControllerHash(prefix: string | null | undefined, index: nu
   if (hasWindow && prefix) history.replaceState(null, '', `#${prefix}${index + 1}`)
 }
 
-export function handleControllerHash(controller: DeckController, deck: Deck | null, prefix: string | null | undefined, policy: SeekPolicy, reach: Position) {
+export function handleControllerHash(
+  controller: DeckController,
+  deck: Deck | null,
+  prefix: string | null | undefined,
+  policy: SeekPolicy,
+  reach: Position,
+) {
   const index = deck ? controllerHashIndex(deck, prefix) : null
   const allowed = index === null || limitNavigation(policy, reach, slideRequest(index)) !== null
   syncControllerHash(controller, index, allowed, () => writeControllerHash(prefix, controller.state.index))

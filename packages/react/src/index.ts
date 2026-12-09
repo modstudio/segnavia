@@ -6,7 +6,12 @@ import {
   type DocumentAuthoringHandlers,
   type DocumentAuthoringOptions,
 } from '@segnavia/frame/document-authoring'
-import { attachItemSettings, type ItemSettingsController, type ItemSettingsHandlers, type SegnaviaItemSettings } from '@segnavia/frame/item-settings'
+import {
+  attachItemSettings,
+  type ItemSettingsController,
+  type ItemSettingsHandlers,
+  type SegnaviaItemSettings,
+} from '@segnavia/frame/item-settings'
 import '@segnavia/frame/player'
 import type { SegnaviaDocument } from '@segnavia/frame'
 import type { SegnaviaPlayer } from '@segnavia/frame/player'
@@ -98,7 +103,11 @@ export function useDeckController(element: ElementWithController | null): DeckCo
   return controller
 }
 
-export function useAuthoring(player: SegnaviaPlayer | null, handlers: AuthoringHandlers, options?: AuthoringOptions): AuthoringController | null {
+export function useAuthoring(
+  player: SegnaviaPlayer | null,
+  handlers: AuthoringHandlers,
+  options?: AuthoringOptions,
+): AuthoringController | null {
   const [controller, setController] = useState<AuthoringController | null>(null)
   const latestHandlers = useRef(handlers)
   const latestOptions = useRef(options)

@@ -60,9 +60,14 @@ describe('Placement', () => {
 
   test('accepts page names, page numbers and boxes for media with pages', () => {
     const media = Media.parse({ format: 'ai', size: { width: 20, height: 10 } })
-    expect(Placement.parse({ kind: 'media', address: 'art', page: 'Cover', box: 'art' }, 'deck', media)).toMatchObject({ page: 'Cover', box: 'art' })
+    expect(Placement.parse({ kind: 'media', address: 'art', page: 'Cover', box: 'art' }, 'deck', media)).toMatchObject({
+      page: 'Cover',
+      box: 'art',
+    })
     expect(Placement.parse({ kind: 'media', address: 'art', page: 1 }, 'deck', media).page).toBe(1)
-    expect(() => Placement.parse({ kind: 'media', address: 'art', page: '   ' }, 'deck', media)).toThrow(/page could not be accepted.*clear this refusal/)
+    expect(() => Placement.parse({ kind: 'media', address: 'art', page: '   ' }, 'deck', media)).toThrow(
+      /page could not be accepted.*clear this refusal/,
+    )
   })
 
   test.each(['0', '1px', '2.5pt', '.5mm', '3cm', '1in', '25%'])('accepts crop edge %s', (top) => {
@@ -70,15 +75,21 @@ describe('Placement', () => {
   })
 
   test('refuses invalid and empty percentage crops by their fields and remedy', () => {
-    expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { left: '-1px' } }, 'page')).toThrow(/crop could not be accepted.*clear this refusal/)
+    expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { left: '-1px' } }, 'page')).toThrow(
+      /crop could not be accepted.*clear this refusal/,
+    )
     expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { top: '40%', bottom: '60%' } }, 'page')).toThrow(
       /top and bottom crop percentages leave no area.*clear this refusal/,
     )
-    expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { right: '101%' } }, 'page')).toThrow(/right crop percentage.*clear this refusal/)
+    expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { right: '101%' } }, 'page')).toThrow(
+      /right crop percentage.*clear this refusal/,
+    )
   })
 
   test('treats missing and length crop edges as zero percent when checking remaining area', () => {
-    expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { top: '100%' } }, 'page')).toThrow(/top crop percentage leaves no area/)
+    expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { top: '100%' } }, 'page')).toThrow(
+      /top crop percentage leaves no area/,
+    )
     expect(() => Placement.parse({ kind: 'media', address: 'image', crop: { left: '100%', right: '0mm' } }, 'page')).toThrow(
       /left crop percentage leaves no area/,
     )

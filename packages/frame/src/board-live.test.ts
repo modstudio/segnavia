@@ -33,7 +33,8 @@ class TestElement extends EventTarget {
     return super.dispatchEvent(event)
   }
   querySelector(selector: string): TestElement | null {
-    const matches = (element: TestElement) => (selector === 'iframe' ? element.attributes.has('sandbox') : element.className === selector.slice(1))
+    const matches = (element: TestElement) =>
+      selector === 'iframe' ? element.attributes.has('sandbox') : element.className === selector.slice(1)
     for (const child of this.children) {
       if (matches(child)) return child
       const nested = child.querySelector(selector)

@@ -3,7 +3,10 @@ import { measuredExtentFits } from './paginate-measure.ts'
 import type { PaginateNote, PaginateNotesOp, PaginatePageNote, PaginateUnit } from './paginate-types.ts'
 
 export function paginateNotes(payload: Extract<PaginateNotesOp, { op: 'space' }>): number
-export function paginateNotes(payload: Extract<PaginateNotesOp, { op: 'continue' }>): { fragments: PaginatePageNote[]; leftover: PaginatePageNote[] }
+export function paginateNotes(payload: Extract<PaginateNotesOp, { op: 'continue' }>): {
+  fragments: PaginatePageNote[]
+  leftover: PaginatePageNote[]
+}
 export function paginateNotes(payload: Extract<PaginateNotesOp, { op: 'allocate' }>): PaginatePageNote[] | undefined
 export function paginateNotes(payload: Extract<PaginateNotesOp, { op: 'recompute' }>): PaginatePageNote[]
 export function paginateNotes(payload: Extract<PaginateNotesOp, { op: 'leftover' }>): PaginatePageNote[]
@@ -18,7 +21,9 @@ export function paginateNotes(
 
   function ordered(fragments: PaginatePageNote[]): PaginatePageNote[] {
     if (!noteSeries) return fragments
-    return fragments.slice().sort((left, right) => (seriesOrder.get(left.series) ?? noteSeries.length) - (seriesOrder.get(right.series) ?? noteSeries.length))
+    return fragments
+      .slice()
+      .sort((left, right) => (seriesOrder.get(left.series) ?? noteSeries.length) - (seriesOrder.get(right.series) ?? noteSeries.length))
   }
 
   function noteEnd(id: string): number {
@@ -57,7 +62,9 @@ export function paginateNotes(
 
   function leftoverFrom(fragments: PaginatePageNote[]): PaginatePageNote[] {
     return ordered(
-      fragments.flatMap((fragment) => (fragment.end < noteEnd(fragment.id) ? [makeFragment(fragment.id, fragment.end, noteEnd(fragment.id))] : [])),
+      fragments.flatMap((fragment) =>
+        fragment.end < noteEnd(fragment.id) ? [makeFragment(fragment.id, fragment.end, noteEnd(fragment.id))] : [],
+      ),
     )
   }
 
@@ -78,7 +85,8 @@ export function paginateNotes(
         continue
       }
       let end = item.start
-      while (end < total && measuredExtentFits(measure([], [...fragments, makeFragment(item.id, item.start, end + 1)]), textHeight)) end += 1
+      while (end < total && measuredExtentFits(measure([], [...fragments, makeFragment(item.id, item.start, end + 1)]), textHeight))
+        end += 1
       if (end > item.start) fragments.push(makeFragment(item.id, item.start, end))
       if (end < total) leftover.push(makeFragment(item.id, end, total))
       pending = false

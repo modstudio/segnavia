@@ -51,7 +51,8 @@ export async function measurePosterLayout(renderer: Renderer, directory: string,
     await trimPdf(pdf, comparisonPdf)
     const size = await imageSize(screen)
     const rendered = await poppler(comparisonPdf, popplerImage, size.width, size.height)
-    if (!rendered.worked || !rendered.image) throw new Error(`Poster layout evidence did not render in Poppler: ${rendered.error ?? 'unknown error'}`)
+    if (!rendered.worked || !rendered.image)
+      throw new Error(`Poster layout evidence did not render in Poppler: ${rendered.error ?? 'unknown error'}`)
     const alignment = alignmentOffset(screen, rendered.image, size.width, size.height, EXPECTED_MARKER_POSITION, EXPECTED_MARKER_POSITION)
     if (!alignment.passed) throw new Error(`Poster layout evidence registration failed: ${alignment.error}`)
     const padding = 24 * SCALE
@@ -71,7 +72,9 @@ export async function measurePosterLayout(renderer: Renderer, directory: string,
     const screenLines = glyphLineBoxes(screenCrop, cropSize.width, cropSize.height)
     const popplerLines = glyphLineBoxes(popplerCrop, cropSize.width, cropSize.height)
     if (screenLines.length !== 3 || popplerLines.length !== 3) {
-      throw new Error(`${variant.id} poster evidence found ${screenLines.length} screen lines and ${popplerLines.length} Poppler lines; expected 3 each.`)
+      throw new Error(
+        `${variant.id} poster evidence found ${screenLines.length} screen lines and ${popplerLines.length} Poppler lines; expected 3 each.`,
+      )
     }
     results.push({
       variant: variant.label,

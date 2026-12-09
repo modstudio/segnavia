@@ -7,6 +7,8 @@ describe('pageContainsNoteText', () => {
   })
 
   test('accepts the note only when its whole text is on the page', () => {
-    expect(pageContainsNoteText('The chapter closes.1*A short footnote for the large book.1', '* A short footnote for the large book.')).toBe(true)
+    expect(
+      pageContainsNoteText('The chapter closes.1*A short footnote for the large book.1', '* A short footnote for the large book.'),
+    ).toBe(true)
   })
 })

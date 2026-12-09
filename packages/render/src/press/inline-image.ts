@@ -30,7 +30,8 @@ const value = (header: string, short: string, long: string): string | undefined 
 
 export function binaryString(bytes: Uint8Array): string {
   let output = ''
-  for (let at = 0; at < bytes.length; at += 32_768) output += String.fromCharCode(...bytes.subarray(at, Math.min(bytes.length, at + 32_768)))
+  for (let at = 0; at < bytes.length; at += 32_768)
+    output += String.fromCharCode(...bytes.subarray(at, Math.min(bytes.length, at + 32_768)))
   return output
 }
 

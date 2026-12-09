@@ -73,7 +73,9 @@ export const composeFailureFixture = (): DocumentInput => ({
     {
       type: 'division',
       name: 'body',
-      children: Array.from({ length: 251 }, (_, index) => section(`compose-${index + 1}`, `Chapter ${index + 1}`, `<p>Chapter ${index + 1}</p>`)),
+      children: Array.from({ length: 251 }, (_, index) =>
+        section(`compose-${index + 1}`, `Chapter ${index + 1}`, `<p>Chapter ${index + 1}</p>`),
+      ),
     },
   ],
 })
@@ -90,7 +92,9 @@ export const pageLimit583Fixture = (): DocumentInput => ({
     {
       type: 'division',
       name: 'body',
-      children: Array.from({ length: 292 }, (_, index) => section(`limit-${index + 1}`, `Chapter ${index + 1}`, `<p>Chapter ${index + 1}</p>`)),
+      children: Array.from({ length: 292 }, (_, index) =>
+        section(`limit-${index + 1}`, `Chapter ${index + 1}`, `<p>Chapter ${index + 1}</p>`),
+      ),
     },
   ],
 })

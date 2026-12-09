@@ -78,7 +78,9 @@ function badUrlEnd(source: string, at: number): number {
 
 function invalidUrlCharacter(character: string): boolean {
   const code = character.charCodeAt(0)
-  return character === '"' || character === "'" || character === '(' || code <= 8 || code === 11 || (code >= 14 && code <= 31) || code === 127
+  return (
+    character === '"' || character === "'" || character === '(' || code <= 8 || code === 11 || (code >= 14 && code <= 31) || code === 127
+  )
 }
 
 function urlAfterWhitespace(source: string, start: number, at: number, value: string): CssToken {
@@ -130,7 +132,15 @@ function tokenAt(source: string, at: number): CssToken {
     const kind = offset === 1 ? 'at' : isFunction ? 'function' : 'word'
     return { end: parsed[1] + (isFunction ? 1 : 0), kind, start: at, value: parsed[0] }
   }
-  const kinds: Record<string, CssTokenKind> = { '{': 'open', '}': 'close', ';': 'semicolon', '(': 'open', '[': 'open', ')': 'close', ']': 'close' }
+  const kinds: Record<string, CssTokenKind> = {
+    '{': 'open',
+    '}': 'close',
+    ';': 'semicolon',
+    '(': 'open',
+    '[': 'open',
+    ')': 'close',
+    ']': 'close',
+  }
   return { end: at + 1, kind: kinds[character] ?? 'word', start: at, value: character }
 }
 

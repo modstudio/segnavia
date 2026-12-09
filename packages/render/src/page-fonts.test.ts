@@ -205,7 +205,9 @@ describe('renderOptionsWithBookFonts', () => {
   })
 
   test('embeds a font referenced only by an expanded book motif', async () => {
-    const prepared = await renderOptionsWithBookFonts({ ...book, style: { ...book.style, fonts: {} } }, { fontSource: source }, signal, [{ app: 'heading' }])
+    const prepared = await renderOptionsWithBookFonts({ ...book, style: { ...book.style, fonts: {} } }, { fontSource: source }, signal, [
+      { app: 'heading' },
+    ])
     expect(prepared.fontCss).toContain('@font-face{font-family:"Heading Sans"')
     expect(prepared.fontCss).toContain('--segnavia-font-heading:"Heading Sans",sans-serif')
   })

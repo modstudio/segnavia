@@ -15,7 +15,13 @@ export interface PageSideNotes {
   notes: PlacedSideNote[]
 }
 
-function placePageSideNotes(measurements: Measurements, page: Plan['pages'][number], pageIndex: number, settings: SideNotes, result: PageSideNotes[]): void {
+function placePageSideNotes(
+  measurements: Measurements,
+  page: Plan['pages'][number],
+  pageIndex: number,
+  settings: SideNotes,
+  result: PageSideNotes[],
+): void {
   for (const window of page.windows) {
     const flow = measurements.flows.find((candidate) => candidate.id === window.flow)
     for (const note of flow?.sideNotes ?? []) {

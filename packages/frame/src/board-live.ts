@@ -17,7 +17,11 @@ export function loadLivePage(page: ReturnType<typeof createPageElement>, value: 
   page[internalPageLoad](Page.parse({ ...value, scripts: 'refuse' }))
 }
 
-export function loadLivePaper(paper: SegnaviaPaper, pages: Page[], imposition: Parameters<SegnaviaPaper[typeof internalPaperPagesLoad]>[1]): void {
+export function loadLivePaper(
+  paper: SegnaviaPaper,
+  pages: Page[],
+  imposition: Parameters<SegnaviaPaper[typeof internalPaperPagesLoad]>[1],
+): void {
   paper[internalPaperPagesLoad](
     pages.map((page) => Page.parse({ ...page, scripts: 'refuse' })),
     imposition,

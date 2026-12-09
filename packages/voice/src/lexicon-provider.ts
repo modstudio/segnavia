@@ -14,16 +14,29 @@ function inlineReading(term: string, say: string, ipa: string | undefined, form:
   return form === 'phoneme-tag' ? `<phoneme alphabet="ipa" ph="${ipa}">${term}</phoneme>` : `/${ipa}/`
 }
 
-function respell(text: string, lexicon: Lexicon, inlineIpa?: InlineIpaForm): { text: string; captionWords: string[]; wordCounts: number[] } {
-  const scriptWords = [...text.matchAll(/\S+/gu)].map((match) => ({ text: match[0], start: match.index, end: match.index + match[0].length }))
-  if (lexicon.entries.length === 0) return { text, captionWords: scriptWords.map((word) => word.text), wordCounts: scriptWords.map(() => 1) }
-  const replacements = new Map(longestTermsFirst(lexicon.entries).map((entry) => [entry.term, inlineReading(entry.term, entry.say, entry.ipa, inlineIpa)]))
+function respell(
+  text: string,
+  lexicon: Lexicon,
+  inlineIpa?: InlineIpaForm,
+): { text: string; captionWords: string[]; wordCounts: number[] } {
+  const scriptWords = [...text.matchAll(/\S+/gu)].map((match) => ({
+    text: match[0],
+    start: match.index,
+    end: match.index + match[0].length,
+  }))
+  if (lexicon.entries.length === 0)
+    return { text, captionWords: scriptWords.map((word) => word.text), wordCounts: scriptWords.map(() => 1) }
+  const replacements = new Map(
+    longestTermsFirst(lexicon.entries).map((entry) => [entry.term, inlineReading(entry.term, entry.say, entry.ipa, inlineIpa)]),
+  )
   const alternatives = [...replacements.keys()].map(escapeRegExp).join('|')
   const terms = new RegExp(`(?<!${WORD_CHARACTER})(?:${alternatives})(?!${WORD_CHARACTER})`, 'gu')
   const wordBoundaries = new Set(scriptWords.slice(1).map((_word, index) => index + 1))
   const respelled = text.replace(terms, (term, offset: number) => {
     const lastOffset = offset + term.length
-    const matchedWords = scriptWords.map((word, index) => ({ word, index })).filter(({ word }) => word.start < lastOffset && word.end > offset)
+    const matchedWords = scriptWords
+      .map((word, index) => ({ word, index }))
+      .filter(({ word }) => word.start < lastOffset && word.end > offset)
     const first = matchedWords[0]?.index
     const last = matchedWords.at(-1)?.index
     if (first !== undefined && last !== undefined) {
@@ -61,7 +74,9 @@ function validateInlineIpa(inner: VoiceProvider, lexicon: Lexicon): InlineIpaFor
   for (const entry of lexicon.entries) {
     if (entry.ipa === undefined) continue
     if (form === 'phoneme-tag' && entry.term.includes(' ')) {
-      throw new Error(`cannot write inline IPA for multi-word term "${entry.term}" as a phoneme tag; split the term or use a provider that reads slashes`)
+      throw new Error(
+        `cannot write inline IPA for multi-word term "${entry.term}" as a phoneme tag; split the term or use a provider that reads slashes`,
+      )
     }
     if (form === 'phoneme-tag' && /[\p{Cc}<>&"]/u.test(entry.term)) {
       throw new Error(

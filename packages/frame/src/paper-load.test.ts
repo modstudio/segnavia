@@ -52,7 +52,9 @@ test('paper placement uses the pieces shared bleed', () => {
 
 test('paper refuses pieces whose press geometry disagrees', () => {
   const paper = paperHarness()
-  const pages = [2, 3].map((bleed) => resolvePageHtml(Page.parse({ html: 'page', print: { paper: { width: 20, height: 20, unit: 'mm' }, bleed } })))
+  const pages = [2, 3].map((bleed) =>
+    resolvePageHtml(Page.parse({ html: 'page', print: { paper: { width: 20, height: 20, unit: 'mm' }, bleed } })),
+  )
   expect(() => loadValues.call(paper, pages, imposition())).toThrow(
     'piece 2 has print.bleed 3mm but piece 1 has 2mm; pieces on one imposition share one bleed and one safe',
   )

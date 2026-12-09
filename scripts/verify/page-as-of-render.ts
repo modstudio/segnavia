@@ -7,7 +7,11 @@ import { PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib'
 import { AS_OF_DEMO_DATE, AS_OF_DEMO_MOMENT, PAGE_DEMO_PAGES } from '../build-page-demo.ts'
 import { screenDeck } from '../screen-document.ts'
 
-export async function verifyPageAsOfRender(renderer: Renderer, work: string, check: (what: string, ok: boolean, detail?: string) => void): Promise<void> {
+export async function verifyPageAsOfRender(
+  renderer: Renderer,
+  work: string,
+  check: (what: string, ok: boolean, detail?: string) => void,
+): Promise<void> {
   const days: Array<{ date: string }> = []
   const fixture = PAGE_DEMO_PAGES.find(({ id }) => id === 'as-of')?.fixture as DocumentInput
   const pdf = await renderer.pagePdf(fixture, {
@@ -36,12 +40,18 @@ export async function verifyPageAsOfRender(renderer: Renderer, work: string, che
   const fixedDocument = await PDFDocument.load(firstPdf, { updateMetadata: false })
   const info = fixedDocument.context.lookup(fixedDocument.context.trailerInfo.Info, PDFDict)
   const creationDate = info.lookup(PDFName.of('CreationDate'), PDFString).decodeText()
-  check('fixed as-of renders stamp their date and are byte-identical', creationDate === 'D:20261114' && Buffer.from(firstPdf).equals(secondPdf))
+  check(
+    'fixed as-of renders stamp their date and are byte-identical',
+    creationDate === 'D:20261114' && Buffer.from(firstPdf).equals(secondPdf),
+  )
   check(
     'fixed as-of PNG renders stamp their date and are byte-identical',
     pngCreationTime(firstPng) === AS_OF_DEMO_DATE && Buffer.from(firstPng).equals(secondPng),
   )
-  check('fixed as-of JPEG renders carry their date in APP1 XMP', jpegXmp(jpeg).includes(`<xmp:CreateDate>${AS_OF_DEMO_DATE}</xmp:CreateDate>`))
+  check(
+    'fixed as-of JPEG renders carry their date in APP1 XMP',
+    jpegXmp(jpeg).includes(`<xmp:CreateDate>${AS_OF_DEMO_DATE}</xmp:CreateDate>`),
+  )
   const stampedWebp = webpXmp(webp)
   check(
     'fixed as-of WebP renders use VP8X and carry their date in XMP',
@@ -65,7 +75,10 @@ export async function verifyPageAsOfRender(renderer: Renderer, work: string, che
   const deckDocument = await PDFDocument.load(firstDeck, { updateMetadata: false })
   const deckInfo = deckDocument.context.lookup(deckDocument.context.trailerInfo.Info, PDFDict)
   const deckCreationDate = deckInfo.lookup(PDFName.of('CreationDate'), PDFString).decodeText()
-  check('fixed as-of deck PDFs carry their date and are byte-identical', deckCreationDate === 'D:20261114' && Buffer.from(firstDeck).equals(secondDeck))
+  check(
+    'fixed as-of deck PDFs carry their date and are byte-identical',
+    deckCreationDate === 'D:20261114' && Buffer.from(firstDeck).equals(secondDeck),
+  )
 
   const book: DocumentInput = {
     type: 'document',
@@ -78,7 +91,14 @@ export async function verifyPageAsOfRender(renderer: Renderer, work: string, che
       {
         type: 'division',
         name: 'body',
-        children: [{ type: 'section', id: 'chapter', title: 'Chapter', children: [{ type: 'flow', html: '<time data-slot-value="asOf.date"></time>' }] }],
+        children: [
+          {
+            type: 'section',
+            id: 'chapter',
+            title: 'Chapter',
+            children: [{ type: 'flow', html: '<time data-slot-value="asOf.date"></time>' }],
+          },
+        ],
       },
     ],
   }
@@ -86,7 +106,10 @@ export async function verifyPageAsOfRender(renderer: Renderer, work: string, che
   const bookDocument = await PDFDocument.load(firstBook, { updateMetadata: false })
   const bookInfo = bookDocument.context.lookup(bookDocument.context.trailerInfo.Info, PDFDict)
   const bookCreationDate = bookInfo.lookup(PDFName.of('CreationDate'), PDFString).decodeText()
-  check('fixed as-of book PDFs carry their date and are byte-identical', bookCreationDate === 'D:20261114' && Buffer.from(firstBook).equals(secondBook))
+  check(
+    'fixed as-of book PDFs carry their date and are byte-identical',
+    bookCreationDate === 'D:20261114' && Buffer.from(firstBook).equals(secondBook),
+  )
 
   const undatedDeck = screenDeck([{ type: 'slide', id: 'plain', content: { kind: 'html', html: '<p>Plain</p>' } }], {
     title: 'Undated deck',
@@ -104,7 +127,9 @@ export async function verifyPageAsOfRender(renderer: Renderer, work: string, che
   const undatedBookInfo = undatedBookDocument.context.lookup(undatedBookDocument.context.trailerInfo.Info, PDFDict)
   check(
     'deckPdf, bookPdf and slideImage without as-of inputs carry no creation date',
-    !undatedDeckInfo.has(PDFName.of('CreationDate')) && !undatedBookInfo.has(PDFName.of('CreationDate')) && pngCreationTime(undatedSlide) === undefined,
+    !undatedDeckInfo.has(PDFName.of('CreationDate')) &&
+      !undatedBookInfo.has(PDFName.of('CreationDate')) &&
+      pngCreationTime(undatedSlide) === undefined,
   )
 }
 

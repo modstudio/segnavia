@@ -7,7 +7,11 @@ function kinds(source: string): string[] {
 
 describe('CSS tokens', () => {
   test('decodes escapes in identifiers, functions, at-keywords, and unquoted URLs', () => {
-    expect(kinds(String.raw`@\69mport u\72l(https\3a //example.test/a.png) s\72 c(`)).toEqual(['at:import', 'url:https://example.test/a.png', 'function:src'])
+    expect(kinds(String.raw`@\69mport u\72l(https\3a //example.test/a.png) s\72 c(`)).toEqual([
+      'at:import',
+      'url:https://example.test/a.png',
+      'function:src',
+    ])
   })
 
   test('ends a bad string before a newline but continues one escaped by a backslash', () => {

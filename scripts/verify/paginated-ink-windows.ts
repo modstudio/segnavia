@@ -38,7 +38,9 @@ export function groupedWindowIndexes<T extends SequentialWindow>(windows: T[], k
     const key = keyFor(view)
     groups.set(key, [...(groups.get(key) ?? []), index])
   }
-  return [...groups.values()].map((indexes) => [...indexes].sort((left, right) => (windows[left]?.start ?? 0) - (windows[right]?.start ?? 0)))
+  return [...groups.values()].map((indexes) =>
+    [...indexes].sort((left, right) => (windows[left]?.start ?? 0) - (windows[right]?.start ?? 0)),
+  )
 }
 
 export function intersectsScaledExtent(edge: OffsetRange, scaled: OffsetRange[]): boolean {

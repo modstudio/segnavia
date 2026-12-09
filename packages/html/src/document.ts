@@ -24,7 +24,11 @@ function contentNodeLabel(node: { type: string; id: string }): string {
   return `${node.type} node "${node.id}"`
 }
 
-export function pageBodyHtml(body: PageBody, document: Pick<ParsedDocument, 'settings'>, options: Pick<BodyHtmlOptions, 'alertLabels'> = {}): string {
+export function pageBodyHtml(
+  body: PageBody,
+  document: Pick<ParsedDocument, 'settings'>,
+  options: Pick<BodyHtmlOptions, 'alertLabels'> = {},
+): string {
   return bodyHtml(body, { dir: document.settings?.dir, lang: document.settings?.lang, ...options })
 }
 
@@ -59,7 +63,10 @@ export function parseDocument(input: DocumentInput | unknown, options: ParseDocu
   const pageBody = (node: Extract<ParsedDocument['children'][number], { type: 'page' }>) => {
     if (node.body === undefined) return node
     const value = pageBodyHtml(node.body, document, options)
-    return { ...node, body: pageBodyFromHtml(contentHtml(value, node, 'pageBody'), 'markdown' in node.body ? node.body.markdown : undefined) }
+    return {
+      ...node,
+      body: pageBodyFromHtml(contentHtml(value, node, 'pageBody'), 'markdown' in node.body ? node.body.markdown : undefined),
+    }
   }
   const nodeContent = (node: ParsedDocument['children'][number]): ParsedDocument['children'][number] => {
     if (node.type === 'flow') return { ...node, html: contentHtml(node.html, node, 'htmlString') }
@@ -68,7 +75,10 @@ export function parseDocument(input: DocumentInput | unknown, options: ParseDocu
       const next = pageBody(node)
       return node.regions === undefined
         ? next
-        : { ...next, regions: Object.fromEntries(Object.entries(node.regions).map(([name, value]) => [name, regionHtml(value, node, name)])) }
+        : {
+            ...next,
+            regions: Object.fromEntries(Object.entries(node.regions).map(([name, value]) => [name, regionHtml(value, node, name)])),
+          }
     }
     if (node.type === 'slide' && 'kind' in node.content && node.content.kind === 'html') {
       return { ...node, content: { ...node.content, html: contentHtml(node.content.html, node, 'slideContent') } }

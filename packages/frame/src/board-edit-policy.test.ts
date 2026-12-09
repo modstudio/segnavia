@@ -79,7 +79,12 @@ describe('board edit queue policy', () => {
 
   test('one undo removes a command-added label and its measurement while preserving attach settlement', () => {
     const initial = labelBoard('Initial')
-    const settled = applyBoardEdit(boardEditQueue(initial), diffDocuments(initial, labelBoard('Settled')), { kind: 'settle', ids: [] }, { recorded: false })
+    const settled = applyBoardEdit(
+      boardEditQueue(initial),
+      diffDocuments(initial, labelBoard('Settled')),
+      { kind: 'settle', ids: [] },
+      { recorded: false },
+    )
     const afterSettle = resolveBoardEdit(settled.state, 1).state
     const board = boardFromDocument(afterSettle.value)
     const result = editBoardFromFrame(afterSettle.value, [{ type: 'label-add', id: 'label', text: 'New' }], {
@@ -90,7 +95,11 @@ describe('board edit queue policy', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     const commandDocument = documentFromBoard(result.board, afterSettle.value)
-    const command = applyBoardEdit(afterSettle, diffDocuments(afterSettle.value, commandDocument), { kind: 'command', label: 'add label', ids: ['label'] })
+    const command = applyBoardEdit(afterSettle, diffDocuments(afterSettle.value, commandDocument), {
+      kind: 'command',
+      label: 'add label',
+      ids: ['label'],
+    })
     expect(command.state.undo).toHaveLength(1)
     expect(command.state.value.children.find((node) => node.id === 'label')).toMatchObject({ size: { width: 48, height: 20 } })
     const undone = undoBoardEdit(resolveBoardEdit(command.state, 2).state)

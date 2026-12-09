@@ -1,5 +1,16 @@
 import { inflateSync } from 'node:zlib'
-import { PDFArray, PDFDict, type PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFObject, type PDFRawStream, PDFRef, PDFString } from 'pdf-lib'
+import {
+  PDFArray,
+  PDFDict,
+  type PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  type PDFObject,
+  type PDFRawStream,
+  PDFRef,
+  PDFString,
+} from 'pdf-lib'
 import type { Profile } from '../color/types.ts'
 import { RenderRefusedError } from '../errors.ts'
 import { cachedPressColor, pressDestination } from './color-policy.ts'
@@ -151,7 +162,8 @@ const predictorAddition = (filter: number, left: number, above: number, upperLef
 function undoPngPredictor(bytes: Uint8Array, width: number, height: number, colors: number, bits: number): Uint8Array {
   const rowBytes = Math.ceil((width * colors * bits) / 8)
   const pixelBytes = Math.max(1, Math.ceil((colors * bits) / 8))
-  if (bytes.length !== (rowBytes + 1) * height) refuse(`image predictor data length ${bytes.length}`, `${height} rows of ${rowBytes + 1} bytes`)
+  if (bytes.length !== (rowBytes + 1) * height)
+    refuse(`image predictor data length ${bytes.length}`, `${height} rows of ${rowBytes + 1} bytes`)
   const output = new Uint8Array(rowBytes * height)
   let source = 0
   for (let row = 0; row < height; row++) {
@@ -228,7 +240,8 @@ async function sourceBytes(
   const decoded = await decodeImage(decoder, image.contents, 'image/jpeg')
   if (decoded.width !== width || decoded.height !== height)
     refuse(`decoded JPEG dimensions ${decoded.width}x${decoded.height}`, `the image Width and Height ${width}x${height}`)
-  if (decoded.rgb.length !== width * height * 3) refuse(`decoded JPEG sample length ${decoded.rgb.length}`, `${width * height * 3} RGB bytes`)
+  if (decoded.rgb.length !== width * height * 3)
+    refuse(`decoded JPEG sample length ${decoded.rgb.length}`, `${width * height * 3} RGB bytes`)
   return decoded.rgb
 }
 
@@ -317,7 +330,8 @@ async function prepareImage(state: ImageState, image: PDFRawStream): Promise<Pre
   if (space.kind === 'indexed' && filter === 'jpeg') refuse('Indexed image filter DCTDecode', 'no filter or FlateDecode')
   let source = await sourceBytes(state, image, filter, width, height, filter === 'jpeg' ? 3 : channels, componentBits)
   chargeDecodedImageBytes(state, source.length)
-  if (filter !== 'jpeg' && space.kind !== 'indexed' && space.kind === 'rgb') source = await chromiumRgb(state, source, width, height, space.profile)
+  if (filter !== 'jpeg' && space.kind !== 'indexed' && space.kind === 'rgb')
+    source = await chromiumRgb(state, source, width, height, space.profile)
   if (space.kind === 'indexed' && space.base.kind === 'rgb') {
     const entries = space.high + 1
     const expected = entries * 3
@@ -328,7 +342,12 @@ async function prepareImage(state: ImageState, image: PDFRawStream): Promise<Pre
   return { bits: componentBits, filter, height, pixels, source, space, width }
 }
 
-function convertedImageSamples(state: ImageState, prepared: PreparedImage, mask: MaskContext, dictionary: Record<string, PDFObject>): Uint8Array {
+function convertedImageSamples(
+  state: ImageState,
+  prepared: PreparedImage,
+  mask: MaskContext,
+  dictionary: Record<string, PDFObject>,
+): Uint8Array {
   const { bits, filter, height, pixels, source, space, width } = prepared
   if (space.kind === 'indexed') {
     const expected = Math.ceil((width * bits) / 8) * height
@@ -365,7 +384,8 @@ export async function convertSuppliedImage(
     countSuppliedImage(state, image, mask)
     return existing
   }
-  if ((!generatedEffect && image.dict.has(key('SegnaviaGeneratedEffect'))) || image.dict.get(key('ImageMask'))?.toString() === 'true') return undefined
+  if ((!generatedEffect && image.dict.has(key('SegnaviaGeneratedEffect'))) || image.dict.get(key('ImageMask'))?.toString() === 'true')
+    return undefined
   const prepared = await prepareImage(state, image)
   if (!prepared) return undefined
   const { width, height } = prepared

@@ -70,7 +70,10 @@ function fixture(hebrew: boolean): DocumentInput {
         basedOn: 'segnavia:opener',
         regions: {
           head: { edge: 'blockStart', html: '' },
-          foot: { edge: 'blockEnd', html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>' },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>',
+          },
         },
       },
       {
@@ -78,8 +81,14 @@ function fixture(hebrew: boolean): DocumentInput {
         name: parents.recto,
         basedOn: 'segnavia:recto',
         regions: {
-          head: { edge: 'blockStart', html: '<div>HEAD <span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span></div>' },
-          foot: { edge: 'blockEnd', html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>' },
+          head: {
+            edge: 'blockStart',
+            html: '<div>HEAD <span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span></div>',
+          },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>',
+          },
         },
       },
       {
@@ -87,8 +96,14 @@ function fixture(hebrew: boolean): DocumentInput {
         name: parents.verso,
         basedOn: 'segnavia:verso',
         regions: {
-          head: { edge: 'blockStart', html: '<div>HEAD <span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span></div>' },
-          foot: { edge: 'blockEnd', html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>' },
+          head: {
+            edge: 'blockStart',
+            html: '<div>HEAD <span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span></div>',
+          },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>',
+          },
         },
       },
       {
@@ -96,8 +111,14 @@ function fixture(hebrew: boolean): DocumentInput {
         name: parents.fixed,
         basedOn: 'segnavia:blank',
         regions: {
-          head: { edge: 'blockStart', html: '<div>HEAD <span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span></div>' },
-          foot: { edge: 'blockEnd', html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>' },
+          head: {
+            edge: 'blockStart',
+            html: '<div>HEAD <span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span></div>',
+          },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div>FOLIO <span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span></div>',
+          },
         },
       },
     ],
@@ -126,7 +147,9 @@ function bboxWords(file: string) {
   return [...xml.matchAll(/<page width="([\d.]+)" height="([\d.]+)">([\s\S]*?)<\/page>/g)].map((page) => ({
     width: Number(page[1]),
     height: Number(page[2]),
-    words: [...(page[3] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"[^>]*>([\s\S]*?)<\/word>/g)].map((word) => ({
+    words: [
+      ...(page[3] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)"[^>]*>([\s\S]*?)<\/word>/g),
+    ].map((word) => ({
       xMin: Number(word[1]),
       yMin: Number(word[2]),
       xMax: Number(word[3]),
@@ -224,7 +247,8 @@ export async function verifyBookSectionPaper(renderer: Renderer, work: string, c
     const destinations = annotationDestinations(pdf)
     check(
       `${key} contents links and outline destinations land on all four planned section opening pages`,
-      sectionStarts.every((page) => destinations.includes(page)) && sectionStarts.every((page) => outlines.some((outline) => outline.page === page)),
+      sectionStarts.every((page) => destinations.includes(page)) &&
+        sectionStarts.every((page) => outlines.some((outline) => outline.page === page)),
       `compared planned starts=${sectionStarts.join(',')} to links=${destinations.join(',')} and outline=${outlines.map((item) => item.page).join(',')}`,
     )
     const furniturePages = [

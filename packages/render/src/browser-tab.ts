@@ -25,7 +25,13 @@ import type { SurfacePreflightCapture } from './preflight.ts'
 import { RENDER_PROGRESS_BINDING, reportRenderProgress } from './progress.ts'
 import { type RenderDeadline, withinBound } from './render-deadline.ts'
 import { RENDER_DOCUMENT_SANDBOX, RENDER_DOCUMENT_URL } from './render-document-origin.ts'
-import { RENDER_READY_BINDING, type RenderReadiness, readinessRefusal, recordedLayoutRefusal, waitsForReadiness } from './render-readiness.ts'
+import {
+  RENDER_READY_BINDING,
+  type RenderReadiness,
+  readinessRefusal,
+  recordedLayoutRefusal,
+  waitsForReadiness,
+} from './render-readiness.ts'
 import { PAGE_READY_BOUND_MS } from './renderer.ts'
 import { installSlotFitCapture, mergeCapturedSlotFit } from './slot-fit.ts'
 
@@ -59,15 +65,24 @@ function needsLibraryReadiness(readiness: RenderReadiness): boolean {
   return Boolean(readiness.layouts)
 }
 
-async function waitForTabReadiness(tab: Tab, readiness: RenderReadiness, waits: Promise<void>[], established: () => RenderReadiness): Promise<void> {
+async function waitForTabReadiness(
+  tab: Tab,
+  readiness: RenderReadiness,
+  waits: Promise<void>[],
+  established: () => RenderReadiness,
+): Promise<void> {
   const genericRefusal = () => readinessRefusal(readiness, established(), PAGE_READY_BOUND_MS / 1000)
   const readinessWait = withinBound(PAGE_READY_BOUND_MS, Promise.all(waits)).catch(async () => {
-    const recorded = readiness.layouts ? await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE) : null
+    const recorded = readiness.layouts
+      ? await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE)
+      : null
     throw new RenderRefusedError(recordedLayoutRefusal(recorded, genericRefusal()))
   })
   const failureWait = readiness.layouts
     ? tab
-        .waitForFunction((attribute) => document.documentElement.hasAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE, { timeout: PAGE_READY_BOUND_MS })
+        .waitForFunction((attribute) => document.documentElement.hasAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE, {
+          timeout: PAGE_READY_BOUND_MS,
+        })
         .then(async () => {
           const recorded = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE)
           throw new RenderRefusedError(recordedLayoutRefusal(recorded, genericRefusal()))
@@ -104,7 +119,9 @@ function assetRefusalKey(refusal: AssetRefusal): string {
 
 export function markupAssetRefusal(html: string, options: Pick<BrowserTabSetup, 'scripts' | 'origins'>): RefusalCause[] | undefined {
   // The refused-script frame's nonce CSP prevents author script fetches.
-  const refusals = assetOriginRefusals(html, { keepScripts: options.scripts, origins: options.origins }).filter((refusal) => refusal.reason !== 'scripts-off')
+  const refusals = assetOriginRefusals(html, { keepScripts: options.scripts, origins: options.origins }).filter(
+    (refusal) => refusal.reason !== 'scripts-off',
+  )
   if (refusals.length === 0) return undefined
   const unique = new Map(refusals.map((refusal) => [assetRefusalKey(refusal), refusal]))
   return [...unique.values()].map((refusal) => ({
@@ -127,7 +144,12 @@ export async function assetRouteDecision(
   if (!kind)
     return {
       action: 'abort',
-      cause: { code: 'unsupported-fetch', subject: url, message: `${url} uses unsupported fetching; no asset kind can approve it`, adviceFor: 'author' },
+      cause: {
+        code: 'unsupported-fetch',
+        subject: url,
+        message: `${url} uses unsupported fetching; no asset kind can approve it`,
+        adviceFor: 'author',
+      },
     }
   const policy = originDecision(url, kind, origins, scripts)
   if (!policy.allowed) {

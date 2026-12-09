@@ -13,7 +13,12 @@ export async function verifyPartsBooks(h: Harness): Promise<void> {
     const parsed = Document.parse(partsFixture(hebrew), { newId: () => `fixture-${++minted}` })
     const nodes = parsed.children.flatMap((node) =>
       'children' in node && node.children !== undefined
-        ? [node, ...node.children.flatMap((child) => ('children' in child && child.children !== undefined ? [child, ...child.children] : [child]))]
+        ? [
+            node,
+            ...node.children.flatMap((child) =>
+              'children' in child && child.children !== undefined ? [child, ...child.children] : [child],
+            ),
+          ]
         : [node],
     )
     const idFor = (title: string) => nodes.find((node) => 'title' in node && node.title === title)?.id
@@ -22,7 +27,8 @@ export async function verifyPartsBooks(h: Harness): Promise<void> {
     const appendixId = idFor(labels.appendix)
     const front = parsed.children.find((node) => node.type === 'division' && node.name === 'front')
     const frontIds = front && 'children' in front && front.children !== undefined ? front.children.map(({ id }) => id) : []
-    if (!openingPartId || chapterIds.some((chapterId) => !chapterId) || !appendixId) throw new Error('The parts fixture has an unidentified section.')
+    if (!openingPartId || chapterIds.some((chapterId) => !chapterId) || !appendixId)
+      throw new Error('The parts fixture has an unidentified section.')
     const report = await frame.evaluate(
       ({ expected, openingPartId, chapterIds, appendixId, frontIds }) => {
         const papers = Array.from(document.querySelectorAll<HTMLElement>('[data-segnavia-book-page]'))

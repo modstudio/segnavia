@@ -1,4 +1,12 @@
-import { type Direction, type OriginApproval, type Page, type PageBody, pageDirection, resolveDirection, type TextDirection } from '@segnavia/format'
+import {
+  type Direction,
+  type OriginApproval,
+  type Page,
+  type PageBody,
+  pageDirection,
+  resolveDirection,
+  type TextDirection,
+} from '@segnavia/format'
 import rehypeStringify from 'rehype-stringify'
 import remarkDirective from 'remark-directive'
 import remarkFrontmatter from 'remark-frontmatter'
@@ -179,7 +187,10 @@ function applyAlert(node: Node, labels: AlertLabels): void {
   const { kind } = marker
   first.value = (first.value ?? '').slice(marker.length)
   node.data = { hName: 'div', hProperties: { dataSegnaviaAlert: kind } }
-  node.children = [{ type: 'paragraph', children: [{ type: 'text', value: labels[kind] }], data: { hName: 'bdi' } }, ...(node.children ?? [])]
+  node.children = [
+    { type: 'paragraph', children: [{ type: 'text', value: labels[kind] }], data: { hName: 'bdi' } },
+    ...(node.children ?? []),
+  ]
 }
 
 function literalDirectives(node: Node, source: string): void {
@@ -267,7 +278,10 @@ function convert(markdown: string, options: BodyHtmlOptions): MarkdownResult {
     .use(hastPlugin)
     .use(rehypeStringify)
     .processSync(markdown)
-  return { html: `${GEOMETRY_STYLE}${sanitize(String(result), { converterPolicy: MARKDOWN_CONVERTER_POLICY, origins: options.origins })}`, outline }
+  return {
+    html: `${GEOMETRY_STYLE}${sanitize(String(result), { converterPolicy: MARKDOWN_CONVERTER_POLICY, origins: options.origins })}`,
+    outline,
+  }
 }
 
 function optionKey(options: BodyHtmlOptions): string {

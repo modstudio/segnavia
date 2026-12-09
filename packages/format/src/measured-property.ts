@@ -19,7 +19,10 @@ export const MeasuredProperty = z
   })
   .superRefine((property, context) => {
     if (property.unit !== MEASURE_KIND_MODEL[property.kind].unit) {
-      context.addIssue({ code: 'custom', message: `${property.kind} measurements use ${JSON.stringify(MEASURE_KIND_MODEL[property.kind].unit)}` })
+      context.addIssue({
+        code: 'custom',
+        message: `${property.kind} measurements use ${JSON.stringify(MEASURE_KIND_MODEL[property.kind].unit)}`,
+      })
     }
   })
 export type MeasuredProperty = z.infer<typeof MeasuredProperty>

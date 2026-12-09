@@ -45,7 +45,12 @@ test.each([
   await expect(rewritePressPdf(await document.save(), profile)).rejects.toThrow(message)
 })
 
-function setResources(document: PDFDocument, page: ReturnType<PDFDocument['addPage']>, resources: Record<string, unknown>, content: string): void {
+function setResources(
+  document: PDFDocument,
+  page: ReturnType<PDFDocument['addPage']>,
+  resources: Record<string, unknown>,
+  content: string,
+): void {
   page.node.set(PDFName.of('Resources'), document.context.obj(resources as never))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream(content)))
 }
@@ -62,7 +67,9 @@ test('a form XObject shared by two pages is represented once in the read-back re
 })
 
 function type2(document: PDFDocument, from: number[], to: number[]) {
-  return document.context.register(document.context.obj({ FunctionType: 2, Domain: [0, 1], Range: [0, 1, 0, 1, 0, 1], C0: from, C1: to, N: 1 }))
+  return document.context.register(
+    document.context.obj({ FunctionType: 2, Domain: [0, 1], Range: [0, 1, 0, 1, 0, 1], C0: from, C1: to, N: 1 }),
+  )
 }
 
 test('converts axial and radial shadings through type 2 and stitching functions', async () => {
@@ -71,7 +78,14 @@ test('converts axial and radial shadings through type 2 and stitching functions'
   const first = type2(document, [0, 1, 0], [1, 0, 1])
   const second = type2(document, [1, 0, 1], [0, 1, 1])
   const stitching = document.context.register(
-    document.context.obj({ FunctionType: 3, Domain: [0, 1], Range: [0, 1, 0, 1, 0, 1], Functions: [first, second], Bounds: [0.5], Encode: [0, 1, 0, 1] }),
+    document.context.obj({
+      FunctionType: 3,
+      Domain: [0, 1],
+      Range: [0, 1, 0, 1, 0, 1],
+      Functions: [first, second],
+      Bounds: [0.5],
+      Encode: [0, 1, 0, 1],
+    }),
   )
   const axial = document.context.register(
     document.context.obj({
@@ -84,7 +98,13 @@ test('converts axial and radial shadings through type 2 and stitching functions'
     }),
   )
   const radial = document.context.register(
-    document.context.obj({ ShadingType: 3, ColorSpace: 'DeviceRGB', Coords: [5, 5, 0, 5, 5, 10], Function: stitching, Extend: [true, true] }),
+    document.context.obj({
+      ShadingType: 3,
+      ColorSpace: 'DeviceRGB',
+      Coords: [5, 5, 0, 5, 5, 10],
+      Function: stitching,
+      Extend: [true, true],
+    }),
   )
   const page = document.addPage([20, 20])
   setResources(document, page, { Shading: { Axial: axial, Radial: radial } }, '/Axial sh /Radial sh')
@@ -131,7 +151,12 @@ test('sets ordinary transparency groups to CMYK and preserves a gray luminosity 
   )
   const mask = document.context.register(document.context.obj({ S: 'Luminosity', G: grayMask }))
   const page = document.addPage([20, 20])
-  setResources(document, page, { XObject: { Inherited: inherited, Rgb: rgbGroup }, ExtGState: { Mask: { SMask: mask } } }, '/Inherited Do /Rgb Do /Mask gs')
+  setResources(
+    document,
+    page,
+    { XObject: { Inherited: inherited, Rgb: rgbGroup }, ExtGState: { Mask: { SMask: mask } } },
+    '/Inherited Do /Rgb Do /Mask gs',
+  )
   const converted = await rewritePressPdf(await document.save(), profile)
   expect(converted.report.groups).toBe(2)
 })
@@ -232,8 +257,12 @@ test('rewrites annotation appearances and read-back refuses an unconverted one',
   const document = await PDFDocument.create()
   const page = document.addPage([20, 20])
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('0 0 0 1 k')))
-  const appearance = document.context.register(document.context.stream('1 0 0 rg', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 10, 10], Resources: {} }))
-  const annotation = document.context.register(document.context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [0, 0, 10, 10], AP: { N: appearance } }))
+  const appearance = document.context.register(
+    document.context.stream('1 0 0 rg', { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 10, 10], Resources: {} }),
+  )
+  const annotation = document.context.register(
+    document.context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [0, 0, 10, 10], AP: { N: appearance } }),
+  )
   page.node.set(PDFName.of('Annots'), document.context.obj([annotation]))
   const input = await document.save()
   await expect(inspectPressPdf(input)).rejects.toThrow(/RGB color operator/)
@@ -284,7 +313,9 @@ function imageBytes(document: PDFDocument): Uint8Array[] {
   return document.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image')
+    .filter(
+      (object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image',
+    )
     .map((stream) => stream.contents)
 }
 

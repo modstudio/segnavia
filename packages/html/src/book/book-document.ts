@@ -23,7 +23,14 @@ import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
 import { continuingFlowRoots } from './book-continue.ts'
 import { notesGalleys, targetLinks, variableSetPoints, withBlankPages } from './book-document-nodes.ts'
-import { BOOK_COLUMN_MAX, BOOK_COLUMN_MIN, bookDocumentCss, bookFlowPageGeometry, markBlockPositions, resolveBookBuild } from './book-flow.ts'
+import {
+  BOOK_COLUMN_MAX,
+  BOOK_COLUMN_MIN,
+  bookDocumentCss,
+  bookFlowPageGeometry,
+  markBlockPositions,
+  resolveBookBuild,
+} from './book-flow.ts'
 import {
   authoredSection,
   authoredSectionAttributeIssues,
@@ -40,7 +47,12 @@ import {
   templateRegionIssues,
 } from './book-held.ts'
 import { duplicateIdIssues, pageReferenceIssues, reservedIdIssues } from './book-issues.ts'
-import { pageReferenceNodes, pageReferenceTarget, pageReferenceTargets, removeAuthoredContentsPageReferenceMarkers } from './book-page-reference.ts'
+import {
+  pageReferenceNodes,
+  pageReferenceTarget,
+  pageReferenceTargets,
+  removeAuthoredContentsPageReferenceMarkers,
+} from './book-page-reference.ts'
 import { addPart } from './book-part-build.ts'
 import { decorateSection } from './book-section-decoration.ts'
 import { appendChapterHeadings, appendHeldHeadings, withSectionDepth } from './book-section-headings.ts'
@@ -50,7 +62,10 @@ import { type CollectedNotes, noteSectionContext, noteState, transformNotes } fr
 import { runTextNodes } from './run-nodes.ts'
 import { type BookBuild, type BookDocument, type BookDocumentOptions, type BookHeading, bookPrintPart } from './types.ts'
 
-function contentsSection(entry: Pick<BookContents, 'id' | 'title' | 'opens' | 'parentRules' | 'numbering'>, build: BookBuild): BuiltSection {
+function contentsSection(
+  entry: Pick<BookContents, 'id' | 'title' | 'opens' | 'parentRules' | 'numbering'>,
+  build: BookBuild,
+): BuiltSection {
   const { id } = entry
   const title = entry.title
   const children = title !== undefined ? [element('h1', { class: 'segnavia-contents-title', dir: 'ltr' }, runTextNodes(title))] : []
@@ -63,11 +78,25 @@ function contentsSection(entry: Pick<BookContents, 'id' | 'title' | 'opens' | 'p
       opens: entry.opens,
       parentRules: entry.parentRules,
     },
-    node: sectionNode('contents', id, children, build, title, flowAttribs(entry.opens, entry.parentRules, numberingAttribs(entry.numbering))),
+    node: sectionNode(
+      'contents',
+      id,
+      children,
+      build,
+      title,
+      flowAttribs(entry.opens, entry.parentRules, numberingAttribs(entry.numbering)),
+    ),
   }
 }
 
-function appendDesigned(entry: DesignedSection, id: string, kind: 'front' | 'designed', book: Book, build: DocumentBuild, sectionEntry: BookSectionEntry) {
+function appendDesigned(
+  entry: DesignedSection,
+  id: string,
+  kind: 'front' | 'designed',
+  book: Book,
+  build: DocumentBuild,
+  sectionEntry: BookSectionEntry,
+) {
   const held = designedSection(
     entry,
     id,
@@ -86,7 +115,14 @@ function appendDesigned(entry: DesignedSection, id: string, kind: 'front' | 'des
   transformNotes(held.built.node, book, context, build.notes, build.build === 'galley')
 }
 
-function appendTemplated(entry: TemplatedSection, id: string, kind: 'front' | 'templated', book: Book, build: DocumentBuild, sectionEntry: BookSectionEntry) {
+function appendTemplated(
+  entry: TemplatedSection,
+  id: string,
+  kind: 'front' | 'templated',
+  book: Book,
+  build: DocumentBuild,
+  sectionEntry: BookSectionEntry,
+) {
   const held = templatedSection(
     entry,
     id,
@@ -124,7 +160,9 @@ function columnIssues(section: BuiltSection): string[] {
 }
 
 function notesHeading(book: Book, notes: CollectedNotes): ReturnType<typeof element> {
-  return element('h1', { class: notes.series.titleClass, dir: resolveDirection(book.dir, book.lang, notes.series.title) }, [text(notes.series.title)])
+  return element('h1', { class: notes.series.titleClass, dir: resolveDirection(book.dir, book.lang, notes.series.title) }, [
+    text(notes.series.title),
+  ])
 }
 
 function notesSection(
@@ -231,7 +269,14 @@ function addChapters(book: Book, build: DocumentBuild, division: 'body' | 'end' 
     if (isBookContents(entry)) continue
     if (isDesignedSection(entry)) {
       build.designedNumber += 1
-      appendDesigned({ ...entry, parentRules: entry.parentRules ?? book.parentRules }, sectionEntry.id, 'designed', book, build, sectionEntry)
+      appendDesigned(
+        { ...entry, parentRules: entry.parentRules ?? book.parentRules },
+        sectionEntry.id,
+        'designed',
+        book,
+        build,
+        sectionEntry,
+      )
       continue
     }
     if (isTemplatedSection(entry)) {
@@ -244,11 +289,23 @@ function addChapters(book: Book, build: DocumentBuild, division: 'body' | 'end' 
     const chapterHeadingScopeKey = String(build.chapterNumber)
     const headingScopeKey = entry.opens === 'continue' ? (flowingHeadingScopeKey ?? chapterHeadingScopeKey) : chapterHeadingScopeKey
     flowingHeadingScopeKey = headingScopeKey
-    const section = chapterSection({ ...entry, parentRules: entry.parentRules ?? book.parentRules }, build.chapterNumber, sectionEntry.division, build.build)
+    const section = chapterSection(
+      { ...entry, parentRules: entry.parentRules ?? book.parentRules },
+      build.chapterNumber,
+      sectionEntry.division,
+      build.build,
+    )
     build.sections.push(section)
     decorateSection(sectionEntry, build)
     build.issues.push(...reservedIdIssues(section), ...columnIssues(section), ...authoredSectionAttributeIssues(entry, sectionEntry.id))
-    appendChapterHeadings(entry, section, sectionEntry.depth, MAX_HEADING_LEVEL, build.headings, build.structureNumbers.get(sectionEntry.id)?.text)
+    appendChapterHeadings(
+      entry,
+      section,
+      sectionEntry.depth,
+      MAX_HEADING_LEVEL,
+      build.headings,
+      build.structureNumbers.get(sectionEntry.id)?.text,
+    )
     transformNotes(
       section.node,
       book,
@@ -268,7 +325,9 @@ function collectedSectionId(notes: CollectedNotes): string {
 
 function insertCollectedSections(book: Book, build: DocumentBuild): void {
   const order = new Map(book.notes.map((series, index) => [series.name, index]))
-  const collected = [...build.notes.collected.values()].sort((left, right) => (order.get(left.series.name) ?? 0) - (order.get(right.series.name) ?? 0))
+  const collected = [...build.notes.collected.values()].sort(
+    (left, right) => (order.get(left.series.name) ?? 0) - (order.get(right.series.name) ?? 0),
+  )
   for (const notes of [...collected].reverse()) {
     if (notes.targetId === 'book') continue
     const targetId = notes.series.placement === 'part' ? (build.partTargets.get(notes.placementKey) ?? notes.targetId) : notes.targetId
@@ -333,7 +392,11 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
     chapterNumber: 0,
     partTargets: new Map(),
     pendingPartHeadings: [],
-    structureNumbers: structureNumbers(bookSections(book), { lang: book.lang, parts: book.numbering.parts, chapters: book.numbering.chapters }),
+    structureNumbers: structureNumbers(bookSections(book), {
+      lang: book.lang,
+      parts: book.numbering.parts,
+      chapters: book.numbering.chapters,
+    }),
   }
   const contents = addFrontMatter(book, build)
   addChapters(book, build)
@@ -349,7 +412,10 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   if (contents) addContents(book, contents, headings, options)
   const scopes = [
     ...sections.map((section) => ({ owner: `${section.info.title ?? section.info.id} (${section.info.id})`, roots: [section.node] })),
-    ...noteGalleys.map((galley) => ({ owner: `page-placed note series ${galley.attribs['data-segnavia-note-series'] ?? ''}`, roots: [galley] })),
+    ...noteGalleys.map((galley) => ({
+      owner: `page-placed note series ${galley.attribs['data-segnavia-note-series'] ?? ''}`,
+      roots: [galley],
+    })),
   ]
   const referenceIssues = pageReferenceIssues(sections, scopes)
   const referenceRoots = scopes.flatMap((scope) => scope.roots)

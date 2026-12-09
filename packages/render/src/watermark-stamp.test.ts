@@ -47,13 +47,19 @@ test('refuses a placement whose output page is beyond the PDF', async () => {
 test('received stamping refuses a mismatched layer and invalid placements', async () => {
   const facts = receivedPageFacts({ mediaBox: { x: 0, y: 0, width: 200, height: 300 }, rotate: 0, page: 1 })
   await expect(
-    stampReceivedWatermark(await PDFDocument.load(await fixture(1, 'source')), await fixture(2, 'layer'), [{ layerPage: 0, outputPage: 1, facts }]),
+    stampReceivedWatermark(await PDFDocument.load(await fixture(1, 'source')), await fixture(2, 'layer'), [
+      { layerPage: 0, outputPage: 1, facts },
+    ]),
   ).rejects.toThrow('watermark layer has 2 pages for 1 selected output pages')
   await expect(
-    stampReceivedWatermark(await PDFDocument.load(await fixture(1, 'source')), await fixture(1, 'layer'), [{ layerPage: 1, outputPage: 1, facts }]),
+    stampReceivedWatermark(await PDFDocument.load(await fixture(1, 'source')), await fixture(1, 'layer'), [
+      { layerPage: 1, outputPage: 1, facts },
+    ]),
   ).rejects.toThrow('could not be matched to output page 1')
   await expect(
-    stampReceivedWatermark(await PDFDocument.load(await fixture(1, 'source')), await fixture(1, 'layer'), [{ layerPage: 0, outputPage: 2, facts }]),
+    stampReceivedWatermark(await PDFDocument.load(await fixture(1, 'source')), await fixture(1, 'layer'), [
+      { layerPage: 0, outputPage: 2, facts },
+    ]),
   ).rejects.toThrow('could not be matched to output page 2')
 })
 
@@ -103,7 +109,9 @@ test('validates watermark selection against every laid-out slot-fill copy', asyn
 
   await stamper.stamp([{ bytes: await fixture(2, 'first'), page }])
   expect(() => stamper.validate()).toThrow(
-    new RenderRefusedError('The watermark selects physical page 3, but the laid-out output has 2 pages; select a page from 1 through 2 to clear this refusal.'),
+    new RenderRefusedError(
+      'The watermark selects physical page 3, but the laid-out output has 2 pages; select a page from 1 through 2 to clear this refusal.',
+    ),
   )
 
   await stamper.stamp([{ bytes: await fixture(2, 'second'), page }])
@@ -123,7 +131,14 @@ test('the layer carries page font facts but none of the document CSS', async () 
     return body({ evaluate: async () => {}, pdf: async () => fixture(1, 'layer') } as never)
   }) as TabRunner
   await applyWatermark(
-    [{ bytes: await fixture(1, 'reader'), page, fontFamily: 'Page Sans', fontFaceCss: '@font-face{font-family:"Page Sans";src:local(Arial)}' }],
+    [
+      {
+        bytes: await fixture(1, 'reader'),
+        page,
+        fontFamily: 'Page Sans',
+        fontFaceCss: '@font-face{font-family:"Page Sans";src:local(Arial)}',
+      },
+    ],
     { watermark: { text: 'Draft' }, css: 'section{break-after:avoid}' },
     '',
     {} as RenderDeadline,

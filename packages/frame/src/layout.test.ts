@@ -76,6 +76,10 @@ test('a constrained compound selector discovers a provider from parsed elements'
 })
 
 test('registration refuses selectors outside the provider grammar', () => {
-  expect(() => registerLayoutProvider('bad', { script: async () => '', selects: 'main > p' })).toThrow('one compound tag and attribute selector')
-  expect(() => registerLayoutProvider('bad', { script: async () => '', selects: '.class' })).toThrow('one compound tag and attribute selector')
+  expect(() => registerLayoutProvider('bad', { script: async () => '', selects: 'main > p' })).toThrow(
+    'one compound tag and attribute selector',
+  )
+  expect(() => registerLayoutProvider('bad', { script: async () => '', selects: '.class' })).toThrow(
+    'one compound tag and attribute selector',
+  )
 })

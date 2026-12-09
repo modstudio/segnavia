@@ -49,7 +49,9 @@ describe('board property commands', () => {
       const b = result.board.items.find((item) => item.id === 'b')
       expect((a?.x ?? 0) < (b?.x ?? 0)).toBe(nextDirection === 'ltr')
       expect(result.board.items.find((item) => item.id === 'c')).toEqual(before.items.find((item) => item.id === 'c'))
-      expect(result.adjustments).toContainEqual(expect.objectContaining({ kind: 'auto-layout', id: 'auto', detail: expect.stringContaining(nextDirection) }))
+      expect(result.adjustments).toContainEqual(
+        expect.objectContaining({ kind: 'auto-layout', id: 'auto', detail: expect.stringContaining(nextDirection) }),
+      )
     })
   }
 

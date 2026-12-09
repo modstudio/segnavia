@@ -85,5 +85,7 @@ export function resizeReleaseCommand(board: Board, id: string, corner: string): 
 
 export function labelResizeReleaseCommand(board: Board, id: string): BoardCommand | undefined {
   const label = board.labels.find((entry) => entry.id === id)
-  return label?.width === undefined ? undefined : { type: 'label-set', label: { id }, width: label.width, target: { at: { x: label.x, y: label.y } } }
+  return label?.width === undefined
+    ? undefined
+    : { type: 'label-set', label: { id }, width: label.width, target: { at: { x: label.x, y: label.y } } }
 }

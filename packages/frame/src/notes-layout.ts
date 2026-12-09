@@ -41,7 +41,11 @@ export function notesLayoutGeometry(size: Deck['size'], notesPaper: PrintInput =
   const widthScale = (trimWidth - margin * 2) / size.width
   const heightScale = (trimHeight - margin * 2 - border * 2 - FIRST_SHEET_NOTES_SPACE) / size.height
   const scale = Math.min(widthScale, heightScale)
-  return { sheet, border, slide: { x: bleed + margin + border, y: bleed + margin + border, width: size.width * scale, height: size.height * scale, scale } }
+  return {
+    sheet,
+    border,
+    slide: { x: bleed + margin + border, y: bleed + margin + border, width: size.width * scale, height: size.height * scale, scale },
+  }
 }
 
 export function speakerNotes(slide: Pick<Slide, 'notes' | 'narration'>): string {
@@ -75,7 +79,8 @@ export function paginateNotes(target: Document | null, sheetLimit?: number): Not
       const prefix = text.slice(0, length)
       const boundaries = [0]
       if (typeof Intl.Segmenter === 'function') {
-        for (const part of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(prefix)) boundaries.push(part.index + part.segment.length)
+        for (const part of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(prefix))
+          boundaries.push(part.index + part.segment.length)
       } else {
         let offset = 0
         for (const point of prefix) {

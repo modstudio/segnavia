@@ -103,7 +103,15 @@ function documentTitle(deck: Pick<Deck, 'title'>, options: { title?: string }): 
   return title ? `<title>${escapeHtml(title)}</title>` : ''
 }
 
-function transformedMedia(width: number, height: number, src: string, alt: string, image: Deck['size'], placement: ImagePlacement, annotations = ''): string {
+function transformedMedia(
+  width: number,
+  height: number,
+  src: string,
+  alt: string,
+  image: Deck['size'],
+  placement: ImagePlacement,
+  annotations = '',
+): string {
   const transform = `translate(${placement.x}px,${placement.y}px) scale(${placement.scale})`
   const frame = imageFrameStyle(placement, { width, height })
   const imageStyle = frame ? `border-radius:${frame.borderRadius};box-shadow:${frame.boxShadow};` : ''
@@ -136,7 +144,14 @@ function slideBody(deck: Deck, slide: Slide, options: PrintOptions): string {
   const content = slide.content
   if ('media' in content) {
     refuseDeclaredSoundsForPrint([content.media], 'print')
-    return naturalImage(width, height, placementPlaceholderSource(), content.media.alt?.text ?? '', content.media.fit ?? deck.fit, deck.frame)
+    return naturalImage(
+      width,
+      height,
+      placementPlaceholderSource(),
+      content.media.alt?.text ?? '',
+      content.media.fit ?? deck.fit,
+      deck.frame,
+    )
   }
   const frame = (html: string) => {
     const layoutScripts = layoutsForHtml(html, options.layoutScripts ?? [])
@@ -162,7 +177,10 @@ function slideBody(deck: Deck, slide: Slide, options: PrintOptions): string {
   }
 }
 
-export function printableDeck(input: DocumentInput, options: PrintOptions & { notesSheetFont?: { family: string; css: string } } = {}): string {
+export function printableDeck(
+  input: DocumentInput,
+  options: PrintOptions & { notesSheetFont?: { family: string; css: string } } = {},
+): string {
   const document = resolveEdition(parseDocument(input, { newId: options.newId }), options.edition)
   refuseNamedDocumentBrand(document, 'printableDeckValue')
   return printableDeckValue(deckFromDocument(document), options)
@@ -221,7 +239,10 @@ export interface PrintableDeckDocument {
   imposed: Imposed
 }
 
-export function printableDeckDocument(input: DocumentInput, options: PrintOptions & { imposition: ImpositionInput }): PrintableDeckDocument {
+export function printableDeckDocument(
+  input: DocumentInput,
+  options: PrintOptions & { imposition: ImpositionInput },
+): PrintableDeckDocument {
   const document = resolveEdition(parseDocument(input, { newId: options.newId }), options.edition)
   refuseNamedDocumentBrand(document, 'printableDeckValueDocument')
   return printableDeckValueDocument(deckFromDocument(document), options)
@@ -230,7 +251,9 @@ export function printableDeckDocument(input: DocumentInput, options: PrintOption
 export function printableDeckValueDocument(deck: Deck, options: PrintOptions & { imposition: ImpositionInput }): PrintableDeckDocument {
   deckPressSettings(deck, options)
   if (options.layout === 'notes') {
-    throw new RangeError("layout: 'notes' and imposition cannot be combined. Remove either layout: 'notes' or imposition to clear this refusal.")
+    throw new RangeError(
+      "layout: 'notes' and imposition cannot be combined. Remove either layout: 'notes' or imposition to clear this refusal.",
+    )
   }
   const imposition = Imposition.parse(options.imposition)
   const imposed = impose(imposition, deck.slides.length, deck.print)
@@ -253,10 +276,18 @@ export function printableDeckValueDocument(deck: Deck, options: PrintOptions & {
   // Papers and placement boxes use physical coordinates; each slide frame
   // keeps its own direction while the document keeps the deck's direction.
   const rootAttributes = ` dir="${resolveDirection(deck.dir, deck.lang, deck.title)}"${deck.lang ? ` lang="${escapeHtml(deck.lang)}"` : ''}`
-  return { html: imposedPaperDocument(imposed.paper, rootAttributes, imposedPaperBodies(imposed, placementBody), documentTitle(deck, options)), imposed }
+  return {
+    html: imposedPaperDocument(imposed.paper, rootAttributes, imposedPaperBodies(imposed, placementBody), documentTitle(deck, options)),
+    imposed,
+  }
 }
 
-function pageFrame(page: HtmlPage, imposition: Imposition, placement: ReturnType<typeof impose>['placements'][number], options: PrintablePagesOptions) {
+function pageFrame(
+  page: HtmlPage,
+  imposition: Imposition,
+  placement: ReturnType<typeof impose>['placements'][number],
+  options: PrintablePagesOptions,
+) {
   const fit = fitPage(page, placement, imposition.fit, options.pageWidths)
   const layout = pagePlacementLayout(page.size, placement, fit)
   const properties = page.print ? printProperties(page.print) : ''
@@ -328,11 +359,19 @@ function loweredPrintablePages(inputs: PageOrPrintedInput[], valueEntry: string,
   })
 }
 
-export function printablePagesDocument(inputs: PageOrPrintedInput[], imposition: Imposition, options: PrintablePagesOptions = {}): PrintablePagesDocument {
+export function printablePagesDocument(
+  inputs: PageOrPrintedInput[],
+  imposition: Imposition,
+  options: PrintablePagesOptions = {},
+): PrintablePagesDocument {
   return printableHtmlPagesDocument(loweredPrintablePages(inputs, 'printablePageValuesDocument', options.edition), imposition, options)
 }
 
-export function printablePageValuesDocument(pages: Page[], imposition: Imposition, options: PrintablePagesOptions = {}): PrintablePagesDocument {
+export function printablePageValuesDocument(
+  pages: Page[],
+  imposition: Imposition,
+  options: PrintablePagesOptions = {},
+): PrintablePagesDocument {
   return printableHtmlPagesDocument(
     pages.map((page) => {
       refuseSectionedImpositionPage(page)
@@ -343,7 +382,11 @@ export function printablePageValuesDocument(pages: Page[], imposition: Impositio
   )
 }
 
-export function printableHtmlPagesDocument(pages: HtmlPage[], imposition: Imposition, options: PrintablePagesOptions = {}): PrintablePagesDocument {
+export function printableHtmlPagesDocument(
+  pages: HtmlPage[],
+  imposition: Imposition,
+  options: PrintablePagesOptions = {},
+): PrintablePagesDocument {
   if (pages.length === 0) throw new RangeError('There is nothing to print. Pass at least one page to clear this refusal.')
   const geometryRefusal = mixedImpositionGeometryRefusal(pages)
   if (geometryRefusal) throw new RangeError(geometryRefusal)

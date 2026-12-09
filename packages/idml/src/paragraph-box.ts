@@ -149,7 +149,9 @@ export function paragraphBoxDeclarations(options: ParagraphBoxOptions): string[]
     : undefined
   if (color) {
     const tint = Number(values.ParagraphShadingTint)
-    output.push(`background-color:${Number.isFinite(tint) && tint >= 0 && tint < 100 ? `color-mix(in srgb, ${color} ${tint}%, #fff)` : color}`)
+    output.push(
+      `background-color:${Number.isFinite(tint) && tint >= 0 && tint < 100 ? `color-mix(in srgb, ${color} ${tint}%, #fff)` : color}`,
+    )
   }
   cornerDeclarations(options, output)
   reportUnmappedOptions(options)

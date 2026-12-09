@@ -13,7 +13,8 @@ import {
 } from '@segnavia/html'
 import { frameBrandLogo } from './frame-style-sheets.ts'
 
-export const PARENT_MOTIF_SOURCE_REFUSAL = 'A parent-page motif placement could not establish its motif source; provide motifs.source to clear this refusal.'
+export const PARENT_MOTIF_SOURCE_REFUSAL =
+  'A parent-page motif placement could not establish its motif source; provide motifs.source to clear this refusal.'
 
 export interface MotifsOptions {
   source: MotifSource
@@ -127,7 +128,10 @@ export function expandedPageParents(page: HtmlPage | PrintedHtmlPage, parentResu
   return (page.printedPages?.parents ?? []).map((parent) => ({
     ...parent,
     regions: Object.fromEntries(
-      Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: parentResults.get(`${parent.name}:${name}`)?.html ?? region.html }]),
+      Object.entries(parent.regions).map(([name, region]) => [
+        name,
+        { ...region, html: parentResults.get(`${parent.name}:${name}`)?.html ?? region.html },
+      ]),
     ),
   }))
 }

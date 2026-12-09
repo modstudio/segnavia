@@ -111,7 +111,12 @@ function receiveExtend(reader: BitReader, category: number): number {
   return bits < vt ? bits + (-1 << category) + 1 : bits
 }
 
-function decodeBlock(reader: BitReader, dcTable: Map<number, number>, acTable: Map<number, number>, previousDc: number): { coeffs: Int32Array; dc: number } {
+function decodeBlock(
+  reader: BitReader,
+  dcTable: Map<number, number>,
+  acTable: Map<number, number>,
+  previousDc: number,
+): { coeffs: Int32Array; dc: number } {
   const coeffs = new Int32Array(64)
   const dc = previousDc + receiveExtend(reader, decodeSymbol(reader, dcTable))
   coeffs[0] = dc
@@ -153,7 +158,11 @@ function readQuant(payload: Uint8Array, quant: Uint8Array): void {
   for (let index = 0; index < 64; index++) quant[ZIGZAG[index] ?? 0] = payload[index + 1] ?? 1
 }
 
-function readHuffman(payload: Uint8Array, dcTables: Array<Map<number, number> | undefined>, acTables: Array<Map<number, number> | undefined>): void {
+function readHuffman(
+  payload: Uint8Array,
+  dcTables: Array<Map<number, number> | undefined>,
+  acTables: Array<Map<number, number> | undefined>,
+): void {
   const ident = payload[0] ?? 0
   const table = buildDecode(payload.subarray(1, 17), payload.subarray(17))
   if (ident >> 4 === 0) dcTables[ident & 15] = table
@@ -178,7 +187,15 @@ function readHeaders(bytes: Uint8Array): JpegTables {
   return tables
 }
 
-function paintBlock(samples: Uint8Array, width: number, height: number, channel: number, blockX: number, blockY: number, spatial: Float64Array): void {
+function paintBlock(
+  samples: Uint8Array,
+  width: number,
+  height: number,
+  channel: number,
+  blockX: number,
+  blockY: number,
+  spatial: Float64Array,
+): void {
   for (let y = 0; y < 8; y++) {
     const py = blockY * 8 + y
     if (py >= height) continue
@@ -210,7 +227,12 @@ function decodeScan(bytes: Uint8Array, tables: JpegTables): Uint8Array {
   return samples
 }
 
-export function decodeBaselineCmykJpeg(bytes: Uint8Array): { width: number; height: number; samples: Uint8Array; app14: Uint8Array | undefined } {
+export function decodeBaselineCmykJpeg(bytes: Uint8Array): {
+  width: number
+  height: number
+  samples: Uint8Array
+  app14: Uint8Array | undefined
+} {
   const tables = readHeaders(bytes)
   return { app14: tables.app14, height: tables.height, samples: decodeScan(bytes, tables), width: tables.width }
 }

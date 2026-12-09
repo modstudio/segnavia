@@ -13,7 +13,9 @@ export async function verifyNoteSeries(h: Harness) {
       const repeated = document.querySelector<HTMLAnchorElement>('[data-segnavia-note-repeat] > a')
       const endCall = document.querySelector<HTMLAnchorElement>('#segnavia-enref-1')
       const endBody = document.querySelector<HTMLAnchorElement>('#segnavia-en-1 > a')
-      const pageNotes = Array.from(document.querySelectorAll('[data-segnavia-page-note]')).map((note) => note.getAttribute('data-segnavia-page-note'))
+      const pageNotes = Array.from(document.querySelectorAll('[data-segnavia-page-note]')).map((note) =>
+        note.getAttribute('data-segnavia-page-note'),
+      )
       return {
         markers: [first?.textContent, second?.textContent, endCall?.textContent],
         links: [first?.getAttribute('href'), repeated?.getAttribute('href'), endCall?.getAttribute('href'), endBody?.getAttribute('href')],

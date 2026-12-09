@@ -77,7 +77,9 @@ test('marks metadata against the supplied page direction', async () => {
   source.addPage()
   const pdf = await source.save()
 
-  const rtl = await PDFDocument.load(await withDocumentMetadata(pdf, { title: 'English title' }, undefined, 'rtl'), { updateMetadata: false })
+  const rtl = await PDFDocument.load(await withDocumentMetadata(pdf, { title: 'English title' }, undefined, 'rtl'), {
+    updateMetadata: false,
+  })
   expect(rtl.getTitle()).toBe('\u200fEnglish title')
 
   const ltr = await PDFDocument.load(await withDocumentMetadata(pdf, { title: 'כותרת עברית' }, undefined, 'ltr'), { updateMetadata: false })
@@ -132,7 +134,11 @@ test('removes producer, creator, and render-time dates when no output date is kn
 })
 
 test.each([
-  [{ kind: 'instant', moment: Date.parse('2026-07-04T16:34:56.789Z'), zone: 'America/New_York' }, "D:20260704123456-04'00'", '2026-07-04T12:34:56.789-04:00'],
+  [
+    { kind: 'instant', moment: Date.parse('2026-07-04T16:34:56.789Z'), zone: 'America/New_York' },
+    "D:20260704123456-04'00'",
+    '2026-07-04T12:34:56.789-04:00',
+  ],
   [{ kind: 'date', date: '2026-11-14' }, 'D:20261114', '2026-11-14'],
 ] as const)('writes exact Info and XMP dates for %s', async (date, expectedPdf, expectedIso) => {
   const document = await PDFDocument.create({ updateMetadata: false })

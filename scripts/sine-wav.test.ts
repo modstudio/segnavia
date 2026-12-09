@@ -34,7 +34,10 @@ describe('sineWav', () => {
 
   test('contains 2.4 s of samples that follow a 440 Hz sine at 1/8 full scale', () => {
     expect(sampleCount).toBe(105_840)
-    const expected = Array.from({ length: sampleCount }, (_, i) => Math.round(Math.sin((2 * Math.PI * FREQUENCY * i) / SAMPLE_RATE) * AMPLITUDE) || 0)
+    const expected = Array.from(
+      { length: sampleCount },
+      (_, i) => Math.round(Math.sin((2 * Math.PI * FREQUENCY * i) / SAMPLE_RATE) * AMPLITUDE) || 0,
+    )
     const samples = Array.from({ length: sampleCount }, (_, i) => view.getInt16(HEADER_BYTES + i * 2, true))
     expect(samples).toEqual(expected)
   })

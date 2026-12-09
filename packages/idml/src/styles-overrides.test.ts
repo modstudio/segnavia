@@ -4,7 +4,13 @@ import { ReportCollector } from './report.ts'
 import { StyleMapper } from './styles.ts'
 import type { IdmlStyle } from './types.ts'
 
-const style = (id: string, name: string, properties: Record<string, string>, basedOn?: string, kind: IdmlStyle['kind'] = 'paragraph'): IdmlStyle => ({
+const style = (
+  id: string,
+  name: string,
+  properties: Record<string, string>,
+  basedOn?: string,
+  kind: IdmlStyle['kind'] = 'paragraph',
+): IdmlStyle => ({
   id,
   name,
   kind,
@@ -67,7 +73,9 @@ test('turns paragraph shading on and off in local overrides', () => {
   const css = mapper.css()
   expect(css).toContain(`.${on}{margin-block-start:2pt;padding-inline-start:5pt;background-color:#000}`)
   expect(css).toContain(`.${off}{margin-block-start:4pt;margin-block-end:3pt;padding-block-start:0pt;padding-block-end:0pt`)
-  expect(css).toContain('padding-inline-start:10pt;padding-inline-end:20pt;margin-inline-start:0pt;margin-inline-end:0pt;background-color:transparent')
+  expect(css).toContain(
+    'padding-inline-start:10pt;padding-inline-end:20pt;margin-inline-start:0pt;margin-inline-end:0pt;background-color:transparent',
+  )
   expect(css).toContain('border-start-start-radius:0pt;border-start-end-radius:0pt;border-end-start-radius:0pt;border-end-end-radius:0pt')
 })
 

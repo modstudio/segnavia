@@ -64,7 +64,9 @@ export async function buildAuthoringDemo(root: string, site: string, shell: (bod
   )
   writeFileSync(
     path.join(site, 'authoring-rtl.html'),
-    shell('<segnavia-player id="player" rail src="deck-probe-rtl.json" hash="off"></segnavia-player><script type="module" src="authoring-demo.js"></script>'),
+    shell(
+      '<segnavia-player id="player" rail src="deck-probe-rtl.json" hash="off"></segnavia-player><script type="module" src="authoring-demo.js"></script>',
+    ),
   )
   writeFileSync(
     path.join(site, 'authoring-print-frames.html'),
@@ -81,7 +83,12 @@ export async function buildAuthoringDemo(root: string, site: string, shell: (bod
     '<!doctype html><html><head><meta charset="utf-8"><style>segnavia-stage,segnavia-thumbnail{display:block;width:320px;height:180px}</style></head><body><div id="late-root"></div><div id="early-root"></div><script type="module" src="vue-demo.js"></script></body></html>',
   )
   for (const entry of ['authoring-demo', 'react-demo', 'vue-demo']) {
-    const built = await Bun.build({ entrypoints: [path.join(root, 'fixtures', `${entry}.ts`)], target: 'browser', format: 'esm', minify: true })
+    const built = await Bun.build({
+      entrypoints: [path.join(root, 'fixtures', `${entry}.ts`)],
+      target: 'browser',
+      format: 'esm',
+      minify: true,
+    })
     if (!built.success || !built.outputs[0]) throw new Error(`Could not build ${entry}: ${built.logs.join('\n')}`)
     await Bun.write(path.join(site, `${entry}.js`), built.outputs[0])
   }

@@ -17,7 +17,12 @@ export function revealTarget(board: Board, shapes: BoardShapes, id: string): Rev
   return {
     kind: 'item',
     item,
-    bounds: { x: item.x, y: item.y, width: item.width, height: itemHeight(item, shapes.items[item.id] as { width: number; height: number }) },
+    bounds: {
+      x: item.x,
+      y: item.y,
+      width: item.width,
+      height: itemHeight(item, shapes.items[item.id] as { width: number; height: number }),
+    },
   }
 }
 

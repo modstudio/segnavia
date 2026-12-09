@@ -9,7 +9,12 @@ export interface NoteViewGeometry {
 
 export function inspectNoteViewGeometry(): NoteViewGeometry {
   function containsRect(outer: DOMRect, inner: DOMRect, slack: number) {
-    return inner.left >= outer.left - slack && inner.right <= outer.right + slack && inner.top >= outer.top - slack && inner.bottom <= outer.bottom + slack
+    return (
+      inner.left >= outer.left - slack &&
+      inner.right <= outer.right + slack &&
+      inner.top >= outer.top - slack &&
+      inner.bottom <= outer.bottom + slack
+    )
   }
 
   function intersectsRect(outer: DOMRect, inner: DOMRect) {

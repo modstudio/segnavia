@@ -69,7 +69,9 @@ export async function verifyDeckHost(h: Harness) {
   check('deck host: a turn reveals the unchanged neighbor frame and mounts three', turn.same && turn.count === 3, JSON.stringify(turn))
 
   const reorder = await page.evaluate(async () => {
-    const host = (window as unknown as { __deckHost: { ids: string[]; reload(ids: string[], edits?: Record<string, string>): Promise<void> } }).__deckHost
+    const host = (
+      window as unknown as { __deckHost: { ids: string[]; reload(ids: string[], edits?: Record<string, string>): Promise<void> } }
+    ).__deckHost
     const active = document.querySelector('#deck [data-active] iframe') as HTMLIFrameElement
     active.dataset.reorderIdentity = 'kept'
     await host.reload(['slide-2', ...host.ids.filter((id) => id !== 'slide-2')])
@@ -187,7 +189,11 @@ export async function verifyDeckHost(h: Harness) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(200)
   const phone = await fitFacts(h)
-  check('deck host: viewport fit stays within desk and phone windows and reports width', desk.ok && phone.ok, JSON.stringify({ desk, phone }))
+  check(
+    'deck host: viewport fit stays within desk and phone windows and reports width',
+    desk.ok && phone.ok,
+    JSON.stringify({ desk, phone }),
+  )
 
   const titles = await page.evaluate(async () => {
     const host = (window as unknown as { __deckHost: { ids: string[]; reload(ids: string[]): Promise<void> } }).__deckHost
@@ -261,7 +267,10 @@ export async function verifyDeckHost(h: Harness) {
     const firstIncoming = document.querySelector<HTMLElement>('#deck [data-incoming]')
     await host.setCss('h1{background:rgb(34, 197, 94)}')
     const replacement = document.querySelector<HTMLElement>('#deck [data-incoming]')
-    return { firstRemoved: Boolean(firstIncoming) && !firstIncoming?.isConnected, replaced: Boolean(replacement) && replacement !== firstIncoming }
+    return {
+      firstRemoved: Boolean(firstIncoming) && !firstIncoming?.isConnected,
+      replaced: Boolean(replacement) && replacement !== firstIncoming,
+    }
   })
   await page.waitForFunction(() => document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'sandboxed-2')
   const pendingBackground = await page
@@ -300,7 +309,9 @@ export async function verifyDeckHost(h: Harness) {
     const host = (window as unknown as { __deckHost: { controller: { go(index: number): Promise<void> } } }).__deckHost
     void host.controller.go(1)
   })
-  await page.waitForFunction(() => document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'held', undefined, { timeout: 2000 })
+  await page.waitForFunction(() => document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'held', undefined, {
+    timeout: 2000,
+  })
   const timeoutElapsed = performance.now() - timeoutStarted
   const timeoutCount = await page.locator(`${STAGE} iframe`).count()
   check(

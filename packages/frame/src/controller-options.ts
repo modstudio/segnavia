@@ -18,7 +18,11 @@ export function captionsPolicy(deck: Deck | null, options: PlayerOptions): 'on' 
   return options.captions ?? deck?.captions ?? 'viewer'
 }
 
-export function playerOptionState(deck: Deck, captionsVisible: boolean, options: PlayerOptions): Pick<DeckState, 'playback' | 'captionsVisible' | 'seek'> {
+export function playerOptionState(
+  deck: Deck,
+  captionsVisible: boolean,
+  options: PlayerOptions,
+): Pick<DeckState, 'playback' | 'captionsVisible' | 'seek'> {
   const captions = captionsPolicy(deck, options)
   return {
     playback: options.playback ?? deck.playback ?? 'segmented',
@@ -54,7 +58,10 @@ export function assertPublishedShotAnnotations(slide: Slide, published: Publishe
 
 export function resolvedPublishedShot(href: string, published: PublishedShot, reference: ShotReference): ResolvedShot {
   const deviceShots = Object.fromEntries(
-    Object.entries(published.deviceShots ?? {}).map(([device, value]) => [device, value ? { ...value, src: new URL(value.src, href).href } : value]),
+    Object.entries(published.deviceShots ?? {}).map(([device, value]) => [
+      device,
+      value ? { ...value, src: new URL(value.src, href).href } : value,
+    ]),
   ) as PublishedShot['deviceShots']
   return referenceOverrides(
     {

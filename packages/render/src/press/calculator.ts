@@ -39,13 +39,20 @@ function parseNumber(source: string, at: number): { end: number; op: CalculatorO
 
 function parseOperator(source: string, at: number): { end: number; op: CalculatorOp } {
   const match = OPERATOR.exec(source.slice(at))
-  if (!match) return calculatorRefuse(`calculator token ${classifiedOperatorName(source[at] ?? 'other')}`, 'a PDF calculator operator, number, or procedure')
+  if (!match)
+    return calculatorRefuse(
+      `calculator token ${classifiedOperatorName(source[at] ?? 'other')}`,
+      'a PDF calculator operator, number, or procedure',
+    )
   return { end: at + match[0].length, op: { kind: 'operator', name: match[0] } }
 }
 
 function parseProcedure(source: string, at: number, depth: number): { end: number; op: CalculatorOp } {
   if (depth > MAX_CALCULATOR_PROCEDURE_DEPTH)
-    return calculatorRefuse(`calculator procedure nesting over ${MAX_CALCULATOR_PROCEDURE_DEPTH}`, `at most ${MAX_CALCULATOR_PROCEDURE_DEPTH} levels`)
+    return calculatorRefuse(
+      `calculator procedure nesting over ${MAX_CALCULATOR_PROCEDURE_DEPTH}`,
+      `at most ${MAX_CALCULATOR_PROCEDURE_DEPTH} levels`,
+    )
   const body: CalculatorOp[] = []
   let cursor = skipSpace(source, at + 1)
   while (cursor < source.length && source[cursor] !== '}') {

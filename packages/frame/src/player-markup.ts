@@ -1,7 +1,9 @@
 import { DEVICES } from '@segnavia/format'
 import { forwardedIconSlot, iconSlot } from './icon-slots.ts'
 
-const DEVICE_EXPORT_PARTS = ['device-group', 'device-option', 'device-option-checked', ...DEVICES.map((device) => `device-${device}`)].join(',')
+const DEVICE_EXPORT_PARTS = ['device-group', 'device-option', 'device-option-checked', ...DEVICES.map((device) => `device-${device}`)].join(
+  ',',
+)
 
 export const PLAYER_MARKUP = `<div class="fit-reserve" aria-hidden="true"></div><div class="player" part="player">
   <div class="body" part="body"><div class="screen" part="screen"><segnavia-stage part="stage"></segnavia-stage><segnavia-refusal part="refusal" exportparts="panel:refusal-panel,heading:refusal-heading,message:refusal-message"></segnavia-refusal></div><segnavia-notes part="notes"></segnavia-notes></div>

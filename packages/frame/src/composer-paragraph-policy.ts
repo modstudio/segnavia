@@ -34,7 +34,12 @@ export function paragraphCompositionAction(previousInlineSize: number | undefine
   return shouldCompose ? 'compose' : 'leave'
 }
 
-export function paragraphBaseDirection(ownDirection: string | null, unicodeBidi: string, text: string, computedDirection: string): 'ltr' | 'rtl' {
+export function paragraphBaseDirection(
+  ownDirection: string | null,
+  unicodeBidi: string,
+  text: string,
+  computedDirection: string,
+): 'ltr' | 'rtl' {
   const pageDirection = computedDirection === 'rtl' ? 'rtl' : 'ltr'
   const direction = ownDirection?.toLowerCase()
   if (direction === 'ltr' || direction === 'rtl') return direction

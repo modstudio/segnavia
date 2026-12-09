@@ -16,7 +16,11 @@ export async function verifyReactAuthoring(h: Harness) {
     const player = document.querySelector('segnavia-player') as HTMLElement & {
       controller?: unknown
     }
-    return Boolean(player?.shadowRoot?.querySelector('[data-authoring-notes]')) && holder.reactAuthoring && holder.reactDeckController === player?.controller
+    return (
+      Boolean(player?.shadowRoot?.querySelector('[data-authoring-notes]')) &&
+      holder.reactAuthoring &&
+      holder.reactDeckController === player?.controller
+    )
   })
   const notes = page.locator(`${PLAYER} textarea[part="notes-editor"]`)
   await notes.fill('Strict replacement draft')
@@ -69,8 +73,14 @@ export async function verifyReactAuthoring(h: Harness) {
     const holder = window as unknown as { reactSetTimeout?: typeof setTimeout }
     if (holder.reactSetTimeout) window.setTimeout = holder.reactSetTimeout
   })
-  check('React StrictMode replacement keeps the navigation save guard', navigationSaves.includes('Strict mode navigation draft'), navigationSaves.join(','))
-  await page.locator(PLAYER).evaluate(async (player: HTMLElement & { controller: { previous(): Promise<void> } }) => player.controller.previous())
+  check(
+    'React StrictMode replacement keeps the navigation save guard',
+    navigationSaves.includes('Strict mode navigation draft'),
+    navigationSaves.join(','),
+  )
+  await page
+    .locator(PLAYER)
+    .evaluate(async (player: HTMLElement & { controller: { previous(): Promise<void> } }) => player.controller.previous())
   await page.evaluate(() => ((window as unknown as { reactFacts: { saves: string[] } }).reactFacts.saves.length = 0))
   await page.evaluate(() => (window as unknown as { reactSetRail(value: boolean): void }).reactSetRail(true))
   await page.waitForFunction(() => document.querySelector('segnavia-player')?.hasAttribute('rail'))
@@ -84,7 +94,11 @@ export async function verifyReactAuthoring(h: Harness) {
   await page.evaluate(() => (window as unknown as { reactUnsetPaperPicker(): void }).reactUnsetPaperPicker())
   await page.waitForFunction(() => {
     const picker = document.querySelector('segnavia-paper-picker') as HTMLElement & { value?: { paper: string; orientation: string } }
-    return picker?.value?.paper === 'a4' && picker.value.orientation === 'portrait' && picker.shadowRoot?.querySelector('.paper span')?.textContent === 'Paper'
+    return (
+      picker?.value?.paper === 'a4' &&
+      picker.value.orientation === 'portrait' &&
+      picker.shadowRoot?.querySelector('.paper span')?.textContent === 'Paper'
+    )
   })
   check('React can set then unset both optional paper picker properties', true)
   await page.locator('#react-thumbnail').scrollIntoViewIfNeeded()
@@ -158,7 +172,8 @@ export async function verifyReactAuthoring(h: Harness) {
         controllerFollowed: holder.reactDeckController === (newPlayer as unknown as { controller?: unknown })?.controller,
       }
     }, oldPlayer)
-  const followed = (facts: Awaited<ReturnType<typeof replacementFacts>>) => facts.replaced && facts.oldDetached && facts.newAttached && facts.controllerFollowed
+  const followed = (facts: Awaited<ReturnType<typeof replacementFacts>>) =>
+    facts.replaced && facts.oldDetached && facts.newAttached && facts.controllerFollowed
   const deadline = Date.now() + BOUNDED_WAIT_MS
   let replacement = await replacementFacts()
   while (!followed(replacement) && Date.now() < deadline) {
@@ -169,7 +184,9 @@ export async function verifyReactAuthoring(h: Harness) {
   await page.locator(`${PLAYER} textarea[part="notes-editor"]`).fill('Unmounted React draft')
   const unmountedPlayer = await page.locator(PLAYER).elementHandle()
   await page.evaluate(() => (window as unknown as { reactUnmount(): void }).reactUnmount())
-  await page.waitForFunction(() => (window as unknown as { reactFacts: { saves: string[] } }).reactFacts.saves.includes('Unmounted React draft'))
+  await page.waitForFunction(() =>
+    (window as unknown as { reactFacts: { saves: string[] } }).reactFacts.saves.includes('Unmounted React draft'),
+  )
   const detached = await unmountedPlayer?.evaluate((player) => player.shadowRoot?.querySelector('[data-authoring-notes]') === null)
   check('React unmount detaches authoring and saves a pending edit', detached === true)
 }

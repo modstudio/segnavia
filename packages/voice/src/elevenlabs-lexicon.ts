@@ -91,18 +91,26 @@ export async function publishElevenLabsLexicon(options: {
       : { ...shared, type: 'alias', alias: entry.say }
   })
   const updating = options.dictionaryId !== undefined
-  const path = updating ? `pronunciation-dictionaries/${encodeURIComponent(options.dictionaryId ?? '')}/set-rules` : 'pronunciation-dictionaries/add-from-rules'
+  const path = updating
+    ? `pronunciation-dictionaries/${encodeURIComponent(options.dictionaryId ?? '')}/set-rules`
+    : 'pronunciation-dictionaries/add-from-rules'
   const response = await dictionaryRequest({
     apiKey: options.apiKey,
     path,
     method: 'POST',
     signal: options.signal,
-    body: updating ? { rules } : { name: options.name, ...(options.description === undefined ? {} : { description: options.description }), rules },
+    body: updating
+      ? { rules }
+      : { name: options.name, ...(options.description === undefined ? {} : { description: options.description }), rules },
   })
   return dictionaryReply(response)
 }
 
-export async function archiveElevenLabsLexicon(options: { apiKey: () => string; dictionaryId: string; signal?: AbortSignal }): Promise<void> {
+export async function archiveElevenLabsLexicon(options: {
+  apiKey: () => string
+  dictionaryId: string
+  signal?: AbortSignal
+}): Promise<void> {
   await dictionaryRequest({
     apiKey: options.apiKey,
     path: `pronunciation-dictionaries/${encodeURIComponent(options.dictionaryId)}`,

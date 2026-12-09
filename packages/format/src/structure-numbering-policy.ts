@@ -13,7 +13,14 @@ function isChapter(section: BookSectionEntry): boolean {
   return !('record' in section.entry && section.entry.record !== undefined)
 }
 
-function issue(path: (string | number)[], node: string, field: string, value: number, style: NumberSystem, maximum: number): StructureNumberingIssue {
+function issue(
+  path: (string | number)[],
+  node: string,
+  field: string,
+  value: number,
+  style: NumberSystem,
+  maximum: number,
+): StructureNumberingIssue {
   return {
     path,
     message: `${node} at ${path.slice(0, -1).join('.')} sets ${field} ${value}, outside the ${style} maximum ${maximum}; set ${field} to at most ${maximum} or change its effective style to clear this refusal`,
@@ -51,13 +58,26 @@ function partEntries(book: BookDivisions): BookSectionEntry[] {
   return parts
 }
 
-function authoredNumberIssue(section: BookSectionEntry, level: 'part' | 'chapter', settings: StructureNumberSettings): StructureNumberingIssue[] {
+function authoredNumberIssue(
+  section: BookSectionEntry,
+  level: 'part' | 'chapter',
+  settings: StructureNumberSettings,
+): StructureNumberingIssue[] {
   const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false }
   if (typeof entry.number !== 'number') return []
   const style = structureNumberStyle(section, level, settings)
   const maximum = numberSystemMaximum(style)
   if (maximum === undefined || entry.number <= maximum) return []
-  return [issue([...section.path, 'number'], `${level} ${JSON.stringify(plainText(entry.title) ?? section.id)}`, 'number', entry.number, style, maximum)]
+  return [
+    issue(
+      [...section.path, 'number'],
+      `${level} ${JSON.stringify(plainText(entry.title) ?? section.id)}`,
+      'number',
+      entry.number,
+      style,
+      maximum,
+    ),
+  ]
 }
 
 function restartIssues(section: BookSectionEntry, settings: StructureNumberSettings): StructureNumberingIssue[] {

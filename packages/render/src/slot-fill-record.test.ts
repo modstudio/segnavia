@@ -27,7 +27,9 @@ test('filledBook accepts a record-template slot used by template HTML', async ()
   const book = Book.parse({
     title: 'Records',
     mode: 'continuous',
-    templates: [{ name: 'row', html: '<p data-slot-value="name">Authored name</p>', slots: [{ key: 'name', label: 'Name', type: 'text' }] }],
+    templates: [
+      { name: 'row', html: '<p data-slot-value="name">Authored name</p>', slots: [{ key: 'name', label: 'Name', type: 'text' }] },
+    ],
     body: [{ id: 'one', title: 'One', html: '<p>Body</p>' }],
   })
 

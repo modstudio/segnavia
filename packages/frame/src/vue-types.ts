@@ -1,4 +1,14 @@
-import type { DocumentInput, Fill, FillValues, Print, PrintInput, PrintSetting, SlotDeclaration, SlotReport, TransitionInput } from '@segnavia/format'
+import type {
+  DocumentInput,
+  Fill,
+  FillValues,
+  Print,
+  PrintInput,
+  PrintSetting,
+  SlotDeclaration,
+  SlotReport,
+  TransitionInput,
+} from '@segnavia/format'
 import type { PaperPickerLabelOverrides } from './controls-entry.ts'
 import type { ItemSettingsControls } from './item-settings-controls.ts'
 import type { ItemSettingsLabels } from './item-settings-labels.ts'
@@ -44,7 +54,9 @@ export type ElementPropertyWrites = {
   }
 }
 
-export type CamelEvent<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Capitalize<Head>}${CamelEvent<Tail>}` : Capitalize<S>
+export type CamelEvent<S extends string> = S extends `${infer Head}-${infer Tail}`
+  ? `${Capitalize<Head>}${CamelEvent<Tail>}`
+  : Capitalize<S>
 
 export declare const nativeEvent: unique symbol
 export type NativeEvent<E extends Event> = { readonly [nativeEvent]: E }

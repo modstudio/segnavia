@@ -10,7 +10,11 @@ export const MAX_PROFILE_TAGS = 256
 
 type Records = Record<string, TagRecord>
 
-function header(bytes: Uint8Array, view: DataView, bounds: TagBounds): Pick<Profile, 'majorVersion' | 'profileClass' | 'colorSpace' | 'pcs'> {
+function header(
+  bytes: Uint8Array,
+  view: DataView,
+  bounds: TagBounds,
+): Pick<Profile, 'majorVersion' | 'profileClass' | 'colorSpace' | 'pcs'> {
   need(0, 132, bounds)
   if (signature(bytes, 36, bounds) !== 'acsp') refuse(`header signature ${JSON.stringify(signature(bytes, 36, bounds))}`, '"acsp"')
   const major = checked(bytes, 8, 'ICC header'),
@@ -19,7 +23,8 @@ function header(bytes: Uint8Array, view: DataView, bounds: TagBounds): Pick<Prof
   const profileClass = signature(bytes, 12, bounds)
   if (profileClass !== 'prtr' && profileClass !== 'mntr') refuse(`profile class ${JSON.stringify(profileClass)}`, 'prtr or mntr')
   const colorSpace = signature(bytes, 16, bounds)
-  if (colorSpace !== 'CMYK' && colorSpace !== 'GRAY' && colorSpace !== 'RGB ') refuse(`color space ${JSON.stringify(colorSpace)}`, 'CMYK, GRAY, or RGB')
+  if (colorSpace !== 'CMYK' && colorSpace !== 'GRAY' && colorSpace !== 'RGB ')
+    refuse(`color space ${JSON.stringify(colorSpace)}`, 'CMYK, GRAY, or RGB')
   const pcs = signature(bytes, 20, bounds)
   if (pcs !== 'Lab ' && pcs !== 'XYZ ') refuse(`PCS ${JSON.stringify(pcs)}`, 'Lab or XYZ')
   u32(view, 0, bounds)
@@ -58,7 +63,14 @@ function table(bytes: Uint8Array, view: DataView, all: Records, names: string[],
   return recordTable(bytes, view, record, inputs, outputs)
 }
 
-function optionalTable(bytes: Uint8Array, view: DataView, all: Records, names: string[], inputs: ChannelCount, outputs: ChannelCount): ColorTable | undefined {
+function optionalTable(
+  bytes: Uint8Array,
+  view: DataView,
+  all: Records,
+  names: string[],
+  inputs: ChannelCount,
+  outputs: ChannelCount,
+): ColorTable | undefined {
   const name = names.find((candidate) => all[candidate])
   if (!name) return undefined
   const record = all[name]

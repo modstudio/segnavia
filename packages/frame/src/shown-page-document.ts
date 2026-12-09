@@ -15,7 +15,11 @@ export interface ShownPageDocumentOptions {
   layoutScripts?: readonly LoadedLayoutScript[]
 }
 
-export function shownPageDocument(page: HtmlPage, resolved: PreparedSlots | undefined, options: ShownPageDocumentOptions & { nonce: string }): string {
+export function shownPageDocument(
+  page: HtmlPage,
+  resolved: PreparedSlots | undefined,
+  options: ShownPageDocumentOptions & { nonce: string },
+): string {
   return buildShownPageDocument(page, resolved, options).html
 }
 

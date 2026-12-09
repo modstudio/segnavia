@@ -37,14 +37,16 @@ test.each(['style', 'xmp'])('refuses an as-of value binding on <%s>', (tag) => {
 })
 
 test('fills an as-of value binding on a plain text element', () => {
-  expect(fillAsOfBindings('<p data-slot-value="asOf.date"></p>', { date: '2026-11-14', zone: 'UTC', kind: 'current' })).toBe('<p dir="auto">2026-11-14</p>')
+  expect(fillAsOfBindings('<p data-slot-value="asOf.date"></p>', { date: '2026-11-14', zone: 'UTC', kind: 'current' })).toBe(
+    '<p dir="auto">2026-11-14</p>',
+  )
 })
 
 test('fills the moment as isolated auto-direction text on a Hebrew page and omits an absent moment', () => {
   const html = '<main lang="he" dir="rtl"><time data-slot-value="asOf.moment">placeholder</time></main>'
-  expect(fillAsOfBindings(html, { date: '2026-11-14', zone: 'America/New_York', kind: 'current', moment: Date.parse('2026-11-14T13:00:00Z') })).toBe(
-    '<main lang="he" dir="rtl"><time dir="auto">2026-11-14T08:00:00-05:00</time></main>',
-  )
+  expect(
+    fillAsOfBindings(html, { date: '2026-11-14', zone: 'America/New_York', kind: 'current', moment: Date.parse('2026-11-14T13:00:00Z') }),
+  ).toBe('<main lang="he" dir="rtl"><time dir="auto">2026-11-14T08:00:00-05:00</time></main>')
   const absent = { date: '2026-11-14', zone: 'America/New_York', kind: 'current' } as const
   expect(asOfValues(absent)).not.toHaveProperty('asOf.moment')
   expect(fillAsOfBindings(html, absent)).toBe('<main lang="he" dir="rtl"><time>placeholder</time></main>')

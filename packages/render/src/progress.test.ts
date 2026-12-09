@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { boundRenderProgress, composeProgressReport, type RenderProgress, renderProgressReporter, renderProgressStages } from './progress.ts'
+import {
+  boundRenderProgress,
+  composeProgressReport,
+  type RenderProgress,
+  renderProgressReporter,
+  renderProgressStages,
+} from './progress.ts'
 
 test('computes the ordered stages a render actually performs', () => {
   expect(renderProgressStages({ compose: true, set: true, finish: true })).toEqual(['compose', 'set', 'finish'])

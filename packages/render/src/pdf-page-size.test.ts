@@ -98,7 +98,11 @@ test('corrects the page box, content and link annotation together', async () => 
     .asArray()
     .map((value) => Number(value.toString()))
   expect(rectangle?.every((value, index) => Math.abs(value - ([10, 779.04, 30, 784.04][index] ?? Number.NaN)) < 1e-10)).toBe(true)
-  expect(quadrilateral?.every((value, index) => Math.abs(value - ([10, 784.04, 30, 784.04, 10, 779.04, 30, 779.04][index] ?? Number.NaN)) < 1e-10)).toBe(true)
+  expect(
+    quadrilateral?.every(
+      (value, index) => Math.abs(value - ([10, 784.04, 30, 784.04, 10, 779.04, 30, 779.04][index] ?? Number.NaN)) < 1e-10,
+    ),
+  ).toBe(true)
 })
 
 test('corrects each printed page against its own planned geometry', async () => {

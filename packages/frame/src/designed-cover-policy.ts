@@ -10,7 +10,10 @@ export type CoverPresentation = { kind: 'picture'; src: string } | { kind: 'live
 
 export const COVER_PREFERENCES = ['designed-picture', 'designed-live', 'fallback'] as const
 
-const COVER_PRESENTERS: Record<(typeof COVER_PREFERENCES)[number], (designed: ParsedDesignedCover | undefined) => CoverPresentation | undefined> = {
+const COVER_PRESENTERS: Record<
+  (typeof COVER_PREFERENCES)[number],
+  (designed: ParsedDesignedCover | undefined) => CoverPresentation | undefined
+> = {
   'designed-picture': (designed) => (designed?.picture ? { kind: 'picture', src: designed.picture } : undefined),
   'designed-live': (designed) => (designed ? { kind: 'live', cover: designed.cover } : undefined),
   fallback: () => ({ kind: 'fallback' }),

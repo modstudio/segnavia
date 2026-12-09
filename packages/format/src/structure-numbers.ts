@@ -60,7 +60,8 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
   const held = state.partCounts.get(key)
   const count = held === undefined ? (restart ?? 1) : held + 1
   state.partCounts.set(key, count)
-  const enabled = settings.parts !== undefined || section.ancestry.some((part) => part.numbering?.parts !== undefined) || entry.number !== undefined
+  const enabled =
+    settings.parts !== undefined || section.ancestry.some((part) => part.numbering?.parts !== undefined) || entry.number !== undefined
   const style = structureNumberStyle(section, 'part', settings)
   state.result.set(section.id, { level: 'part', count, ...(enabled ? { text: authoredText(entry.number, count, style) } : {}) })
 }
@@ -74,7 +75,8 @@ function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSe
     state.chapterCount = owner.numbering?.chapters?.restart ?? state.chapterCount
     state.restartedParts.add(owner.id)
   } else state.chapterCount += 1
-  const enabled = settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || entry.number !== undefined
+  const enabled =
+    settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || entry.number !== undefined
   const style = structureNumberStyle(section, 'chapter', settings)
   state.result.set(section.id, {
     level: 'chapter',
@@ -84,7 +86,10 @@ function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSe
 }
 
 /** Computes the one structure number consumed by contents, outlines, headings and running heads. */
-export function structureNumbers(sections: readonly BookSectionEntry[], settings: StructureNumberSettings = {}): Map<string, StructureNumberValue> {
+export function structureNumbers(
+  sections: readonly BookSectionEntry[],
+  settings: StructureNumberSettings = {},
+): Map<string, StructureNumberValue> {
   const state: NumberState = { result: new Map(), partCounts: new Map(), chapterCount: 0, restartedParts: new Set() }
   for (const section of sections) {
     if (isPart(section.entry)) addPartNumber(section, settings, state)

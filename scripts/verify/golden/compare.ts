@@ -9,7 +9,8 @@ export interface GoldenDifference {
 const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right)
 
 export function firstGoldenDifference(expected: GoldenPdf, actual: GoldenPdf): GoldenDifference | undefined {
-  if (expected.pages.length !== actual.pages.length) return { field: 'page count', expected: expected.pages.length, actual: actual.pages.length }
+  if (expected.pages.length !== actual.pages.length)
+    return { field: 'page count', expected: expected.pages.length, actual: actual.pages.length }
   for (let index = 0; index < expected.pages.length; index += 1) {
     const wanted = expected.pages[index]
     const found = actual.pages[index]

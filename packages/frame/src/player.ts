@@ -366,7 +366,10 @@ export class SegnaviaPlayer extends DeckSourcesElement {
     }
     const stageSize = this.deviceView.size(deck)
     const size = containSlideSize({
-      availableWidth: screen.clientWidth - (Number.parseFloat(screenStyle.paddingInlineStart) || 0) - (Number.parseFloat(screenStyle.paddingInlineEnd) || 0),
+      availableWidth:
+        screen.clientWidth -
+        (Number.parseFloat(screenStyle.paddingInlineStart) || 0) -
+        (Number.parseFloat(screenStyle.paddingInlineEnd) || 0),
       availableHeight,
       chromeHeight,
       reserve,

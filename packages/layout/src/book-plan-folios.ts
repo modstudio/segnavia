@@ -1,4 +1,11 @@
-import { computeNumberingRuns, type divisionNumbering, divisionPrints, type NumberSystem, type RecordFacts, type SectionNumbering } from '@segnavia/format'
+import {
+  computeNumberingRuns,
+  type divisionNumbering,
+  divisionPrints,
+  type NumberSystem,
+  type RecordFacts,
+  type SectionNumbering,
+} from '@segnavia/format'
 
 export interface BookPlanPage {
   sequence: string
@@ -25,7 +32,11 @@ export interface BookPlanFolioResult {
   total: string
 }
 
-export function bookPlanFolios(pages: readonly BookPlanPage[], numbering: BookPlanNumbering, sections: readonly BookPlanSection[] = []): BookPlanFolioResult {
+export function bookPlanFolios(
+  pages: readonly BookPlanPage[],
+  numbering: BookPlanNumbering,
+  sections: readonly BookPlanSection[] = [],
+): BookPlanFolioResult {
   const sectionNumbering = new Map(sections.map((section) => [section.id, section.numbering]))
   const firstNonBlankPage = new Map<string, number>()
   pages.forEach((page, index) => {
@@ -41,7 +52,8 @@ export function bookPlanFolios(pages: readonly BookPlanPage[], numbering: BookPl
           system: numbering[division],
           printed: divisionPrints(numbering, division),
           start: start ?? 1,
-          restart: start !== undefined ? firstNonBlankPage.get(page.flow) === index : index === 0 || page.sequence !== pages[index - 1]?.sequence,
+          restart:
+            start !== undefined ? firstNonBlankPage.get(page.flow) === index : index === 0 || page.sequence !== pages[index - 1]?.sequence,
           counted: section?.counted !== false,
         },
       }

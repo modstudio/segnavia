@@ -73,13 +73,19 @@ describe('editDocument command handlers', () => {
         page: { paper: 'a5', margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } },
         children: [{ type: 'section', id: 'section', title: 'Section', children: [{ type: 'flow', id: 'flow', html: '<p>Old</p>' }] }],
       })
-    const command = [{ type: 'setContent' as const, content: { node: { id: 'flow' }, field: 'html' }, html: '<p data-line-numbers>New</p>' }]
+    const command = [
+      { type: 'setContent' as const, content: { node: { id: 'flow' }, field: 'html' }, html: '<p data-line-numbers>New</p>' },
+    ]
     expect(editDocument(input(true), command, { newId: () => 'numbered' }).ok).toBe(true)
     const refused = editDocument(input(false), command, { newId: () => 'numbered' })
     expect(refused).toMatchObject({ ok: false, refusal: expect.stringContaining('settings.lineNumbers setting') })
-    const unsupported = editDocument(page(), [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, html: '<p data-line-numbers>New</p>' }], {
-      newId: () => 'numbered',
-    })
+    const unsupported = editDocument(
+      page(),
+      [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, html: '<p data-line-numbers>New</p>' }],
+      {
+        newId: () => 'numbered',
+      },
+    )
     expect(unsupported).toMatchObject({ ok: false, refusal: expect.stringContaining('use a book or printed document') })
   })
 
@@ -109,7 +115,10 @@ describe('editDocument command handlers', () => {
       { alertLabels: { note: 'Custom note' }, newId: () => 'alert-block' },
     )
     expect(result.ok).toBe(true)
-    if (result.ok) expect(result.document.children[0]).toMatchObject({ children: [{ body: { html: expect.stringContaining('<bdi>Custom note</bdi>') } }] })
+    if (result.ok)
+      expect(result.document.children[0]).toMatchObject({
+        children: [{ body: { html: expect.stringContaining('<bdi>Custom note</bdi>') } }],
+      })
   })
 
   test('sets HTML content, mints its ids and composes and inverts', () => {
@@ -124,9 +133,13 @@ describe('editDocument command handlers', () => {
 
   test('sets a schema-native content value, mints its ids and composes and inverts', () => {
     const input = page()
-    const result = editDocument(input, [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, value: { html: '<p>Native</p>' } }], {
-      newId: () => 'new-value',
-    })
+    const result = editDocument(
+      input,
+      [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, value: { html: '<p>Native</p>' } }],
+      {
+        newId: () => 'new-value',
+      },
+    )
     expectComposes(input, result)
     expect(result.document.children[0]).toMatchObject({ body: { html: '<p data-segnavia-id="new-value">Native</p>' } })
     expect(result.added).toEqual({ 0: ['new-value'] })
@@ -134,15 +147,23 @@ describe('editDocument command handlers', () => {
 
   test('keeps markdown on a markdown command value and clears it on an HTML value', () => {
     const input = page()
-    const markdown = editDocument(input, [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, value: { markdown: 'New' } }], {
-      newId: () => 'markdown-value',
-    })
+    const markdown = editDocument(
+      input,
+      [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, value: { markdown: 'New' } }],
+      {
+        newId: () => 'markdown-value',
+      },
+    )
     expectComposes(input, markdown)
     expect(markdown.document.children[0]).toHaveProperty('body.markdown', 'New')
 
-    const html = editDocument(markdown.document, [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, value: { html: '<p>HTML</p>' } }], {
-      newId: () => 'html-value',
-    })
+    const html = editDocument(
+      markdown.document,
+      [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body' }, value: { html: '<p>HTML</p>' } }],
+      {
+        newId: () => 'html-value',
+      },
+    )
     expectComposes(markdown.document, html)
     expect(html.document.children[0]).not.toHaveProperty('body.markdown')
   })
@@ -219,7 +240,8 @@ describe('editDocument refusals', () => {
   test('names an unknown address', () => {
     expect(editDocument(page(), [{ type: 'remove', node: { id: 'missing' } }])).toEqual({
       ok: false,
-      refusal: 'document command 0 (remove) refused: node id "missing" is unknown; use the id or unique name of an existing node. Nothing was changed.',
+      refusal:
+        'document command 0 (remove) refused: node id "missing" is unknown; use the id or unique name of an existing node. Nothing was changed.',
     })
   })
 
@@ -238,7 +260,8 @@ describe('editDocument refusals', () => {
     const result = editDocument(book, [{ type: 'remove', node: { name: 'same' } }])
     expect(result).toEqual({
       ok: false,
-      refusal: 'document command 0 (remove) refused: node name "same" is ambiguous (held by ids "a", "b"); address the node by id. Nothing was changed.',
+      refusal:
+        'document command 0 (remove) refused: node name "same" is ambiguous (held by ids "a", "b"); address the node by id. Nothing was changed.',
     })
   })
 
@@ -246,7 +269,9 @@ describe('editDocument refusals', () => {
     const result = editDocument(page(), [{ type: 'unknown' } as never])
     expect(result.ok).toBe(false)
     if (!result.ok)
-      expect(result.refusal).toMatch(/^document command 0 \(unknown\) refused: .*; pass a command matching DocumentCommand\. Nothing was changed\.$/)
+      expect(result.refusal).toMatch(
+        /^document command 0 \(unknown\) refused: .*; pass a command matching DocumentCommand\. Nothing was changed\.$/,
+      )
   })
 
   test('refuses an identity field', () => {
@@ -258,14 +283,21 @@ describe('editDocument refusals', () => {
 
   test('carries through a model placement refusal', () => {
     const result = editDocument(page(), [
-      { type: 'add', node: { type: 'slide', id: 'slide', content: { kind: 'html', html: '' } }, at: { parent: { id: 'page-doc' }, index: 1 } },
+      {
+        type: 'add',
+        node: { type: 'slide', id: 'slide', content: { kind: 'html', html: '' } },
+        at: { parent: { id: 'page-doc' }, index: 1 },
+      },
     ])
     expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.refusal).toContain('document command 0 (add) refused: document batch refused: the result is not a valid document')
+    if (!result.ok)
+      expect(result.refusal).toContain('document command 0 (add) refused: document batch refused: the result is not a valid document')
   })
 
   test('names a missing field on a malformed added node', () => {
-    const result = editDocument(page(), [{ type: 'add', node: { type: 'section', id: 'section' }, at: { parent: { id: 'page-doc' }, index: 1 } } as never])
+    const result = editDocument(page(), [
+      { type: 'add', node: { type: 'section', id: 'section' }, at: { parent: { id: 'page-doc' }, index: 1 } } as never,
+    ])
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.refusal).toContain('node.children:')
   })
@@ -288,7 +320,8 @@ describe('editDocument refusals', () => {
     })
     expect(editDocument(book, [{ type: 'move', node: { id: 'part' }, to: { parent: { id: 'section' }, index: 0 } }])).toEqual({
       ok: false,
-      refusal: 'document command 0 (move) refused: node "part" cannot move into its own subtree; choose a location outside that node. Nothing was changed.',
+      refusal:
+        'document command 0 (move) refused: node "part" cannot move into its own subtree; choose a location outside that node. Nothing was changed.',
     })
   })
 
@@ -300,21 +333,29 @@ describe('editDocument refusals', () => {
       title: 'Deck',
       children: [{ type: 'slide', id: 'slide', content: { kind: 'html', html: '<p>Body</p>' }, notes: 'plain' }],
     })
-    expect(editDocument(deck, [{ type: 'setContent', content: { node: { id: 'slide' }, field: 'notes' }, html: '<p>Not text</p>' }])).toEqual({
+    expect(
+      editDocument(deck, [{ type: 'setContent', content: { node: { id: 'slide' }, field: 'notes' }, html: '<p>Not text</p>' }]),
+    ).toEqual({
       ok: false,
-      refusal: 'document command 0 (setContent) refused: content field "notes" holds text, not HTML; use value instead of html. Nothing was changed.',
+      refusal:
+        'document command 0 (setContent) refused: content field "notes" holds text, not HTML; use value instead of html. Nothing was changed.',
     })
   })
 
   test('requires a key for a record content field', () => {
-    expect(editDocument(page(), [{ type: 'setContent', content: { node: { id: 'page' }, field: 'regions' }, html: '<p>Region</p>' }])).toEqual({
+    expect(
+      editDocument(page(), [{ type: 'setContent', content: { node: { id: 'page' }, field: 'regions' }, html: '<p>Region</p>' }]),
+    ).toEqual({
       ok: false,
-      refusal: 'document command 0 (setContent) refused: record content field "regions" requires a key; supply the record key. Nothing was changed.',
+      refusal:
+        'document command 0 (setContent) refused: record content field "regions" requires a key; supply the record key. Nothing was changed.',
     })
   })
 
   test('refuses a key on a non-record content field', () => {
-    expect(editDocument(page(), [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body', key: 'main' }, html: '<p>Body</p>' }])).toEqual({
+    expect(
+      editDocument(page(), [{ type: 'setContent', content: { node: { id: 'page' }, field: 'body', key: 'main' }, html: '<p>Body</p>' }]),
+    ).toEqual({
       ok: false,
       refusal: 'document command 0 (setContent) refused: content field "body" takes no key; remove the key. Nothing was changed.',
     })

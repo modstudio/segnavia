@@ -18,7 +18,9 @@ describe('StyleSheet', () => {
   test('enforces names on keyed sections, basedOn and token references', () => {
     expect(refusal({ tokens: { colors: { Bad: '#fff' } } })).toMatch(/"tokens"[\s\S]*"colors"[\s\S]*"Bad"/)
     expect(refusal({ textStyles: { body: { kind: 'paragraph', basedOn: 'Bad' } } })).toMatch(/"textStyles"[\s\S]*"body"[\s\S]*"basedOn"/)
-    expect(refusal({ textStyles: { body: { kind: 'paragraph', color: { token: 'Bad' } } } })).toMatch(/"textStyles"[\s\S]*"body"[\s\S]*"color"[\s\S]*"token"/)
+    expect(refusal({ textStyles: { body: { kind: 'paragraph', color: { token: 'Bad' } } } })).toMatch(
+      /"textStyles"[\s\S]*"body"[\s\S]*"color"[\s\S]*"token"/,
+    )
   })
 
   test('uses the property table to refuse paragraph properties on character styles', () => {

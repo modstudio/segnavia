@@ -127,9 +127,17 @@ export const RENDER_OPTION_KEYS = {
   mergePdfs: MERGE_PDFS_OPTION_KEYS,
 } as const satisfies Record<RenderCall, KnownOptionKeys>
 
-export function unknownOptionIssues(call: RenderCall, options: unknown, known: KnownOptionKeys, path: readonly PropertyKey[] = []): string[] {
+export function unknownOptionIssues(
+  call: RenderCall,
+  options: unknown,
+  known: KnownOptionKeys,
+  path: readonly PropertyKey[] = [],
+): string[] {
   if (!options || typeof options !== 'object' || Array.isArray(options)) return []
   return Object.keys(options)
     .filter((key) => !Object.hasOwn(known, key))
-    .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
+    .map(
+      (key) =>
+        `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`,
+    )
 }

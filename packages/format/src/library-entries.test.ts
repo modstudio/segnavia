@@ -43,7 +43,12 @@ test('book parsing refuses unclosed head-template placements whether or not thei
       margin: { blockStart: 1, blockEnd: 1, inlineStart: 1, inlineEnd: 1 },
     },
   ]
-  const input = { title: 'Book', mode: 'continuous' as const, body: [{ id: 'chapter', title: 'Chapter', html: '<p>Text</p>' }], parentPages }
+  const input = {
+    title: 'Book',
+    mode: 'continuous' as const,
+    body: [{ id: 'chapter', title: 'Chapter', html: '<p>Text</p>' }],
+    parentPages,
+  }
   expect(() => Book.parse(input)).toThrow(/undeclared template.*missing/)
   expect(() => Book.parse({ ...input, headTemplates: [{ name: 'missing', parts: [] }] })).toThrow(/missing.*close the element/)
 })

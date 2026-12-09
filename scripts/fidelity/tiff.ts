@@ -54,7 +54,8 @@ export function decodeDeviceTiff(bytes: Uint8Array, width: number, height: numbe
   const bits = values(bytes, view, littleEndian, entries.get(258), 'BitsPerSample')
   if (bits.length !== channels || bits.some((value) => value !== 8)) throw new Error('The device TIFF does not use 8-bit samples.')
   const expectedPhotometric = channels === 4 ? 5 : 1
-  if (scalar(262, 'PhotometricInterpretation') !== expectedPhotometric) throw new Error('The device TIFF has an unexpected photometric interpretation.')
+  if (scalar(262, 'PhotometricInterpretation') !== expectedPhotometric)
+    throw new Error('The device TIFF has an unexpected photometric interpretation.')
   const offsets = values(bytes, view, littleEndian, entries.get(273), 'StripOffsets')
   const sizes = values(bytes, view, littleEndian, entries.get(279), 'StripByteCounts')
   if (offsets.length !== sizes.length) throw new Error('The device TIFF strip tables have different lengths.')
@@ -63,7 +64,8 @@ export function decodeDeviceTiff(bytes: Uint8Array, width: number, height: numbe
   for (let index = 0; index < offsets.length; index++) {
     const offset = offsets[index] ?? 0
     const size = sizes[index] ?? 0
-    if (offset + size > bytes.byteLength || destination + size > result.length) throw new Error('The device TIFF strip points outside its pixel buffer.')
+    if (offset + size > bytes.byteLength || destination + size > result.length)
+      throw new Error('The device TIFF strip points outside its pixel buffer.')
     result.set(bytes.subarray(offset, offset + size), destination)
     destination += size
   }

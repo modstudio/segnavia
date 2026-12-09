@@ -36,7 +36,9 @@ const markedPages = {
   master: (findings: IdmlFindings, marker: IdmlPartMarker) =>
     findings.pages.filter((page) => page.appliedMaster === ('master' in marker ? marker.master : '')).map((page) => page.name),
   paragraphStyle: (findings: IdmlFindings, marker: IdmlPartMarker) =>
-    findings.paragraphStyles.find((style) => style.name === ('paragraphStyle' in marker ? marker.paragraphStyle : ''))?.pages.map((use) => use.page) ?? [],
+    findings.paragraphStyles
+      .find((style) => style.name === ('paragraphStyle' in marker ? marker.paragraphStyle : ''))
+      ?.pages.map((use) => use.page) ?? [],
   section: (findings: IdmlFindings) => findings.sections.map((section) => section.startPage),
   pages: (_findings: IdmlFindings, marker: IdmlPartMarker) => ('pages' in marker ? marker.pages : []),
   none: () => [],
@@ -54,7 +56,12 @@ function titleFor(findings: IdmlFindings, pageName: string, answer: IdmlTitleAns
   return page.paragraphs.find((paragraph) => paragraph.text)?.text
 }
 
-export function partRuns(findings: IdmlFindings, storyFirstPages: StoryFirstPage[], marker: IdmlPartMarker, stories: PartModelStories = {}): IdmlPartRun[] {
+export function partRuns(
+  findings: IdmlFindings,
+  storyFirstPages: StoryFirstPage[],
+  marker: IdmlPartMarker,
+  stories: PartModelStories = {},
+): IdmlPartRun[] {
   const claimed = stories.claimed ?? new Set<string>()
   const starts = storyFirstPages.filter(({ story }) => !claimed.has(story))
   const pageByName = new Map(findings.pages.map((page) => [page.name, page]))

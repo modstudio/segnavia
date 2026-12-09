@@ -265,7 +265,9 @@ function abortable<T>(work: () => Promise<T>, signal: AbortSignal): Promise<T> {
   })
 }
 
-type PlacementResolution<R extends { kind: string }> = { entry: PlacementPlanEntry; answer: R | undefined } | { entry: PlacementPlanEntry; error: unknown }
+type PlacementResolution<R extends { kind: string }> =
+  | { entry: PlacementPlanEntry; answer: R | undefined }
+  | { entry: PlacementPlanEntry; error: unknown }
 
 function applyPlacementResolution<R extends { kind: string }>(
   found: Element[],
@@ -291,7 +293,8 @@ function applyPlacementResolution<R extends { kind: string }>(
   const classified = 'error' in resolved ? classifyMediaAnswer({ error: resolved.error }) : classifyMediaAnswer({ answer: resolved.answer })
   let resolvedFailure: 'no-page' | undefined
   try {
-    resolvedFailure = classified.status === 'ok' ? applyResolved(element, entry, classified.value, options.purpose, options.pdfSources) : undefined
+    resolvedFailure =
+      classified.status === 'ok' ? applyResolved(element, entry, classified.value, options.purpose, options.pdfSources) : undefined
   } catch (error) {
     if (options.signal.aborted) throw options.signal.reason
     placeholder(element)
@@ -354,7 +357,10 @@ export async function resolvePlacementsWithSounds<R extends { kind: string }>(
     }),
   )
   refuseSoundsForPrint(
-    resolvedEntries.map((resolved) => ({ placement: resolved.entry.placement.address, answer: 'answer' in resolved ? resolved.answer : undefined })),
+    resolvedEntries.map((resolved) => ({
+      placement: resolved.entry.placement.address,
+      answer: 'answer' in resolved ? resolved.answer : undefined,
+    })),
     options.purpose,
   )
   const sounds = options.sounds ?? new Map<string, ResolvedSoundPlacement>()

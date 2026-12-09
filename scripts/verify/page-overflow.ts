@@ -53,7 +53,11 @@ function pgmPixel(file: string, x: number, y: number): number {
   return bytes[offset + y * width + x] ?? 255
 }
 
-async function verifyRtlOverflow(renderer: Renderer, work: string, check: (what: string, ok: boolean, detail?: string) => void): Promise<void> {
+async function verifyRtlOverflow(
+  renderer: Renderer,
+  work: string,
+  check: (what: string, ok: boolean, detail?: string) => void,
+): Promise<void> {
   const baseline = await renderer.pagePdf(
     screenPage({ html: flowingHtml(undefined, true) }, { size: { width: 400, height: 'auto' }, settings: { dir: 'rtl' } }),
     { effects: false },
@@ -92,7 +96,10 @@ async function verifyAdaptiveOverflow(
   for (const [label, block] of [
     ['page-relative padding', '<div style="width:100%;padding-inline-end:20px;height:20px"></div>'],
     ['page-relative border', '<div style="width:100%;border:0.3px solid;height:20px"></div>'],
-    ['mixed page-relative and fixed', '<div style="width:100%;padding-inline-end:120px;height:20px"></div><div style="width:500px;height:20px"></div>'],
+    [
+      'mixed page-relative and fixed',
+      '<div style="width:100%;padding-inline-end:120px;height:20px"></div><div style="width:500px;height:20px"></div>',
+    ],
   ] as const) {
     let report: OverflowReport | undefined
     const bytes = await renderer.pagePdf(
@@ -149,7 +156,9 @@ export async function verifyPageOverflow(
   )
 
   const paper = { width: 105.833333, height: 132.291667, unit: 'mm' as const }
-  const baseline = await renderer.pagePdf(screenPage({ html: flowingHtml() }, { print: { paper, orientation: 'portrait' } }), { effects: false })
+  const baseline = await renderer.pagePdf(screenPage({ html: flowingHtml() }, { print: { paper, orientation: 'portrait' } }), {
+    effects: false,
+  })
   const baselineFacts = pdfFacts(baseline, work, 'overflow-baseline')
   for (const [label, width] of [
     ['1.25x', 500],
@@ -250,7 +259,9 @@ export async function verifyPageOverflow(
     effects: false,
     overflow: { report: (value) => (growingReport = value) },
   })
-  const growingBaseline = await renderer.pagePdf(screenPage({ html: flowingHtml() }, { size: { width: 400, height: 'auto' } }), { effects: false })
+  const growingBaseline = await renderer.pagePdf(screenPage({ html: flowingHtml() }, { size: { width: 400, height: 'auto' } }), {
+    effects: false,
+  })
   const growingOverflowFacts = pdfFacts(growingOverflow, work, 'growing-overflow')
   const growingBaselineFacts = pdfFacts(growingBaseline, work, 'growing-baseline')
   check(

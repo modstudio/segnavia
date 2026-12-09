@@ -19,8 +19,9 @@ describe('styled appearance', () => {
     ])
   })
 
-  test.each(['background:red', 'border-radius:4px', 'font-size:13px', 'transition:opacity 1s', 'opacity:.5', 'outline:none'])('fails on %s', (declaration) =>
-    expect(checkStyledAppearance([{ path: 'styled.ts', text: `a{${declaration}}` }])).toHaveLength(1),
+  test.each(['background:red', 'border-radius:4px', 'font-size:13px', 'transition:opacity 1s', 'opacity:.5', 'outline:none'])(
+    'fails on %s',
+    (declaration) => expect(checkStyledAppearance([{ path: 'styled.ts', text: `a{${declaration}}` }])).toHaveLength(1),
   )
 
   test.each(['fill:red', 'stroke:#000'])('fails on SVG paint %s', (declaration) =>

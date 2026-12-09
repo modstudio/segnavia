@@ -76,7 +76,12 @@ describe('fitImage', () => {
   })
 
   test('frames a short width image', () => {
-    expect(fitImage(slide, { width: 1280, height: 400 }, 'width', undefined, true)).toEqual({ scale: 0.9125, x: 56, y: 177.5, framed: true })
+    expect(fitImage(slide, { width: 1280, height: 400 }, 'width', undefined, true)).toEqual({
+      scale: 0.9125,
+      x: 56,
+      y: 177.5,
+      framed: true,
+    })
   })
 
   test('frames a focus placement that zooms out and keeps its focus inside the inset slide', () => {

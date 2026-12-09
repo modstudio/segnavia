@@ -18,7 +18,9 @@ async function sourcePdf(): Promise<{ bytes: Uint8Array; media: Media }> {
   page.drawText('PLACED_VECTOR', { x: 20, y: 40, size: 18, font: await document.embedFont(StandardFonts.Helvetica) })
   page.node.set(
     PDFName.of('Annots'),
-    document.context.obj([{ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 80, 30], A: { S: 'URI', URI: PDFString.of('https://source.invalid/link') } }]),
+    document.context.obj([
+      { Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 80, 30], A: { S: 'URI', URI: PDFString.of('https://source.invalid/link') } },
+    ]),
   )
   document.catalog.set(PDFName.of('OpenAction'), document.context.obj({ S: 'JavaScript', JS: PDFString.of('app.alert("source")') }))
   return {
@@ -129,7 +131,11 @@ export async function verifyPlacedPdfRender(renderer: Renderer, work: string, ch
       resolve: async () => ({ kind: 'media' as const, media: source.media, src: 'data:image/png;base64,AA==', bytes: source.bytes }),
     },
   })
-  const print = { paper: 'a5' as const, orientation: 'portrait' as const, margin: { blockStart: 15, blockEnd: 15, inlineStart: 15, inlineEnd: 15 } }
+  const print = {
+    paper: 'a5' as const,
+    orientation: 'portrait' as const,
+    margin: { blockStart: 15, blockEnd: 15, inlineStart: 15, inlineEnd: 15 },
+  }
   const pageBytes = await renderer.pagePdf(screenPage({ html: `<p>PAGE</p>${marker(12)}` }, { print }), options())
   const pagesBytes = await renderer.pagesPdf(
     [screenPage({ html: '<p>FIRST</p>' }, { print }), screenPage({ html: `<p>SECOND</p>${marker(20, { naturalSize: true })}` }, { print })],
@@ -163,8 +169,28 @@ export async function verifyPlacedPdfRender(renderer: Renderer, work: string, ch
   const bookBytes = await renderer.bookPdf(book, options())
   const sourceText = { x: 20, yFromTop: 47.076 }
   const outputs = [
-    { name: 'pagePdf', bytes: pageBytes, expectedPage: 0, contentLeft: 48, markerLeft: 12 * 0.75, markerTop: 79.5, cropLeft: 0, scaleX: 0.45, scaleY: 0.45 },
-    { name: 'pagesPdf', bytes: pagesBytes, expectedPage: 1, contentLeft: 48, markerLeft: 20 * 0.75, markerTop: 79.5, cropLeft: 0, scaleX: 1, scaleY: 1 },
+    {
+      name: 'pagePdf',
+      bytes: pageBytes,
+      expectedPage: 0,
+      contentLeft: 48,
+      markerLeft: 12 * 0.75,
+      markerTop: 79.5,
+      cropLeft: 0,
+      scaleX: 0.45,
+      scaleY: 0.45,
+    },
+    {
+      name: 'pagesPdf',
+      bytes: pagesBytes,
+      expectedPage: 1,
+      contentLeft: 48,
+      markerLeft: 20 * 0.75,
+      markerTop: 79.5,
+      cropLeft: 0,
+      scaleX: 1,
+      scaleY: 1,
+    },
     {
       name: 'bookPdf',
       bytes: bookBytes,
@@ -186,7 +212,10 @@ export async function verifyPlacedPdfRender(renderer: Renderer, work: string, ch
     const expectedY = output.markerTop + sourceText.yFromTop * output.scaleY
     check(
       `${output.name} places a PDF form on the fragmented output page at its margin offset`,
-      pages.length === 1 && page === output.expectedPage && Math.abs(extracted.x - expectedX) <= 0.5 && Math.abs(extracted.y - expectedY) <= 0.5,
+      pages.length === 1 &&
+        page === output.expectedPage &&
+        Math.abs(extracted.x - expectedX) <= 0.5 &&
+        Math.abs(extracted.y - expectedY) <= 0.5,
       `pages=${pages.join(',')} x=${extracted.x}/${expectedX} y=${extracted.y}/${expectedY} uris=${annotationUris(document).join(',')}`,
     )
     check(

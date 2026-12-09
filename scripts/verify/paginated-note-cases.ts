@@ -29,7 +29,9 @@ async function notesFrame(h: Harness, id: string) {
   const frame = await element?.contentFrame()
   if (!frame) throw new Error(`The note-case book frame ${id} did not load.`)
   await frame.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 20_000 },
   )
@@ -45,7 +47,11 @@ export async function verifyNoteCaseBooks(h: Harness) {
     const failure = await frame.evaluate(() => document.documentElement.getAttribute('data-segnavia-compose-failure'))
     check(`${id} composed without a planner refusal`, !failure, failure ?? 'composed')
     const geometry = await frame.evaluate(inspectNoteViewGeometry)
-    check(`${id} every page note's text ink lies in its view`, geometry.views > 0 && geometry.outside === 0 && geometry.empty === 0, geometry.detail)
+    check(
+      `${id} every page note's text ink lies in its view`,
+      geometry.views > 0 && geometry.outside === 0 && geometry.empty === 0,
+      geometry.detail,
+    )
     const firstChild = await frame.evaluate(inspectFirstChildNoteColor)
     check(
       `${id} the first-child note keeps p:first-child color on the clone`,
@@ -58,6 +64,10 @@ export async function verifyNoteCaseBooks(h: Harness) {
       notes.flatMap((note) => (pageContainsNoteText(pages[index] ?? '', note) ? [] : [{ page: index + 1, note }])),
     )
     const noteCount = screens.reduce((count, notes) => count + notes.length, 0)
-    check(`${id} prints each page note's whole text`, noteCount > 0 && missing.length === 0, JSON.stringify({ noteCount, missing: missing.slice(0, 5) }))
+    check(
+      `${id} prints each page note's whole text`,
+      noteCount > 0 && missing.length === 0,
+      JSON.stringify({ noteCount, missing: missing.slice(0, 5) }),
+    )
   }
 }

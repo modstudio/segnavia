@@ -78,7 +78,9 @@ function describeNode(node: OperationNode, parent: DocumentLocation, index: numb
     ...(model?.fields.has('name') && typeof node.name === 'string' ? { name: node.name } : {}),
     fields,
     location: locationValue(parent, index),
-    children: Array.isArray(node.children) ? node.children.map((child, childIndex) => describeNode(child, { kind: 'node', id: node.id }, childIndex)) : [],
+    children: Array.isArray(node.children)
+      ? node.children.map((child, childIndex) => describeNode(child, { kind: 'node', id: node.id }, childIndex))
+      : [],
   }
 }
 

@@ -6,8 +6,22 @@ import type { ComposedRenderOptions } from './options.ts'
 import { resolveRenderDayContext } from './page-as-of.ts'
 import { renderOptionsWithBookFonts } from './page-document.ts'
 
-export function expandRenderBook(book: Book, options: ComposedRenderOptions & { motifs?: MotifsOptions }, signal: AbortSignal, day: AsOfDay) {
-  return expandFrameBookValue(book, options.motifs, signal, options.placements, 'print', options.pageWidths, day, options.preflight?.profile)
+export function expandRenderBook(
+  book: Book,
+  options: ComposedRenderOptions & { motifs?: MotifsOptions },
+  signal: AbortSignal,
+  day: AsOfDay,
+) {
+  return expandFrameBookValue(
+    book,
+    options.motifs,
+    signal,
+    options.placements,
+    'print',
+    options.pageWidths,
+    day,
+    options.preflight?.profile,
+  )
 }
 
 export async function prepareRenderBook<T extends ComposedRenderOptions & AsOfInputs & { motifs?: MotifsOptions }>(

@@ -54,7 +54,10 @@ export class SegnaviaDevice extends HTMLElement {
     if (!group) return
     group.setAttribute('aria-label', this.words.device)
     group.innerHTML = this.offered
-      .map((device) => `<button type="button" role="radio" part="device-option device-${device}" data-device="${device}">${this.words[device]}</button>`)
+      .map(
+        (device) =>
+          `<button type="button" role="radio" part="device-option device-${device}" data-device="${device}">${this.words[device]}</button>`,
+      )
       .join('')
     for (const button of group.querySelectorAll<HTMLButtonElement>('[data-device]')) {
       const checked = button.dataset.device === this.selected

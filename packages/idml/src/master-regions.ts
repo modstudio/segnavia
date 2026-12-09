@@ -66,9 +66,16 @@ function ownBoxes(
     const className = `idml-master-frame-${context.css.length}`
     const mapped = context.renderStory
       ? context.renderStory(story)
-      : storyHtml({ ...story, textVariables: context.variables, master: true }, context.styles, context.report, context.rtl ? 'rtl' : 'ltr', undefined)
+      : storyHtml(
+          { ...story, textVariables: context.variables, master: true },
+          context.styles,
+          context.report,
+          context.rtl ? 'rtl' : 'ltr',
+          undefined,
+        )
     boxes.push(new Element('div', { class: className }, parseDocument(mapped.html, { xmlMode: false }).children))
-    const blockStart = region === 'head' ? frame.bounds.top : frame.bounds.top - (context.model.preferences.pageHeight - applyingPage.margin.bottom)
+    const blockStart =
+      region === 'head' ? frame.bounds.top : frame.bounds.top - (context.model.preferences.pageHeight - applyingPage.margin.bottom)
     const bounds: IdmlBounds = {
       left: frame.bounds.left,
       top: blockStart,

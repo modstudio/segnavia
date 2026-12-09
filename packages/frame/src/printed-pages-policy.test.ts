@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { currentPrintedPage, printedPageSpreads, printedPagesScale, printedPagesWindow, shouldReusePrintedPageSrcdoc } from './printed-pages-policy.ts'
+import {
+  currentPrintedPage,
+  printedPageSpreads,
+  printedPagesScale,
+  printedPagesWindow,
+  shouldReusePrintedPageSrcdoc,
+} from './printed-pages-policy.ts'
 
 const papers = Array.from({ length: 6 }, (_, index) => ({ page: index + 1, start: index * 100, end: index * 100 + 90 }))
 

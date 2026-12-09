@@ -40,7 +40,8 @@ export function handlePageFrameMessage(target: HTMLElement, event: MessageEvent,
     dispatchPageFailure(target, composeFailure ?? layoutFailure, true)
     return
   }
-  if (message?.type === MESSAGE.slotFit && message.slots && samePageFrame(state.currentFrame, state.slotFrame)) state.resolvedSlots?.mergeFit(message.slots)
+  if (message?.type === MESSAGE.slotFit && message.slots && samePageFrame(state.currentFrame, state.slotFrame))
+    state.resolvedSlots?.mergeFit(message.slots)
   if (!state.page || message?.type !== MESSAGE.height || message.height === undefined) return
   if (state.page.printedPages) {
     if (!samePageFrame(state.currentFrame, state.composedFrame)) return

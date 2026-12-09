@@ -80,7 +80,12 @@ function nameOf(operands: Operand[]): string | undefined {
 }
 
 export function unionRect(left: UserRect, right: UserRect): UserRect {
-  return { x0: Math.min(left.x0, right.x0), y0: Math.min(left.y0, right.y0), x1: Math.max(left.x1, right.x1), y1: Math.max(left.y1, right.y1) }
+  return {
+    x0: Math.min(left.x0, right.x0),
+    y0: Math.min(left.y0, right.y0),
+    x1: Math.max(left.x1, right.x1),
+    y1: Math.max(left.y1, right.y1),
+  }
 }
 
 function addPaint(bounds: PaintedBounds, target: PDFDict | undefined, paint: PatternPaint): void {

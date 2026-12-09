@@ -42,7 +42,9 @@ async function taggedPart(
   const parentNumbers = [...(options.missingPageParent ? [] : [0, [leafReference]]), 1, leafReference]
   root.set(
     key('ParentTree'),
-    options.parentTreeKids ? document.context.obj({ Kids: [document.context.obj({ Nums: parentNumbers })] }) : document.context.obj({ Nums: parentNumbers }),
+    options.parentTreeKids
+      ? document.context.obj({ Kids: [document.context.obj({ Nums: parentNumbers })] })
+      : document.context.obj({ Nums: parentNumbers }),
   )
   root.set(key('ParentTreeNextKey'), PDFNumber.of(2))
   root.set(key('RoleMap'), document.context.obj({ [`Role${mapSuffix}`]: 'H1' }))
@@ -63,7 +65,8 @@ function parentTree(document: PDFDocument, root: PDFDict): Map<number, PDFObject
   const tree = resolved(document, root.get(key('ParentTree'))) as PDFDict
   const numbers = resolved(document, tree.get(key('Nums'))) as PDFArray
   const entries = new Map<number, PDFObject>()
-  for (let index = 0; index < numbers.size(); index += 2) entries.set((resolved(document, numbers.get(index)) as PDFNumber).asNumber(), numbers.get(index + 1))
+  for (let index = 0; index < numbers.size(); index += 2)
+    entries.set((resolved(document, numbers.get(index)) as PDFNumber).asNumber(), numbers.get(index + 1))
   return entries
 }
 

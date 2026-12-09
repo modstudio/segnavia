@@ -29,7 +29,8 @@ export function comparableContent(
   origins: Iterable<OriginApproval> | undefined = undefined,
   forms?: FormsOption,
 ): ContentValue {
-  const resolved = content.kind === 'url' || content.kind === 'image' || content.kind === 'shot' ? { ...content, src: resolveUrl(content.src) } : content
+  const resolved =
+    content.kind === 'url' || content.kind === 'image' || content.kind === 'shot' ? { ...content, src: resolveUrl(content.src) } : content
   return { content: resolved, scripts, css, cspExtra, forms, origins: originPolicy(origins, scripts) }
 }
 

@@ -105,7 +105,11 @@ export function identifyDocument<
     const id = node.id ?? newId()
     if (!id) {
       const subject = describe(node, path)
-      throw new DocumentIdRefusedError('unminted-id', subject, `${subject} could not mint an id; return a non-empty id from newId to clear this refusal`)
+      throw new DocumentIdRefusedError(
+        'unminted-id',
+        subject,
+        `${subject} could not mint an id; return a non-empty id from newId to clear this refusal`,
+      )
     }
     const first = seen.get(id)
     if (first) {

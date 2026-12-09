@@ -39,7 +39,9 @@ describe('bookSections', () => {
           ],
         },
       ],
-      endMatter: [{ id: 'appendix-part', name: 'appendix', title: 'Appendix', children: [{ id: 'appendix-a', title: 'A', html: '<p>End</p>' }] }],
+      endMatter: [
+        { id: 'appendix-part', name: 'appendix', title: 'Appendix', children: [{ id: 'appendix-a', title: 'A', html: '<p>End</p>' }] },
+      ],
     })
 
     expect(bookSections(book).map(({ entry, ...section }) => ({ ...section, title: entry.title }))).toEqual([

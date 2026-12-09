@@ -165,7 +165,10 @@ describe('stageCanvas', () => {
     const slide = refused.slides[0]
     if (!slide) throw new Error('Expected the HTML slide.')
     const errors: Error[] = []
-    const canvas = stageCanvas(controller, refused, slide, slide.content as ResolvedContent, { ...options, failed: (error) => errors.push(error) })
+    const canvas = stageCanvas(controller, refused, slide, slide.content as ResolvedContent, {
+      ...options,
+      failed: (error) => errors.push(error),
+    })
     expect(canvas.querySelector('iframe')).toBeNull()
     expect(errors[0]?.message).toContain('textStyles.body.basedOn')
   })
@@ -179,17 +182,26 @@ describe('stageCanvas', () => {
     const slide = refused.slides[0]
     if (!slide) throw new Error('Expected the logo slide.')
     const errors: Error[] = []
-    const canvas = stageCanvas(controller, refused, slide, slide.content as ResolvedContent, { ...options, failed: (error) => errors.push(error) })
+    const canvas = stageCanvas(controller, refused, slide, slide.content as ResolvedContent, {
+      ...options,
+      failed: (error) => errors.push(error),
+    })
     expect(canvas.querySelector('iframe')).toBeNull()
     expect(errors[0]?.message).toContain('the logo of brand "house"')
   })
 
   test('reports an image load failure without exposing its resolved URL', () => {
-    const selected = Deck.parse({ title: 'Image', slides: [{ id: 'image', content: { kind: 'image', src: 'missing.png', alt: 'Missing' } }] })
+    const selected = Deck.parse({
+      title: 'Image',
+      slides: [{ id: 'image', content: { kind: 'image', src: 'missing.png', alt: 'Missing' } }],
+    })
     const slide = selected.slides[0]
     if (!slide) throw new Error('Expected the image slide.')
     const errors: Error[] = []
-    const canvas = stageCanvas(controller, selected, slide, slide.content as ResolvedContent, { ...options, failed: (error) => errors.push(error) })
+    const canvas = stageCanvas(controller, selected, slide, slide.content as ResolvedContent, {
+      ...options,
+      failed: (error) => errors.push(error),
+    })
 
     ;(canvas.querySelector('img') as (HTMLImageElement & { dispatch(name: string): void }) | null)?.dispatch('error')
 

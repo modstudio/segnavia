@@ -6,7 +6,11 @@ import { loadPageDocument, loadPrintedPageDocument, loadShownPageDocument } from
 
 afterEach(resetLayoutProvidersForTest)
 
-const page = { html: '<pre data-segnavia-diagram="mermaid"><code>flowchart TD</code></pre>', scripts: 'refuse', size: { width: 600, height: 400 } } as HtmlPage
+const page = {
+  html: '<pre data-segnavia-diagram="mermaid"><code>flowchart TD</code></pre>',
+  scripts: 'refuse',
+  size: { width: 600, height: 400 },
+} as HtmlPage
 
 test('a registered diagram provider is injected through the layout runtime', async () => {
   registerDiagramProvider(async () => 'window.segnaviaLayout.define({galley(){globalThis.DRAW=true}})')
@@ -22,7 +26,9 @@ test('a registered diagram provider is injected into a printed page document', a
     print: { paper: 'letter' },
     printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
   } as HtmlPage
-  const document = await new Promise<string>((resolve, reject) => loadPrintedPageDocument(printed, { screen: { spread: false } }, resolve, reject))
+  const document = await new Promise<string>((resolve, reject) =>
+    loadPrintedPageDocument(printed, { screen: { spread: false } }, resolve, reject),
+  )
   expect(document).toContain('window.segnaviaLayout.define({galley(){globalThis.PRINTED_DRAW=true}})')
 })
 

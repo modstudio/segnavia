@@ -9,7 +9,13 @@ test('book as-of bindings fill sections, parts, templates and parent-page furnit
     mode: 'paginated',
     page: { paper: 'a5', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
     templates: [{ name: 'lesson', html: '<main data-region="body"><time data-slot-value="asOf.moment"></time></main>' }],
-    parentPages: [{ name: 'dated', basedOn: 'segnavia:recto', regions: { head: { edge: 'blockStart', html: '<time data-slot-value="asOf.moment"></time>' } } }],
+    parentPages: [
+      {
+        name: 'dated',
+        basedOn: 'segnavia:recto',
+        regions: { head: { edge: 'blockStart', html: '<time data-slot-value="asOf.moment"></time>' } },
+      },
+    ],
     body: [
       { kind: 'designed', pages: [{ html: '<time data-slot-value="asOf.moment"></time>' }] },
       { kind: 'templated', template: 'lesson', pages: [{ regions: { body: '<time data-slot-value="asOf.moment"></time>' } }] },

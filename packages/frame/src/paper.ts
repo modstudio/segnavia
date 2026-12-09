@@ -241,7 +241,8 @@ export class SegnaviaPaper extends HTMLElement {
     this.paint()
     const omittedMarks = paperOmittedMarks(imposition, press)
     if (omittedMarks.length > 0) this.dispatchEvent(new CustomEvent('marksomitted', { detail: { omittedMarks } }))
-    if (previousPapers !== this.papers || previousPaper !== this.paperIndex || previousSide !== this.shownSide) this.dispatchEvent(new Event('change'))
+    if (previousPapers !== this.papers || previousPaper !== this.paperIndex || previousSide !== this.shownSide)
+      this.dispatchEvent(new Event('change'))
   }
 
   [internalPaperPagesLoad](pageValues: Page[], imposition: Imposition): void {

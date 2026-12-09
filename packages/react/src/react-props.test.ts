@@ -16,7 +16,12 @@ class FakeElement extends EventTarget {
 describe('React element prop wiring', () => {
   test('updates properties and attributes after construction', () => {
     const element = new FakeElement()
-    syncElementProps(ELEMENTS.player, element as unknown as HTMLElement, { labels: { play: 'Start' }, rail: true, transitionDuration: 300 }, {})
+    syncElementProps(
+      ELEMENTS.player,
+      element as unknown as HTMLElement,
+      { labels: { play: 'Start' }, rail: true, transitionDuration: 300 },
+      {},
+    )
     expect(element.labels).toEqual({ play: 'Start' })
     expect(element.attributes).toEqual(
       new Map([
@@ -24,7 +29,12 @@ describe('React element prop wiring', () => {
         ['transition-duration', '300'],
       ]),
     )
-    syncElementProps(ELEMENTS.player, element as unknown as HTMLElement, { labels: { play: 'Go' }, rail: false }, { rail: true, transitionDuration: 300 })
+    syncElementProps(
+      ELEMENTS.player,
+      element as unknown as HTMLElement,
+      { labels: { play: 'Go' }, rail: false },
+      { rail: true, transitionDuration: 300 },
+    )
     expect(element.labels).toEqual({ play: 'Go' })
     expect(element.attributes.size).toBe(0)
   })

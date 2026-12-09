@@ -87,7 +87,10 @@ describe('frame document', () => {
     expect(messages).toEqual([])
   })
   test('the policy and the bridge come before anything the author wrote', () => {
-    const html = frameDocument('<!doctype html><html><head><script>evil()</script></head><body>x</body></html>', { scripts: 'refuse', nonce: 'n1' })
+    const html = frameDocument('<!doctype html><html><head><script>evil()</script></head><body>x</body></html>', {
+      scripts: 'refuse',
+      nonce: 'n1',
+    })
     const policy = html.indexOf("script-src 'nonce-n1'")
     expect(policy).toBeGreaterThan(-1)
     expect(policy).toBeLessThan(html.indexOf('evil()'))
@@ -154,7 +157,13 @@ describe('frame document', () => {
     }
     const parent = { postMessage: (value: unknown) => messages.push(value) }
     const window = { addEventListener: () => {} }
-    Function('document', 'parent', 'window', 'MutationObserver', bridgeForHost({ reportHeight: false }))(document, parent, window, undefined)
+    Function(
+      'document',
+      'parent',
+      'window',
+      'MutationObserver',
+      bridgeForHost({ reportHeight: false }),
+    )(document, parent, window, undefined)
     await Promise.resolve()
     expect(messages[0]).toEqual({ type: MESSAGE.animation, animated: true, lengthMs: 3200 })
   })
@@ -196,7 +205,14 @@ describe('frame document', () => {
         if (name === 'message') onMessage = listener
       },
     }
-    Function('document', 'parent', 'window', 'Map', 'MutationObserver', bridgeForHost({ reportHeight: false }))(document, parent, window, Map, MutationObserver)
+    Function(
+      'document',
+      'parent',
+      'window',
+      'Map',
+      'MutationObserver',
+      bridgeForHost({ reportHeight: false }),
+    )(document, parent, window, Map, MutationObserver)
     expect(onMutation).toBeDefined()
     onMessage?.({ source: {}, data: { type: MESSAGE.cue, annotations: [0] } })
     expect(rootAttributes.size).toBe(0)
@@ -248,8 +264,12 @@ describe('frame document', () => {
   })
 
   test('direction and language land on the root the author declared, or one we supply', () => {
-    expect(frameDocument('<html lang="en"><body>x</body></html>', { scripts: 'refuse', nonce: 'n', dir: 'rtl' })).toContain('<html lang="en" dir="rtl">')
-    expect(frameDocument('<p>x</p>', { scripts: 'refuse', nonce: 'n', dir: 'rtl', lang: 'he' })).toContain('<html dir="rtl" lang="he"><body><p>x</p>')
+    expect(frameDocument('<html lang="en"><body>x</body></html>', { scripts: 'refuse', nonce: 'n', dir: 'rtl' })).toContain(
+      '<html lang="en" dir="rtl">',
+    )
+    expect(frameDocument('<p>x</p>', { scripts: 'refuse', nonce: 'n', dir: 'rtl', lang: 'he' })).toContain(
+      '<html dir="rtl" lang="he"><body><p>x</p>',
+    )
   })
 
   test("an author's root direction wins without a duplicate attribute", () => {
@@ -310,14 +330,19 @@ describe('frame document', () => {
   })
 
   test('slot fit messages accept only bounded records of known states', () => {
-    expect(slotFitMessageData({ type: MESSAGE.slotFit, slots: { name: 'shrunk', role: 'fit', bio: 'overflowed', title: 'unmeasured' } })).toEqual({
+    expect(
+      slotFitMessageData({ type: MESSAGE.slotFit, slots: { name: 'shrunk', role: 'fit', bio: 'overflowed', title: 'unmeasured' } }),
+    ).toEqual({
       type: MESSAGE.slotFit,
       slots: { name: 'shrunk', role: 'fit', bio: 'overflowed', title: 'unmeasured' },
     })
     expect(slotFitMessageData({ type: MESSAGE.slotFit, slots: [] })).toBeNull()
     expect(slotFitMessageData({ type: MESSAGE.slotFit, slots: { name: 'filled' } })).toBeNull()
     expect(
-      slotFitMessageData({ type: MESSAGE.slotFit, slots: Object.fromEntries(Array.from({ length: 201 }, (_, index) => [String(index), 'fit'])) }),
+      slotFitMessageData({
+        type: MESSAGE.slotFit,
+        slots: Object.fromEntries(Array.from({ length: 201 }, (_, index) => [String(index), 'fit'])),
+      }),
     ).toBeNull()
     const source = {} as Window
     const frame = { contentWindow: source } as HTMLIFrameElement
@@ -337,14 +362,24 @@ describe('frame document', () => {
     expect(selectionMessage(event({ type: MESSAGE.selection, id: 7, text: '', pageText: 'whole page' }), frame, 7)).toEqual({
       selection: { text: '', pageText: 'whole page' },
     })
-    expect(selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 'phrase', pageText: 'whole page' }, {} as Window), frame, 7)).toBeNull()
+    expect(
+      selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 'phrase', pageText: 'whole page' }, {} as Window), frame, 7),
+    ).toBeNull()
     expect(selectionMessage(event({ type: MESSAGE.selection, id: 8, text: 'phrase', pageText: 'whole page' }), frame, 7)).toBeNull()
     expect(selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 1, pageText: 'whole page' }), frame, 7)).toBeNull()
     expect(selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 'phrase', pageText: 1 }), frame, 7)).toBeNull()
-    expect(selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 'x'.repeat(SELECTION_TEXT_LIMIT + 1), pageText: 'whole page' }), frame, 7)).toEqual({
+    expect(
+      selectionMessage(
+        event({ type: MESSAGE.selection, id: 7, text: 'x'.repeat(SELECTION_TEXT_LIMIT + 1), pageText: 'whole page' }),
+        frame,
+        7,
+      ),
+    ).toEqual({
       oversize: true,
     })
-    expect(selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 'phrase', pageText: 'x'.repeat(SELECTION_TEXT_LIMIT + 1) }), frame, 7)).toEqual({
+    expect(
+      selectionMessage(event({ type: MESSAGE.selection, id: 7, text: 'phrase', pageText: 'x'.repeat(SELECTION_TEXT_LIMIT + 1) }), frame, 7),
+    ).toEqual({
       oversize: true,
     })
   })

@@ -13,7 +13,9 @@ const deck = Deck.parse({
   size: { width: 400, height: 200 },
   slides: [{ id: 'one', content: { kind: 'html', html: '<p data-segnavia-layout="test">Layout</p>' } }],
 })
-const layoutScripts: LoadedLayoutScript[] = [{ name: 'test', script: 'DRAW', priority: 0, order: 0, selects: '[data-segnavia-layout~="test"]' }]
+const layoutScripts: LoadedLayoutScript[] = [
+  { name: 'test', script: 'DRAW', priority: 0, order: 0, selects: '[data-segnavia-layout~="test"]' },
+]
 const established = { day: { date: '2026-11-14', zone: 'UTC', kind: 'current' as const }, slots: {} }
 const deadline = { signal: new AbortController().signal, remaining: () => 10_000 }
 

@@ -1,7 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { PACKAGES } from '../architecture.ts'
-import { entriesRegion, entryRows, entryTable, missingSourceCondition, type PackageExports, sourceConditionRefusal, withEntryTable } from './checks/readme.ts'
+import {
+  entriesRegion,
+  entryRows,
+  entryTable,
+  missingSourceCondition,
+  type PackageExports,
+  sourceConditionRefusal,
+  withEntryTable,
+} from './checks/readme.ts'
 
 const ROOT = path.resolve(import.meta.dir, '..')
 

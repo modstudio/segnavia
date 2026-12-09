@@ -85,9 +85,13 @@ describe('editDocument parent regions', () => {
 
   test('sets keyed HTML and keeps the region edge', () => {
     const input = bookWithParentRegion()
-    const result = editDocument(input, [{ type: 'setContent', content: { node: { id: 'parent' }, field: 'regions', key: 'head' }, html: '<p>New</p>' }], {
-      newId: () => 'new-head',
-    })
+    const result = editDocument(
+      input,
+      [{ type: 'setContent', content: { node: { id: 'parent' }, field: 'regions', key: 'head' }, html: '<p>New</p>' }],
+      {
+        newId: () => 'new-head',
+      },
+    )
     expectComposes(input, result)
     expect(result.document.parentPages[0]?.regions.head).toEqual({ edge: 'blockStart', html: '<p data-segnavia-id="new-head">New</p>' })
   })
@@ -106,15 +110,21 @@ describe('editDocument parent regions', () => {
       { newId: () => 'native-head' },
     )
     expectComposes(input, result)
-    expect(result.document.parentPages[0]?.regions.head).toEqual({ edge: 'blockStart', html: '<p data-segnavia-id="native-head">Native</p>' })
+    expect(result.document.parentPages[0]?.regions.head).toEqual({
+      edge: 'blockStart',
+      html: '<p data-segnavia-id="native-head">Native</p>',
+    })
   })
 
   test('requires a region key', () => {
     expect(
-      editDocument(bookWithParentRegion(), [{ type: 'setContent', content: { node: { id: 'parent' }, field: 'regions' }, html: '<p>Region</p>' }]),
+      editDocument(bookWithParentRegion(), [
+        { type: 'setContent', content: { node: { id: 'parent' }, field: 'regions' }, html: '<p>Region</p>' },
+      ]),
     ).toEqual({
       ok: false,
-      refusal: 'document command 0 (setContent) refused: record content field "regions" requires a key; supply the record key. Nothing was changed.',
+      refusal:
+        'document command 0 (setContent) refused: record content field "regions" requires a key; supply the record key. Nothing was changed.',
     })
   })
 

@@ -16,7 +16,11 @@ export const MAX_IMPOSITION_CELLS = 10_000
 function refineRemovedPiecePress(imposition: Record<string, unknown>, ctx: z.RefinementCtx): void {
   for (const field of ['bleed', 'safe'] as const) {
     if (imposition[field] !== undefined) {
-      ctx.addIssue({ code: 'custom', path: [field], message: `imposition.${field} was removed; set the Document's print.${field} to clear this refusal` })
+      ctx.addIssue({
+        code: 'custom',
+        path: [field],
+        message: `imposition.${field} was removed; set the Document's print.${field} to clear this refusal`,
+      })
     }
   }
 }
@@ -89,15 +93,25 @@ export const Imposition = z
     const mm = (value: number) => toMillimeters(value, imposition.unit)
     const paper = sheetMm({ paper: imposition.paper, orientation: imposition.orientation })
     const gridWidth = mm(
-      imposition.margin.left + imposition.columns * imposition.cell.width + (imposition.columns - 1) * imposition.gap.column + imposition.margin.right,
+      imposition.margin.left +
+        imposition.columns * imposition.cell.width +
+        (imposition.columns - 1) * imposition.gap.column +
+        imposition.margin.right,
     )
     const gridHeight = mm(
-      imposition.margin.top + imposition.rows * imposition.cell.height + (imposition.rows - 1) * imposition.gap.row + imposition.margin.bottom,
+      imposition.margin.top +
+        imposition.rows * imposition.cell.height +
+        (imposition.rows - 1) * imposition.gap.row +
+        imposition.margin.bottom,
     )
     refuseOverflow(ctx, paper, { width: gridWidth, height: gridHeight })
     const cells = imposition.columns * imposition.rows
     if (imposition.skip >= cells) {
-      ctx.addIssue({ code: 'custom', path: ['skip'], message: `skip is ${imposition.skip}, but the grid has ${cells} cells; skip must be less than ${cells}` })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['skip'],
+        message: `skip is ${imposition.skip}, but the grid has ${cells} cells; skip must be less than ${cells}`,
+      })
     }
   })
   .transform(({ bleed: _bleed, safe: _safe, ...imposition }) => resolveImposition(imposition))

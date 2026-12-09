@@ -24,7 +24,9 @@ describe('drawing input check', () => {
   })
 
   test('recording refuses a one-sided bump when inputs changed', () => {
-    expect(() => recordDrawingInputs(record, { image: 2, cover: 1, fingerprint: 'new' })).toThrow('raise IMAGE_DRAWING_VERSION and COVER_DRAWING_VERSION')
+    expect(() => recordDrawingInputs(record, { image: 2, cover: 1, fingerprint: 'new' })).toThrow(
+      'raise IMAGE_DRAWING_VERSION and COVER_DRAWING_VERSION',
+    )
   })
 
   test('uses one bump predicate for checking and recording', () => {

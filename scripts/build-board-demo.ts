@@ -18,7 +18,13 @@ const BOARD_LABELS = [
   { type: 'label', id: 'label-he', text: 'אוסף מקומי', x: 700, y: -70 },
 ] as const
 const BOARD_SECTIONS = [
-  { type: 'boardSection', id: 'section', title: 'Two decks', rectangle: { x: -24, y: -56, width: 668, height: 236 }, items: ['deck-small', 'deck-hebrew'] },
+  {
+    type: 'boardSection',
+    id: 'section',
+    title: 'Two decks',
+    rectangle: { x: -24, y: -56, width: 668, height: 236 },
+    items: ['deck-small', 'deck-hebrew'],
+  },
 ] as const
 
 const boardDocument = (entries: readonly (typeof BOARD_ITEMS)[number][], interleaved = false): DocumentInput => ({
@@ -27,7 +33,12 @@ const boardDocument = (entries: readonly (typeof BOARD_ITEMS)[number][], interle
   title: 'Board demo',
   settings: { dir: 'ltr' },
   children: interleaved
-    ? [{ type: 'item', ...entries[0] }, ...BOARD_LABELS, ...entries.slice(1).map((item) => ({ type: 'item' as const, ...item })), ...BOARD_SECTIONS]
+    ? [
+        { type: 'item', ...entries[0] },
+        ...BOARD_LABELS,
+        ...entries.slice(1).map((item) => ({ type: 'item' as const, ...item })),
+        ...BOARD_SECTIONS,
+      ]
     : [...entries.map((item) => ({ type: 'item' as const, ...item })), ...BOARD_LABELS, ...BOARD_SECTIONS],
 })
 
@@ -38,7 +49,11 @@ const coverPage = (html: string): DocumentInput => ({
   children: [{ type: 'page', body: { html } }],
 })
 
-export const BOARD_DOCUMENT_FIXTURES = [boardDocument(BOARD_ITEMS.slice(0, -1)), boardDocument(BOARD_ITEMS), boardDocument(BOARD_ITEMS, true)]
+export const BOARD_DOCUMENT_FIXTURES = [
+  boardDocument(BOARD_ITEMS.slice(0, -1)),
+  boardDocument(BOARD_ITEMS),
+  boardDocument(BOARD_ITEMS, true),
+]
 
 export async function buildBoardDemo(site: string, image: string, shot: string) {
   const page = {
@@ -46,7 +61,12 @@ export async function buildBoardDemo(site: string, image: string, shot: string) 
     kind: 'page',
     size: { width: 640, height: 900 },
     settings: { scripts: 'refuse' },
-    children: [{ type: 'page', body: { html: '<main style="font:32px system-ui;padding:36px"><h1>Board page</h1><p>A local fixed page.</p></main>' } }],
+    children: [
+      {
+        type: 'page',
+        body: { html: '<main style="font:32px system-ui;padding:36px"><h1>Board page</h1><p>A local fixed page.</p></main>' },
+      },
+    ],
   } satisfies DocumentInput
   const paperPages = [
     {
@@ -69,7 +89,8 @@ export async function buildBoardDemo(site: string, image: string, shot: string) 
     children: [{ type: 'slide', id: 'url', content: { kind: 'url', src: 'board-script.html' } }],
   } satisfies DocumentInput
   for (const input of [page, ...paperPages, urlDeck, ...BOARD_DOCUMENT_FIXTURES]) Document.parse(input)
-  for (const name of ['deck.json', 'deck-he.json', 'responsive-deck.json']) Document.parse(JSON.parse(readFileSync(path.join(site, name), 'utf8')))
+  for (const name of ['deck.json', 'deck-he.json', 'responsive-deck.json'])
+    Document.parse(JSON.parse(readFileSync(path.join(site, name), 'utf8')))
   const editingBundle = await Bun.build({
     entrypoints: [path.join(import.meta.dir, 'board-demo-runtime.ts')],
     target: 'browser',
@@ -78,7 +99,10 @@ export async function buildBoardDemo(site: string, image: string, shot: string) 
   })
   if (!editingBundle.success || !editingBundle.outputs[0]) throw new Error('building the board editing demo bundle failed')
   writeFileSync(path.join(site, 'segnavia-board-editing.js'), await editingBundle.outputs[0].text())
-  writeFileSync(path.join(site, 'board-script.html'), `<!doctype html><script>parent.postMessage('board-script-ran', '*')</script><p>Board URL slide</p>`)
+  writeFileSync(
+    path.join(site, 'board-script.html'),
+    `<!doctype html><script>parent.postMessage('board-script-ran', '*')</script><p>Board URL slide</p>`,
+  )
   writeFileSync(
     path.join(site, 'board.html'),
     `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

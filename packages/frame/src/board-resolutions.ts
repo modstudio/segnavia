@@ -27,7 +27,12 @@ export function boardItemFrom(resolve: ResolvePlacement<ResolvedAsset>, signal?:
     if (answer.kind === 'media') {
       const classified = classifyMediaAnswer({ answer })
       if (classified.status !== 'ok') throw new Error(`The media at ${item.address} could not be resolved for its board item.`)
-      return { kind: 'image', src: classified.value.src, width: classified.value.media.size.width, height: classified.value.media.size.height }
+      return {
+        kind: 'image',
+        src: classified.value.src,
+        width: classified.value.media.size.width,
+        height: classified.value.media.size.height,
+      }
     }
     if (answer.kind === 'page') {
       const document = parseDocument(answer.page)
@@ -88,7 +93,8 @@ export class BoardResolutions {
   keep(items: readonly BoardItem[]) {
     const kinds = new Map(items.map((item) => [item.address, item.kind]))
     for (const [address, entry] of this.entries) if (kinds.get(address) !== entry.kind) this.entries.delete(address)
-    for (const [address, remembered] of this.lastUnavailable) if (kinds.get(address) !== remembered.kind) this.lastUnavailable.delete(address)
+    for (const [address, remembered] of this.lastUnavailable)
+      if (kinds.get(address) !== remembered.kind) this.lastUnavailable.delete(address)
   }
 
   value(address: string): CheckedResolvedBoardItem | undefined {
@@ -120,7 +126,11 @@ export class BoardResolutions {
     for (const address of addresses) this.entries.delete(address)
   }
 
-  request(item: BoardItem, resolved: (item: BoardItem, outcome: BoardResolutionOutcome) => void, failed: (item: BoardItem, error: unknown) => void) {
+  request(
+    item: BoardItem,
+    resolved: (item: BoardItem, outcome: BoardResolutionOutcome) => void,
+    failed: (item: BoardItem, error: unknown) => void,
+  ) {
     if (!this.resolver || this.entries.has(item.address)) return
     const entry: BoardResolutionEntry = { kind: item.kind }
     this.entries.set(item.address, entry)
@@ -140,7 +150,9 @@ export class BoardResolutions {
           return result.brand
         }
         const checked = await checkResolved(item, value, async (document) =>
-          document ? ((await resolveBrand(document, this.brands?.source, this.controller.signal)) ?? (await fallbackBrand())) : fallbackBrand(),
+          document
+            ? ((await resolveBrand(document, this.brands?.source, this.controller.signal)) ?? (await fallbackBrand()))
+            : fallbackBrand(),
         )
         if (this.entries.get(item.address) !== entry) return
         entry.value = checked

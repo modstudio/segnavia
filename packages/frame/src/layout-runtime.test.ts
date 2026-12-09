@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { boundPreflightReport, PREFLIGHT_ISSUES_PER_CHECK, PREFLIGHT_MESSAGE_LIMIT, PREFLIGHT_PRESETS, PREFLIGHT_SUBJECT_LIMIT } from '@segnavia/format'
+import {
+  boundPreflightReport,
+  PREFLIGHT_ISSUES_PER_CHECK,
+  PREFLIGHT_MESSAGE_LIMIT,
+  PREFLIGHT_PRESETS,
+  PREFLIGHT_SUBJECT_LIMIT,
+} from '@segnavia/format'
 import { embeddedInkFunctions } from './composer-page-dom.ts'
 import { LAYOUT_PHASE_TIMEOUT_MS } from './layout.ts'
 import { installLayoutRuntime, layoutRuntimeScript, withLayoutScripts } from './layout-runtime.ts'

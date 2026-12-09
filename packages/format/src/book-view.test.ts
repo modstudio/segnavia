@@ -4,11 +4,15 @@ import { BookView, jsonSchemas } from './index.ts'
 describe('book view', () => {
   test('parses a minimal view with scripts refused', () => {
     expect(BookView.parse({ html: '<main>Book</main>' })).toEqual({ html: '<main>Book</main>', scripts: 'refuse' })
-    expect(BookView.parse({ html: '<main class="lead">Book</main>', style: { css: '.lead{color:purple}' } }).style?.css).toBe('.lead{color:purple}')
+    expect(BookView.parse({ html: '<main class="lead">Book</main>', style: { css: '.lead{color:purple}' } }).style?.css).toBe(
+      '.lead{color:purple}',
+    )
   })
 
   test('parses all book metadata', () => {
-    expect(BookView.parse({ html: '<main>ספר</main>', flow: '<main>זרימה</main>', title: 'ספר', dir: 'rtl', lang: 'he', scripts: 'sandboxed' })).toEqual({
+    expect(
+      BookView.parse({ html: '<main>ספר</main>', flow: '<main>זרימה</main>', title: 'ספר', dir: 'rtl', lang: 'he', scripts: 'sandboxed' }),
+    ).toEqual({
       html: '<main>ספר</main>',
       flow: '<main>זרימה</main>',
       title: 'ספר',

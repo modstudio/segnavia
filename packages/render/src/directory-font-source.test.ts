@@ -102,6 +102,8 @@ describe('directoryFontSource', () => {
     const outside = await root()
     await writeFile(join(outside, 'body.woff2'), Buffer.from('wOF2'))
     await symlink(join(outside, 'body.woff2'), join(path, 'body.woff2'))
-    await expect(directoryFontSource(catalog('body.woff2'), { root: path }).font('body', { signal })).rejects.toThrow(/symbolic-link escape/)
+    await expect(directoryFontSource(catalog('body.woff2'), { root: path }).font('body', { signal })).rejects.toThrow(
+      /symbolic-link escape/,
+    )
   })
 })

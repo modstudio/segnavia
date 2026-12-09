@@ -38,7 +38,8 @@ test('render refusal accepts a specific code and color profile names its use', (
     {
       code: 'limit',
       subject: 'sheets',
-      message: "The PDF is 2 sheets, above the sheets limit of 1; raise the host's limits.sheets, or reduce the content to clear this refusal.",
+      message:
+        "The PDF is 2 sheets, above the sheets limit of 1; raise the host's limits.sheets, or reduce the content to clear this refusal.",
     },
   ])
 })

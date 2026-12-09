@@ -55,7 +55,14 @@ function harness(options: { playback?: 'segmented' | 'continuous'; persist?: boo
 }
 
 const words = (text: string) => text.split(' ').map((word, i) => ({ text: word, startMs: i * 100, endMs: i * 100 + 80 }))
-const narration = (text: string, cues: Narration['cues'] = []) => ({ text, words: words(text), durationMs: 1000, audio: null, live: false, cues })
+const narration = (text: string, cues: Narration['cues'] = []) => ({
+  text,
+  words: words(text),
+  durationMs: 1000,
+  audio: null,
+  live: false,
+  cues,
+})
 const shot = Shot.parse({
   key: 's',
   title: 'S',

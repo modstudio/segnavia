@@ -19,7 +19,11 @@ function proofTable(bytes: Uint8Array): ProofTable {
   try {
     const profile = readProfile(bytes)
     if (profile.profileClass !== 'prtr' || profile.colorSpace !== 'CMYK')
-      throw new RenderColorProfileError('proof', `class ${profile.profileClass}, color space ${profile.colorSpace.trim()}`, 'a CMYK output (prtr) profile')
+      throw new RenderColorProfileError(
+        'proof',
+        `class ${profile.profileClass}, color space ${profile.colorSpace.trim()}`,
+        'a CMYK output (prtr) profile',
+      )
     const table = buildProofTable(profile)
     tables.set(bytes, table)
     return table
@@ -42,7 +46,10 @@ async function decode(tab: Tab, bytes: Uint8Array): Promise<{ width: number; hei
     async ({ encoded, maxPixels, mime }) => {
       const binary = atob(encoded)
       const source = Uint8Array.from(binary, (value) => value.charCodeAt(0))
-      const bitmap = await createImageBitmap(new Blob([source], { type: mime }), { colorSpaceConversion: 'default', premultiplyAlpha: 'none' })
+      const bitmap = await createImageBitmap(new Blob([source], { type: mime }), {
+        colorSpaceConversion: 'default',
+        premultiplyAlpha: 'none',
+      })
       try {
         const pixels = bitmap.width * bitmap.height
         // Refuse before drawing so a small encoded file with huge dimensions never copies its pixels.

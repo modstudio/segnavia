@@ -3,7 +3,13 @@ import { embedFunction, fitList, fittedSlotModes, parseCssLength, readSlotOverfl
 import { fitSearch, reduceFitGroups } from '@segnavia/layout'
 import { FIT_AXES, fitApplication, fitAxis, fitBounds, fitLimitEntry, fitMeasurements, fitValue } from './composer-fit-policy.ts'
 import { embeddedInkFunctions, fillTemplateRegions, inkExcess } from './composer-page-dom.ts'
-import { blockSubject, type SourceGeometry, type StagedSource, stagedSourceExcluded, templateStagingArea } from './composer-source-staging.ts'
+import {
+  blockSubject,
+  type SourceGeometry,
+  type StagedSource,
+  stagedSourceExcluded,
+  templateStagingArea,
+} from './composer-source-staging.ts'
 import { runStageOnce } from './composer-stage-policy.ts'
 
 interface FitResult {
@@ -30,7 +36,8 @@ function templatePageFits(
   selector: string,
   attribute: string,
 ): StagedSource[] {
-  const fillRegions = (globalThis as typeof globalThis & { fillTemplateRegions?: typeof fillTemplateRegions }).fillTemplateRegions ?? fillTemplateRegions
+  const fillRegions =
+    (globalThis as typeof globalThis & { fillTemplateRegions?: typeof fillTemplateRegions }).fillTemplateRegions ?? fillTemplateRegions
   const clone = template.cloneNode(true) as HTMLElement
   clone.removeAttribute('hidden')
   clone.removeAttribute('data-segnavia-template')
@@ -74,7 +81,8 @@ export function templateFits(
   selector: string,
   attribute: string,
 ): StagedSource[] {
-  const measurePage = (globalThis as typeof globalThis & { templatePageFits?: typeof templatePageFits }).templatePageFits ?? templatePageFits
+  const measurePage =
+    (globalThis as typeof globalThis & { templatePageFits?: typeof templatePageFits }).templatePageFits ?? templatePageFits
   const temporary: StagedSource[] = []
   for (const template of Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-template]'))) {
     const name = template.getAttribute('data-segnavia-template') ?? ''

@@ -70,7 +70,10 @@ export interface HorizontalBox {
 
 /** Returns the visible horizontal part of a box after ancestor clipping. */
 export function clippedHorizontalBox(box: HorizontalBox, clips: readonly HorizontalBox[]): HorizontalBox | undefined {
-  const visible = clips.reduce((current, clip) => ({ left: Math.max(current.left, clip.left), right: Math.min(current.right, clip.right) }), box)
+  const visible = clips.reduce(
+    (current, clip) => ({ left: Math.max(current.left, clip.left), right: Math.min(current.right, clip.right) }),
+    box,
+  )
   return visible.right > visible.left ? visible : undefined
 }
 
@@ -141,7 +144,8 @@ async function measuredOverflow(tab: Tab, pageWidth: number): Promise<MeasuredOv
       }
       const legacy = style.clip.match(/^rect\((?:([^, ]+)[, ]+)(?:([^, ]+)[, ]+)(?:([^, ]+)[, ]+)([^, )]+)\)$/)
       if (legacy) {
-        const length = (value: string | undefined, fallback: number) => (value && value !== 'auto' ? Number.parseFloat(value) * scale : fallback)
+        const length = (value: string | undefined, fallback: number) =>
+          value && value !== 'auto' ? Number.parseFloat(value) * scale : fallback
         left = box.left + length(legacy[4], 0)
         right = box.left + length(legacy[2], box.width)
       }
@@ -204,7 +208,9 @@ export async function printWithOverflow(
   inputIndex?: number,
 ): Promise<PrintResult<true>> {
   if (!Number.isInteger(pageWidth))
-    throw new RenderRefusedError(`Print overflow received page width ${pageWidth}; callers must pass a whole number of CSS pixels to clear this refusal.`)
+    throw new RenderRefusedError(
+      `Print overflow received page width ${pageWidth}; callers must pass a whole number of CSS pixels to clear this refusal.`,
+    )
   await tab.emulateMedia({ media: 'print' })
   const viewport = tab.viewportSize()
   if (!viewport) throw new Error('The print tab has no viewport.')

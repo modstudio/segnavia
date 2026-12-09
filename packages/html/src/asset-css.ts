@@ -142,7 +142,8 @@ function cssAssetReferences(source: string): CssAssetReference[] {
 
 function applyCssEdits(source: string, edits: CssEdit[]): string {
   let result = source
-  for (const edit of edits.sort((left, right) => right.start - left.start)) result = result.slice(0, edit.start) + edit.value + result.slice(edit.end)
+  for (const edit of edits.sort((left, right) => right.start - left.start))
+    result = result.slice(0, edit.start) + edit.value + result.slice(edit.end)
   return result
 }
 

@@ -137,7 +137,9 @@ test('measures slot coverage without reporting slot overset when that check is o
     coverage: { slots: { measured: 0, total: 1 } },
     issues: [{ check: 'coverage-incomplete', subject: 'slots', severity: 'error' }],
   })
-  expect(failures).toEqual(['Preflight measured 0 of 1 marked slot; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.'])
+  expect(failures).toEqual([
+    'Preflight measured 0 of 1 marked slot; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.',
+  ])
 })
 
 test('slot preflight coverage counts distinct marked keys and only measured states', () => {
@@ -235,7 +237,9 @@ test('reports one composed paragraph at the folio showing its worst line', () =>
 
   const entries: PreflightEntry[] = []
   appendHjViolationEntries(
-    new Map([[paragraph, { spacing: { minimum: 80, desired: 100, maximum: 133 }, violation: { line: 1, ratio: 1.5, wordSpacingPercent: 149.5 } }]]),
+    new Map([
+      [paragraph, { spacing: { minimum: 80, desired: 100, maximum: 133 }, violation: { line: 1, ratio: 1.5, wordSpacingPercent: 149.5 } }],
+    ]),
     pages,
     ['10', '11'],
     entries,
@@ -290,7 +294,10 @@ test('names nested flow paragraphs by their block and position', () => {
     }) as unknown as Element
   const paragraphs = [paragraph(), paragraph()]
   flow.children.push(block as unknown as Element)
-  expect(paragraphs.map((held, index) => hjViolationSubject(held, index + 1))).toEqual(['body p block 1 paragraph 1', 'body p block 1 paragraph 2'])
+  expect(paragraphs.map((held, index) => hjViolationSubject(held, index + 1))).toEqual([
+    'body p block 1 paragraph 1',
+    'body p block 1 paragraph 2',
+  ])
 })
 
 test('does not collect H&J entries when the profile turns the check off', () => {

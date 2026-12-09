@@ -53,7 +53,10 @@ function recordBindings(document: HtmlDocument): Map<string, HtmlElement[]> {
   return bindings
 }
 
-function refuseUnboundSlots(template: NonNullable<RecordValueSection['recordTemplate']>, bindings: ReadonlyMap<string, HtmlElement[]>): void {
+function refuseUnboundSlots(
+  template: NonNullable<RecordValueSection['recordTemplate']>,
+  bindings: ReadonlyMap<string, HtmlElement[]>,
+): void {
   for (const slot of template.slots) {
     if (!bindings.has(slot.key)) {
       throw new RangeError(

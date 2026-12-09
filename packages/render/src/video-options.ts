@@ -70,7 +70,9 @@ function refuseUnsupportedDeck(deck: Deck): void {
 export function prepareDeckVideoOptions(deck: Deck, parsed: DeckVideoOptions): ParsedDeckVideoOptions {
   const fills = (parsed.slots as SlotPrintOptions | undefined)?.fills
   if (fills && (parsed.slots?.fill || parsed.slots?.source)) {
-    refuse('deckVideo slots.fills cannot be given together with slots.fill or slots.source; pass one fill per deckVideo call to clear this refusal.')
+    refuse(
+      'deckVideo slots.fills cannot be given together with slots.fill or slots.source; pass one fill per deckVideo call to clear this refusal.',
+    )
   }
   if (fills && fills.length > 1) {
     refuse(`deckVideo slots.fills has ${fills.length} fills; render one fill per deckVideo call to clear this refusal.`)

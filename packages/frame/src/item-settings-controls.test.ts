@@ -194,22 +194,18 @@ test('the default asset control keeps file, chosen asset, picker order across va
   panel.update(first, actions([]))
   const file = descendants(container).find((element) => element.part.has('asset-file'))
   const root = file?.parentNode
-  expect(root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen'))).toEqual([
-    'file',
-    'chosen',
-    'pick',
-  ])
+  expect(
+    root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen')),
+  ).toEqual(['file', 'chosen', 'pick'])
 
   const cleared = context()
   cleared.fills = [{ id: 'mina', values: {} }]
   panel.update(cleared, actions([]))
   panel.update(first, actions([]))
 
-  expect(root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen'))).toEqual([
-    'file',
-    'chosen',
-    'pick',
-  ])
+  expect(
+    root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen')),
+  ).toEqual(['file', 'chosen', 'pick'])
 })
 
 function descendants(element: ItemSettingsTestElement): ItemSettingsTestElement[] {

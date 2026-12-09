@@ -45,7 +45,10 @@ test('returns a typed failure beyond depth 64', async () => {
   document.addPage()
   let first: PDFRef | undefined
   for (let depth = 65; depth > 0; depth -= 1) {
-    const item = document.context.obj({ Title: PDFHexString.fromText(String(depth)), ...(first ? { First: first, Count: PDFNumber.of(1) } : {}) })
+    const item = document.context.obj({
+      Title: PDFHexString.fromText(String(depth)),
+      ...(first ? { First: first, Count: PDFNumber.of(1) } : {}),
+    })
     first = document.context.register(item)
   }
   document.catalog.set(key('Outlines'), document.context.obj({ First: first }))

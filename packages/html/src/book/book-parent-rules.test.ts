@@ -11,8 +11,10 @@ test('print blanks do not invent a built-in rule attribute', () => {
   expect(result).toContain(
     '</section><div class="segnavia-blank" aria-hidden="true"></div><section class="segnavia-section segnavia-chapter" id="section-2" data-segnavia-chapter="2">',
   )
-  for (const css of ['@media print', ':where(.segnavia-chapter,.segnavia-endnotes,.segnavia-blank){break-before:page}']) expect(result).toContain(css)
-  for (const attribute of ['data-segnavia-flow', 'data-segnavia-position', 'data-segnavia-parent-rules']) expect(result).not.toContain(attribute)
+  for (const css of ['@media print', ':where(.segnavia-chapter,.segnavia-endnotes,.segnavia-blank){break-before:page}'])
+    expect(result).toContain(css)
+  for (const attribute of ['data-segnavia-flow', 'data-segnavia-position', 'data-segnavia-parent-rules'])
+    expect(result).not.toContain(attribute)
 })
 
 test('book parentRules reach contents and part flows', () => {
@@ -59,11 +61,16 @@ test('templated flow rules preserve section then template then book precedence',
     parseBookFixture(input({ ...base, body: [{ kind: 'templated', template: 'page', pages: [{ regions: { body: '<p>Text</p>' } }] }] })),
   ).html
   expect(sectionOpen(withoutSection, 'section-1')).not.toContain('data-segnavia-parent-rules')
-  expect(withoutSection).toContain('data-segnavia-template="page" hidden data-segnavia-parent-rules="[{&quot;parent&quot;:&quot;segnavia:verso&quot;}]"')
+  expect(withoutSection).toContain(
+    'data-segnavia-template="page" hidden data-segnavia-parent-rules="[{&quot;parent&quot;:&quot;segnavia:verso&quot;}]"',
+  )
 
   const withSection = bookDocument(
     parseBookFixture(
-      input({ ...base, body: [{ kind: 'templated', template: 'page', parentRules: sectionRules, pages: [{ regions: { body: '<p>Text</p>' } }] }] }),
+      input({
+        ...base,
+        body: [{ kind: 'templated', template: 'page', parentRules: sectionRules, pages: [{ regions: { body: '<p>Text</p>' } }] }],
+      }),
     ),
   ).html
   expect(sectionOpen(withSection, 'section-1')).toContain('data-segnavia-parent-rules="[{&quot;parent&quot;:&quot;segnavia:recto&quot;}]"')

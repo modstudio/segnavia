@@ -71,12 +71,20 @@ export async function verifyStepTrackRtl(h: Harness) {
     .evaluate((player: HTMLElement & { controller: { state: { direction: string; index: number; playback: string } } }) => {
       const list = player.shadowRoot?.querySelector('segnavia-track')?.shadowRoot?.querySelector('ol') as HTMLOListElement | null
       const { direction, index, playback } = player.controller.state
-      return { direction, index, playback, listDirection: list?.dir, focused: list !== null && list === (list.getRootNode() as ShadowRoot).activeElement }
+      return {
+        direction,
+        index,
+        playback,
+        listDirection: list?.dir,
+        focused: list !== null && list === (list.getRootNode() as ShadowRoot).activeElement,
+      }
     })
   await page.keyboard.press('ArrowLeft')
   await page.waitForTimeout(100)
   const rtlState = await h.state(PLAYER)
-  const rtlIndex = await page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { index: number } } }) => player.controller.state.index)
+  const rtlIndex = await page
+    .locator(PLAYER)
+    .evaluate((player: HTMLElement & { controller: { state: { index: number } } }) => player.controller.state.index)
   check(
     'ArrowLeft on the focused right-to-left step track shows the next slide',
     rtlIndex === rtlTrack.index + 1,

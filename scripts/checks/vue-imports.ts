@@ -39,7 +39,10 @@ function typeOnlyVueImport(node: ts.Node): boolean {
   if (!clause) return false
   if (clause.isTypeOnly) return true
   return (
-    !clause.name && !!clause.namedBindings && ts.isNamedImports(clause.namedBindings) && clause.namedBindings.elements.every((element) => element.isTypeOnly)
+    !clause.name &&
+    !!clause.namedBindings &&
+    ts.isNamedImports(clause.namedBindings) &&
+    clause.namedBindings.elements.every((element) => element.isTypeOnly)
   )
 }
 
@@ -65,7 +68,11 @@ export function checkVueImports(file: SourceFile): Finding[] {
       }
     }
     if (resolvesVueEntry(file.path, specifier) && file.path !== entry?.path) {
-      findings.push({ rule: 'vue-imports', path: file.path, message: `a runtime module may not import the types-only Vue entry ${specifier}.` })
+      findings.push({
+        rule: 'vue-imports',
+        path: file.path,
+        message: `a runtime module may not import the types-only Vue entry ${specifier}.`,
+      })
     }
   }
   ts.forEachChild(source, visit)

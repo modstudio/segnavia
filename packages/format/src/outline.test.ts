@@ -23,12 +23,16 @@ test('outline depth follows nesting and skips absent heading ranks', () => {
 })
 
 test('outline depth and listing independently remove entries', () => {
-  const outline = documentOutline(source([heading('one', 1), heading('three', 3), heading('four', 4, { contents: true, outline: false })], 2))
+  const outline = documentOutline(
+    source([heading('one', 1), heading('three', 3), heading('four', 4, { contents: true, outline: false })], 2),
+  )
   expect(outline.map(({ id }) => id)).toEqual(['one', 'three'])
 })
 
 test('outline pages follow each physical page first block through document order', () => {
-  expect(documentOutline(source([heading('one', 1), heading('three', 2), heading('four', 2)]), plan).map(({ id, page }) => ({ id, page }))).toEqual([
+  expect(
+    documentOutline(source([heading('one', 1), heading('three', 2), heading('four', 2)]), plan).map(({ id, page }) => ({ id, page })),
+  ).toEqual([
     { id: 'one', page: 1 },
     { id: 'three', page: 2 },
     { id: 'four', page: 2 },

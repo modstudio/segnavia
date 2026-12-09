@@ -53,7 +53,13 @@ import { mergeSlotFitResults } from './slot-policy.ts'
 /** Whether an item needs slot preparation for declarations, filling, asset resolution or reporting. */
 export function hasSlotWork(declarations: readonly SlotDeclaration[] | undefined, options: SlotsOptions | undefined): boolean {
   return Boolean(
-    declarations?.length || options?.declarations?.length || options?.overrides || options?.fill || options?.source || options?.resolveAsset || options?.report,
+    declarations?.length ||
+      options?.declarations?.length ||
+      options?.overrides ||
+      options?.fill ||
+      options?.source ||
+      options?.resolveAsset ||
+      options?.report,
   )
 }
 
@@ -83,7 +89,18 @@ interface ResolvedSlots {
   frames: Map<string, number>[]
 }
 
-const UNENCODED_TEXT_ELEMENTS = new Set(['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext', 'noscript', 'textarea', 'title'])
+const UNENCODED_TEXT_ELEMENTS = new Set([
+  'style',
+  'script',
+  'xmp',
+  'iframe',
+  'noembed',
+  'noframes',
+  'plaintext',
+  'noscript',
+  'textarea',
+  'title',
+])
 
 // Void elements have no content to fill: a value bound to one would serialize after it.
 const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
@@ -321,7 +338,8 @@ function applySlots(html: string, resolved: ResolvedSlots, scope?: { recordSlots
   refuseUndefinedSlotPaths(html, [...resolved.declarations.keys(), ...AS_OF_SLOT_KEYS, ...(scope?.recordSlots ?? [])])
   const document = parse(html)
   const bound = elements(document.children).filter(
-    (element) => element.attribs['data-slot-overflow'] !== undefined || Object.values(names).some((name) => element.attribs[name] !== undefined),
+    (element) =>
+      element.attribs['data-slot-overflow'] !== undefined || Object.values(names).some((name) => element.attribs[name] !== undefined),
   )
   const roots = bound.filter((element) => {
     for (let parent = element.parent; parent; parent = parent.parent) if (isTag(parent) && bound.includes(parent)) return false

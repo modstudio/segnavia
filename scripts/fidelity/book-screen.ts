@@ -7,7 +7,11 @@ import { SCALE } from './config.ts'
 import { type ComputedStyleFacts, computedStyleFacts, fidelityRegions, offsetBoxes } from './regions.ts'
 import type { Box } from './types.ts'
 
-const OFFLINE_ARGS = ['--proxy-server=socks5://127.0.0.1:9', '--proxy-bypass-list=<-loopback>', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp']
+const OFFLINE_ARGS = [
+  '--proxy-server=socks5://127.0.0.1:9',
+  '--proxy-bypass-list=<-loopback>',
+  '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+]
 
 export interface BookPaperCapture {
   index: number
@@ -28,10 +32,13 @@ function paperCssSize(book: Book): { width: number; height: number } {
 }
 
 async function awaitComposed(tab: Tab): Promise<void> {
-  await tab.waitForFunction(({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed), {
-    composed: BOOK_COMPOSED_ATTRIBUTE,
-    failed: BOOK_FAILURE_ATTRIBUTE,
-  })
+  await tab.waitForFunction(
+    ({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed),
+    {
+      composed: BOOK_COMPOSED_ATTRIBUTE,
+      failed: BOOK_FAILURE_ATTRIBUTE,
+    },
+  )
   const failure = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), BOOK_FAILURE_ATTRIBUTE)
   if (failure) throw new Error(failure)
 }
@@ -46,7 +53,9 @@ export async function shiftTextWindowByOneLine(tab: Tab, pageIndex: number): Pro
     const style = getComputedStyle(sample)
     const rects = [...sample.getClientRects()]
     const fromLines = rects[0] && rects[1] ? rects[1].top - rects[0].top : 0
-    const pitch = [Number.parseFloat(style.lineHeight), fromLines, rects[0]?.height ?? 0, Number.parseFloat(style.fontSize)].find((value) => value > 0)
+    const pitch = [Number.parseFloat(style.lineHeight), fromLines, rects[0]?.height ?? 0, Number.parseFloat(style.fontSize)].find(
+      (value) => value > 0,
+    )
     if (!pitch) throw new Error(`Paper ${index} has no measurable line pitch.`)
     for (const view of windows) view.style.insetBlockStart = `${Number.parseFloat(view.style.insetBlockStart || '0') + pitch}px`
   }, pageIndex)
@@ -112,7 +121,9 @@ export async function captureBookPapers(browser: Browser, book: Book, css: strin
     if (!papers.length) throw new Error('The paginated view produced no papers.')
     for (const held of papers) {
       if (Math.abs(held.width - held.expectedWidth) > 1e-3 || Math.abs(held.height - held.expectedHeight) > 1e-3) {
-        throw new Error(`Paper ${held.index} rendered at ${held.width}×${held.height} CSS px; expected ${held.expectedWidth}×${held.expectedHeight} CSS px.`)
+        throw new Error(
+          `Paper ${held.index} rendered at ${held.width}×${held.height} CSS px; expected ${held.expectedWidth}×${held.expectedHeight} CSS px.`,
+        )
       }
     }
     const rasterWidth = Math.round(paper.width * SCALE)

@@ -12,9 +12,24 @@ import { refineLoweredDocument } from './document-lowered-check.ts'
 import { DocumentMetadata } from './document-metadata.ts'
 import { refineDocumentNodes } from './document-node-refinement.ts'
 import { DocumentNode, type DocumentNode as DocumentNodeValue } from './document-nodes.ts'
-import { ConditionNode, EditionNode, HeadTemplateNode, NoteSeriesNode, ParentPageNode, TemplateNode, VariableNode } from './document-nodes-book.ts'
+import {
+  ConditionNode,
+  EditionNode,
+  HeadTemplateNode,
+  NoteSeriesNode,
+  ParentPageNode,
+  TemplateNode,
+  VariableNode,
+} from './document-nodes-book.ts'
 import { documentPageGeometryIssues } from './document-page-geometry-policy.ts'
-import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind, matchesChildForms, profileRefusal, requiredFieldRefusal } from './document-profile.ts'
+import {
+  DOCUMENT_KINDS,
+  DOCUMENT_PROFILES,
+  type DocumentKind,
+  matchesChildForms,
+  profileRefusal,
+  requiredFieldRefusal,
+} from './document-profile.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
 import { refineLibraryNames } from './library-names.ts'
 import { DocumentLimitsValue } from './limits.ts'
@@ -97,11 +112,23 @@ export const DocumentShape = closedObject({
   defaultEdition: z.string().optional(),
 })
 
-export const definitionCollections = ['parentPages', 'templates', 'noteSeries', 'variables', 'headTemplates', 'conditions', 'editions'] as const
+export const definitionCollections = [
+  'parentPages',
+  'templates',
+  'noteSeries',
+  'variables',
+  'headTemplates',
+  'conditions',
+  'editions',
+] as const
 export const documentStructuralFields = ['type', 'id', 'kind', 'children'] as const
 const structuralFields: ReadonlySet<string> = new Set([...documentStructuralFields, ...definitionCollections])
 
-function refineSettings(document: z.infer<typeof DocumentShape>, profile: (typeof DOCUMENT_PROFILES)[DocumentKind], ctx: z.RefinementCtx): void {
+function refineSettings(
+  document: z.infer<typeof DocumentShape>,
+  profile: (typeof DOCUMENT_PROFILES)[DocumentKind],
+  ctx: z.RefinementCtx,
+): void {
   if (document.settings?.dir !== undefined && !(profile.settingsDir as readonly string[]).includes(document.settings.dir)) {
     ctx.addIssue({
       code: 'custom',
@@ -111,7 +138,11 @@ function refineSettings(document: z.infer<typeof DocumentShape>, profile: (typeo
   }
   for (const [field, value] of Object.entries(document.settings ?? {})) {
     if (value !== undefined && !(profile.settings as readonly string[]).includes(field)) {
-      ctx.addIssue({ code: 'custom', path: ['settings', field], message: profileRefusal(field, document.kind, profile.settings, 'settings field') })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['settings', field],
+        message: profileRefusal(field, document.kind, profile.settings, 'settings field'),
+      })
     }
   }
 }
@@ -236,7 +267,11 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
   refineNamedFields(document.metadata, profile.metadata, document.kind, 'metadata', ctx)
   refineNamedFields(document.style, profile.style, document.kind, 'style', ctx)
   if (document.limits !== undefined && (document.kind === 'deck' || document.kind === 'board')) {
-    ctx.addIssue({ code: 'custom', path: ['limits'], message: 'document field limits is not yet supported; remove it to clear this refusal' })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['limits'],
+      message: 'document field limits is not yet supported; remove it to clear this refusal',
+    })
   }
   if (document.title !== undefined && document.metadata?.title !== undefined) {
     ctx.addIssue({
@@ -247,7 +282,11 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
   }
   refineRequirements(document, profile, ctx)
   refineChildCount(document, profile, ctx)
-  if ((profile.required as readonly string[]).includes('page.body') && document.children[0]?.type === 'page' && document.children[0].body === undefined) {
+  if (
+    (profile.required as readonly string[]).includes('page.body') &&
+    document.children[0]?.type === 'page' &&
+    document.children[0].body === undefined
+  ) {
     ctx.addIssue({
       code: 'custom',
       path: ['children', 0, 'body'],
@@ -262,7 +301,11 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
     })
   }
   if (profile.numbering === 'printed' && typeof document.numbering === 'object') {
-    ctx.addIssue({ code: 'custom', path: ['numbering'], message: profileRefusal('book numbering', document.kind, ['a number system'], 'numbering value') })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['numbering'],
+      message: profileRefusal('book numbering', document.kind, ['a number system'], 'numbering value'),
+    })
   }
   if (profile.topology === 'book') refineBookNodes(document, ctx)
 }
@@ -271,7 +314,9 @@ function pressTrim(document: DocumentShapeValue, profile: DocumentProfile): { wi
   if (profile.printTrimSource === 'bookPage') return document.page ? sheetMm(document.page) : undefined
   if (profile.printTrimSource !== 'deckSize') return undefined
   return deckTrim(
-    typeof document.size === 'object' && typeof document.size.width === 'number' && typeof document.size.height === 'number' ? document.size : undefined,
+    typeof document.size === 'object' && typeof document.size.width === 'number' && typeof document.size.height === 'number'
+      ? document.size
+      : undefined,
   )
 }
 
@@ -313,7 +358,9 @@ function normalizedDocument(document: DocumentShapeValue): DocumentShapeValue {
   const profile = DOCUMENT_PROFILES[document.kind]
   const withSectionDefaults = {
     ...document,
-    ...((document.kind === 'book' || document.kind === 'printed') && document.outline === undefined ? { outline: { depth: DEFAULT_OUTLINE_DEPTH } } : {}),
+    ...((document.kind === 'book' || document.kind === 'printed') && document.outline === undefined
+      ? { outline: { depth: DEFAULT_OUTLINE_DEPTH } }
+      : {}),
     children: defaultSectionContents(document.children, (profile.sectionFields as readonly string[]).includes('contents')),
   }
   const withScripts =

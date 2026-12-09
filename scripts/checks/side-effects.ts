@@ -73,14 +73,22 @@ export function checkSideEffects(pkg: SideEffectsPackage): Finding[] {
   const findings: Finding[] = []
   for (const [entry, source] of required) {
     if (!listed.has(entry))
-      findings.push({ rule: 'side-effects', path: source, message: `runs code when imported but ${entry} is not in ${pkg.path} sideEffects; add it.` })
+      findings.push({
+        rule: 'side-effects',
+        path: source,
+        message: `runs code when imported but ${entry} is not in ${pkg.path} sideEffects; add it.`,
+      })
   }
   for (const entry of listed) {
     // Browser outputs are bundles declared by the browser build config rather
     // than one-to-one source outputs, so their listed names are accepted.
     if (entry.startsWith('./dist/browser/')) continue
     if (!required.has(entry))
-      findings.push({ rule: 'side-effects', path: pkg.path, message: `${entry} does not run code when imported; remove it from sideEffects.` })
+      findings.push({
+        rule: 'side-effects',
+        path: pkg.path,
+        message: `${entry} does not run code when imported; remove it from sideEffects.`,
+      })
   }
   return findings
 }

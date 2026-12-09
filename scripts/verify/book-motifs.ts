@@ -4,7 +4,10 @@ import { type Harness, SITE } from './harness.ts'
 
 export async function verifyContinuousBookMotif(h: Harness, id: 'book-en' | 'book-he') {
   const frame = `#${id}`
-  h.check(`${id} expands its front-matter motif on screen`, (await h.page.frameLocator(`${frame} iframe`).locator('[data-book-demo-motif]').count()) === 1)
+  h.check(
+    `${id} expands its front-matter motif on screen`,
+    (await h.page.frameLocator(`${frame} iframe`).locator('[data-book-demo-motif]').count()) === 1,
+  )
   const pdfText = execFileSync('pdftotext', [path.join(SITE, `${id}.pdf`), '-'], { encoding: 'utf8' })
   h.check(`${id} expands its front-matter motif in the PDF`, pdfText.includes('BOOK MOTIF'))
 }
@@ -23,7 +26,9 @@ export async function verifyPaginatedBookMotifs(h: Harness) {
       .filter({ hasText: /PRINTED\s+\S/ })
       .first()
     const printed = (await furniture.textContent())?.replace(/^PRINTED\s+/, '').trim()
-    const folio = (await furniture.locator('xpath=ancestor::*[@data-segnavia-region="foot"][1]//span[contains(@class,"segnavia-folio")]').textContent())?.trim()
+    const folio = (
+      await furniture.locator('xpath=ancestor::*[@data-segnavia-region="foot"][1]//span[contains(@class,"segnavia-folio")]').textContent()
+    )?.trim()
     h.check(
       `${id} fills the furniture motif's printed-page number with its folio on screen`,
       printed !== '' && printed === folio,

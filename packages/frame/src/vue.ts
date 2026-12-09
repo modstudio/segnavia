@@ -134,19 +134,25 @@ type EventDetailsFor<K extends keyof typeof ELEMENT_PROPERTIES> = K extends keyo
   : FrameVueEventDetails
 type _EveryPropertyExists = Assert<
   {
-    [K in keyof typeof ELEMENT_PROPERTIES]: (typeof ELEMENT_PROPERTIES)[K]['properties'][number] extends keyof ElementClasses[K] ? true : false
+    [K in keyof typeof ELEMENT_PROPERTIES]: (typeof ELEMENT_PROPERTIES)[K]['properties'][number] extends keyof ElementClasses[K]
+      ? true
+      : false
   }[keyof typeof ELEMENT_PROPERTIES]
 >
 type _EveryWritePropertyExists = Assert<
   {
-    [K in keyof ElementPropertyWrites]: keyof ElementPropertyWrites[K] extends (typeof ELEMENT_PROPERTIES)[K]['properties'][number] ? true : false
+    [K in keyof ElementPropertyWrites]: keyof ElementPropertyWrites[K] extends (typeof ELEMENT_PROPERTIES)[K]['properties'][number]
+      ? true
+      : false
   }[keyof ElementPropertyWrites]
 >
 type _EveryEventHasDetail = Assert<EventName extends keyof FrameVueEventDetails | OverrideEventName ? true : false>
 type _EveryDetailIsAnEvent = Assert<keyof FrameVueEventDetails extends EventName ? true : false>
 type _EveryOverrideIsAnEvent = Assert<
   {
-    [K in keyof FrameVueElementEventDetails]: keyof FrameVueElementEventDetails[K] extends (typeof ELEMENT_PROPERTIES)[K]['events'][number] ? true : false
+    [K in keyof FrameVueElementEventDetails]: keyof FrameVueElementEventDetails[K] extends (typeof ELEMENT_PROPERTIES)[K]['events'][number]
+      ? true
+      : false
   }[keyof FrameVueElementEventDetails]
 >
 type ComponentProperty<K extends keyof typeof ELEMENT_PROPERTIES, P extends keyof ElementClasses[K]> = K extends keyof ElementPropertyWrites
@@ -157,7 +163,10 @@ type ComponentProperty<K extends keyof typeof ELEMENT_PROPERTIES, P extends keyo
 type ComponentFor<K extends keyof typeof ELEMENT_PROPERTIES> = Partial<{
   [P in Extract<(typeof ELEMENT_PROPERTIES)[K]['properties'][number], keyof ElementClasses[K]>]: ComponentProperty<K, P>
 }> &
-  EventProps<(typeof ELEMENT_PROPERTIES)[K]['events'], EventDetailsFor<K> & Record<(typeof ELEMENT_PROPERTIES)[K]['events'][number], unknown>>
+  EventProps<
+    (typeof ELEMENT_PROPERTIES)[K]['events'],
+    EventDetailsFor<K> & Record<(typeof ELEMENT_PROPERTIES)[K]['events'][number], unknown>
+  >
 type _BookErrorIsNative = Assert<Parameters<NonNullable<ComponentFor<'book'>['onError']>>[0] extends ErrorEvent ? true : false>
 type BookReadyEvent = Parameters<NonNullable<ComponentFor<'book'>['onReady']>>[0]
 type _BookReadyIsNative = Assert<[BookReadyEvent] extends [Event] ? ([Event] extends [BookReadyEvent] ? true : false) : false>

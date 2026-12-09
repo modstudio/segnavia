@@ -85,7 +85,12 @@ export function advanceFrame(stack: OpenFrame[], operations: ContentOperation[],
   if (PATH.has(operation.operator) && frame && frame.pathStart === undefined) frame.pathStart = operationStart(operation)
   if ((operation.operator === 'W' || operation.operator === 'W*') && frame) recordClip(frame, operations, index, bytes)
   if (operation.operator === 'cm' && frame) {
-    frame.slices.push({ end: operation.end, kind: 'cm', start: operationStart(operation), text: sliceText(bytes, operationStart(operation), operation.end) })
+    frame.slices.push({
+      end: operation.end,
+      kind: 'cm',
+      start: operationStart(operation),
+      text: sliceText(bytes, operationStart(operation), operation.end),
+    })
   }
   if (operation.operator === 'Q') stack.pop()
 }
@@ -123,7 +128,12 @@ export function unframedClipOrCm(operations: ContentOperation[], imageDo: Conten
   return false
 }
 
-export function frameHasOtherPaint(stack: OpenFrame[], operations: ContentOperation[], imageDo: ContentOperation, bytes: Uint8Array): boolean {
+export function frameHasOtherPaint(
+  stack: OpenFrame[],
+  operations: ContentOperation[],
+  imageDo: ContentOperation,
+  bytes: Uint8Array,
+): boolean {
   const outer = stack[0]
   if (!outer) return false
   const from = operations.indexOf(outer.q)
@@ -169,7 +179,8 @@ export function xObjectName(resources: PDFDict, object: PDFRef): string {
     xobjects = resources.context.obj({})
     resources.set(key('XObject'), xobjects)
   }
-  for (const [name, value] of xobjects.entries()) if (value === object || value?.toString() === object.toString()) return name.toString().slice(1)
+  for (const [name, value] of xobjects.entries())
+    if (value === object || value?.toString() === object.toString()) return name.toString().slice(1)
   let index = 1
   while (xobjects.has(key(`SegnaviaBackdrop${index}`))) index++
   const name = `SegnaviaBackdrop${index}`

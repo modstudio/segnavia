@@ -34,7 +34,8 @@ function stampJpeg(bytes: Uint8Array, date: OutputDate): Uint8Array {
   if (bytes[2] === 0xff && bytes[3] === 0xe0) insertion = 4 + new DataView(bytes.buffer, bytes.byteOffset + 4, 2).getUint16(0)
   const payload = concat(ascii('http://ns.adobe.com/xap/1.0/'), new Uint8Array([0]), xmpDatePacket(date))
   const length = payload.length + 2
-  if (length > 0xffff) throw new RenderRefusedError('The JPEG output date metadata exceeds one APP1 segment; shorten the metadata to clear this refusal.')
+  if (length > 0xffff)
+    throw new RenderRefusedError('The JPEG output date metadata exceeds one APP1 segment; shorten the metadata to clear this refusal.')
   const header = new Uint8Array([0xff, 0xe1, length >>> 8, length & 0xff])
   return concat(bytes.subarray(0, insertion), header, payload, bytes.subarray(insertion))
 }
@@ -42,7 +43,9 @@ function stampJpeg(bytes: Uint8Array, date: OutputDate): Uint8Array {
 function stampWebp(bytes: Uint8Array, date: OutputDate): Uint8Array {
   // Chromium's screenshot and canvas WebP encoders produce VP8X; this guards inputs the renderer does not produce.
   if (String.fromCharCode(...bytes.subarray(12, 16)) !== 'VP8X') {
-    throw new RenderRefusedError('The WebP output uses a simple container; render an extended WebP container to carry output date metadata.')
+    throw new RenderRefusedError(
+      'The WebP output uses a simple container; render an extended WebP container to carry output date metadata.',
+    )
   }
   const packet = xmpDatePacket(date)
   const padding = packet.length % 2 === 0 ? new Uint8Array() : new Uint8Array(1)

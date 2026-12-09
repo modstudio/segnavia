@@ -52,7 +52,14 @@ test('the encoder probes, receives frames and closes stdin', async () => {
     if (!args.includes('-encoders')) encoded = child
     return child
   }
-  await encodeVideo('/fake/success', ['-i', 'pipe:0', 'video.mp4'], 'video.mp4', async (write) => write(new Uint8Array([1, 2])), undefined, spawn)
+  await encodeVideo(
+    '/fake/success',
+    ['-i', 'pipe:0', 'video.mp4'],
+    'video.mp4',
+    async (write) => write(new Uint8Array([1, 2])),
+    undefined,
+    spawn,
+  )
   expect(calls).toEqual([
     ['-hide_banner', '-encoders'],
     ['-i', 'pipe:0', 'video.mp4'],

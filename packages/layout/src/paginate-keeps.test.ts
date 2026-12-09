@@ -17,7 +17,9 @@ describe('paginateKeeps', () => {
   test('a trailing heading without keep-with-next may end a page', () => {
     const pages = paginateBook(
       input({
-        flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), block('heading', 'h2', 1, 1, 1, 40), block('text', 'p', 1, 2, 2, 50)])],
+        flows: [
+          flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), block('heading', 'h2', 1, 1, 1, 40), block('text', 'p', 1, 2, 2, 50)]),
+        ],
       }),
     ).pages
 
@@ -60,7 +62,9 @@ describe('paginateKeeps', () => {
   })
 
   test('a figure without keep-together splits by lines', () => {
-    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), block('figure', 'figure', 1, 1, 4, 30)])] })).pages
+    const pages = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), block('figure', 'figure', 1, 1, 4, 30)])] }),
+    ).pages
 
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 50, 0)], [win('c1', 50, 70, 0)]])
   })
@@ -74,7 +78,9 @@ describe('paginateKeeps', () => {
 
   test('a nested tail heading moves with the next block while earlier container lines stay', () => {
     const container = block('text', 'section', 1, 1, 3, 20, { keepWithNext: true, keepWithNextFrom: 1 })
-    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 2, 0), container, block('text', 'p', 1, 2, 2, 50)])] })).pages
+    const pages = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 2, 0), container, block('text', 'p', 1, 2, 2, 50)])] }),
+    ).pages
 
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 70, 0)]])
   })
@@ -85,7 +91,9 @@ describe('paginateKeeps', () => {
       keepWithNext: true,
       keepWithNextFrom: 1,
     })
-    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), container, block('text', 'p', 1, 2, 2, 60)])] })).pages
+    const pages = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), container, block('text', 'p', 1, 2, 2, 60)])] }),
+    ).pages
 
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 40, 0)], [win('c1', 40, 80, 0)]])
   })
@@ -94,7 +102,11 @@ describe('paginateKeeps', () => {
     const pages = paginateBook(
       input({
         flows: [
-          flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), block('heading', 'h2', 1, 1, 2, 30, { keepWithNext: true }), block('text', 'p', 1, 2, 2, 50)]),
+          flow('c1', 'chapter', [
+            block('text', 'p', 1, 0, 3, 0),
+            block('heading', 'h2', 1, 1, 2, 30, { keepWithNext: true }),
+            block('text', 'p', 1, 2, 2, 50),
+          ]),
         ],
       }),
     ).pages

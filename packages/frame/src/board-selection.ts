@@ -1,6 +1,9 @@
 import type { BoardItem, BoardLabel, BoardSection } from '@segnavia/format'
 
-export type BoardSelectionEntry = { kind: 'item'; item: BoardItem } | { kind: 'label'; label: BoardLabel } | { kind: 'section'; section: BoardSection }
+export type BoardSelectionEntry =
+  | { kind: 'item'; item: BoardItem }
+  | { kind: 'label'; label: BoardLabel }
+  | { kind: 'section'; section: BoardSection }
 
 export interface BoardSelectionDetail {
   entries: BoardSelectionEntry[]

@@ -89,7 +89,9 @@ describe('paginateBook model', () => {
       pageFace,
     )
     expect(result.refusals).toEqual([])
-    expect(result.pages.filter((page) => page.flow === 'c2').map((page) => ({ parent: page.parent, opening: page.sectionOpening }))).toEqual([
+    expect(
+      result.pages.filter((page) => page.flow === 'c2').map((page) => ({ parent: page.parent, opening: page.sectionOpening })),
+    ).toEqual([
       { parent: 'segnavia:verso', opening: false },
       { parent: 'deep', opening: true },
     ])
@@ -146,7 +148,9 @@ describe('paginateBook model', () => {
   })
 
   test('per-block orphans and widows override the settings', () => {
-    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 11, 0, { orphans: 3, widows: 3 })])] })).pages
+    const pages = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 11, 0, { orphans: 3, widows: 3 })])] }),
+    ).pages
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 50, 0)], [win('c1', 50, 80, 0)], [win('c1', 80, 110, 0)]])
   })
 
@@ -167,7 +171,9 @@ describe('paginateBook model', () => {
         ],
       }),
     ).pages
-    expect(pages.map((page) => ({ role: page.role, number: page.number, flow: page.flow, blank: page.blank, opener: page.sectionOpening }))).toEqual([
+    expect(
+      pages.map((page) => ({ role: page.role, number: page.number, flow: page.flow, blank: page.blank, opener: page.sectionOpening })),
+    ).toEqual([
       { role: 'opener', number: 1, flow: 'c1', blank: false, opener: true },
       { role: 'blank', number: 2, flow: 'art', blank: true, opener: false },
       { role: 'fixed', number: 3, flow: 'art', blank: false, opener: true },
@@ -189,11 +195,22 @@ describe('paginateBook model', () => {
     const pages = paginateBook(
       input({
         geometry: { textHeight: 200, notesGap: 10 },
-        flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), block('text', 'p', 1, 1, 4, 50, { columns: 2 }), block('text', 'p', 1, 2, 2, 120)])],
+        flows: [
+          flow('c1', 'chapter', [
+            block('text', 'p', 1, 0, 3, 0),
+            block('text', 'p', 1, 1, 4, 50, { columns: 2 }),
+            block('text', 'p', 1, 2, 2, 120),
+          ]),
+        ],
       }),
     ).pages
     expect(pages).toHaveLength(1)
-    expect(pages[0]?.windows).toEqual([win('c1', 0, 40, 0), win('c1', 40, 70, 40, 0, 2), win('c1', 70, 105, 50, 1, 2), win('c1', 105, 140, 85)])
+    expect(pages[0]?.windows).toEqual([
+      win('c1', 0, 40, 0),
+      win('c1', 40, 70, 40, 0, 2),
+      win('c1', 70, 105, 50, 1, 2),
+      win('c1', 105, 140, 85),
+    ])
   })
 
   test('overlapping line rects keep a negative galley gap', () => {
@@ -216,7 +233,12 @@ describe('paginateBook model', () => {
       }),
     ).pages
     expect(pages).toHaveLength(1)
-    expect(pages[0]?.windows).toEqual([win('c1', 0, 15, 0), win('c1', 15, 20, 15, 0, 2), win('c1', 20, 26, 10, 1, 2), win('c1', 26, 32, 16)])
+    expect(pages[0]?.windows).toEqual([
+      win('c1', 0, 15, 0),
+      win('c1', 15, 20, 15, 0, 2),
+      win('c1', 20, 26, 10, 1, 2),
+      win('c1', 26, 32, 16),
+    ])
   })
 
   test('a front-sequence fixed flow appears among the front pages', () => {
@@ -231,7 +253,9 @@ describe('paginateBook model', () => {
         ],
       }),
     ).pages
-    expect(pages.map((page) => ({ role: page.role, sequence: page.sequence, flow: page.flow, number: page.number, kind: page.kind }))).toEqual([
+    expect(
+      pages.map((page) => ({ role: page.role, sequence: page.sequence, flow: page.flow, number: page.number, kind: page.kind })),
+    ).toEqual([
       { role: 'opener', sequence: 'front', flow: 'preface', number: 1, kind: 'front' },
       { role: 'blank', sequence: 'front', flow: 'dedication', number: 2, kind: 'blank' },
       { role: 'fixed', sequence: 'front', flow: 'dedication', number: 3, kind: 'front' },

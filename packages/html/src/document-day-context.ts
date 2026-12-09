@@ -70,7 +70,10 @@ function dayKey(day: AsOfDay): string {
   return JSON.stringify([day.date, day.zone, day.kind, day.anchor, day.moment])
 }
 
-export async function resolveDocumentDayContexts(records: readonly { asOf?: AsOf }[], options: DocumentDayContextOptions): Promise<DocumentDayContexts> {
+export async function resolveDocumentDayContexts(
+  records: readonly { asOf?: AsOf }[],
+  options: DocumentDayContextOptions,
+): Promise<DocumentDayContexts> {
   const resolutions = new Map<string, Promise<AsOfDay>>()
   const resolvedDays = await Promise.all(
     records.map((record) => {

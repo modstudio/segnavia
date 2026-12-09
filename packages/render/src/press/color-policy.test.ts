@@ -47,9 +47,14 @@ test('a snapped near-grey derives black ink from the channel mean', () => {
   expect(converted[3]).toBeCloseTo(1 - (120 + 121 + 123) / 3 / 255)
 })
 
-test.each([Number.NaN, Number.POSITIVE_INFINITY, -1, 256])('an invalid neutral tolerance %p is refused with its value and range', (value) => {
-  expect(() => assertNeutralTolerance(value)).toThrow(`The press neutral tolerance is ${String(value)}; supported: a finite number from 0 to 255.`)
-})
+test.each([Number.NaN, Number.POSITIVE_INFINITY, -1, 256])(
+  'an invalid neutral tolerance %p is refused with its value and range',
+  (value) => {
+    expect(() => assertNeutralTolerance(value)).toThrow(
+      `The press neutral tolerance is ${String(value)}; supported: a finite number from 0 to 255.`,
+    )
+  },
+)
 
 test('PDF number formatting round-trips within half a thousandth without exponent notation', () => {
   for (const value of [0, -0, 1, 0.123456789, 0.000001, 0.9999999]) {

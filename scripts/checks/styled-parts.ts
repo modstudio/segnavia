@@ -123,7 +123,8 @@ function dynamicParts(source: StyledPartSource): { names: string[]; errors: Find
     errors.push({
       rule: 'styled-parts',
       path: source.path,
-      message: 'cannot resolve a setAttribute exportparts value; use an exportparts attribute or teach checkStyledParts how this public part is formed.',
+      message:
+        'cannot resolve a setAttribute exportparts value; use an exportparts attribute or teach checkStyledParts how this public part is formed.',
     })
   }
   return { names: found, errors }
@@ -188,7 +189,11 @@ export function checkStyledParts(input: StyledPartsInput): Finding[] {
   const expectedElements = new Set(input.elements)
   for (const element of documented.rows.keys()) {
     if (!expectedElements.has(element))
-      findings.push({ rule: 'styled-parts', path: input.docsPath, message: `${element} is listed in the parts table but is not a styled element.` })
+      findings.push({
+        rule: 'styled-parts',
+        path: input.docsPath,
+        message: `${element} is listed in the parts table but is not a styled element.`,
+      })
   }
   for (const element of input.elements) {
     const source = input.sources[element]
@@ -206,7 +211,9 @@ export function checkStyledParts(input: StyledPartsInput): Finding[] {
     const missing = difference(actual.parts, listed)
     const stale = difference(listed, actual.parts)
     if (missing.length > 0 || stale.length > 0) {
-      const details = [missing.length > 0 ? `add ${missing.join(', ')}` : '', stale.length > 0 ? `remove ${stale.join(', ')}` : ''].filter(Boolean).join('; ')
+      const details = [missing.length > 0 ? `add ${missing.join(', ')}` : '', stale.length > 0 ? `remove ${stale.join(', ')}` : '']
+        .filter(Boolean)
+        .join('; ')
       findings.push({ rule: 'styled-parts', path: input.docsPath, message: `${element} parts differ from its source: ${details}.` })
     }
   }

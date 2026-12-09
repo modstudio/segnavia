@@ -94,7 +94,9 @@ export const labelPages: DocumentInput[] = Array.from({ length: 31 }, (_, index)
   children: [
     {
       type: 'page',
-      body: { html: `<html style="background:${labelColors[index % labelColors.length]};font:10px sans-serif"><body><p>Label ${index + 1}</p></body></html>` },
+      body: {
+        html: `<html style="background:${labelColors[index % labelColors.length]};font:10px sans-serif"><body><p>Label ${index + 1}</p></body></html>`,
+      },
     },
   ],
 }))
@@ -151,7 +153,12 @@ export const fixedImposedPage: DocumentInput = {
   kind: 'page',
   size: { width: 600, height: 400 },
   print: { paper: { width: 100, height: 70, unit: 'mm' }, orientation: 'landscape', bleed: 3 },
-  children: [{ type: 'page', body: { html: '<!doctype html><html style="margin:0;background:rgb(80,80,80)"><body style="margin:0"></body></html>' } }],
+  children: [
+    {
+      type: 'page',
+      body: { html: '<!doctype html><html style="margin:0;background:rgb(80,80,80)"><body style="margin:0"></body></html>' },
+    },
+  ],
 }
 
 const fixedImposition: ImpositionInput = {
@@ -173,7 +180,12 @@ export const bleedGridPages: DocumentInput[] = bleedGridShades.map((shade) => ({
   size: 'fluid',
   print: { paper: { width: 20, height: 20, unit: 'mm' }, bleed: 2 },
   children: [
-    { type: 'page', body: { html: `<!doctype html><html style="margin:0;background:rgb(${shade},${shade},${shade})"><body style="margin:0"></body></html>` } },
+    {
+      type: 'page',
+      body: {
+        html: `<!doctype html><html style="margin:0;background:rgb(${shade},${shade},${shade})"><body style="margin:0"></body></html>`,
+      },
+    },
   ],
 }))
 
@@ -199,7 +211,12 @@ export const growingFixedPages: DocumentInput[] = [70, 170].map((shade) => ({
   size: { width: 200, height: 'auto' },
   print: { paper: { width: 20, height: 20, unit: 'mm' }, bleed: 2 },
   children: [
-    { type: 'page', body: { html: `<!doctype html><html style="margin:0;background:rgb(${shade},${shade},${shade})"><body style="margin:0"></body></html>` } },
+    {
+      type: 'page',
+      body: {
+        html: `<!doctype html><html style="margin:0;background:rgb(${shade},${shade},${shade})"><body style="margin:0"></body></html>`,
+      },
+    },
   ],
 }))
 
@@ -279,7 +296,10 @@ function printedDocument(input: {
 }
 
 const flowingLines = (prefix: string, count: number, breaks: number[]) =>
-  Array.from({ length: count }, (_, index) => `<p${breaks.includes(index) ? ' class="forced"' : ''}>${prefix}-${index + 1} flowing body</p>`).join('')
+  Array.from(
+    { length: count },
+    (_, index) => `<p${breaks.includes(index) ? ' class="forced"' : ''}>${prefix}-${index + 1} flowing body</p>`,
+  ).join('')
 
 const flowingCss =
   '<style>body{font:14px sans-serif}p{margin:0 0 7px}.forced{break-before:page}.keep{break-inside:avoid}.widow{widows:2;orphans:2;line-height:20px}.widow-space{block-size:360px}</style>'
@@ -346,7 +366,10 @@ export const printedSectionDocument: DocumentInput = {
       opens: 'any',
       numbering: { counted: false },
       children: [
-        { type: 'flow', html: '<div style="block-size:243.4mm;overflow:hidden;font:24px sans-serif"><h1 id="sectioned-cover">SECTIONED COVER</h1></div>' },
+        {
+          type: 'flow',
+          html: '<div style="block-size:243.4mm;overflow:hidden;font:24px sans-serif"><h1 id="sectioned-cover">SECTIONED COVER</h1></div>',
+        },
       ],
     },
     {
@@ -370,7 +393,9 @@ export const printedSectionPressDocument: DocumentInput = {
 }
 
 const imageWords = Array.from({ length: 220 }, (_, index) => `<span>ImageWord-${index + 1} </span>`)
-const unsizedImage = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="420"><rect width="240" height="420" fill="#ddd"/></svg>')
+const unsizedImage = encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="420"><rect width="240" height="420" fill="#ddd"/></svg>',
+)
 
 export const parentPageUnsizedImage: DocumentInput = printedDocument({
   html: `${flowingCss}<p>${imageWords.slice(0, 110).join('')}</p><img src="data:image/svg+xml,${unsizedImage}"><p>${imageWords.slice(110).join('')}</p>`,

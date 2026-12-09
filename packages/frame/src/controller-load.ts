@@ -26,7 +26,8 @@ export function stateForDeckLoad(
       )
     : (hashIndex ?? 0)
   const seek: SeekPolicy = options.seek ?? 'free'
-  const index = !editionReplay && seeded && seek === 'furthest' ? (hashIndex ?? Math.min(seededReach, deck.slides.length - 1)) : reloadedIndex
+  const index =
+    !editionReplay && seeded && seek === 'furthest' ? (hashIndex ?? Math.min(seededReach, deck.slides.length - 1)) : reloadedIndex
   return {
     ...playerOptionState(deck, captionsVisible, options),
     deck,

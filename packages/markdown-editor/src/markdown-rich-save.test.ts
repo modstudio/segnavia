@@ -51,7 +51,8 @@ function setParagraphText(nodes: JSONContent[], text: string) {
 }
 
 test('every reference fixture saves byte-for-byte without edits', () => {
-  for (const [name, markdown] of Object.entries(fixtures)) expect(saveRichDocument(markdown, parseRichDocument(markdown)), name).toBe(markdown)
+  for (const [name, markdown] of Object.entries(fixtures))
+    expect(saveRichDocument(markdown, parseRichDocument(markdown)), name).toBe(markdown)
 })
 
 test('editing one paragraph changes only that paragraph', () => {

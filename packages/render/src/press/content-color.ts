@@ -31,11 +31,20 @@ export function currentNamedSpace(operator: string, fill?: string, stroke?: stri
   return selectsFillSpace(operator) ? fill : stroke
 }
 
-export function selectedSpaceFor(operator: string, operands: Array<{ kind: string; raw: string }>, namedSpace?: string): string | undefined {
+export function selectedSpaceFor(
+  operator: string,
+  operands: Array<{ kind: string; raw: string }>,
+  namedSpace?: string,
+): string | undefined {
   return operator === 'cs' || operator === 'CS' ? spaceName(operands) : namedSpace
 }
 
-function nextNamedSpace(operator: string, operands: Array<{ kind: string; raw: string }>, fill?: string, stroke?: string): { fill?: string; stroke?: string } {
+function nextNamedSpace(
+  operator: string,
+  operands: Array<{ kind: string; raw: string }>,
+  fill?: string,
+  stroke?: string,
+): { fill?: string; stroke?: string } {
   if (operator === 'cs' || operator === 'CS') {
     const name = spaceName(operands)
     return selectsFillSpace(operator) ? { fill: name, stroke } : { fill, stroke: name }

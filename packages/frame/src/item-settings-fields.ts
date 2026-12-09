@@ -127,14 +127,25 @@ export class FieldsPanel {
   private fieldView(declaration: SlotDeclaration): ItemSettingsFieldView {
     const fill = selectedFill(this.context.fills, this.context.fill)
     return {
-      ...slotFieldView(declaration, this.context.overrides, fill, this.context.source, this.context.report, this.actions.onDesignOnly !== undefined),
+      ...slotFieldView(
+        declaration,
+        this.context.overrides,
+        fill,
+        this.context.source,
+        this.context.report,
+        this.actions.onDesignOnly !== undefined,
+      ),
       declaration,
       dir: this.context.dir,
       labels: this.context.labels,
     }
   }
 
-  private createSlot(declaration: SlotDeclaration, view: ItemSettingsFieldView | ItemSettingsAssetView, kind: 'field' | 'asset'): SlotMount {
+  private createSlot(
+    declaration: SlotDeclaration,
+    view: ItemSettingsFieldView | ItemSettingsAssetView,
+    kind: 'field' | 'asset',
+  ): SlotMount {
     const field = document.createElement('div')
     field.part.add('slot')
     field.dataset.key = declaration.key
@@ -156,7 +167,12 @@ export class FieldsPanel {
     }
   }
 
-  private updateSlot(mount: SlotMount, declaration: SlotDeclaration, view: ItemSettingsFieldView | ItemSettingsAssetView, updateExisting: boolean) {
+  private updateSlot(
+    mount: SlotMount,
+    declaration: SlotDeclaration,
+    view: ItemSettingsFieldView | ItemSettingsAssetView,
+    updateExisting: boolean,
+  ) {
     const renderer = this.slotRenderer(mount.kind)
     if (mount.main.renderer !== renderer) {
       mount.main.control.dispose()
@@ -194,7 +210,8 @@ export class FieldsPanel {
         mounted = { renderer: renderer as ItemSettingsControlRenderer<ItemSettingsActionView, never>, control }
         mount.actionControls.set(action, mounted)
       } else mounted.control.update(actionView)
-      if (mount.actions.children[index] !== mounted.control.element) mount.actions.insertBefore(mounted.control.element, mount.actions.children[index] ?? null)
+      if (mount.actions.children[index] !== mounted.control.element)
+        mount.actions.insertBefore(mounted.control.element, mount.actions.children[index] ?? null)
     }
     for (const [kind, mounted] of mount.actionControls)
       if (!retained.has(kind)) {

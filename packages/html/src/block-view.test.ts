@@ -36,7 +36,9 @@ test('views every block in order with content addresses, attributes, Hebrew text
 })
 
 test('Hebrew and active content survive every block op, applyOps, and inverseBatch byte for byte', () => {
-  const document = page(`<p data-segnavia-id="hebrew" dir="rtl" lang="he">${HEBREW}<script>active()</script></p><p data-segnavia-id="other">Other</p>`)
+  const document = page(
+    `<p data-segnavia-id="hebrew" dir="rtl" lang="he">${HEBREW}<script>active()</script></p><p data-segnavia-id="other">Other</p>`,
+  )
   const original = document
   const batches = [
     setBlock(document, 'hebrew', { class: 'primary' }),
@@ -47,7 +49,10 @@ test('Hebrew and active content survive every block op, applyOps, and inverseBat
   for (const ops of batches) {
     const batch = { base: fingerprintDocument(document), ops }
     const after = applyOps(document, batch)
-    expect(blockView(after).find(({ id }) => id === 'hebrew')).toMatchObject({ text: `${HEBREW}active()`, attributes: { dir: 'rtl', lang: 'he' } })
+    expect(blockView(after).find(({ id }) => id === 'hebrew')).toMatchObject({
+      text: `${HEBREW}active()`,
+      attributes: { dir: 'rtl', lang: 'he' },
+    })
     const body = after.children[0]?.type === 'page' ? after.children[0].body : undefined
     expect(body && 'html' in body ? body.html : '').toContain(`${HEBREW}<script>active()</script>`)
     expect(applyOps(after, inverseBatch(batch, after))).toEqual(document)
@@ -57,8 +62,13 @@ test('Hebrew and active content survive every block op, applyOps, and inverseBat
 
 test('setBlock escapes text and never changes the block id through attributes', () => {
   const document = page('<p data-segnavia-id="one">Old</p>')
-  const after = apply(document, setBlock(document, 'one', { text: '<em>literal</em>', attributes: { 'data-segnavia-id': 'changed', title: 'T' } }))
-  expect(blockView(after)).toEqual([{ id: 'one', kind: 'p', text: '<em>literal</em>', attributes: { title: 'T' }, address: { node: 'mint-2', field: 'body' } }])
+  const after = apply(
+    document,
+    setBlock(document, 'one', { text: '<em>literal</em>', attributes: { 'data-segnavia-id': 'changed', title: 'T' } }),
+  )
+  expect(blockView(after)).toEqual([
+    { id: 'one', kind: 'p', text: '<em>literal</em>', attributes: { title: 'T' }, address: { node: 'mint-2', field: 'body' } },
+  ])
   const body = after.children[0]?.type === 'page' ? after.children[0].body : undefined
   expect(body && 'html' in body ? body.html : '').toContain('&lt;em&gt;literal&lt;/em&gt;')
 })
@@ -86,7 +96,7 @@ test('a cross-fragment move compiles to removal then insertion and remains inver
 })
 
 test('blockView refuses a structurally valid but unparsed document like fingerprintDocument', () => {
-  expect(() => blockView({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '<p>Missing ids</p>' } }] } as Document)).toThrow(
-    /blockView and block ops refused: document is not a parsed Document; parse it first/,
-  )
+  expect(() =>
+    blockView({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '<p>Missing ids</p>' } }] } as Document),
+  ).toThrow(/blockView and block ops refused: document is not a parsed Document; parse it first/)
 })

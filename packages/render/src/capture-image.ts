@@ -3,7 +3,11 @@ import type { CDPSession, Page as Tab } from 'playwright-core'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
 import type { ImageOptions } from './options.ts'
 
-async function withTransparentBackground<T>(session: CDPSession, omitBackground: boolean | undefined, capture: () => Promise<T>): Promise<T> {
+async function withTransparentBackground<T>(
+  session: CDPSession,
+  omitBackground: boolean | undefined,
+  capture: () => Promise<T>,
+): Promise<T> {
   if (!omitBackground) return capture()
   await session.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } })
   let captured: T
@@ -47,7 +51,8 @@ export async function captureImage(
     return await withTransparentBackground(session, options.omitBackground, async () => {
       const clip = await tab.evaluate((wholePage) => {
         const scale = devicePixelRatio
-        if (wholePage) return { x: 0, y: 0, width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, scale }
+        if (wholePage)
+          return { x: 0, y: 0, width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight, scale }
         return { x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, scale }
       }, fullPage)
       let refusal: RenderLimitError | undefined

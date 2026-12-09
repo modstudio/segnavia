@@ -22,12 +22,20 @@ export async function verifyHeadless(h: Harness) {
     JSON.stringify(loaded),
   )
   const bundle = await (await page.request.get(h.url('segnavia.js'))).text()
-  check('the headless bundle contains no built-in icon markup', !bundle.includes('Lucide') && !bundle.includes('M5 5a2 2'), `${bundle.length} bytes`)
+  check(
+    'the headless bundle contains no built-in icon markup',
+    !bundle.includes('Lucide') && !bundle.includes('M5 5a2 2'),
+    `${bundle.length} bytes`,
+  )
   const look = await page.locator('segnavia-stage').evaluate((stage) => {
     const style = getComputedStyle(stage)
     return { border: style.borderTopColor, radius: style.borderTopLeftRadius }
   })
-  check("the host's own CSS styles the stage, with nothing to override", look.border === 'rgb(200, 30, 30)' && look.radius === '0px', JSON.stringify(look))
+  check(
+    "the host's own CSS styles the stage, with nothing to override",
+    look.border === 'rgb(200, 30, 30)' && look.radius === '0px',
+    JSON.stringify(look),
+  )
 
   await page.click('#next')
   await h.waitFor('segnavia-stage', (d) => d.slide === '2')

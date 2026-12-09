@@ -18,6 +18,8 @@ function textField(name: string, value: MediaText | undefined): string {
 export function soundFace(sound: Sound): string {
   const duration = formatDuration(sound.durationMs)
   const direction = resolveDirection(undefined, undefined, duration)
-  const image = sound.image ? `<img data-segnavia-media="${escapeHtml(sound.image)}" alt="" />` : '<div class="glyph" aria-hidden="true">♪</div>'
+  const image = sound.image
+    ? `<img data-segnavia-media="${escapeHtml(sound.image)}" alt="" />`
+    : '<div class="glyph" aria-hidden="true">♪</div>'
   return `<div class="face">${image}</div><div class="text">${textField('title', sound.title)}<div class="duration"><bdi dir="${direction}">${duration}</bdi></div>${textField('credit', sound.credit)}</div>`
 }

@@ -22,7 +22,10 @@ function resolved(
     paper: sheetMm(geometry),
     margin: geometry.margin,
     columns: geometry.columns ?? { count: 1, gap: defaultGap },
-    parents: resolveParentPages(bookParents(geometry.margin, customParents)).map(({ name: parentName, margin }) => ({ name: parentName, margin })),
+    parents: resolveParentPages(bookParents(geometry.margin, customParents)).map(({ name: parentName, margin }) => ({
+      name: parentName,
+      margin,
+    })),
   }
 }
 
@@ -43,7 +46,10 @@ export function bookPageName(index: number): string {
   return `segnavia-page-${index + 1}`
 }
 
-export function sectionPageGeometry(book: BookGeometrySource, section: Pick<BookSectionEntry, 'entry'>): ResolvedBookPageGeometry | undefined {
+export function sectionPageGeometry(
+  book: BookGeometrySource,
+  section: Pick<BookSectionEntry, 'entry'>,
+): ResolvedBookPageGeometry | undefined {
   return resolveBookPageGeometry(book, 'pageGeometry' in section.entry ? section.entry.pageGeometry : undefined)
 }
 

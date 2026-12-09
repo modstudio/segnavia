@@ -2,7 +2,16 @@
 // annotations whose cues have arrived. Pure, so the viewer, a test and a
 // future video export all read the same answer from the same narration.
 
-import { type Cue, type Deck, type Narration, type NarrationPacing, narrationTiming, type Slide, splitWords, type Word } from '@segnavia/format'
+import {
+  type Cue,
+  type Deck,
+  type Narration,
+  type NarrationPacing,
+  narrationTiming,
+  type Slide,
+  splitWords,
+  type Word,
+} from '@segnavia/format'
 
 export interface Moment {
   word: number | null
@@ -64,7 +73,10 @@ export function deckTimeline(deck: Pick<Deck, 'slides' | 'readingSpeed'>): DeckT
 export function positionAt(timeline: DeckTimeline, deckMs: number): TimelinePosition {
   const target = Math.max(0, Math.min(timeline.totalMs, deckMs))
   let index = timeline.slides.findIndex((entry) => entry.untimed && entry.startMs === target)
-  if (index < 0) index = timeline.slides.findIndex((entry) => entry.durationMs !== null && target >= entry.startMs && target < entry.startMs + entry.durationMs)
+  if (index < 0)
+    index = timeline.slides.findIndex(
+      (entry) => entry.durationMs !== null && target >= entry.startMs && target < entry.startMs + entry.durationMs,
+    )
   if (index < 0) index = Math.max(0, timeline.slides.length - 1)
   const entry = timeline.slides[index]
   return { index, localMs: entry?.untimed ? 0 : target - (entry?.startMs ?? 0), untimed: entry?.untimed ?? true }

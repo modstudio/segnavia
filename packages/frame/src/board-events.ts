@@ -56,9 +56,15 @@ const CANCELABLE: Record<keyof BoardEventDetails | BoardSignalEventName, boolean
   'segnavia-board-view': false,
 }
 
-export function boardEvent<Name extends keyof BoardEventDetails>(name: Name, detail: BoardEventDetails[Name]): CustomEvent<BoardEventDetails[Name]>
+export function boardEvent<Name extends keyof BoardEventDetails>(
+  name: Name,
+  detail: BoardEventDetails[Name],
+): CustomEvent<BoardEventDetails[Name]>
 export function boardEvent(name: BoardSignalEventName): CustomEvent
-export function boardEvent(name: keyof BoardEventDetails | BoardSignalEventName, detail?: BoardEventDetails[keyof BoardEventDetails]): CustomEvent {
+export function boardEvent(
+  name: keyof BoardEventDetails | BoardSignalEventName,
+  detail?: BoardEventDetails[keyof BoardEventDetails],
+): CustomEvent {
   return new CustomEvent(name, { bubbles: true, composed: true, cancelable: CANCELABLE[name], detail })
 }
 

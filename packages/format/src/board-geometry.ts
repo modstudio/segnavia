@@ -110,7 +110,9 @@ export function zoomToFit(bounds: Box, viewport: MeasuredSize, padding: number):
   const availableWidth = viewport.width - padding * 2
   const availableHeight = viewport.height - padding * 2
   if (!(availableWidth > 0 && availableHeight > 0 && bounds.width > 0 && bounds.height > 0)) {
-    throw new Error('zoom to fit needs positive bounds and a viewport larger than twice its padding; provide non-empty bounds and usable space')
+    throw new Error(
+      'zoom to fit needs positive bounds and a viewport larger than twice its padding; provide non-empty bounds and usable space',
+    )
   }
   const zoom = Math.min(availableWidth / bounds.width, availableHeight / bounds.height)
   return {
@@ -173,7 +175,12 @@ export function itemAt(board: Board, shapes: BoardShapes, point: Point): BoardIt
     const item = board.items[index]
     if (!item) continue
     const rectangle = itemRectangle(item, shapes)
-    if (point.x >= rectangle.x && point.x <= rectangle.x + rectangle.width && point.y >= rectangle.y && point.y <= rectangle.y + rectangle.height) {
+    if (
+      point.x >= rectangle.x &&
+      point.x <= rectangle.x + rectangle.width &&
+      point.y >= rectangle.y &&
+      point.y <= rectangle.y + rectangle.height
+    ) {
       return item
     }
   }
@@ -197,7 +204,8 @@ function arrangedItems(board: Board, shapes: BoardShapes, options: ArrangeOption
     columnWidths[column] = Math.max(columnWidths[column] ?? 0, item.width)
     rowHeights[row] = Math.max(rowHeights[row] ?? 0, itemHeight(item, requireShape(shapes, 'items', item.id)))
   })
-  const offsets = (sizes: number[]) => sizes.map((_, index) => sizes.slice(0, index).reduce((total, size) => total + size, 0) + index * options.gap)
+  const offsets = (sizes: number[]) =>
+    sizes.map((_, index) => sizes.slice(0, index).reduce((total, size) => total + size, 0) + index * options.gap)
   const xOffsets = offsets(columnWidths)
   const yOffsets = offsets(rowHeights)
   return board.items.map((item, index) => {

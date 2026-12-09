@@ -2,7 +2,11 @@ import { DeckRefusedError } from './deck-refusal.ts'
 import { dispatchElementError } from './element-error.ts'
 import { hasWindow } from './schedule.ts'
 
-export async function loadControllerUrl(target: EventTarget, src: string, load: (input: unknown, base: string) => Promise<void>): Promise<void> {
+export async function loadControllerUrl(
+  target: EventTarget,
+  src: string,
+  load: (input: unknown, base: string) => Promise<void>,
+): Promise<void> {
   const url = new URL(src, hasWindow ? location.href : undefined).href
   let input: unknown
   try {

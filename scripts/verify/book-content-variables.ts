@@ -42,7 +42,9 @@ function fixture(mode: 'continuous' | 'paginated', pick: 'first' | 'start'): Doc
             children: [
               {
                 type: 'flow',
-                html: topics.map((topic) => `<div><h2 data-variable="topic">${topic}</h2><p>${'Teaching text. '.repeat(80)}</p></div>`).join(''),
+                html: topics
+                  .map((topic) => `<div><h2 data-variable="topic">${topic}</h2><p>${'Teaching text. '.repeat(80)}</p></div>`)
+                  .join(''),
               },
             ],
           },
@@ -58,7 +60,11 @@ function heads(file: string): string[] {
 
 export async function verifyContinuousContentVariables(renderer: Renderer, work: string, check: Check): Promise<void> {
   for (const { pick, css, expected } of [
-    { pick: 'first' as const, css: 'body{font:12px/16px serif}div+div{break-before:page}h2{margin-block:0 8px}', expected: topics.map(compact) },
+    {
+      pick: 'first' as const,
+      css: 'body{font:12px/16px serif}div+div{break-before:page}h2{margin-block:0 8px}',
+      expected: topics.map(compact),
+    },
     { pick: 'start' as const, css: 'body{font:16px/24px serif}', expected: topics.map(compact) },
   ]) {
     const found: Partial<Record<'continuous' | 'paginated', string[]>> = {}

@@ -175,7 +175,9 @@ export class ItemSettingsController extends EventTarget {
     const selected = this.host.fill === tempId
     // The host may already list the created fill; then the provisional copy goes.
     const alreadyListed = this.host.fills.some((fill) => fill.id === merged.id)
-    this.host.fills = alreadyListed ? this.host.fills.filter((fill) => fill.id !== tempId) : this.host.fills.map((fill) => (fill.id === tempId ? merged : fill))
+    this.host.fills = alreadyListed
+      ? this.host.fills.filter((fill) => fill.id !== tempId)
+      : this.host.fills.map((fill) => (fill.id === tempId ? merged : fill))
     this.queue.seed(created)
     if (selected) {
       this.host.fill = merged.id

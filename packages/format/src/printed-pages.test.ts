@@ -13,7 +13,9 @@ const base = {
 
 describe('Page printedPages', () => {
   test('requires every logical parent-page margin and refuses legacy margin names', () => {
-    expect(() => PrintedPages.parse({ ...base.printedPages, parents: [{ name: 'body', margin: { inlineStart: 15 } }] })).toThrow('blockStart')
+    expect(() => PrintedPages.parse({ ...base.printedPages, parents: [{ name: 'body', margin: { inlineStart: 15 } }] })).toThrow(
+      'blockStart',
+    )
     expect(() =>
       PrintedPages.parse({
         ...base.printedPages,
@@ -47,7 +49,9 @@ describe('Page printedPages', () => {
     ['head', 'blockStart'],
     ['foot', 'blockEnd'],
   ] as const)('refuses the removed parent-page %s field with its regions remedy', (field, edge) => {
-    expect(() => ParentPage.parse({ name: 'body', [field]: '<div>Furniture</div>' })).toThrow(`use regions with a ${field} (${edge}) region`)
+    expect(() => ParentPage.parse({ name: 'body', [field]: '<div>Furniture</div>' })).toThrow(
+      `use regions with a ${field} (${edge}) region`,
+    )
   })
 
   test('stores authored definitions and round-trips through JSON', () => {
@@ -66,7 +70,9 @@ describe('Page printedPages', () => {
     const sectioned = Page.parse({ ...base, html: undefined, printedPages: { ...base.printedPages, sections } })
     expect(sectioned.body).toBeUndefined()
     expect(sectioned.printedPages?.sections).toEqual(sections)
-    expect(() => Page.parse({ ...base, printedPages: { ...base.printedPages, sections } })).toThrow('remove the body or sections to clear this refusal')
+    expect(() => Page.parse({ ...base, printedPages: { ...base.printedPages, sections } })).toThrow(
+      'remove the body or sections to clear this refusal',
+    )
   })
 
   test('refuses continue on the first printed section with its remedy', () => {
@@ -83,7 +89,10 @@ describe('Page printedPages', () => {
     [{ ...base, scripts: 'sandboxed' }, 'deterministic cloned content'],
     [{ ...base, print: { ...base.print, margin: { blockStart: 1, blockEnd: 1, inlineStart: 1, inlineEnd: 1 } } }, 'remove print.margin'],
     [{ ...base, printedPages: { ...base.printedPages, parentRules: [{ parent: 'missing' }] } }, 'add that parent page'],
-    [{ ...base, printedPages: { ...base.printedPages, parents: [...base.printedPages.parents, base.printedPages.parents[0]] } }, 'unique name'],
+    [
+      { ...base, printedPages: { ...base.printedPages, parents: [...base.printedPages.parents, base.printedPages.parents[0]] } },
+      'unique name',
+    ],
     [
       {
         ...base,
@@ -102,18 +111,24 @@ describe('Page printedPages', () => {
   })
 
   test('refuses invalid rule lists and a host built-in name with their remedies', () => {
-    expect(() => Page.parse({ ...base, printedPages: { ...base.printedPages, parentRules: [{ when: { face: 'recto' }, parent: 'body' }] } })).toThrow(
-      'add an unconditional last rule',
-    )
     expect(() =>
-      Page.parse({ ...base, printedPages: { ...base.printedPages, parentRules: [{ parent: 'body' }, { when: { face: 'recto' }, parent: 'body' }] } }),
+      Page.parse({ ...base, printedPages: { ...base.printedPages, parentRules: [{ when: { face: 'recto' }, parent: 'body' }] } }),
+    ).toThrow('add an unconditional last rule')
+    expect(() =>
+      Page.parse({
+        ...base,
+        printedPages: { ...base.printedPages, parentRules: [{ parent: 'body' }, { when: { face: 'recto' }, parent: 'body' }] },
+      }),
     ).toThrow('move the unconditional rule to the end')
     expect(() =>
-      Page.parse({ ...base, printedPages: { ...base.printedPages, parents: [{ ...base.printedPages.parents[0], name: 'segnavia:recto' }] } }),
+      Page.parse({
+        ...base,
+        printedPages: { ...base.printedPages, parents: [{ ...base.printedPages.parents[0], name: 'segnavia:recto' }] },
+      }),
     ).toThrow('set basedOn')
-    expect(() => Page.parse({ ...base, printedPages: { ...base.printedPages, parentRules: [{ when: {}, parent: 'body' }, { parent: 'body' }] } })).toThrow(
-      'state a position, face or blank condition, or remove when',
-    )
+    expect(() =>
+      Page.parse({ ...base, printedPages: { ...base.printedPages, parentRules: [{ when: {}, parent: 'body' }, { parent: 'body' }] } }),
+    ).toThrow('state a position, face or blank condition, or remove when')
   })
 
   test('refuses unknown and renamed parent fields in printed sections', () => {
@@ -132,7 +147,12 @@ describe('Page printedPages', () => {
       html: undefined,
       printedPages: { ...base.printedPages, sections: [{ id: 'one', html: '<p>One</p>', parents: { recto: 'body' } }] },
     })
-    expect(result.error?.issues.find((issue) => issue.message.includes('renamed'))?.path).toEqual(['printedPages', 'sections', 0, 'parents'])
+    expect(result.error?.issues.find((issue) => issue.message.includes('renamed'))?.path).toEqual([
+      'printedPages',
+      'sections',
+      0,
+      'parents',
+    ])
   })
 
   test('refuses the renamed printed rules field', () => {
@@ -155,7 +175,10 @@ describe('bookParentPages', () => {
             edge: 'blockStart',
             html: '<div class="segnavia-running-head" data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></div>',
           },
-          foot: { edge: 'blockEnd', html: '<div class="segnavia-folio" data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></div>' },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div class="segnavia-folio" data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></div>',
+          },
         },
       },
       {
@@ -165,13 +188,19 @@ describe('bookParentPages', () => {
             edge: 'blockStart',
             html: '<div class="segnavia-running-head" data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></div>',
           },
-          foot: { edge: 'blockEnd', html: '<div class="segnavia-folio" data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></div>' },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div class="segnavia-folio" data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></div>',
+          },
         },
       },
       {
         name: BOOK_PARENT_NAMES.opener,
         regions: {
-          foot: { edge: 'blockEnd', html: '<div class="segnavia-folio" data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></div>' },
+          foot: {
+            edge: 'blockEnd',
+            html: '<div class="segnavia-folio" data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></div>',
+          },
         },
       },
       { name: BOOK_PARENT_NAMES.blank, regions: {} },

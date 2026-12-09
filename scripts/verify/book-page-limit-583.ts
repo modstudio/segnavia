@@ -4,7 +4,9 @@ async function outcome(h: Harness, name: string) {
   const started = performance.now()
   await h.page.goto(h.url(name))
   await h.page.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 120_000 },
   )
@@ -26,5 +28,9 @@ export async function verifyPageLimit583(h: Harness): Promise<void> {
     JSON.stringify(limited),
   )
   const raised = await outcome(h, 'book-page-limit-583-raised.html')
-  h.check('a 583-page book composes when the host page limit is raised to 600', raised.failure === null && raised.pages === 583, JSON.stringify(raised))
+  h.check(
+    'a 583-page book composes when the host page limit is raised to 600',
+    raised.failure === null && raised.pages === 583,
+    JSON.stringify(raised),
+  )
 }

@@ -4,8 +4,15 @@ import { parseBookFixture } from './book-test-fixture.ts'
 
 const page = { paper: 'a5' as const, margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } }
 const chapter = (title: string, html: string) => ({ title, html })
-const input = (overrides: Record<string, unknown> = {}) => ({ title: 'Book', mode: 'paginated', page, body: [chapter('One', '<p>Text</p>')], ...overrides })
-const scopeHeadings = (html: string) => [...html.matchAll(/<p class="segnavia-notes-scope" dir="(?:ltr|rtl)">(.*?)<\/p>/g)].map((match) => match[1])
+const input = (overrides: Record<string, unknown> = {}) => ({
+  title: 'Book',
+  mode: 'paginated',
+  page,
+  body: [chapter('One', '<p>Text</p>')],
+  ...overrides,
+})
+const scopeHeadings = (html: string) =>
+  [...html.matchAll(/<p class="segnavia-notes-scope" dir="(?:ltr|rtl)">(.*?)<\/p>/g)].map((match) => match[1])
 
 describe('heading-numbered note series', () => {
   test('keeps chapter-numbered ids and headings unchanged beside a heading-numbered series', () => {
@@ -60,7 +67,9 @@ describe('heading-numbered note series', () => {
     ])
     expect(result.html.match(/<p class="segnavia-notes-scope" dir="ltr">One<\/p>/g)).toHaveLength(1)
     expect(result.html).toContain('<p class="segnavia-notes-scope" data-segnavia-scope="heading" dir="ltr">First</p>')
-    expect(result.html).toContain('<p class="segnavia-notes-scope" data-segnavia-scope="heading" dir="rtl"><span lang="he" dir="rtl">שני</span></p>')
+    expect(result.html).toContain(
+      '<p class="segnavia-notes-scope" data-segnavia-scope="heading" dir="rtl"><span lang="he" dir="rtl">שני</span></p>',
+    )
     expect(result.html).not.toContain('data-segnavia-scope="heading" dir="ltr">Nested')
   })
 
@@ -82,7 +91,9 @@ describe('heading-numbered note series', () => {
       parseBookFixture(
         input({
           footnotes: { marker: 'arabic', restart: { heading: 2 } },
-          body: [chapter('One', '<p>A<span data-note="footnote">lead</span></p><h2>First</h2><p>B<span data-note="footnote">next</span></p>')],
+          body: [
+            chapter('One', '<p>A<span data-note="footnote">lead</span></p><h2>First</h2><p>B<span data-note="footnote">next</span></p>'),
+          ],
         }),
       ),
     )
@@ -163,7 +174,12 @@ describe('heading-numbered note series', () => {
         }),
       ),
     )
-    expect(result.sections.map(({ id }) => id)).toEqual(['section-1', 'segnavia-notes-sources-first-part', 'section-2', 'segnavia-notes-sources-second-part'])
+    expect(result.sections.map(({ id }) => id)).toEqual([
+      'section-1',
+      'segnavia-notes-sources-first-part',
+      'section-2',
+      'segnavia-notes-sources-second-part',
+    ])
     expect(result.html).toContain('id="segnavia-note-sources-1-1-1"')
     expect(result.html).toContain('id="segnavia-note-sources-2-1-1"')
     expect(scopeHeadings(result.html)).toEqual(['One', 'Two'])
@@ -176,7 +192,12 @@ describe('heading-numbered note series', () => {
       parseBookFixture(
         input({
           notes: [{ name: 'sources', placement: 'book', numbering: { heading: 2 }, marker: 'arabic', title: 'Sources' }],
-          body: [chapter('One', '<h2>Named</h2><p><span data-note="sources">one</span></p><h2> </h2><p><span data-note="sources">two</span></p>')],
+          body: [
+            chapter(
+              'One',
+              '<h2>Named</h2><p><span data-note="sources">one</span></p><h2> </h2><p><span data-note="sources">two</span></p>',
+            ),
+          ],
         }),
       ),
     )

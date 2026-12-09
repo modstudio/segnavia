@@ -14,11 +14,20 @@ interface ChapterHeadingEntry {
 
 export function withSectionDepth(headings: BookHeading[], depth: number, contentsDepth?: number): BookHeading[] {
   return depth > 0 || contentsDepth !== undefined
-    ? headings.map((heading) => ({ ...heading, ...(depth > 0 ? { depth } : {}), ...(contentsDepth === undefined ? {} : { contentsDepth }) }))
+    ? headings.map((heading) => ({
+        ...heading,
+        ...(depth > 0 ? { depth } : {}),
+        ...(contentsDepth === undefined ? {} : { contentsDepth }),
+      }))
     : headings
 }
 
-export function appendHeldHeadings(entry: { contents?: boolean; contentsDepth?: number }, headings: BookHeading[], depth: number, listed: BookHeading[]): void {
+export function appendHeldHeadings(
+  entry: { contents?: boolean; contentsDepth?: number },
+  headings: BookHeading[],
+  depth: number,
+  listed: BookHeading[],
+): void {
   if (entry.contents) listed.push(...withSectionDepth(headings, depth, entry.contentsDepth))
 }
 
@@ -32,5 +41,11 @@ export function appendChapterHeadings(
 ): void {
   if (entry.contents === false) return
   const title = entry.title === undefined ? [] : [sectionHeading({ ...entry, title: entry.title }, section.info.id, number)]
-  listed.push(...withSectionDepth([...title, ...collectHeadings(section.node.children, section.info.id, maxHeadingLevel, 2)], depth, entry.contentsDepth))
+  listed.push(
+    ...withSectionDepth(
+      [...title, ...collectHeadings(section.node.children, section.info.id, maxHeadingLevel, 2)],
+      depth,
+      entry.contentsDepth,
+    ),
+  )
 }

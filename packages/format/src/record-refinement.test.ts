@@ -77,7 +77,9 @@ test.each([
         },
       ],
     }),
-  ).toThrow(`record entry has a flow, but template row ${message}; add exactly one data-record-body element to template row to clear this refusal`)
+  ).toThrow(
+    `record entry has a flow, but template row ${message}; add exactly one data-record-body element to template row to clear this refusal`,
+  )
 })
 
 test.each([

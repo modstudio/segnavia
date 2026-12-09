@@ -1,4 +1,12 @@
-import { type Book, bookFromDocument, type Document, type OutlineHeading, type OutlineSource, printedFromDocument, resolveDirection } from '@segnavia/format'
+import {
+  type Book,
+  bookFromDocument,
+  type Document,
+  type OutlineHeading,
+  type OutlineSource,
+  printedFromDocument,
+  resolveDirection,
+} from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
 import { bookDocument } from './book/book-document.ts'
 import { plainHeadingText } from './book/dom.ts'

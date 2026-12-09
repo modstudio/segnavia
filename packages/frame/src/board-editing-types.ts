@@ -31,7 +31,10 @@ export interface AddBoardItemInput {
   width?: number
 }
 
-export type BoardEditorFlags = Record<'move' | 'resize' | 'remove' | 'add' | 'arrange' | 'labelText' | 'labelResize' | 'sectionTitle', boolean>
+export type BoardEditorFlags = Record<
+  'move' | 'resize' | 'remove' | 'add' | 'arrange' | 'labelText' | 'labelResize' | 'sectionTitle',
+  boolean
+>
 
 export function boardEditorFlags(editors: BoardEditingOptions['editors'] = {}): BoardEditorFlags {
   const resize = editors.resize ?? true

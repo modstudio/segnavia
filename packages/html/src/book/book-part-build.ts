@@ -1,4 +1,12 @@
-import { type Book, type BookSectionEntry, DEFAULT_HEADING_LISTING, isPart, plainText, type RunText, resolveDirection } from '@segnavia/format'
+import {
+  type Book,
+  type BookSectionEntry,
+  DEFAULT_HEADING_LISTING,
+  isPart,
+  plainText,
+  type RunText,
+  resolveDirection,
+} from '@segnavia/format'
 import type { DocumentBuild } from './book-document.ts'
 import { partSection } from './book-held.ts'
 import { element, linkChildren, text } from './dom.ts'
@@ -7,7 +15,9 @@ import { runTextNodes } from './run-nodes.ts'
 type PartFact = BookSectionEntry['ancestry'][number]
 
 export function partNames(ancestry: PartFact[], own?: PartFact): Record<string, string> {
-  return Object.fromEntries([...ancestry, ...(own ? [own] : [])].map((part) => [part.name, part.title === undefined ? '' : plainText(part.title)]))
+  return Object.fromEntries(
+    [...ancestry, ...(own ? [own] : [])].map((part) => [part.name, part.title === undefined ? '' : plainText(part.title)]),
+  )
 }
 
 function generatedPartHeading(number: string | undefined, title: RunText, book: Pick<Book, 'dir' | 'lang'>) {
@@ -15,7 +25,11 @@ function generatedPartHeading(number: string | undefined, title: RunText, book: 
   const numbered =
     number === undefined
       ? []
-      : [element('span', { class: 'segnavia-part-heading-number', dir: resolveDirection(book.dir, book.lang, number) }, [element('bdi', {}, [text(number)])])]
+      : [
+          element('span', { class: 'segnavia-part-heading-number', dir: resolveDirection(book.dir, book.lang, number) }, [
+            element('bdi', {}, [text(number)]),
+          ]),
+        ]
   const titled =
     titleText === ''
       ? []
@@ -31,17 +45,35 @@ function generatedPartHeading(number: string | undefined, title: RunText, book: 
   ])
 }
 
-function addPartOpening(sectionEntry: BookSectionEntry, build: DocumentBuild, book: Pick<Book, 'parentRules' | 'dir' | 'lang'>, id: string): void {
+function addPartOpening(
+  sectionEntry: BookSectionEntry,
+  build: DocumentBuild,
+  book: Pick<Book, 'parentRules' | 'dir' | 'lang'>,
+  id: string,
+): void {
   const entry = sectionEntry.entry
   if (!isPart(entry) || (entry.html === undefined && entry.opens !== 'continue')) return
-  const parts = partNames(sectionEntry.ancestry, { name: entry.name, title: entry.title, id, number: entry.number, numbering: entry.numbering })
+  const parts = partNames(sectionEntry.ancestry, {
+    name: entry.name,
+    title: entry.title,
+    id,
+    number: entry.number,
+    numbering: entry.numbering,
+  })
   const partNumbers = Object.fromEntries(
     [...sectionEntry.ancestry, { name: entry.name, id }].flatMap((part) => {
       const number = build.structureNumbers.get(part.id)?.text
       return number === undefined ? [] : [[part.name, number]]
     }),
   )
-  const section = partSection({ ...entry, parentRules: entry.parentRules ?? book.parentRules }, id, sectionEntry.division, build.build, parts, partNumbers)
+  const section = partSection(
+    { ...entry, parentRules: entry.parentRules ?? book.parentRules },
+    id,
+    sectionEntry.division,
+    build.build,
+    parts,
+    partNumbers,
+  )
   const number = build.structureNumbers.get(id)?.text
   if (entry.html === undefined) {
     section.node.children = [generatedPartHeading(number, entry.title ?? '', book)]
@@ -78,6 +110,8 @@ export function addPart(sectionEntry: BookSectionEntry, build: DocumentBuild, bo
 export function attachPendingPartHeadings(build: DocumentBuild, sectionEntry: BookSectionEntry, id: string): void {
   const attachmentIds = new Set([...sectionEntry.ancestry.map((part) => part.id), ...(isPart(sectionEntry.entry) ? [sectionEntry.id] : [])])
   const attached = build.pendingPartHeadings.filter((heading) => attachmentIds.has(heading.partId))
-  build.headings.push(...attached.map(({ partId: _partId, ...heading }) => ({ ...heading, id, block: id, sectionId: id, listed: DEFAULT_HEADING_LISTING })))
+  build.headings.push(
+    ...attached.map(({ partId: _partId, ...heading }) => ({ ...heading, id, block: id, sectionId: id, listed: DEFAULT_HEADING_LISTING })),
+  )
   build.pendingPartHeadings = build.pendingPartHeadings.filter((heading) => !attachmentIds.has(heading.partId))
 }

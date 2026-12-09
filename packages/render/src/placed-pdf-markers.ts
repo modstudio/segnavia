@@ -1,5 +1,16 @@
 import { pointsToCssPixels } from '@segnavia/format'
-import { PDFArray, PDFDict, type PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFObject, type PDFPage, PDFRef, PDFString } from 'pdf-lib'
+import {
+  PDFArray,
+  PDFDict,
+  type PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFNumber,
+  type PDFObject,
+  type PDFPage,
+  PDFRef,
+  PDFString,
+} from 'pdf-lib'
 import { RenderRefusedError } from './errors.ts'
 import type { PlacedPdfMeasurement } from './placed-pdf-page.ts'
 
@@ -35,7 +46,8 @@ function deleteNumberTreeEntry(document: PDFDocument, nodeObject: PDFObject | un
     if (numbers.size() === 0) node.delete(key('Nums'))
   }
   const kids = resolved(document, node.get(key('Kids')))
-  if (kids instanceof PDFArray) for (let index = 0; index < kids.size(); index += 1) deleteNumberTreeEntry(document, kids.get(index), wanted)
+  if (kids instanceof PDFArray)
+    for (let index = 0; index < kids.size(); index += 1) deleteNumberTreeEntry(document, kids.get(index), wanted)
 }
 
 function pruneKid(document: PDFDocument, object: PDFObject, removed: readonly PDFObject[]): boolean {

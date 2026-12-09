@@ -35,8 +35,12 @@ describe('compileStyleSheet', () => {
     )
     expect(sheets).toHaveLength(2)
     expect(sheets[0]?.startsWith('@layer segnavia.base, segnavia.brand, segnavia.document, segnavia.author;')).toBe(true)
-    expect(sheets[0]).toContain(':root{--segnavia-color-ink:#123456;--segnavia-size-leading:14pt;--segnavia-family-body:"Noto Serif",serif}')
-    expect(sheets[0]).toContain('.segnavia-style-base{font-family:var(--segnavia-family-body);color:var(--segnavia-color-ink);margin-block-start:3mm}')
+    expect(sheets[0]).toContain(
+      ':root{--segnavia-color-ink:#123456;--segnavia-size-leading:14pt;--segnavia-family-body:"Noto Serif",serif}',
+    )
+    expect(sheets[0]).toContain(
+      '.segnavia-style-base{font-family:var(--segnavia-family-body);color:var(--segnavia-color-ink);margin-block-start:3mm}',
+    )
     expect(sheets[1]).toBe(
       '@layer segnavia.document{:root{--segnavia-size-body:11pt}.segnavia-style-body{font-family:var(--segnavia-family-body);font-size:var(--segnavia-size-body);color:var(--segnavia-color-ink);text-align:start;margin-block-start:3mm}}',
     )
@@ -68,7 +72,9 @@ describe('compileStyleSheet', () => {
       },
     )
     expect(sheets[1]).toContain('.segnavia-style-plain{color:#111111}')
-    expect(sheets[1]).toContain('.segnavia-style-body{--segnavia-composer:single-line;--segnavia-word-spacing:85% 100% 120%;--segnavia-hyphenate:false}')
+    expect(sheets[1]).toContain(
+      '.segnavia-style-body{--segnavia-composer:single-line;--segnavia-word-spacing:85% 100% 120%;--segnavia-hyphenate:false}',
+    )
 
     const declarations = new Map([
       ['--segnavia-composer', 'single-line'],

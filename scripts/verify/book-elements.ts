@@ -7,7 +7,13 @@ import { verifyBookLineKeyed } from './book-line-keyed.ts'
 import { verifyBookLineNumbers } from './book-line-numbers.ts'
 import { type BookPageStyleFacts, bookPageStyleComparisons, bookPageStyleFacts } from './book-page-style.ts'
 import { verifyBookSideNotes } from './book-side-notes.ts'
-import { collectedComposeProgress, installComposeProgressCollector, LARGE_BOOK_WAIT_MS, REPAGINATE_BOUND_MS, waitForLargeBook } from './book-stress-ready.ts'
+import {
+  collectedComposeProgress,
+  installComposeProgressCollector,
+  LARGE_BOOK_WAIT_MS,
+  REPAGINATE_BOUND_MS,
+  waitForLargeBook,
+} from './book-stress-ready.ts'
 import { pagesText } from './book-text.ts'
 import { verifyComposedBookParagraphs } from './composed-paragraph-acceptance.ts'
 import { type Harness, SITE } from './harness.ts'
@@ -52,7 +58,8 @@ async function spreadFacts(h: Harness, language: 'en' | 'he') {
         return {
           pages: `${even}/${even + 1}`,
           sameRow: left !== undefined && right !== undefined && Math.abs(left.top - right.top) < 0.5,
-          readingOrder: left !== undefined && right !== undefined && (direction === 'rtl' ? left.left > right.left : left.left < right.left),
+          readingOrder:
+            left !== undefined && right !== undefined && (direction === 'rtl' ? left.left > right.left : left.left < right.left),
         }
       })
       const planned = document.querySelector('[data-segnavia-book-page][data-segnavia-role="blank"]') as HTMLElement | null
@@ -60,7 +67,8 @@ async function spreadFacts(h: Harness, language: 'en' | 'he') {
       const paper = rect('[data-segnavia-book-page="1"]')
       return {
         direction,
-        leadingRecto: leading !== undefined && first !== undefined && (direction === 'rtl' ? leading.left > first.left : leading.left < first.left),
+        leadingRecto:
+          leading !== undefined && first !== undefined && (direction === 'rtl' ? leading.left > first.left : leading.left < first.left),
         rows,
         plannedBlank: planned?.getAttribute('data-segnavia-book-page'),
         plannedBlankKeepsSlot:
@@ -104,7 +112,11 @@ async function verifyLargeBookComposition(check: Harness['check'], stressPage: P
     const geometry = await frame.locator('html').evaluate(inspectNoteViewGeometry)
     check(
       `book-large-${language} composes justified paragraphs across 300+ pages within the repagination bound`,
-      report.pages >= 300 && report.pages === expectedPages && report.composedParagraphs > 0 && report.ms > 0 && report.ms <= REPAGINATE_BOUND_MS,
+      report.pages >= 300 &&
+        report.pages === expectedPages &&
+        report.composedParagraphs > 0 &&
+        report.ms > 0 &&
+        report.ms <= REPAGINATE_BOUND_MS,
       JSON.stringify({ ...report, expectedPages, bound: REPAGINATE_BOUND_MS }),
     )
     check(
@@ -115,7 +127,11 @@ async function verifyLargeBookComposition(check: Harness['check'], stressPage: P
   }
   for (const language of ['en', 'he'] as const) {
     const pdf = pdfPages[language]
-    check(`book-large-${language} has the PDF's page count`, screenPages[language].length === pdf.length, `${screenPages[language].length}/${pdf.length} pages`)
+    check(
+      `book-large-${language} has the PDF's page count`,
+      screenPages[language].length === pdf.length,
+      `${screenPages[language].length}/${pdf.length} pages`,
+    )
     const screens = screenPages[language]
     const missing = missingNotePages(screens, pdf)
     const noteCount = screens.reduce((count, screen) => count + screen.notes.length, 0)
@@ -159,7 +175,8 @@ export async function verifyPaginatedBookElements(h: Harness, bridgeMessages: Re
     window.addEventListener(
       'ready',
       (event) => {
-        if (event.target instanceof HTMLElement && event.target.tagName === 'SEGNAVIA-BOOK') event.target.setAttribute('data-segnavia-book-ready', '')
+        if (event.target instanceof HTMLElement && event.target.tagName === 'SEGNAVIA-BOOK')
+          event.target.setAttribute('data-segnavia-book-ready', '')
       },
       true,
     )
@@ -174,7 +191,9 @@ export async function verifyPaginatedBookElements(h: Harness, bridgeMessages: Re
   for (const language of ['en', 'he'] as const) {
     const id = `book-screen-${language}`
     const frame = page.frameLocator(`#${id} iframe[data-segnavia-book-layout="pages"]`)
-    await frame.locator('html[data-segnavia-composed],html[data-segnavia-compose-failure]').waitFor({ timeout: LARGE_BOOK_WAIT_MS, state: 'attached' })
+    await frame
+      .locator('html[data-segnavia-composed],html[data-segnavia-compose-failure]')
+      .waitFor({ timeout: LARGE_BOOK_WAIT_MS, state: 'attached' })
     const failure = await frame.locator('html').getAttribute('data-segnavia-compose-failure')
     if (failure) throw new Error(`${id} composition failed: ${failure}`)
     const authorMark = await frame.locator('html').getAttribute('data-segnavia-author-script-ran')

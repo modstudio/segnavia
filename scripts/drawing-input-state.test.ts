@@ -7,7 +7,9 @@ describe('drawing input state', () => {
   test('validates the committed record shape', () => {
     expect(parseDrawingInputRecord(valid)).toEqual({ image: 1, cover: 1, fingerprint: 'a'.repeat(64) })
     expect(() => parseDrawingInputRecord('{')).toThrow(/drawing-inputs\.json is missing or malformed.*drawing:record/)
-    expect(() => parseDrawingInputRecord(JSON.stringify({ image: 1, cover: 1, fingerprint: 'short' }))).toThrow(/fingerprint must be a lowercase sha256/)
+    expect(() => parseDrawingInputRecord(JSON.stringify({ image: 1, cover: 1, fingerprint: 'short' }))).toThrow(
+      /fingerprint must be a lowercase sha256/,
+    )
   })
 
   test('names a missing committed record and its remedy', () => {

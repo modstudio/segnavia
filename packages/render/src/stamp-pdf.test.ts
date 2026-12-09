@@ -41,7 +41,9 @@ async function receivedFixture(): Promise<Uint8Array> {
     page.setTrimBox(20, 30, 160, 240)
     page.node.set(
       PDFName.of('Annots'),
-      document.context.obj([{ Type: 'Annot', Subtype: 'Link', Rect: [20, 20, 40, 40], A: { S: 'URI', URI: PDFString.of('https://example.com') } }]),
+      document.context.obj([
+        { Type: 'Annot', Subtype: 'Link', Rect: [20, 20, 40, 40], A: { S: 'URI', URI: PDFString.of('https://example.com') } },
+      ]),
     )
   }
   return document.save()
@@ -74,7 +76,9 @@ async function receivedWithAsciiHexObjectStream(): Promise<Uint8Array> {
   const root = text.match(/\/Root\s+(\d+\s+\d+\s+R)/)?.[1]
   if (!previousXref || !root) throw new Error('fixture PDF has no trailer')
   const streamOffset = pdf.length + 1
-  const stream = Buffer.from('\n9 0 obj\n<</Type /ObjStm /N 1 /First 4 /Filter /ASCIIHexDecode /Length 17>>\nstream\n382030203C3C3E3E>\nendstream\nendobj\n')
+  const stream = Buffer.from(
+    '\n9 0 obj\n<</Type /ObjStm /N 1 /First 4 /Filter /ASCIIHexDecode /Length 17>>\nstream\n382030203C3C3E3E>\nendstream\nendobj\n',
+  )
   const xrefOffset = pdf.length + stream.length
   const update = Buffer.from(
     `xref\n9 1\n${streamOffset.toString().padStart(10, '0')} 00000 n \ntrailer\n<</Size 10 /Root ${root} /Prev ${previousXref}>>\nstartxref\n${xrefOffset}\n%%EOF`,
@@ -88,7 +92,12 @@ test('stamps a rotated received PDF while preserving catalog and annotation fact
     html = setup.html
     return body({ evaluate: async () => {}, pdf: layerFixture } as never)
   }) as TabRunner
-  const output = await stampReceivedPdf(await receivedFixture(), { watermark: { text: 'טיוטה', lang: 'he' } }, {} as RenderDeadline, withTab)
+  const output = await stampReceivedPdf(
+    await receivedFixture(),
+    { watermark: { text: 'טיוטה', lang: 'he' } },
+    {} as RenderDeadline,
+    withTab,
+  )
 
   expect(html.match(/size:300pt 200pt/g)).toHaveLength(2)
   expect(html).toContain('font-family:sans-serif')
@@ -102,7 +111,9 @@ test('stamps a rotated received PDF while preserving catalog and annotation fact
 
 test('stampPdf options require work and use existing watermark and protection parsing', () => {
   expect(() => parseRenderCallOptions('stampPdf', {})).toThrow('needs watermark or protection')
-  expect(() => parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft', pages: [0] } })).toThrow('integer physical page numbers of 1 or more')
+  expect(() => parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft', pages: [0] } })).toThrow(
+    'integer physical page numbers of 1 or more',
+  )
   expect(() => parseRenderCallOptions('stampPdf', { protection: { openPassword: '' } })).toThrow('needs a non-empty string')
   expect(parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft' }, limits: { input: { bytes: 10 } } })).toMatchObject({
     watermark: { text: 'Draft' },
@@ -111,12 +122,18 @@ test('stampPdf options require work and use existing watermark and protection pa
 })
 
 test.each([
-  [{ watermark: { text: 'Draft' }, boundMs: -1 }, 'stampPdf boundMs needs to be a non-negative finite number; pass a valid boundMs to clear this refusal.'],
+  [
+    { watermark: { text: 'Draft' }, boundMs: -1 },
+    'stampPdf boundMs needs to be a non-negative finite number; pass a valid boundMs to clear this refusal.',
+  ],
   [
     { watermark: { text: 'Draft' }, boundMs: Number.POSITIVE_INFINITY },
     'stampPdf boundMs needs to be a non-negative finite number; pass a valid boundMs to clear this refusal.',
   ],
-  [{ watermark: { text: 'Draft' }, fonts: {} }, 'stampPdf fonts needs to be an array; pass an array of font faces or omit fonts to clear this refusal.'],
+  [
+    { watermark: { text: 'Draft' }, fonts: {} },
+    'stampPdf fonts needs to be an array; pass an array of font faces or omit fonts to clear this refusal.',
+  ],
   [{ watermark: { text: 'Draft' }, extra: true }, 'stampPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
 ] as const)('keeps the stampPdf option refusal for %#', (options, message) => {
   expect(() => parseRenderCallOptions('stampPdf', options as never)).toThrow(message)
@@ -135,12 +152,17 @@ test('stampPdf preserves a host-supplied asset budget', () => {
 
 test('received watermark selection maps layer pages to physical pages and validates the range', async () => {
   const withTab = (async (_setup, body) => body({ evaluate: async () => {}, pdf: () => layerPages(1) } as never)) as TabRunner
-  const output = await stampReceivedPdf(await receivedFixture(), { watermark: { text: 'Draft', pages: [2] } }, {} as RenderDeadline, withTab)
+  const output = await stampReceivedPdf(
+    await receivedFixture(),
+    { watermark: { text: 'Draft', pages: [2] } },
+    {} as RenderDeadline,
+    withTab,
+  )
   expect(await pageContent(output, 0)).not.toContain('/Artifact')
   expect(await pageContent(output, 1)).toContain('/Artifact')
-  await expect(stampReceivedPdf(await receivedFixture(), { watermark: { text: 'Draft', pages: [3] } }, {} as RenderDeadline, withTab)).rejects.toThrow(
-    'selects physical page 3, but the laid-out output has 2 pages',
-  )
+  await expect(
+    stampReceivedPdf(await receivedFixture(), { watermark: { text: 'Draft', pages: [3] } }, {} as RenderDeadline, withTab),
+  ).rejects.toThrow('selects physical page 3, but the laid-out output has 2 pages')
 })
 
 const fontCases: Array<[StampPdfOptions, string]> = [

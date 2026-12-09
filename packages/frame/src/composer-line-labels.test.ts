@@ -14,7 +14,8 @@ function lineLabelFixture(ids: string[]) {
     }
     numbers.set(id, number)
     return {
-      getAttribute: (name: string) => (name === 'data-segnavia-line-label' ? id : name === 'data-segnavia-line-series' ? 'apparatus' : null),
+      getAttribute: (name: string) =>
+        name === 'data-segnavia-line-label' ? id : name === 'data-segnavia-line-series' ? 'apparatus' : null,
       querySelector: (selector: string) => (selector === '[data-segnavia-line-label-number]' ? number : null),
     }
   })
@@ -56,7 +57,10 @@ test('embeds line-label policy and fill only when a line-keyed series is configu
 test('fills galley labels in their series system and reports unmatched labels', () => {
   const { measurements, plan, settings } = layoutFixture()
   const { doc, numbers } = lineLabelFixture(['matched', 'unmatched'])
-  expect(applyLineLabels(measurements, plan, settings, [{ name: 'apparatus', system: 'hebrew' }], doc)).toEqual({ refusals: [], missing: ['unmatched'] })
+  expect(applyLineLabels(measurements, plan, settings, [{ name: 'apparatus', system: 'hebrew' }], doc)).toEqual({
+    refusals: [],
+    missing: ['unmatched'],
+  })
   expect(numbers.get('matched')).toMatchObject({ textContent: 'א', dir: 'rtl' })
 })
 
@@ -66,5 +70,8 @@ test('reports a label whose displayed value has not settled', () => {
   const number = numbers.get('matched')
   if (!number) throw new Error('The fixture has no matched label number.')
   number.textContent = '1'
-  expect(unsettledLineLabels(measurements, plan, settings, [{ name: 'apparatus', system: 'hebrew' }], doc)).toEqual({ refusals: [], moved: ['matched'] })
+  expect(unsettledLineLabels(measurements, plan, settings, [{ name: 'apparatus', system: 'hebrew' }], doc)).toEqual({
+    refusals: [],
+    moved: ['matched'],
+  })
 })

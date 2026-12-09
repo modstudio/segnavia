@@ -5,7 +5,13 @@ import type { BoardEditingBridge } from './board-editing-seam.ts'
 import type { BoardEdit } from './board-editing-types.ts'
 import { sizeMeasuredLabels } from './board-label-sizing.ts'
 
-export function applyBoardTransition(state: BoardEditQueueState, bridge: BoardEditingBridge, next: Board, edit: BoardEdit, recorded = true) {
+export function applyBoardTransition(
+  state: BoardEditQueueState,
+  bridge: BoardEditingBridge,
+  next: Board,
+  edit: BoardEdit,
+  recorded = true,
+) {
   return applyBoardEdit(state, diffDocuments(state.value, bridge.document(next)), edit, { recorded })
 }
 
@@ -75,7 +81,9 @@ export function applyEditingTransition(target: TransitionTarget, transition: Boa
   if (selection) target.board.selection = selection
   if (transition.effects.historyChanged) target.notifyHistory()
   if (transition.effects.error)
-    target.board.dispatchEvent(new CustomEvent('segnavia-board-edit-error', { detail: transition.effects.error, bubbles: true, composed: true }))
+    target.board.dispatchEvent(
+      new CustomEvent('segnavia-board-edit-error', { detail: transition.effects.error, bubbles: true, composed: true }),
+    )
   target.render()
   target.refreshLabelEditor()
   if (transition.effects.run) target.run(transition.effects.run.id)

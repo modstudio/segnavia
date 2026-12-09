@@ -40,7 +40,10 @@ test('a thumbnail page frame carries approved image origins in its CSP', async (
   Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class HTMLElement extends EventTarget {} })
   Object.defineProperty(globalThis, 'customElements', {
     configurable: true,
-    value: { define: (name: string, value: CustomElementConstructor) => definitions.set(name, value), get: (name: string) => definitions.get(name) },
+    value: {
+      define: (name: string, value: CustomElementConstructor) => definitions.set(name, value),
+      get: (name: string) => definitions.get(name),
+    },
   })
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => pageElement } })
   try {

@@ -25,7 +25,14 @@ describe('structureNumbers', () => {
     const held = numbers(
       [
         { id: 'a', name: 'a', title: 'A', contents: true, children: [chapter('one')] },
-        { id: 'b', name: 'b', title: 'B', contents: true, numbering: { chapters: { restart: 5 } }, children: [chapter('five'), chapter('six')] },
+        {
+          id: 'b',
+          name: 'b',
+          title: 'B',
+          contents: true,
+          numbering: { chapters: { restart: 5 } },
+          children: [chapter('five'), chapter('six')],
+        },
       ],
       { chapters: {} },
     )
@@ -53,7 +60,14 @@ describe('structureNumbers', () => {
     const children = Array.from({ length: 16 }, (_, index) => chapter(`c${index + 1}`))
     const held = numbers(
       [
-        { id: 'a', name: 'a', title: 'A', contents: true, numbering: { chapters: { style: 'roman-lower' } }, children: [chapter('inside')] },
+        {
+          id: 'a',
+          name: 'a',
+          title: 'A',
+          contents: true,
+          numbering: { chapters: { style: 'roman-lower' } },
+          children: [chapter('inside')],
+        },
         { id: 'b', name: 'b', title: 'B', contents: true, children },
       ],
       { lang: 'he', chapters: {} },

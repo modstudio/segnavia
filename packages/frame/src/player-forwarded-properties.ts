@@ -4,7 +4,10 @@ const READABLE_PROPERTIES = ['anchors', 'asOf', 'moment', 'transition'] as const
 const WRITE_ONLY_PROPERTIES = ['css', 'cspExtra', 'origins', 'slots'] as const
 const CONTROLLER_AND_STAGE_PROPERTIES = ['forms', 'fonts'] as const
 
-type ForwardedProperty = (typeof READABLE_PROPERTIES)[number] | (typeof WRITE_ONLY_PROPERTIES)[number] | (typeof CONTROLLER_AND_STAGE_PROPERTIES)[number]
+type ForwardedProperty =
+  | (typeof READABLE_PROPERTIES)[number]
+  | (typeof WRITE_ONLY_PROPERTIES)[number]
+  | (typeof CONTROLLER_AND_STAGE_PROPERTIES)[number]
 
 export type PlayerForwardedProperties = Pick<SegnaviaStage, ForwardedProperty>
 

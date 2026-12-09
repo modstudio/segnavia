@@ -43,7 +43,13 @@ export async function verifyNamedPaperRender(renderer: Renderer, work: string, c
       pages.every((page, index) => {
         const box = page.getMediaBox()
         const size = expected[index]
-        return size !== undefined && box.x === 0 && box.y === 0 && close(box.width, size.width / MM_PER_PT) && close(box.height, size.height / MM_PER_PT)
+        return (
+          size !== undefined &&
+          box.x === 0 &&
+          box.y === 0 &&
+          close(box.width, size.width / MM_PER_PT) &&
+          close(box.height, size.height / MM_PER_PT)
+        )
       }),
     pages.map((page) => JSON.stringify(page.getMediaBox())).join(', '),
   )

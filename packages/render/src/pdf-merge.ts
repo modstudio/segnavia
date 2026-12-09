@@ -89,9 +89,12 @@ function documentTitle(document: PDFDocument): string | undefined {
 
 function asRefusal(error: unknown): Refusal {
   if (error instanceof Refusal) return error
-  return new RenderRefusedError('The PDF has unsupported malformed structure; use a valid PDF produced by the renderer to clear this refusal.', {
-    cause: error,
-  })
+  return new RenderRefusedError(
+    'The PDF has unsupported malformed structure; use a valid PDF produced by the renderer to clear this refusal.',
+    {
+      cause: error,
+    },
+  )
 }
 
 // A received part's name tree is walked under a cap. It is set well above
@@ -125,7 +128,10 @@ function partLinks(document: PDFDocument, destinations: ReadonlyMap<string, Book
 async function loadPart(part: MergePart, index: number, options: MergePdfsOptions): Promise<LoadedPart> {
   const document = await loadPdf(part.pdf, { source: 'received', operation: 'mergePdfs', limits: resolveLimits(undefined, options.limits) })
   const heading = part.label === undefined ? { text: documentTitle(document) ?? '', mark: false } : { text: part.label, mark: true }
-  if (!heading.text) throw new RenderRefusedError(`PDF part ${index + 1} has no label or document title; pass a label or a titled PDF to clear this refusal.`)
+  if (!heading.text)
+    throw new RenderRefusedError(
+      `PDF part ${index + 1} has no label or document title; pass a label or a titled PDF to clear this refusal.`,
+    )
   const structure = document.catalog.get(key('StructTreeRoot'))
   if (structure && !(pdfObject(document, structure) instanceof PDFDict)) {
     throw new RenderRefusedError(`PDF part ${index + 1} has a structure root that is not a dictionary.`)
@@ -149,7 +155,8 @@ async function loadPart(part: MergePart, index: number, options: MergePdfsOption
 function rewritePartLinks(target: PDFDocument, part: LoadedPart, pageOffset: number): void {
   for (const link of part.links) {
     const annotations = pdfObject(target, target.getPage(pageOffset + link.page).node.get(key('Annots')))
-    if (!(annotations instanceof PDFArray)) throw new RenderRefusedError(`A copied link in PDF part ${part.index + 1} has no annotation array.`)
+    if (!(annotations instanceof PDFArray))
+      throw new RenderRefusedError(`A copied link in PDF part ${part.index + 1} has no annotation array.`)
     const annotation = pdfObject(target, annotations.get(link.annotation))
     if (!(annotation instanceof PDFDict)) throw new RenderRefusedError(`A copied link in PDF part ${part.index + 1} is not a dictionary.`)
     annotation.set(key('Dest'), explicit(target, link.destination, pageOffset))
@@ -159,7 +166,11 @@ function rewritePartLinks(target: PDFDocument, part: LoadedPart, pageOffset: num
 
 function writeQualifiedDestinations(target: PDFDocument, parts: readonly LoadedPart[], offsets: readonly number[]): void {
   const entries = parts.flatMap((part, partIndex) =>
-    [...part.destinations].map(([name, destination]) => ({ name: `${part.index + 1}/${name}`, destination, offset: offsets[partIndex] as number })),
+    [...part.destinations].map(([name, destination]) => ({
+      name: `${part.index + 1}/${name}`,
+      destination,
+      offset: offsets[partIndex] as number,
+    })),
   )
   entries.sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
   if (entries.length === 0) return
@@ -181,7 +192,8 @@ export async function mergePdfParts(parts: readonly MergePart[], options: MergeP
       continue
     }
     pages += loadedPart.pages
-    if (options.limits?.sheets !== undefined && pages > options.limits.sheets) throw new RenderLimitError('sheets', pages, options.limits.sheets)
+    if (options.limits?.sheets !== undefined && pages > options.limits.sheets)
+      throw new RenderLimitError('sheets', pages, options.limits.sheets)
     loaded.push(loadedPart)
   }
   if (refused.length > 0 && (!options.skipRefused || loaded.length === 0)) throw new PdfPartsRefusedError(refused)

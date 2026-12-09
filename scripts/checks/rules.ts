@@ -5,7 +5,15 @@ import { readFileSync } from 'node:fs'
 import { BUN_SUPPORTED_PACKAGES, entrySpecifier, FILE_CEILING_LINES, PACKAGES, type PackageRule } from '../../architecture.ts'
 import { CHROMIUM_ENVIRONMENT_VARIABLE, CHROMIUM_PATH_MODULE } from '../chromium-path.ts'
 import { checkManifestReads } from './manifest-reads.ts'
-import { entriesRegion, entryRows, entryTable, firstDifferingEntry, missingSourceCondition, type PackageExports, sourceConditionRefusal } from './readme.ts'
+import {
+  entriesRegion,
+  entryRows,
+  entryTable,
+  firstDifferingEntry,
+  missingSourceCondition,
+  type PackageExports,
+  sourceConditionRefusal,
+} from './readme.ts'
 import { blankComments, comments, stripComments } from './source-text.ts'
 import { SUPPRESSION_TERMS } from './suppressions.ts'
 
@@ -141,13 +149,25 @@ function checkRelative(file: SourceFile, workspace: Workspace, within: string, s
     parts[leadingUps] === 'test-fixtures' &&
     !parts.slice(leadingUps + 1).includes('..')
   if (importsFixture && /^packages\/[^/]+\/src\//.test(file.path) && !fixtureAllowed)
-    findings.push({ rule: 'architecture', path: file.path, message: 'package source may import test fixtures only from a test or test-helper module.' })
+    findings.push({
+      rule: 'architecture',
+      path: file.path,
+      message: 'package source may import test fixtures only from a test or test-helper module.',
+    })
   if (leadingUps >= depth && !fixtureAllowed)
-    findings.push({ rule: 'architecture', path: file.path, message: `"${specifier}" reaches outside the package; import another package by name.` })
+    findings.push({
+      rule: 'architecture',
+      path: file.path,
+      message: `"${specifier}" reaches outside the package; import another package by name.`,
+    })
   const safe = workspace.rule.serverSafe ?? []
   const target = new URL(specifier, `file:///${within}`).pathname.replace(/^\//, '').replace(/\.js$/, '.ts')
   if (safe.includes(within) && !safe.includes(target)) {
-    findings.push({ rule: 'architecture', path: file.path, message: `a server-safe entry point imports "${specifier}", which is browser-only.` })
+    findings.push({
+      rule: 'architecture',
+      path: file.path,
+      message: `a server-safe entry point imports "${specifier}", which is browser-only.`,
+    })
   }
   return findings
 }
@@ -163,7 +183,13 @@ function checkBare(file: SourceFile, workspace: Workspace, all: Map<string, Work
   const testOnly = file.path.endsWith('.test.ts') || file.path.endsWith('.test-helper.ts')
   const admittedTestImport = testOnly && workspace.rule.testImports?.includes(name)
   if (!workspace.rule.imports.includes(name) && !workspace.rule.bundles?.includes(name) && !admittedTestImport) {
-    return [{ rule: 'architecture', path: file.path, message: `${workspace.name} may not import ${name}; declare it in architecture.ts if it belongs.` }]
+    return [
+      {
+        rule: 'architecture',
+        path: file.path,
+        message: `${workspace.name} may not import ${name}; declare it in architecture.ts if it belongs.`,
+      },
+    ]
   }
   const target = all.get(name)
   if (target && !target.exports.includes(subpath(specifier))) {
@@ -176,7 +202,9 @@ export function checkImports(file: SourceFile, workspace: Workspace, all: Map<st
   const within = file.path.slice(`packages/${packageOf(file.path)}/`.length)
   const findings = file.imports
     .filter((specifier) => specifier !== 'vue')
-    .flatMap((specifier) => (specifier.startsWith('.') ? checkRelative(file, workspace, within, specifier) : checkBare(file, workspace, all, specifier)))
+    .flatMap((specifier) =>
+      specifier.startsWith('.') ? checkRelative(file, workspace, within, specifier) : checkBare(file, workspace, all, specifier),
+    )
   if (workspace.rule.runtime !== 'server' && !file.path.endsWith('.test.ts') && NODE_GLOBALS.test(stripComments(file.text))) {
     findings.push({ rule: 'architecture', path: file.path, message: `a ${workspace.rule.runtime} package uses a Node global.` })
   }
@@ -190,7 +218,8 @@ export function checkManifest(workspace: Workspace, all?: Map<string, Workspace>
   const path = `packages/${packageName}/package.json`
   const findings: Finding[] = []
   for (const name of workspace.rule.imports) {
-    if (!workspace.manifestImports.includes(name)) findings.push({ rule: 'architecture', path, message: `${name} is allowed but not a dependency.` })
+    if (!workspace.manifestImports.includes(name))
+      findings.push({ rule: 'architecture', path, message: `${name} is allowed but not a dependency.` })
   }
   for (const name of workspace.manifestImports) {
     if (!workspace.rule.imports.includes(name))
@@ -206,7 +235,11 @@ export function checkManifest(workspace: Workspace, all?: Map<string, Workspace>
   }
   for (const entry of workspace.rule.serverSafe ?? []) {
     if (!workspace.sources.includes(`packages/${packageName}/${entry}`))
-      findings.push({ rule: 'architecture', path: 'architecture.ts', message: `${workspace.name} serverSafe entry ${entry} names no source file.` })
+      findings.push({
+        rule: 'architecture',
+        path: 'architecture.ts',
+        message: `${workspace.name} serverSafe entry ${entry} names no source file.`,
+      })
   }
   findings.push(...checkManifestReads(workspace, all))
   return findings
@@ -327,7 +360,13 @@ export const NARRATION = [
 export function checkTrackerKeys(file: SourceFile): Finding[] {
   const key = file.text.match(README_TRACKER_KEY)?.[0]
   return key
-    ? [{ rule: 'tracker-key', path: file.path, message: `names tracker key ${key}; docs describe the current design without tracker references.` }]
+    ? [
+        {
+          rule: 'tracker-key',
+          path: file.path,
+          message: `names tracker key ${key}; docs describe the current design without tracker references.`,
+        },
+      ]
     : []
 }
 

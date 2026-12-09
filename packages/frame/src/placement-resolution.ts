@@ -27,7 +27,10 @@ export interface PlacementPreflight {
   entries: PreflightEntry[]
 }
 
-export function placementReportWithPreflight(report: PlacementReport | undefined, preflight: PlacementPreflight | undefined): PlacementReport | undefined {
+export function placementReportWithPreflight(
+  report: PlacementReport | undefined,
+  preflight: PlacementPreflight | undefined,
+): PlacementReport | undefined {
   if (!report && (!preflight || preflight.profile['placement-missing'] === 'off')) return undefined
   return (entry) => {
     report?.(entry)
@@ -37,7 +40,8 @@ export function placementReportWithPreflight(report: PlacementReport | undefined
 
 export function bookPlacementWidth(book: Book | BookView, pageGeometry?: string, pageWidths?: PageWidths): number {
   if ('pagination' in book && book.pagination) {
-    const geometry = pageGeometry === undefined ? book.pagination.geometries[0] : book.pagination.geometries.find((item) => item.name === pageGeometry)
+    const geometry =
+      pageGeometry === undefined ? book.pagination.geometries[0] : book.pagination.geometries.find((item) => item.name === pageGeometry)
     return paperPixels(geometry?.paper.width ?? book.pagination.paper.width)
   }
   if ('page' in book && book.page) return paperPixels(resolveBookPageGeometry(book, pageGeometry)?.paper.width ?? sheetMm(book.page).width)
@@ -106,7 +110,9 @@ export async function resolvePrintedPagePlacements(
       withPrintedSectionBodies(
         section,
         await Promise.all(
-          printedSectionBodies(section).map(async (html) => resolvePagePlacementHtml(page, html, placements, purpose, signal, pageWidths, day, preflight)),
+          printedSectionBodies(section).map(async (html) =>
+            resolvePagePlacementHtml(page, html, placements, purpose, signal, pageWidths, day, preflight),
+          ),
         ),
       ),
     ),
@@ -132,7 +138,10 @@ async function resolveParentPlacements(
         await Promise.all(
           Object.entries(parent.regions).map(async ([name, region]) => [
             name,
-            { ...region, html: await resolvePagePlacementHtml(page, region.html, placements, purpose, signal, pageWidths, day, preflight, sounds) },
+            {
+              ...region,
+              html: await resolvePagePlacementHtml(page, region.html, placements, purpose, signal, pageWidths, day, preflight, sounds),
+            },
           ]),
         ),
       ),

@@ -138,7 +138,8 @@ function hasCssMapping(names: Set<string>, css: string): boolean {
 function textDeclarations(values: Record<string, string>, mapped: Set<string>, output: string[]): void {
   if (mapped.has('Capitalization') && values.Capitalization === 'SmallCaps') output.push('font-variant-caps:small-caps')
   if (mapped.has('Capitalization') && values.Capitalization === 'AllCaps') output.push('text-transform:uppercase')
-  if (mapped.has('Underline') && (values.Underline === 'true' || values.Underline === 'Underline')) output.push('text-decoration-line:underline')
+  if (mapped.has('Underline') && (values.Underline === 'true' || values.Underline === 'Underline'))
+    output.push('text-decoration-line:underline')
 }
 
 function resolvedFontProperties(changed: Record<string, string>, resolved: Record<string, string>): Record<string, string> {
@@ -235,12 +236,14 @@ export class StyleMapper {
       Object.entries(values).filter(([name, value]) => stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]),
     )
     const resolved = { ...base, ...values }
-    const resetShading = base.ParagraphShadingOn?.trim().toLowerCase() === 'true' && values.ParagraphShadingOn?.trim().toLowerCase() === 'false'
+    const resetShading =
+      base.ParagraphShadingOn?.trim().toLowerCase() === 'true' && values.ParagraphShadingOn?.trim().toLowerCase() === 'false'
     changed = paragraphBoxOverrideProperties(changed, resolved, base)
     for (const name of reportableStyleProperties(changed, resolved)) {
       this.report.add(this.report.unsupportedOverrideProperties, name, location)
     }
-    if (changed.AppliedFont !== undefined || changed.FontStyle !== undefined) this.report.font(resolved.AppliedFont, resolved.FontStyle, location)
+    if (changed.AppliedFont !== undefined || changed.FontStyle !== undefined)
+      this.report.font(resolved.AppliedFont, resolved.FontStyle, location)
     const cssProperties = Object.fromEntries(Object.entries(changed).filter(([name]) => consumesStyleProperty(name)))
     Object.assign(cssProperties, resolvedFontProperties(changed, resolved), resolvedCompositionProperties(changed, resolved))
     if (styleDirection && styleDirection !== directionValue) {
@@ -301,14 +304,26 @@ export class StyleMapper {
       rules.push(`.${name}{${declarations}}`)
     }
     for (const value of this.overrides.values()) {
-      const declarations = this.declarations(value.properties, value.direction, value.location, this.report.unsupportedOverrideProperties, value.resetShading)
+      const declarations = this.declarations(
+        value.properties,
+        value.direction,
+        value.location,
+        this.report.unsupportedOverrideProperties,
+        value.resetShading,
+      )
       if (declarations) rules.push(`.${value.name}{${declarations}}`)
     }
     for (const value of this.rawOverrides.values()) rules.push(`.${value.name}{${value.declarations}}`)
     return rules.join('')
   }
 
-  private declarations(values: Record<string, string>, dir: TextDirection, location: string, unsupported: Map<string, number>, resetShading: boolean): string {
+  private declarations(
+    values: Record<string, string>,
+    dir: TextDirection,
+    location: string,
+    unsupported: Map<string, number>,
+    resetShading: boolean,
+  ): string {
     const output: string[] = []
     output.push(...(this.fonts?.declarations(values.AppliedFont, values.FontStyle, location) ?? []))
     const mapped = new Set(Object.keys(values).filter(consumesStyleProperty))
@@ -324,7 +339,16 @@ export class StyleMapper {
     if (mapped.has('Tracking') && Number.isFinite(tracking)) output.push(`letter-spacing:${tracking / 1000}em`)
     pt('FirstLineIndent', 'text-indent')
     output.push(
-      ...paragraphBoxDeclarations({ values, mapped, resetShading, direction: dir, swatches: this.swatches, report: this.report, unsupported, location }),
+      ...paragraphBoxDeclarations({
+        values,
+        mapped,
+        resetShading,
+        direction: dir,
+        swatches: this.swatches,
+        report: this.report,
+        unsupported,
+        location,
+      }),
     )
     textDeclarations(values, mapped, output)
     output.push(...compositionStyleDeclarations({ values, mapped, report: this.report, unsupported, location }))
@@ -360,7 +384,13 @@ export class StyleMapper {
     }
   }
 
-  private justification(value: string | undefined, dir: TextDirection, output: string[], location: string, bucket: Map<string, number>): void {
+  private justification(
+    value: string | undefined,
+    dir: TextDirection,
+    output: string[],
+    location: string,
+    bucket: Map<string, number>,
+  ): void {
     if (!value) return
     const side = (physical: 'left' | 'right') => (physical === (dir === 'rtl' ? 'right' : 'left') ? 'start' : 'end')
     if (value === 'LeftAlign' || value === 'RightAlign') output.push(`text-align:${side(value === 'LeftAlign' ? 'left' : 'right')}`)

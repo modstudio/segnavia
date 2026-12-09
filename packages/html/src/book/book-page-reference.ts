@@ -25,11 +25,17 @@ export function pageReferenceTarget(attribs: Record<string, string>): string | u
 }
 
 export function pageReferenceNodes(roots: Element[]): Element[] {
-  return roots.flatMap((root) => [root, ...elements(root.children)]).filter((node) => node.name === 'a' && pageReferenceTarget(node.attribs) !== undefined)
+  return roots
+    .flatMap((root) => [root, ...elements(root.children)])
+    .filter((node) => node.name === 'a' && pageReferenceTarget(node.attribs) !== undefined)
 }
 
 export function pageReferenceTargets(roots: Element[]): string[] {
   return [
-    ...new Set(pageReferenceNodes(roots).flatMap((node) => (isGeneratedContentsPageReference(node.attribs) ? [] : (pageReferenceTarget(node.attribs) ?? [])))),
+    ...new Set(
+      pageReferenceNodes(roots).flatMap((node) =>
+        isGeneratedContentsPageReference(node.attribs) ? [] : (pageReferenceTarget(node.attribs) ?? []),
+      ),
+    ),
   ]
 }

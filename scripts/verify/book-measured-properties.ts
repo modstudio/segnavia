@@ -28,7 +28,8 @@ export async function verifyBookMeasuredProperties(h: Harness): Promise<void> {
       },
       template: Array.from(document.querySelectorAll<HTMLElement>('[data-segnavia-id="template-measure"]')).map((element) => ({
         value: element.style.getPropertyValue('--template-width'),
-        context: element.closest('[data-segnavia-templated-page],[data-segnavia-pages]')?.getAttribute('data-segnavia-templated-page') ?? 'page',
+        context:
+          element.closest('[data-segnavia-templated-page],[data-segnavia-pages]')?.getAttribute('data-segnavia-templated-page') ?? 'page',
       })),
       copies: copies.map((copy) => copy.style.getPropertyValue('--flow-block')),
     }

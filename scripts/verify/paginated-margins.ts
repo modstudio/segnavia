@@ -50,7 +50,11 @@ export function inspectPaginatedMargins(): PaginatedMarginReport {
     details.push(`${index}:${start.toFixed(2)}/${end.toFixed(2)}/${top.toFixed(2)}/${bottom.toFixed(2)}`)
   }
   const strips = pages.flatMap((page) =>
-    Array.from(page.querySelectorAll('[data-segnavia-region][data-segnavia-edge="blockStart"], [data-segnavia-region][data-segnavia-edge="blockEnd"]')),
+    Array.from(
+      page.querySelectorAll(
+        '[data-segnavia-region][data-segnavia-edge="blockStart"], [data-segnavia-region][data-segnavia-edge="blockEnd"]',
+      ),
+    ),
   )
   const matches = strips.every((strip) => {
     const text = strip.closest('[data-segnavia-book-page]')?.querySelector('[data-segnavia-text]')

@@ -8,7 +8,10 @@ const a: BoardItem = { id: 'a', kind: 'page', address: 'one', x: 0, y: 0, width:
 const b: BoardItem = { id: 'b', kind: 'page', address: 'two', x: 0, y: 0, width: 1 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 const pending: BoardResolutionOutcome = { status: 'pending' }
-const resolved = (value: Extract<BoardResolutionOutcome, { status: 'resolved' }>['value']): BoardResolutionOutcome => ({ status: 'resolved', value })
+const resolved = (value: Extract<BoardResolutionOutcome, { status: 'resolved' }>['value']): BoardResolutionOutcome => ({
+  status: 'resolved',
+  value,
+})
 
 describe('board names', () => {
   test('requests one batch per board value and skips named or in-flight addresses', async () => {
@@ -120,7 +123,9 @@ describe('board names', () => {
       labels: [],
       sections: [],
     } as never
-    expect(boardListing(board, (item) => names.name(item, labeled), '', [])[0]?.items.map((item) => names.name(item, labeled))).toEqual(['Restricted'])
+    expect(boardListing(board, (item) => names.name(item, labeled), '', [])[0]?.items.map((item) => names.name(item, labeled))).toEqual([
+      'Restricted',
+    ])
     expect(boardListing(board, (item) => names.name(item, labeled), 'Secret', [])).toEqual([])
   })
 

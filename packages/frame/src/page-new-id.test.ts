@@ -4,7 +4,9 @@ import { loadPageValue } from './document-value-load.ts'
 
 class TestElement extends EventTarget {}
 
-const previousGlobals = new Map(['HTMLElement', 'ResizeObserver'].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const))
+const previousGlobals = new Map(
+  ['HTMLElement', 'ResizeObserver'].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const),
+)
 
 Object.assign(globalThis, {
   HTMLElement: TestElement,

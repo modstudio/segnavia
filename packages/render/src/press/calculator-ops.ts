@@ -3,9 +3,15 @@ import { RenderRefusedError } from '../errors.ts'
 // Chromium programs keep a handful of values; 32 is enough for copy/index/roll without unbounded stack growth.
 export const MAX_CALCULATOR_STACK = 32
 
-export type CalculatorOp = { kind: 'number'; int: boolean; value: number } | { kind: 'operator'; name: string } | { kind: 'procedure'; body: CalculatorOp[] }
+export type CalculatorOp =
+  | { kind: 'number'; int: boolean; value: number }
+  | { kind: 'operator'; name: string }
+  | { kind: 'procedure'; body: CalculatorOp[] }
 
-export type StackValue = { kind: 'n'; int: boolean; value: number } | { kind: 'b'; value: boolean } | { kind: 'p'; body: readonly CalculatorOp[] }
+export type StackValue =
+  | { kind: 'n'; int: boolean; value: number }
+  | { kind: 'b'; value: boolean }
+  | { kind: 'p'; body: readonly CalculatorOp[] }
 
 export function calculatorRefuse(found: string, supported: string): never {
   throw new RenderRefusedError(`The PDF has unsupported ${found}; supported: ${supported}.`)
@@ -31,7 +37,8 @@ export function classifiedOperatorName(name: string): string {
 
 export function pushStack(state: EvalState, value: StackValue): void {
   state.stack.push(value)
-  if (state.stack.length > MAX_CALCULATOR_STACK) calculatorRefuse(`calculator stack depth ${state.stack.length}`, `at most ${MAX_CALCULATOR_STACK} values`)
+  if (state.stack.length > MAX_CALCULATOR_STACK)
+    calculatorRefuse(`calculator stack depth ${state.stack.length}`, `at most ${MAX_CALCULATOR_STACK} values`)
 }
 
 function popNumber(state: EvalState, operator: string): { int: boolean; value: number } {

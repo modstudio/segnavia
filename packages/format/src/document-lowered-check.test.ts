@@ -32,7 +32,9 @@ describe('lowered document checks', () => {
         parentRules: [{ parent: 'body' }],
         children: [{ type: 'page', body: { html: '<p>Body</p>' } }],
       }),
-    ).toContainEqual(expect.objectContaining({ path: ['parentPages', 0, 'basedOn'], message: expect.stringContaining('unknown parent page "missing"') }))
+    ).toContainEqual(
+      expect.objectContaining({ path: ['parentPages', 0, 'basedOn'], message: expect.stringContaining('unknown parent page "missing"') }),
+    )
   })
 
   test('maps an unknown book parentRules parent to the document rule', () => {
@@ -50,7 +52,9 @@ describe('lowered document checks', () => {
   test('maps a part-depth refusal to the nested document part', () => {
     const section = { type: 'section', children: [flow] }
     const nested = (name: string, children: unknown[]) => ({ type: 'part', name, children })
-    const children = [nested('one', [nested('two', [nested('three', [nested('four', [nested('five', [nested('six', [nested('seven', [section])])])])])])])]
+    const children = [
+      nested('one', [nested('two', [nested('three', [nested('four', [nested('five', [nested('six', [nested('seven', [section])])])])])])]),
+    ]
     expect(issues(book({ children }))).toContainEqual(
       expect.objectContaining({
         path: ['children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0],
@@ -74,8 +78,8 @@ describe('lowered document checks', () => {
     ).filter((issue) => issue.message.includes('use the paginated layout'))
     expect(numbering).toHaveLength(1)
 
-    const opens = issues(book({ children: [{ type: 'section', title: 'Opening', opens: 'continue', children: [untitledFlow] }] })).filter((issue) =>
-      issue.message.includes('use another opens value to clear this refusal'),
+    const opens = issues(book({ children: [{ type: 'section', title: 'Opening', opens: 'continue', children: [untitledFlow] }] })).filter(
+      (issue) => issue.message.includes('use another opens value to clear this refusal'),
     )
     expect(opens).toHaveLength(1)
   })
@@ -103,7 +107,9 @@ describe('lowered document checks', () => {
     expect(result.success).toBe(false)
     if (result.success) return
     expect(result.error).toBeInstanceOf(ZodError)
-    expect((result.error as ZodError).issues).toContainEqual(expect.objectContaining({ message: expect.stringContaining('the document needs a page body') }))
+    expect((result.error as ZodError).issues).toContainEqual(
+      expect.objectContaining({ message: expect.stringContaining('the document needs a page body') }),
+    )
   })
 
   test('keeps valid book and printed documents parseable', () => {

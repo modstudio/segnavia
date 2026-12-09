@@ -137,10 +137,12 @@ function slotPaths(html: string): string[] {
 }
 
 const RETIRED_SLOT_PATHS = new Map(
-  ['printedPage.number', 'printedPage.total', 'printedPage.documentNumber', 'printedPage.documentTotal', 'printedPage.runningHead'].map((path) => [
-    path,
-    'printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal',
-  ]),
+  ['printedPage.number', 'printedPage.total', 'printedPage.documentNumber', 'printedPage.documentTotal', 'printedPage.runningHead'].map(
+    (path) => [
+      path,
+      'printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal',
+    ],
+  ),
 )
 const AS_OF_SLOT_PATHS: ReadonlySet<string> = new Set(AS_OF_SLOT_KEYS)
 
@@ -190,7 +192,11 @@ function refineHtmlReferences(
   }
 }
 
-function refineHeadTemplatePlacements(locations: Array<{ html: string; path: PropertyKey[] }>, heads: ReadonlySet<string>, ctx: z.RefinementCtx): void {
+function refineHeadTemplatePlacements(
+  locations: Array<{ html: string; path: PropertyKey[] }>,
+  heads: ReadonlySet<string>,
+  ctx: z.RefinementCtx,
+): void {
   for (const location of locations) {
     const renderedPath = renderIssuePath(location.path)
     for (const placement of headTemplatePlacements(location.html)) {
@@ -279,14 +285,23 @@ export function refineDocumentVariables(
   })
   const templates = document.templates ?? []
   const regionHtml = document.parentPages.flatMap((parent, parentIndex) =>
-    Object.entries(parent.regions).map(([name, region]) => ({ html: region.html, path: ['parentPages', parentIndex, 'regions', name], region: true })),
+    Object.entries(parent.regions).map(([name, region]) => ({
+      html: region.html,
+      path: ['parentPages', parentIndex, 'regions', name],
+      region: true,
+    })),
   )
   const html = [
     ...contentHtml(document.children ?? []),
-    ...templates.flatMap((template, index) => htmlValues({ ...template, type: 'template' }).map((value) => ({ html: value, path: ['templates', index] }))),
+    ...templates.flatMap((template, index) =>
+      htmlValues({ ...template, type: 'template' }).map((value) => ({ html: value, path: ['templates', index] })),
+    ),
     ...regionHtml,
   ]
-  const slots = new Set([...templates.flatMap((template) => template.slots?.map((slot) => slot.key) ?? []), ...(document.recordSlotNames ?? [])])
+  const slots = new Set([
+    ...templates.flatMap((template) => template.slots?.map((slot) => slot.key) ?? []),
+    ...(document.recordSlotNames ?? []),
+  ])
   for (const location of html) refineHtmlReferences(location, declared, slots, ctx)
   const heads = new Set(withLibraryEntries(LIBRARY_HEAD_TEMPLATES, document.headTemplates).map((template) => template.name))
   document.headTemplates.forEach((template, index) => {

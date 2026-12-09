@@ -247,7 +247,11 @@ test('an unsupplied stage face dispatches its bounded failure once', async () =>
 
 test('a stage passes its controller form refusal to the frame pool', async () => {
   const controller = new DeckController({ hash: null, forms: 'refuse' })
-  await controller.loadDeckValue({ title: 'Deck', scripts: 'sandboxed', slides: [{ id: 'shown', content: { kind: 'html', html: '<form></form>' } }] })
+  await controller.loadDeckValue({
+    title: 'Deck',
+    scripts: 'sandboxed',
+    slides: [{ id: 'shown', content: { kind: 'html', html: '<form></form>' } }],
+  })
   const { formPolicies, stage } = stageHarness(controller)
   stage.update(controller.state)
   expect(formPolicies).toEqual(['refuse'])
@@ -255,7 +259,11 @@ test('a stage passes its controller form refusal to the frame pool', async () =>
 
 test('setting stage form refusal rebuilds a mounted frame', async () => {
   const controller = new DeckController({ hash: null })
-  await controller.loadDeckValue({ title: 'Deck', scripts: 'sandboxed', slides: [{ id: 'shown', content: { kind: 'html', html: '<form></form>' } }] })
+  await controller.loadDeckValue({
+    title: 'Deck',
+    scripts: 'sandboxed',
+    slides: [{ id: 'shown', content: { kind: 'html', html: '<form></form>' } }],
+  })
   const { formPolicies, stage } = stageHarness(controller)
   stage.update(controller.state)
 

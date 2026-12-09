@@ -45,7 +45,9 @@ async function settledBlockTop(page: Page, root: Locator, key: string | null, li
   let top: number | null = null
   for (let attempt = 0; attempt < 20; attempt++) {
     top = await root.evaluate((held, wanted) => {
-      const block = Array.from(held.querySelectorAll('[data-segnavia-position]')).find((node) => node.getAttribute('data-segnavia-position') === wanted)
+      const block = Array.from(held.querySelectorAll('[data-segnavia-position]')).find(
+        (node) => node.getAttribute('data-segnavia-position') === wanted,
+      )
       return block?.getBoundingClientRect().top ?? null
     }, key)
     if (top !== null && Math.abs(top) <= line) return top
@@ -95,7 +97,10 @@ export async function verifyBookLayoutSwitching(h: Harness) {
     )
     check(
       `${id} flow omits furniture, shows paper proportions and keeps ids unique`,
-      wide.heads === 0 && wide.designed !== null && Math.abs(wide.designed.height / wide.designed.width - 210 / 148) < 0.02 && wide.duplicateIds === 0,
+      wide.heads === 0 &&
+        wide.designed !== null &&
+        Math.abs(wide.designed.height / wide.designed.width - 210 / 148) < 0.02 &&
+        wide.duplicateIds === 0,
       JSON.stringify(wide),
     )
     check(`${id} flow uses two columns at a wide frame`, wide.columns === '2', JSON.stringify(wide))
@@ -126,7 +131,9 @@ export async function verifyBookLayoutSwitching(h: Harness) {
       { maximum: 320, timeout: BOUNDED_WAIT_MS },
     )
     if (narrowFrameWidth > 320) {
-      throw new Error(`The flow frame width never dropped to 320px or less after the host was set to 320px; last saw ${narrowFrameWidth}px.`)
+      throw new Error(
+        `The flow frame width never dropped to 320px or less after the host was set to 320px; last saw ${narrowFrameWidth}px.`,
+      )
     }
     const narrow = await flowHtml.evaluate(flowFacts)
     check(`${id} flow falls back to one column at a narrow frame`, narrow.columns === '1', JSON.stringify(narrow))
@@ -175,7 +182,9 @@ export async function verifyNonceAuthorizedAuthorScripts(h: Harness) {
     })
     const frame = h.page.frameLocator(`#${id} iframe[data-segnavia-book-layout="pages"]`)
     const html = frame.locator('html')
-    await frame.locator(`html[${BOOK_COMPOSED_ATTRIBUTE}],html[${BOOK_FAILURE_ATTRIBUTE}]`).waitFor({ timeout: LARGE_BOOK_WAIT_MS, state: 'attached' })
+    await frame
+      .locator(`html[${BOOK_COMPOSED_ATTRIBUTE}],html[${BOOK_FAILURE_ATTRIBUTE}]`)
+      .waitFor({ timeout: LARGE_BOOK_WAIT_MS, state: 'attached' })
     const [authorScriptRan, composed, failure] = await Promise.all([
       html.getAttribute('data-segnavia-author-script-ran'),
       html.getAttribute(BOOK_COMPOSED_ATTRIBUTE),

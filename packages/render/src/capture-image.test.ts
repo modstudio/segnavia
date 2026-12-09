@@ -95,14 +95,19 @@ test('WebP capture clears its transparent background override when capture throw
   } as unknown as Tab
 
   await expect(captureImage(tab, { format: 'webp', omitBackground: true, quality: [90] }, false)).rejects.toThrow('capture failed')
-  expect(methods).toEqual(['Emulation.setDefaultBackgroundColorOverride', 'Page.captureScreenshot', 'Emulation.setDefaultBackgroundColorOverride'])
+  expect(methods).toEqual([
+    'Emulation.setDefaultBackgroundColorOverride',
+    'Page.captureScreenshot',
+    'Emulation.setDefaultBackgroundColorOverride',
+  ])
 })
 
 test('WebP background cleanup does not mask a capture failure', async () => {
   const session = {
     send: async (method: string, parameters?: unknown) => {
       if (method === 'Page.captureScreenshot') throw new Error('capture failed')
-      if (method === 'Emulation.setDefaultBackgroundColorOverride' && parameters && Object.keys(parameters).length === 0) throw new Error('cleanup failed')
+      if (method === 'Emulation.setDefaultBackgroundColorOverride' && parameters && Object.keys(parameters).length === 0)
+        throw new Error('cleanup failed')
       return {}
     },
     detach: async () => {},

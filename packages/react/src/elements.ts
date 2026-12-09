@@ -71,7 +71,9 @@ export interface ElementDescriptor<E extends object, P extends object, Tag exten
   readonly props?: P
 }
 
-export function invertEvents<ReactEvent extends `on${string}`>(events: Readonly<Record<string, ReactEvent>>): Readonly<Partial<Record<ReactEvent, string>>> {
+export function invertEvents<ReactEvent extends `on${string}`>(
+  events: Readonly<Record<string, ReactEvent>>,
+): Readonly<Partial<Record<ReactEvent, string>>> {
   return Object.fromEntries(Object.entries(events).map(([event, reactEvent]) => [reactEvent, event])) as Partial<Record<ReactEvent, string>>
 }
 
@@ -118,7 +120,10 @@ export const ELEMENTS = {
   player: element<SegnaviaPlayer, PlayerProps, typeof FRAME_ELEMENTS.player.tag>({ ...FRAME_ELEMENTS.player, events: playerEvents }),
   refusal: element<SegnaviaRefusal, RefusalProps, typeof FRAME_ELEMENTS.refusal.tag>({ ...FRAME_ELEMENTS.refusal, events: {} }),
   stage: element<SegnaviaStage, StageProps, typeof FRAME_ELEMENTS.stage.tag>({ ...FRAME_ELEMENTS.stage, events: stageEvents }),
-  thumbnail: element<SegnaviaThumbnail, ThumbnailProps, typeof FRAME_ELEMENTS.thumbnail.tag>({ ...FRAME_ELEMENTS.thumbnail, events: thumbnailEvents }),
+  thumbnail: element<SegnaviaThumbnail, ThumbnailProps, typeof FRAME_ELEMENTS.thumbnail.tag>({
+    ...FRAME_ELEMENTS.thumbnail,
+    events: thumbnailEvents,
+  }),
   image: element<SegnaviaImage, ImageProps, typeof FRAME_ELEMENTS.image.tag>({ ...FRAME_ELEMENTS.image, events: {} }),
   sound: element<SegnaviaSound, SoundProps, typeof FRAME_ELEMENTS.sound.tag>({ ...FRAME_ELEMENTS.sound, events: {} }),
   board: element<SegnaviaBoard, BoardProps, typeof FRAME_ELEMENTS.board.tag>({

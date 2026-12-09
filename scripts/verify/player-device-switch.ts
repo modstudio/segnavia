@@ -103,7 +103,11 @@ export async function verifyCompactPlayerDeviceSwitch(h: Harness) {
   await mountDevicePlayer(h)
   let devices = await deviceSwitchGeometry(h)
   check('390px device switch does not overlap the transport, end controls, or time', devices.overlaps.length === 0, JSON.stringify(devices))
-  check('390px device switch is below the transport row and inside the player', devices.belowTransport && devices.insidePlayer, JSON.stringify(devices))
+  check(
+    '390px device switch is below the transport row and inside the player',
+    devices.belowTransport && devices.insidePlayer,
+    JSON.stringify(devices),
+  )
 
   const chrome = await page.locator(PLAYER).evaluate((player, src) => {
     const measuredBarHeight = new Function(src)() as (root: ShadowRoot) => number
@@ -118,12 +122,24 @@ export async function verifyCompactPlayerDeviceSwitch(h: Harness) {
       measured: measuredBarHeight(root),
     }
   }, MEASURED_BAR_HEIGHT_SRC)
-  check('390px device player reserves the actual compact bar extent', Math.abs(chrome.measured - chrome.actual) <= 1, JSON.stringify(chrome))
+  check(
+    '390px device player reserves the actual compact bar extent',
+    Math.abs(chrome.measured - chrome.actual) <= 1,
+    JSON.stringify(chrome),
+  )
 
   await mountDevicePlayer(h, 'rtl')
   devices = await deviceSwitchGeometry(h)
-  check('390px RTL device switch does not overlap the transport, end controls, or time', devices.overlaps.length === 0, JSON.stringify(devices))
-  check('390px RTL device switch is below the transport row and inside the player', devices.belowTransport && devices.insidePlayer, JSON.stringify(devices))
+  check(
+    '390px RTL device switch does not overlap the transport, end controls, or time',
+    devices.overlaps.length === 0,
+    JSON.stringify(devices),
+  )
+  check(
+    '390px RTL device switch is below the transport row and inside the player',
+    devices.belowTransport && devices.insidePlayer,
+    JSON.stringify(devices),
+  )
 
   await page.goto(h.url('layout-overlay.html'))
   await h.waitFor(PLAYER, (data) => data.slide === '1')

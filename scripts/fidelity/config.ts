@@ -2,7 +2,16 @@ import path from 'node:path'
 import type { DocumentInput } from '@segnavia/format'
 import { EFFECT_REGION_THRESHOLD, SCALE } from '../verify/pixel-difference.ts'
 import { formatRegistration, registrationPasses, worstRegistration } from './registration.ts'
-import type { BarId, BarThreshold, Difference, FixtureKind, ReaderResult, RegistrationMeasurement, SizeMeasurement, Threshold } from './types.ts'
+import type {
+  BarId,
+  BarThreshold,
+  Difference,
+  FixtureKind,
+  ReaderResult,
+  RegistrationMeasurement,
+  SizeMeasurement,
+  Threshold,
+} from './types.ts'
 
 export { chromiumPath } from '../chromium-path.ts'
 export { EFFECT_REGION_THRESHOLD, READER_RASTER_DPI, SCALE } from '../verify/pixel-difference.ts'
@@ -93,7 +102,9 @@ function bookRegistrationPasses(facts: BarFacts): boolean {
   const working = facts.readers.filter((reader) => reader.worked)
   return (
     working.length > 0 &&
-    working.every((reader) => reader.registration && registrationPasses(reader.registration, BOOK_REGISTRATION_TOLERANCE, BOOK_PROFILE_RESIDUAL_MAX))
+    working.every(
+      (reader) => reader.registration && registrationPasses(reader.registration, BOOK_REGISTRATION_TOLERANCE, BOOK_PROFILE_RESIDUAL_MAX),
+    )
   )
 }
 
@@ -112,7 +123,10 @@ function bookRegistrationReason(facts: BarFacts): string | undefined {
     .join('; ')
 }
 
-function registrationBarFormat(measured: Difference | SizeMeasurement | RegistrationMeasurement | undefined, threshold: BarThreshold): string {
+function registrationBarFormat(
+  measured: Difference | SizeMeasurement | RegistrationMeasurement | undefined,
+  threshold: BarThreshold,
+): string {
   const value = measured as RegistrationMeasurement | undefined
   if (!('shift' in threshold)) throw new Error('A registration bar requires a shift/residual threshold.')
   return `${formatRegistration(value)} / |d| ≤ ${threshold.shift}, nL1@0 ≤ ${threshold.residual}`
@@ -133,7 +147,9 @@ export const ACCEPTANCE_BARS: readonly AcceptanceBar[] = [
     measure: ({ worstRegion }) => worstRegion,
     pass: (measured, { readers }) => {
       const value = measured as Difference
-      return readers.every((reader) => reader.worked) && value.mean <= EFFECT_REGION_THRESHOLD.mean && value.p99 <= EFFECT_REGION_THRESHOLD.p99
+      return (
+        readers.every((reader) => reader.worked) && value.mean <= EFFECT_REGION_THRESHOLD.mean && value.p99 <= EFFECT_REGION_THRESHOLD.p99
+      )
     },
     reason: (_, { readers }) => {
       const failed = readers.filter((reader) => !reader.worked)
@@ -152,7 +168,8 @@ export const ACCEPTANCE_BARS: readonly AcceptanceBar[] = [
       const value = measured as Difference | undefined
       return Boolean(value && judgePress(facts.kind, value) && controlMaskReason(facts) === undefined)
     },
-    reason: (measured, facts) => controlMaskReason(facts) ?? (measured ? undefined : (facts.pressReason ?? 'The press measurement is missing.')),
+    reason: (measured, facts) =>
+      controlMaskReason(facts) ?? (measured ? undefined : (facts.pressReason ?? 'The press measurement is missing.')),
     format: differenceFormat,
   },
   {
@@ -190,7 +207,10 @@ export const ACCEPTANCE_BARS: readonly AcceptanceBar[] = [
     measure: ({ size }) => size,
     pass: (measured) => {
       const value = measured as SizeMeasurement
-      return (Boolean(value.rasterEffects) || value.multiple <= PDF_SIZE_THRESHOLD.multiple) && value.pdfBytes <= PDF_SIZE_THRESHOLD.absoluteBytes
+      return (
+        (Boolean(value.rasterEffects) || value.multiple <= PDF_SIZE_THRESHOLD.multiple) &&
+        value.pdfBytes <= PDF_SIZE_THRESHOLD.absoluteBytes
+      )
     },
     reason: (measured) =>
       (measured as SizeMeasurement).rasterEffects

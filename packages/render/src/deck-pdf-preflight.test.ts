@@ -40,7 +40,10 @@ test.each([
     { preflight: resolveRenderPreflight({ profile, report: (report) => reports.push(report) }), imposition: imposed },
     {
       renderPdf: async (setup) => {
-        setup.preflightReport?.({ fontFailures: [], slotFits: setup.html.includes('<section class="sheet">') ? [] : [{ title: 'overflowed' }] })
+        setup.preflightReport?.({
+          fontFailures: [],
+          slotFits: setup.html.includes('<section class="sheet">') ? [] : [{ title: 'overflowed' }],
+        })
         if (!setup.html.includes('<section class="sheet">')) return onePage(400, 200)
         const pdf = await PDFDocument.create()
         pdf.addPage([300, 150]).drawRectangle({ x: 0, y: 0, width: 300, height: 150 })

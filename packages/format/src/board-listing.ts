@@ -42,7 +42,12 @@ export function boardSectionGroups(board: Board): BoardSectionGroup[] {
   return [...sections, { kind: 'loose', items: board.items.filter((item) => !claimed.has(item.id)) }]
 }
 
-export function boardListing(board: Board, nameOf: (item: BoardItem) => string, query: string, contentMatches: Iterable<string> = []): BoardListingGroup[] {
+export function boardListing(
+  board: Board,
+  nameOf: (item: BoardItem) => string,
+  query: string,
+  contentMatches: Iterable<string> = [],
+): BoardListingGroup[] {
   const folded = foldForSearch(query)
   const content = new Set(contentMatches)
   const groups: BoardListingGroup[] = []

@@ -78,7 +78,9 @@ export async function filledPage(
     const prepared = await prepareSlots(input.slots, slots, signal)
     refuseRequired(prepared)
     const work = hasSlotWork(input.slots, slots)
-    const sections = work ? input.printedPages.sections.map((section) => fillPrintedSection(section, prepared)) : input.printedPages.sections
+    const sections = work
+      ? input.printedPages.sections.map((section) => fillPrintedSection(section, prepared))
+      : input.printedPages.sections
     if (!work) for (const section of sections) checkPrintedSection(section, prepared)
     return { value: { ...input, printedPages: { ...input.printedPages, sections } }, slots: prepared }
   }
@@ -149,7 +151,11 @@ export async function filledPages(
   return { value, slots: prepared, frameGroups }
 }
 
-export async function filledDeck(deck: Deck, slots: SlotPrintOptions | undefined, signal?: AbortSignal): Promise<{ value: Deck; slots: PreparedSlots }> {
+export async function filledDeck(
+  deck: Deck,
+  slots: SlotPrintOptions | undefined,
+  signal?: AbortSignal,
+): Promise<{ value: Deck; slots: PreparedSlots }> {
   assertSingleSlotCopy(slots)
   const refusal = slotFillRefusal(deck.scripts, deck.slots, slots)
   if (refusal) throw refusal
@@ -176,7 +182,11 @@ export async function filledDeck(deck: Deck, slots: SlotPrintOptions | undefined
   return { value, slots: prepared }
 }
 
-export async function filledBook(book: Book, slots: SlotPrintOptions | undefined, signal?: AbortSignal): Promise<{ value: Book; slots: PreparedSlots }> {
+export async function filledBook(
+  book: Book,
+  slots: SlotPrintOptions | undefined,
+  signal?: AbortSignal,
+): Promise<{ value: Book; slots: PreparedSlots }> {
   assertSingleSlotCopy(slots)
   const refusal = slotFillRefusal(book.scripts, book.slots, slots)
   if (refusal) throw refusal

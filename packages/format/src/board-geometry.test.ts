@@ -30,7 +30,11 @@ const firstSection: Board['sections'][number] = {
 const board: Board = {
   title: 'Geometry',
   direction: 'ltr',
-  items: [itemA, { id: 'b', kind: 'page', address: 'b', x: 60, y: 40, width: 50 }, { id: 'c', kind: 'media', address: 'c', x: 200, y: 30, width: 80 }],
+  items: [
+    itemA,
+    { id: 'b', kind: 'page', address: 'b', x: 60, y: 40, width: 50 },
+    { id: 'c', kind: 'media', address: 'c', x: 200, y: 30, width: 80 },
+  ],
   labels: [{ id: 'label', text: 'Label', x: -20, y: -10 }],
   sections: [firstSection],
 }
@@ -104,9 +108,9 @@ describe('board geometry', () => {
   })
 
   test.each(['toString', 'constructor', '__proto__'])('prototype-named label id %s still requires a supplied shape', (id) => {
-    expect(() => boardBounds({ ...board, items: [], labels: [{ id, text: 'Label', x: 0, y: 0 }], sections: [] }, { items: {}, labels: {} })).toThrow(
-      `label "${id}" has no supplied shape`,
-    )
+    expect(() =>
+      boardBounds({ ...board, items: [], labels: [{ id, text: 'Label', x: 0, y: 0 }], sections: [] }, { items: {}, labels: {} }),
+    ).toThrow(`label "${id}" has no supplied shape`)
   })
 
   test('screen and board conversion round trip at the fitted zoom', () => {

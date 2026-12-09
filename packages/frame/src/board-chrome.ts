@@ -48,7 +48,10 @@ export class BoardChrome {
   }
 }
 
-export function createKindIcon(kind: BoardItemKind, factory: ((kind: BoardItemKind) => Node | null | undefined) | undefined): HTMLSpanElement {
+export function createKindIcon(
+  kind: BoardItemKind,
+  factory: ((kind: BoardItemKind) => Node | null | undefined) | undefined,
+): HTMLSpanElement {
   const icon = document.createElement('span')
   icon.part.add('item-icon')
   icon.setAttribute('aria-hidden', 'true')

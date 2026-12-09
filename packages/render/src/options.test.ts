@@ -84,27 +84,40 @@ test('placed PDF bytes are validated through received input limits before vector
     placements: {
       resolve: async () => ({
         kind: 'media' as const,
-        media: { format: 'pdf' as const, size: { width: 10, height: 10 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }] },
+        media: {
+          format: 'pdf' as const,
+          size: { width: 10, height: 10 },
+          pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }],
+        },
         src: 'data:image/png;base64,AA==',
         bytes: new Uint8Array([1, 2, 3]),
       }),
     },
   })
-  const work = parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })
+  const work = parsed.placements?.resolve(
+    { kind: 'media', address: 'document' },
+    { purpose: 'print', signal: new AbortController().signal },
+  )
   await expect(work).rejects.toEqual(expect.objectContaining({ reason: 'too-large' }))
 })
 
 test('non-draw operations pass placed PDF answers through without loading their bytes', async () => {
   const answer = {
     kind: 'media' as const,
-    media: { format: 'pdf' as const, size: { width: 10, height: 10 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }] },
+    media: {
+      format: 'pdf' as const,
+      size: { width: 10, height: 10 },
+      pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }],
+    },
     src: 'data:image/png;base64,AA==',
     bytes: new TextEncoder().encode('%PDF-1.7\nnot a document\n%%EOF'),
   }
   const resolve = async () => answer
   const parsed = parseRenderCallOptions('pageImage', { placements: { resolve } })
   expect(parsed.placements?.resolve).toBe(resolve)
-  expect(await parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })).toBe(answer)
+  expect(
+    await parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal }),
+  ).toBe(answer)
 })
 
 test('only vector-composing PDF operations create a placed PDF registry', () => {
@@ -138,7 +151,10 @@ test('placed PDF validation replaces host rotation and UserUnit with source fact
       }),
     },
   }).placements
-  const answer = await placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })
+  const answer = await placements?.resolve(
+    { kind: 'media', address: 'document' },
+    { purpose: 'print', signal: new AbortController().signal },
+  )
   expect(answer).toMatchObject({ media: { pages: [{ rotate: 90, userUnit: 2 }] } })
 })
 
@@ -150,13 +166,20 @@ test.each([
     placements: {
       resolve: async () => ({
         kind: 'media' as const,
-        media: { format: 'pdf' as const, size: { width: 10, height: 10 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }] },
+        media: {
+          format: 'pdf' as const,
+          size: { width: 10, height: 10 },
+          pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }],
+        },
         src: 'data:image/png;base64,AA==',
         bytes,
       }),
     },
   })
-  const work = parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })
+  const work = parsed.placements?.resolve(
+    { kind: 'media', address: 'document' },
+    { purpose: 'print', signal: new AbortController().signal },
+  )
   await expect(work).rejects.toEqual(expect.objectContaining({ reason }))
 })
 
@@ -177,7 +200,10 @@ test('placed PDF validation refuses a selected page beyond the received source p
       }),
     },
   })
-  const work = parsed.placements?.resolve({ kind: 'media', address: 'document', page: 2 }, { purpose: 'print', signal: new AbortController().signal })
+  const work = parsed.placements?.resolve(
+    { kind: 'media', address: 'document', page: 2 },
+    { purpose: 'print', signal: new AbortController().signal },
+  )
   await expect(work).rejects.toEqual(expect.objectContaining({ reason: 'unreadable' }))
 })
 

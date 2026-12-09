@@ -80,8 +80,14 @@ describe('parseLimits', () => {
     expect(Page.safeParse({ html: '<p>Page</p>', limits: { assets: { bytes: 1 } } }).success).toBe(false)
     expect(Page.safeParse({ html: '<p>Page</p>', limits: { input: { bytes: 1 } } }).success).toBe(false)
     expect(
-      Book.safeParse(identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [{ title: 'Chapter', html: '<p>Text</p>' }], limits: { bytes: 1 } }))
-        .success,
+      Book.safeParse(
+        identifiedBookInput({
+          title: 'Book',
+          mode: 'continuous',
+          chapters: [{ title: 'Chapter', html: '<p>Text</p>' }],
+          limits: { bytes: 1 },
+        }),
+      ).success,
     ).toBe(false)
   })
 })
@@ -140,7 +146,9 @@ describe('limitRefusal', () => {
     expect(isLimitExceeded(new Error('plain'))).toBe(false)
     expect(isLimitExceeded(Object.assign(new Error('empty'), { exceeded: [] }))).toBe(false)
     expect(isLimitExceeded(Object.assign(new Error('incomplete'), { exceeded: [{ measure: 'bytes', limit: 5 }] }))).toBe(false)
-    expect(isLimitExceeded(Object.assign(new Error('unknown'), { exceeded: [{ measure: 'other', limit: 5, actual: 6, message: 'unknown' }] }))).toBe(false)
+    expect(
+      isLimitExceeded(Object.assign(new Error('unknown'), { exceeded: [{ measure: 'other', limit: 5, actual: 6, message: 'unknown' }] })),
+    ).toBe(false)
   })
 
   test('fills the shared template to the direct refusal', () => {

@@ -50,7 +50,11 @@ function bottomMarkerComparison(
 const clipMarginHtml = (width: number) =>
   `<style>html{overflow:clip;overflow-clip-margin:100px}body{margin:0}.overflow{position:absolute;left:350px;width:${width}px;height:100px;background:black}</style><div id="clip-margin-overflow" class="overflow"></div>`
 
-async function verifyClipMargin(renderer: Renderer, executablePath: string, check: (what: string, ok: boolean, detail?: string) => void): Promise<void> {
+async function verifyClipMargin(
+  renderer: Renderer,
+  executablePath: string,
+  check: (what: string, ok: boolean, detail?: string) => void,
+): Promise<void> {
   let report: OverflowReport | undefined
   await renderer.pagePdf(
     {
@@ -89,7 +93,11 @@ async function verifyClipMargin(renderer: Renderer, executablePath: string, chec
   }
 }
 
-async function verifyExactBottomAnchor(renderer: Renderer, work: string, check: (what: string, ok: boolean, detail?: string) => void): Promise<void> {
+async function verifyExactBottomAnchor(
+  renderer: Renderer,
+  work: string,
+  check: (what: string, ok: boolean, detail?: string) => void,
+): Promise<void> {
   const fixture = Document.parse({
     type: 'document',
     kind: 'page',
@@ -211,8 +219,16 @@ export async function verifyClippedBleed(
       ? {
           horizontal: close(actualText[0] ?? Number.NaN, expectedText[0] ?? Number.NaN, 0.5),
           vertical: close(actualText[1] ?? Number.NaN, expectedText[1] ?? Number.NaN, 0.5),
-          width: close((actualText[2] ?? Number.NaN) - (actualText[0] ?? Number.NaN), (expectedText[2] ?? Number.NaN) - (expectedText[0] ?? Number.NaN), 0.5),
-          height: close((actualText[3] ?? Number.NaN) - (actualText[1] ?? Number.NaN), (expectedText[3] ?? Number.NaN) - (expectedText[1] ?? Number.NaN), 0.5),
+          width: close(
+            (actualText[2] ?? Number.NaN) - (actualText[0] ?? Number.NaN),
+            (expectedText[2] ?? Number.NaN) - (expectedText[0] ?? Number.NaN),
+            0.5,
+          ),
+          height: close(
+            (actualText[3] ?? Number.NaN) - (actualText[1] ?? Number.NaN),
+            (expectedText[3] ?? Number.NaN) - (expectedText[1] ?? Number.NaN),
+            0.5,
+          ),
           verticalOffset: (actualText[1] ?? Number.NaN) - (expectedText[1] ?? Number.NaN),
         }
       : undefined

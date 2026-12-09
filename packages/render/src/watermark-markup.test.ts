@@ -59,7 +59,9 @@ test('each layer page uses its part family unless the watermark overrides it', (
   expect(overridden.match(/font-family:&quot;Watermark Face&quot;/g)).toHaveLength(2)
   expect(overridden).not.toContain('font-family:Page Two')
 
-  expect(watermarkMarkup({ text: 'Draft', font: 'Frank Ruhl Libre, serif' }, page(210, 297))).toContain('font-family:&quot;Frank Ruhl Libre&quot;, serif')
+  expect(watermarkMarkup({ text: 'Draft', font: 'Frank Ruhl Libre, serif' }, page(210, 297))).toContain(
+    'font-family:&quot;Frank Ruhl Libre&quot;, serif',
+  )
 })
 
 test('a quote in the watermark color stays inside the style attribute', () => {

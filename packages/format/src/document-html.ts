@@ -20,7 +20,9 @@ export function htmlValues(node: { type: DocumentNodeType } & Record<string, unk
 
 export function contentHtml(nodes: DocumentNode[]): HtmlLocation[] {
   const result: HtmlLocation[] = []
-  walkDocumentNodes(nodes, (node, path) => result.push(...htmlValues(node as typeof node & Record<string, unknown>).map((html) => ({ html, path }))))
+  walkDocumentNodes(nodes, (node, path) =>
+    result.push(...htmlValues(node as typeof node & Record<string, unknown>).map((html) => ({ html, path }))),
+  )
   return result
 }
 

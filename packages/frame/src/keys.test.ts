@@ -13,7 +13,12 @@ const deck = {
 describe('keys', () => {
   test('page keys and space mean the same in either direction; arrows mirror', () => {
     expect([keyAction('ArrowRight', 'ltr'), keyAction('ArrowRight', 'rtl')]).toEqual(['next', 'previous'])
-    expect([keyAction('PageDown', 'rtl'), keyAction(' ', 'rtl'), keyAction('Escape', 'ltr'), keyAction('a', 'ltr')]).toEqual(['next', 'toggle', 'exit', null])
+    expect([keyAction('PageDown', 'rtl'), keyAction(' ', 'rtl'), keyAction('Escape', 'ltr'), keyAction('a', 'ltr')]).toEqual([
+      'next',
+      'toggle',
+      'exit',
+      null,
+    ])
   })
 
   test('viewer shortcuts toggle mute and captions while present is returned to the host', async () => {

@@ -27,7 +27,10 @@ describe('Document closed objects', () => {
         {
           ...root,
           mode: 'paginated',
-          page: { paper: { width: 100, height: 150, unit: 'mm', unknown: true }, margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
+          page: {
+            paper: { width: 100, height: 150, unit: 'mm', unknown: true },
+            margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 },
+          },
           children: [],
         },
         'page.paper.unknown',
@@ -85,8 +88,16 @@ describe('Document closed objects', () => {
       mode: 'paginated',
       page: { paper: 'a5', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
       metadata: { title: 'Book', extra: { 'catalog-name': 'Voyages' } },
-      templates: [{ type: 'template', name: 'record', html: '<p>Record</p>', slots: [{ key: 'custom.value', label: 'Value', type: 'text' }] }],
-      children: [{ type: 'part', name: 'records', children: [{ type: 'record', title: 'One', template: 'record', values: { 'custom.value': 'One' } }] }],
+      templates: [
+        { type: 'template', name: 'record', html: '<p>Record</p>', slots: [{ key: 'custom.value', label: 'Value', type: 'text' }] },
+      ],
+      children: [
+        {
+          type: 'part',
+          name: 'records',
+          children: [{ type: 'record', title: 'One', template: 'record', values: { 'custom.value': 'One' } }],
+        },
+      ],
     })
     expect(parsed.metadata?.extra).toEqual({ 'catalog-name': 'Voyages' })
     expect(parsed.children[0]).toMatchObject({ children: [{ values: { 'custom.value': 'One' } }] })

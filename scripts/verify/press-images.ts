@@ -69,7 +69,13 @@ function cmykGradient(width: number, height: number): Uint8Array {
   return samples
 }
 
-async function cmykImagePdf(width: number, height: number, encoded: Uint8Array, filter: string, decodeParms?: Record<string, number>): Promise<Uint8Array> {
+async function cmykImagePdf(
+  width: number,
+  height: number,
+  encoded: Uint8Array,
+  filter: string,
+  decodeParms?: Record<string, number>,
+): Promise<Uint8Array> {
   const document = await PDFDocument.create()
   const dictionary: Record<string, unknown> = {
     Type: 'XObject',
@@ -158,7 +164,9 @@ export async function verifyConvertedPressImages(
   const wrong = rasterStats(losslessTile, invertedTile, { x0: 0, x1: width, y0: 0, y1: height })
   check(
     'CMYK JPEG polarity matches lossless DeviceCMYK and inverted samples fail that bound',
-    native.mean <= jpegTileBounds.mean && native.max <= jpegTileBounds.max && (wrong.mean > jpegTileBounds.mean || wrong.max > jpegTileBounds.max),
+    native.mean <= jpegTileBounds.mean &&
+      native.max <= jpegTileBounds.max &&
+      (wrong.mean > jpegTileBounds.mean || wrong.max > jpegTileBounds.max),
     `native mean=${native.mean.toFixed(2)} max=${native.max}; inverted mean=${wrong.mean.toFixed(2)} max=${wrong.max}`,
   )
 }

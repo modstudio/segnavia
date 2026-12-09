@@ -105,7 +105,10 @@ function viewerPageBox(
   pageHeight: number,
   markerInset: number,
 ): { x: number; y: number; width: number; height: number } {
-  const decoded = Bun.spawnSync(['ffmpeg', '-loglevel', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdout: 'pipe', stderr: 'pipe' })
+  const decoded = Bun.spawnSync(['ffmpeg', '-loglevel', 'error', '-i', file, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
   if (decoded.exitCode !== 0) throw new Error(`ffmpeg failed: ${decoded.stderr.toString().trim()}`)
   return viewerPageBoxFromPixels(decoded.stdout, width, height, pageWidth, pageHeight, markerInset)
 }
@@ -119,7 +122,18 @@ export type ReaderRender = (pdf: string, output: string, width: number, height: 
 
 export async function poppler(pdf: string, output: string, width: number, height: number): Promise<ReaderResult> {
   const base = output.replace(/\.png$/, '')
-  const result = ran(['pdftoppm', '-png', '-singlefile', '-cropbox', '-scale-to-x', String(width), '-scale-to-y', String(height), pdf, base])
+  const result = ran([
+    'pdftoppm',
+    '-png',
+    '-singlefile',
+    '-cropbox',
+    '-scale-to-x',
+    String(width),
+    '-scale-to-y',
+    String(height),
+    pdf,
+    base,
+  ])
   return result.ok
     ? { reader: 'poppler', engine: engineName('poppler'), worked: true, image: output }
     : { reader: 'poppler', engine: engineName('poppler'), worked: false, error: result.error }
@@ -198,7 +212,12 @@ export async function pressGhostscript(
   colorSpace: 'cmyk' | 'gray',
 ): Promise<ReaderResult> {
   if (!GHOSTSCRIPT) {
-    return { reader: 'ghostscript', engine: engineName('ghostscript'), worked: false, error: 'gs was not found in a standard Homebrew or system location.' }
+    return {
+      reader: 'ghostscript',
+      engine: engineName('ghostscript'),
+      worked: false,
+      error: 'gs was not found in a standard Homebrew or system location.',
+    }
   }
   const result = ran([
     GHOSTSCRIPT,
@@ -225,7 +244,12 @@ export async function coreGraphics(pdf: string, output: string, width: number, h
     const result = ran(['sips', '-s', 'format', 'png', '-z', String(height), String(width), normalized, '--out', output])
     if (!result.ok) return { reader: 'coregraphics', engine: 'CoreGraphics via sips', worked: false, error: result.error }
     if (!(await Bun.file(output).exists())) {
-      return { reader: 'coregraphics', engine: 'CoreGraphics via sips', worked: false, error: 'sips exited successfully without writing a PNG.' }
+      return {
+        reader: 'coregraphics',
+        engine: 'CoreGraphics via sips',
+        worked: false,
+        error: 'sips exited successfully without writing a PNG.',
+      }
     }
     const converted = `${output}.srgb.png`
     const matched = ran(['sips', '-m', SRGB_PROFILE, output, '--out', converted])
@@ -280,7 +304,12 @@ export async function chromiumViewer(
     if (!converted.ok) return { reader: 'chromium', engine: 'Chromium PDF viewer', worked: false, error: converted.error }
     return { reader: 'chromium', engine: 'Chromium PDF viewer', worked: true, image: output }
   } catch (error) {
-    return { reader: 'chromium', engine: 'Chromium PDF viewer', worked: false, error: error instanceof Error ? error.message : String(error) }
+    return {
+      reader: 'chromium',
+      engine: 'Chromium PDF viewer',
+      worked: false,
+      error: error instanceof Error ? error.message : String(error),
+    }
   } finally {
     await browser?.close().catch(() => {})
     if (await Bun.file(raw).exists()) await unlink(raw)
@@ -318,7 +347,8 @@ document.close(SaveOptions.DONOTSAVECHANGES);`
       stdio: 'pipe',
       timeout: 120_000,
     })
-    if (!(await Bun.file(output).exists())) return { reader: 'adobe', engine, worked: false, error: 'Photoshop exited successfully without writing a PNG.' }
+    if (!(await Bun.file(output).exists()))
+      return { reader: 'adobe', engine, worked: false, error: 'Photoshop exited successfully without writing a PNG.' }
     return { reader: 'adobe', engine, worked: true, image: output }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error)
@@ -333,7 +363,12 @@ document.close(SaveOptions.DONOTSAVECHANGES);`
 
 export async function ghostscript(pdf: string, output: string, width: number, height: number): Promise<ReaderResult> {
   if (!GHOSTSCRIPT) {
-    return { reader: 'ghostscript', engine: engineName('ghostscript'), worked: false, error: 'gs was not found in a standard Homebrew or system location.' }
+    return {
+      reader: 'ghostscript',
+      engine: engineName('ghostscript'),
+      worked: false,
+      error: 'gs was not found in a standard Homebrew or system location.',
+    }
   }
   const result = ran([
     GHOSTSCRIPT,
@@ -364,7 +399,8 @@ export const READERS: readonly { id: string; render: ReaderRender }[] = [
   { id: 'coregraphics', render: (pdf, output, width, height) => coreGraphics(pdf, output, width, height) },
   {
     id: 'chromium',
-    render: (pdf, output, width, height, context) => chromiumViewer(context.executablePath, pdf, output, width, height, context.markerInset),
+    render: (pdf, output, width, height, context) =>
+      chromiumViewer(context.executablePath, pdf, output, width, height, context.markerInset),
   },
   { id: 'adobe', render: (pdf, output, width, height) => adobePdfEngine(pdf, output, width, height) },
   { id: 'ghostscript', render: (pdf, output, width, height) => ghostscript(pdf, output, width, height) },

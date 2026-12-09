@@ -21,7 +21,10 @@ export function measureStage(
     const presenting = host.closest<HTMLElement>('[data-presenting]')
     const blockAvailable = presenting ? presenting.clientHeight : window.innerHeight - host.getBoundingClientRect().top
     box = {
-      width: Math.max(0, host.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0)),
+      width: Math.max(
+        0,
+        host.clientWidth - (Number.parseFloat(style.paddingInlineStart) || 0) - (Number.parseFloat(style.paddingInlineEnd) || 0),
+      ),
       height: Math.max(0, blockAvailable - (room.blockStart ?? 0) - (room.blockEnd ?? 0)),
     }
   } else {

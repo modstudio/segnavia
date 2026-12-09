@@ -53,7 +53,13 @@ export class SegnaviaBoardToolbar extends HTMLElement {
     },
     () => this.render(),
   )
-  private readonly listBinding = new TargetBinding<SegnaviaBoardList>(this, {}, () => this.bindListObserver(), 'list-for', 'segnavia-board-list')
+  private readonly listBinding = new TargetBinding<SegnaviaBoardList>(
+    this,
+    {},
+    () => this.bindListObserver(),
+    'list-for',
+    'segnavia-board-list',
+  )
   private listObserver: MutationObserver | undefined
 
   constructor() {

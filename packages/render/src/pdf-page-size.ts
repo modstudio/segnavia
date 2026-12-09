@@ -92,7 +92,8 @@ async function setDocumentPageSizes(
   }
   for (const [index, page] of document.getPages().entries()) {
     const size = sizes[index]
-    if (!size) throw new RenderRefusedError(`The plan has no paper geometry for page ${index + 1}; compute a new plan to clear this refusal.`)
+    if (!size)
+      throw new RenderRefusedError(`The plan has no paper geometry for page ${index + 1}; compute a new plan to clear this refusal.`)
     const cropBox = page.node.CropBox()
     const correction = pdfPageSizeCorrection(page.getMediaBox(), size, typeof remedy === 'function' ? remedy(index) : remedy)
     page.translateContent(correction.translation.x, correction.translation.y)

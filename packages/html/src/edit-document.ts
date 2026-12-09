@@ -19,7 +19,9 @@ export interface EditDocumentFailure {
 export type EditDocumentResult = EditDocumentSuccess | EditDocumentFailure
 
 function commandType(value: unknown): string {
-  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string' ? (value as { type: string }).type : 'unknown'
+  return typeof value === 'object' && value !== null && typeof (value as { type?: unknown }).type === 'string'
+    ? (value as { type: string }).type
+    : 'unknown'
 }
 
 function refusal(index: number, type: string, problem: string, clearing: string): EditDocumentFailure {
@@ -37,7 +39,11 @@ function targetsNodeStyle(input: unknown): boolean {
   return typeof input === 'object' && input !== null && (input as { type?: unknown }).type === 'setStyle' && 'node' in input
 }
 
-export function editDocument(document: Document, commands: readonly DocumentCommandValue[], options: EditDocumentOptions = {}): EditDocumentResult {
+export function editDocument(
+  document: Document,
+  commands: readonly DocumentCommandValue[],
+  options: EditDocumentOptions = {},
+): EditDocumentResult {
   let base: string
   try {
     base = fingerprintDocument(document)
@@ -76,7 +82,12 @@ export function editDocument(document: Document, commands: readonly DocumentComm
   try {
     current = applyOps(document, batch)
   } catch (error) {
-    return refusal(commands.length, 'batch', error instanceof Error ? error.message : String(error), 'correct the commands so their batch applies atomically')
+    return refusal(
+      commands.length,
+      'batch',
+      error instanceof Error ? error.message : String(error),
+      'correct the commands so their batch applies atomically',
+    )
   }
   return { ok: true, document: current, batch, added }
 }

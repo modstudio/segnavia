@@ -12,7 +12,10 @@ function request(render: string, options: Record<string, unknown> = {}, document
   return encoder.encode(JSON.stringify({ render, document: render === 'pages' ? [document] : document, options }))
 }
 
-function rendererFor(call: (method: string, document: unknown, options: unknown) => Promise<Uint8Array>, close: () => void | Promise<void>): Renderer {
+function rendererFor(
+  call: (method: string, document: unknown, options: unknown) => Promise<Uint8Array>,
+  close: () => void | Promise<void>,
+): Renderer {
   const invoke = (method: string) => (document: unknown, options: unknown) => call(method, document, options)
   return {
     pagePdf: invoke('pagePdf'),
@@ -83,7 +86,9 @@ test.each([
 ] as const)('a serialized deck request cannot supply host-only %s', async (key, value) => {
   const outcome = await runRenderRequest(request('deck', { [key]: value }), environment, opened().open)
   expect(outcome.exitCode).toBe(2)
-  expect(JSON.parse(outcome.stderr).refusal.message).toBe(`deckPdf options.${key}: unknown option "${key}"; remove it to clear this refusal`)
+  expect(JSON.parse(outcome.stderr).refusal.message).toBe(
+    `deckPdf options.${key}: unknown option "${key}"; remove it to clear this refusal`,
+  )
 })
 
 test('passes Chromium environment settings and a directory font source', async () => {
@@ -116,9 +121,12 @@ test('a missing catalog face exits 2 and names its src', async () => {
   const open: OpenRenderer = async () =>
     rendererFor(
       async (_method, _document, options) => {
-        await (options as { fontSource: { font(name: string, options: { signal: AbortSignal }): Promise<unknown> } }).fontSource.font('body', {
-          signal: AbortSignal.any([]),
-        })
+        await (options as { fontSource: { font(name: string, options: { signal: AbortSignal }): Promise<unknown> } }).fontSource.font(
+          'body',
+          {
+            signal: AbortSignal.any([]),
+          },
+        )
         return new Uint8Array()
       },
       () => {},
@@ -201,7 +209,9 @@ test('pages skipRefused writes the PDF to stdout and one refusal line to stderr'
   expect(outcome.exitCode).toBe(0)
   expect(outcome.stdout).toEqual(new Uint8Array([37, 80, 68, 70]))
   expect(outcome.stderr.trim().split('\n')).toHaveLength(1)
-  expect(JSON.parse(outcome.stderr)).toMatchObject({ refused: [{ index: 1, id: 'bad', refusal: { code: 'render', message: 'input 2 (bad): bad page' } }] })
+  expect(JSON.parse(outcome.stderr)).toMatchObject({
+    refused: [{ index: 1, id: 'bad', refusal: { code: 'render', message: 'input 2 (bad): bad page' } }],
+  })
 })
 
 test('pages skipRefused false stays off', async () => {
@@ -219,5 +229,8 @@ test('pages without skipRefused returns every named input refusal', async () => 
   ])
   const outcome = await runRenderRequest(request('pages'), environment, opened([], failure).open)
   expect(outcome.exitCode).toBe(2)
-  expect(JSON.parse(outcome.stderr).refusal).toMatchObject({ code: 'render-inputs', refusals: [{ subject: 'input 1' }, { subject: 'input 3' }] })
+  expect(JSON.parse(outcome.stderr).refusal).toMatchObject({
+    code: 'render-inputs',
+    refusals: [{ subject: 'input 1' }, { subject: 'input 3' }],
+  })
 })

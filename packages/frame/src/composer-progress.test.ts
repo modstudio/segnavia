@@ -45,13 +45,14 @@ describe('compose progress policy', () => {
     ],
   ] as const)('resets the held mark safely when a repair has %s pages', (_name, first, second, expected) => {
     let highWater: { pages: number; total: number } | undefined
-    const reports = [...first.map((pages) => ({ pages, total: first.length })), ...second.map((pages) => ({ pages, total: second.length }))].flatMap(
-      (progress) => {
-        const report = reduceProgressHighWater(highWater, progress)
-        if (report) highWater = report
-        return report ? [report] : []
-      },
-    )
+    const reports = [
+      ...first.map((pages) => ({ pages, total: first.length })),
+      ...second.map((pages) => ({ pages, total: second.length })),
+    ].flatMap((progress) => {
+      const report = reduceProgressHighWater(highWater, progress)
+      if (report) highWater = report
+      return report ? [report] : []
+    })
     expect(reports).toEqual([...expected])
     expect(reports.at(-1)).toEqual({ pages: second.length, total: second.length })
   })

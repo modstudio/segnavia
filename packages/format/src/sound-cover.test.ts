@@ -12,7 +12,9 @@ describe('soundCover', () => {
     [{ text: 'Opening music', lang: 'en' }, 'ltr'],
     [{ text: 'מוזיקת פתיחה', lang: 'he' }, 'rtl'],
   ] as const)('isolates the title $0.text in its resolved direction', (title, direction) => {
-    expect(htmlOf({ format: 'mp3', durationMs: 42_000, title })).toContain(`<bdi dir="${direction}" lang="${title.lang}">${title.text}</bdi>`)
+    expect(htmlOf({ format: 'mp3', durationMs: 42_000, title })).toContain(
+      `<bdi dir="${direction}" lang="${title.lang}">${title.text}</bdi>`,
+    )
   })
 
   test('omits absent optional text', () => {

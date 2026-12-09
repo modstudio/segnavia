@@ -30,7 +30,9 @@ describe('capture plan', () => {
     [['phone', 'phone'], 'The device "phone" is repeated.'],
     [['watch'], 'The device "watch" is not listed.'],
   ])('refuses invalid devices %#', (devices, message) => {
-    expect(() => resolveDevices(devices)).toThrow(`${message} List desktop, tablet or phone once each, or omit devices for the desktop-only run.`)
+    expect(() => resolveDevices(devices)).toThrow(
+      `${message} List desktop, tablet or phone once each, or omit devices for the desktop-only run.`,
+    )
   })
 
   test('runs every flow at the selected device viewport', () => {

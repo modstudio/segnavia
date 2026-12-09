@@ -64,5 +64,9 @@ export function stagedSourceExcluded(element: HTMLElement): boolean {
 }
 
 export function blockSubject(element: HTMLElement, fallback = ''): string {
-  return element.getAttribute('data-segnavia-id') ?? element.closest<HTMLElement>('[data-segnavia-id]')?.getAttribute('data-segnavia-id') ?? fallback
+  return (
+    element.getAttribute('data-segnavia-id') ??
+    element.closest<HTMLElement>('[data-segnavia-id]')?.getAttribute('data-segnavia-id') ??
+    fallback
+  )
 }

@@ -35,7 +35,10 @@ describe('book motifs', () => {
     book.origins = [{ origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' }]
     book.fonts = {
       source: {
-        font: async () => ({ family: 'Body', faces: [{ family: 'Body', url: 'https://assets.example/fonts/body.woff2', format: 'woff2' }] }),
+        font: async () => ({
+          family: 'Body',
+          faces: [{ family: 'Body', url: 'https://assets.example/fonts/body.woff2', format: 'woff2' }],
+        }),
       },
     }
     book.view = { html: '<main>Book</main>', style: { fonts: { body: { faces: [{}] } } } }

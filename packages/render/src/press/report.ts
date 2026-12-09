@@ -2,7 +2,16 @@ import { PDFArray, PDFDict, type PDFDocument, PDFName, type PDFObject, type PDFR
 import { RenderRefusedError } from '../errors.ts'
 import { loadPdf } from '../pdf-load.ts'
 import { type ContentColorSpaces, emptyContentColorSpaces, inspectContent } from './content.ts'
-import { type ContentBudget, decodeContent, dictionaryOf, nameOf, numberOf, rawStreamOf, registrationResourceNames, resolvedColorSpace } from './pdf-objects.ts'
+import {
+  type ContentBudget,
+  decodeContent,
+  dictionaryOf,
+  nameOf,
+  numberOf,
+  rawStreamOf,
+  registrationResourceNames,
+  resolvedColorSpace,
+} from './pdf-objects.ts'
 import { type FunctionDecision, groupAction, shadingAction } from './policy.ts'
 import type { PressDestination, PressImage, PressReport } from './types.ts'
 import { type MaskContext, walkPressGraph } from './visitor.ts'
@@ -23,7 +32,8 @@ const refuse = (found: string, supported: string): never => {
 }
 const resolved = (state: ReportState, object: PDFObject | undefined): PDFObject | undefined =>
   object instanceof PDFRef ? state.document.context.lookup(object) : object
-const requiredDimension = (value: number | undefined, name: string): number => value ?? refuse(`RGB image ${name} missing`, `a ${name} number`)
+const requiredDimension = (value: number | undefined, name: string): number =>
+  value ?? refuse(`RGB image ${name} missing`, `a ${name} number`)
 
 function inspectImage(state: ReportState, image: PDFRawStream): void {
   if (state.images.has(image)) return
@@ -76,7 +86,9 @@ function inspectGroup(state: ReportState, owner: PDFDict, mask: MaskContext): vo
 function outputDestination(document: PDFDocument): PressDestination {
   const intents = document.catalog.lookupMaybe(key('OutputIntents'), PDFArray)
   const intent = intents?.lookup(0, PDFDict)
-  const profile = rawStreamOf(intent?.get(key('DestOutputProfile')) ? document.context.lookup(intent.get(key('DestOutputProfile')) as PDFObject) : undefined)
+  const profile = rawStreamOf(
+    intent?.get(key('DestOutputProfile')) ? document.context.lookup(intent.get(key('DestOutputProfile')) as PDFObject) : undefined,
+  )
   return profile && numberOf(profile.dict, 'N') === 1 ? 'gray' : 'cmyk'
 }
 
@@ -88,7 +100,17 @@ export async function inspectPressPdf(bytes: Uint8Array, requested?: PressDestin
     document,
     groups: new WeakSet(),
     images: new WeakSet(),
-    report: { destination, images: [], convertedImages: 0, fills: 0, strokes: 0, gradientStops: 0, sampledShadings: 0, groups: 0, neutralColors: 0 },
+    report: {
+      destination,
+      images: [],
+      convertedImages: 0,
+      fills: 0,
+      strokes: 0,
+      gradientStops: 0,
+      sampledShadings: 0,
+      groups: 0,
+      neutralColors: 0,
+    },
     shadings: new WeakSet(),
   }
   walkPressGraph(document, {

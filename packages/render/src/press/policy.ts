@@ -14,13 +14,23 @@ export interface PolicyDecision {
   supported: string
 }
 
-export type ColorSpaceLabel = 'DeviceRGB' | 'DeviceGray' | 'DeviceCMYK' | 'CalRGB' | 'ICCBased' | 'Indexed' | 'Pattern' | 'missing' | 'other'
+export type ColorSpaceLabel =
+  | 'DeviceRGB'
+  | 'DeviceGray'
+  | 'DeviceCMYK'
+  | 'CalRGB'
+  | 'ICCBased'
+  | 'Indexed'
+  | 'Pattern'
+  | 'missing'
+  | 'other'
 
 export function colorSpaceKind(value: ColorSpaceValue | undefined): ColorSpaceKind {
   if (value?.name === 'DeviceRGB' || value?.name === 'CalRGB') return 'rgb'
   if (value?.name === 'DeviceGray') return 'gray'
   if (value?.name === 'DeviceCMYK') return 'cmyk'
-  if (value?.family === 'ICCBased') return value.channels === 3 ? 'rgb' : value.channels === 1 ? 'gray' : value.channels === 4 ? 'cmyk' : 'other'
+  if (value?.family === 'ICCBased')
+    return value.channels === 3 ? 'rgb' : value.channels === 1 ? 'gray' : value.channels === 4 ? 'cmyk' : 'other'
   if (value?.family === 'Indexed') return colorSpaceKind(value.base)
   return 'other'
 }
@@ -28,13 +38,16 @@ export function colorSpaceKind(value: ColorSpaceValue | undefined): ColorSpaceKi
 export function colorSpaceLabel(value: ColorSpaceValue | undefined): ColorSpaceLabel {
   const label = value?.name ?? value?.family
   if (!label) return 'missing'
-  return ['DeviceRGB', 'DeviceGray', 'DeviceCMYK', 'CalRGB', 'ICCBased', 'Indexed', 'Pattern'].includes(label) ? (label as ColorSpaceLabel) : 'other'
+  return ['DeviceRGB', 'DeviceGray', 'DeviceCMYK', 'CalRGB', 'ICCBased', 'Indexed', 'Pattern'].includes(label)
+    ? (label as ColorSpaceLabel)
+    : 'other'
 }
 
 // Supplied gray and CMYK samples already match a CMYK PDF; a greyscale destination profiles gray and RGB samples.
 export function imageAction(kind: ColorSpaceKind, destination: PressDestination): PolicyDecision {
   const supported = destination === 'cmyk' ? 'DeviceGray, RGB, or DeviceCMYK' : 'DeviceGray or RGB'
-  if (destination === 'cmyk') return decision(kind === 'rgb' ? 'convert' : kind === 'gray' || kind === 'cmyk' ? 'keep' : 'refuse', supported)
+  if (destination === 'cmyk')
+    return decision(kind === 'rgb' ? 'convert' : kind === 'gray' || kind === 'cmyk' ? 'keep' : 'refuse', supported)
   return decision(kind === 'gray' || kind === 'rgb' ? 'convert' : 'refuse', supported)
 }
 
@@ -53,7 +66,12 @@ export function contentFilter(names: string[] | undefined): ContentFilterDecisio
 }
 
 // RGB mask sources stay RGB for CMYK output, while every RGB group becomes DeviceGray for gray output.
-export function groupAction(kind: ColorSpaceKind, label: string, maskSource: boolean, destination: PressDestination = 'cmyk'): PolicyDecision {
+export function groupAction(
+  kind: ColorSpaceKind,
+  label: string,
+  maskSource: boolean,
+  destination: PressDestination = 'cmyk',
+): PolicyDecision {
   if (destination === 'gray') {
     const supported = 'DeviceGray, DeviceRGB, or no declared space'
     if (kind === 'gray') return decision('keep', supported)
@@ -61,13 +79,19 @@ export function groupAction(kind: ColorSpaceKind, label: string, maskSource: boo
     return decision('refuse', supported)
   }
   const supported = 'DeviceCMYK, DeviceGray, DeviceRGB on a mask source, or no declared space'
-  if (kind === 'gray' || kind === 'cmyk' || (maskSource && (label === 'DeviceRGB' || label === 'missing'))) return decision('keep', supported)
+  if (kind === 'gray' || kind === 'cmyk' || (maskSource && (label === 'DeviceRGB' || label === 'missing')))
+    return decision('keep', supported)
   if (label === 'missing' || label === 'DeviceRGB') return decision('convert', supported)
   return decision('refuse', supported)
 }
 
 // Axial and radial RGB shadings convert by their stops; a type 1 RGB shading converts when its function is a type 4 calculator.
-export function shadingAction(kind: ColorSpaceKind, type: number | undefined, functionType?: number, destination: PressDestination = 'cmyk'): PolicyDecision {
+export function shadingAction(
+  kind: ColorSpaceKind,
+  type: number | undefined,
+  functionType?: number,
+  destination: PressDestination = 'cmyk',
+): PolicyDecision {
   if (type === 1) {
     const supported = 'ShadingType 1 in an RGB space with FunctionType 4, or DeviceCMYK'
     if (kind === destination) return decision('keep', supported)
@@ -106,11 +130,18 @@ const inlineNames: Record<string, ColorSpaceValue> = {
 }
 
 // Inline images are safe only as masks or in a directly named gray or CMYK space; resource and compound spaces are refused.
-export function inlineImageAction(name: string | undefined, imageMask: boolean): PolicyDecision & { kind: ColorSpaceKind; label: ColorSpaceLabel } {
+export function inlineImageAction(
+  name: string | undefined,
+  imageMask: boolean,
+): PolicyDecision & { kind: ColorSpaceKind; label: ColorSpaceLabel } {
   const value = name ? (inlineNames[name] ?? { name }) : undefined
   const kind = colorSpaceKind(value)
   const supported = 'an image mask, DeviceGray, or DeviceCMYK'
-  return { ...decision(imageMask || kind === 'gray' || kind === 'cmyk' ? 'keep' : 'refuse', supported), kind, label: colorSpaceLabel(value) }
+  return {
+    ...decision(imageMask || kind === 'gray' || kind === 'cmyk' ? 'keep' : 'refuse', supported),
+    kind,
+    label: colorSpaceLabel(value),
+  }
 }
 
 export const REGISTRATION_COLORANT = 'All'
@@ -118,7 +149,11 @@ export const REGISTRATION_COLORANT = 'All'
 export const isRegistrationColorant = (name: string | undefined): boolean => name === REGISTRATION_COLORANT
 
 // Content streams may select only patterns or CMYK explicitly after conversion.
-export function contentColorSpaceAction(name: string | undefined, destination: PressDestination = 'cmyk', registration = false): PolicyDecision {
+export function contentColorSpaceAction(
+  name: string | undefined,
+  destination: PressDestination = 'cmyk',
+  registration = false,
+): PolicyDecision {
   const device = destination === 'gray' ? 'DeviceGray' : 'DeviceCMYK'
   const supported = `Pattern or ${device}`
   if (registration) return decision(destination === 'cmyk' ? 'keep' : 'refuse', supported)
@@ -156,7 +191,11 @@ export function isRegistrationConvertedOperator(operator: string): operator is R
   return (REGISTRATION_CONVERTED_OPERATORS as readonly string[]).includes(operator)
 }
 
-function registrationOperatorAction(operator: ContentColorOperator, inspect: boolean, destination: PressDestination): PolicyDecision | undefined {
+function registrationOperatorAction(
+  operator: ContentColorOperator,
+  inspect: boolean,
+  destination: PressDestination,
+): PolicyDecision | undefined {
   if (destination === 'cmyk') return decision('keep', 'Pattern or DeviceCMYK')
   if (isRegistrationConvertedOperator(operator)) return decision(inspect ? 'refuse' : 'convert', 'DeviceGray operators')
   return undefined

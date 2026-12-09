@@ -11,7 +11,8 @@ const input = (overrides: Record<string, unknown> = {}) => ({
   body: [chapter('One', '<p>Text</p>')],
   ...overrides,
 })
-const scopeHeadings = (html: string) => [...html.matchAll(/<p class="segnavia-notes-scope" dir="(?:ltr|rtl)">(.*?)<\/p>/g)].map((match) => match[1])
+const scopeHeadings = (html: string) =>
+  [...html.matchAll(/<p class="segnavia-notes-scope" dir="(?:ltr|rtl)">(.*?)<\/p>/g)].map((match) => match[1])
 
 describe('note series document', () => {
   test('writes mixed-language numbering scope headings as directed runs', () => {
@@ -186,11 +187,19 @@ describe('note series document', () => {
       parseBookFixture(
         input({
           notes: [{ name: 'sources', placement: 'chapter', numbering: 'chapter', marker: 'roman-lower', title: 'Sources' }],
-          body: [chapter('One', '<p>A<span data-note="sources">first</span></p>'), chapter('Two', '<p>B<span data-note="sources">second</span></p>')],
+          body: [
+            chapter('One', '<p>A<span data-note="sources">first</span></p>'),
+            chapter('Two', '<p>B<span data-note="sources">second</span></p>'),
+          ],
         }),
       ),
     )
-    expect(result.sections.map(({ id }) => id)).toEqual(['section-1', 'segnavia-notes-sources-section-1', 'section-2', 'segnavia-notes-sources-section-2'])
+    expect(result.sections.map(({ id }) => id)).toEqual([
+      'section-1',
+      'segnavia-notes-sources-section-1',
+      'section-2',
+      'segnavia-notes-sources-section-2',
+    ])
     expect(result.html).toContain('id="segnavia-note-sources-1-1"')
     expect(result.html).toContain('id="segnavia-note-sources-2-1"')
     expect(result.html).toMatch(/<p class="segnavia-notes-scope" dir="ltr"[^>]*>One<\/p>/)
@@ -302,7 +311,12 @@ describe('note series document', () => {
         }),
       ),
     )
-    expect(result.sections.map(({ id }) => id)).toEqual(['section-1', 'segnavia-endnotes-section-1', 'section-2', 'segnavia-endnotes-section-2'])
+    expect(result.sections.map(({ id }) => id)).toEqual([
+      'section-1',
+      'segnavia-endnotes-section-1',
+      'section-2',
+      'segnavia-endnotes-section-2',
+    ])
   })
 
   test('places front-matter chapter endnotes at book end', () => {
@@ -381,9 +395,13 @@ describe('note series document', () => {
 
   test('reports unknown series and forward repeated calls', () => {
     const unknown = bookDocument(parseBookFixture(input({ body: [chapter('One', '<p><span data-note="missing">body</span></p>')] })))
-    expect(unknown.issues).toEqual(['data-note names unknown note series missing; declare the series in notes or use a declared series name'])
+    expect(unknown.issues).toEqual([
+      'data-note names unknown note series missing; declare the series in notes or use a declared series name',
+    ])
     const forward = bookDocument(
-      parseBookFixture(input({ body: [chapter('One', '<p><a data-note-ref="later">first</a><span id="later" data-note="endnote">body</span></p>')] })),
+      parseBookFixture(
+        input({ body: [chapter('One', '<p><a data-note-ref="later">first</a><span id="later" data-note="endnote">body</span></p>')] }),
+      ),
     )
     expect(forward.issues).toContain('data-note-ref later names no earlier note; place the note before its repeated call')
   })

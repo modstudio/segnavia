@@ -39,7 +39,8 @@ export function addFrame({ entries, events, host, index, content, state, control
     pool.origins,
     pool.forms,
   )
-  if (existing && canReuseFrame({ readiness: existing.ready, sameResolution: existing.content === content }, existing.value, comparable)) return existing.canvas
+  if (existing && canReuseFrame({ readiness: existing.ready, sameResolution: existing.content === content }, existing.value, comparable))
+    return existing.canvas
   const entry = new FrameEntry(slide.id, comparable, content)
   // A failure is reported only while this entry is the frame the pool holds for the slide: one raised
   // while the canvas is built waits until the entry is registered, and one from a replaced or cleared
@@ -88,7 +89,13 @@ export function canReuseFrame(state: FrameReuseState, current: ContentValue, nex
   return sameContent(current, next) && (state.readiness !== 'failed' || state.sameResolution)
 }
 
-export function removeFrame(entries: Map<string, FrameEntry>, controller: DeckController | null, events: FrameEvents, id: string, entry: FrameEntry) {
+export function removeFrame(
+  entries: Map<string, FrameEntry>,
+  controller: DeckController | null,
+  events: FrameEvents,
+  id: string,
+  entry: FrameEntry,
+) {
   entry.dispose()
   entry.canvas.remove()
   entries.delete(id)
@@ -96,7 +103,12 @@ export function removeFrame(entries: Map<string, FrameEntry>, controller: DeckCo
   events.released(entry.id, entry.content)
 }
 
-export function syncFrames(entries: Map<string, FrameEntry>, pending: { id: string; visibleId: string } | null, state: DeckState, frameTitle: FrameTitle) {
+export function syncFrames(
+  entries: Map<string, FrameEntry>,
+  pending: { id: string; visibleId: string } | null,
+  state: DeckState,
+  frameTitle: FrameTitle,
+) {
   const deck = state.deck
   if (!deck || !state.slide) return
   const folios = deckFolios(deck)

@@ -157,7 +157,9 @@ export function frameSandbox(scripts: Scripts | undefined, forms?: FormsOption):
 function bridgeScript(options: FrameOptions): string {
   const surfacePreflight = surfacePreflightOption(options.preflight)
   const layoutReady = layoutReadyBridgeScript(options)
-  const readyCallback = options.readyCallback ? `var callback=window[${scriptJson(options.readyCallback)}];if(typeof callback==='function')callback();` : ''
+  const readyCallback = options.readyCallback
+    ? `var callback=window[${scriptJson(options.readyCallback)}];if(typeof callback==='function')callback();`
+    : ''
   const keys = options.relayKeys === false ? '[]' : scriptJson(RELAYED_KEYS)
   const selection =
     options.scripts === 'refuse'
@@ -213,7 +215,9 @@ Object.defineProperty(window,'localStorage',{configurable:true,value:storage()})
       : ''
   const fontDeclarations = scriptJson(declaredFontLoads(options.fonts))
   const initialFontFailures = scriptJson(options.fontFailures ?? [])
-  const fontLoads = options.readyAfterAttribute ? 'Promise.resolve([])' : `${declaredFontLoadExpression('declarations')}.then(reportFontFailures)`
+  const fontLoads = options.readyAfterAttribute
+    ? 'Promise.resolve([])'
+    : `${declaredFontLoadExpression('declarations')}.then(reportFontFailures)`
   const composerFontFailures = options.readyAfterAttribute
     ? `var composerFontFailures=function(){try{var value=JSON.parse(document.documentElement.getAttribute('${FONT_FAILURE_ATTRIBUTE}')||'[]');return Array.isArray(value)?value:[];}catch(error){return [];}};`
     : ''
@@ -325,7 +329,12 @@ export function buildFrameDocument(html: string, options: FrameOptions): BuiltFr
     `font-src data:${sources('font')}`,
     `img-src data: blob:${sources('image')}`,
     ...(scripts === 'refuse'
-      ? ['media-src * data: blob:', options.layoutScripts?.length ? "connect-src 'none'" : 'connect-src *', 'frame-src *', "worker-src 'none'"]
+      ? [
+          'media-src * data: blob:',
+          options.layoutScripts?.length ? "connect-src 'none'" : 'connect-src *',
+          'frame-src *',
+          "worker-src 'none'",
+        ]
       : scriptDirectives.slice(1)),
   ]
   const directives = [
@@ -390,7 +399,10 @@ export function slotFitMessageData(data: unknown): { type: typeof MESSAGE.slotFi
   return validateSlotFitMessage(data, MESSAGE.slotFit) as { type: typeof MESSAGE.slotFit; slots: Record<string, SlotFitState> } | null
 }
 
-export function animationMessage(event: MessageEvent, frames: HTMLIFrameElement | Iterable<HTMLIFrameElement> | null): AnimationMessage | null {
+export function animationMessage(
+  event: MessageEvent,
+  frames: HTMLIFrameElement | Iterable<HTMLIFrameElement> | null,
+): AnimationMessage | null {
   const message = messageFrom(event, frames)
   return message?.type === MESSAGE.animation && typeof message.animated === 'boolean'
     ? { type: MESSAGE.animation, animated: message.animated, lengthMs: message.lengthMs ?? null }

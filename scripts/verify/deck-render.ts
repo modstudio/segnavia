@@ -30,7 +30,8 @@ function coloredBounds(
     const red = pixels[index * 3] ?? 0
     const green = pixels[index * 3 + 1] ?? 0
     const blue = pixels[index * 3 + 2] ?? 0
-    if (color === 'red' ? red < 140 || red < green * 1.35 || red < blue * 1.15 : blue < 140 || blue < red * 1.35 || blue < green * 1.15) continue
+    if (color === 'red' ? red < 140 || red < green * 1.35 || red < blue * 1.15 : blue < 140 || blue < red * 1.35 || blue < green * 1.15)
+      continue
     const x = index % width
     const y = Math.floor(index / width)
     if (x < expected.left - 2 || x > expected.right + 2 || y < expected.top - 2 || y > expected.bottom + 2) continue
@@ -86,7 +87,18 @@ function verifyFitPdf(output: string, work: string, check: Check): void {
   // otherwise creates the evidence folder.
   const evidence = path.join(process.cwd(), 'out/evidence')
   mkdirSync(evidence, { recursive: true })
-  execFileSync('pdftoppm', ['-png', '-r', '72', '-f', '5', '-l', '5', '-singlefile', path.join(output, 'fit-slides.pdf'), path.join(evidence, 'framed-print')])
+  execFileSync('pdftoppm', [
+    '-png',
+    '-r',
+    '72',
+    '-f',
+    '5',
+    '-l',
+    '5',
+    '-singlefile',
+    path.join(output, 'fit-slides.pdf'),
+    path.join(evidence, 'framed-print'),
+  ])
 }
 
 export function verifyDeckRender(output: string, work: string, check: Check): void {
@@ -121,7 +133,11 @@ export function verifyDeckRender(output: string, work: string, check: Check): vo
       { x: 300, y: 200, shade: deckPdfShades.div },
     ]
     const notesValues = localPoints.map(({ x, y }, index) =>
-      rasterCssPixels(rasterPdf(output, work, notesFile, index + 1), geometry.slide.x + x * geometry.slide.scale, geometry.slide.y + y * geometry.slide.scale),
+      rasterCssPixels(
+        rasterPdf(output, work, notesFile, index + 1),
+        geometry.slide.x + x * geometry.slide.scale,
+        geometry.slide.y + y * geometry.slide.scale,
+      ),
     )
     const firstNotes = rasterPdf(output, work, notesFile, 1)
     const outside = rasterCssPixels(firstNotes, geometry.slide.x - geometry.border - 12, geometry.slide.y + geometry.slide.height / 2)
@@ -134,7 +150,9 @@ export function verifyDeckRender(output: string, work: string, check: Check): vo
         outside > 250 &&
         near(border, 204) &&
         near(inside, deckPdfShades.root) &&
-        ['Root background notes.', 'Body background notes.', 'Div background notes.', 'Image slide notes.'].every((note) => text.includes(note)),
+        ['Root background notes.', 'Body background notes.', 'Div background notes.', 'Image slide notes.'].every((note) =>
+          text.includes(note),
+        ),
       `backgrounds=${notesValues.join(',')}, border=${border}, inside=${inside}, outside thumbnail=${outside}`,
     )
 
@@ -200,7 +218,11 @@ export function verifyDeckRender(output: string, work: string, check: Check): vo
   const textInside = (number: number) => {
     const placement = imposed.placements[number - 1]
     if (!placement) return false
-    const words = [...(pdfPages[placement.paper] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g)]
+    const words = [
+      ...(pdfPages[placement.paper] ?? '').matchAll(
+        /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g,
+      ),
+    ]
     const at = words.findIndex((word, index) => word[5] === 'Slide' && words[index + 1]?.[5] === String(number))
     const pair = [words[at], words[at + 1]]
     if (at < 0 || pair.some((word) => !word)) return false
@@ -256,7 +278,11 @@ export function verifyDeckRender(output: string, work: string, check: Check): vo
   )
 
   const limits = readFileSync(path.join(output, 'deck-handout-limits.txt'), 'utf8')
-  check('an imposed deck sheets limit counts PDF pages and names both counts', limits.includes('2 sheets') && limits.includes('sheets limit of 1'), limits)
+  check(
+    'an imposed deck sheets limit counts PDF pages and names both counts',
+    limits.includes('2 sheets') && limits.includes('sheets limit of 1'),
+    limits,
+  )
   const notes = readFileSync(path.join(output, 'deck-handout-notes.txt'), 'utf8')
   check(
     'an imposed deck refuses notes while naming both conflicting options and both ways to clear it',

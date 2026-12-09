@@ -29,7 +29,13 @@ interface Report {
 }
 
 function qualityFallbackWorked(facts: Facts['outputFacts']): boolean {
-  return facts.referencesOk && facts.bytes80 < facts.ceiling && facts.bytes90 > facts.ceiling && facts.fallbackOk && facts.fallbackBytes === facts.bytes80
+  return (
+    facts.referencesOk &&
+    facts.bytes80 < facts.ceiling &&
+    facts.bytes90 > facts.ceiling &&
+    facts.fallbackOk &&
+    facts.fallbackBytes === facts.bytes80
+  )
 }
 
 function verifyFailedFlows(h: Harness, facts: Facts, manifest: Manifest) {
@@ -93,12 +99,22 @@ export function verifyCapture(h: Harness) {
   const form = manifest.shots['classes.create.form']
   check(
     "successive shots carry increasing steps and each step's name",
-    list?.meta.step === 1 && list.meta.stepName === 'open the class list' && form?.meta.step === 2 && form.meta.stepName === 'open the new class form',
+    list?.meta.step === 1 &&
+      list.meta.stepName === 'open the class list' &&
+      form?.meta.step === 2 &&
+      form.meta.stepName === 'open the new class form',
     `${String(list?.meta.step)}:${String(list?.meta.stepName)},${String(form?.meta.step)}:${String(form?.meta.stepName)}`,
   )
   const compact = manifest.shots['classes.compact']
-  check('setLocalStorage, until and viewport shape the shot', compact?.size.width === 800 && compact.size.height === 600, JSON.stringify(compact?.size))
-  check('text and css targets, with exact off, both annotate', compact?.annotations.length === 2 && compact.annotations[1]?.arrow?.label === 'Add')
+  check(
+    'setLocalStorage, until and viewport shape the shot',
+    compact?.size.width === 800 && compact.size.height === 600,
+    JSON.stringify(compact?.size),
+  )
+  check(
+    'text and css targets, with exact off, both annotate',
+    compact?.annotations.length === 2 && compact.annotations[1]?.arrow?.label === 'Add',
+  )
   check(
     'a shot keeps its description and tags',
     compact?.description === 'A narrower window, with the compact layout chosen.' && compact.tags.join() === 'layout',
@@ -110,9 +126,17 @@ export function verifyCapture(h: Harness) {
     JSON.stringify(facts.observed.hiddenAfterNavigation),
   )
   const delayed = manifest.shots['delayed.complete']
-  check('until waits for a delayed condition before capturing', (delayed?.annotations[0]?.ring?.y ?? 0) > 180, JSON.stringify(delayed?.annotations[0]?.ring))
+  check(
+    'until waits for a delayed condition before capturing',
+    (delayed?.annotations[0]?.ring?.y ?? 0) > 180,
+    JSON.stringify(delayed?.annotations[0]?.ring),
+  )
   const settled = manifest.shots['settling.complete']
-  check('capture settles a late image before taking the shot', (settled?.annotations[0]?.ring?.y ?? 0) > 180, JSON.stringify(settled?.annotations[0]?.ring))
+  check(
+    'capture settles a late image before taking the shot',
+    (settled?.annotations[0]?.ring?.y ?? 0) > 180,
+    JSON.stringify(settled?.annotations[0]?.ring),
+  )
   const webp = imageSize(readFileSync(path.join(ROOT, 'out/shots/classes.list.webp')))
   const png = imageSize(readFileSync(path.join(ROOT, 'out/capture-scale-png/output.sample.png')))
   check(

@@ -12,7 +12,9 @@ import { MAX_PDF_STREAM_BYTES } from './pdf-load.ts'
 
 function objectStream(contents: Uint8Array): Uint8Array {
   const compressed = deflateSync(contents)
-  const prefix = Buffer.from(`%PDF-1.7\n1 0 obj\n<</Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${compressed.length}>>\nstream\n`)
+  const prefix = Buffer.from(
+    `%PDF-1.7\n1 0 obj\n<</Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${compressed.length}>>\nstream\n`,
+  )
   const suffix = Buffer.from('\nendstream\nendobj\n%%EOF')
   return Buffer.concat([prefix, compressed, suffix])
 }

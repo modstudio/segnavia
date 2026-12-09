@@ -47,7 +47,8 @@ function verifyParentDetails(output: string, check: Check): void {
   // The fixture's first page has a 30mm top margin and every page an 18mm bottom; later pages have 18mm on top.
   // Chromium snaps text baselines to whole pixels, so a line may start up to half a CSS pixel outside its text area.
   const snap = 0.375
-  const clearOf = (top: number) => (match: RegExpMatchArray) => Number(match[1]) >= top / MM_PER_PT - snap && Number(match[2]) <= 792 - 18 / MM_PER_PT + snap
+  const clearOf = (top: number) => (match: RegExpMatchArray) =>
+    Number(match[1]) >= top / MM_PER_PT - snap && Number(match[2]) <= 792 - 18 / MM_PER_PT + snap
   const firstClear = pageBodyBoxes[0]?.every(clearOf(30)) ?? false
   const normalClear = pageBodyBoxes.slice(1).every((boxes) => boxes.every(clearOf(18)))
   const bodyWordCount = pageBodyBoxes.reduce((sum, boxes) => sum + boxes.length, 0)
@@ -63,7 +64,8 @@ function verifyParentDetails(output: string, check: Check): void {
     JSON.stringify(englishEntry),
   )
   const hebrew = parentText(output, 'hebrew')
-  const numbered = hebrew.length === 2 && hebrew[0]?.includes('א') && hebrew[1]?.includes('ב') && hebrew.every((page) => page.includes('מתוך ב'))
+  const numbered =
+    hebrew.length === 2 && hebrew[0]?.includes('א') && hebrew[1]?.includes('ב') && hebrew.every((page) => page.includes('מתוך ב'))
   const head = hebrew.filter((page) => page.includes('כותרת')).length
   check(
     'the Hebrew flowing letter prints Hebrew folios from the page start with right-to-left recto and verso',
@@ -80,7 +82,11 @@ function verifyParentDetails(output: string, check: Check): void {
     `recto x=${firstBodyX} verso x=${secondBodyX}`,
   )
   const mixed = parentText(output, 'mixed')
-  const isolated = mixed.length === 2 && mixed[0]?.includes('English opening') && mixed[0]?.includes('כותרת') && mixed.every((page) => page.includes('עמוד'))
+  const isolated =
+    mixed.length === 2 &&
+    mixed[0]?.includes('English opening') &&
+    mixed[0]?.includes('כותרת') &&
+    mixed.every((page) => page.includes('עמוד'))
   check(
     'the mixed-direction flowing letter keeps body and furniture text present in their own runs',
     Boolean(isolated) && Boolean(mixed[1]?.match(/Mixed-1\d/)),
@@ -124,7 +130,9 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   const labelImposition = Imposition.parse(labelsImposition)
   const labelPlacements = impose(labelImposition, 30).placements
   const labelWords = execFileSync('pdftotext', ['-bbox', path.join(output, 'pages-labels.pdf'), '-'], { encoding: 'utf8' })
-  const words = Array.from(labelWords.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g)).map((match) => ({
+  const words = Array.from(
+    labelWords.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g),
+  ).map((match) => ({
     xMin: Number(match[1]),
     yMin: Number(match[2]),
     xMax: Number(match[3]),
@@ -160,7 +168,10 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   check(
     'a right-to-left imposition puts Label 1 in the top-right cell',
     Boolean(
-      firstRtl && rtlPlacement && Number(firstRtl[1]) >= rtlPlacement.trim.x / MM_PER_PT - 1 && Number(firstRtl[2]) >= rtlPlacement.trim.y / MM_PER_PT - 1,
+      firstRtl &&
+        rtlPlacement &&
+        Number(firstRtl[1]) >= rtlPlacement.trim.x / MM_PER_PT - 1 &&
+        Number(firstRtl[2]) >= rtlPlacement.trim.y / MM_PER_PT - 1,
     ),
     firstRtl?.[0] ?? 'Label 1 not found',
   )
@@ -236,7 +247,8 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
       { first: topRight, second: bottomRight, firstShade: 100, secondShade: 180, axis: 'y' },
     ] as const
     return boundaries.every(({ first, second, firstShade, secondShade, axis }) => {
-      const middle = axis === 'x' ? (first.trim.x + first.trim.width + second.trim.x) / 2 : (first.trim.y + first.trim.height + second.trim.y) / 2
+      const middle =
+        axis === 'x' ? (first.trim.x + first.trim.width + second.trim.x) / 2 : (first.trim.y + first.trim.height + second.trim.y) / 2
       const across = axis === 'x' ? first.trim.y + first.trim.height / 2 : first.trim.x + first.trim.width / 2
       const own = axis === 'x' ? rasterValue(raster, middle - 0.5, across) : rasterValue(raster, across, middle - 0.5)
       const neighbor = axis === 'x' ? rasterValue(raster, middle + 0.5, across) : rasterValue(raster, across, middle + 0.5)
@@ -255,8 +267,13 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
     growingTarget !== undefined &&
     growingTarget.bleed.left === 0 &&
     growingTarget.bleed.right > 0 &&
-    Math.abs(rasterValue(growingRaster, growingTarget.trim.x + growingTarget.trim.width - 1, growingTarget.trim.y + growingTarget.trim.height / 2) - 170) <=
-      3 &&
+    Math.abs(
+      rasterValue(
+        growingRaster,
+        growingTarget.trim.x + growingTarget.trim.width - 1,
+        growingTarget.trim.y + growingTarget.trim.height / 2,
+      ) - 170,
+    ) <= 3 &&
     Math.abs(rasterValue(growingRaster, growingNeighbor.trim.x + 1, growingNeighbor.trim.y + growingNeighbor.trim.height / 2) - 70) <= 3
   check('a fixed-width growing page with no left bleed fills its trim without repainting its neighbor', growingFixedOk)
 
@@ -287,7 +304,9 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
     const xml = execFileSync('pdftotext', ['-bbox', path.join(output, `${file}.pdf`), '-'], { encoding: 'utf8' })
     const pdfPages = [...xml.matchAll(/<page\b[^>]*>([\s\S]*?)<\/page>/g)].map((match) => match[1] ?? '')
     const textBox = (pdfPage: number, face: 'Front' | 'Back', piece: number) => {
-      const words = [...(pdfPages[pdfPage] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g)]
+      const words = [
+        ...(pdfPages[pdfPage] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g),
+      ]
       const at = words.findIndex((word, index) => word[5] === face && words[index + 1]?.[5] === String(piece))
       const pair = [words[at], words[at + 1]]
       if (at < 0 || pair.some((word) => !word)) return undefined
@@ -353,12 +372,18 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   )
 
   const limits = readFileSync(path.join(output, 'pages-limits.txt'), 'utf8')
-  check('the imposed sheets ceiling counts PDF pages and names both counts', limits.includes('2 sheets') && limits.includes('sheets limit of 1'), limits)
+  check(
+    'the imposed sheets ceiling counts PDF pages and names both counts',
+    limits.includes('2 sheets') && limits.includes('sheets limit of 1'),
+    limits,
+  )
   const letterFolded = impose(Imposition.parse(letterFoldImposition), letterFoldPages.length)
   const letterXml = execFileSync('pdftotext', ['-bbox', path.join(output, 'pages-letter-fold.pdf'), '-'], { encoding: 'utf8' })
   const letterPdfPages = [...letterXml.matchAll(/<page\b[^>]*>([\s\S]*?)<\/page>/g)].map((match) => match[1] ?? '')
   const letterWord = (pdfPage: number, label: string) => {
-    const words = [...(letterPdfPages[pdfPage] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g)]
+    const words = [
+      ...(letterPdfPages[pdfPage] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]+)<\/word>/g),
+    ]
     const word = words.find((entry) => entry[5] === label)
     if (!word) return undefined
     return { xMin: Number(word[1]), yMin: Number(word[2]), xMax: Number(word[3]), yMax: Number(word[4]) }

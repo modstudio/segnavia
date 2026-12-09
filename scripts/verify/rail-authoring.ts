@@ -10,12 +10,14 @@ import { verifyReactAuthoring } from './react-authoring.ts'
 
 const PLAYER = 'segnavia-player'
 async function railOrder(h: Harness): Promise<{ deck: string[]; rail: string[] }> {
-  return h.page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }) => ({
-    deck: player.controller.state.deck.slides.map((slide) => slide.id),
-    rail: [...(player.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll<HTMLElement>('li[data-slide-id]') ?? [])].map(
-      (item) => item.dataset.slideId ?? '',
-    ),
-  }))
+  return h.page
+    .locator(PLAYER)
+    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }) => ({
+      deck: player.controller.state.deck.slides.map((slide) => slide.id),
+      rail: [
+        ...(player.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll<HTMLElement>('li[data-slide-id]') ?? []),
+      ].map((item) => item.dataset.slideId ?? ''),
+    }))
 }
 async function verifyReloadedNotes(h: Harness) {
   const { page, check } = h
@@ -30,18 +32,28 @@ async function verifyReloadedNotes(h: Harness) {
     ),
   )
   await page.waitForTimeout(200)
-  await page.locator(PLAYER).evaluate(async (player: HTMLElement & { controller: { next(): Promise<void>; previous(): Promise<void> } }) => {
-    await player.controller.next()
-    await player.controller.previous()
-  })
-  check('a slide turn after autosave keeps the saved notes', (await notes.inputValue()) === 'PROBE saved by debounce', await notes.inputValue())
+  await page
+    .locator(PLAYER)
+    .evaluate(async (player: HTMLElement & { controller: { next(): Promise<void>; previous(): Promise<void> } }) => {
+      await player.controller.next()
+      await player.controller.previous()
+    })
+  check(
+    'a slide turn after autosave keeps the saved notes',
+    (await notes.inputValue()) === 'PROBE saved by debounce',
+    await notes.inputValue(),
+  )
   await page.locator(`${PLAYER} segnavia-rail button[data-index="0"]`).press('Alt+ArrowDown')
   await page.waitForFunction(
     () =>
-      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }).controller.state.deck
-        .slides[1]?.id === 'probe',
+      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } })
+        .controller.state.deck.slides[1]?.id === 'probe',
   )
-  check('an optimistic reorder after autosave keeps the saved notes', (await notes.inputValue()) === 'PROBE saved by debounce', await notes.inputValue())
+  check(
+    'an optimistic reorder after autosave keeps the saved notes',
+    (await notes.inputValue()) === 'PROBE saved by debounce',
+    await notes.inputValue(),
+  )
   const clean = await page.evaluate(async () => {
     const player = document.querySelector('segnavia-player') as HTMLElement & {
       controller: { load(input: unknown): Promise<void>; state: { deck: Deck } }
@@ -52,19 +64,30 @@ async function verifyReloadedNotes(h: Harness) {
     await player.controller.load(window.deckDocument(deck, 'Host clean'))
     return { dirty: holder.authoring.dirty, events: holder.authoringFacts.dirty.length - before }
   })
-  check('a clean reload adopts host notes without becoming dirty', (await notes.inputValue()) === 'Host clean' && !clean.dirty && clean.events === 0)
+  check(
+    'a clean reload adopts host notes without becoming dirty',
+    (await notes.inputValue()) === 'Host clean' && !clean.dirty && clean.events === 0,
+  )
   const forgedHostNotes = await page.evaluate(async () => {
     const player = document.querySelector('segnavia-player') as HTMLElement & {
       controller: { load(input: unknown): Promise<void>; state: { deck: Deck } }
     }
     const deck = player.controller.state.deck
-    const forged = Object.defineProperty(window.deckDocument(deck, 'Host notes with old symbol'), Symbol.for('@segnavia/frame/internal-deck-input'), {
-      value: true,
-    })
+    const forged = Object.defineProperty(
+      window.deckDocument(deck, 'Host notes with old symbol'),
+      Symbol.for('@segnavia/frame/internal-deck-input'),
+      {
+        value: true,
+      },
+    )
     await player.controller.load(forged)
     return (player.shadowRoot?.querySelector('textarea') as HTMLTextAreaElement | null)?.value
   })
-  check('a host deck carrying the old provenance symbol still adopts its notes', forgedHostNotes === 'Host notes with old symbol', forgedHostNotes)
+  check(
+    'a host deck carrying the old provenance symbol still adopts its notes',
+    forgedHostNotes === 'Host notes with old symbol',
+    forgedHostNotes,
+  )
   await page.evaluate(() => ((window as unknown as { authoringFacts: { deferNotes: boolean } }).authoringFacts.deferNotes = true))
   await notes.fill('Local reload draft')
   await page.evaluate(() => {
@@ -72,10 +95,14 @@ async function verifyReloadedNotes(h: Harness) {
       controller: { load(input: unknown): Promise<void>; state: { deck: Deck } }
     }
     const deck = player.controller.state.deck
-    ;(window as unknown as { notesReload: Promise<void> }).notesReload = player.controller.load(window.deckDocument(deck, 'Host during edit'))
+    ;(window as unknown as { notesReload: Promise<void> }).notesReload = player.controller.load(
+      window.deckDocument(deck, 'Host during edit'),
+    )
   })
   await page.waitForFunction(() =>
-    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some((save) => save.notes === 'Local reload draft'),
+    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some(
+      (save) => save.notes === 'Local reload draft',
+    ),
   )
   await page.evaluate(() => (window as unknown as { authoringFacts: { releaseNotes(): void } }).authoringFacts.releaseNotes())
   await page.evaluate(() => (window as unknown as { notesReload: Promise<void> }).notesReload)
@@ -103,15 +130,24 @@ async function verifyReloadedNotes(h: Harness) {
     await player.controller.load(window.deckDocument(deck, 'Host after refused reload'))
     return (player.shadowRoot?.querySelector('textarea') as HTMLTextAreaElement | null)?.value ?? ''
   })
-  check('a refused reload does not preserve local notes into the next host reload', afterRefusal === 'Host after refused reload', afterRefusal)
+  check(
+    'a refused reload does not preserve local notes into the next host reload',
+    afterRefusal === 'Host after refused reload',
+    afterRefusal,
+  )
   await page.evaluate(() => ((window as unknown as { authoringFacts: { deferNotes: boolean } }).authoringFacts.deferNotes = true))
   await notes.fill('Pending during reorder')
   await page.evaluate(() => {
-    const holder = window as unknown as { authoring: { move(fromIndex: number, toIndex: number): Promise<void> }; authoringMove?: Promise<void> }
+    const holder = window as unknown as {
+      authoring: { move(fromIndex: number, toIndex: number): Promise<void> }
+      authoringMove?: Promise<void>
+    }
     holder.authoringMove = holder.authoring.move(0, 1)
   })
   await page.waitForFunction(() =>
-    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some((save) => save.notes === 'Pending during reorder'),
+    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some(
+      (save) => save.notes === 'Pending during reorder',
+    ),
   )
   await page.evaluate(() => {
     const player = document.querySelector('segnavia-player') as HTMLElement & {
@@ -158,7 +194,11 @@ export async function verifyRailAuthoring(h: Harness) {
     )
   }
   const sized = await playerGeometry(h, 'index.html', 1280)
-  check('a height-sized player keeps its slide inside the available screen', sized.stage.height <= sized.screen.height, JSON.stringify(sized))
+  check(
+    'a height-sized player keeps its slide inside the available screen',
+    sized.stage.height <= sized.screen.height,
+    JSON.stringify(sized),
+  )
   const flowRail = await playerGeometry(h, 'flow-rail.html', 1280)
   check(
     'an unsized player with a rail fills the remaining guttered slide area at 16:9',
@@ -220,16 +260,28 @@ export async function verifyRailAuthoring(h: Harness) {
     first.dispatchEvent(new DragEvent('dragstart', { bubbles: true, composed: true, dataTransfer: transfer }))
     const box = second.getBoundingClientRect()
     second.dispatchEvent(
-      new DragEvent('dragover', { bubbles: true, composed: true, dataTransfer: transfer, clientX: box.left + box.width / 2, clientY: box.bottom - 1 }),
+      new DragEvent('dragover', {
+        bubbles: true,
+        composed: true,
+        dataTransfer: transfer,
+        clientX: box.left + box.width / 2,
+        clientY: box.bottom - 1,
+      }),
     )
     second.dispatchEvent(
-      new DragEvent('drop', { bubbles: true, composed: true, dataTransfer: transfer, clientX: box.left + box.width / 2, clientY: box.bottom - 1 }),
+      new DragEvent('drop', {
+        bubbles: true,
+        composed: true,
+        dataTransfer: transfer,
+        clientX: box.left + box.width / 2,
+        clientY: box.bottom - 1,
+      }),
     )
   })
   await page.waitForFunction(
     () =>
-      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }).controller.state.deck
-        .slides[0]?.id === 'second',
+      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } })
+        .controller.state.deck.slides[0]?.id === 'second',
   )
   let ids = await page
     .locator(PLAYER)
@@ -266,10 +318,15 @@ export async function verifyRailAuthoring(h: Harness) {
     const marker = second.dataset.insert
     second.dispatchEvent(new DragEvent('drop', { bubbles: true, composed: true, dataTransfer: transfer, clientX: box.left + 1 }))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    const slides = (player as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }).controller.state.deck.slides
+    const slides = (player as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }).controller.state.deck
+      .slides
     return { marker, ids: slides.map((slide) => slide.id).join(',') }
   })
-  check('RTL pointer drag uses the logical after side', rtlDrag.marker === 'after' && rtlDrag.ids === 'second,probe', JSON.stringify(rtlDrag))
+  check(
+    'RTL pointer drag uses the logical after side',
+    rtlDrag.marker === 'after' && rtlDrag.ids === 'second,probe',
+    JSON.stringify(rtlDrag),
+  )
   await page.setViewportSize({ width: 1000, height: 816 })
   await page.goto(h.url('authoring.html'))
   await page.waitForFunction(() => 'authoring' in window)
@@ -278,7 +335,11 @@ export async function verifyRailAuthoring(h: Harness) {
   await notes.fill('Draft one')
   await page.waitForTimeout(700)
   const facts = await page.evaluate(() => (window as unknown as { authoringFacts: { saves: unknown[]; dirty: boolean[] } }).authoringFacts)
-  check('notes autosave and emit dirty changes', facts.saves.length === 1 && facts.dirty.includes(true) && facts.dirty.includes(false), JSON.stringify(facts))
+  check(
+    'notes autosave and emit dirty changes',
+    facts.saves.length === 1 && facts.dirty.includes(true) && facts.dirty.includes(false),
+    JSON.stringify(facts),
+  )
   await page.evaluate(() => ((window as unknown as { authoringFacts: { deferNotes: boolean } }).authoringFacts.deferNotes = true))
   await notes.fill('Track draft')
   const track = page.locator(`${PLAYER} .bar > segnavia-track ol`)
@@ -289,20 +350,30 @@ export async function verifyRailAuthoring(h: Harness) {
   const beforeTrackSave = (await h.state(PLAYER)).slide
   await page.evaluate(() => (window as unknown as { authoringFacts: { releaseNotes(): void } }).authoringFacts.releaseNotes())
   await h.waitFor(PLAYER, (data) => data.slide === '2')
-  check('a continuous track seek waits for the pending notes save', beforeTrackSave === '1' && (await h.state(PLAYER)).slide === '2', beforeTrackSave)
+  check(
+    'a continuous track seek waits for the pending notes save',
+    beforeTrackSave === '1' && (await h.state(PLAYER)).slide === '2',
+    beforeTrackSave,
+  )
   await page.evaluate(() => {
     const holder = window as unknown as {
       authoringFacts: { deferNotes: boolean }
     }
     holder.authoringFacts.deferNotes = false
-    return (document.querySelector('segnavia-player') as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(0)
+    return (document.querySelector('segnavia-player') as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(
+      0,
+    )
   })
   await h.waitFor(PLAYER, (data) => data.slide === '1')
   await page.evaluate(() => ((window as unknown as { authoringFacts: { rejectNotes: boolean } }).authoringFacts.rejectNotes = true))
   await notes.fill('Rejected draft')
   await page.waitForTimeout(700)
   const status = await page.locator(`${PLAYER} [data-authoring-status]`).textContent()
-  check('a rejected note remains with Try again and the error', status?.includes('Try again') === true && status.includes('Notes refused'), status ?? '')
+  check(
+    'a rejected note remains with Try again and the error',
+    status?.includes('Try again') === true && status.includes('Notes refused'),
+    status ?? '',
+  )
   const removal = await page.evaluate(async () => {
     const holder = window as unknown as {
       authoring: { update(handlers: { moveSlide(input: unknown): Promise<void> }): Promise<void> }
@@ -333,7 +404,11 @@ export async function verifyRailAuthoring(h: Harness) {
   await page.keyboard.press('y')
   const protectedText = await notes.inputValue()
   const protectedKeys = await page.frameLocator(`${PLAYER} segnavia-stage iframe`).locator('#keys').textContent()
-  check('the probe slide takes no key from focused notes', protectedText.endsWith('y') && protectedKeys === '0', `${protectedText}; probe=${protectedKeys}`)
+  check(
+    'the probe slide takes no key from focused notes',
+    protectedText.endsWith('y') && protectedKeys === '0',
+    `${protectedText}; probe=${protectedKeys}`,
+  )
   await h.evidence('authoring.png')
 
   await page.goto(h.url('authoring.html'))
@@ -384,6 +459,9 @@ export async function verifyRailAuthoring(h: Harness) {
   await verifyReactAuthoring(h)
   const playerBundle = readFileSync(path.join(SITE, 'segnavia-player.js'), 'utf8')
   const controlsBundle = readFileSync(path.join(SITE, 'segnavia-controls.js'), 'utf8')
-  check('viewer bundles contain no authoring layer', !playerBundle.includes('attachAuthoring') && !controlsBundle.includes('attachAuthoring'))
+  check(
+    'viewer bundles contain no authoring layer',
+    !playerBundle.includes('attachAuthoring') && !controlsBundle.includes('attachAuthoring'),
+  )
   await page.setViewportSize({ width: 1280, height: 816 })
 }

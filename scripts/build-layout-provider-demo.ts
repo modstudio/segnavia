@@ -118,7 +118,12 @@ export async function buildLayoutProviderDemo(root: string, site: string): Promi
   )
   writeFileSync(
     path.join(site, 'layout-provider-page-reject.json'),
-    JSON.stringify({ type: 'document', kind: 'page', size: { width: 400, height: 240 }, children: [{ type: 'page', body: { html: rejecting } }] }),
+    JSON.stringify({
+      type: 'document',
+      kind: 'page',
+      size: { width: 400, height: 240 },
+      children: [{ type: 'page', body: { html: rejecting } }],
+    }),
   )
   for (const [file, html] of [
     ['layout-provider-slide.json', geometry],
@@ -126,7 +131,12 @@ export async function buildLayoutProviderDemo(root: string, site: string): Promi
   ] as const) {
     writeFileSync(
       path.join(site, file),
-      JSON.stringify({ type: 'document', kind: 'deck', title: file, children: [{ type: 'slide', id: 'one', content: { kind: 'html', html } }] }),
+      JSON.stringify({
+        type: 'document',
+        kind: 'deck',
+        title: file,
+        children: [{ type: 'slide', id: 'one', content: { kind: 'html', html } }],
+      }),
     )
   }
   writeFileSync(

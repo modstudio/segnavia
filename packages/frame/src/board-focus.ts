@@ -70,7 +70,11 @@ function sameStop(left: BoardFocusStop, right: BoardFocusStop): boolean {
 }
 
 /** The adjacent usable stop, or an explicit exit from the modeled board order. */
-export function adjacentBoardFocusStop(facts: BoardFocusFacts, current: BoardFocusStop | undefined, backwards: boolean): BoardFocusDecision | undefined {
+export function adjacentBoardFocusStop(
+  facts: BoardFocusFacts,
+  current: BoardFocusStop | undefined,
+  backwards: boolean,
+): BoardFocusDecision | undefined {
   if (!current && backwards) return undefined
   const ordered = stops(facts)
   const index = current ? ordered.findIndex((stop) => sameStop(stop, current)) : -1
@@ -112,7 +116,14 @@ export function focusBoardByTab(
 const FOCUSABLE = 'a[href],button,input,select,textarea,summary,iframe,[tabindex],[contenteditable="true"],audio[controls],video[controls]'
 
 function usable(node: HTMLElement, board: HTMLElement): boolean {
-  return node !== board && !board.contains(node) && node.tabIndex >= 0 && !node.hasAttribute('disabled') && !node.hasAttribute('inert') && !node.hidden
+  return (
+    node !== board &&
+    !board.contains(node) &&
+    node.tabIndex >= 0 &&
+    !node.hasAttribute('disabled') &&
+    !node.hasAttribute('inert') &&
+    !node.hidden
+  )
 }
 
 /** Focuses the outer tab stop immediately before or after the board. */

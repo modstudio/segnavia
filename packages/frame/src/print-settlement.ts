@@ -4,7 +4,11 @@ import { MESSAGE, type SlotFitState, slotFitMessageData } from './bridge.ts'
 export type PrintImage = EventTarget & { readonly complete: boolean; decode?: () => Promise<unknown> }
 
 /** True while some filled frame that marked a refuse slot has not yet posted its fit report. */
-export function slotFitStillPending(marked: ReadonlyMap<string, number>, measured: ReadonlyMap<string, number>, refuseKeys: ReadonlySet<string>): boolean {
+export function slotFitStillPending(
+  marked: ReadonlyMap<string, number>,
+  measured: ReadonlyMap<string, number>,
+  refuseKeys: ReadonlySet<string>,
+): boolean {
   for (const [key, count] of marked) {
     if (!refuseKeys.has(key)) continue
     if ((measured.get(key) ?? 0) < count) return true

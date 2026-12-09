@@ -37,10 +37,16 @@ function completedPageCount(
 ): number | LimitExceededError | undefined {
   if (message?.type !== MESSAGE.composeProgress || message.pages === undefined || message.pages !== message.total) return undefined
   const limits = resolveLimits(page.limits, options.limits)
-  return message.total > limits.pages ? new LimitExceededError('pages', message.total, limits.pages, { pagesSource: limits.pagesSource }) : message.total
+  return message.total > limits.pages
+    ? new LimitExceededError('pages', message.total, limits.pages, { pagesSource: limits.pagesSource })
+    : message.total
 }
 
-export function measurePrintedPageCount(page: HtmlPage | PrintedHtmlPage, options: PrintedPageCountOptions, deadlineAt: number): Promise<number> {
+export function measurePrintedPageCount(
+  page: HtmlPage | PrintedHtmlPage,
+  options: PrintedPageCountOptions,
+  deadlineAt: number,
+): Promise<number> {
   const paper = sheetMm(page.print as NonNullable<HtmlPage['print']>)
   const viewport = paperViewport(page.print as NonNullable<HtmlPage['print']>)
   const frame = document.createElement('iframe')
@@ -86,7 +92,8 @@ export function measurePrintedPageCount(page: HtmlPage | PrintedHtmlPage, option
       if (message?.type !== MESSAGE.height || message.height === undefined || message.height < (paper.height * PX_PER_MM) / 2) return
       const count = Math.round(message.height / (paper.height * PX_PER_MM))
       const limits = resolveLimits(page.limits, options.limits)
-      if (count > limits.pages) return finish(new LimitExceededError('pages', count, limits.pages, { pagesSource: limits.pagesSource }), true)
+      if (count > limits.pages)
+        return finish(new LimitExceededError('pages', count, limits.pages, { pagesSource: limits.pagesSource }), true)
       finish(count)
     }
     window.addEventListener('message', onMessage)

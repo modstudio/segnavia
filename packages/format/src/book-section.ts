@@ -119,7 +119,13 @@ export type PlacedSection = z.infer<typeof PlacedSection>
 
 const flowingFront = BookSection.extend({ kind: z.literal('front').optional() })
 
-export const BookFrontMatterEntry = z.discriminatedUnion('kind', [DesignedSection, TemplatedSection, BookContents, PlacedSection, flowingFront])
+export const BookFrontMatterEntry = z.discriminatedUnion('kind', [
+  DesignedSection,
+  TemplatedSection,
+  BookContents,
+  PlacedSection,
+  flowingFront,
+])
 export type BookFrontMatterEntry = z.infer<typeof BookFrontMatterEntry>
 
 export const Chapter = BookSection.omit({ contents: true }).extend({ title: Title })
@@ -169,7 +175,12 @@ export interface BookDivisions {
 /** The canonical reading order for every feature that consumes a book. */
 export function bookSections(book: BookDivisions): BookSectionEntry[] {
   const sections: BookSectionEntry[] = []
-  const walk = (items: BookItem[], division: BookDivision, parentPath: (string | number)[], ancestry: BookSectionEntry['ancestry']): void => {
+  const walk = (
+    items: BookItem[],
+    division: BookDivision,
+    parentPath: (string | number)[],
+    ancestry: BookSectionEntry['ancestry'],
+  ): void => {
     items.forEach((entry, index) => {
       const path = [...parentPath, index]
       if (!isPart(entry)) {
@@ -257,7 +268,12 @@ function namedSections(book: BookDivisions): NamedSection[] {
         templated: isTemplatedSection(entry) ? entry : undefined,
       }
     }
-    return { label: entry.title === undefined ? pathLabel(path) : plainText(entry.title), path, parentRules: entry.parentRules, legacyParents: entry.parents }
+    return {
+      label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
+      path,
+      parentRules: entry.parentRules,
+      legacyParents: entry.parents,
+    }
   })
 }
 

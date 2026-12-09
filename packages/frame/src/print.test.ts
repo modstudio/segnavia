@@ -3,9 +3,9 @@ import { limitRefusal } from '@segnavia/format'
 import { pagesSheetsExceeded, printPages } from './print.ts'
 
 test('browser page print refuses a non-finite moment before creating output', async () => {
-  await expect(printPages([], { paper: 'letter', columns: 1, rows: 1, cell: { width: 1, height: 1 } }, { moment: Number.NaN })).rejects.toThrow(
-    'moment must be finite epoch milliseconds.',
-  )
+  await expect(
+    printPages([], { paper: 'letter', columns: 1, rows: 1, cell: { width: 1, height: 1 } }, { moment: Number.NaN }),
+  ).rejects.toThrow('moment must be finite epoch milliseconds.')
 })
 
 test('browser page print refuses distinct days under slots.resolve before creating output', async () => {
@@ -24,7 +24,11 @@ test('browser page print refuses distinct days under slots.resolve before creati
     },
   ]
   await expect(
-    printPages(pages, { paper: 'letter', columns: 1, rows: 1, cell: { width: 1, height: 1 } }, { slots: { resolve: async () => undefined } }),
+    printPages(
+      pages,
+      { paper: 'letter', columns: 1, rows: 1, cell: { width: 1, height: 1 } },
+      { slots: { resolve: async () => undefined } },
+    ),
   ).rejects.toThrow('print or render each day separately')
 })
 

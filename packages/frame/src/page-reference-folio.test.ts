@@ -10,7 +10,8 @@ test('refuses a page reference beyond the computed folios', () => {
       { folioPrints: Array.from({ length: 500 }, () => true), division: 'body', authored: true },
     ),
   ).toEqual({
-    refusal: 'page reference target appendix lands on page 501, beyond the 500 computed folios; shorten the book to 500 pages or fewer to clear this refusal',
+    refusal:
+      'page reference target appendix lands on page 501, beyond the 500 computed folios; shorten the book to 500 pages or fewer to clear this refusal',
   })
 })
 
@@ -25,5 +26,7 @@ test('refuses a page reference to an unprinted division and names its remedy', (
     refusal:
       'Page reference target preface-topic lands on a page whose number is not printed; point the reference at a printed page or set numbering.printed.frontMatter to true to clear this refusal.',
   })
-  expect(pageReferenceFolio('preface-topic', 1, [null], { folioPrints: [false], division: 'frontMatter', authored: false })).toEqual({ folio: '' })
+  expect(pageReferenceFolio('preface-topic', 1, [null], { folioPrints: [false], division: 'frontMatter', authored: false })).toEqual({
+    folio: '',
+  })
 })

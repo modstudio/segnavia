@@ -65,7 +65,9 @@ export function deckNotesPrint(notesPaper: PrintInput | undefined, deck: Deck): 
   const input = (notesPaper ?? NOTES_PAPER) as PrintInput & Record<string, unknown>
   for (const field of PRESS_GEOMETRY_FIELDS) {
     if (input[field] !== undefined) {
-      throw new RangeError(`notesPaper.${field} belongs on the deck Document's print; remove notesPaper.${field} and set print.${field} to clear this refusal.`)
+      throw new RangeError(
+        `notesPaper.${field} belongs on the deck Document's print; remove notesPaper.${field} and set print.${field} to clear this refusal.`,
+      )
     }
   }
   return parsePrint({ ...input, ...deck.print })

@@ -25,7 +25,9 @@ test('the shared attribute walk requires a block subject and accepts an inline s
   expect(sourceAttributeIssues(parse('<em data-measure="block" data-measure-as="--x">x</em>').children, 'chapter', families)).toContain(
     'chapter <em> data-measure has no block subject; place it in a block element to clear this refusal',
   )
-  expect(sourceAttributeIssues(parse('<p>a <em data-measure="block" data-measure-as="--x">b</em></p>').children, 'chapter', families)).toEqual([])
+  expect(
+    sourceAttributeIssues(parse('<p>a <em data-measure="block" data-measure-as="--x">b</em></p>').children, 'chapter', families),
+  ).toEqual([])
 })
 
 test('the documented block-kind measured-property example parses and receives an id', () => {
@@ -50,39 +52,43 @@ test('line numbers require a block, their document setting, and stay out of pare
   expect(() => identifyHtmlBlocks('<p data-line-numbers>Text</p>', 'chapter', () => 'line', new Map(), { lineNumbers: 'unset' })).toThrow(
     'settings.lineNumbers setting',
   )
-  expect(() => identifyHtmlBlocks('<p><em data-line-numbers>Text</em></p>', 'chapter', () => 'line', new Map(), { lineNumbers: 'set' })).toThrow(
-    'move it to the containing top-level <p>',
-  )
+  expect(() =>
+    identifyHtmlBlocks('<p><em data-line-numbers>Text</em></p>', 'chapter', () => 'line', new Map(), { lineNumbers: 'set' }),
+  ).toThrow('move it to the containing top-level <p>')
   expect(() =>
     identifyHtmlBlocks('<p data-line-numbers>Text</p>', 'parent page', () => 'line', new Map(), {
       parentRegion: true,
       lineNumbers: 'set',
     }),
   ).toThrow('cannot take effect in a parent-page region')
-  expect(identifyHtmlBlocks('<section data-line-numbers><p>Text</p></section>', 'chapter', () => 'line', new Map(), { lineNumbers: 'set' }).html).toContain(
-    'data-line-numbers',
-  )
-  expect(() => identifyHtmlBlocks('<ul><li data-line-numbers>Text</li></ul>', 'chapter', () => 'line', new Map(), { lineNumbers: 'set' })).toThrow(
-    'move it to the containing top-level <ul>',
-  )
-  expect(() => identifyHtmlBlocks('<p data-line-numbers>Text</p>', 'slide', () => 'line', new Map(), { lineNumbers: 'unsupported' })).toThrow(
-    'use a book or printed document',
-  )
+  expect(
+    identifyHtmlBlocks('<section data-line-numbers><p>Text</p></section>', 'chapter', () => 'line', new Map(), { lineNumbers: 'set' }).html,
+  ).toContain('data-line-numbers')
+  expect(() =>
+    identifyHtmlBlocks('<ul><li data-line-numbers>Text</li></ul>', 'chapter', () => 'line', new Map(), { lineNumbers: 'set' }),
+  ).toThrow('move it to the containing top-level <ul>')
+  expect(() =>
+    identifyHtmlBlocks('<p data-line-numbers>Text</p>', 'slide', () => 'line', new Map(), { lineNumbers: 'unsupported' }),
+  ).toThrow('use a book or printed document')
 })
 
 test('side notes require flowing configured content, reject nesting, and identify inline notes', () => {
   expect(() => identifyHtmlBlocks('<p data-side-note>Note</p>', 'chapter', () => 'note', new Map())).toThrow('settings.sideNotes setting')
-  expect(() => identifyHtmlBlocks('<p data-side-note>Note</p>', 'parent page', () => 'note', new Map(), { parentRegion: true, sideNotes: 'set' })).toThrow(
-    'cannot take effect in a parent-page region',
-  )
-  expect(() => identifyHtmlBlocks('<p data-side-note>Note</p>', 'page', () => 'note', new Map(), { flowing: false, sideNotes: 'set' })).toThrow(
-    "move it to a flow or part's HTML, or a printed document's page body",
-  )
   expect(() =>
-    identifyHtmlBlocks('<p data-side-note>Outer <span data-side-note>Inner</span></p>', 'chapter', () => 'note', new Map(), { sideNotes: 'set' }),
+    identifyHtmlBlocks('<p data-side-note>Note</p>', 'parent page', () => 'note', new Map(), { parentRegion: true, sideNotes: 'set' }),
+  ).toThrow('cannot take effect in a parent-page region')
+  expect(() =>
+    identifyHtmlBlocks('<p data-side-note>Note</p>', 'page', () => 'note', new Map(), { flowing: false, sideNotes: 'set' }),
+  ).toThrow("move it to a flow or part's HTML, or a printed document's page body")
+  expect(() =>
+    identifyHtmlBlocks('<p data-side-note>Outer <span data-side-note>Inner</span></p>', 'chapter', () => 'note', new Map(), {
+      sideNotes: 'set',
+    }),
   ).toThrow('nested inside another side note')
   let id = 0
-  const parsed = identifyHtmlBlocks('<p>Text <span data-side-note lang="he">הערה</span></p>', 'chapter', () => `note-${++id}`, new Map(), { sideNotes: 'set' })
+  const parsed = identifyHtmlBlocks('<p>Text <span data-side-note lang="he">הערה</span></p>', 'chapter', () => `note-${++id}`, new Map(), {
+    sideNotes: 'set',
+  })
   expect(parsed.html).toContain('data-segnavia-id="note-2"')
   expect(parsed.added).toContain('note-2')
 })

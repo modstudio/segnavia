@@ -45,7 +45,8 @@ function validName(name: string): boolean {
 }
 
 export function registerLayoutProvider(name: string, provider: LayoutProvider): void {
-  if (!validName(name)) throw new Error(`Layout provider name ${JSON.stringify(name)} is invalid; use a lowercase CSS identifier to clear this refusal.`)
+  if (!validName(name))
+    throw new Error(`Layout provider name ${JSON.stringify(name)} is invalid; use a lowercase CSS identifier to clear this refusal.`)
   const priority = provider?.priority ?? 0
   const selects = provider?.selects ?? `[${LAYOUT_ATTRIBUTE}~="${name}"]`
   const selection = typeof selects === 'string' ? parseSelection(selects) : undefined
@@ -114,7 +115,9 @@ export async function loadLayoutScripts(html: string): Promise<LoadedLayoutScrip
     if (!provider) {
       const marker = markers.get(name)
       if (marker) {
-        throw new Error(`This content uses layout provider ${JSON.stringify(name)}, but it is not registered. To clear this refusal: ${marker.remedy}.`)
+        throw new Error(
+          `This content uses layout provider ${JSON.stringify(name)}, but it is not registered. To clear this refusal: ${marker.remedy}.`,
+        )
       }
       throw new Error(
         `This content selects layout provider ${JSON.stringify(name)}, but it is not registered. Call registerLayoutProvider(${JSON.stringify(name)}, …) from '@segnavia/frame/layout' to clear this refusal.`,
@@ -127,7 +130,9 @@ export async function loadLayoutScripts(html: string): Promise<LoadedLayoutScrip
     selected.map(async ({ name, provider }) => {
       const script = await provider.script()
       if (/<\/script/i.test(script)) {
-        throw new Error(`Layout provider ${name} returned a script containing </script; remove or escape that sequence to clear this refusal.`)
+        throw new Error(
+          `Layout provider ${name} returned a script containing </script; remove or escape that sequence to clear this refusal.`,
+        )
       }
       return { name, script, priority: provider.priority, order: provider.order, selects: provider.selects }
     }),

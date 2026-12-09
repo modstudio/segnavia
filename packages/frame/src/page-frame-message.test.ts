@@ -17,7 +17,11 @@ function frame() {
 }
 
 function sendHeight(target: HTMLElement, state: PageFrameMessageState, height: number): void {
-  handlePageFrameMessage(target, { source: state.currentFrame.frame?.contentWindow, data: { type: MESSAGE.height, height } } as MessageEvent, state)
+  handlePageFrameMessage(
+    target,
+    { source: state.currentFrame.frame?.contentWindow, data: { type: MESSAGE.height, height } } as MessageEvent,
+    state,
+  )
 }
 
 test('only the current composed frame can set a printed page height', () => {
@@ -121,7 +125,15 @@ test('a plain frame with layout scripts dispatches only bounded compose failures
     ready: () => {},
   }
   const text = 'x'.repeat(1024)
-  handlePageFrameMessage(pageElement, { source: current.contentWindow, data: { type: MESSAGE.composeFailure, text } } as MessageEvent, state)
-  handlePageFrameMessage(pageElement, { source: current.contentWindow, data: { type: MESSAGE.composeFailure, text: `${text}x` } } as MessageEvent, state)
+  handlePageFrameMessage(
+    pageElement,
+    { source: current.contentWindow, data: { type: MESSAGE.composeFailure, text } } as MessageEvent,
+    state,
+  )
+  handlePageFrameMessage(
+    pageElement,
+    { source: current.contentWindow, data: { type: MESSAGE.composeFailure, text: `${text}x` } } as MessageEvent,
+    state,
+  )
   expect(errors.map((event) => event.message)).toEqual([text])
 })

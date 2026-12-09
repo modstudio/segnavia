@@ -56,7 +56,8 @@ function stageHarness(controller: InstanceType<typeof DeckController>) {
       hasMountedFrame: () => false,
       clear() {},
       update(state: DeckState, _controller: unknown, options: { slots: typeof EMPTY_SLOTS }) {
-        const contents = stage.neighbors && state.deck?.scripts === 'refuse' ? state.deck.slides.map((slide) => slide.content) : [state.content]
+        const contents =
+          stage.neighbors && state.deck?.scripts === 'refuse' ? state.deck.slides.map((slide) => slide.content) : [state.content]
         for (const content of contents) {
           if (content && 'kind' in content && content.kind === 'html') html.push(options.slots.apply(content.html))
         }

@@ -42,7 +42,11 @@ async function run(command: string[], cwd = ROOT): Promise<void> {
 
 async function output(command: string[], cwd: string): Promise<{ code: number; text: string }> {
   const process = Bun.spawn(command, { cwd, stdout: 'pipe', stderr: 'pipe' })
-  const [stdout, stderr, code] = await Promise.all([new Response(process.stdout).text(), new Response(process.stderr).text(), process.exited])
+  const [stdout, stderr, code] = await Promise.all([
+    new Response(process.stdout).text(),
+    new Response(process.stderr).text(),
+    process.exited,
+  ])
   return { code, text: `${stdout}${stderr}` }
 }
 
@@ -50,7 +54,13 @@ function linkConsumerModules(directory: string, includeVue: boolean): void {
   const modules = path.join(directory, 'node_modules')
   mkdirSync(modules, { recursive: true })
   for (const name of readdirSync(path.join(ROOT, 'node_modules'))) {
-    if (name === '@segnavia' || name === '.bin' || name === '.bun' || (!includeVue && (VUE_MODULE_NAMES as readonly string[]).includes(name))) continue
+    if (
+      name === '@segnavia' ||
+      name === '.bin' ||
+      name === '.bun' ||
+      (!includeVue && (VUE_MODULE_NAMES as readonly string[]).includes(name))
+    )
+      continue
     symlinkSync(path.join(ROOT, 'node_modules', name), path.join(modules, name))
   }
   symlinkSync(path.join(HOST, 'node_modules', '@segnavia'), path.join(modules, '@segnavia'))
@@ -85,7 +95,14 @@ for (const name of Object.keys(PACKAGES)) {
     .flatMap((rule) => rule.reads ?? [])
     .filter((entry) => entry.startsWith(`${packageSpecifier}/`))
     .map((entry) => `.${entry.slice(packageSpecifier.length)}`)
-  await run(['bunx', 'attw', tarball, '--profile', 'esm-only', ...(dataOnlyEntries.length ? ['--exclude-entrypoints', ...dataOnlyEntries] : [])])
+  await run([
+    'bunx',
+    'attw',
+    tarball,
+    '--profile',
+    'esm-only',
+    ...(dataOnlyEntries.length ? ['--exclude-entrypoints', ...dataOnlyEntries] : []),
+  ])
   const directory = path.join(HOST, 'node_modules', '@segnavia', name)
   mkdirSync(directory, { recursive: true })
   await run(['tar', '-xzf', tarball, '-C', directory, '--strip-components=1'])
@@ -100,12 +117,16 @@ for (const name of Object.keys(PACKAGES)) {
 
 const frame = installed.find(({ name }) => name === 'frame')
 if (!frame) throw new Error('The package check did not install @segnavia/frame.')
-for (const [exportName, conditions] of Object.entries(frame.manifest.exports).filter(([, entry]) => entry.default.startsWith('./dist/browser/'))) {
+for (const [exportName, conditions] of Object.entries(frame.manifest.exports).filter(([, entry]) =>
+  entry.default.startsWith('./dist/browser/'),
+)) {
   const file = path.join(frame.directory, conditions.default)
   const imports = new Bun.Transpiler({ loader: 'js' }).scan(readFileSync(file, 'utf8')).imports
   const staticImports = imports.filter(({ kind }) => kind === 'import-statement')
   if (staticImports.length > 0) {
-    throw new Error(`${entrySpecifier(frame.manifest.name, exportName)} must be one self-contained browser entry; found ${staticImports[0]?.path}.`)
+    throw new Error(
+      `${entrySpecifier(frame.manifest.name, exportName)} must be one self-contained browser entry; found ${staticImports[0]?.path}.`,
+    )
   }
 }
 
@@ -176,7 +197,9 @@ for (const { name, directory, manifest } of installed) {
     const entryImports: string[] = []
     if (defaults.length > 0) entryImports.push(`import export${alias++} from ${JSON.stringify(target)}`)
     if (named.length > 0) {
-      entryImports.push(`import { ${named.map((exported) => `${exported} as export${alias++}`).join(', ')} } from ${JSON.stringify(target)}`)
+      entryImports.push(
+        `import { ${named.map((exported) => `${exported} as export${alias++}`).join(', ')} } from ${JSON.stringify(target)}`,
+      )
     }
     if (names.length === 0) entryImports.push(`import ${JSON.stringify(target)}`)
     imports.push(...entryImports)
@@ -206,7 +229,10 @@ await run(
   ],
   HOST,
 )
-await run(['node', '--input-type=module', '--eval', `await Promise.all(${JSON.stringify(serverImports)}.map((name) => import(name)))`], HOST)
+await run(
+  ['node', '--input-type=module', '--eval', `await Promise.all(${JSON.stringify(serverImports)}.map((name) => import(name)))`],
+  HOST,
+)
 
 // This is the strictest consumer configuration the published declarations must satisfy.
 const strictConsumerCompilerOptions = {

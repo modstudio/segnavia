@@ -14,7 +14,10 @@ function facts(overrides: Partial<BoardFocusFacts> = {}): BoardFocusFacts {
 
 describe('adjacentBoardFocusStop', () => {
   test('reveals an unmounted entity and skips one that cannot be revealed', () => {
-    expect(adjacentBoardFocusStop(facts({ needsReveal: new Set(['two']) }), { id: 'one' }, false)).toEqual({ kind: 'stop', stop: { id: 'two' } })
+    expect(adjacentBoardFocusStop(facts({ needsReveal: new Set(['two']) }), { id: 'one' }, false)).toEqual({
+      kind: 'stop',
+      stop: { id: 'two' },
+    })
     expect(adjacentBoardFocusStop(facts(), { id: 'one' }, false)).toEqual({ kind: 'stop', stop: { id: 'three' } })
   })
 

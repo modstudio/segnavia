@@ -42,7 +42,10 @@ test('writer round-trips nesting, destinations, open state and stored title mark
   document.addPage([300, 400])
   document.addPage([300, 400])
   document.addPage([300, 400])
-  const outline = combinedPdfOutline([{ heading: { text: 'First', mark: false }, outline: [child], pageOffset: 1, firstPageHeight: 400 }], 'ltr')
+  const outline = combinedPdfOutline(
+    [{ heading: { text: 'First', mark: false }, outline: [child], pageOffset: 1, firstPageHeight: 400 }],
+    'ltr',
+  )
   writeOutlineNodes(document, outline)
   expect(readPdfOutline(await PDFDocument.load(await document.save()))).toEqual(outline)
 })

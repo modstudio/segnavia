@@ -40,7 +40,8 @@ test('an unapproved watermark image refuses before overlay injection', async () 
 
 test('an image that fails to decode refuses the overlay', async () => {
   const root = {
-    evaluate: async (callback: unknown) => (String(callback).includes('Promise.allSettled') ? ['https://assets.example/watermark.png'] : undefined),
+    evaluate: async (callback: unknown) =>
+      String(callback).includes('Promise.allSettled') ? ['https://assets.example/watermark.png'] : undefined,
     dispose: async () => {},
   }
   const tab = {
@@ -88,7 +89,10 @@ test('the overlay enters the browser top layer after it is appended', async () =
     },
   })
   const tab = {
-    evaluateHandle: async (callback: (input: { html: string; css: string; faces: string }) => unknown, input: { html: string; css: string; faces: string }) => {
+    evaluateHandle: async (
+      callback: (input: { html: string; css: string; faces: string }) => unknown,
+      input: { html: string; css: string; faces: string },
+    ) => {
       overlayCss = input.css
       return callback(input)
     },
@@ -102,7 +106,16 @@ test('the overlay enters the browser top layer after it is appended', async () =
   }
 
   expect(calls).toEqual(['attribute:popover:manual', 'append', 'show'])
-  for (const reset of ['inset:0', 'width:auto', 'height:auto', 'margin:0', 'padding:0', 'border:0', 'background:transparent', 'overflow:hidden']) {
+  for (const reset of [
+    'inset:0',
+    'width:auto',
+    'height:auto',
+    'margin:0',
+    'padding:0',
+    'border:0',
+    'background:transparent',
+    'overflow:hidden',
+  ]) {
     expect(overlayCss).toContain(reset)
   }
 })

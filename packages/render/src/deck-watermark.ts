@@ -47,12 +47,18 @@ export async function watermarkRegularDeck(
   const fonts = new Map(rendered.map((item) => [item.index, item]))
   const firstHtmlFont = rendered[0] ?? printableFont
   const owners = pageOwners.length > 0 ? pageOwners : deck.slides.map((_, index) => index)
-  const pageFactsForOutput = owners.map((owner) => pageFacts(deck, pageOwners.length > 0 ? printableFont : (fonts.get(owner) ?? firstHtmlFont)))
+  const pageFactsForOutput = owners.map((owner) =>
+    pageFacts(deck, pageOwners.length > 0 ? printableFont : (fonts.get(owner) ?? firstHtmlFont)),
+  )
   const [output] = await watermark([watermarkPartFromFacts(bytes, pageFactsForOutput)], owners.length)
   return output as Uint8Array
 }
 
-export async function watermarkImposedDeck(watermark: DeckWatermark | undefined, deck: Deck, rendered: readonly RenderedDeckPage[]): Promise<Uint8Array[]> {
+export async function watermarkImposedDeck(
+  watermark: DeckWatermark | undefined,
+  deck: Deck,
+  rendered: readonly RenderedDeckPage[],
+): Promise<Uint8Array[]> {
   if (!watermark) return rendered.map((item) => item.bytes)
   const firstHtmlFont = rendered.find((item) => slideIsHtml(deck, item.index))
   return watermark(

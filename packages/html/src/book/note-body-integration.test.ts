@@ -52,7 +52,9 @@ test('keeps a Hebrew block note marker isolated and its paragraphs authored', ()
     parseBookFixture(
       input({
         lang: 'he',
-        chapters: [chapter('א', '<p>טקסט<span data-note="endnote"><p dir="rtl" lang="he">ראשון</p><p dir="rtl" lang="he">שני</p></span></p>')],
+        chapters: [
+          chapter('א', '<p>טקסט<span data-note="endnote"><p dir="rtl" lang="he">ראשון</p><p dir="rtl" lang="he">שני</p></span></p>'),
+        ],
       }),
     ),
   ).html

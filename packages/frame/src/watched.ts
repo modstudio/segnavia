@@ -54,7 +54,12 @@ export function createWatchedModel(sources: readonly WatchedSlideSource[], seed:
       if (durationMs === null) return { durationMs, spans: [], shown: Boolean(entry?.reached || entry?.watchedThrough) }
       const spans = entry?.watchedThrough
         ? mergeSpans([{ startMs: 0, endMs: durationMs }])
-        : mergeSpans((entry?.spans ?? []).map(({ startMs, endMs }) => ({ startMs: Math.min(durationMs, startMs), endMs: Math.min(durationMs, endMs) })))
+        : mergeSpans(
+            (entry?.spans ?? []).map(({ startMs, endMs }) => ({
+              startMs: Math.min(durationMs, startMs),
+              endMs: Math.min(durationMs, endMs),
+            })),
+          )
       return { durationMs, spans, shown: false }
     }),
   }
@@ -93,13 +98,16 @@ export function watchedState(model: WatchedModel, completeAt = 1): WatchedState 
   let reach: Position = { index: model.slides.length, ms: 0 }
   for (const [index, slide] of model.slides.entries()) {
     ms += slide.spans.reduce((sum, span) => sum + span.endMs - span.startMs, 0)
-    if (reach.index === model.slides.length && !watchedSlideComplete(slide)) reach = { index, ms: slide.durationMs === null ? 0 : prefixEnd(slide) }
+    if (reach.index === model.slides.length && !watchedSlideComplete(slide))
+      reach = { index, ms: slide.durationMs === null ? 0 : prefixEnd(slide) }
   }
   const timedDuration = model.slides.reduce((sum, slide) => sum + (slide.durationMs ?? 0), 0)
   const durationWeights = timedDuration > 0
   const weight = (slide: WatchedSlide) => (durationWeights ? (slide.durationMs ?? 0) : 1)
   const totalWeight = model.slides.reduce((sum, slide) => sum + weight(slide), 0)
-  const watchedWeight = durationWeights ? ms : model.slides.reduce((sum, slide) => sum + (watchedSlideComplete(slide) ? weight(slide) : 0), 0)
+  const watchedWeight = durationWeights
+    ? ms
+    : model.slides.reduce((sum, slide) => sum + (watchedSlideComplete(slide) ? weight(slide) : 0), 0)
   const share = totalWeight === 0 ? 0 : watchedWeight / totalWeight
   return { ms, share, reach, complete: share >= completeAt }
 }

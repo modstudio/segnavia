@@ -53,7 +53,14 @@ describe('slide clock', () => {
       }
     }
     Object.defineProperty(globalThis, 'Audio', { configurable: true, value: FakeAudio })
-    const narration = { text: 'hello', words: [{ text: 'hello', startMs: 0, endMs: 500 }], durationMs: 500, audio: 'a.mp3', live: false, cues: [] }
+    const narration = {
+      text: 'hello',
+      words: [{ text: 'hello', startMs: 0, endMs: 500 }],
+      durationMs: 500,
+      audio: 'a.mp3',
+      live: false,
+      cues: [],
+    }
     const clock = timedClock(slide({ narration, beforeMs: 100, afterMs: 200 }), 'a.mp3', {})
     expect(clock.word()).toBeNull()
     clock.seek(250)

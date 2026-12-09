@@ -1,11 +1,27 @@
 import { z } from 'zod'
 import { DivisionNodeFields, type DocumentNode, PartNodeFields, RecordNodeSchema, SectionNodeFields } from './document-nodes.ts'
-import { ConditionNode, ContentsNode, EditionNode, HeadTemplateNode, NoteSeriesNode, ParentPageNode, TemplateNode } from './document-nodes-book.ts'
+import {
+  ConditionNode,
+  ContentsNode,
+  EditionNode,
+  HeadTemplateNode,
+  NoteSeriesNode,
+  ParentPageNode,
+  TemplateNode,
+} from './document-nodes-book.ts'
 import { BoardItemNode, BoardSectionNode, FlowNode, LabelNode, PageNode, PlacedNode, SlideNode } from './document-nodes-common.ts'
 import { ContentTextVariable, NumberVariable, PartTitleTextVariable, RecordVariable, SectionTitleTextVariable } from './variable.ts'
 
 type ObjectSchema = z.ZodObject<z.ZodRawShape>
-export type DocumentNodeType = DocumentNode['type'] | 'parentPage' | 'template' | 'noteSeries' | 'variable' | 'headTemplate' | 'condition' | 'edition'
+export type DocumentNodeType =
+  | DocumentNode['type']
+  | 'parentPage'
+  | 'template'
+  | 'noteSeries'
+  | 'variable'
+  | 'headTemplate'
+  | 'condition'
+  | 'edition'
 
 export interface NodeModel {
   fields: ReadonlySet<string>

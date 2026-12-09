@@ -9,7 +9,8 @@ export function requireParsedDocument(document: DocumentValue, subject: string):
     const reason = error instanceof Error ? error.message : String(error)
     throw new Error(`${subject} refused: document is not a parsed Document; parse it first to clear this refusal (${reason})`)
   }
-  if (!sameValue(parsed, document)) throw new Error(`${subject} refused: document is not a parsed Document; parse it first to clear this refusal`)
+  if (!sameValue(parsed, document))
+    throw new Error(`${subject} refused: document is not a parsed Document; parse it first to clear this refusal`)
   return document
 }
 

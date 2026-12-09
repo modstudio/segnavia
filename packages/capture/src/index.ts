@@ -94,7 +94,13 @@ function injectStyle(css: string) {
 
 type Resolved = Required<Pick<CaptureConfig, 'viewport' | 'scale' | 'output'>> & CaptureConfig & { log: (message: string) => void }
 
-async function runFlow<Extras>(flow: Flow<Extras>, device: Device, browser: Browser, session: HostSession<Extras>, config: Resolved): Promise<FlowResult> {
+async function runFlow<Extras>(
+  flow: Flow<Extras>,
+  device: Device,
+  browser: Browser,
+  session: HostSession<Extras>,
+  config: Resolved,
+): Promise<FlowResult> {
   const staging = path.join(config.outputDirectory, '.staging', flow.name, device)
   rmSync(staging, { recursive: true, force: true })
   mkdirSync(staging, { recursive: true })
@@ -178,7 +184,11 @@ async function runFlow<Extras>(flow: Flow<Extras>, device: Device, browser: Brow
     }
     return { name: flow.name, device, ok: true, shots }
   } catch (error) {
-    const failureScreenshot = path.join(config.outputDirectory, '.failures', device === 'desktop' ? `${flow.name}.png` : `${flow.name}.${device}.png`)
+    const failureScreenshot = path.join(
+      config.outputDirectory,
+      '.failures',
+      device === 'desktop' ? `${flow.name}.png` : `${flow.name}.${device}.png`,
+    )
     mkdirSync(path.dirname(failureScreenshot), { recursive: true })
     await page.screenshot({ path: failureScreenshot }).catch(() => {})
     const message = (error as Error).message.split('\n')[0] ?? ''
@@ -232,6 +242,9 @@ export async function capture<Extras>(host: Host<Extras>, flows: Flow<Extras>[],
     await browser.close()
   }
   const manifest = writeManifest(resolved.outputDirectory, results)
-  writeFileSync(path.join(resolved.outputDirectory, 'report.json'), `${JSON.stringify({ meta: config.meta ?? {}, flows: results }, null, 2)}\n`)
+  writeFileSync(
+    path.join(resolved.outputDirectory, 'report.json'),
+    `${JSON.stringify({ meta: config.meta ?? {}, flows: results }, null, 2)}\n`,
+  )
   return { results, manifest, ok: results.every((result) => result.ok) }
 }

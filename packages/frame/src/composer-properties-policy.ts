@@ -5,5 +5,7 @@ export function propertyCssValue(property: Pick<MeasuredProperty, 'value' | 'uni
 }
 
 export function measuredProperties(properties: readonly MeasuredProperty[]): MeasuredProperty[] {
-  return properties.filter((property, index, all) => all.findIndex((candidate) => candidate.id === property.id && candidate.name === property.name) === index)
+  return properties.filter(
+    (property, index, all) => all.findIndex((candidate) => candidate.id === property.id && candidate.name === property.name) === index,
+  )
 }

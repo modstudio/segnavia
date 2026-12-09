@@ -8,7 +8,12 @@ function integer(value: string | undefined, fallback: number): number | undefine
 
 export function fillAttributeIssues(nodes: readonly ChildNode[], where: string, insideNamedRegion?: string): string[] {
   const issues: string[] = []
-  const visit = (children: readonly ChildNode[], region: string | undefined, directRegionChild: boolean, repeatedRegion: string | undefined) => {
+  const visit = (
+    children: readonly ChildNode[],
+    region: string | undefined,
+    directRegionChild: boolean,
+    repeatedRegion: string | undefined,
+  ) => {
     for (const child of children) {
       if (!isTag(child)) continue
       const declaredRegion = child.attribs['data-region'] ?? child.attribs['data-segnavia-region']
@@ -42,17 +47,25 @@ function elementIssues(
   if (fill !== undefined && !FillMode.options.includes(fill as 'repeat'))
     issues.push(`${where} <${name}> data-fill "${fill}" is invalid; use repeat to clear this refusal`)
   if (fill !== undefined && region === undefined)
-    issues.push(`${where} <${name}> data-fill is outside a named template or parent-page region; move it into a region to clear this refusal`)
+    issues.push(
+      `${where} <${name}> data-fill is outside a named template or parent-page region; move it into a region to clear this refusal`,
+    )
   else if (fill !== undefined && !directRegionChild)
-    issues.push(`${where} <${name}> data-fill in region "${region}" is not on a direct child; move it onto a direct child of the region to clear this refusal`)
+    issues.push(
+      `${where} <${name}> data-fill in region "${region}" is not on a direct child; move it onto a direct child of the region to clear this refusal`,
+    )
   const min = integer(attribs['data-fill-min'], FILL_MIN_DEFAULT)
   const max = integer(attribs['data-fill-max'], FILL_MAX_DEFAULT)
   if (attribs['data-fill-min'] !== undefined && (min === undefined || min < 1))
     issues.push(`${where} <${name}> data-fill-min is invalid; use a positive integer to clear this refusal`)
   if (attribs['data-fill-max'] !== undefined && (max === undefined || max < 1 || max > PREFLIGHT_REGION_FIELD_LIMIT))
-    issues.push(`${where} <${name}> data-fill-max is invalid; use a positive integer no greater than ${PREFLIGHT_REGION_FIELD_LIMIT} to clear this refusal`)
+    issues.push(
+      `${where} <${name}> data-fill-max is invalid; use a positive integer no greater than ${PREFLIGHT_REGION_FIELD_LIMIT} to clear this refusal`,
+    )
   if (min !== undefined && max !== undefined && min > max)
-    issues.push(`${where} <${name}> data-fill-min is greater than data-fill-max; lower the minimum or raise the maximum to clear this refusal`)
+    issues.push(
+      `${where} <${name}> data-fill-min is greater than data-fill-max; lower the minimum or raise the maximum to clear this refusal`,
+    )
   if (overflow !== undefined && !RegionOverflow.options.includes(overflow as 'grow' | 'truncate' | 'refuse'))
     issues.push(`${where} <${name}> data-overflow "${overflow}" is invalid; use grow, truncate or refuse to clear this refusal`)
   if (overflow !== undefined && !regionElement)

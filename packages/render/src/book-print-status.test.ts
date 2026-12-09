@@ -18,7 +18,9 @@ describe('front print convergence', () => {
 
   test('continues after the second print and is stable on the third', () => {
     expect(frontPrintStatus([destinations(1), destinations(2)], ['front-section', 'topic'], sections)).toEqual({ status: 'more' })
-    expect(frontPrintStatus([destinations(1), destinations(2), destinations(2)], ['front-section', 'topic'], sections)).toEqual({ status: 'stable' })
+    expect(frontPrintStatus([destinations(1), destinations(2), destinations(2)], ['front-section', 'topic'], sections)).toEqual({
+      status: 'stable',
+    })
   })
 
   test('refuses a destination that still moves after the third print', () => {
@@ -51,7 +53,12 @@ test('bounds front and body alternation and names moving targets', () => {
 
 test('leaves an unprinted heading number empty and refuses an explicit page reference', () => {
   const sources = [
-    { destinations: new Map([['preface', { page: 1, x: 0, y: 0 }]]), system: 'arabic' as const, printed: false, division: 'frontMatter' as const },
+    {
+      destinations: new Map([['preface', { page: 1, x: 0, y: 0 }]]),
+      system: 'arabic' as const,
+      printed: false,
+      division: 'frontMatter' as const,
+    },
   ]
   expect(finalNumbers(['preface'], sources, new Set(['preface']))).toEqual({ preface: '' })
   expect(() => finalNumbers(['preface'], sources)).toThrow(RenderRefusedError)

@@ -43,14 +43,20 @@ function success(result: ReturnType<typeof editBoard>) {
 describe('board section commands', () => {
   for (const direction of ['ltr', 'rtl'] as const) {
     test(`adds, edits and releases a section in ${direction}`, () => {
-      const added = success(editBoard(fixture(direction), [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }, { id: 'b' }] }], shapes))
+      const added = success(
+        editBoard(fixture(direction), [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }, { id: 'b' }] }], shapes),
+      )
       const section = added.board.sections.find((entry) => entry.id === 'new')
       expect(section).toMatchObject({ title: 'New', layout: 'auto', items: ['a', 'b'] })
       expect(added.board.sections.find((entry) => entry.id === 'old')?.items).toEqual([])
       expect(added.adjustments.filter((entry) => entry.kind === 'membership-moved')).toHaveLength(2)
 
       const reordered = success(
-        editBoard(added.board, [{ type: 'section-set', section: { id: 'new' }, title: 'Renamed', items: [{ id: 'b' }, { id: 'a' }] }], shapes),
+        editBoard(
+          added.board,
+          [{ type: 'section-set', section: { id: 'new' }, title: 'Renamed', items: [{ id: 'b' }, { id: 'a' }] }],
+          shapes,
+        ),
       )
       expect(reordered.board.sections.find((entry) => entry.id === 'new')).toMatchObject({ title: 'Renamed', items: ['b', 'a'] })
       const released = success(editBoard(reordered.board, [{ type: 'section-remove', section: { id: 'new' }, members: 'release' }], shapes))
@@ -62,7 +68,16 @@ describe('board section commands', () => {
       const result = success(
         editBoard(
           fixture(direction),
-          [{ type: 'section-add', id: 'new', title: 'New', layout: 'manual', items: [{ id: 'a' }, { id: 'b' }], target: { at: { x: 600, y: 100 } } }],
+          [
+            {
+              type: 'section-add',
+              id: 'new',
+              title: 'New',
+              layout: 'manual',
+              items: [{ id: 'a' }, { id: 'b' }],
+              target: { at: { x: 600, y: 100 } },
+            },
+          ],
           shapes,
         ),
       )
@@ -78,9 +93,13 @@ describe('board section commands', () => {
         { id: 'b', kind: 'page', address: 'b', x: 720, y: 40, width: 100 },
       ]
       before.sections = []
-      const result = success(editBoard(before, [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }, { id: 'b' }] }], shapes))
+      const result = success(
+        editBoard(before, [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }, { id: 'b' }] }], shapes),
+      )
       const section = result.board.sections[0]
-      expect(direction === 'ltr' ? section?.rectangle.x : (section?.rectangle.x ?? 0) + (section?.rectangle.width ?? 0)).toBe(direction === 'ltr' ? 600 : 820)
+      expect(direction === 'ltr' ? section?.rectangle.x : (section?.rectangle.x ?? 0) + (section?.rectangle.width ?? 0)).toBe(
+        direction === 'ltr' ? 600 : 820,
+      )
     })
 
     test(`places an empty section after existing content by default in ${direction}`, () => {
@@ -169,7 +188,9 @@ describe('board section commands', () => {
     if (!section) throw new Error('test board has no section')
     section.layout = 'auto'
     delete section.cells
-    const reordered = success(editBoard(before, [{ type: 'section-set', section: { id: 'old' }, items: [{ id: 'b' }, { id: 'a' }] }], shapes))
+    const reordered = success(
+      editBoard(before, [{ type: 'section-set', section: { id: 'old' }, items: [{ id: 'b' }, { id: 'a' }] }], shapes),
+    )
     expect(reordered.board.sections[0]?.cells).toEqual([
       { id: 'b', row: 0, column: 0 },
       { id: 'a', row: 0, column: 1 },
@@ -188,7 +209,11 @@ describe('board section commands', () => {
     before.labels = [{ id: 'estimate', text: 'Estimate', x: 600, y: 100 }]
     const computed = { ...shapes, shapes: { ...shapes.shapes, labels: { estimate: { width: 64, height: 19 } } }, estimated: ['estimate'] }
     const result = success(
-      editBoard(before, [{ type: 'section-add', id: 'new', title: 'New', target: { beside: { id: 'estimate' }, side: 'below' } }], computed),
+      editBoard(
+        before,
+        [{ type: 'section-add', id: 'new', title: 'New', target: { beside: { id: 'estimate' }, side: 'below' } }],
+        computed,
+      ),
     )
     expect(result.adjustments).toContainEqual(expect.objectContaining({ kind: 'estimated-shape', id: 'estimate' }))
   })
@@ -222,7 +247,11 @@ describe('board section commands', () => {
         { type: 'section-set', section: { id: 'old' }, items: [{ id: 'a' }, { id: 'a' }] },
         /item "a" is named more than once.*name every item at most once/,
       ],
-      [fixture(), { type: 'section-set', section: { id: 'old' } }, /requires at least one of title, layout or items.*pass a command matching BoardCommand/],
+      [
+        fixture(),
+        { type: 'section-set', section: { id: 'old' } },
+        /requires at least one of title, layout or items.*pass a command matching BoardCommand/,
+      ],
     ]
     const incomplete = structuredClone(shapes)
     delete incomplete.shapes.items.a

@@ -13,7 +13,8 @@ type Check = (what: string, ok: boolean, detail?: string) => void
 const PAGE = { width: 816, height: 1056 }
 
 function downsample(source: Uint8Array, width: number, height: number): Uint8Array {
-  if (width % SCALE !== 0 || height % SCALE !== 0 || source.length !== width * height * 3) throw new Error(`Unexpected ${SCALE}x raster size.`)
+  if (width % SCALE !== 0 || height % SCALE !== 0 || source.length !== width * height * 3)
+    throw new Error(`Unexpected ${SCALE}x raster size.`)
   const targetWidth = width / SCALE
   const targetHeight = height / SCALE
   const target = new Uint8Array(targetWidth * targetHeight * 3)
@@ -38,13 +39,17 @@ export async function verifyHebrewNotice(renderer: Renderer, work: string, check
   const options = {
     fonts: [{ family: 'Notice Hebrew', data: readFileSync(path.join(fixture, 'Alef-Regular.ttf')), format: 'truetype' as const }],
   }
-  const [pdf, image] = await Promise.all([renderer.pagePdf(page, options), renderer.pageImage(page, { ...options, format: 'png', scale: SCALE })])
+  const [pdf, image] = await Promise.all([
+    renderer.pagePdf(page, options),
+    renderer.pageImage(page, { ...options, format: 'png', scale: SCALE }),
+  ])
   const pdfFile = path.join(work, 'hebrew-notice.pdf')
   writeFileSync(pdfFile, pdf)
 
   const fonts = execFileSync('pdffonts', [pdfFile], { encoding: 'utf8' })
   const rows = fontRows(fonts)
-  const expectedFace = rows.length > 0 && rows.every((row) => /^\S*\+Alef-Regular\s/.test(row) && /\syes\s+yes\s+yes\s+\d+\s+\d+$/.test(row))
+  const expectedFace =
+    rows.length > 0 && rows.every((row) => /^\S*\+Alef-Regular\s/.test(row) && /\syes\s+yes\s+yes\s+\d+\s+\d+$/.test(row))
   check('the pointed Hebrew notice embeds only its supplied Hebrew face', expectedFace, rows.join('; '))
 
   const extractedText = execFileSync('pdftotext', [pdfFile, '-'], { encoding: 'utf8' })
@@ -72,10 +77,15 @@ export async function verifyHebrewNotice(renderer: Renderer, work: string, check
   const raster = readPpm(`${prefix}.ppm`)
   const screen = decodePng(image)
   const sameSize =
-    raster.width === screen.width && raster.height === screen.height && raster.width === PAGE.width * SCALE && raster.height === PAGE.height * SCALE
+    raster.width === screen.width &&
+    raster.height === screen.height &&
+    raster.width === PAGE.width * SCALE &&
+    raster.height === PAGE.height * SCALE
   const screenPixels = sameSize ? downsample(screen.pixels, screen.width, screen.height) : new Uint8Array()
   const rasterPixels = sameSize ? downsample(raster.pixels, raster.width, raster.height) : new Uint8Array()
-  const difference = sameSize ? differencePixels(screenPixels, rasterPixels, PAGE.width, PAGE.height) : { mean: Number.POSITIVE_INFINITY, p99: 255 }
+  const difference = sameSize
+    ? differencePixels(screenPixels, rasterPixels, PAGE.width, PAGE.height)
+    : { mean: Number.POSITIVE_INFINITY, p99: 255 }
   const pagePass = difference.mean <= EFFECT_REGION_THRESHOLD.mean && difference.p99 <= EFFECT_REGION_THRESHOLD.p99
   check(
     'the pointed Hebrew notice PDF raster matches its page image within the effects bar',

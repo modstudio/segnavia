@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { formatNumber, NoteMarker, type NoteMarker as NoteMarkerValue, type NumberSystem, noteMarker, numberSystemMaximum } from './numbering.ts'
+import {
+  formatNumber,
+  NoteMarker,
+  type NoteMarker as NoteMarkerValue,
+  type NumberSystem,
+  noteMarker,
+  numberSystemMaximum,
+} from './numbering.ts'
 
 describe('number formatting', () => {
   test('arabic numbers use decimal digits at their boundary', () => {
@@ -51,11 +58,29 @@ describe('number formatting', () => {
   })
 
   test('symbol note markers cycle before repeating', () => {
-    expect(Array.from({ length: 9 }, (_, index) => noteMarker(index + 1, 'symbols'))).toEqual(['*', '§', '‖', '¶', '**', '§§', '‖‖', '¶¶', '***'])
+    expect(Array.from({ length: 9 }, (_, index) => noteMarker(index + 1, 'symbols'))).toEqual([
+      '*',
+      '§',
+      '‖',
+      '¶',
+      '**',
+      '§§',
+      '‖‖',
+      '¶¶',
+      '***',
+    ])
   })
 
   test('supplied symbol sequences wrap and repeat while fixed marks stay unnumbered', () => {
-    expect(Array.from({ length: 7 }, (_, index) => noteMarker(index + 1, { symbols: ['†', '‡', '§'] }))).toEqual(['†', '‡', '§', '††', '‡‡', '§§', '†††'])
+    expect(Array.from({ length: 7 }, (_, index) => noteMarker(index + 1, { symbols: ['†', '‡', '§'] }))).toEqual([
+      '†',
+      '‡',
+      '§',
+      '††',
+      '‡‡',
+      '§§',
+      '†††',
+    ])
     expect([1, 2, 9].map((index) => noteMarker(index, { mark: '⁂' }))).toEqual(['⁂', '⁂', '⁂'])
   })
 

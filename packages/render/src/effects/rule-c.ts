@@ -3,7 +3,12 @@ import { PDFArray, PDFDict, type PDFDocument, PDFName, PDFNumber, type PDFObject
 import { applyAffine, IDENTITY_MATRIX } from '../press/affine.ts'
 import { type ContentOperation, visitContentOperations } from '../press/content.ts'
 import { type ContentBudget, decodeContent, dictionaryOf, nameOf, numberOf, resolvedColorSpace } from '../press/pdf-objects.ts'
-import { chargeShadingSamples, MAX_DOCUMENT_CALCULATOR_OPERATIONS, MAX_SHADING_SAMPLES, SHADING_SAMPLE_SPACING_PT } from '../press/sample-shading.ts'
+import {
+  chargeShadingSamples,
+  MAX_DOCUMENT_CALCULATOR_OPERATIONS,
+  MAX_SHADING_SAMPLES,
+  SHADING_SAMPLE_SPACING_PT,
+} from '../press/sample-shading.ts'
 import { functionEvaluator } from './function-evaluator.ts'
 import {
   advanceEffectGraphicsState,
@@ -125,7 +130,8 @@ function paints(document: PDFDocument, stream: PDFRawStream, inherited: PDFDict 
     if (operation.operator === 'q') stack.push(pattern)
     else if (operation.operator === 'Q') pattern = stack.pop()
     else if (['scn', 'SCN'].includes(operation.operator) && name) pattern = resolved(document, patterns?.get(key(name)))
-    else if (operation.operator === 'Do' && name) result.push({ graphicsState, operation, xObject: resolved(document, xObjects?.get(key(name))) })
+    else if (operation.operator === 'Do' && name)
+      result.push({ graphicsState, operation, xObject: resolved(document, xObjects?.get(key(name))) })
     else if (['f', 'f*', 'F'].includes(operation.operator)) result.push({ graphicsState, operation, pattern })
   }
   return result
@@ -139,7 +145,13 @@ function inspectGraphicsState(context: RuleCContext, graphicsState: EffectGraphi
   if (graphicsState.structure === 'other') context.structure = 'other'
 }
 
-function singleLayer(document: PDFDocument, stream: PDFRawStream, budget: ContentBudget, context: RuleCContext, depth = 0): Layer | undefined {
+function singleLayer(
+  document: PDFDocument,
+  stream: PDFRawStream,
+  budget: ContentBudget,
+  context: RuleCContext,
+  depth = 0,
+): Layer | undefined {
   inspectForm(context, stream)
   if (depth > 12 || !simplePaintStream(stream, budget)) return undefined
   const items = paints(document, stream, undefined, budget)
@@ -172,7 +184,9 @@ function mappedCoverage(coverage: Coverage, mapped: 'identity' | 'invert'): Cove
 }
 
 function scaledCoverage(coverage: Coverage, opacity: number): Coverage {
-  return coverage.kind === 'constant' ? { kind: 'constant', value: coverage.value * opacity } : { ...coverage, opacity: coverage.opacity * opacity }
+  return coverage.kind === 'constant'
+    ? { kind: 'constant', value: coverage.value * opacity }
+    : { ...coverage, opacity: coverage.opacity * opacity }
 }
 
 function maskCoverage(
@@ -235,7 +249,9 @@ function alphaCoverage(
     const found = alphaCoverage(document, item.pattern, budget, masks, context, depth + 1)
     return found ? scaledCoverage(found, opacity) : undefined
   }
-  return item.pattern instanceof PDFDict || ['f', 'f*', 'F'].includes(item.operation.operator) ? { kind: 'constant', value: opacity } : undefined
+  return item.pattern instanceof PDFDict || ['f', 'f*', 'F'].includes(item.operation.operator)
+    ? { kind: 'constant', value: opacity }
+    : undefined
 }
 
 function sameAxis(left: Axis, right: Axis): boolean {
@@ -284,9 +300,11 @@ export function ruleCPlan(document: PDFDocument, form: PDFRawStream, outerGraphi
   const bbox = arrayNumbers(form.dict, 'BBox')
   const items = paints(document, form, undefined, budget)
   const nested = items.some((item) => dictionaryOf(resolved(document, effectGraphicsStateValue(item.graphicsState, 'SMask'))) !== undefined)
-  if (bbox?.length !== 4 || items.length < 1 || items.some((item) => !(item.xObject instanceof PDFRawStream))) return candidate(context, nested, 'non-shading')
+  if (bbox?.length !== 4 || items.length < 1 || items.some((item) => !(item.xObject instanceof PDFRawStream)))
+    return candidate(context, nested, 'non-shading')
   const colorObject = items[0]?.xObject
-  if (!(colorObject instanceof PDFRawStream) || nameOf(colorObject.dict.get(key('Subtype'))) !== 'Form') return candidate(context, nested, 'non-shading')
+  if (!(colorObject instanceof PDFRawStream) || nameOf(colorObject.dict.get(key('Subtype'))) !== 'Form')
+    return candidate(context, nested, 'non-shading')
   const color = singleLayer(document, colorObject, budget, context)
   if (color?.channels !== 3 || items.some((item) => item.xObject !== colorObject)) return candidate(context, nested, 'non-shading')
   const combined = compositeCoverage(document, items, budget, context)
@@ -338,7 +356,8 @@ export function buildRuleCImage(
   const printScale = Math.hypot(printEnd.x - printStart.x, printEnd.y - printStart.y) / length
   const rows = Math.ceil(((amax - amin) * printScale) / SHADING_SAMPLE_SPACING_PT) + 1
   if (rows > MAX_SHADING_SAMPLES) return undefined
-  const evaluationCost = plan.color.cost + plan.coverage.reduce((sum, coverage) => sum + (coverage.kind === 'layer' ? coverage.layer.cost : 0), 0)
+  const evaluationCost =
+    plan.color.cost + plan.coverage.reduce((sum, coverage) => sum + (coverage.kind === 'layer' ? coverage.layer.cost : 0), 0)
   const operations = rows * evaluationCost
   if ((budget.calculatorOperations ?? 0) + operations > MAX_DOCUMENT_CALCULATOR_OPERATIONS) return undefined
   chargeShadingSamples(budget, rows, operations)
@@ -356,7 +375,8 @@ export function buildRuleCImage(
     )
     let alpha = 0
     for (const coverage of plan.coverage) {
-      let value = coverage.kind === 'constant' ? coverage.value : (coverage.layer.evaluate(positionOnAxis(coverage.layer.axis, x, y))[0] ?? 0)
+      let value =
+        coverage.kind === 'constant' ? coverage.value : (coverage.layer.evaluate(positionOnAxis(coverage.layer.axis, x, y))[0] ?? 0)
       if (coverage.kind === 'layer' && coverage.transfer === 'invert') value = 1 - value
       if (coverage.kind === 'layer') value *= coverage.opacity
       alpha = alpha + clamp(value) * (1 - alpha)
@@ -389,5 +409,8 @@ export function buildRuleCImage(
       [GENERATED_EFFECT_IMAGE_KEY]: true,
     }),
   )
-  return { image, matrix: [vx * (vmax - vmin), vy * (vmax - vmin), ux * (amax - amin), uy * (amax - amin), vx * vmin + ux * amin, vy * vmin + uy * amin] }
+  return {
+    image,
+    matrix: [vx * (vmax - vmin), vy * (vmax - vmin), ux * (amax - amin), uy * (amax - amin), vx * vmin + ux * amin, vy * vmin + uy * amin],
+  }
 }

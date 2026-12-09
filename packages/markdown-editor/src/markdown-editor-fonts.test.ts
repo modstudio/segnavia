@@ -16,7 +16,10 @@ function elementStyle() {
   const values = new Map<string, string>()
   return {
     element: {
-      style: { setProperty: (name: string, value: string) => values.set(name, value), removeProperty: (name: string) => values.delete(name) },
+      style: {
+        setProperty: (name: string, value: string) => values.set(name, value),
+        removeProperty: (name: string) => values.delete(name),
+      },
     } as unknown as HTMLElement,
     values,
   }
@@ -53,7 +56,12 @@ test('font registration rolls back properties and faces after a partial failure'
   const { element, values } = elementStyle()
   try {
     await expect(
-      registerMarkdownEditorFonts(element, [{ app: 'body' }, { app: 'body' }], { source: { font: async () => font } }, new AbortController().signal),
+      registerMarkdownEditorFonts(
+        element,
+        [{ app: 'body' }, { app: 'body' }],
+        { source: { font: async () => font } },
+        new AbortController().signal,
+      ),
     ).rejects.toThrow('face load failed')
     expect(values.size).toBe(0)
     expect(added.size).toBe(0)

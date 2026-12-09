@@ -51,7 +51,11 @@ export async function verifyStyleLayers(h: Harness): Promise<void> {
     ['brand style wins alone', await computedColor(h, brand, {}), 'rgb(17, 34, 51)'],
     ['document style beats brand style', await computedColor(h, brand, document), 'rgb(34, 68, 102)'],
     ['author CSS beats document style', await computedColor(h, brand, author), 'rgb(51, 102, 153)'],
-    ['unlayered host CSS beats author CSS', await computedColor(h, brand, author, `.segnavia-style-probe{color:${HOST}}`), 'rgb(68, 136, 204)'],
+    [
+      'unlayered host CSS beats author CSS',
+      await computedColor(h, brand, author, `.segnavia-style-probe{color:${HOST}}`),
+      'rgb(68, 136, 204)',
+    ],
   ] as const
   for (const [name, actual, expected] of cases) h.check(name, actual === expected, actual)
   const isolated = await computedColor(h, { css: 'a{content:"x' }, document)

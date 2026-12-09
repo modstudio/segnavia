@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { ZodError } from 'zod'
-import { HTML_PROFILE_DIRECTIONS, HTML_PROFILE_MAPPING, HTML_PROFILE_MARKS, HtmlProfile, profileElements, profileLinkPolicy } from './html-profile.ts'
+import {
+  HTML_PROFILE_DIRECTIONS,
+  HTML_PROFILE_MAPPING,
+  HTML_PROFILE_MARKS,
+  HtmlProfile,
+  profileElements,
+  profileLinkPolicy,
+} from './html-profile.ts'
 import { REFUSED_ELEMENTS, sanitize } from './sanitize.ts'
 
 const validProfile = {

@@ -137,7 +137,9 @@ async function actionBarGeometry(h: Harness): Promise<ActionBarGeometry> {
     playerWidth: playerBox?.width ?? 0,
     overlaps,
     offscreen: named
-      .filter(({ box }) => box.left < -0.5 || box.top < -0.5 || box.right > raw.viewport.width + 0.5 || box.bottom > raw.viewport.height + 0.5)
+      .filter(
+        ({ box }) => box.left < -0.5 || box.top < -0.5 || box.right > raw.viewport.width + 0.5 || box.bottom > raw.viewport.height + 0.5,
+      )
       .map(({ name }) => name),
     playCentered: play && playerBox ? Math.abs(play.left + play.width / 2 - (playerBox.left + playerBox.width / 2)) < 1 : false,
     actionsUnderTransport: Boolean(play && actions.length > 0 && actions.every(({ box }) => box.top >= play.bottom - 0.5)),
@@ -159,7 +161,9 @@ async function actionBarGeometry(h: Harness): Promise<ActionBarGeometry> {
 
 async function tabKindsFromNext(h: Harness): Promise<string[]> {
   await h.page.locator(PLAYER).evaluate((player) => {
-    const next = player.shadowRoot?.querySelector('segnavia-step[to="next"]')?.shadowRoot?.querySelector('button') as HTMLButtonElement | null
+    const next = player.shadowRoot
+      ?.querySelector('segnavia-step[to="next"]')
+      ?.shadowRoot?.querySelector('button') as HTMLButtonElement | null
     next?.focus()
   })
   const kinds: string[] = []
@@ -214,9 +218,17 @@ export async function verifyCompactPlayerActions(h: Harness) {
   await page.waitForTimeout(200)
   let bars = await actionBarGeometry(h)
   check('393px player with a rail is 393px wide', Math.abs(bars.playerWidth - 393) < 1, JSON.stringify(bars))
-  check('393px bar with three actions keeps Play, Step, Next, Present and actions from overlapping', bars.overlaps.length === 0, JSON.stringify(bars.overlaps))
+  check(
+    '393px bar with three actions keeps Play, Step, Next, Present and actions from overlapping',
+    bars.overlaps.length === 0,
+    JSON.stringify(bars.overlaps),
+  )
   check('393px bar with three actions keeps every control inside the viewport', bars.offscreen.length === 0, JSON.stringify(bars.offscreen))
-  check('393px player puts the three actions side by side, equal width, on one row below the rail', bars.actionsOneRowBelowRail, JSON.stringify(bars))
+  check(
+    '393px player puts the three actions side by side, equal width, on one row below the rail',
+    bars.actionsOneRowBelowRail,
+    JSON.stringify(bars),
+  )
   // A bare slotted <button> carries the 36px icon chrome; at compact it must stretch, or three squares would still pass the row check.
   check(
     '393px slotted text buttons stretch past the 36px icon size',
@@ -259,7 +271,11 @@ export async function verifyCompactPlayerActions(h: Harness) {
     }
     return { heights, delta: Math.max(...heights) - Math.min(...heights) }
   })
-  check('393px compact action sized from --segnavia-bar-height keeps player height stable', barVarHeights.delta < 1, JSON.stringify(barVarHeights))
+  check(
+    '393px compact action sized from --segnavia-bar-height keeps player height stable',
+    barVarHeights.delta < 1,
+    JSON.stringify(barVarHeights),
+  )
   await h.evidence('player-actions-393.png')
 
   await mountRailAndActions(h, 2)
@@ -302,7 +318,11 @@ export async function verifyCompactPlayerActions(h: Harness) {
     const playerStart = board.dir === 'rtl' ? playerBox.right : playerBox.left
     return { dir: board.dir, pad, inset: Math.abs(contentStart - playerStart) }
   })
-  check('393px RTL start group is inset 12px from inline-start', rtl.dir === 'rtl' && rtl.pad === 12 && Math.abs(rtl.inset - 12) < 1, JSON.stringify(rtl))
+  check(
+    '393px RTL start group is inset 12px from inline-start',
+    rtl.dir === 'rtl' && rtl.pad === 12 && Math.abs(rtl.inset - 12) < 1,
+    JSON.stringify(rtl),
+  )
   await h.evidence('player-actions-393-rtl.png')
 
   await page.goto(h.url('layout-overlay.html'))
@@ -315,7 +335,11 @@ export async function verifyCompactPlayerActions(h: Harness) {
     bars.overlaps.length === 0,
     JSON.stringify(bars.overlaps),
   )
-  check('393px overlay bar with three actions keeps every control inside the viewport', bars.offscreen.length === 0, JSON.stringify(bars.offscreen))
+  check(
+    '393px overlay bar with three actions keeps every control inside the viewport',
+    bars.offscreen.length === 0,
+    JSON.stringify(bars.offscreen),
+  )
   await h.evidence('player-actions-overlay-393.png')
 
   await mountRailAndActions(h, 3, { narration: true, notes: false })
@@ -327,7 +351,11 @@ export async function verifyCompactPlayerActions(h: Harness) {
     if (caption.clear || caption.wordCount > 0) break
     await page.waitForTimeout(50)
   }
-  check('393px overlay caption words end above the bar', Boolean(caption && caption.wordCount > 0 && caption.clear), JSON.stringify(caption))
+  check(
+    '393px overlay caption words end above the bar',
+    Boolean(caption && caption.wordCount > 0 && caption.clear),
+    JSON.stringify(caption),
+  )
   const barHeightBefore = caption?.barHeight ?? 0
   await page.locator(PLAYER).evaluate((player) => {
     player.style.blockSize = `${player.getBoundingClientRect().height}px`
@@ -370,8 +398,15 @@ export async function verifyCompactPlayerActions(h: Harness) {
     const root = player.shadowRoot as ShadowRoot
     const actions = root.querySelector('.actions') as HTMLElement
     const end = root.querySelector('.end') as HTMLElement
-    return { parentIsEnd: actions.parentElement === end, beforeEndControls: actions.nextElementSibling?.classList.contains('end-controls') === true }
+    return {
+      parentIsEnd: actions.parentElement === end,
+      beforeEndControls: actions.nextElementSibling?.classList.contains('end-controls') === true,
+    }
   })
-  check('1280px desk DOM keeps actions inside .end before .end-controls', deskDom.parentIsEnd && deskDom.beforeEndControls, JSON.stringify(deskDom))
+  check(
+    '1280px desk DOM keeps actions inside .end before .end-controls',
+    deskDom.parentIsEnd && deskDom.beforeEndControls,
+    JSON.stringify(deskDom),
+  )
   await h.evidence('player-desk-1280.png')
 }

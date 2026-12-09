@@ -72,15 +72,9 @@ describe('keep signals', () => {
   })
 
   test('skips descendants that do not establish measurable block boxes', () => {
-    expect(['none', 'contents', 'inline', 'inline flow-root', 'ruby', 'ruby-base', 'ruby-text'].map(skippableDescendantBoxDisplay)).toEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-      true,
-    ])
+    expect(['none', 'contents', 'inline', 'inline flow-root', 'ruby', 'ruby-base', 'ruby-text'].map(skippableDescendantBoxDisplay)).toEqual(
+      [true, true, true, true, true, true, true],
+    )
     expect(skippableDescendantBoxDisplay('block')).toBe(false)
   })
 })
@@ -93,7 +87,12 @@ describe('measuredKeepRuns', () => {
   })
 
   test('keeps distinct nested descendant runs', () => {
-    expect(measuredKeepRuns(lines, [candidate({ top: 0, bottom: 40, avoidInside: true }), candidate({ top: 10, bottom: 30, avoidInside: true })])).toEqual({
+    expect(
+      measuredKeepRuns(lines, [
+        candidate({ top: 0, bottom: 40, avoidInside: true }),
+        candidate({ top: 10, bottom: 30, avoidInside: true }),
+      ]),
+    ).toEqual({
       keepRuns: [
         { start: 0, end: 4 },
         { start: 1, end: 3 },
@@ -129,7 +128,12 @@ describe('measuredKeepRuns', () => {
   })
 
   test('table row candidates retain their existing runs', () => {
-    expect(measuredKeepRuns(lines, [candidate({ top: 0, bottom: 20, avoidInside: true }), candidate({ top: 20, bottom: 40, avoidInside: true })])).toEqual({
+    expect(
+      measuredKeepRuns(lines, [
+        candidate({ top: 0, bottom: 20, avoidInside: true }),
+        candidate({ top: 20, bottom: 40, avoidInside: true }),
+      ]),
+    ).toEqual({
       keepRuns: [
         { start: 0, end: 2 },
         { start: 2, end: 4 },

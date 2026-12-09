@@ -108,7 +108,9 @@ export class SlideSettingsController {
     panel.showPopover()
     this.position(panel, item)
     open.view = 'list'
-    ;(panel.querySelector<HTMLButtonElement>(`[data-setting="${focusId ?? ''}"]`) ?? panel.querySelector<HTMLButtonElement>('button'))?.focus()
+    ;(
+      panel.querySelector<HTMLButtonElement>(`[data-setting="${focusId ?? ''}"]`) ?? panel.querySelector<HTMLButtonElement>('button')
+    )?.focus()
   }
 
   private async openPanel(setting: SlideSetting, slide: Slide) {

@@ -4,7 +4,8 @@ import { collectionFaces, extractFace, sfntPostScriptNames } from './font-collec
 const align = (value: number) => (value + 3) & ~3
 
 function nameTable(name: string, platform: 1 | 3): Uint8Array {
-  const encoded = platform === 3 ? Uint8Array.from([...name].flatMap((character) => [0, character.charCodeAt(0)])) : new TextEncoder().encode(name)
+  const encoded =
+    platform === 3 ? Uint8Array.from([...name].flatMap((character) => [0, character.charCodeAt(0)])) : new TextEncoder().encode(name)
   const data = new Uint8Array(18 + encoded.length)
   const view = new DataView(data.buffer)
   view.setUint16(2, 1)
@@ -30,7 +31,9 @@ function fixture(): { collection: Uint8Array; sources: Map<string, Uint8Array> }
     { tag: 'DSIG', data: Uint8Array.of(0, 0, 0, 1) },
     { tag: 'test', data: Uint8Array.of(face.marker) },
   ])
-  const sources = new Map(faces.map((face, index) => [face.name, standalone((tableSets[index] ?? []).filter((table) => table.tag !== 'DSIG'))]))
+  const sources = new Map(
+    faces.map((face, index) => [face.name, standalone((tableSets[index] ?? []).filter((table) => table.tag !== 'DSIG'))]),
+  )
   const header = 12 + faces.length * 4
   const directoryOffsets: number[] = []
   let cursor = header
@@ -181,7 +184,9 @@ describe('font collections', () => {
 
   test('refuses an unknown face and malformed or excessive collections', () => {
     const { collection } = fixture()
-    expect(() => extractFace(collection, 'Missing')).toThrow('font collection has no face named Missing; it holds Fixture-Regular, Fixture-Italic')
+    expect(() => extractFace(collection, 'Missing')).toThrow(
+      'font collection has no face named Missing; it holds Fixture-Regular, Fixture-Italic',
+    )
     expect(() => collectionFaces(collection.subarray(0, 10))).toThrow('font collection header is malformed at byte 0')
     const excessive = collection.slice(0, 12)
     new DataView(excessive.buffer).setUint32(8, 65)

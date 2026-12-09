@@ -21,7 +21,9 @@ const findings: IdmlFindings = {
     { name: 'One', startPage: '1', pages: ['1'] },
     { name: 'Two', startPage: '2', pages: ['2', '3'] },
   ],
-  paragraphStyles: [{ name: 'Heading', pages: pages.map((page) => ({ page: page.name, count: 1, texts: [page.paragraphs[0]?.text ?? ''] })) }],
+  paragraphStyles: [
+    { name: 'Heading', pages: pages.map((page) => ({ page: page.name, count: 1, texts: [page.paragraphs[0]?.text ?? ''] })) },
+  ],
 }
 const stories: StoryFirstPage[] = pages.map((page) => ({ story: page.stories[0] ?? '', page: page.name }))
 
@@ -66,7 +68,10 @@ test('reports untitled opener locations and distinguishes first-paragraph titles
   const styled = idmlPreview(partial, stories, { pages: ['1', '2'] }, { paragraphStyle: 'Heading' })
   expect(styled.untitled).toBe(1)
   expect(styled.parts.filter((part) => !part.title).map((part) => part.openerPage)).toEqual(['2'])
-  expect(idmlPreview(partial, stories, { pages: ['1', '2'] }, { firstParagraph: true }).parts.map((part) => part.title)).toEqual(['Opening words', 'Body 1'])
+  expect(idmlPreview(partial, stories, { pages: ['1', '2'] }, { firstParagraph: true }).parts.map((part) => part.title)).toEqual([
+    'Opening words',
+    'Body 1',
+  ])
 })
 
 test('does not count opener-claimed stories as preview chapters', () => {

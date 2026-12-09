@@ -3,7 +3,9 @@ import type { Harness } from './harness.ts'
 export async function verifyPrintedPagesViewer(h: Harness): Promise<void> {
   const { page, check } = h
   await page.goto(h.url('printed-pages-viewer.html'))
-  await page.waitForFunction(() => (window as unknown as { viewer: { pageCount: number } }).viewer?.pageCount >= 12, undefined, { timeout: 20_000 })
+  await page.waitForFunction(() => (window as unknown as { viewer: { pageCount: number } }).viewer?.pageCount >= 12, undefined, {
+    timeout: 20_000,
+  })
   await page.waitForFunction(() => document.querySelectorAll('segnavia-printed-pages iframe').length > 0)
   const initial = await page.evaluate(() => {
     const viewer = (window as unknown as { viewer: HTMLElement & { pageCount: number } }).viewer
@@ -34,7 +36,8 @@ export async function verifyPrintedPagesViewer(h: Harness): Promise<void> {
     viewer.page = 5
     let measurements = 0
     const observer = new MutationObserver((records) => {
-      for (const record of records) for (const node of record.addedNodes) if (node instanceof HTMLIFrameElement && node.style.opacity === '0') measurements++
+      for (const record of records)
+        for (const node of record.addedNodes) if (node instanceof HTMLIFrameElement && node.style.opacity === '0') measurements++
     })
     observer.observe(document.body, { childList: true })
     viewer.fit = 'page'
@@ -102,11 +105,16 @@ export async function verifyPrintedPagesViewer(h: Harness): Promise<void> {
   })
   check(
     'record mapping reports current records, navigates to a mapped paper and names an unmapped record refusal',
-    records.changed.includes('record-6') && records.page === 8 && records.record === 'record-8' && records.refusal.includes('missing-record'),
+    records.changed.includes('record-6') &&
+      records.page === 8 &&
+      records.record === 'record-8' &&
+      records.refusal.includes('missing-record'),
     JSON.stringify(records),
   )
 
-  await page.waitForFunction(() => [...document.querySelectorAll<HTMLIFrameElement>('segnavia-printed-pages iframe')].some((frame) => !frame.style.visibility))
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLIFrameElement>('segnavia-printed-pages iframe')].some((frame) => !frame.style.visibility),
+  )
   const failure = await page.evaluate(async () => {
     const viewer = (window as unknown as { viewer: HTMLElement & { fonts: unknown } }).viewer
     const shown = [...viewer.querySelectorAll<HTMLIFrameElement>('iframe')].filter((frame) => !frame.style.visibility)

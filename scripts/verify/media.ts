@@ -56,7 +56,9 @@ export async function verifyMedia(h: Harness) {
   await page.addInitScript(() => {
     const failures: unknown[] = []
     Object.defineProperty(window, '__urlFontFailures', { value: failures })
-    window.addEventListener('fontfailure', (event) => failures.push(...((event as CustomEvent<{ failures: unknown[] }>).detail?.failures ?? [])))
+    window.addEventListener('fontfailure', (event) =>
+      failures.push(...((event as CustomEvent<{ failures: unknown[] }>).detail?.failures ?? [])),
+    )
     const readySources: MessageEventSource[] = []
     Object.defineProperty(window, '__urlReadySources', { value: readySources })
     window.addEventListener('message', (event) => {
@@ -113,7 +115,9 @@ export async function verifyMedia(h: Harness) {
       return { family: getComputedStyle(heading).fontFamily, loaded: document.fonts.check(`48px "${family}"`) }
     }, URL_SLIDE_FONT_FAMILY)
   const bridgeFacts = await page.evaluate(() => {
-    const player = document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { content: { bridge?: true } | null } } }
+    const player = document.querySelector('segnavia-player') as HTMLElement & {
+      controller: { state: { content: { bridge?: true } | null } }
+    }
     const frame = player.shadowRoot?.querySelector<HTMLIFrameElement>('segnavia-stage .segnavia-stage__canvas[data-slide-id="url"] iframe')
     const readySources = (window as unknown as { __urlReadySources: MessageEventSource[] }).__urlReadySources
     return {

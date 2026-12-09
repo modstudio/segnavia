@@ -37,7 +37,12 @@ export class AuthoringPrintMoment {
     this.queue = new PrintMomentSaveQueue(save, dirtyChanged, this.changed, failed)
     window.addEventListener('message', this.onMessage)
     this.player.controller.addEventListener('change', this.render)
-    this.settings = new SlideSettingsController(player, () => slideSettings(this.player.labels, this.openPrintFrame), this.info, this.withDraft)
+    this.settings = new SlideSettingsController(
+      player,
+      () => slideSettings(this.player.labels, this.openPrintFrame),
+      this.info,
+      this.withDraft,
+    )
     this.render()
   }
 
@@ -70,7 +75,9 @@ export class AuthoringPrintMoment {
       container.replaceChildren()
       const slide = this.player.controller.state.slide
       if (!slide) return this.renderEmpty(container)
-      const settings = slideSettings(this.player.labels, this.openPrintFrame).filter((setting) => setting.appliesTo(slide, this.info(slide.id)))
+      const settings = slideSettings(this.player.labels, this.openPrintFrame).filter((setting) =>
+        setting.appliesTo(slide, this.info(slide.id)),
+      )
       if (settings.length === 0) return this.renderEmpty(container)
       for (const setting of settings) {
         const row = document.createElement('button')
@@ -196,7 +203,10 @@ export class AuthoringPrintMoment {
     slider.value = String(value)
     const show = () => {
       const current = Number(slider.value)
-      ;(panel.querySelector('output') as HTMLOutputElement).textContent = this.player.labels.printFrameValue(seconds(current), seconds(bounds.max))
+      ;(panel.querySelector('output') as HTMLOutputElement).textContent = this.player.labels.printFrameValue(
+        seconds(current),
+        seconds(bounds.max),
+      )
       this.player.freezeAuthoringFrame(slide.id, current)
     }
     slider.addEventListener('input', () => {
@@ -204,7 +214,8 @@ export class AuthoringPrintMoment {
       show()
     })
     slider.addEventListener('keydown', (event) => {
-      const direction = event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 0
+      const direction =
+        event.key === 'ArrowRight' || event.key === 'ArrowUp' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowDown' ? -1 : 0
       if (!direction) return
       event.preventDefault()
       slider.value = String(Math.min(bounds.max, Math.max(bounds.min, Number(slider.value) + direction * (event.shiftKey ? 1000 : 100))))

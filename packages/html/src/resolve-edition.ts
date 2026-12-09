@@ -32,7 +32,8 @@ function resolveNode(node: Document['children'][number], enabled: ReadonlySet<st
   if (next.type === 'part' && next.html !== undefined) next = { ...next, html: resolveHtml(next.html, enabled) }
   if (next.type === 'page') {
     const body = next.body && 'html' in next.body ? { ...next.body, html: resolveHtml(next.body.html, enabled) } : next.body
-    const regions = next.regions && Object.fromEntries(Object.entries(next.regions).map(([name, html]) => [name, resolveHtml(html, enabled)]))
+    const regions =
+      next.regions && Object.fromEntries(Object.entries(next.regions).map(([name, html]) => [name, resolveHtml(html, enabled)]))
     next = { ...next, body, regions }
   }
   if (next.type === 'slide' && 'kind' in next.content && next.content.kind === 'html') {
@@ -62,7 +63,9 @@ export function resolveEdition(document: Document, edition?: string): Document {
   const enabled = new Set(entry.conditions)
   const children = document.children.flatMap((node) => resolveNode(node, enabled) ?? [])
   if (document.children.length > 0 && children.length === 0) {
-    throw new RangeError(`edition ${JSON.stringify(entry.name)} leaves the document with no content; mark at least one child for it to clear this refusal`)
+    throw new RangeError(
+      `edition ${JSON.stringify(entry.name)} leaves the document with no content; mark at least one child for it to clear this refusal`,
+    )
   }
   return {
     ...document,
@@ -70,7 +73,9 @@ export function resolveEdition(document: Document, edition?: string): Document {
     templates: document.templates.map((template) => ({ ...template, html: resolveHtml(template.html, enabled) })),
     parentPages: document.parentPages.map((parent) => ({
       ...parent,
-      regions: Object.fromEntries(Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: resolveHtml(region.html, enabled) }])),
+      regions: Object.fromEntries(
+        Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: resolveHtml(region.html, enabled) }]),
+      ),
     })),
   }
 }

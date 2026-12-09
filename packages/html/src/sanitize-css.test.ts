@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { cssPreflightFindings, lexicalFindings, sanitizeCss } from './sanitize-css.ts'
 
-const labels = (result: ReturnType<typeof sanitizeCss>) => ({ css: result.css, removed: [...new Set(result.removed.map(({ label }) => label))] })
+const labels = (result: ReturnType<typeof sanitizeCss>) => ({
+  css: result.css,
+  removed: [...new Set(result.removed.map(({ label }) => label))],
+})
 const rules = (source: string, dataFonts = false) => labels(sanitizeCss(source, false, dataFonts))
 const declarations = (source: string, dataFonts = false) => labels(sanitizeCss(source, true, dataFonts))
 
@@ -29,7 +32,10 @@ describe('CSS sanitizer', () => {
   })
 
   test('removes only fetching declarations and rules', () => {
-    expect(rules('a{color:red;background:url(https://example.test/a.png)}b{color:blue}')).toEqual({ css: 'a{color:red;}b{color:blue}', removed: ['url()'] })
+    expect(rules('a{color:red;background:url(https://example.test/a.png)}b{color:blue}')).toEqual({
+      css: 'a{color:red;}b{color:blue}',
+      removed: ['url()'],
+    })
     expect(declarations('color:red;background:image-set("https://example.test/a.png" 1x);font-weight:bold')).toEqual({
       css: 'color:red;font-weight:bold',
       removed: ['image-set()'],
@@ -42,7 +48,9 @@ describe('CSS sanitizer', () => {
       { label: 'url()', source: 'background:url(first)' },
       { label: 'url()', source: 'background:url(second)' },
     ])
-    expect(sanitizeCss('@supports (background:url(first)){a{color:red}}@supports (background:url(second)){b{color:red}}', false, false).removed).toEqual([
+    expect(
+      sanitizeCss('@supports (background:url(first)){a{color:red}}@supports (background:url(second)){b{color:red}}', false, false).removed,
+    ).toEqual([
       { label: 'url()', source: '@supports (background:url(first)){a{color:red}}' },
       { label: 'url()', source: '@supports (background:url(second)){b{color:red}}' },
     ])
@@ -55,14 +63,26 @@ describe('CSS sanitizer', () => {
     expect(rules(font)).toEqual({ css: '', removed: ['data font'] })
     expect(rules(font, true)).toEqual({ css: font, removed: [] })
     expect(rules('p{src:url(data:font/woff2;base64,AA==)}', true)).toEqual({ css: 'p{}', removed: ['url()'] })
-    expect(rules('p{background:url(data:image/avif;base64,AA==)}')).toEqual({ css: 'p{background:url(data:image/avif;base64,AA==)}', removed: [] })
-    expect(rules('p{background:url(data:image/jpg;base64,AA==)}')).toEqual({ css: 'p{background:url(data:image/jpg;base64,AA==)}', removed: [] })
+    expect(rules('p{background:url(data:image/avif;base64,AA==)}')).toEqual({
+      css: 'p{background:url(data:image/avif;base64,AA==)}',
+      removed: [],
+    })
+    expect(rules('p{background:url(data:image/jpg;base64,AA==)}')).toEqual({
+      css: 'p{background:url(data:image/jpg;base64,AA==)}',
+      removed: [],
+    })
   })
 
   test('decodes fetching names and URL values', () => {
-    expect(rules(String.raw`a{background:u\72l(https\3a //example.test/a.png);color:red}`)).toEqual({ css: 'a{color:red}', removed: ['url()'] })
+    expect(rules(String.raw`a{background:u\72l(https\3a //example.test/a.png);color:red}`)).toEqual({
+      css: 'a{color:red}',
+      removed: ['url()'],
+    })
     expect(rules(String.raw`@\69mport "https://example.test/a.css";p{color:red}`)).toEqual({ css: 'p{color:red}', removed: ['@import'] })
-    expect(declarations(String.raw`background:s\72 c(https://example.test/a.png);color:red`)).toEqual({ css: 'color:red', removed: ['src()'] })
+    expect(declarations(String.raw`background:s\72 c(https://example.test/a.png);color:red`)).toEqual({
+      css: 'color:red',
+      removed: ['src()'],
+    })
   })
 
   test('handles bad strings without hiding later fetches', () => {
@@ -75,7 +95,10 @@ describe('CSS sanitizer', () => {
   test('treats bad URLs as fetching and comments as token boundaries', () => {
     expect(rules('a{background:url(bad"value);color:red}')).toEqual({ css: 'a{color:red}', removed: ['url()'] })
     expect(rules('a{color:red;background:u/**/rl(https://example.test/a.png)}')).toEqual({ css: '', removed: ['url()'] })
-    expect(rules('a{color:red}/* url(https://example.test/a.png)')).toEqual({ css: 'a{color:red}/* url(https://example.test/a.png)', removed: [] })
+    expect(rules('a{color:red}/* url(https://example.test/a.png)')).toEqual({
+      css: 'a{color:red}/* url(https://example.test/a.png)',
+      removed: [],
+    })
   })
 
   test('cleans nested media rules recursively', () => {
@@ -116,8 +139,14 @@ describe('CSS sanitizer', () => {
   })
 
   test('the independent audit permits allowed data URLs', () => {
-    expect(rules('p{content:"url(data:image/png;base64,AA==)"}')).toEqual({ css: 'p{content:"url(data:image/png;base64,AA==)"}', removed: [] })
-    expect(rules('p{content:"src(data:font/woff2;base64,AA==)"}', true)).toEqual({ css: 'p{content:"src(data:font/woff2;base64,AA==)"}', removed: [] })
+    expect(rules('p{content:"url(data:image/png;base64,AA==)"}')).toEqual({
+      css: 'p{content:"url(data:image/png;base64,AA==)"}',
+      removed: [],
+    })
+    expect(rules('p{content:"src(data:font/woff2;base64,AA==)"}', true)).toEqual({
+      css: 'p{content:"src(data:font/woff2;base64,AA==)"}',
+      removed: [],
+    })
   })
 
   test('keeps only accepted keep-with directions', () => {
@@ -127,7 +156,10 @@ describe('CSS sanitizer', () => {
     })
     expect(rules('p{color:red;--segnavia-keep-with:prev}q{--segnavia-keep-with:}')).toEqual({
       css: 'p{color:red;}q{}',
-      removed: ['--segnavia-keep-with: prev; the accepted values are next and previous', '--segnavia-keep-with: ; the accepted values are next and previous'],
+      removed: [
+        '--segnavia-keep-with: prev; the accepted values are next and previous',
+        '--segnavia-keep-with: ; the accepted values are next and previous',
+      ],
     })
     expect(declarations('--segnavia-keep-with: prev; color:red')).toEqual({
       css: ' color:red',

@@ -79,7 +79,8 @@ function sideNotePlacementIssue(nodeWhere: string, parentRegion: boolean, flowin
   if (!flowing) {
     return `${nodeWhere} data-side-note cannot take effect because side notes belong to flowing content; move it to a flow or part's HTML, or a printed document's page body, to clear this refusal`
   }
-  if (nested) return `${nodeWhere} data-side-note is nested inside another side note; remove one data-side-note attribute to clear this refusal`
+  if (nested)
+    return `${nodeWhere} data-side-note is nested inside another side note; remove one data-side-note attribute to clear this refusal`
   return undefined
 }
 
@@ -115,7 +116,12 @@ function sideNoteElements(children: readonly ChildNode[]): Element[] {
   return result
 }
 
-function lineNumberPlacementIssue(nodeWhere: string, parentRegion: boolean, flowing: boolean, topLevel: Element | undefined): string | undefined {
+function lineNumberPlacementIssue(
+  nodeWhere: string,
+  parentRegion: boolean,
+  flowing: boolean,
+  topLevel: Element | undefined,
+): string | undefined {
   if (parentRegion) return parentRegionAttributeIssue(nodeWhere, 'data-line-numbers')
   if (!flowing) {
     return `${nodeWhere} data-line-numbers cannot take effect because line numbers number flowing text; move it to a flow or part's HTML, or a printed document's page body, to clear this refusal`
@@ -144,7 +150,12 @@ function lineNumberAttributeIssues(children: readonly ChildNode[], where: string
   return issues
 }
 
-export function identifyBlockElements(elements: readonly Element[], node: string, newId: () => string, seen: Map<string, BlockIdLocation>): string[] {
+export function identifyBlockElements(
+  elements: readonly Element[],
+  node: string,
+  newId: () => string,
+  seen: Map<string, BlockIdLocation>,
+): string[] {
   const added: string[] = []
   for (const element of elements) {
     let id = element.attribs['data-segnavia-id']
@@ -171,7 +182,13 @@ export function identifyHtmlBlocks(
   node: string,
   newId: () => string,
   seen: Map<string, BlockIdLocation>,
-  options: { parentRegion?: boolean; flowing?: boolean; insideNamedRegion?: string; lineNumbers?: LineNumbersState; sideNotes?: SideNotesState } = {},
+  options: {
+    parentRegion?: boolean
+    flowing?: boolean
+    insideNamedRegion?: string
+    lineNumbers?: LineNumbersState
+    sideNotes?: SideNotesState
+  } = {},
 ): { html: string; added: string[] } {
   const tree = parse(html)
   const issues = sourceAttributeIssues(

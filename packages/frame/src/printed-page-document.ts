@@ -44,7 +44,14 @@ import {
 } from '@segnavia/html'
 import { type ComposerPageGeometry, composerPageRules, composerParentGeometry } from './book-page-geometries.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
-import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSED_ATTRIBUTE, COMPOSER_SCRIPT, composerScript, GALLEY_PRINT_CSS, type ScreenPresentation } from './composer.ts'
+import {
+  COMPOSE_FAILURE_ATTRIBUTE,
+  COMPOSED_ATTRIBUTE,
+  COMPOSER_SCRIPT,
+  composerScript,
+  GALLEY_PRINT_CSS,
+  type ScreenPresentation,
+} from './composer.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { refuseNamedDocumentBrand } from './document-brand-refusal.ts'
 import { declaredFontLoads } from './font-load.ts'
@@ -94,7 +101,9 @@ type PrintedComposerGeometry = ComposerPageGeometry & ReturnType<typeof printedP
 function printedComposerGeometries(page: PrintedHtmlPage): PrintedComposerGeometry[] {
   return printedPageGeometries(page).map((geometry, index) => {
     const measured = printedPageGeometry(page, geometry.parents, geometry.paper.width, geometry.paper.height, geometry.name)
-    const parents = geometry.parents.map((parent) => composerParentGeometry(parent, { width: measured.paperWidth, height: measured.paperHeight }))
+    const parents = geometry.parents.map((parent) =>
+      composerParentGeometry(parent, { width: measured.paperWidth, height: measured.paperHeight }),
+    )
     return {
       ...measured,
       name: geometry.name,

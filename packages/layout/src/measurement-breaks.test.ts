@@ -4,7 +4,9 @@ import { block, flow, input } from './paginate-book.test-helper.ts'
 
 test('sets breakBefore by measured block id without changing other blocks', () => {
   const measurements = input({
-    flows: [flow('chapter', 'chapter', [block('text', 'p', 1, 1, 1, 0, { id: 'before' }), block('text', 'p', 1, 2, 1, 10, { id: 'forced' })])],
+    flows: [
+      flow('chapter', 'chapter', [block('text', 'p', 1, 1, 1, 0, { id: 'before' }), block('text', 'p', 1, 2, 1, 10, { id: 'forced' })]),
+    ],
   })
   const changed = measurementsWithBreaks(measurements, ['forced'])
   const chapter = changed.flows[0]

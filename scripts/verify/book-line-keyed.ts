@@ -29,7 +29,8 @@ function lineKeyedFacts(): LineKeyedFact[] {
     const numbers = Array.from(page?.querySelectorAll<HTMLElement>('[data-segnavia-line-number]') ?? [])
     const margin = anchorBox
       ? numbers.sort(
-          (left, right) => Math.abs(left.getBoundingClientRect().top - anchorBox.top) - Math.abs(right.getBoundingClientRect().top - anchorBox.top),
+          (left, right) =>
+            Math.abs(left.getBoundingClientRect().top - anchorBox.top) - Math.abs(right.getBoundingClientRect().top - anchorBox.top),
         )[0]
       : undefined
     const number = label.querySelector<HTMLElement>('[data-segnavia-line-label-number]')?.textContent ?? ''
@@ -88,7 +89,9 @@ export async function verifyBookLineKeyed(h: Harness) {
     h.check(
       `book-line-keyed-${language} matches lemma-start line numbers and leaves no calls`,
       facts.length === 4 &&
-        facts.every((fact) => fact.number !== '' && fact.number === fact.marginNumber && fact.lemma === fact.labelLemma && fact.calls === 0) &&
+        facts.every(
+          (fact) => fact.number !== '' && fact.number === fact.marginNumber && fact.lemma === fact.labelLemma && fact.calls === 0,
+        ) &&
         shared[0]?.number === shared[1]?.number &&
         (language === 'en' || facts.every((fact) => fact.direction === 'rtl' && fact.separator === (fact.lemma ? ']' : ''))),
       JSON.stringify(facts),

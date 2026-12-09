@@ -29,7 +29,9 @@ describe('logo motif surfaces', () => {
       }),
     )
     const expanded = await expandFramePage(page, undefined, signal)
-    expect(expanded.page.printedPages?.parents[0]?.regions.head?.html).toContain('<img src="data:image/svg+xml,%3Csvg/%3E" alt="House" dir="ltr">')
+    expect(expanded.page.printedPages?.parents[0]?.regions.head?.html).toContain(
+      '<img src="data:image/svg+xml,%3Csvg/%3E" alt="House" dir="ltr">',
+    )
   })
 
   test('expands in a slide frame', () => {
@@ -57,7 +59,9 @@ describe('logo motif surfaces', () => {
       chapters: [{ title: 'One', html: '<header data-motif="segnavia:logo"></header>' }],
     })
     const expanded = await expandFrameBookValue(book, undefined, signal)
-    expect(expanded.book.body[0]).toMatchObject({ html: expect.stringContaining('<img src="data:image/svg+xml,%3Csvg/%3E" alt="House" dir="ltr">') })
+    expect(expanded.book.body[0]).toMatchObject({
+      html: expect.stringContaining('<img src="data:image/svg+xml,%3Csvg/%3E" alt="House" dir="ltr">'),
+    })
   })
 
   test('prepares logos in every book-view field without sources and with fonts only', async () => {
@@ -100,6 +104,8 @@ describe('logo motif surfaces', () => {
   test('book views without motif sources refuse a missing logo', async () => {
     const view = BookView.parse({ brandName: 'house', html: '<main data-motif="segnavia:logo"></main>' })
     expect(() => prepareBookViewWithoutSources(view)).toThrow(/logo of brand "house"/)
-    await expect(prepareBookView(view, undefined, { source: { font: async () => undefined } }, signal)).rejects.toThrow(/logo of brand "house"/)
+    await expect(prepareBookView(view, undefined, { source: { font: async () => undefined } }, signal)).rejects.toThrow(
+      /logo of brand "house"/,
+    )
   })
 })

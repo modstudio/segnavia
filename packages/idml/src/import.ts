@@ -24,7 +24,8 @@ async function readModel(bytes: Uint8Array) {
   const mimetype = byName.get('mimetype')
   if (!mimetype) throw refusal('the IDML mimetype entry is missing', 'add the required mimetype entry')
   const value = new TextDecoder().decode(mimetype)
-  if (value !== IDML_MIMETYPE) throw refusal(`the IDML mimetype entry is ${JSON.stringify(value)}, not ${IDML_MIMETYPE}`, 'use the IDML package mimetype')
+  if (value !== IDML_MIMETYPE)
+    throw refusal(`the IDML mimetype entry is ${JSON.stringify(value)}, not ${IDML_MIMETYPE}`, 'use the IDML package mimetype')
   if (!byName.has('designmap.xml')) throw refusal('the IDML designmap.xml entry is missing', 'add the required designmap.xml entry')
   return idmlModel(entries)
 }

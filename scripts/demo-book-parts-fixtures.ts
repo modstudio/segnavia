@@ -36,7 +36,10 @@ export function partsFixture(hebrew: boolean): DocumentInput {
         name: 'part-recto',
         basedOn: 'segnavia:recto',
         regions: {
-          head: { edge: 'blockStart', html: '<div class="segnavia-running-head" data-motif="segnavia:head-template" data-motif-name="part"></div>' },
+          head: {
+            edge: 'blockStart',
+            html: '<div class="segnavia-running-head" data-motif="segnavia:head-template" data-motif-name="part"></div>',
+          },
         },
       },
     ],

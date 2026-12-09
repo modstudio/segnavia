@@ -24,9 +24,9 @@ export function defineElementPropertyAccessors<T extends object>(
     values.set(element, created)
     keys.set(
       element,
-      Object.fromEntries((Object.keys(created) as (keyof T)[]).map((name) => [name, models[name]?.key?.(created[name]) ?? created[name]])) as Partial<
-        Record<keyof T, unknown>
-      >,
+      Object.fromEntries(
+        (Object.keys(created) as (keyof T)[]).map((name) => [name, models[name]?.key?.(created[name]) ?? created[name]]),
+      ) as Partial<Record<keyof T, unknown>>,
     )
     return created
   }

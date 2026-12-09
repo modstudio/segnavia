@@ -91,7 +91,15 @@ export const VariableNode = z.discriminatedUnion('kind', [
 export const ConditionNode = NodeId.extend({ type: z.literal('condition'), name: z.string() })
 export const EditionNode = NodeId.extend({ type: z.literal('edition'), name: z.string(), conditions: z.array(z.string()) })
 
-export const DocumentDefinitionNodeMembers = [ParentPageNode, TemplateNode, NoteSeriesNode, VariableNode, HeadTemplateNode, ConditionNode, EditionNode] as const
+export const DocumentDefinitionNodeMembers = [
+  ParentPageNode,
+  TemplateNode,
+  NoteSeriesNode,
+  VariableNode,
+  HeadTemplateNode,
+  ConditionNode,
+  EditionNode,
+] as const
 
 export type ContentsNode = z.infer<typeof ContentsNode>
 export type ParentPageNode = z.infer<typeof ParentPageNode>

@@ -14,7 +14,9 @@ export interface Rule1Plan {
 
 function chargePixels(budget: ContentBudget, bytes: number): void {
   if (bytes > MAX_CONTENT_BYTES)
-    throw new RenderRefusedError(`The PDF has unsupported effect image longer than ${MAX_CONTENT_BYTES} bytes; supported: at most ${MAX_CONTENT_BYTES} bytes.`)
+    throw new RenderRefusedError(
+      `The PDF has unsupported effect image longer than ${MAX_CONTENT_BYTES} bytes; supported: at most ${MAX_CONTENT_BYTES} bytes.`,
+    )
   budget.decodedBytes += bytes
   if (budget.decodedBytes > MAX_DOCUMENT_CONTENT_BYTES)
     throw new RenderRefusedError(
@@ -25,7 +27,8 @@ function chargePixels(budget: ContentBudget, bytes: number): void {
 export function rule1EffectImage(document: PDFDocument, budget: ContentBudget, plan: Rule1Plan, color: PaintColor): PDFRef {
   const width = numberOf(plan.image.dict, 'Width')
   const height = numberOf(plan.image.dict, 'Height')
-  if (!width || !height) throw new RenderRefusedError('The PDF has unsupported grayscale mask image dimensions; supported: positive Width and Height numbers.')
+  if (!width || !height)
+    throw new RenderRefusedError('The PDF has unsupported grayscale mask image dimensions; supported: positive Width and Height numbers.')
   const palette = color.values.map((value) => Math.round(Math.max(0, Math.min(1, value)) * 255))
   const length = Math.ceil(width / 8) * height
   chargePixels(budget, length)

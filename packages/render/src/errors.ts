@@ -62,7 +62,10 @@ export function inputRefusalJson(entry: InputRefusal) {
       code: error instanceof Refusal ? error.code : 'limit',
       subject: `input ${entry.index + 1}`,
       message: `${inputName(entry)}: ${error.message}`,
-      refusals: error instanceof Refusal ? error.refusals : error.exceeded.map((cause) => ({ code: 'limit', subject: cause.measure, message: cause.message })),
+      refusals:
+        error instanceof Refusal
+          ? error.refusals
+          : error.exceeded.map((cause) => ({ code: 'limit', subject: cause.measure, message: cause.message })),
     },
   }
 }
@@ -119,7 +122,11 @@ export class RenderLimitError extends RenderRefusedError {
     this.exceeded = structured.exceeded
   }
 
-  static collected(exceeded: readonly [LimitExceeded, ...LimitExceeded[]], message: string, refusalOptions: RefusalOptions): RenderLimitError {
+  static collected(
+    exceeded: readonly [LimitExceeded, ...LimitExceeded[]],
+    message: string,
+    refusalOptions: RefusalOptions,
+  ): RenderLimitError {
     const error = new RenderLimitError(exceeded, message)
     return Object.assign(error, refusalOptions, { refusals: refusalOptions.refusals ?? error.refusals })
   }
@@ -154,10 +161,13 @@ export class RenderColorProfileError extends RenderRefusedError {
   readonly supported: string
 
   constructor(profile: ColorProfileUse, found: string, supported: string) {
-    super(`The ${profile} profile has unsupported ${found}; supported: ${supported}. Supply ${PROFILE_CLEARS[profile]} to clear this refusal.`, {
-      code: 'render-color-profile',
-      subject: profile,
-    })
+    super(
+      `The ${profile} profile has unsupported ${found}; supported: ${supported}. Supply ${PROFILE_CLEARS[profile]} to clear this refusal.`,
+      {
+        code: 'render-color-profile',
+        subject: profile,
+      },
+    )
     this.profile = profile
     this.found = found
     this.supported = supported

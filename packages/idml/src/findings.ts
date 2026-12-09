@@ -11,7 +11,9 @@ function paragraphText(node: IdmlTextNode): string {
 function paragraphs(node: IdmlTextNode | undefined): { style: string; text: string }[] {
   if (!node) return []
   const own =
-    node.name === 'ParagraphStyleRange' ? [{ style: node.attributes.AppliedParagraphStyle ?? '$ID/[No paragraph style]', text: paragraphText(node) }] : []
+    node.name === 'ParagraphStyleRange'
+      ? [{ style: node.attributes.AppliedParagraphStyle ?? '$ID/[No paragraph style]', text: paragraphText(node) }]
+      : []
   return [...own, ...node.children.flatMap(paragraphs)]
 }
 

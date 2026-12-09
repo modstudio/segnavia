@@ -114,7 +114,12 @@ function entryShape(entry: BookItem): { entry: BookItem; fields: BookHtmlField[]
     const copy = { ...entry, pages: entry.pages.map((page) => ({ ...page })) }
     return {
       entry: copy,
-      fields: copy.pages.map((page) => ({ html: page.html, furniture: false, pageGeometry: copy.pageGeometry, replace: (html) => (page.html = html) })),
+      fields: copy.pages.map((page) => ({
+        html: page.html,
+        furniture: false,
+        pageGeometry: copy.pageGeometry,
+        replace: (html) => (page.html = html),
+      })),
     }
   }
   if (isTemplatedSection(entry)) {
@@ -169,7 +174,11 @@ function bookShape(book: Book): BookHtmlShape<Book> {
       ...endMatter.flatMap(({ fields }) => fields),
       ...templates.map((template) => ({ html: template.html, furniture: false, replace: (html: string) => (template.html = html) })),
       ...parentPages.flatMap((parent) =>
-        Object.values(parent.regions).map((region) => ({ html: region.html, furniture: true, replace: (expanded: string) => (region.html = expanded) })),
+        Object.values(parent.regions).map((region) => ({
+          html: region.html,
+          furniture: true,
+          replace: (expanded: string) => (region.html = expanded),
+        })),
       ),
     ],
   }
@@ -188,7 +197,11 @@ function viewShape(view: BookView): BookHtmlShape<BookView> {
       { html: book.html, furniture: false, replace: (html) => (book.html = html) },
       ...(book.flow === undefined ? [] : [{ html: book.flow, furniture: false, replace: (html: string) => (book.flow = html) }]),
       ...(book.pagination?.parents.flatMap((parent) =>
-        Object.values(parent.regions).map((region) => ({ html: region.html, furniture: true, replace: (expanded: string) => (region.html = expanded) })),
+        Object.values(parent.regions).map((region) => ({
+          html: region.html,
+          furniture: true,
+          replace: (expanded: string) => (region.html = expanded),
+        })),
       ) ?? []),
     ],
   }
@@ -242,7 +255,9 @@ async function expandBookShape<T extends Book | BookView>(
   day?: AsOfDay,
 ): Promise<ExpandedBook<T>> {
   const { logo, owner } = frameBrandLogo(shape.book)
-  const results = await Promise.all(shape.fields.map((field) => expandBookHtml(field, shape.book.lang, shape.book.scripts, motifs, signal, day, logo, owner)))
+  const results = await Promise.all(
+    shape.fields.map((field) => expandBookHtml(field, shape.book.lang, shape.book.scripts, motifs, signal, day, logo, owner)),
+  )
   results.forEach((result, index) => {
     shape.fields[index]?.replace(result.html)
   })
@@ -324,7 +339,15 @@ export async function expandFrameBookValue(
   if (!motifs) {
     const refusal = motifSourceRefusal(shape.fields, BOOK_MOTIF_POLICY)
     if (refusal) throw refusal
-    return resolveBookShape({ book: shape.book, fonts: [], preflight: preflight?.entries ?? [] }, placements, purpose, signal, pageWidths, day, preflight)
+    return resolveBookShape(
+      { book: shape.book, fonts: [], preflight: preflight?.entries ?? [] },
+      placements,
+      purpose,
+      signal,
+      pageWidths,
+      day,
+      preflight,
+    )
   }
   const expanded = await expandBookShape(shape, motifs, signal, day)
   return resolveBookShape({ ...expanded, preflight: preflight?.entries ?? [] }, placements, purpose, signal, pageWidths, day, preflight)
@@ -365,7 +388,15 @@ export async function expandFramePage(
     return { ...resolved, fonts: [], preflight: preflight?.entries ?? [] }
   }
   const lang = page.lang?.trim() || documentLanguage(page.html)
-  const { bodyResults, parentResults, fonts } = await expandPageMotifs(page, [{ html: page.html, lang }], regions, lang, motifs, signal, day)
+  const { bodyResults, parentResults, fonts } = await expandPageMotifs(
+    page,
+    [{ html: page.html, lang }],
+    regions,
+    lang,
+    motifs,
+    signal,
+    day,
+  )
   const result = bodyResults[0]
   if (!result) throw new Error('A page motif expansion produced no body result.')
   const printedPages = page.printedPages

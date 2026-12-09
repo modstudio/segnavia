@@ -12,7 +12,9 @@ type MessageListener = (event: MessageEvent) => void
 const messageListeners = new Set<MessageListener>()
 
 const replacedGlobals = new Map(
-  ['HTMLElement', 'ResizeObserver', 'matchMedia', 'window'].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const),
+  ['HTMLElement', 'ResizeObserver', 'matchMedia', 'window'].map(
+    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+  ),
 )
 
 class TestElement extends EventTarget {
@@ -152,7 +154,9 @@ test('stage selection follows the shown slide, readiness, and lifecycle cancella
 
   const changed = harness()
   const changedRead = changed.stage.readSelection()
-  ;(changed.stage as unknown as { onChange(event: CustomEvent): void }).onChange(new CustomEvent('change', { detail: selectionState('refuse', 'two') }))
+  ;(changed.stage as unknown as { onChange(event: CustomEvent): void }).onChange(
+    new CustomEvent('change', { detail: selectionState('refuse', 'two') }),
+  )
   await expect(changedRead).rejects.toThrow('slide changed before it replied')
 
   const replaced = harness()
@@ -200,7 +204,14 @@ test('stage device property and attribute rebuild at device size without changin
       {
         id: 'shown',
         content: { kind: 'html', html: '<p>Shown</p>' },
-        narration: { text: 'Shown', words: [{ text: 'Shown', startMs: 0, endMs: 100 }], durationMs: 100, audio: null, live: false, cues: [] },
+        narration: {
+          text: 'Shown',
+          words: [{ text: 'Shown', startMs: 0, endMs: 100 }],
+          durationMs: 100,
+          audio: null,
+          live: false,
+          cues: [],
+        },
       },
     ],
   })
@@ -245,7 +256,10 @@ test('stage device property and attribute rebuild at device size without changin
   expect(controller.device).toBe('phone')
   expect(rebuilds).toBeGreaterThan(1)
   expect(properties.get('--segnavia-aspect')).toBe('390 / 844')
-  expect(poolOptions.at(-1)).toMatchObject({ device: 'phone', size: deviceStageSize(before.deck as NonNullable<DeckState['deck']>, 'phone') })
+  expect(poolOptions.at(-1)).toMatchObject({
+    device: 'phone',
+    size: deviceStageSize(before.deck as NonNullable<DeckState['deck']>, 'phone'),
+  })
   expect(controller.state).toMatchObject({
     index: before.index,
     elapsedMs: before.elapsedMs,

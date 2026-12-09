@@ -60,7 +60,8 @@ export abstract class BoardDocumentElement extends BoardSelectionElement {
   }
 
   protected documentWithBoard(board: Board): Document {
-    if (!this.documentValue) throw new Error('a board Document is required before editing; set board to a board Document to clear this refusal')
+    if (!this.documentValue)
+      throw new Error('a board Document is required before editing; set board to a board Document to clear this refusal')
     return documentFromBoard(board, this.documentValue)
   }
 

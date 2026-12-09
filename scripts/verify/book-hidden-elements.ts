@@ -8,13 +8,21 @@ export async function verifyHiddenBookElements(h: Harness) {
       { id: `book-hidden-${language}`, description: 'hidden container is shown' },
       { id: `book-hidden-frame-${language}`, description: 'hidden pages frame is shown' },
     ]) {
-      const frame = await composedFrame(h, `#${testCase.id} iframe[data-segnavia-book-layout="pages"]`, `The hidden book frame ${testCase.id}`)
+      const frame = await composedFrame(
+        h,
+        `#${testCase.id} iframe[data-segnavia-book-layout="pages"]`,
+        `The hidden book frame ${testCase.id}`,
+      )
       const state = await frame.locator('html').evaluate((root) => ({
         composed: root.hasAttribute('data-segnavia-composed'),
         failure: root.getAttribute('data-segnavia-compose-failure'),
         pages: root.querySelectorAll('[data-segnavia-book-page]').length,
       }))
-      h.check(`${testCase.id} composes after its ${testCase.description}`, state.composed && state.failure === null && state.pages > 0, JSON.stringify(state))
+      h.check(
+        `${testCase.id} composes after its ${testCase.description}`,
+        state.composed && state.failure === null && state.pages > 0,
+        JSON.stringify(state),
+      )
     }
   }
 }

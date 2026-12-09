@@ -48,10 +48,16 @@ test('heading requests trust the parent and bound the request payload', () => {
       return { top: measured }
     },
   }
-  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'chapter' }, 'parent')).toEqual([{ type: MESSAGE.heading, id: 1, top: 0 }])
+  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'chapter' }, 'parent')).toEqual([
+    { type: MESSAGE.heading, id: 1, top: 0 },
+  ])
   expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'chapter' }, 'other')).toEqual([])
-  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'x'.repeat(HEADING_ID_LIMIT + 1) }, 'parent')).toEqual([])
-  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: Number.POSITIVE_INFINITY, heading: 'chapter' }, 'parent')).toEqual([])
+  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'x'.repeat(HEADING_ID_LIMIT + 1) }, 'parent')).toEqual(
+    [],
+  )
+  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: Number.POSITIVE_INFINITY, heading: 'chapter' }, 'parent')).toEqual(
+    [],
+  )
 })
 
 test('a heading request ignores a non-heading with the requested id', () => {

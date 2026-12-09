@@ -65,10 +65,13 @@ describe('boardShapes', () => {
 
   test('remeasures a stored label size taken at a different authored width', () => {
     const measured: Array<[string, number | undefined]> = []
-    const result = labelShape({ id: 'stored', text: 'Stored', x: 0, y: 0, width: 32, size: { width: 80, height: 21 } }, (text, _direction, width) => {
-      measured.push([text, width])
-      return { width: 32, height: 38 }
-    })
+    const result = labelShape(
+      { id: 'stored', text: 'Stored', x: 0, y: 0, width: 32, size: { width: 80, height: 21 } },
+      (text, _direction, width) => {
+        measured.push([text, width])
+        return { width: 32, height: 38 }
+      },
+    )
     expect(result).toEqual({ shape: { width: 32, height: 38 }, source: 'measured' })
     expect(measured).toEqual([['Stored', 32]])
   })

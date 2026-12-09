@@ -54,7 +54,10 @@ export async function printPagesInBrowser(input: {
   await printPages([input.printedPage], input.imposition, {
     motifs: source ? { source } : undefined,
     print: (win: Window) => {
-      output = input.output === 'count' ? win.document.querySelectorAll('.paper').length : `<!doctype html>${win.document.documentElement.outerHTML}`
+      output =
+        input.output === 'count'
+          ? win.document.querySelectorAll('.paper').length
+          : `<!doctype html>${win.document.documentElement.outerHTML}`
     },
   })
   return output
@@ -127,7 +130,9 @@ async function printedCompositionWaitState(frame: Frame): Promise<PrintedComposi
 export async function waitForPrintedComposition(frame: Frame, language: string, index: number): Promise<void> {
   await frame
     .waitForFunction(
-      () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+      () =>
+        document.documentElement.hasAttribute('data-segnavia-composed') ||
+        document.documentElement.hasAttribute('data-segnavia-compose-failure'),
       undefined,
       { polling: 100 },
     )
@@ -175,7 +180,9 @@ export async function verifyPrintedComposedParagraphs(
   }
   check(
     'English and Hebrew printed pages compose non-final line content to the measure within 0.5px',
-    printedComposition.every(({ report }) => report.paragraphs > 0 && report.maxLines >= 3 && report.checked > 0 && report.failures.length === 0),
+    printedComposition.every(
+      ({ report }) => report.paragraphs > 0 && report.maxLines >= 3 && report.checked > 0 && report.failures.length === 0,
+    ),
     JSON.stringify(printedComposition),
   )
 }

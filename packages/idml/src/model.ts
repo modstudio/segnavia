@@ -6,7 +6,15 @@ import { FramePreferenceIndex } from './frame-preferences.ts'
 import { IDML_LIMITS, type IdmlLimits } from './limits.ts'
 import { readMargin } from './margins.ts'
 import { type ParsedPart, parseParts } from './parse-parts.ts'
-import { attachPlacements, placementBounds as bounds, contains, type FramePlacement, pageArea, type SpreadPlacements, spreadPlacements } from './placements.ts'
+import {
+  attachPlacements,
+  placementBounds as bounds,
+  contains,
+  type FramePlacement,
+  pageArea,
+  type SpreadPlacements,
+  spreadPlacements,
+} from './placements.ts'
 import { refusal } from './refusal.ts'
 import { type IdmlReportData, ReportCollector } from './report.ts'
 import { parseStories } from './story-model.ts'
@@ -116,7 +124,12 @@ function masterFrames(frames: FramePlacement[], pageElements: Element[], pages: 
     result[index]?.push({
       id: frame.id,
       story: frame.story,
-      bounds: { left: absolute.left - area.left, top: absolute.top - area.top, width: absolute.right - absolute.left, height: absolute.bottom - absolute.top },
+      bounds: {
+        left: absolute.left - area.left,
+        top: absolute.top - area.top,
+        width: absolute.right - absolute.left,
+        height: absolute.bottom - absolute.top,
+      },
     })
   }
   return result
@@ -268,7 +281,9 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
   const masterResult = spreads(parts, 'MasterSpread', spreadSources(designmap, 'MasterSpread'), report, new FramePreferenceIndex())
   const masterStoryIds = [...masterResult.frameStories].filter((story) => !spreadResult.frameStories.has(story))
   const stories = parseStories(parts, framePreferences, report)
-  const styles = parts.flatMap((part) => (part.name.endsWith('/Styles.xml') || part.name === 'Resources/Styles.xml' ? parseStyles(part.all, part.name) : []))
+  const styles = parts.flatMap((part) =>
+    part.name.endsWith('/Styles.xml') || part.name === 'Resources/Styles.xml' ? parseStyles(part.all, part.name) : [],
+  )
   reportUnmappedFeatures(parts, styles, report)
   return {
     id: attribute(document, 'Self') ?? 'IDML document',
@@ -290,7 +305,9 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
     partsRead: parts.map((part) => part.name),
     styles,
     fonts: parts.flatMap((part) => (part.name.endsWith('/Fonts.xml') || part.name === 'Resources/Fonts.xml' ? parseFonts(part.all) : [])),
-    swatches: parts.flatMap((part) => (part.name.endsWith('/Graphic.xml') || part.name === 'Resources/Graphic.xml' ? parseSwatches(part.all) : [])),
+    swatches: parts.flatMap((part) =>
+      part.name.endsWith('/Graphic.xml') || part.name === 'Resources/Graphic.xml' ? parseSwatches(part.all) : [],
+    ),
     report: report.data(),
   }
 }

@@ -1,7 +1,14 @@
 import { z } from 'zod'
 import { ContentsLabel, REGION_NAME } from './book-section.ts'
 import { closedObject } from './closed-object.ts'
-import { isHebrew, NoteMarker, type NoteMarkerSource, type NoteMarker as NoteMarkerValue, type NumberSystem, noteMarkerSource } from './numbering.ts'
+import {
+  isHebrew,
+  NoteMarker,
+  type NoteMarkerSource,
+  type NoteMarker as NoteMarkerValue,
+  type NumberSystem,
+  noteMarkerSource,
+} from './numbering.ts'
 import { MAX_HEADING_LEVEL } from './outline.ts'
 import { primitiveRoot } from './repeated-mark.ts'
 import type { RunText } from './text-run.ts'
@@ -74,7 +81,15 @@ export interface ResolvedNoteSeries {
 
 type SeriesPresentation = Pick<
   ResolvedNoteSeries,
-  'idStem' | 'idScope' | 'blockClass' | 'bodyClass' | 'titleClass' | 'sectionIdPrefix' | 'markerLabel' | 'markerConflictSuffixes' | 'markBlockSeries'
+  | 'idStem'
+  | 'idScope'
+  | 'blockClass'
+  | 'bodyClass'
+  | 'titleClass'
+  | 'sectionIdPrefix'
+  | 'markerLabel'
+  | 'markerConflictSuffixes'
+  | 'markBlockSeries'
 >
 
 const SERIES_PRESENTATION_KEYS = [
@@ -89,7 +104,8 @@ const SERIES_PRESENTATION_KEYS = [
   'markBlockSeries',
 ] as const satisfies readonly (keyof SeriesPresentation)[]
 
-type CompletePresentationKeys<Keys extends readonly (keyof SeriesPresentation)[]> = Exclude<keyof SeriesPresentation, Keys[number]> extends never ? Keys : never
+type CompletePresentationKeys<Keys extends readonly (keyof SeriesPresentation)[]> =
+  Exclude<keyof SeriesPresentation, Keys[number]> extends never ? Keys : never
 
 const RESOLVED_PRESENTATION_KEYS: CompletePresentationKeys<typeof SERIES_PRESENTATION_KEYS> = SERIES_PRESENTATION_KEYS
 
@@ -161,7 +177,9 @@ function numberSymbolConflict(number: NumberSource, symbolLike: SequenceSource |
 }
 
 function fixedSequenceConflict(fixed: FixedSource, sequence: SequenceSource): MarkerConflict | undefined {
-  const entry = sequence.entries.find((candidate) => fixed.mark.startsWith(candidate) && candidate.repeat(fixed.mark.length / candidate.length) === fixed.mark)
+  const entry = sequence.entries.find(
+    (candidate) => fixed.mark.startsWith(candidate) && candidate.repeat(fixed.mark.length / candidate.length) === fixed.mark,
+  )
   return entry === undefined ? undefined : { kind: 'shared', mark: fixed.mark }
 }
 
@@ -216,7 +234,10 @@ function defaultMarkerOrder(preferred: NoteMarkerValue | undefined, lang: string
 }
 
 function unusedMarker(preferred: NoteMarkerValue | undefined, lang: string | undefined, unavailable: NoteMarkerValue[]): NoteMarkerValue {
-  return defaultMarkerOrder(preferred, lang).find((marker) => unavailable.every((claimed) => markerConflict(marker, claimed) === undefined)) ?? 'symbols'
+  return (
+    defaultMarkerOrder(preferred, lang).find((marker) => unavailable.every((claimed) => markerConflict(marker, claimed) === undefined)) ??
+    'symbols'
+  )
 }
 
 function resolveCustomSeries(series: NoteSeriesInput): ResolvableNoteSeries {
@@ -247,7 +268,9 @@ export function resolveLineKeyedNoteSystem(marker: NoteMarkerValue | undefined, 
   if (marker === undefined) return lineNumberSystem
   const source = noteMarkerSource(marker)
   if (source.kind !== 'number') {
-    throw new RangeError('a line-keyed note series marker must be a number system; use arabic, roman-lower, roman-upper or hebrew to clear this refusal')
+    throw new RangeError(
+      'a line-keyed note series marker must be a number system; use arabic, roman-lower, roman-upper or hebrew to clear this refusal',
+    )
   }
   return source.system
 }
@@ -311,7 +334,9 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
   return inputs.map((series) => {
     const key = series.key ?? DEFAULT_NOTE_KEY
     const lineNumberSystem =
-      key === 'line' && settings.lineNumberSystem !== undefined ? resolveLineKeyedNoteSystem(series.marker, settings.lineNumberSystem) : undefined
+      key === 'line' && settings.lineNumberSystem !== undefined
+        ? resolveLineKeyedNoteSystem(series.marker, settings.lineNumberSystem)
+        : undefined
     const marker = series.marker ?? unusedMarker(series.preferredMarker, settings.lang, [...used, ...explicitMarkers])
     used.push(marker)
     return {

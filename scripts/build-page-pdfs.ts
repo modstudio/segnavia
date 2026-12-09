@@ -36,7 +36,12 @@ import { hebrewRecordsDocument, recordsTableDocument } from './demo-record-fixtu
 function buildParentPageBrowserFixtures(site: string): void {
   writeFileSync(
     path.join(site, 'parent-pages-print.json'),
-    JSON.stringify({ cases: printedParentPageCases, inlineOverflow: parentPageInlineOverflow, motifs: printedPageMotifs, sectioned: printedSectionDocument }),
+    JSON.stringify({
+      cases: printedParentPageCases,
+      inlineOverflow: parentPageInlineOverflow,
+      motifs: printedPageMotifs,
+      sectioned: printedSectionDocument,
+    }),
   )
 }
 
@@ -85,10 +90,19 @@ export async function buildPagePdfs(renderer: Renderer, output: string, site?: s
   writeFileSync(path.join(output, 'pages-cover.pdf'), await renderer.pagesPdf([fixedImposedPage], { imposition: coveringImposition }))
   writeFileSync(path.join(output, 'pages-contain.pdf'), await renderer.pagesPdf([fixedImposedPage], { imposition: containedImposition }))
   writeFileSync(path.join(output, 'pages-bleed-grid.pdf'), await renderer.pagesPdf(bleedGridPages, { imposition: bleedGridImposition }))
-  writeFileSync(path.join(output, 'pages-bleed-grid-clipped.pdf'), await renderer.pagesPdf(bleedGridPages, { imposition: clippedBleedGridImposition }))
-  writeFileSync(path.join(output, 'pages-growing-fixed.pdf'), await renderer.pagesPdf(growingFixedPages, { imposition: growingFixedImposition }))
+  writeFileSync(
+    path.join(output, 'pages-bleed-grid-clipped.pdf'),
+    await renderer.pagesPdf(bleedGridPages, { imposition: clippedBleedGridImposition }),
+  )
+  writeFileSync(
+    path.join(output, 'pages-growing-fixed.pdf'),
+    await renderer.pagesPdf(growingFixedPages, { imposition: growingFixedImposition }),
+  )
   writeFileSync(path.join(output, 'pages-letter-fold.pdf'), await renderer.pagesPdf(letterFoldPages, { imposition: letterFoldImposition }))
-  writeFileSync(path.join(output, 'pages-two-sided-long.pdf'), await renderer.pagesPdf(twoSidedCardPages, { imposition: twoSidedCardImposition }))
+  writeFileSync(
+    path.join(output, 'pages-two-sided-long.pdf'),
+    await renderer.pagesPdf(twoSidedCardPages, { imposition: twoSidedCardImposition }),
+  )
   writeFileSync(
     path.join(output, 'pages-two-sided-marks.pdf'),
     await renderer.pagesPdf(twoSidedCardPages, { imposition: { ...twoSidedCardImposition, marks: true } }),

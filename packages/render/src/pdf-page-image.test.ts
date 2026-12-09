@@ -24,7 +24,12 @@ describe('pdfPageImage plan', () => {
   const box = { x: 10, y: 20, width: 300, height: 200 }
 
   test('uses the displayed aspect after rotation', () => {
-    expect(pdfPageImagePlan([{ boxes: { media: box }, rotate: 90 }], { page: 1, width: 400 })).toEqual({ page: 1, box, width: 400, height: 600 })
+    expect(pdfPageImagePlan([{ boxes: { media: box }, rotate: 90 }], { page: 1, width: 400 })).toEqual({
+      page: 1,
+      box,
+      width: 400,
+      height: 600,
+    })
   })
 
   test('keeps the aspect when UserUnit scales both axes', () => {

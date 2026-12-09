@@ -20,7 +20,11 @@ import { fitSection, SECTION_MIN_SIZE } from './board-sections.ts'
 
 function requireUniqueTitle(board: Board, title: string, except?: string): void {
   const duplicate = board.sections.find((section) => section.id !== except && section.title === title)
-  if (duplicate) throw new BoardCommandRefusal(`section title "${title}" already belongs to section "${duplicate.id}"`, 'pick a title no other section has')
+  if (duplicate)
+    throw new BoardCommandRefusal(
+      `section title "${title}" already belongs to section "${duplicate.id}"`,
+      'pick a title no other section has',
+    )
 }
 
 function memberStart(board: Board, context: CommandContext, ids: readonly string[]) {
@@ -93,7 +97,12 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
   } else if (ids.length === 0) {
     const placement = placeBoardEntityTarget(intended, context.shapes, { kind: 'section', id: identity.id }, { free: true })
     intended = placement.board
-    adjustments.push({ command: context.command, kind: 'default-target', id: identity.id, detail: 'Placed the empty section at the first free spot.' })
+    adjustments.push({
+      command: context.command,
+      kind: 'default-target',
+      id: identity.id,
+      detail: 'Placed the empty section at the first free spot.',
+    })
   }
   return settled(context, intended, context.shapes, [identity.id, ...ids], [...shapeAdjustments(context, ids), ...adjustments])
 }
@@ -135,7 +144,12 @@ function withSectionLayout(
   }
   if (section.layout === 'manual' && layout === 'auto') {
     const staged = { ...context.board, sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)) }
-    adjustments.push({ command: context.command, kind: 'auto-layout', id: section.id, detail: `Changed section "${section.id}" to auto layout.` })
+    adjustments.push({
+      command: context.command,
+      kind: 'auto-layout',
+      id: section.id,
+      detail: `Changed section "${section.id}" to auto layout.`,
+    })
     return { ...nextSection, cells: deriveSectionCells(staged, context.shapes, section.id) }
   }
   if (requested) {
@@ -172,12 +186,25 @@ function sectionSet(context: CommandContext, command: BoardCommandOf<'section-se
   const wasManual = section.layout === 'manual'
   const nextLayout = command.layout ?? section.layout ?? 'auto'
   const nextSection = withSectionLayout(context, section, changedSection, requested, command.layout, adjustments)
-  let intended: Board = { ...context.board, sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)) }
-  if (nextLayout !== 'manual' && (requested || (wasManual && command.layout === 'auto'))) intended = layoutSection(intended, context.shapes, section.id)
-  return settled(context, intended, context.shapes, [section.id, ...section.items], [...shapeAdjustments(context, section.items), ...adjustments])
+  let intended: Board = {
+    ...context.board,
+    sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)),
+  }
+  if (nextLayout !== 'manual' && (requested || (wasManual && command.layout === 'auto')))
+    intended = layoutSection(intended, context.shapes, section.id)
+  return settled(
+    context,
+    intended,
+    context.shapes,
+    [section.id, ...section.items],
+    [...shapeAdjustments(context, section.items), ...adjustments],
+  )
 }
 
-export const SECTION_COMMAND_HANDLERS: Record<Extract<BoardCommand['type'], 'section-add' | 'section-remove' | 'section-set'>, BoardCommandHandler> = {
+export const SECTION_COMMAND_HANDLERS: Record<
+  Extract<BoardCommand['type'], 'section-add' | 'section-remove' | 'section-set'>,
+  BoardCommandHandler
+> = {
   'section-add': (context, command) => sectionAdd(context, command as BoardCommandOf<'section-add'>),
   'section-remove': (context, command) => sectionRemove(context, command as BoardCommandOf<'section-remove'>),
   'section-set': (context, command) => sectionSet(context, command as BoardCommandOf<'section-set'>),

@@ -22,7 +22,9 @@ describe('document node discrimination', () => {
         children: [{ type: 'part', name: 'one', title: 'One', children: [] }],
       }),
     )
-    expect(found).toContainEqual(expect.objectContaining({ path: ['children', 0, 'type'], message: expect.stringContaining('printed document') }))
+    expect(found).toContainEqual(
+      expect.objectContaining({ path: ['children', 0, 'type'], message: expect.stringContaining('printed document') }),
+    )
     expect(found.map(({ message }) => message).join('\n')).not.toContain('part field')
   })
 

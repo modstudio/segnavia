@@ -5,7 +5,9 @@ export function fillTemplateRegions(clone: HTMLElement, holder: HTMLElement): vo
   for (const fragment of Array.from(holder.querySelectorAll<HTMLElement>('[data-region]'))) {
     const name = fragment.getAttribute('data-region')
     if (!name) continue
-    const target = Array.from(clone.querySelectorAll<HTMLElement>('[data-region]')).find((region) => region.getAttribute('data-region') === name)
+    const target = Array.from(clone.querySelectorAll<HTMLElement>('[data-region]')).find(
+      (region) => region.getAttribute('data-region') === name,
+    )
     if (!target) continue
     target.replaceChildren(...Array.from(fragment.childNodes).map((child) => child.cloneNode(true)))
   }

@@ -39,7 +39,9 @@ const columnRun = (hebrew: boolean, lines: number, mark?: string) => {
   return `<p data-columns="2">${markSpan}${words.repeat(lines)}</p>`
 }
 const longNote = (hebrew: boolean) =>
-  hebrew ? 'הערה ארוכה שנמשכת אל העמוד הבא. '.repeat(40) : 'A footnote long enough to continue onto the next page, naming the source of the voyage. '.repeat(24)
+  hebrew
+    ? 'הערה ארוכה שנמשכת אל העמוד הבא. '.repeat(40)
+    : 'A footnote long enough to continue onto the next page, naming the source of the voyage. '.repeat(24)
 const pointedRun = 'בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃ וְהָאָ֗רֶץ הָיְתָ֥ה תֹ֙הוּ֙ וָבֹ֔הוּ וְחֹ֖שֶׁךְ עַל־פְּנֵ֣י תְה֑וֹם וְר֣וּחַ אֱלֹהִ֔ים מְרַחֶ֖פֶת עַל־פְּנֵ֥י הַמָּֽיִם׃ '
 function chapterOneHtml(hebrew: boolean, footnote = longNote(hebrew), probes = false, pageReferenceTarget = 'chapter-three'): string {
   const title = hebrew ? 'פרק ראשון' : 'Chapter One'
@@ -70,7 +72,9 @@ function chapterThreeHtml(hebrew: boolean): string {
   const title = hebrew ? 'פרק שלישי' : 'Chapter Three'
   const lead = hebrew ? 'עמוד בלי סימן נושא את הסימן הקודם.' : 'This chapter carries the last mark because it has none of its own.'
   const note = hebrew ? 'הערה קצרה.' : 'A short note.'
-  const body = hebrew ? 'עוֹד פִּסְקָה מְנֻקֶּדֶת לְבֹחַן הַחַלּוֹן. '.repeat(10) : 'Further paragraphs keep the body moving across a second page. '.repeat(14)
+  const body = hebrew
+    ? 'עוֹד פִּסְקָה מְנֻקֶּדֶת לְבֹחַן הַחַלּוֹן. '.repeat(10)
+    : 'Further paragraphs keep the body moving across a second page. '.repeat(14)
   return `<h1>${title}</h1><p>${lead}<span data-note="footnote">${note}</span></p><p>${body}</p>`
 }
 function chapterFourHtml(hebrew: boolean): string {
@@ -94,7 +98,10 @@ function designedSpread(hebrew: boolean) {
     title,
     opens: 'verso' as const,
     children: [
-      { type: 'page' as const, body: { html: `<div class="designed-spread designed-verso"><h1 id="spread-open">${title}</h1><p>${verso}</p></div>` } },
+      {
+        type: 'page' as const,
+        body: { html: `<div class="designed-spread designed-verso"><h1 id="spread-open">${title}</h1><p>${verso}</p></div>` },
+      },
       { type: 'page' as const, body: { html: `<div class="designed-spread designed-recto"><h2 id="spread-recto">${recto}</h2></div>` } },
     ],
   }
@@ -105,7 +112,9 @@ function designedLeaf(hebrew: boolean) {
     type: 'section' as const,
     title,
     parentRules: [{ when: { blank: true }, parent: BOOK_PARENT_NAMES.blank }, { parent: 'ornament-foot' }],
-    children: [{ type: 'page' as const, body: { html: `<div class="designed-leaf"><h1 id="plate" class="book-css-check">${title}</h1></div>` } }],
+    children: [
+      { type: 'page' as const, body: { html: `<div class="designed-leaf"><h1 id="plate" class="book-css-check">${title}</h1></div>` } },
+    ],
   }
 }
 // The chapter HTML sets these through data-variable, so every book built from it declares them.
@@ -128,7 +137,11 @@ export const paginatedFixture = (hebrew: boolean): DocumentInput => ({
     { type: 'headTemplate', name: 'kavana', parts: [{ variable: 'kavana' }] },
     { type: 'headTemplate', name: 'siman', parts: [{ variable: 'siman' }] },
   ],
-  parentPages: paginatedParents(BOOK_FOLIO_MOTIF_KEY).map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
+  parentPages: paginatedParents(BOOK_FOLIO_MOTIF_KEY).map(({ margin, ...parent }) => ({
+    type: 'parentPage',
+    ...parent,
+    geometry: { margin },
+  })),
   children: [
     {
       type: 'division',
@@ -170,7 +183,9 @@ export const paginatedFixture = (hebrew: boolean): DocumentInput => ({
   ],
 })
 function writeNoteCaseBook(site: string, hebrew: boolean, hebrewFace: string): void {
-  const css = hebrew ? `${hebrewFace}${noteCasesCss()}:where(html){font:16px/1.7 Alef,serif}` : `${noteCasesCss()}:where(html){font:16px/1.5 Georgia,serif}`
+  const css = hebrew
+    ? `${hebrewFace}${noteCasesCss()}:where(html){font:16px/1.7 Alef,serif}`
+    : `${noteCasesCss()}:where(html){font:16px/1.5 Georgia,serif}`
   writeFileSync(
     path.join(site, hebrew ? 'book-paginated-notes-he.html' : 'book-paginated-notes-en.html'),
     paginatedBookDocument(bookFixtureValue(noteCasesFixture(hebrew)), { nonce: newNonce(), css }),
@@ -189,7 +204,9 @@ function writeOversizeBook(site: string, hebrew: boolean, css: string): void {
       {
         type: 'division',
         name: 'body',
-        children: [flowSection(hebrew ? 'פרק' : 'Chapter', `<pre style="font-size:900px;line-height:1;margin:0">${hebrew ? 'א' : 'X'}</pre>`)],
+        children: [
+          flowSection(hebrew ? 'פרק' : 'Chapter', `<pre style="font-size:900px;line-height:1;margin:0">${hebrew ? 'א' : 'X'}</pre>`),
+        ],
       },
     ],
   }
@@ -231,9 +248,14 @@ export function largePaginatedFixture(hebrew: boolean): DocumentInput {
   const sections = Array.from({ length: hebrew ? 40 : 54 }, (_, cycle) => {
     const number = cycle * 3
     return [
-      flowSection(`${hebrew ? 'פרק ראשון' : 'Chapter One'} ${number + 1}`, chapterOneHtml(hebrew, footnote, false, `chapter-three-${number + 3}`)),
+      flowSection(
+        `${hebrew ? 'פרק ראשון' : 'Chapter One'} ${number + 1}`,
+        chapterOneHtml(hebrew, footnote, false, `chapter-three-${number + 3}`),
+      ),
       flowSection(`${hebrew ? 'פרק שני' : 'Chapter Two'} ${number + 2}`, chapterTwoHtml(hebrew)),
-      flowSection(`${hebrew ? 'פרק שלישי' : 'Chapter Three'} ${number + 3}`, chapterThreeHtml(hebrew), { id: `chapter-three-${number + 3}` }),
+      flowSection(`${hebrew ? 'פרק שלישי' : 'Chapter Three'} ${number + 3}`, chapterThreeHtml(hebrew), {
+        id: `chapter-three-${number + 3}`,
+      }),
     ]
   }).flat()
   return {
@@ -265,16 +287,24 @@ export function largePaginatedFixture(hebrew: boolean): DocumentInput {
   }
 }
 
-export async function buildLargeBookPdfs(site: string, render: (book: DocumentInput) => Promise<Uint8Array<ArrayBufferLike>>): Promise<void> {
+export async function buildLargeBookPdfs(
+  site: string,
+  render: (book: DocumentInput) => Promise<Uint8Array<ArrayBufferLike>>,
+): Promise<void> {
   for (const hebrew of [false, true]) {
     writeFileSync(path.join(site, `book-paginated-large-${hebrew ? 'he' : 'en'}.pdf`), await render(largePaginatedFixture(hebrew)))
   }
 }
 
-export async function buildNoteCasePdfs(site: string, render: (book: DocumentInput, css: string) => Promise<Uint8Array<ArrayBufferLike>>): Promise<void> {
+export async function buildNoteCasePdfs(
+  site: string,
+  render: (book: DocumentInput, css: string) => Promise<Uint8Array<ArrayBufferLike>>,
+): Promise<void> {
   const hebrewFace = `${alefCss()}${notoCss()}`
   for (const hebrew of [false, true]) {
-    const css = hebrew ? `${hebrewFace}${noteCasesCss()}:where(html){font:16px/1.7 Alef,serif}` : `${noteCasesCss()}:where(html){font:16px/1.5 Georgia,serif}`
+    const css = hebrew
+      ? `${hebrewFace}${noteCasesCss()}:where(html){font:16px/1.7 Alef,serif}`
+      : `${noteCasesCss()}:where(html){font:16px/1.5 Georgia,serif}`
     writeFileSync(path.join(site, `book-paginated-notes-${hebrew ? 'he' : 'en'}.pdf`), await render(noteCasesFixture(hebrew), css))
   }
 }
@@ -303,7 +333,10 @@ export async function buildBookDemo(site: string): Promise<void> {
     const css = hebrew
       ? `${hebrewFace}${designedCss}${haggadahHeadCss}:where(html){font:16px/1.7 Alef,serif}:where([data-pointed]){font-family:NotoSerifHebrew,serif}`
       : `${designedCss}${haggadahHeadCss}:where(html){font:16px/1.5 Georgia,serif}`
-    writeFileSync(path.join(site, hebrew ? 'book-paginated-he.html' : 'book-paginated-en.html'), paginatedBookDocument(book, { nonce: newNonce(), css }))
+    writeFileSync(
+      path.join(site, hebrew ? 'book-paginated-he.html' : 'book-paginated-en.html'),
+      paginatedBookDocument(book, { nonce: newNonce(), css }),
+    )
     writeFileSync(
       path.join(site, hebrew ? 'book-keeps-he.html' : 'book-keeps-en.html'),
       paginatedBookDocument(bookFixtureValue(keepBookFixture(hebrew, 'paginated')), { nonce: newNonce() }),

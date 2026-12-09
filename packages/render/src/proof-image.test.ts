@@ -15,7 +15,11 @@ test('image proof gives a malformed profile engine facts in a structured refusal
   } catch (error) {
     expect(error).toBeInstanceOf(RenderColorProfileError)
     expect(error).toBeInstanceOf(RenderRefusedError)
-    expect(error).toMatchObject({ profile: 'proof', found: 'truncated profile tag', supported: 'profile tag structure contained within its declared size' })
+    expect(error).toMatchObject({
+      profile: 'proof',
+      found: 'truncated profile tag',
+      supported: 'profile tag structure contained within its declared size',
+    })
   }
 })
 
@@ -55,7 +59,9 @@ test('image proof gives an RGB monitor profile class and color space in a struct
 })
 
 test('image proof names its encoded byte ceiling and how to clear it', async () => {
-  await expect(proofRasterImage(unusedTab, new Uint8Array(MAX_PROOF_IMAGE_BYTES + 1), { profile: buildPressProfile('mft1') })).rejects.toEqual(
+  await expect(
+    proofRasterImage(unusedTab, new Uint8Array(MAX_PROOF_IMAGE_BYTES + 1), { profile: buildPressProfile('mft1') }),
+  ).rejects.toEqual(
     new RenderRefusedError(
       `The proof image input is ${MAX_PROOF_IMAGE_BYTES + 1} bytes; the ceiling is ${MAX_PROOF_IMAGE_BYTES} bytes. Reduce the encoded image size to clear this refusal.`,
     ),
@@ -106,7 +112,11 @@ test('image proof refuses oversized dimensions before transferring or transformi
 
 test('a proofed JPEG request captures PNG and passes the requested quality to the final encode', async () => {
   const profile = buildPressProfile('mft1')
-  expect(proofCaptureOptions({ format: 'jpeg', quality: [55], proof: { profile } })).toEqual({ format: 'png', quality: [55], limits: undefined })
+  expect(proofCaptureOptions({ format: 'jpeg', quality: [55], proof: { profile } })).toEqual({
+    format: 'png',
+    quality: [55],
+    limits: undefined,
+  })
   let encode: { format?: string; quality?: number } = {}
   const tab = {
     evaluate: async (_pageFunction: unknown, arg: { format?: string; mime?: string; quality?: number }) => {

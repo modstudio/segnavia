@@ -72,7 +72,13 @@ function PageWrappers() {
   const pages =
     objects === 1
       ? undefined
-      : [{ type: 'document' as const, kind: 'page' as const, children: [{ type: 'page' as const, body: { html: `${wrapperHtml}<!-- ${objects} -->` } }] }]
+      : [
+          {
+            type: 'document' as const,
+            kind: 'page' as const,
+            children: [{ type: 'page' as const, body: { html: `${wrapperHtml}<!-- ${objects} -->` } }],
+          },
+        ]
   const print = objects === 1 ? undefined : { ...wrapperPrint }
   return createElement(
     Fragment,

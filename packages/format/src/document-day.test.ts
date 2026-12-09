@@ -40,7 +40,10 @@ describe('resolveDocumentDay', () => {
 
   test('carries the host moment through an anchor day', async () => {
     await expect(
-      resolveDocumentDay({ kind: 'anchor', anchor: 'shabbos' }, { moment, hostMoment: moment, anchors: source(async () => '2026-11-14'), signal }),
+      resolveDocumentDay(
+        { kind: 'anchor', anchor: 'shabbos' },
+        { moment, hostMoment: moment, anchors: source(async () => '2026-11-14'), signal },
+      ),
     ).resolves.toEqual({ date: '2026-11-14', zone: 'UTC', kind: 'anchor', anchor: 'shabbos', moment })
   })
 

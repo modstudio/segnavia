@@ -24,8 +24,9 @@ function input(overrides: Record<string, unknown> = {}) {
 
 describe('record expansion', () => {
   test('keeps a template-only record lowering unchanged', () => {
-    const section = printedFromDocument(Document.parse(input({ children: [{ type: 'record', id: 'entry', template: 'row', values: { name: 'Ada' } }] })))
-      .printedPages?.sections?.[0]
+    const section = printedFromDocument(
+      Document.parse(input({ children: [{ type: 'record', id: 'entry', template: 'row', values: { name: 'Ada' } }] })),
+    ).printedPages?.sections?.[0]
     expect(section).toMatchObject({
       id: 'entry',
       html: '<p data-slot-value="name"></p>',
@@ -92,7 +93,11 @@ describe('record expansion', () => {
       },
       'required template slot',
     ],
-    ['non-text slot', { templates: [{ type: 'template', name: 'row', html: '<p></p>', slots: [slot('name', { type: 'email' })] }] }, 'bind text only'],
+    [
+      'non-text slot',
+      { templates: [{ type: 'template', name: 'row', html: '<p></p>', slots: [slot('name', { type: 'email' })] }] },
+      'bind text only',
+    ],
     ['host collision', { data: { slots: [slot('name')] } }, 'both claim it'],
   ])('refuses %s', (_name, changed, message) => {
     expect(() => Document.parse(input(changed))).toThrow(message)
@@ -149,7 +154,9 @@ describe('record expansion', () => {
     const book = bookFromDocument(document)
     expect(book.body[0]).toMatchObject({
       name: 'rows',
-      children: [{ id: 'row-1', title: 'One', values: { name: 'Name 1' }, record: { index: 1, count: 2 }, opens: 'any', numbering: { restart: 1 } }],
+      children: [
+        { id: 'row-1', title: 'One', values: { name: 'Name 1' }, record: { index: 1, count: 2 }, opens: 'any', numbering: { restart: 1 } },
+      ],
     })
     expect(book.body[1]).toMatchObject({
       id: 'row-2',
@@ -171,7 +178,9 @@ describe('record expansion', () => {
       templates: input().templates,
     }
     const untitled = { type: 'record' as const, template: 'row', values: { name: 'Name' } }
-    expect(() => Document.parse({ ...base, children: [untitled] })).toThrow('a body record needs a title; provide title to clear this refusal')
+    expect(() => Document.parse({ ...base, children: [untitled] })).toThrow(
+      'a body record needs a title; provide title to clear this refusal',
+    )
     expect(() =>
       Document.parse({
         ...base,

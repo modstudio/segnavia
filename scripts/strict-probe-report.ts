@@ -36,7 +36,8 @@ export function typescriptProbeFailed(output: string, exitCode: number): boolean
 
 function formatSection(title: string, problems: readonly ProblemCount[]): string[] {
   const total = problems.reduce((sum, problem) => sum + problem.count, 0)
-  const rows = problems.length === 0 ? ['  (none)'] : problems.map((problem) => `  ${problem.count.toLocaleString('en-US')}  ${problem.label}`)
+  const rows =
+    problems.length === 0 ? ['  (none)'] : problems.map((problem) => `  ${problem.count.toLocaleString('en-US')}  ${problem.label}`)
   return [title, ...rows, `  Total: ${total.toLocaleString('en-US')}`]
 }
 

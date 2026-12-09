@@ -6,7 +6,14 @@ import { identifiedBookInput } from './book-test-helper.ts'
 import { Deck } from './deck.ts'
 import { Document } from './document.ts'
 import { documentBookDivisions } from './document-book-items.ts'
-import { boardFromDocument, bookFromDocument, deckFromDocument, documentFromBoard, pageFromDocument, printedFromDocument } from './document-lowering.ts'
+import {
+  boardFromDocument,
+  bookFromDocument,
+  deckFromDocument,
+  documentFromBoard,
+  pageFromDocument,
+  printedFromDocument,
+} from './document-lowering.ts'
 import { Page } from './page.ts'
 
 const hebrewPageFixture = {
@@ -144,7 +151,11 @@ describe('Document lowering', () => {
         field: 'opens',
       },
       { children: [flow('one'), flow('numbered', { opens: 'continue', numbering: { counted: false } })], index: 1, field: 'numbering' },
-      { children: [flow('one'), flow('dressed', { opens: 'continue', parentRules: [{ parent: 'chapter' }] })], index: 1, field: 'parentRules' },
+      {
+        children: [flow('one'), flow('dressed', { opens: 'continue', parentRules: [{ parent: 'chapter' }] })],
+        index: 1,
+        field: 'parentRules',
+      },
     ]
     const paths: boolean[] = []
     for (const divided of [false, true]) {
@@ -259,7 +270,11 @@ describe('Document lowering', () => {
         parentRules: expected.printedPages.parentRules,
         numbering: expected.printedPages.numbering,
         fragmentation: expected.printedPages.fragmentation,
-        parentPages: expected.printedPages.parents.map(({ margin, ...parent }) => ({ type: 'parentPage' as const, ...parent, geometry: { margin } })),
+        parentPages: expected.printedPages.parents.map(({ margin, ...parent }) => ({
+          type: 'parentPage' as const,
+          ...parent,
+          geometry: { margin },
+        })),
         children: [{ type: 'page', body: expected.body }],
       },
       {
@@ -269,7 +284,11 @@ describe('Document lowering', () => {
         })(),
       },
     )
-    expect(printedFromDocument(document)).toEqual({ ...expected, id: 'printed-2', printedPages: { ...expected.printedPages, numbering: undefined } })
+    expect(printedFromDocument(document)).toEqual({
+      ...expected,
+      id: 'printed-2',
+      printedPages: { ...expected.printedPages, numbering: undefined },
+    })
   })
 
   test('lowers the Hebrew sefer demo shape to its current parsed value', () => {
@@ -302,7 +321,13 @@ describe('Document lowering', () => {
           type: 'division',
           name: 'front',
           children: [
-            { type: 'section', id: frontFlow.id, title: frontFlow.title, contents: false, children: [{ type: 'flow', html: frontFlow.html }] },
+            {
+              type: 'section',
+              id: frontFlow.id,
+              title: frontFlow.title,
+              contents: false,
+              children: [{ type: 'flow', html: frontFlow.html }],
+            },
             {
               type: 'contents',
               id: front[1]?.id,
@@ -317,7 +342,12 @@ describe('Document lowering', () => {
           name: 'body',
           children: chapters.map((chapter) => {
             if (!('html' in chapter)) throw new Error('the Hebrew sefer fixture needs flowing chapters')
-            return { type: 'section' as const, id: chapter.id, title: chapter.title, children: [{ type: 'flow' as const, html: chapter.html }] }
+            return {
+              type: 'section' as const,
+              id: chapter.id,
+              title: chapter.title,
+              children: [{ type: 'flow' as const, html: chapter.html }],
+            }
           }),
         },
       ],

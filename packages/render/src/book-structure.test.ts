@@ -24,7 +24,9 @@ test('refuses an outline heading without a printed destination and names its id 
           direction: 'ltr',
           depth: 6,
           blocks: ['missing-heading'],
-          headings: [{ id: 'missing-heading', block: 'missing-heading', level: 1, title: 'Missing', listed: { contents: true, outline: true } }],
+          headings: [
+            { id: 'missing-heading', block: 'missing-heading', level: 1, title: 'Missing', listed: { contents: true, outline: true } },
+          ],
         },
         destinations: new Map(),
       },

@@ -160,7 +160,10 @@ export function documentBookProjection(document: {
   }
 }
 
-export function documentBookDivisions(document: { children: DocumentNode[]; templates?: Parameters<typeof recordExpansion>[0]['templates'] }): BookDivisions {
+export function documentBookDivisions(document: {
+  children: DocumentNode[]
+  templates?: Parameters<typeof recordExpansion>[0]['templates']
+}): BookDivisions {
   return documentBookProjection(document).divisions
 }
 

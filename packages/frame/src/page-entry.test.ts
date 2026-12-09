@@ -32,7 +32,8 @@ function installGlobals() {
       },
     },
   }
-  for (const [name, value] of Object.entries(globals)) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
+  for (const [name, value] of Object.entries(globals))
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
 }
 
 test('the page entry defines only the page element', async () => {

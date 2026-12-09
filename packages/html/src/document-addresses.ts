@@ -31,7 +31,8 @@ export function resolveNode(document: Document, address: DocumentAddress): Docum
   const matches = entries.filter(
     ({ node }) => DOCUMENT_NODE_MODEL[node.type as keyof typeof DOCUMENT_NODE_MODEL]?.fields.has('name') && node.name === address.name,
   )
-  if (matches.length === 0) throw new DocumentCommandRefusal(`node name "${address.name}" is unknown`, 'use the id or unique name of an existing node')
+  if (matches.length === 0)
+    throw new DocumentCommandRefusal(`node name "${address.name}" is unknown`, 'use the id or unique name of an existing node')
   if (matches.length > 1) {
     throw new DocumentCommandRefusal(
       `node name "${address.name}" is ambiguous (held by ids ${matches.map(({ node }) => `"${node.id}"`).join(', ')})`,
@@ -53,7 +54,8 @@ export function resolveLocation(document: Document, location: DocumentCommandLoc
       throw new DocumentCommandRefusal(`node "${node.id}" cannot hold child nodes`, 'choose a parent whose model has children')
     }
     const length = parent ? (node?.children?.length ?? 0) : document.children.length
-    if (location.index > length) throw new DocumentCommandRefusal(`index ${location.index} is outside 0..${length}`, 'use an index in the parent')
+    if (location.index > length)
+      throw new DocumentCommandRefusal(`index ${location.index} is outside 0..${length}`, 'use an index in the parent')
     return { parent: { kind: 'node', id: parent?.node.id ?? document.id }, index: location.index }
   }
   const sibling = resolveNode(document, 'before' in location ? location.before : location.after)

@@ -49,7 +49,11 @@ export function markCompositionIdentities(paragraph: Element, identityAttribute:
   }
 }
 
-export function markCompositionContinuations(fragments: readonly ParentNode[], identityAttribute: string, continuationAttribute: string): void {
+export function markCompositionContinuations(
+  fragments: readonly ParentNode[],
+  identityAttribute: string,
+  continuationAttribute: string,
+): void {
   const seen = new Set<string>()
   for (const fragment of fragments) {
     for (const element of fragment.querySelectorAll(`[${identityAttribute}]`)) {
@@ -121,6 +125,15 @@ export function rewriteParagraph(
   continuationAttribute: string,
   variableValueAttribute: string,
 ): void {
-  const output = paragraphLineNodes(paragraph, tokens, lines, doc, direction, identityAttribute, continuationAttribute, variableValueAttribute)
+  const output = paragraphLineNodes(
+    paragraph,
+    tokens,
+    lines,
+    doc,
+    direction,
+    identityAttribute,
+    continuationAttribute,
+    variableValueAttribute,
+  )
   paragraph.replaceChildren(...output)
 }

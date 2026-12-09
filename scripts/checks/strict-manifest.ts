@@ -3,7 +3,7 @@ import type { Finding } from './rules.ts'
 export function checkStrictTypeScriptManifest(
   strictRoots: readonly string[],
   include: readonly string[],
-  biomeIncludes: readonly string[] | undefined,
+  biomeLineWidth: number | undefined,
 ): Finding[] {
   const expected = [...strictRoots].sort()
   const actual = [...include].sort()
@@ -15,17 +15,11 @@ export function checkStrictTypeScriptManifest(
       message: `include must equal architecture.ts STRICT_SOURCE_ROOTS (expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}).`,
     })
   }
-  const expectedBiomeIncludes = expected.map((root) => `${root}/**`).sort()
-  const actualBiomeIncludes = biomeIncludes === undefined ? undefined : [...biomeIncludes].sort()
-  if (
-    actualBiomeIncludes === undefined ||
-    expectedBiomeIncludes.length !== actualBiomeIncludes.length ||
-    !expectedBiomeIncludes.every((root, index) => root === actualBiomeIncludes[index])
-  ) {
+  if (biomeLineWidth !== 140) {
     findings.push({
       rule: 'architecture',
       path: 'biome.json',
-      message: `the 140-column override includes must equal architecture.ts STRICT_SOURCE_ROOTS globs (expected ${JSON.stringify(expectedBiomeIncludes)}, received ${JSON.stringify(actualBiomeIncludes)}).`,
+      message: `the repository-wide formatter line width must be 140 (received ${JSON.stringify(biomeLineWidth)}).`,
     })
   }
   return findings

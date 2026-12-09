@@ -31,7 +31,9 @@ test('validates condition and edition names and references', () => {
   expect(() => Document.parse({ ...valid, conditions: [...valid.conditions, ...valid.conditions] })).toThrow(
     /condition name.*student.*is declared more than once/,
   )
-  expect(() => Document.parse({ ...valid, editions: [...valid.editions, ...valid.editions] })).toThrow(/edition name.*student.*is declared more than once/)
+  expect(() => Document.parse({ ...valid, editions: [...valid.editions, ...valid.editions] })).toThrow(
+    /edition name.*student.*is declared more than once/,
+  )
 })
 
 test.each([

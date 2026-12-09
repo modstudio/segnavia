@@ -34,19 +34,23 @@ async function ambiguousIdml(): Promise<Uint8Array> {
     },
     {
       name: 'Resources/Styles.xml',
-      content: '<idPkg:Styles><ParagraphStyle Self="heading" Name="Heading"/><ParagraphStyle Self="body-style" Name="Body"/></idPkg:Styles>',
+      content:
+        '<idPkg:Styles><ParagraphStyle Self="heading" Name="Heading"/><ParagraphStyle Self="body-style" Name="Body"/></idPkg:Styles>',
     },
     {
       name: 'Stories/one.xml',
-      content: '<Story Self="one"><ParagraphStyleRange AppliedParagraphStyle="heading"><Content>First</Content></ParagraphStyleRange></Story>',
+      content:
+        '<Story Self="one"><ParagraphStyleRange AppliedParagraphStyle="heading"><Content>First</Content></ParagraphStyleRange></Story>',
     },
     {
       name: 'Stories/two.xml',
-      content: '<Story Self="two"><ParagraphStyleRange AppliedParagraphStyle="heading"><Content>Second</Content></ParagraphStyleRange></Story>',
+      content:
+        '<Story Self="two"><ParagraphStyleRange AppliedParagraphStyle="heading"><Content>Second</Content></ParagraphStyleRange></Story>',
     },
     {
       name: 'Stories/three.xml',
-      content: '<Story Self="three"><ParagraphStyleRange AppliedParagraphStyle="body-style"><Content>Third</Content></ParagraphStyleRange></Story>',
+      content:
+        '<Story Self="three"><ParagraphStyleRange AppliedParagraphStyle="body-style"><Content>Third</Content></ParagraphStyleRange></Story>',
     },
   ])
 }
@@ -56,12 +60,16 @@ test('inspects ambiguity, refuses it by id and labels, then imports answered par
   const inspection = await inspectIdml(bytes)
   expect(JSON.parse(JSON.stringify(inspection))).toEqual(inspection)
   expect(inspection.questions[0]?.id).toBe('parts')
-  expect(inspection.questions[0]?.candidates.map((candidate) => candidate.label)).toContain('Master Open; Paragraph style Heading; IDML sections')
+  expect(inspection.questions[0]?.candidates.map((candidate) => candidate.label)).toContain(
+    'Master Open; Paragraph style Heading; IDML sections',
+  )
   await expect(importIdml(bytes)).rejects.toThrow('conversion question "parts" is unanswered')
   const titles = await inspectIdml(bytes, { parts: { master: 'Open' } })
   expect(titles.questions[0]?.id).toBe('titles')
   const result = await importIdml(bytes, { answers: { parts: { master: 'Open' }, titles: { list: ['First part', 'Second part'] } } })
-  expect(bookFromDocument(result.document).body.map((entry) => ('name' in entry ? [entry.name, entry.title, entry.children.length] : []))).toEqual([
+  expect(
+    bookFromDocument(result.document).body.map((entry) => ('name' in entry ? [entry.name, entry.title, entry.children.length] : [])),
+  ).toEqual([
     ['part-1', 'First part', 0],
     ['part-2', 'Second part', 1],
   ])
@@ -72,7 +80,9 @@ test('refuses invalid master, style, page, and title-count answers with file fac
   await expect(inspectIdml(bytes, { parts: { master: 'Missing' } })).rejects.toThrow('it has "Open", "Body"')
   await expect(inspectIdml(bytes, { parts: { paragraphStyle: 'Missing' } })).rejects.toThrow('it has "Heading", "Body"')
   await expect(inspectIdml(bytes, { parts: { pages: ['missing'] } })).rejects.toThrow('the IDML has "1", "2", "3"')
-  await expect(inspectIdml(bytes, { parts: { master: 'Open' }, titles: { paragraphStyle: 'Missing' } })).rejects.toThrow('answer titles with a paragraph style')
+  await expect(inspectIdml(bytes, { parts: { master: 'Open' }, titles: { paragraphStyle: 'Missing' } })).rejects.toThrow(
+    'answer titles with a paragraph style',
+  )
   await expect(inspectIdml(bytes, { parts: { master: 'Open' }, titles: { list: ['one'] } })).rejects.toThrow('produces 2 parts')
 })
 

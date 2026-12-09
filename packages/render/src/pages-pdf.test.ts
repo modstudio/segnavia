@@ -22,7 +22,9 @@ async function cssPiece(pixels: number, height = pixels): Promise<Uint8Array> {
 }
 
 function drawScale(content: string): { x: number; y: number } {
-  const match = [...content.matchAll(/([+-]?(?:\d+\.?\d*|\.\d+)) 0 0 ([+-]?(?:\d+\.?\d*|\.\d+)) [+-]?(?:\d+\.?\d*|\.\d+) [+-]?(?:\d+\.?\d*|\.\d+) cm/g)].at(-1)
+  const match = [
+    ...content.matchAll(/([+-]?(?:\d+\.?\d*|\.\d+)) 0 0 ([+-]?(?:\d+\.?\d*|\.\d+)) [+-]?(?:\d+\.?\d*|\.\d+) [+-]?(?:\d+\.?\d*|\.\d+) cm/g),
+  ].at(-1)
   if (!match) throw new Error(`no placement transform in: ${content}`)
   return { x: Number(match[1]), y: Number(match[2]) }
 }
@@ -69,7 +71,10 @@ test('pagesPdf renders the page objects with a document view of the prepared slo
 test('pagesPdf gives each page only its own slot measurement marks', async () => {
   const declarations = [{ key: 'name', label: 'Name', type: 'text' as const, required: false, overflow: 'refuse' as const }]
   const slots = await prepareSlotCollection([declarations, declarations], { fill: { id: 'host', values: { name: 'Ada' } } })
-  const pages = [Page.parse({ html: slots.apply('<p data-slot-value="name">Name</p>') }), Page.parse({ html: slots.apply('<p>Unbound</p>') })]
+  const pages = [
+    Page.parse({ html: slots.apply('<p data-slot-value="name">Name</p>') }),
+    Page.parse({ html: slots.apply('<p>Unbound</p>') }),
+  ]
   const tab = {
     waitForFunction: async () => {
       throw new Error('deadline')
@@ -144,7 +149,10 @@ test('pagesPdf keeps every input aligned with the slot frames its HTML produced'
 })
 
 test('pagesPdf applies sheets to the joined output instead of each inner page', async () => {
-  const inputs = [Page.parse({ html: '<p>One</p>', size: { width: 336, height: 192 } }), Page.parse({ html: '<p>Two</p>', size: { width: 336, height: 192 } })]
+  const inputs = [
+    Page.parse({ html: '<p>One</p>', size: { width: 336, height: 192 } }),
+    Page.parse({ html: '<p>Two</p>', size: { width: 336, height: 192 } }),
+  ]
   const innerLimits: unknown[] = []
   const render = renderPagesPdf(
     inputs,

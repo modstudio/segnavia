@@ -24,7 +24,10 @@ export function tableFixtureRows(hebrew: boolean, count: number): { html: string
 export function wrappedTableHtml(hebrew: boolean): string {
   const headings = hebrew ? ['אות עטופה', 'ערך עטוף'] : ['Wrapped letter', 'Wrapped value']
   const rows = tableFixtureRows(hebrew, 46)
-  return markdownHtml(`| ${headings[0]} | ${headings[1]} |\n| --- | --- |\n${rows.markdown}`, { dir: hebrew ? 'rtl' : 'ltr', lang: hebrew ? 'he' : 'en' })
+  return markdownHtml(`| ${headings[0]} | ${headings[1]} |\n| --- | --- |\n${rows.markdown}`, {
+    dir: hebrew ? 'rtl' : 'ltr',
+    lang: hebrew ? 'he' : 'en',
+  })
 }
 
 export function marginTableHtml(hebrew: boolean): string {

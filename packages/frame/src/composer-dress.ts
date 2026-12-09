@@ -28,7 +28,9 @@ export async function dressPlanPagesImplementation<T, P extends ProgressPages>(
 ): Promise<P> {
   const pages = createPages()
   pages.setAttribute('data-segnavia-pages', '')
-  const selected = plan.pages.flatMap((page, index) => (page && (only === null || only === undefined || only === index + 1) ? [{ page, index }] : []))
+  const selected = plan.pages.flatMap((page, index) =>
+    page && (only === null || only === undefined || only === index + 1) ? [{ page, index }] : [],
+  )
   const total = selected.length
   if (!progressEnabled) {
     for (const entry of selected) place(pages, entry.page, entry.index)
@@ -70,7 +72,8 @@ export function fillRegionImplementation(
   motifAttribute: string,
 ): string {
   const placements = placementsIn(html).filter(
-    (placement, index, all) => !all.some((container, other) => other !== index && container.start < placement.start && container.end >= placement.end),
+    (placement, index, all) =>
+      !all.some((container, other) => other !== index && container.start < placement.start && container.end >= placement.end),
   )
   let output = html
   for (const placement of [...placements].reverse()) {
@@ -80,7 +83,9 @@ export function fillRegionImplementation(
       continue
     }
     const opening = html.slice(placement.start, placement.openEnd)
-    const cleaned = opening.replace(new RegExp(`\\s${motifAttribute}(?:-[\\w-]+)?\\s*=\\s*(?:(["'])([^"']*)\\1|[^\\s>]+)`, 'gi'), '').replace(/\/\s*>$/, '>')
+    const cleaned = opening
+      .replace(new RegExp(`\\s${motifAttribute}(?:-[\\w-]+)?\\s*=\\s*(?:(["'])([^"']*)\\1|[^\\s>]+)`, 'gi'), '')
+      .replace(/\/\s*>$/, '>')
     const replacement = value ? `${cleaned}${value}</${placement.tag}>` : ''
     output = `${output.slice(0, placement.start)}${replacement}${output.slice(placement.end)}`
   }
@@ -143,7 +148,12 @@ export function markFurnitureOverflow(region: HTMLElement, page: Element, entrie
   })
 }
 
-export function markRegionOverflow(root: Element, folio: string, excessOf: (element: Element) => RegionExcess, entries: PreflightEntry[]): void {
+export function markRegionOverflow(
+  root: Element,
+  folio: string,
+  excessOf: (element: Element) => RegionExcess,
+  entries: PreflightEntry[],
+): void {
   const template = root.getAttribute('data-template') ?? ''
   const regions = root.querySelectorAll('[data-region]')
   for (const region of regions) {
@@ -163,7 +173,12 @@ export function markRegionOverflow(root: Element, folio: string, excessOf: (elem
   }
 }
 
-export function markComposedOverflow(root: Element, pageMarker: string, excessOf: (element: Element) => RegionExcess, entries: PreflightEntry[]): void {
+export function markComposedOverflow(
+  root: Element,
+  pageMarker: string,
+  excessOf: (element: Element) => RegionExcess,
+  entries: PreflightEntry[],
+): void {
   const furnitureRegions = root.querySelectorAll<HTMLElement>('[data-segnavia-region]')
   for (const region of furnitureRegions) {
     const page = region.closest(`[${pageMarker}]`)

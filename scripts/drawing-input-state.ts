@@ -71,7 +71,11 @@ export function currentDrawingInputRecord(root: string): DrawingInputRecord {
   return {
     image: IMAGE_DRAWING_VERSION,
     cover: COVER_DRAWING_VERSION,
-    fingerprint: drawingInputFingerprint({ files, playwrightCore: manifest.devDependencies['playwright-core'], noNetworkArgs: NO_NETWORK_ARGS }),
+    fingerprint: drawingInputFingerprint({
+      files,
+      playwrightCore: manifest.devDependencies['playwright-core'],
+      noNetworkArgs: NO_NETWORK_ARGS,
+    }),
   }
 }
 
@@ -82,6 +86,8 @@ export function readDrawingInputRecord(root: string): DrawingInputRecord {
 export function drawingInputState(root: string, changedFiles: readonly string[]): DrawingInputState {
   return {
     ...currentDrawingInputRecord(root),
-    changedFiles: changedFiles.filter((file) => DRAWING_INPUTS.includes(file as (typeof DRAWING_INPUTS)[number]) || file === 'packages/render/package.json'),
+    changedFiles: changedFiles.filter(
+      (file) => DRAWING_INPUTS.includes(file as (typeof DRAWING_INPUTS)[number]) || file === 'packages/render/package.json',
+    ),
   }
 }

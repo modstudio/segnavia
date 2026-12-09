@@ -33,7 +33,9 @@ function htmlThumbnail(
   const deck = Deck.parse({ title: 'Thumbnail', slides: [{ id: 'one', content: { kind: 'html', html } }] })
   const slide = deck.slides[0]
   if (!slide) throw new Error('Expected a slide.')
-  return thumbnailCanvas(host, deck, slide, 0, slide.content as ResolvedContent, '', slots, origins, reportsAnimation, fonts).querySelector('iframe')
+  return thumbnailCanvas(host, deck, slide, 0, slide.content as ResolvedContent, '', slots, origins, reportsAnimation, fonts).querySelector(
+    'iframe',
+  )
 }
 
 describe('thumbnail geometry and resolution identity', () => {
@@ -104,7 +106,9 @@ describe('thumbnail geometry and resolution identity', () => {
   })
 
   test('passes approved image origins to the slide frame CSP', () => {
-    const frame = htmlThumbnail('<img src="https://images.example/a.png">', undefined, false, [{ origin: 'https://images.example', kinds: ['image'] }])
+    const frame = htmlThumbnail('<img src="https://images.example/a.png">', undefined, false, [
+      { origin: 'https://images.example', kinds: ['image'] },
+    ])
     expect(frame?.srcdoc).toMatch(/img-src [^;]*https:\/\/images\.example/)
   })
 

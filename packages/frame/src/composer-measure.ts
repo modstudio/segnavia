@@ -84,7 +84,14 @@ export function inlineLevelDisplay(display: string): boolean {
 }
 
 export function skippableDescendantBoxDisplay(display: string): boolean {
-  return display === 'none' || display === 'contents' || inlineLevelDisplay(display) || display === 'ruby' || display === 'ruby-base' || display === 'ruby-text'
+  return (
+    display === 'none' ||
+    display === 'contents' ||
+    inlineLevelDisplay(display) ||
+    display === 'ruby' ||
+    display === 'ruby-base' ||
+    display === 'ruby-text'
+  )
 }
 
 export function decorationBoxTop(candidate: Element, top: number, origin: number, borderTop: number): number {
@@ -100,7 +107,11 @@ export function measuredDecorationBoxes(element: Element, origin: number, elemen
   for (const [index, candidate] of candidates.entries()) {
     const style = index === 0 ? elementStyle : getComputedStyle(candidate)
     const rootSkipped =
-      style.display === 'none' || style.display === 'contents' || style.display === 'ruby' || style.display === 'ruby-base' || style.display === 'ruby-text'
+      style.display === 'none' ||
+      style.display === 'contents' ||
+      style.display === 'ruby' ||
+      style.display === 'ruby-base' ||
+      style.display === 'ruby-text'
     if (index === 0 ? rootSkipped : skippableDescendantBoxDisplay(style.display)) continue
     const shadowValue = String(style.boxShadow)
     const shadows = parseBoxShadows(shadowValue)
@@ -249,7 +260,8 @@ export function linesWithChildContentBox(lines: readonly MeasuredLineBox[], elem
   const style = getComputedStyle(element)
   const box = element.getBoundingClientRect()
   const contentTop = box.top + (Number.parseFloat(style.borderTopWidth) || 0) + (Number.parseFloat(style.paddingTop) || 0) - origin
-  const contentBottom = box.bottom - (Number.parseFloat(style.borderBottomWidth) || 0) - (Number.parseFloat(style.paddingBottom) || 0) - origin
+  const contentBottom =
+    box.bottom - (Number.parseFloat(style.borderBottomWidth) || 0) - (Number.parseFloat(style.paddingBottom) || 0) - origin
   const first = measured[0]
   const last = measured.at(-1)
   if (first) first.top = Math.min(first.top, contentTop)

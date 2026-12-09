@@ -71,7 +71,9 @@ describe('styled parts', () => {
     const player = input.sources['segnavia-player']
     if (!player) throw new Error('missing player fixture')
     const sources = { ...input.sources, 'segnavia-player': { ...player, text: `${player.text}<div part='extra'></div>` } }
-    expect(checkStyledParts({ ...input, sources }).map((finding) => finding.message)).toContain('segnavia-player parts differ from its source: add extra.')
+    expect(checkStyledParts({ ...input, sources }).map((finding) => finding.message)).toContain(
+      'segnavia-player parts differ from its source: add extra.',
+    )
   })
 
   test('refuses part property assignments and dynamic exportparts', () => {

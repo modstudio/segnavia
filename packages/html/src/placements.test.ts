@@ -110,7 +110,9 @@ describe('resolvePlacements', () => {
     const sound = { format: 'mp3' as const, durationMs: 3_723_000, image: 'art' }
     const output = await resolvePlacementsWithSounds('<img data-segnavia-media="theme">', {
       resolvePlacement: async (placement) =>
-        placement.address === 'theme' ? { kind: 'sound' as const, sound, src: 'theme.mp3' } : { kind: 'media' as const, media: media(), src: png },
+        placement.address === 'theme'
+          ? { kind: 'sound' as const, sound, src: 'theme.mp3' }
+          : { kind: 'media' as const, media: media(), src: png },
       purpose: 'screen',
       width: 100,
       signal,
@@ -172,7 +174,12 @@ describe('resolvePlacements', () => {
     })
     expect(printed).toContain('data-segnavia-placed-pdf="1"')
     expect(printed).toContain('width%3D%22773.3333333333333%22%20height%3D%221013.3333333333333%22')
-    const screen = await resolvePlacements('<img data-segnavia-media="a">', { resolvePlacement: resolve, purpose: 'screen', width: 100, signal })
+    const screen = await resolvePlacements('<img data-segnavia-media="a">', {
+      resolvePlacement: resolve,
+      purpose: 'screen',
+      width: 100,
+      signal,
+    })
     expect(screen).toContain(`src="${png}"`)
     expect(screen).not.toContain('data-segnavia-placed-pdf')
     const srcOnly = await resolvePlacements('<img data-segnavia-media="a">', {
@@ -254,18 +261,21 @@ describe('resolvePlacements', () => {
     expect(output).toContain('data:image/png;base64,AA\nBB')
   })
 
-  test.each(['https://example.com/x.png', 'blob:x', 'data:text/html,x', 'data:image/svg+xmlx,x'])('refuses unsafe source %s', async (src) => {
-    const reports: unknown[] = []
-    const output = await resolvePlacements('<img data-segnavia-media="a">', {
-      resolvePlacement: async () => ({ kind: 'media', media: media(), src }),
-      purpose: 'screen',
-      width: 100,
-      signal,
-      report: (entry) => reports.push(entry),
-    })
-    expect(output).toContain('data-segnavia-placement="missing"')
-    expect(reports).toEqual([{ address: 'a', page: undefined, reason: 'refused-src' }])
-  })
+  test.each(['https://example.com/x.png', 'blob:x', 'data:text/html,x', 'data:image/svg+xmlx,x'])(
+    'refuses unsafe source %s',
+    async (src) => {
+      const reports: unknown[] = []
+      const output = await resolvePlacements('<img data-segnavia-media="a">', {
+        resolvePlacement: async () => ({ kind: 'media', media: media(), src }),
+        purpose: 'screen',
+        width: 100,
+        signal,
+        report: (entry) => reports.push(entry),
+      })
+      expect(output).toContain('data-segnavia-placement="missing"')
+      expect(reports).toEqual([{ address: 'a', page: undefined, reason: 'refused-src' }])
+    },
+  )
 
   test('fills absent alt and resolved direction but does not label an authored alt', async () => {
     const resolver: ResolvePlacement = async (placement) => ({

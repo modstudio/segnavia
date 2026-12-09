@@ -109,7 +109,13 @@ function insertJoiner(document: Document, element: Element, direction: Direction
   else element.parentNode?.insertBefore(joiner, element)
 }
 
-function rewriteGap(document: Document, element: Element, direction: Direction, styleOf: StyleReader, gapReplacement: typeof keepGap): void {
+function rewriteGap(
+  document: Document,
+  element: Element,
+  direction: Direction,
+  styleOf: StyleReader,
+  gapReplacement: typeof keepGap,
+): void {
   const block = containingBlock(element, styleOf)
   if (!block) return
   const gap = gapPieces(element, direction, block, styleOf)

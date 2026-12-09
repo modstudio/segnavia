@@ -121,7 +121,9 @@ describe('folded imposition', () => {
       panels: [100, 100],
     })
     expect(result.success).toBe(false)
-    expect(result.error?.issues).toEqual([expect.objectContaining({ path: ['panels'], message: 'panels needs fold; set fold or remove panels' })])
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ['panels'], message: 'panels needs fold; set fold or remove panels' }),
+    ])
   })
 
   test('a grid over the panel ceiling does not name a fold', () => {

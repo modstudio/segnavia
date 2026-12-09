@@ -22,8 +22,18 @@ export const DOCUMENT_NODE_SAMPLES: Record<DocumentNodeType, Sample> = {
     name: 'body',
     children: [{ type: 'flow', id: `division-flow-${seed}`, title: 'Flow', html: HEBREW }],
   }),
-  part: (seed) => ({ type: 'part', id: `part-${seed}`, name: 'part', children: [{ type: 'flow', id: `part-flow-${seed}`, title: 'Flow', html: HEBREW }] }),
-  section: (seed) => ({ type: 'section', id: `section-${seed}`, title: 'Section', children: [{ type: 'flow', id: `section-flow-${seed}`, html: HEBREW }] }),
+  part: (seed) => ({
+    type: 'part',
+    id: `part-${seed}`,
+    name: 'part',
+    children: [{ type: 'flow', id: `part-flow-${seed}`, title: 'Flow', html: HEBREW }],
+  }),
+  section: (seed) => ({
+    type: 'section',
+    id: `section-${seed}`,
+    title: 'Section',
+    children: [{ type: 'flow', id: `section-flow-${seed}`, html: HEBREW }],
+  }),
   flow: (seed) => ({ type: 'flow', id: `flow-${seed}`, title: 'Flow', html: HEBREW }),
   page: (seed) => ({ type: 'page', id: `page-${seed}`, body: { html: HEBREW } }),
   slide: (seed) => ({ type: 'slide', id: `slide-${seed}`, content: { kind: 'html', html: HEBREW }, notes: HEBREW }),
@@ -39,7 +49,13 @@ export const DOCUMENT_NODE_SAMPLES: Record<DocumentNodeType, Sample> = {
     rectangle: { x: 0, y: 0, width: 20, height: 20 },
     items: [],
   }),
-  parentPage: (seed) => ({ type: 'parentPage', id: `parent-${seed}`, name: 'body', geometry: {}, regions: { side: { edge: 'inlineEnd', html: HEBREW } } }),
+  parentPage: (seed) => ({
+    type: 'parentPage',
+    id: `parent-${seed}`,
+    name: 'body',
+    geometry: {},
+    regions: { side: { edge: 'inlineEnd', html: HEBREW } },
+  }),
   template: (seed) => ({ type: 'template', id: `template-${seed}`, name: 'body', html: HEBREW }),
   noteSeries: (seed) => ({ type: 'noteSeries', id: `notes-${seed}`, name: `notes-${seed}`, placement: 'book', numbering: 'book' }),
   variable: (seed) => ({ type: 'variable', id: `variable-${seed}`, name: 'folio', kind: 'folio' }),
@@ -64,20 +80,41 @@ function base(kind: DocumentKind, seed: number): Record<string, unknown> {
           name: 'a',
           title: 'Part',
           html: HEBREW,
-          children: [{ type: 'section', id: `section-a-${seed}`, title: 'A', children: [{ type: 'flow', id: `flow-a-${seed}`, html: HEBREW }] }],
+          children: [
+            { type: 'section', id: `section-a-${seed}`, title: 'A', children: [{ type: 'flow', id: `flow-a-${seed}`, html: HEBREW }] },
+          ],
         },
         {
           type: 'part',
           id: `part-b-${seed}`,
           name: 'b',
-          children: [{ type: 'section', id: `section-b-${seed}`, title: 'B', children: [{ type: 'flow', id: `flow-b-${seed}`, html: HEBREW }] }],
+          children: [
+            { type: 'section', id: `section-b-${seed}`, title: 'B', children: [{ type: 'flow', id: `flow-b-${seed}`, html: HEBREW }] },
+          ],
         },
       ],
-      parentPages: [{ type: 'parentPage', id: `base-parent-${seed}`, name: 'body', geometry: {}, regions: { head: { edge: 'blockStart', html: HEBREW } } }],
-      templates: [{ type: 'template', id: `base-template-${seed}`, name: 'body', html: HEBREW, slots: [{ key: 'name', label: 'Name', type: 'text' }] }],
+      parentPages: [
+        {
+          type: 'parentPage',
+          id: `base-parent-${seed}`,
+          name: 'body',
+          geometry: {},
+          regions: { head: { edge: 'blockStart', html: HEBREW } },
+        },
+      ],
+      templates: [
+        {
+          type: 'template',
+          id: `base-template-${seed}`,
+          name: 'body',
+          html: HEBREW,
+          slots: [{ key: 'name', label: 'Name', type: 'text' }],
+        },
+      ],
       noteSeries: [{ type: 'noteSeries', id: `base-notes-${seed}`, name: 'notes', placement: 'book', numbering: 'book' }],
     }
-  if (kind === 'deck') return { ...common, title: 'Deck', children: [DOCUMENT_NODE_SAMPLES.slide(seed), DOCUMENT_NODE_SAMPLES.slide(seed + 10_000)] }
+  if (kind === 'deck')
+    return { ...common, title: 'Deck', children: [DOCUMENT_NODE_SAMPLES.slide(seed), DOCUMENT_NODE_SAMPLES.slide(seed + 10_000)] }
   if (kind === 'page') return { ...common, style: { fonts: {} }, children: [DOCUMENT_NODE_SAMPLES.page(seed)] }
   if (kind === 'printed')
     return {
@@ -85,7 +122,15 @@ function base(kind: DocumentKind, seed: number): Record<string, unknown> {
       print: { paper: 'a4' },
       parentRules: [{ parent: 'body' }],
       style: { fonts: {} },
-      parentPages: [{ type: 'parentPage', id: `printed-parent-${seed}`, name: 'body', geometry: {}, regions: { foot: { edge: 'blockEnd', html: HEBREW } } }],
+      parentPages: [
+        {
+          type: 'parentPage',
+          id: `printed-parent-${seed}`,
+          name: 'body',
+          geometry: {},
+          regions: { foot: { edge: 'blockEnd', html: HEBREW } },
+        },
+      ],
       children: [DOCUMENT_NODE_SAMPLES.page(seed)],
     }
   return {
@@ -171,7 +216,9 @@ function mutateContent(value: unknown): unknown {
   }
   if (value && typeof value === 'object') {
     const copy = structuredClone(value) as Record<string, unknown>
-    const key = Object.keys(copy).find((candidate) => !['kind', 'type', 'id', 'edge'].includes(candidate) && typeof copy[candidate] === 'string')
+    const key = Object.keys(copy).find(
+      (candidate) => !['kind', 'type', 'id', 'edge'].includes(candidate) && typeof copy[candidate] === 'string',
+    )
     if (key) {
       copy[key] = `${copy[key]}${HEBREW}`
       return copy
@@ -291,7 +338,8 @@ export function randomEdit(document: DocumentValue, seed: number): DocumentValue
     (action === 6 && bookStructureEdit(edited, 'across', seed)) ||
     (action === 7 && definitionEdit(edited, seed)) ||
     (action === 8 && contentEdit(edited, seed, false))
-  if (!changed && !contentEdit(edited, seed, false) && !structuralEdit(edited, seed, false)) throw new Error(`seed ${seed} produced no valid edit`)
+  if (!changed && !contentEdit(edited, seed, false) && !structuralEdit(edited, seed, false))
+    throw new Error(`seed ${seed} produced no valid edit`)
   return Document.parse(edited)
 }
 

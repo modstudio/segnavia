@@ -36,8 +36,26 @@ type Gesture =
       shift?: boolean
       dragged: boolean
     }
-  | { kind: 'section'; pointerId: number; start: Point; before: Board; sectionId: string; base: readonly string[]; shift: boolean; dragged: boolean }
-  | { kind: 'marquee'; pointerId: number; start: Point; before: Board; base: readonly string[]; shift: boolean; node: HTMLElement; dragged: boolean }
+  | {
+      kind: 'section'
+      pointerId: number
+      start: Point
+      before: Board
+      sectionId: string
+      base: readonly string[]
+      shift: boolean
+      dragged: boolean
+    }
+  | {
+      kind: 'marquee'
+      pointerId: number
+      start: Point
+      before: Board
+      base: readonly string[]
+      shift: boolean
+      node: HTMLElement
+      dragged: boolean
+    }
   | { kind: 'resize'; pointerId: number; start: Point; before: Board; id: string; corner: string; dragged: boolean }
   | { kind: 'label-resize'; pointerId: number; start: Point; before: Board; id: string; currentWidth: number; dragged: boolean }
   | { kind: 'noop'; pointerId: number; start: Point; before: Board; dragged: boolean }
@@ -86,14 +104,30 @@ export class BoardEditingInput implements BoardPointerDelegate {
       const id = labelHandle.dataset.labelResizeHandle
       const currentWidth = id ? bridge.shapes().labels[id]?.width : undefined
       return id && currentWidth
-        ? { kind: 'label-resize', pointerId: event.pointerId, start: bridge.local(event), before: current, id, currentWidth, dragged: false }
+        ? {
+            kind: 'label-resize',
+            pointerId: event.pointerId,
+            start: bridge.local(event),
+            before: current,
+            id,
+            currentWidth,
+            dragged: false,
+          }
         : null
     }
     const handle = boardPathElement(event, 'resizeHandle')
     if (handle && this.enabled.resize) {
       const id = this.board.selection[0]
       return id
-        ? { kind: 'resize', pointerId: event.pointerId, start: bridge.local(event), before: current, id, corner: handle.dataset.corner ?? '', dragged: false }
+        ? {
+            kind: 'resize',
+            pointerId: event.pointerId,
+            start: bridge.local(event),
+            before: current,
+            id,
+            corner: handle.dataset.corner ?? '',
+            dragged: false,
+          }
         : null
     }
     const sectionId = boardPathElement(event, 'boardSectionTitle')?.dataset.boardSectionTitle
@@ -160,9 +194,15 @@ export class BoardEditingInput implements BoardPointerDelegate {
       const assigned = assignMembership(moved, bridge.shapes(), gesture.ids, boardPoint, gesture.before.sections)
       const target = [...assigned.sections].reverse().find((section) => section.items.some((id) => gesture.ids.includes(id)))
       bridge.setDropTarget(target?.id)
-      const drop = target?.layout === 'manual' ? undefined : target ? gridDropTarget(gesture.before, bridge.shapes(), target.id, boardPoint) : undefined
+      const drop =
+        target?.layout === 'manual'
+          ? undefined
+          : target
+            ? gridDropTarget(gesture.before, bridge.shapes(), target.id, boardPoint)
+            : undefined
       renderDropMarker(bridge.overlay, gesture.before, target?.id, drop, bridge.view(), bridge.shapes())
-    } else if (gesture.kind === 'section' && gesture.sectionId && this.enabled.move) this.callbacks.live(moveSection(gesture.before, gesture.sectionId, delta))
+    } else if (gesture.kind === 'section' && gesture.sectionId && this.enabled.move)
+      this.callbacks.live(moveSection(gesture.before, gesture.sectionId, delta))
     else if (gesture.kind === 'marquee') this.updateMarquee(gesture, point)
     else if (gesture.kind === 'label-resize' && this.enabled.labelResize) {
       const edge = screenToBoard(bridge.view(), point).x
@@ -183,12 +223,20 @@ export class BoardEditingInput implements BoardPointerDelegate {
     if (!gesture || gesture.pointerId !== event.pointerId) return false
     this.gesture = null
     this.callbacks.bridge().setDropTarget()
-    renderDropMarker(this.callbacks.bridge().overlay, undefined, undefined, undefined, this.callbacks.bridge().view(), this.callbacks.bridge().shapes())
+    renderDropMarker(
+      this.callbacks.bridge().overlay,
+      undefined,
+      undefined,
+      undefined,
+      this.callbacks.bridge().view(),
+      this.callbacks.bridge().shapes(),
+    )
     if (gesture.kind === 'marquee') {
       gesture.node.remove()
       if (!gesture.dragged) this.board.selection = []
     } else if (!gesture.dragged && gesture.kind === 'move') this.finishClick(gesture)
-    else if (!gesture.dragged && gesture.kind === 'section') this.board.selection = selectBoardNode(gesture.base, gesture.sectionId, gesture.shift)
+    else if (!gesture.dragged && gesture.kind === 'section')
+      this.board.selection = selectBoardNode(gesture.base, gesture.sectionId, gesture.shift)
     else if (gesture.dragged && gesture.kind !== 'noop') this.finishEdit(gesture, event)
     return true
   }
@@ -210,10 +258,15 @@ export class BoardEditingInput implements BoardPointerDelegate {
       const withoutGridPlacement = removeFromGrid(moved, bridge.shapes(), itemIds)
       const assigned = assignMembership(withoutGridPlacement, bridge.shapes(), itemIds, release, gesture.before.sections)
       const target = [...assigned.sections].reverse().find((section) => section.items.some((id) => itemIds.includes(id)))
-      const drop = target?.layout === 'manual' ? undefined : target ? gridDropTarget(gesture.before, bridge.shapes(), target.id, release) : undefined
-      const placed = target && target.layout !== 'manual' && drop ? insertIntoGrid(moved, bridge.shapes(), target.id, itemIds, drop) : assigned
+      const drop =
+        target?.layout === 'manual' ? undefined : target ? gridDropTarget(gesture.before, bridge.shapes(), target.id, release) : undefined
+      const placed =
+        target && target.layout !== 'manual' && drop ? insertIntoGrid(moved, bridge.shapes(), target.id, itemIds, drop) : assigned
       // item-move's point target cannot keep the drag offset apart from the drop point.
-      this.callbacks.commit(gesture.before, settleBoard(gesture.before, placed, bridge.shapes(), gesture.ids), { kind: 'move', ids: gesture.ids })
+      this.callbacks.commit(gesture.before, settleBoard(gesture.before, placed, bridge.shapes(), gesture.ids), {
+        kind: 'move',
+        ids: gesture.ids,
+      })
     } else if (gesture.kind === 'section' && gesture.sectionId && this.enabled.move) {
       const members = gesture.before.sections.find((entry) => entry.id === gesture.sectionId)?.items ?? []
       // BoardCommand has no target that can place a section rectangle.
@@ -268,7 +321,8 @@ export class BoardEditingInput implements BoardPointerDelegate {
   }
 
   private moveByKey(event: KeyboardEvent): boolean {
-    if (!this.enabled.move || !this.board.selection.length || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return false
+    if (!this.enabled.move || !this.board.selection.length || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key))
+      return false
     const amount = event.shiftKey ? 10 : 1
     const delta = {
       x: event.key === 'ArrowLeft' ? -amount : event.key === 'ArrowRight' ? amount : 0,
@@ -309,7 +363,14 @@ export class BoardEditingInput implements BoardPointerDelegate {
     this.gesture = null
     if (!gesture) return
     this.callbacks.bridge().setDropTarget()
-    renderDropMarker(this.callbacks.bridge().overlay, undefined, undefined, undefined, this.callbacks.bridge().view(), this.callbacks.bridge().shapes())
+    renderDropMarker(
+      this.callbacks.bridge().overlay,
+      undefined,
+      undefined,
+      undefined,
+      this.callbacks.bridge().view(),
+      this.callbacks.bridge().shapes(),
+    )
     if (gesture.kind === 'marquee') gesture.node.remove()
     else if (restore && gesture.kind !== 'noop') this.callbacks.bridge().setOptimistic(gesture.before)
   }

@@ -2,8 +2,18 @@ import './prosemirror-environment.test-helper.ts'
 import { expect, test } from 'bun:test'
 import { NodeSelection } from '@tiptap/pm/state'
 import { ENGLISH_MARKDOWN_EDITOR_LABELS } from './markdown-editor-labels.ts'
-import { labelRawInline, type RawInlineIndicationDetail, RawInlineIndicator, selectedRawInlineAtom } from './markdown-raw-inline-indication.ts'
-import { RAW_INLINE_ATTRIBUTE, RAW_INLINE_DISPLAY_ATTRIBUTE, RAW_INLINE_NAME, RAW_INLINE_SOURCE_ATTRIBUTE } from './markdown-rich-raw-inline.ts'
+import {
+  labelRawInline,
+  type RawInlineIndicationDetail,
+  RawInlineIndicator,
+  selectedRawInlineAtom,
+} from './markdown-raw-inline-indication.ts'
+import {
+  RAW_INLINE_ATTRIBUTE,
+  RAW_INLINE_DISPLAY_ATTRIBUTE,
+  RAW_INLINE_NAME,
+  RAW_INLINE_SOURCE_ATTRIBUTE,
+} from './markdown-rich-raw-inline.ts'
 
 function atom(source = '[מוצג][מקור]', display = 'מוצג', parentElement: Element | null = null) {
   const attributes = new Map<string, string>([

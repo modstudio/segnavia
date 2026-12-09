@@ -20,7 +20,13 @@ async function visiblePopoverControls(h: Harness, context: string, selector: str
       const y = rect.top + rect.height / 2
       let center = document.elementFromPoint(x, y)
       while (center?.shadowRoot) center = center.shadowRoot.elementFromPoint(x, y)
-      return rect.left >= 0 && rect.top >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight && (center === element || element.contains(center))
+      return (
+        rect.left >= 0 &&
+        rect.top >= 0 &&
+        rect.right <= innerWidth &&
+        rect.bottom <= innerHeight &&
+        (center === element || element.contains(center))
+      )
     }
     return {
       panel: viewport(panel),
@@ -36,12 +42,17 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
   await page.goto(h.url('authoring-print-frames.html'))
   await page.waitForFunction(() => 'authoring' in window)
   const menuCount = () =>
-    document.querySelector('segnavia-player')?.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll('.slide-menu').length
+    document.querySelector('segnavia-player')?.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll('.slide-menu')
+      .length
   await page.waitForFunction(() => {
     const player = document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { index: number } } }
     return player.controller.state.index === 0
   })
-  check('script-refused thumbnails do not claim script-created animation', (await page.evaluate(menuCount)) === 0, String(await page.evaluate(menuCount)))
+  check(
+    'script-refused thumbnails do not claim script-created animation',
+    (await page.evaluate(menuCount)) === 0,
+    String(await page.evaluate(menuCount)),
+  )
   await page.locator(PLAYER).evaluate(async (player) => {
     await (player as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(1)
   })
@@ -63,11 +74,16 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
     await (player as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(2)
   })
   await page.waitForFunction(
-    () => document.querySelector('segnavia-player')?.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll('.slide-menu').length === 2,
+    () =>
+      document.querySelector('segnavia-player')?.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll('.slide-menu')
+        .length === 2,
   )
   const controls = await page.locator(PLAYER).evaluate((player) => {
     const items = player.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll<HTMLLIElement>('li[data-slide-id]') ?? []
-    return [...items].map((item) => ({ id: item.dataset.slideId, menu: item.querySelector('.slide-menu')?.getAttribute('aria-label') ?? null }))
+    return [...items].map((item) => ({
+      id: item.dataset.slideId,
+      menu: item.querySelector('.slide-menu')?.getAttribute('aria-label') ?? null,
+    }))
   })
   check(
     'only slides with an applicable setting have a menu',
@@ -110,7 +126,15 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
   await page.locator(`${PLAYER} segnavia-rail [data-back]`).click()
   check('Back returns to the settings list', await settingRow.isVisible(), String(await settingRow.isVisible()))
   await settingRow.press('Enter')
-  await visiblePopoverControls(h, 'wide rail panel', '.print-frame-panel', ['h2', 'p', 'output', 'input', '[data-back]', '[data-reset]', '[data-done]'])
+  await visiblePopoverControls(h, 'wide rail panel', '.print-frame-panel', [
+    'h2',
+    'p',
+    'output',
+    'input',
+    '[data-back]',
+    '[data-reset]',
+    '[data-done]',
+  ])
   const slider = page.locator(`${PLAYER} segnavia-rail .print-frame-panel input`)
   await slider.press('ArrowRight')
   const hundredMillisecondDraft = await page.evaluate(
@@ -147,14 +171,20 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
     await typed.controller.go(2)
   })
   await page.waitForTimeout(30)
-  check('controller navigation closes the slide settings panel', (await page.locator(`${PLAYER} segnavia-rail .print-frame-panel`).count()) === 0, '')
+  check(
+    'controller navigation closes the slide settings panel',
+    (await page.locator(`${PLAYER} segnavia-rail .print-frame-panel`).count()) === 0,
+    '',
+  )
   const released = await page
     .frameLocator(liveAnimatedFrame)
     .locator('html')
     .evaluate(() => document.getAnimations()[0]?.playState)
   check('controller navigation releases the previous live animation', released === 'running', String(released))
 
-  await page.evaluate(() => ((window as unknown as { authoringFacts: { deferPrintMoment: boolean } }).authoringFacts.deferPrintMoment = true))
+  await page.evaluate(
+    () => ((window as unknown as { authoringFacts: { deferPrintMoment: boolean } }).authoringFacts.deferPrintMoment = true),
+  )
   await page.locator(`${PLAYER} segnavia-rail li[data-slide-id="animated"]`).hover()
   await animatedMenu.click()
   await page.locator(`${PLAYER} segnavia-rail .slide-settings-list button`).click()
@@ -165,8 +195,12 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
   await page.locator(`${PLAYER} segnavia-rail [data-done]`).click()
   const markLabel = await page.locator(`${PLAYER} segnavia-rail li[data-slide-id="animated"] .print-mark`).getAttribute('aria-label')
   check('the thumbnail print mark names the setting and value', markLabel === 'Print frame: 1.2 s', String(markLabel))
-  await page.waitForFunction(() => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves.length === 2)
-  const saveFacts = await page.evaluate(() => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves)
+  await page.waitForFunction(
+    () => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves.length === 2,
+  )
+  const saveFacts = await page.evaluate(
+    () => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves,
+  )
   check(
     'Done saves the chosen frame once',
     JSON.stringify(saveFacts.at(-1)) === JSON.stringify({ slideId: 'animated', printAtMs: 1200 }),
@@ -213,7 +247,9 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
 
   const itemSettingsButton = page.locator(`${PLAYER} segnavia-rail .item-settings`)
   await itemSettingsButton.click()
-  const openFacts = await page.evaluate(() => (window as unknown as { authoringFacts: { itemSettingsOpen: unknown[] } }).authoringFacts.itemSettingsOpen)
+  const openFacts = await page.evaluate(
+    () => (window as unknown as { authoringFacts: { itemSettingsOpen: unknown[] } }).authoringFacts.itemSettingsOpen,
+  )
   check(
     'Item settings asks the host to open the current slide',
     JSON.stringify(openFacts) === JSON.stringify([{ slideId: 'animated' }]),
@@ -231,8 +267,12 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
   await page.locator('segnavia-item-settings [data-done]').click()
-  await page.waitForFunction(() => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves.length === 3)
-  const sectionSaves = await page.evaluate(() => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves)
+  await page.waitForFunction(
+    () => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves.length === 3,
+  )
+  const sectionSaves = await page.evaluate(
+    () => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves,
+  )
   check(
     'the Slide section saves once through the authoring queue',
     JSON.stringify(sectionSaves.at(-1)) === JSON.stringify({ slideId: 'animated', printAtMs: 1500 }),
@@ -259,18 +299,24 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
   await page.locator('segnavia-item-settings [data-back]').click()
-  await page.waitForFunction(() => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves.length === 4)
+  await page.waitForFunction(
+    () => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves.length === 4,
+  )
   await itemSetting.click()
   await page.locator('segnavia-item-settings [data-done]').click()
   await page.waitForTimeout(30)
-  const backSaves = await page.evaluate(() => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves)
+  const backSaves = await page.evaluate(
+    () => (window as unknown as { authoringFacts: { printSaves: unknown[] } }).authoringFacts.printSaves,
+  )
   check(
     'Back saves once and reopening then choosing Done does not save again',
     backSaves.length === 4 && JSON.stringify(backSaves.at(-1)) === JSON.stringify({ slideId: 'animated', printAtMs: 1600 }),
     JSON.stringify(backSaves),
   )
 
-  await page.evaluate(() => ((window as unknown as { authoringFacts: { rejectPrintMoment: boolean } }).authoringFacts.rejectPrintMoment = true))
+  await page.evaluate(
+    () => ((window as unknown as { authoringFacts: { rejectPrintMoment: boolean } }).authoringFacts.rejectPrintMoment = true),
+  )
   await itemSetting.click()
   await page.locator('segnavia-item-settings .print-frame-panel input').evaluate((input: HTMLInputElement) => {
     input.value = '1700'
@@ -288,12 +334,16 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
     rejectedNavigation.saves.length === 5 && rejectedNavigation.errors === 1,
     JSON.stringify(rejectedNavigation),
   )
-  await page.evaluate(() => ((window as unknown as { authoringFacts: { rejectPrintMoment: boolean } }).authoringFacts.rejectPrintMoment = false))
+  await page.evaluate(
+    () => ((window as unknown as { authoringFacts: { rejectPrintMoment: boolean } }).authoringFacts.rejectPrintMoment = false),
+  )
 
   await page.goto(h.url('authoring-rtl.html'))
   await page.waitForFunction(() => 'authoring' in window)
   await page.waitForFunction(
-    () => document.querySelector('segnavia-player')?.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll('.slide-menu').length === 1,
+    () =>
+      document.querySelector('segnavia-player')?.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll('.slide-menu')
+        .length === 1,
   )
   await stopProbeThief(page)
   const rtlMenu = page.locator(`${PLAYER} segnavia-rail li[data-slide-id="probe"] .slide-menu`)
@@ -301,7 +351,15 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
   await rtlMenu.press('Enter')
   await visiblePopoverControls(h, 'RTL rail list', '.slide-settings-list', ['[data-setting="print-frame"]'])
   await page.locator(`${PLAYER} segnavia-rail .slide-settings-list button`).press('Enter')
-  await visiblePopoverControls(h, 'RTL rail panel', '.print-frame-panel', ['h2', 'p', 'output', 'input', '[data-back]', '[data-reset]', '[data-done]'])
+  await visiblePopoverControls(h, 'RTL rail panel', '.print-frame-panel', [
+    'h2',
+    'p',
+    'output',
+    'input',
+    '[data-back]',
+    '[data-reset]',
+    '[data-done]',
+  ])
   await page.keyboard.press('Escape')
 
   await page.goto(h.url('authoring.html'))

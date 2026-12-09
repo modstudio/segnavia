@@ -117,7 +117,10 @@ describe('paper', () => {
 
   test('orientation swaps the sides of a named and a custom paper', () => {
     expect(sheetMm(Print.parse({ paper: 'a4', orientation: 'landscape' }))).toEqual({ width: 297, height: 210 })
-    expect(sheetMm(Print.parse({ paper: { width: 6, height: 4, unit: 'in' }, orientation: 'portrait' }))).toEqual({ width: 101.6, height: 152.4 })
+    expect(sheetMm(Print.parse({ paper: { width: 6, height: 4, unit: 'in' }, orientation: 'portrait' }))).toEqual({
+      width: 101.6,
+      height: 152.4,
+    })
   })
 
   test.each(printerPapers)('%s has its trim size in both orientations', (paper, width, height) => {
@@ -167,7 +170,9 @@ describe('paper', () => {
   })
 
   test('bleed, safe area and marks use the same media origin', () => {
-    const boxes = printBoxes(Print.parse({ paper: { width: 148, height: 105, unit: 'mm' }, orientation: 'landscape', bleed: 3, safe: 5, marks: true }))
+    const boxes = printBoxes(
+      Print.parse({ paper: { width: 148, height: 105, unit: 'mm' }, orientation: 'landscape', bleed: 3, safe: 5, marks: true }),
+    )
     expect(boxes).toMatchObject({
       media: { width: 166, height: 123 },
       bleedBox: { x: 6, y: 6, width: 154, height: 111 },
@@ -178,7 +183,12 @@ describe('paper', () => {
   })
 
   test('landscape applies before boxes are placed', () => {
-    expect(printBoxes(Print.parse({ paper: 'a4', orientation: 'landscape', bleed: 2 })).trim).toEqual({ x: 2, y: 2, width: 297, height: 210 })
+    expect(printBoxes(Print.parse({ paper: 'a4', orientation: 'landscape', bleed: 2 })).trim).toEqual({
+      x: 2,
+      y: 2,
+      width: 297,
+      height: 210,
+    })
   })
 
   test('a custom paper accepts points', () => {

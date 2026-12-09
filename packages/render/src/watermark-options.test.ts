@@ -62,6 +62,8 @@ test('refuses unknown nested watermark options with the render call path', () =>
 
 test('refuses a selected physical page beyond the laid-out page count', () => {
   expect(() => watermarkPageNumbers({ text: 'Draft', pages: [4] }, 3)).toThrow(
-    new RenderRefusedError('The watermark selects physical page 4, but the laid-out output has 3 pages; select a page from 1 through 3 to clear this refusal.'),
+    new RenderRefusedError(
+      'The watermark selects physical page 4, but the laid-out output has 3 pages; select a page from 1 through 3 to clear this refusal.',
+    ),
   )
 })

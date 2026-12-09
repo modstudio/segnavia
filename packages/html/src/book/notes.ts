@@ -15,7 +15,26 @@ import { append, element, insertAfter, replace, text } from './dom.ts'
 import { headingRunText } from './heading-run-text.ts'
 import { noteBody } from './note-body.ts'
 
-const BLOCKS = new Set(['p', 'li', 'blockquote', 'dd', 'dt', 'figcaption', 'td', 'th', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'section', 'article'])
+const BLOCKS = new Set([
+  'p',
+  'li',
+  'blockquote',
+  'dd',
+  'dt',
+  'figcaption',
+  'td',
+  'th',
+  'pre',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'div',
+  'section',
+  'article',
+])
 const INSIDE_BLOCKS = new Set(['li', 'dd', 'dt', 'td', 'th'])
 
 export interface NoteSectionContext {
@@ -140,7 +159,13 @@ function lineNoteParagraph(series: ResolvedNoteSeries, noteId: string, content: 
   return noteBody(series.bodyClass, noteId, [lineLabel(noteId, series.name, lemma, series.lemmaSeparator)], content)
 }
 
-function authoredNoteReplacement(series: ResolvedNoteSeries, noteId: string, refId: string, marker: string, lemma: Element | undefined): Element {
+function authoredNoteReplacement(
+  series: ResolvedNoteSeries,
+  noteId: string,
+  refId: string,
+  marker: string,
+  lemma: Element | undefined,
+): Element {
   if (series.key !== 'line') return element('sup', { class: 'segnavia-note-ref' }, [markerLink(refId, noteId, marker)])
   return element('a', {
     id: refId,
@@ -203,7 +228,8 @@ function nextNumber(series: ResolvedNoteSeries, context: NoteSectionContext, sta
 
 function noteIds(series: ResolvedNoteSeries, scope: string, chapter: number, number: number): { noteId: string; refId: string } {
   const headingLevel = noteHeadingLevel(series.numbering)
-  const scopePart = headingLevel !== undefined ? `-${scope}` : series.idScope === 'chapter' ? `-${chapter}` : series.numbering === 'book' ? '' : `-${scope}`
+  const scopePart =
+    headingLevel !== undefined ? `-${scope}` : series.idScope === 'chapter' ? `-${chapter}` : series.numbering === 'book' ? '' : `-${scope}`
   return { noteId: `segnavia-${series.idStem}${scopePart}-${number}`, refId: `segnavia-${series.idStem}ref${scopePart}-${number}` }
 }
 
@@ -262,7 +288,13 @@ function collectedNotes(series: ResolvedNoteSeries, context: NoteSectionContext,
   return collected
 }
 
-function addCollectedParagraph(series: ResolvedNoteSeries, context: NoteSectionContext, state: NoteState, scope: string, paragraph: Element): void {
+function addCollectedParagraph(
+  series: ResolvedNoteSeries,
+  context: NoteSectionContext,
+  state: NoteState,
+  scope: string,
+  paragraph: Element,
+): void {
   const collected = collectedNotes(series, context, state)
   const run = collected.runs.at(-1)
   if (run?.scopeKey === scope) {
@@ -355,7 +387,10 @@ export function transformNotes(root: Element, book: Book, context: NoteSectionCo
     const match = /^h([0-9]+)$/.exec(node.name)
     const headingLevel = match === null ? undefined : Number(match[1])
     const matchingHeading =
-      headingLevel !== undefined && headingLevel >= MIN_NOTE_HEADING_LEVEL && headingLevel <= MAX_NOTE_HEADING_LEVEL && headingLevels.has(headingLevel)
+      headingLevel !== undefined &&
+      headingLevel >= MIN_NOTE_HEADING_LEVEL &&
+      headingLevel <= MAX_NOTE_HEADING_LEVEL &&
+      headingLevels.has(headingLevel)
     return matchingHeading ||
       (node.name === 'span' && node.attribs['data-note'] !== undefined) ||
       (node.name === 'a' && node.attribs['data-note-ref'] !== undefined)

@@ -1,12 +1,23 @@
 import { describe, expect, test } from 'bun:test'
-import { FULL_PAGE_SIZE, fitPage, Imposition, type ImpositionPlacement, impose, MAX_IMPOSITION_CELLS, PX_PER_MM, pagePlacementLayout } from './index.ts'
+import {
+  FULL_PAGE_SIZE,
+  fitPage,
+  Imposition,
+  type ImpositionPlacement,
+  impose,
+  MAX_IMPOSITION_CELLS,
+  PX_PER_MM,
+  pagePlacementLayout,
+} from './index.ts'
 
 const parse = (overrides: Record<string, unknown> = {}) =>
   Imposition.parse({ paper: 'a4', columns: 2, rows: 2, cell: { width: 80, height: 120 }, ...overrides })
 
 describe('imposition', () => {
   test('strips unknown imposition keys', () => {
-    expect(Imposition.parse({ paper: 'a4', columns: 1, rows: 1, cell: { width: 20, height: 20 }, unknown: true })).not.toHaveProperty('unknown')
+    expect(Imposition.parse({ paper: 'a4', columns: 1, rows: 1, cell: { width: 20, height: 20 }, unknown: true })).not.toHaveProperty(
+      'unknown',
+    )
   })
   test('one-sided defaults preserve the existing placement shape and order', () => {
     const value = parse({ columns: 2, rows: 1, cell: { width: 80, height: 120 }, skip: 1 })
@@ -43,7 +54,10 @@ describe('imposition', () => {
   })
 
   test('right-to-left direction mirrors column order while x stays physical', () => {
-    const placements = impose(parse({ columns: 3, rows: 1, cell: { width: 50, height: 100 }, margin: { left: 10, right: 10 }, dir: 'rtl' }), 3).placements
+    const placements = impose(
+      parse({ columns: 3, rows: 1, cell: { width: 50, height: 100 }, margin: { left: 10, right: 10 }, dir: 'rtl' }),
+      3,
+    ).placements
     expect(placements.map(({ column, trim }) => ({ column, x: trim.x }))).toEqual([
       { column: 0, x: 150 },
       { column: 1, x: 100 },
@@ -193,8 +207,14 @@ describe('imposition', () => {
   })
 
   test.each([
-    [{ paper: { width: 100, height: 200, unit: 'mm' }, columns: 2, rows: 1, cell: { width: 51, height: 10 } }, ['102mm wide', '100mm wide', '2mm']],
-    [{ paper: { width: 100, height: 100, unit: 'mm' }, columns: 1, rows: 2, cell: { width: 10, height: 51 } }, ['102mm high', '100mm high', '2mm']],
+    [
+      { paper: { width: 100, height: 200, unit: 'mm' }, columns: 2, rows: 1, cell: { width: 51, height: 10 } },
+      ['102mm wide', '100mm wide', '2mm'],
+    ],
+    [
+      { paper: { width: 100, height: 100, unit: 'mm' }, columns: 1, rows: 2, cell: { width: 10, height: 51 } },
+      ['102mm high', '100mm high', '2mm'],
+    ],
     [{ paper: 'a4', columns: 1, rows: 1, cell: { width: 20, height: 30 }, safe: 10 }, ["Document's print.safe"]],
     [{ paper: 'a4', columns: 2, rows: 2, cell: { width: 20, height: 30 }, skip: 4 }, ['skip is 4', '4 cells', 'less than 4']],
   ])('refuses invalid grid geometry with the offending numbers', (input, messages) => {
@@ -273,8 +293,16 @@ describe('fitPage', () => {
   })
 
   test('contain centers wide and tall pages with bands on the other axis', () => {
-    expect(fitPage({ size: { width: 400, height: 100 } }, placement(), 'contain')).toMatchObject({ x: 10, y: 32.5, bands: { inline: 0, block: 12.5 } })
-    expect(fitPage({ size: { width: 100, height: 400 } }, placement(), 'contain')).toMatchObject({ x: 53.75, y: 20, bands: { inline: 43.75, block: 0 } })
+    expect(fitPage({ size: { width: 400, height: 100 } }, placement(), 'contain')).toMatchObject({
+      x: 10,
+      y: 32.5,
+      bands: { inline: 0, block: 12.5 },
+    })
+    expect(fitPage({ size: { width: 100, height: 400 } }, placement(), 'contain')).toMatchObject({
+      x: 53.75,
+      y: 20,
+      bands: { inline: 43.75, block: 0 },
+    })
   })
 
   test('cover crops one axis and never stretches', () => {
@@ -294,7 +322,14 @@ describe('fitPage', () => {
       fitPage(
         {
           size: FULL_PAGE_SIZE,
-          print: { paper: { width: 100, height: 50, unit: 'mm' }, orientation: 'landscape', bleed: 0, safe: 0, marks: false, markColor: 'black' },
+          print: {
+            paper: { width: 100, height: 50, unit: 'mm' },
+            orientation: 'landscape',
+            bleed: 0,
+            safe: 0,
+            marks: false,
+            markColor: 'black',
+          },
         },
         placement(),
         'contain',

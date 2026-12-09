@@ -2,7 +2,9 @@ import { z } from 'zod'
 
 const WORD_PATTERN = '\\S+'
 const SingleWord = z.string().regex(new RegExp(`^${WORD_PATTERN}$`, 'u'), 'a respelling is one word')
-const Phrase = z.string().regex(new RegExp(`^${WORD_PATTERN}(?: ${WORD_PATTERN})*$`, 'u'), 'a term is one or more words separated by single spaces')
+const Phrase = z
+  .string()
+  .regex(new RegExp(`^${WORD_PATTERN}(?: ${WORD_PATTERN})*$`, 'u'), 'a term is one or more words separated by single spaces')
 
 export const PronunciationEntry = z.object({
   term: Phrase,
@@ -19,7 +21,11 @@ export const Lexicon = z
     const terms = new Set<string>()
     lexicon.entries.forEach((entry, index) => {
       if (terms.has(entry.term)) {
-        ctx.addIssue({ code: 'custom', path: ['entries', index, 'term'], message: `the term ${JSON.stringify(entry.term)} appears more than once` })
+        ctx.addIssue({
+          code: 'custom',
+          path: ['entries', index, 'term'],
+          message: `the term ${JSON.stringify(entry.term)} appears more than once`,
+        })
       }
       terms.add(entry.term)
     })

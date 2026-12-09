@@ -2,7 +2,12 @@ import type { TextDirection } from '@segnavia/format'
 import { resolveDirection } from '@segnavia/format'
 import { NodeSelection } from '@tiptap/pm/state'
 import type { MarkdownEditorLabels } from './markdown-editor-labels.ts'
-import { RAW_INLINE_ATTRIBUTE, RAW_INLINE_DISPLAY_ATTRIBUTE, RAW_INLINE_NAME, RAW_INLINE_SOURCE_ATTRIBUTE } from './markdown-rich-raw-inline.ts'
+import {
+  RAW_INLINE_ATTRIBUTE,
+  RAW_INLINE_DISPLAY_ATTRIBUTE,
+  RAW_INLINE_NAME,
+  RAW_INLINE_SOURCE_ATTRIBUTE,
+} from './markdown-rich-raw-inline.ts'
 
 export type RawInlineIndicationDetail = Readonly<{
   source: string

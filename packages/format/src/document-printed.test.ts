@@ -20,7 +20,9 @@ test('accepts mixed printed children and refuses invalid printed sections', () =
       ],
     }),
   ).not.toThrow()
-  expect(() => Document.parse({ ...root, children: [{ type: 'section', children: [] }] })).toThrow('replace its children to clear this refusal')
+  expect(() => Document.parse({ ...root, children: [{ type: 'section', children: [] }] })).toThrow(
+    'replace its children to clear this refusal',
+  )
   expect(() => Document.parse({ ...root, children: [{ type: 'section', orientation: 'landscape', children: [flow] }] })).toThrow(
     'name a pageGeometry declared in style.pageGeometries to clear this refusal',
   )

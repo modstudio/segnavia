@@ -34,7 +34,11 @@ export const fitDeck = Document.parse({
       id: fit,
       content: { kind: 'shot' as const, src: `shots/${fitShot.file}`, shot: fitShot, fit, frame: false },
     })),
-    { type: 'slide', id: 'framed', content: { kind: 'image' as const, src: 'shots/fit-wide.svg', alt: 'Wide framed image', fit: 'contain' as const } },
+    {
+      type: 'slide',
+      id: 'framed',
+      content: { kind: 'image' as const, src: 'shots/fit-wide.svg', alt: 'Wide framed image', fit: 'contain' as const },
+    },
   ],
 })
 

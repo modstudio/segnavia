@@ -38,8 +38,13 @@ describe('side-effect declarations', () => {
   })
 
   test('refuses a registering module listed only in its dist form', () => {
-    const pkg = example(['./dist/register.js'], [{ path: 'packages/example/src/register.ts', text: `customElements.define('x-one', Element)` }])
-    expect(checkSideEffects(pkg)[0]?.message).toBe('runs code when imported but ./src/register.ts is not in packages/example/package.json sideEffects; add it.')
+    const pkg = example(
+      ['./dist/register.js'],
+      [{ path: 'packages/example/src/register.ts', text: `customElements.define('x-one', Element)` }],
+    )
+    expect(checkSideEffects(pkg)[0]?.message).toBe(
+      'runs code when imported but ./src/register.ts is not in packages/example/package.json sideEffects; add it.',
+    )
   })
 
   test('refuses a stale entry that registers nothing', () => {

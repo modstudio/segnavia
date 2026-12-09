@@ -28,7 +28,9 @@ import type {
 import type { WATERMARK_OPTION_KEYS, WATERMARK_POSITION_OPTION_KEYS, Watermark } from './watermark-options.ts'
 
 test('unknown render option issues name the call and option path', () => {
-  expect(unknownOptionIssues('bookPdf', { foo: 1 }, { plan: true })).toEqual(['bookPdf options.foo: unknown option "foo"; remove it to clear this refusal'])
+  expect(unknownOptionIssues('bookPdf', { foo: 1 }, { plan: true })).toEqual([
+    'bookPdf options.foo: unknown option "foo"; remove it to clear this refusal',
+  ])
   expect(unknownOptionIssues('bookPdf', { extra: true }, { print: true }, ['protection', 'permissions'])).toEqual([
     'bookPdf options.protection.permissions.extra: unknown option "extra"; remove it to clear this refusal',
   ])
@@ -102,11 +104,19 @@ test('deckVideo explicitly honors only its video inputs', () => {
   )
 })
 
-test.each(['progress', 'preflight', 'waitForPageReady', 'preferCssPageSize', 'beforeOutput', 'pageWidths', 'effects', 'overflow', 'marks', 'press'])(
-  'deckVideo refuses the unsupported %s option with its remedy',
-  (key) => {
-    expect(unknownOptionIssues('deckVideo', { [key]: true }, DECK_VIDEO_OPTION_KEYS)).toEqual([
-      `deckVideo options.${key}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`,
-    ])
-  },
-)
+test.each([
+  'progress',
+  'preflight',
+  'waitForPageReady',
+  'preferCssPageSize',
+  'beforeOutput',
+  'pageWidths',
+  'effects',
+  'overflow',
+  'marks',
+  'press',
+])('deckVideo refuses the unsupported %s option with its remedy', (key) => {
+  expect(unknownOptionIssues('deckVideo', { [key]: true }, DECK_VIDEO_OPTION_KEYS)).toEqual([
+    `deckVideo options.${key}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`,
+  ])
+})

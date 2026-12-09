@@ -284,7 +284,13 @@ test('ruby annotation does not add a line unit to its paragraph', () => {
 
 test.each([
   ['leading', { top: 10, bottom: 35, height: 25 }, {}, { top: 13, bottom: 32 }, { top: 10, bottom: 35 }],
-  ['padding', { top: 10, bottom: 45, height: 35 }, { paddingTop: '5px', paddingBottom: '5px' }, { top: 18, bottom: 37 }, { top: 15, bottom: 40 }],
+  [
+    'padding',
+    { top: 10, bottom: 45, height: 35 },
+    { paddingTop: '5px', paddingBottom: '5px' },
+    { top: 18, bottom: 37 },
+    { top: 15, bottom: 40 },
+  ],
 ])('a recursive paragraph preserves its content-box %s', (_name, box, style, text, expected) => {
   const paragraph = nestedMeasuredElement('p', [{ rects: [text] }], { box, style })
   const computed = ((candidate: NestedMeasuredElement) =>
@@ -312,7 +318,10 @@ test('a hidden descendant table does not change its block lines', () => {
   const plain = measuredElement({ range: [{ top: 12, bottom: 18 }] })
   const withHiddenTable = measuredElement({ range: [{ top: 12, bottom: 18 }], tables: [hiddenTable] })
   const computed = ((element: Element) =>
-    ({ display: element === (hiddenTable as unknown as Element) ? 'none' : 'block', position: 'static' }) as CSSStyleDeclaration) as typeof getComputedStyle
+    ({
+      display: element === (hiddenTable as unknown as Element) ? 'none' : 'block',
+      position: 'static',
+    }) as CSSStyleDeclaration) as typeof getComputedStyle
   withComputedStyle(computed, () => {
     expect(measureLineBoxes(withHiddenTable as unknown as Element, 0)).toEqual(measureLineBoxes(plain as unknown as Element, 0))
   })
@@ -357,7 +366,12 @@ test('a figure with an in-flow table uses the table row bands', () => {
     getBoundingClientRect: () => ({ top: 20, bottom: 60 }),
     querySelectorAll: (selector: string) => (selector === 'tr' ? [row] : []),
   }
-  const figure = measuredElement({ tag: 'FIGURE', box: { top: 10, bottom: 80, height: 70 }, range: [{ top: 20, bottom: 60 }], tables: [table] })
+  const figure = measuredElement({
+    tag: 'FIGURE',
+    box: { top: 10, bottom: 80, height: 70 },
+    range: [{ top: 20, bottom: 60 }],
+    tables: [table],
+  })
   table.parentElement = figure
   const original = globalThis.getComputedStyle
   globalThis.getComputedStyle = (() => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration) as typeof getComputedStyle

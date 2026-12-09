@@ -74,7 +74,15 @@ async function transformedPageOutput(rotate: 0 | 90, userUnit: number): Promise<
   target.addPage([600, 800])
   const output = await drawPlacedPdfPages(
     await target.save(),
-    [{ address: 'source', page: 1, paper: 0, draw: { x: 96, y: 192, width: 192, height: 96 }, clip: { x: 96, y: 192, width: 192, height: 96 } }],
+    [
+      {
+        address: 'source',
+        page: 1,
+        paper: 0,
+        draw: { x: 96, y: 192, width: 192, height: 96 },
+        clip: { x: 96, y: 192, width: 192, height: 96 },
+      },
+    ],
     {
       placements: {
         resolve: async () => undefined,
@@ -118,7 +126,12 @@ test('uses and removes Chromium marker annotations for fragmented page placement
   second.node.set(
     PDFName.of('Annots'),
     target.context.obj([
-      { Type: 'Annot', Subtype: 'Link', Rect: [72, 144, 216, 216], A: { S: 'URI', URI: PDFString.of('https://placed-pdf.invalid/marker') } },
+      {
+        Type: 'Annot',
+        Subtype: 'Link',
+        Rect: [72, 144, 216, 216],
+        A: { S: 'URI', URI: PDFString.of('https://placed-pdf.invalid/marker') },
+      },
     ]),
   )
   const output = await drawPlacedPdfPages(
@@ -142,7 +155,11 @@ test('uses and removes Chromium marker annotations for fragmented page placement
             'source',
             {
               bytes: await source.save(),
-              media: { format: 'pdf', size: { width: 200, height: 100 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 200, height: 100 } } }] },
+              media: {
+                format: 'pdf',
+                size: { width: 200, height: 100 },
+                pages: [{ boxes: { media: { x: 0, y: 0, width: 200, height: 100 } } }],
+              },
             },
           ],
         ]),
@@ -163,7 +180,15 @@ test('leaves a transparent marker when the selected source page has no contents'
   target.addPage([600, 800])
   const output = await drawPlacedPdfPages(
     await target.save(),
-    [{ address: 'blank', page: 1, paper: 0, draw: { x: 96, y: 192, width: 192, height: 96 }, clip: { x: 96, y: 192, width: 192, height: 96 } }],
+    [
+      {
+        address: 'blank',
+        page: 1,
+        paper: 0,
+        draw: { x: 96, y: 192, width: 192, height: 96 },
+        clip: { x: 96, y: 192, width: 192, height: 96 },
+      },
+    ],
     {
       placements: {
         resolve: async () => undefined,
@@ -172,7 +197,11 @@ test('leaves a transparent marker when the selected source page has no contents'
             'blank',
             {
               bytes: await source.save(),
-              media: { format: 'pdf', size: { width: 200, height: 100 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 200, height: 100 } } }] },
+              media: {
+                format: 'pdf',
+                size: { width: 200, height: 100 },
+                pages: [{ boxes: { media: { x: 0, y: 0, width: 200, height: 100 } } }],
+              },
             },
           ],
         ]),
@@ -199,10 +228,20 @@ test('unions every Chromium link rectangle for one marker regardless of annotati
   const page = document.addPage([600, 800])
   page.node.set(
     key('Annots'),
-    document.context.obj([markerAnnotation(document, 'marker', [60, 140, 160, 180]), markerAnnotation(document, 'marker', [40, 140, 400, 180])]),
+    document.context.obj([
+      markerAnnotation(document, 'marker', [60, 140, 160, 180]),
+      markerAnnotation(document, 'marker', [40, 140, 400, 180]),
+    ]),
   )
   const measurements = markerMeasurements(document, [
-    { id: 'marker', address: 'placed', page: 1, paper: 0, draw: { x: 0, y: 0, width: 120, height: 60 }, clip: { x: 0, y: 0, width: 120, height: 60 } },
+    {
+      id: 'marker',
+      address: 'placed',
+      page: 1,
+      paper: 0,
+      draw: { x: 0, y: 0, width: 120, height: 60 },
+      clip: { x: 0, y: 0, width: 120, height: 60 },
+    },
   ])
   const measured = measurements.get('marker')
   expect(measured?.paper).toBe(0)
@@ -244,7 +283,9 @@ test('refuses a marker whose link rectangles are split across pages and names it
 test('removes marker OBJRs, empty structure elements, and annotation ParentTree entries', async () => {
   const document = await PDFDocument.create()
   const page = document.addPage([600, 800])
-  const realAnnotation = document.context.register(document.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 20, 20], StructParent: 1 }))
+  const realAnnotation = document.context.register(
+    document.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [10, 10, 20, 20], StructParent: 1 }),
+  )
   const marker = markerAnnotation(document, 'marker', [40, 140, 160, 180], 2)
   page.node.set(key('Annots'), document.context.obj([realAnnotation, marker]))
   const root = document.context.obj({ Type: 'StructTreeRoot' })
@@ -259,7 +300,14 @@ test('removes marker OBJRs, empty structure elements, and annotation ParentTree 
   document.catalog.set(key('StructTreeRoot'), rootReference)
 
   markerMeasurements(document, [
-    { id: 'marker', address: 'placed', page: 1, paper: 0, draw: { x: 0, y: 0, width: 120, height: 60 }, clip: { x: 0, y: 0, width: 120, height: 60 } },
+    {
+      id: 'marker',
+      address: 'placed',
+      page: 1,
+      paper: 0,
+      draw: { x: 0, y: 0, width: 120, height: 60 },
+      clip: { x: 0, y: 0, width: 120, height: 60 },
+    },
   ])
 
   const annotations = page.node.lookup(key('Annots'), PDFArray)

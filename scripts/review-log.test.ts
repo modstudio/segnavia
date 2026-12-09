@@ -59,7 +59,10 @@ describe('review log findings', () => {
     const reviewedTree = currentTree(repository)
 
     const result = reviewLog(repository, findingsPath)
-    const artifact = JSON.parse(readFileSync(join(repository, '.review-logs/feature-SEGNA-130-round-1.json'), 'utf8')) as Record<string, unknown>
+    const artifact = JSON.parse(readFileSync(join(repository, '.review-logs/feature-SEGNA-130-round-1.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >
 
     expect(result.status).toBe(0)
     expect(artifact).toMatchObject({

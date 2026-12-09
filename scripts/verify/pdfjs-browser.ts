@@ -47,7 +47,12 @@ export async function verifyPdfjsBrowser(executablePath: string, renderer: Rende
       undefined,
       { settled: () => false, opened: (opened) => (context = opened), crashed: () => {} },
       async (tab) => {
-        const png = await rasterPdfPageInBrowser(tab, pdf, { page: 1, box: { x: 0, y: 0, width: 100, height: 50 }, width: 200, height: 100 })
+        const png = await rasterPdfPageInBrowser(tab, pdf, {
+          page: 1,
+          box: { x: 0, y: 0, width: 100, height: 50 },
+          width: 200,
+          height: 100,
+        })
         return { png, pixel: await decodedPixel(tab, png, 60, 50) }
       },
     )
@@ -66,7 +71,11 @@ export async function verifyPdfjsBrowser(executablePath: string, renderer: Rende
       `size=${size?.width}x${size?.height}; pixel=${pixel.join(',')}`,
     )
     const ground = page ? await decodedPixel(page, output, 5, 5) : []
-    check('pdfPageImage paints an opaque white ground outside the page content', ground.join(',') === '255,255,255,255', `pixel=${ground.join(',')}`)
+    check(
+      'pdfPageImage paints an opaque white ground outside the page content',
+      ground.join(',') === '255,255,255,255',
+      `pixel=${ground.join(',')}`,
+    )
     const turned = await renderer.pdfPageImage(await fixture(true), { width: 100 })
     const turnedSize = imageSize(turned)
     const inside = page ? await decodedPixel(page, turned, 45, 80) : []

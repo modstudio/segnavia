@@ -1,4 +1,14 @@
-import type { Board, BoardItemFact, BoardLabel, BoardShapes, BoardView, ComputedBoardShapes, Document, MeasuredSize, Point } from '@segnavia/format'
+import type {
+  Board,
+  BoardItemFact,
+  BoardLabel,
+  BoardShapes,
+  BoardView,
+  ComputedBoardShapes,
+  Document,
+  MeasuredSize,
+  Point,
+} from '@segnavia/format'
 
 export interface BoardPointerDelegate {
   pointerDown(event: PointerEvent): boolean

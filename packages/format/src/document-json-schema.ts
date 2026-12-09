@@ -43,16 +43,21 @@ function nodeSchema(kind: DocumentKind): z.ZodType {
   const profile = DOCUMENT_PROFILES[kind]
   let union: z.ZodType
   const children = z.lazy(() => z.array(union))
-  const members = DocumentNodeMembers.filter((member) => (profile.children as readonly string[]).includes(documentNodeType(member))).map((member) => {
-    const selected = selectedNode(member, kind)
-    return 'children' in selected.shape ? selected.extend({ children }) : selected
-  }) as unknown as [NodeUnionMember, ...NodeUnionMember[]]
+  const members = DocumentNodeMembers.filter((member) => (profile.children as readonly string[]).includes(documentNodeType(member))).map(
+    (member) => {
+      const selected = selectedNode(member, kind)
+      return 'children' in selected.shape ? selected.extend({ children }) : selected
+    },
+  ) as unknown as [NodeUnionMember, ...NodeUnionMember[]]
   union = discriminatedNodeUnion(members)
   return union
 }
 
 const restrictedRootFields = {
-  settings: (profile: (typeof DOCUMENT_PROFILES)[DocumentKind]) => ({ allowed: profile.settings, extra: { dir: z.enum(profile.settingsDir).optional() } }),
+  settings: (profile: (typeof DOCUMENT_PROFILES)[DocumentKind]) => ({
+    allowed: profile.settings,
+    extra: { dir: z.enum(profile.settingsDir).optional() },
+  }),
   metadata: (profile: (typeof DOCUMENT_PROFILES)[DocumentKind]) => ({ allowed: profile.metadata, extra: {} }),
   style: (profile: (typeof DOCUMENT_PROFILES)[DocumentKind]) => ({ allowed: profile.style, extra: {} }),
 } as const

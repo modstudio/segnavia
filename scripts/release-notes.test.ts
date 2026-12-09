@@ -12,7 +12,8 @@ describe('releaseNotes', () => {
       {
         packageName: '@segnavia/alpha',
         changelogPath: 'workspaces/alpha/CHANGELOG.md',
-        changelogText: '# alpha\n\n## 1.2.3\n\n### Minor Changes\n\n- aaa1111: Add alpha.\n\n## 1.2.2\n\n### Patch Changes\n\n- old0000: Old.\n',
+        changelogText:
+          '# alpha\n\n## 1.2.3\n\n### Minor Changes\n\n- aaa1111: Add alpha.\n\n## 1.2.2\n\n### Patch Changes\n\n- old0000: Old.\n',
       },
     ])
 
@@ -55,7 +56,9 @@ describe('releaseNotes', () => {
       },
     ])
 
-    expect(notes).toBe('## @segnavia/frame\n\n### Patch Changes\n\n- abc1234: First paragraph.\n\n  Second paragraph.\n\n- def5678: Second entry.\n')
+    expect(notes).toBe(
+      '## @segnavia/frame\n\n### Patch Changes\n\n- abc1234: First paragraph.\n\n  Second paragraph.\n\n- def5678: Second entry.\n',
+    )
   })
 
   test('drops bare internal dependency bullets', () => {
@@ -73,8 +76,16 @@ describe('releaseNotes', () => {
   test('lists a repeated entry once and omits a package emptied by deduplication', () => {
     const shared = '- abc1234: Shared change.'
     const notes = releaseNotes('1.2.3', [
-      { packageName: '@segnavia/beta', changelogPath: 'packages/beta/CHANGELOG.md', changelogText: `## 1.2.3\n\n### Patch Changes\n\n${shared}\n` },
-      { packageName: '@segnavia/alpha', changelogPath: 'packages/alpha/CHANGELOG.md', changelogText: `## 1.2.3\n\n### Minor Changes\n\n${shared}\n` },
+      {
+        packageName: '@segnavia/beta',
+        changelogPath: 'packages/beta/CHANGELOG.md',
+        changelogText: `## 1.2.3\n\n### Patch Changes\n\n${shared}\n`,
+      },
+      {
+        packageName: '@segnavia/alpha',
+        changelogPath: 'packages/alpha/CHANGELOG.md',
+        changelogText: `## 1.2.3\n\n### Minor Changes\n\n${shared}\n`,
+      },
     ])
 
     expect(notes).toBe('## @segnavia/alpha\n\n### Minor Changes\n\n- abc1234: Shared change.\n')

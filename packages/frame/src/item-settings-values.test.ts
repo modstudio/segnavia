@@ -21,7 +21,11 @@ describe('slot field view', () => {
 
   test('without a report, origin follows the same hand-over-source layering as filling', () => {
     expect(slotFieldView(name, {}, fill, source, undefined)).toMatchObject({ text: 'Mina Patel', readOnly: true })
-    expect(slotFieldView(email, {}, fill, source, undefined)).toMatchObject({ text: 'mina@example.com', readOnly: false, canUseSource: true })
+    expect(slotFieldView(email, {}, fill, source, undefined)).toMatchObject({
+      text: 'mina@example.com',
+      readOnly: false,
+      canUseSource: true,
+    })
   })
 
   test('a design value takes precedence and clearing it falls back to the fill', () => {
@@ -73,6 +77,8 @@ describe('slot field view', () => {
   })
 
   test('does not read a state through the report slots prototype', () => {
-    expect(slotFieldView({ ...name, key: '__proto__' }, {}, fill, undefined, { fill: 'mina', slots: {}, origins: {} }).state).toBeUndefined()
+    expect(
+      slotFieldView({ ...name, key: '__proto__' }, {}, fill, undefined, { fill: 'mina', slots: {}, origins: {} }).state,
+    ).toBeUndefined()
   })
 })

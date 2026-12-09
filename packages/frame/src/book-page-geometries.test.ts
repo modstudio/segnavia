@@ -33,7 +33,13 @@ test('joins geometry margins with resolved pagination furniture and builds named
   )
   const defaultInherited = geometries[0]?.parents.find((parent) => parent.name === 'inherited')
   const wideInherited = geometries[1]?.parents.find((parent) => parent.name === 'inherited')
-  expect(defaultInherited).toMatchObject({ regions: { foot: { html: '<span data-expanded-folio></span>' } }, margin: { inlineStart: 12 * (96 / 25.4) } })
-  expect(wideInherited).toMatchObject({ regions: { foot: { html: '<span data-expanded-folio></span>' } }, margin: { inlineStart: 30 * (96 / 25.4) } })
+  expect(defaultInherited).toMatchObject({
+    regions: { foot: { html: '<span data-expanded-folio></span>' } },
+    margin: { inlineStart: 12 * (96 / 25.4) },
+  })
+  expect(wideInherited).toMatchObject({
+    regions: { foot: { html: '<span data-expanded-folio></span>' } },
+    margin: { inlineStart: 30 * (96 / 25.4) },
+  })
   expect(composerPageRules(geometries)).toContain('@page segnavia-page-2{size:279.4mm 215.9mm;margin:0}')
 })

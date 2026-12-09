@@ -55,7 +55,8 @@ export default defineConfig(
       dts: true,
       unbundle: true,
       root: 'src',
-      banner: build.binOutputs.size > 0 ? ({ fileName }) => (build.binOutputs.has(fileName) ? '#!/usr/bin/env node' : undefined) : undefined,
+      banner:
+        build.binOutputs.size > 0 ? ({ fileName }) => (build.binOutputs.has(fileName) ? '#!/usr/bin/env node' : undefined) : undefined,
       deps: { neverBundle: true, dts: { neverBundle: true } },
       exports: false,
     }

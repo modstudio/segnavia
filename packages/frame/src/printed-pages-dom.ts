@@ -52,7 +52,8 @@ export function buildPrintedPagesDom(
   const papers = new Map<number, PrintedPaperState>()
   host.replaceChildren()
   host.dir = direction
-  const spreads: PrintedSpread[] = layout === 'facing' ? printedPageSpreads(count) : Array.from({ length: count }, (_, index) => ({ inlineStart: index + 1 }))
+  const spreads: PrintedSpread[] =
+    layout === 'facing' ? printedPageSpreads(count) : Array.from({ length: count }, (_, index) => ({ inlineStart: index + 1 }))
   for (const spread of spreads) {
     const outer = document.createElement('div')
     outer.className = 'segnavia-printed-pages__spread'
@@ -89,7 +90,12 @@ export function printedPaperExtents(host: HTMLElement, papers: Iterable<PrintedP
 export function refitPrintedPagesDom(host: HTMLElement, fit: PrintedPagesFit, zoom: number): void {
   for (const outer of host.querySelectorAll<HTMLElement>('.segnavia-printed-pages__spread')) {
     const inner = outer.firstElementChild as HTMLElement
-    const scale = printedPagesScale(fit, { inline: inner.offsetWidth, block: inner.offsetHeight }, { inline: host.clientWidth, block: host.clientHeight }, zoom)
+    const scale = printedPagesScale(
+      fit,
+      { inline: inner.offsetWidth, block: inner.offsetHeight },
+      { inline: host.clientWidth, block: host.clientHeight },
+      zoom,
+    )
     inner.style.transform = `scale(${scale})`
     outer.style.inlineSize = `${inner.offsetWidth * scale}px`
     outer.style.blockSize = `${inner.offsetHeight * scale}px`

@@ -12,7 +12,11 @@ export async function installSlotFitCapture(context: BrowserContext): Promise<vo
   })
 }
 
-export async function mergeCapturedSlotFit(tab: Page, slots: PreparedSlots, timeout: number): Promise<Record<string, string>[] | undefined> {
+export async function mergeCapturedSlotFit(
+  tab: Page,
+  slots: PreparedSlots,
+  timeout: number,
+): Promise<Record<string, string>[] | undefined> {
   await tab
     .waitForFunction(
       () => {

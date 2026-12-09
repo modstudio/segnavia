@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { captionsControlVisible, deckHasNarration, formatTime, stepForwardDisabled, timeValues, trackReach, trackSegmentState } from './control-values.ts'
+import {
+  captionsControlVisible,
+  deckHasNarration,
+  formatTime,
+  stepForwardDisabled,
+  timeValues,
+  trackReach,
+  trackSegmentState,
+} from './control-values.ts'
 import { type DeckState, initialDeckState } from './controller-types.ts'
 
 describe('player control values', () => {
@@ -75,7 +83,9 @@ const timedSlide = (id: string, holdMs: number) => ({ id, content: { kind: 'html
 const untimedSlide = (id: string) => ({ id, content: { kind: 'html' as const, html: '' } })
 const watchedAt = (index: number, ms: number) => ({ ms: 0, share: 0, reach: { index, ms }, complete: false })
 
-function navigationState(slides: NonNullable<DeckState['deck']>['slides'] = [timedSlide('a', 100), timedSlide('b', 200), timedSlide('c', 300)]): DeckState {
+function navigationState(
+  slides: NonNullable<DeckState['deck']>['slides'] = [timedSlide('a', 100), timedSlide('b', 200), timedSlide('c', 300)],
+): DeckState {
   return {
     ...initialDeckState(),
     deck: { slides },

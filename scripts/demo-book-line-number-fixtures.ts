@@ -146,7 +146,9 @@ export function lineKeyedBookFixture(hebrew: boolean): DocumentInput {
     settings: { lang: hebrew ? 'he' : 'en', lineNumbers: { interval: 1, restart: 'page', area: 'text', side: 'outer' } },
     style: { css: ':where(html){font:18px/1.5 serif}:where([data-line-numbers]){margin:0;max-inline-size:17em}' },
     page: { paper: 'a5', margin: { blockStart: 25, blockEnd: 25, inlineStart: 25, inlineEnd: 25 } },
-    noteSeries: [{ type: 'noteSeries', name: 'apparatus', key: 'line', placement: 'page', numbering: 'book', marker: hebrew ? 'hebrew' : 'arabic' }],
+    noteSeries: [
+      { type: 'noteSeries', name: 'apparatus', key: 'line', placement: 'page', numbering: 'book', marker: hebrew ? 'hebrew' : 'arabic' },
+    ],
     children: [
       {
         type: 'division',

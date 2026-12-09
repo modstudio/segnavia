@@ -282,9 +282,9 @@ test('load methods keep the string base overload and validate watched options', 
   const { controller } = harness()
   await controller.loadDeckValue(timedDeck(), 'https://example.test/decks/')
   expect(controller.url('audio.mp3')).toBe('https://example.test/decks/audio.mp3')
-  await expect(controller.loadDeckValue(timedDeck(), { watched: [{ slideId: '0', reached: true, watchedThrough: 1 }] as never })).rejects.toThrow(
-    'watched[0].watchedThrough must be a boolean',
-  )
+  await expect(
+    controller.loadDeckValue(timedDeck(), { watched: [{ slideId: '0', reached: true, watchedThrough: 1 }] as never }),
+  ).rejects.toThrow('watched[0].watchedThrough must be a boolean')
 })
 
 test('autoplay observes the final tick before furthest navigation ends', async () => {

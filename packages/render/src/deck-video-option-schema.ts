@@ -45,7 +45,8 @@ const PlayerStyle = z.preprocess((value, ctx) => {
   if (value && typeof value === 'object' && !Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
     ctx.addIssue({
       code: 'custom',
-      message: 'deckVideo playerStyle needs to be a plain object; pass an object of PLAYER_STYLE_PROPERTIES names to string values to clear this refusal.',
+      message:
+        'deckVideo playerStyle needs to be a plain object; pass an object of PLAYER_STYLE_PROPERTIES names to string values to clear this refusal.',
     })
   }
   return value
@@ -113,7 +114,9 @@ const DeckVideoOptionsObject = unknownFirstRenderObject(
       .min(1, { error: (issue) => fpsRefusal(issue.input) })
       .max(60, { error: (issue) => fpsRefusal(issue.input) })
       .optional(),
-    captions: z.boolean({ error: 'deckVideo options.captions needs to be a boolean; pass true, false or omit captions to clear this refusal.' }).optional(),
+    captions: z
+      .boolean({ error: 'deckVideo options.captions needs to be a boolean; pass true, false or omit captions to clear this refusal.' })
+      .optional(),
     untimedHoldMs: z.number({ error: untimedHoldRefusal }).nonnegative({ error: untimedHoldRefusal }).optional(),
     outputPath: z.string({ error: outputPathRefusal }).min(1, { error: outputPathRefusal }),
     device: z.enum(DEVICES, { error: deviceRefusal }).optional(),

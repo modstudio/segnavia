@@ -98,7 +98,11 @@ export function marginFactsFor(
   blanks: Set<number>,
   numbering: MarginNumbering,
   variables: Book['variables'],
-  document: MarginDocumentContext = { pages: marginVariablePagesFor(sections, destinations, pages, blanks), offset: 0, system: numbering.system },
+  document: MarginDocumentContext = {
+    pages: marginVariablePagesFor(sections, destinations, pages, blanks),
+    offset: 0,
+    system: numbering.system,
+  },
   documentFacts: VariableDocumentFacts = {},
   bookRules?: ParentRules,
   contentValues: readonly Record<string, string>[] = [],

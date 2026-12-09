@@ -10,7 +10,8 @@ describe('book layout lifecycle', () => {
     if (!frame) throw new Error('the book frame was not mounted')
     const seen: Array<{ failures: unknown; bubbles: boolean; composed: boolean }> = []
     book.dispatchEvent = ((event: Event) => {
-      if (event.type === 'fontfailure') seen.push({ failures: (event as CustomEvent).detail.failures, bubbles: event.bubbles, composed: event.composed })
+      if (event.type === 'fontfailure')
+        seen.push({ failures: (event as CustomEvent).detail.failures, bubbles: event.bubbles, composed: event.composed })
       return true
     }) as typeof book.dispatchEvent
     const failure = { font: 'body', family: 'Body', reason: 'unloaded' }

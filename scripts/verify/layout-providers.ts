@@ -9,11 +9,16 @@ async function bookFacts(h: Harness, name: string) {
   await h.page.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'))
   return h.page.evaluate((preflightAttribute) => {
     const plan = JSON.parse(document.querySelector('script[data-segnavia-plan]')?.textContent ?? 'null') as Plan | null
-    const report = JSON.parse(document.documentElement.getAttribute(preflightAttribute) ?? 'null') as { issues?: Array<{ check?: string }> } | null
+    const report = JSON.parse(document.documentElement.getAttribute(preflightAttribute) ?? 'null') as {
+      issues?: Array<{ check?: string }>
+    } | null
     return {
       pages: document.querySelectorAll('[data-segnavia-book-page]').length,
       laterPage: Number(
-        document.querySelector('[data-segnavia-pages] [data-layout-later]')?.closest('[data-segnavia-book-page]')?.getAttribute('data-segnavia-book-page'),
+        document
+          .querySelector('[data-segnavia-pages] [data-layout-later]')
+          ?.closest('[data-segnavia-book-page]')
+          ?.getAttribute('data-segnavia-book-page'),
       ),
       plan,
       galley: document.querySelector('[data-galley-ran]') !== null,
@@ -40,7 +45,10 @@ const close = (left: number, right: number) => Math.abs(left - right) <= 0.5
 const boxesAgree = (left: Awaited<ReturnType<typeof layoutBox>>, right: Awaited<ReturnType<typeof layoutBox>>) =>
   close(left.x, right.x) && close(left.y, right.y) && close(left.width, right.width) && close(left.height, right.height)
 const boxEdgesAgree = (left: Awaited<ReturnType<typeof layoutBox>>, right: Awaited<ReturnType<typeof layoutBox>>) =>
-  close(left.x, right.x) && close(left.y, right.y) && close(left.x + left.width, right.x + right.width) && close(left.y + left.height, right.y + right.height)
+  close(left.x, right.x) &&
+  close(left.y, right.y) &&
+  close(left.x + left.width, right.x + right.width) &&
+  close(left.y + left.height, right.y + right.height)
 
 export async function verifyLayoutProviders(h: Harness): Promise<void> {
   const baseline = await bookFacts(h, 'baseline')
@@ -85,39 +93,49 @@ export async function verifyLayoutProviders(h: Harness): Promise<void> {
   })
   const inkDelta = Math.max(Math.abs(hebrew.pointed.width - hebrew.plain.width), Math.abs(hebrew.pointed.height - hebrew.plain.height))
   h.check('pointed and plain Hebrew have the same ink box', inkDelta <= 0.5, `max delta ${inkDelta.toFixed(3)}px`)
-  h.check('layout lineBoxes agrees with the paragraph line count', hebrew.lineBoxes === hebrew.lines, `${hebrew.lineBoxes} and ${hebrew.lines} lines`)
+  h.check(
+    'layout lineBoxes agrees with the paragraph line count',
+    hebrew.lineBoxes === hebrew.lines,
+    `${hebrew.lineBoxes} and ${hebrew.lines} lines`,
+  )
 
-  const vertical = await h.page.locator('[data-segnavia-galley-source] [data-layout-vertical-measurements]').evaluate((element: HTMLElement) => {
-    const measured = JSON.parse(element.dataset.layoutVerticalMeasurements ?? 'null') as {
-      ink: { x: number; y: number; width: number; height: number }
-      lineBoxes: number
-    }
-    const text = element.firstChild as Text
-    const value = 'vertical'
-    const start = text.data.indexOf(value)
-    const range = document.createRange()
-    range.setStart(text, start)
-    range.setEnd(text, start + value.length)
-    const rects = Array.from(range.getClientRects())
-    const left = Math.min(...rects.map((rect) => rect.left))
-    const top = Math.min(...rects.map((rect) => rect.top))
-    const right = Math.max(...rects.map((rect) => rect.right))
-    const bottom = Math.max(...rects.map((rect) => rect.bottom))
-    const origin = element.getBoundingClientRect()
-    const columns = new Set<number>()
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-    let node = walker.nextNode() as Text | null
-    while (node) {
-      for (let index = 0; index < node.length; index++) {
-        const character = document.createRange()
-        character.setStart(node, index)
-        character.setEnd(node, index + 1)
-        for (const rect of character.getClientRects()) columns.add(Math.round(rect.left * 2) / 2)
+  const vertical = await h.page
+    .locator('[data-segnavia-galley-source] [data-layout-vertical-measurements]')
+    .evaluate((element: HTMLElement) => {
+      const measured = JSON.parse(element.dataset.layoutVerticalMeasurements ?? 'null') as {
+        ink: { x: number; y: number; width: number; height: number }
+        lineBoxes: number
       }
-      node = walker.nextNode() as Text | null
-    }
-    return { ...measured, hand: { x: left - origin.x, y: top - origin.y, width: right - left, height: bottom - top }, columns: columns.size }
-  })
+      const text = element.firstChild as Text
+      const value = 'vertical'
+      const start = text.data.indexOf(value)
+      const range = document.createRange()
+      range.setStart(text, start)
+      range.setEnd(text, start + value.length)
+      const rects = Array.from(range.getClientRects())
+      const left = Math.min(...rects.map((rect) => rect.left))
+      const top = Math.min(...rects.map((rect) => rect.top))
+      const right = Math.max(...rects.map((rect) => rect.right))
+      const bottom = Math.max(...rects.map((rect) => rect.bottom))
+      const origin = element.getBoundingClientRect()
+      const columns = new Set<number>()
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode() as Text | null
+      while (node) {
+        for (let index = 0; index < node.length; index++) {
+          const character = document.createRange()
+          character.setStart(node, index)
+          character.setEnd(node, index + 1)
+          for (const rect of character.getClientRects()) columns.add(Math.round(rect.left * 2) / 2)
+        }
+        node = walker.nextNode() as Text | null
+      }
+      return {
+        ...measured,
+        hand: { x: left - origin.x, y: top - origin.y, width: right - left, height: bottom - top },
+        columns: columns.size,
+      }
+    })
   h.check(
     'vertical ink and lineBoxes agree with hand measurements',
     boxEdgesAgree(vertical.ink, vertical.hand) && vertical.lineBoxes === vertical.columns,
@@ -193,7 +211,9 @@ export async function verifyLayoutProviders(h: Harness): Promise<void> {
     const refusal = errors[index] ?? { message: '', elapsedMs: Number.NaN }
     h.check(
       `${kind} rejecting provider refuses through its error event without waiting out the readiness bound`,
-      refusal.message.includes('demo-layout-rejecting') && refusal.message.includes('galley') && refusal.elapsedMs < LAYOUT_PHASE_TIMEOUT_MS,
+      refusal.message.includes('demo-layout-rejecting') &&
+        refusal.message.includes('galley') &&
+        refusal.elapsedMs < LAYOUT_PHASE_TIMEOUT_MS,
       `${refusal.message} (${refusal.elapsedMs.toFixed(1)}ms)`,
     )
   }
@@ -205,7 +225,9 @@ export async function verifyLayoutProviders(h: Harness): Promise<void> {
     const refusal = rendered[kind] ?? { message: '', elapsedMs: Number.NaN }
     h.check(
       `${kind} rejecting provider refuses in render without waiting out the readiness bound`,
-      refusal.message.includes('demo-layout-rejecting') && refusal.message.includes('galley') && refusal.elapsedMs < LAYOUT_PHASE_TIMEOUT_MS,
+      refusal.message.includes('demo-layout-rejecting') &&
+        refusal.message.includes('galley') &&
+        refusal.elapsedMs < LAYOUT_PHASE_TIMEOUT_MS,
       `${refusal.message} (${refusal.elapsedMs.toFixed(1)}ms)`,
     )
   }

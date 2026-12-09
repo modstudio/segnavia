@@ -34,7 +34,10 @@ export async function resolveDocumentDayResult(resolution: AsOfResolution, optio
   if (resolution.kind === 'day') return dayWithHostMoment(resolution.day, options.hostMoment)
   const { anchor, today, zone } = resolution
   if (!options.anchors) {
-    throw refused(anchor, `the day asked from was ${today} in ${zone}, but no anchor source was registered; register an anchor source that offers it`)
+    throw refused(
+      anchor,
+      `the day asked from was ${today} in ${zone}, but no anchor source was registered; register an anchor source that offers it`,
+    )
   }
   const offered = options.anchors.choices.map((choice) => choice.name)
   if (!offered.includes(anchor)) {
@@ -44,7 +47,10 @@ export async function resolveDocumentDayResult(resolution: AsOfResolution, optio
   const answer = await options.anchors.resolve(anchor, { moment: options.moment, today, zone, signal: options.signal })
   options.signal.throwIfAborted()
   if (answer === null) {
-    throw refused(anchor, `the day asked from was ${today} in ${zone}, but the host's anchor source returned no date; make the source return a calendar date`)
+    throw refused(
+      anchor,
+      `the day asked from was ${today} in ${zone}, but the host's anchor source returned no date; make the source return a calendar date`,
+    )
   }
   const parsed = CalendarDate.safeParse(answer)
   if (!parsed.success) {

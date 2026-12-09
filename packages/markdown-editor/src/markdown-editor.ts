@@ -355,7 +355,8 @@ class MarkdownEditorElement extends HTMLElement {
 
   private editSelectedLockedBlock(): boolean {
     const selected = this.richView ? selectedLockedBlock(this.richView) : null
-    if (!selected) throw new Error('Cannot edit in source because no locked block is selected; select a locked block to clear this refusal.')
+    if (!selected)
+      throw new Error('Cannot edit in source because no locked block is selected; select a locked block to clear this refusal.')
     const position = lockedBlockSourceOffset(this.model.editable, selected.source, selected.occurrence)
     this.setMode('source', true)
     const view = this.sourceView
@@ -392,8 +393,16 @@ export type { FontsOptions } from '@segnavia/frame/fonts'
 export { MARKDOWN_EDITOR_PROPERTIES, MARKDOWN_EDITOR_TAG } from './element-properties.ts'
 export { ENGLISH_MARKDOWN_EDITOR_LABELS, type MarkdownEditorLabels } from './markdown-editor-labels.ts'
 export type { MarkdownTitleSource } from './markdown-editor-model.ts'
-export { MARKDOWN_EDITOR_COMMANDS, MARKDOWN_EDITOR_MODES, type MarkdownEditorCommand, type MarkdownEditorMode } from './markdown-editor-policy.ts'
+export {
+  MARKDOWN_EDITOR_COMMANDS,
+  MARKDOWN_EDITOR_MODES,
+  type MarkdownEditorCommand,
+  type MarkdownEditorMode,
+} from './markdown-editor-policy.ts'
 export type { RawInlineIndicationDetail } from './markdown-raw-inline-indication.ts'
 export { joinLeadingHeading, normalizeMarkdownTitle, splitLeadingHeading } from './markdown-title.ts'
-export const SegnaviaMarkdownEditor: { new (): SegnaviaMarkdownEditor } = MarkdownEditorElement as unknown as { new (): SegnaviaMarkdownEditor }
-if (!customElements.get(MARKDOWN_EDITOR_TAG)) customElements.define(MARKDOWN_EDITOR_TAG, SegnaviaMarkdownEditor as unknown as CustomElementConstructor)
+export const SegnaviaMarkdownEditor: { new (): SegnaviaMarkdownEditor } = MarkdownEditorElement as unknown as {
+  new (): SegnaviaMarkdownEditor
+}
+if (!customElements.get(MARKDOWN_EDITOR_TAG))
+  customElements.define(MARKDOWN_EDITOR_TAG, SegnaviaMarkdownEditor as unknown as CustomElementConstructor)

@@ -1,5 +1,11 @@
 import type { AsOfDay, Deck, Slide } from '@segnavia/format'
-import { classifyMediaAnswer, type PlacementsOptions, placementPlaceholderSource, refuseDeclaredSoundsForPrint, refuseSoundsForPrint } from '@segnavia/html'
+import {
+  classifyMediaAnswer,
+  type PlacementsOptions,
+  placementPlaceholderSource,
+  refuseDeclaredSoundsForPrint,
+  refuseSoundsForPrint,
+} from '@segnavia/html'
 
 type MediaSlide = Extract<Slide['content'], { media: unknown }>
 type ImageSlide = Extract<Slide['content'], { kind: 'image' }>
@@ -37,7 +43,12 @@ function mediaContentFromResolution<R extends { kind: string }>(
   const placement = content.media
   const classified = 'error' in resolved ? classifyMediaAnswer({ error: resolved.error }) : classifyMediaAnswer({ answer: resolved.answer })
   if (classified.status === 'ok') {
-    return { kind: 'image', src: classified.value.src, alt: placement.alt?.text ?? classified.value.media.alt?.text ?? '', fit: placement.fit }
+    return {
+      kind: 'image',
+      src: classified.value.src,
+      alt: placement.alt?.text ?? classified.value.media.alt?.text ?? '',
+      fit: placement.fit,
+    }
   }
   placements.report?.({
     address: placement.address,
@@ -76,7 +87,10 @@ export async function resolveDeckMedia<R extends { kind: string }>(
     purpose,
   )
   if (!placements)
-    return { ...deck, slides: deck.slides.map((slide) => ('media' in slide.content ? { ...slide, content: missingMedia(slide.content) } : slide)) }
+    return {
+      ...deck,
+      slides: deck.slides.map((slide) => ('media' in slide.content ? { ...slide, content: missingMedia(slide.content) } : slide)),
+    }
   const resolutions = await Promise.all(
     deck.slides.map(async (slide) =>
       'media' in slide.content ? resolveMediaPlacement(slide.content, placements, purpose, deck.size.width, signal, day) : undefined,
@@ -85,7 +99,12 @@ export async function resolveDeckMedia<R extends { kind: string }>(
   refuseSoundsForPrint(
     deck.slides.flatMap((slide, index) =>
       'media' in slide.content
-        ? [{ placement: slide.content.media.address, answer: resolutions[index] && 'answer' in resolutions[index] ? resolutions[index].answer : undefined }]
+        ? [
+            {
+              placement: slide.content.media.address,
+              answer: resolutions[index] && 'answer' in resolutions[index] ? resolutions[index].answer : undefined,
+            },
+          ]
         : [],
     ),
     purpose,

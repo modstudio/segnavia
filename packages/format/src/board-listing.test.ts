@@ -29,13 +29,17 @@ describe('board listing', () => {
     const groups = boardListing(board, (entry) => names[entry.id] ?? '', '')
     expect(
       groups.map((group) =>
-        group.kind === 'section' ? [group.section.id, ...group.items.map((entry) => entry.id)] : ['loose', ...group.items.map((entry) => entry.id)],
+        group.kind === 'section'
+          ? [group.section.id, ...group.items.map((entry) => entry.id)]
+          : ['loose', ...group.items.map((entry) => entry.id)],
       ),
     ).toEqual([['first', 'b', 'a'], ['second'], ['loose', 'c']])
   })
   test('puts loose items last and omits the group when empty', () => {
     expect(
-      boardListing({ ...board, sections: [{ ...firstSection, items: ['a', 'b', 'c'] }] }, (entry) => names[entry.id] ?? '', '').map((group) => group.kind),
+      boardListing({ ...board, sections: [{ ...firstSection, items: ['a', 'b', 'c'] }] }, (entry) => names[entry.id] ?? '', '').map(
+        (group) => group.kind,
+      ),
     ).toEqual(['section'])
   })
   test('a matching section title keeps all members', () => {

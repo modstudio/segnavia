@@ -139,7 +139,11 @@ export const Board = BoardShape.superRefine((board, ctx) => {
     section.cells.forEach((cell, cellIndex) => {
       const path = ['sections', sectionIndex, 'cells', cellIndex]
       if (!members.has(cell.id))
-        ctx.addIssue({ code: 'custom', path, message: `section "${section.id}" cell "${cell.id}" is not a member; use the id of a section member` })
+        ctx.addIssue({
+          code: 'custom',
+          path,
+          message: `section "${section.id}" cell "${cell.id}" is not a member; use the id of a section member`,
+        })
       if (!Number.isInteger(cell.row) || cell.row < 0 || !Number.isInteger(cell.column) || cell.column < 0)
         ctx.addIssue({
           code: 'custom',

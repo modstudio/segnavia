@@ -108,7 +108,16 @@ export async function prepareRenderedPageValue(
   purpose: 'screen' | 'print' = 'print',
 ) {
   const page = resolvePageHtml(input, { origins: options.origins })
-  const expanded = await expandFramePage(page, motifs, signal, options.placements, purpose, options.pageWidths, established.day, options.preflight?.profile)
+  const expanded = await expandFramePage(
+    page,
+    motifs,
+    signal,
+    options.placements,
+    purpose,
+    options.pageWidths,
+    established.day,
+    options.preflight?.profile,
+  )
   return preparedRender(expanded, options, signal, established)
 }
 
@@ -173,7 +182,9 @@ async function preparedRender<T extends HtmlPage | PrintedHtmlPage>(
   const resolvedReferences = fontManifestReferences(manifest, undeclared)
   const local = localFontsForRender(options.localFonts, resolvedReferences, resolveLimits(undefined, options.limits).localFonts)
   const place = expanded.page.id ? `page ${JSON.stringify(expanded.page.id)}` : 'page'
-  const resolved = await fontCssForRender(resolveRenderFontReferences(manifest, undeclared, options.fontSource, local.faces, signal, place, options.origins))
+  const resolved = await fontCssForRender(
+    resolveRenderFontReferences(manifest, undeclared, options.fontSource, local.faces, signal, place, options.origins),
+  )
   options.localFonts?.report?.(local.report)
   return {
     page: expanded.page,
@@ -213,7 +224,10 @@ export async function prepareRenderedPages(
   )
   options.localFonts?.report?.(local.report)
   const fontFailuresByInput = expanded.map((item) => {
-    const references = fontManifestReferences(item.page.style?.fonts, fontManifestWithReferences(item.page.style?.fonts, item.fonts).undeclared)
+    const references = fontManifestReferences(
+      item.page.style?.fonts,
+      fontManifestWithReferences(item.page.style?.fonts, item.fonts).undeclared,
+    )
     const names = new Set(references.map((reference) => ('app' in reference ? reference.app : reference.fallback)))
     return resolved.failures.filter((failure) => names.has(failure.font))
   })
@@ -240,7 +254,9 @@ export async function renderOptionsWithFontManifest(
   const { manifest, undeclared } = fontManifestWithReferences(fonts, references)
   const resolvedReferences = fontManifestReferences(manifest, undeclared)
   const local = localFontsForRender(options.localFonts, resolvedReferences, resolveLimits(undefined, options.limits).localFonts)
-  const resolved = await fontCssForRender(resolveRenderFontReferences(manifest, undeclared, options.fontSource, local.faces, signal, place, options.origins))
+  const resolved = await fontCssForRender(
+    resolveRenderFontReferences(manifest, undeclared, options.fontSource, local.faces, signal, place, options.origins),
+  )
   options.localFonts?.report?.(local.report)
   return { options, fontCss: resolved.css, fontFailures: resolved.failures }
 }

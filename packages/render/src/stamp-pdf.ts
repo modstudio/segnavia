@@ -13,7 +13,12 @@ import { watermarkDocument } from './watermark-markup.ts'
 import { watermarkPageNumbers } from './watermark-options.ts'
 import { stampReceivedWatermark } from './watermark-stamp.ts'
 
-export async function stampReceivedPdf(bytes: Uint8Array, options: StampPdfOptions, deadline: RenderDeadline, withTab: TabRunner): Promise<Uint8Array> {
+export async function stampReceivedPdf(
+  bytes: Uint8Array,
+  options: StampPdfOptions,
+  deadline: RenderDeadline,
+  withTab: TabRunner,
+): Promise<Uint8Array> {
   const resolvedLimits = resolveLimits(undefined, options.limits)
   const received = await loadPdf(bytes, { source: 'received', operation: 'stampPdf', limits: resolvedLimits })
   enforcePdfBytes(bytes, options.limits)

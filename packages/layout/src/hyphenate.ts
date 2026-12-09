@@ -66,7 +66,11 @@ function exceptionPoints(exception: string): [string, number[]] {
   return [parts.join(''), points]
 }
 
-function hyphenator(language: string, dataByLanguage: Record<string, LanguageData>, cache: Map<string, Hyphenator>): Hyphenator | undefined {
+function hyphenator(
+  language: string,
+  dataByLanguage: Record<string, LanguageData>,
+  cache: Map<string, Hyphenator>,
+): Hyphenator | undefined {
   const primary = language.toLowerCase().split('-')[0] ?? ''
   const data = dataByLanguage[primary]
   if (!data || data.patterns === null) return undefined
@@ -93,7 +97,9 @@ function patternPoints(word: string, root: TrieNode, leftMinimum: number, rightM
       }
     }
   }
-  return scores.flatMap((score, index) => (score % 2 === 1 && index > leftMinimum && index < word.length - rightMinimum + 2 ? [index - 1] : []))
+  return scores.flatMap((score, index) =>
+    score % 2 === 1 && index > leftMinimum && index < word.length - rightMinimum + 2 ? [index - 1] : [],
+  )
 }
 
 function pointsForSegment(
@@ -107,7 +113,10 @@ function pointsForSegment(
   const built = hyphenator(language, dataByLanguage, cache)
   if (!built || word.length < leftMinimum + rightMinimum) return []
   const normalized = word.toLowerCase()
-  return (built.exceptions.get(normalized) ?? patternPoints(normalized, built.root, leftMinimum, rightMinimum)).map((index) => ({ index, hyphen: true }))
+  return (built.exceptions.get(normalized) ?? patternPoints(normalized, built.root, leftMinimum, rightMinimum)).map((index) => ({
+    index,
+    hyphen: true,
+  }))
 }
 
 function isMaqafBreak(word: string, index: number, letter: RegExp): boolean {

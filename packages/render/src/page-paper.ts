@@ -79,7 +79,8 @@ async function addDocumentPressBoxes(
   const replacements = new Map<string, { page: PDFRef; x: number; y: number }>()
   for (const [index, source] of sources.entries()) {
     const boxes = boxesByPage[index]
-    if (!boxes) throw new RenderRefusedError(`The press plan has no geometry for page ${index + 1}; compute a new plan to clear this refusal.`)
+    if (!boxes)
+      throw new RenderRefusedError(`The press plan has no geometry for page ${index + 1}; compute a new plan to clear this refusal.`)
     const bleedBox = pdfBox(boxes.bleedBox, boxes.media.height)
     const trimBox = pdfBox(boxes.trim, boxes.media.height)
     const content = await document.embedPage(source)
@@ -121,7 +122,8 @@ export async function addPressBoxesByPage(
   const translations = new Map<string, { x: number; y: number }>()
   for (const [index, page] of pages.entries()) {
     const boxes = boxesByPage[index]
-    if (!boxes) throw new RenderRefusedError(`The press plan has no geometry for page ${index + 1}; compute a new plan to clear this refusal.`)
+    if (!boxes)
+      throw new RenderRefusedError(`The press plan has no geometry for page ${index + 1}; compute a new plan to clear this refusal.`)
     const target = sourceBox === 'trim' ? pdfBox(boxes.trim, boxes.media.height) : pdfBox(boxes.bleedBox, boxes.media.height)
     const translation = { x: target.x, y: target.y }
     translateExistingPageContent(page, translation.x, translation.y)

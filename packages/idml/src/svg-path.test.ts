@@ -12,7 +12,12 @@ const art = (open: boolean, points: IdmlPathPoint[], fill = 'Swatch/None'): Idml
 
 test('writes transformed two-point and four-point cubic paths, rounded in their own box', () => {
   const report = new ReportCollector()
-  const two = artSvg(art(false, [point([10, 20], [10, 20], [15, 20]), point([30, 40], [25, 40], [30, 40])]), [], 'position:absolute', report)
+  const two = artSvg(
+    art(false, [point([10, 20], [10, 20], [15, 20]), point([30, 40], [25, 40], [30, 40])]),
+    [],
+    'position:absolute',
+    report,
+  )
   expect(two).toContain('d="M0 0C5 0 15 20 20 20C20 20 0 0 0 0Z"')
   const four = artSvg(art(false, [point([10, 20]), point([50, 20]), point([50, 60]), point([10, 60])]), [], 'position:absolute', report)
   expect(four).toContain('M0 0C0 0 40 0 40 0C40 0 40 40 40 40C40 40 0 40 0 40C0 40 0 0 0 0Z')
@@ -24,7 +29,12 @@ test('leaves an open path open and maps None and color fills', () => {
   expect(artSvg(art(true, [point([10, 20]), point([50, 60])]), [], '', report)).not.toContain('Z')
   expect(artSvg(art(true, [point([10, 20]), point([50, 60])]), [], '', report)).toContain('fill="none"')
   expect(
-    artSvg(art(true, [point([10, 20]), point([50, 60])], 'Color/Red'), [{ id: 'Color/Red', name: 'Red', model: 'rgb', values: [255, 0, 0] }], '', report),
+    artSvg(
+      art(true, [point([10, 20]), point([50, 60])], 'Color/Red'),
+      [{ id: 'Color/Red', name: 'Red', model: 'rgb', values: [255, 0, 0] }],
+      '',
+      report,
+    ),
   ).toContain('fill="rgb(255 0 0)"')
 })
 

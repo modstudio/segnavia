@@ -141,7 +141,10 @@ describe('printedPageDocument', () => {
   test('adds safe fragmentation before host CSS and omits it when disabled', () => {
     const hostCss = ':where(tr){break-inside:auto}'
     const safe = printedPageDocument(page, { nonce: 'held', css: hostCss })
-    const none = printedPageDocument(Page.parse({ ...page, printedPages: { ...page.printedPages, fragmentation: 'none' } }), { nonce: 'held', css: hostCss })
+    const none = printedPageDocument(Page.parse({ ...page, printedPages: { ...page.printedPages, fragmentation: 'none' } }), {
+      nonce: 'held',
+      css: hostCss,
+    })
 
     expect(safe).toContain(fragmentationCss('safe'))
     expect(safe.indexOf(fragmentationCss('safe'))).toBeLessThan(safe.indexOf(hostCss))
@@ -355,7 +358,9 @@ describe('printedPageDocument', () => {
       }),
       data: async () => ({ record: { name: 'host' } }),
     }
-    await expect(expandFramePage(resolvePageHtml(placed), { source }, new AbortController().signal)).rejects.toThrow('remove record from MotifSource.data')
+    await expect(expandFramePage(resolvePageHtml(placed), { source }, new AbortController().signal)).rejects.toThrow(
+      'remove record from MotifSource.data',
+    )
   })
 
   test('uses the page document language for a motif in a parent region', async () => {

@@ -70,7 +70,10 @@ export function appendSlotOversetEntries(
     entries.push({
       check: 'slot-overset',
       subject: key,
-      message: state === 'unmeasured' ? unmeasuredSlotsRefusalMessage([key]) : `Slot ${key} is overset; shorten its value or enlarge the slot to clear it.`,
+      message:
+        state === 'unmeasured'
+          ? unmeasuredSlotsRefusalMessage([key])
+          : `Slot ${key} is overset; shorten its value or enlarge the slot to clear it.`,
       ...(options.location === undefined ? {} : { location: options.location }),
     })
   }
@@ -186,13 +189,16 @@ export function boundPreflightReport(
       regionId: PREFLIGHT_SUBJECT_LIMIT,
       slots: PREFLIGHT_SLOTS_LIMIT,
     } as const)
-  const boundedPreflightText = (value: unknown, limit: number): string | undefined => (typeof value === 'string' ? value.slice(0, limit) : undefined)
+  const boundedPreflightText = (value: unknown, limit: number): string | undefined =>
+    typeof value === 'string' ? value.slice(0, limit) : undefined
   const boundedPreflightLocation = (value: unknown): PreflightLocation | undefined => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
     const source = value as { folio?: unknown; block?: unknown }
     const folio = boundedPreflightText(source.folio, limits.folio)
     const block = boundedPreflightText(source.block, limits.block)
-    return folio === undefined && block === undefined ? undefined : { ...(folio === undefined ? {} : { folio }), ...(block === undefined ? {} : { block }) }
+    return folio === undefined && block === undefined
+      ? undefined
+      : { ...(folio === undefined ? {} : { folio }), ...(block === undefined ? {} : { block }) }
   }
   const boundedPreflightEntry = (value: unknown, order: number): (PreflightIssue & { order: number }) | undefined => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
@@ -208,7 +214,9 @@ export function boundPreflightReport(
     return { check, subject, message, id: `${check}:${subject}`, severity, ...(location ? { location } : {}), order }
   }
   const boundedRegionCount = (held: unknown): number | undefined =>
-    Number.isSafeInteger(held) && (held as number) >= 0 ? Math.min(held as number, limits.regionCount ?? PREFLIGHT_REGION_FIELD_LIMIT) : undefined
+    Number.isSafeInteger(held) && (held as number) >= 0
+      ? Math.min(held as number, limits.regionCount ?? PREFLIGHT_REGION_FIELD_LIMIT)
+      : undefined
   const boundedPreflightRegion = (held: unknown): PreflightRegion[] => {
     if (!held || typeof held !== 'object' || Array.isArray(held)) return []
     const region = held as Record<string, unknown>
@@ -237,7 +245,12 @@ export function boundPreflightReport(
   const boundedPreflightFacts = (value: unknown): PreflightFacts => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { pageCount: 0, pages: [], fits: [], regions: [] }
     const source = value as { pageCount?: unknown; pages?: unknown; fits?: unknown; regions?: unknown }
-    if (!Number.isSafeInteger(source.pageCount) || (source.pageCount as number) < 0 || !Array.isArray(source.pages) || !Array.isArray(source.fits)) {
+    if (
+      !Number.isSafeInteger(source.pageCount) ||
+      (source.pageCount as number) < 0 ||
+      !Array.isArray(source.pages) ||
+      !Array.isArray(source.fits)
+    ) {
       return { pageCount: 0, pages: [], fits: [], regions: [] }
     }
     const pages = source.pages.slice(0, limits.pages).flatMap((held): PreflightPageFacts[] => {
@@ -265,7 +278,9 @@ export function boundPreflightReport(
       )
       return [{ subject, ...(group === undefined ? {} : { group }), values }]
     })
-    const regions = (Array.isArray(source.regions) ? source.regions : []).slice(0, limits.regions ?? PREFLIGHT_REGIONS_LIMIT).flatMap(boundedPreflightRegion)
+    const regions = (Array.isArray(source.regions) ? source.regions : [])
+      .slice(0, limits.regions ?? PREFLIGHT_REGIONS_LIMIT)
+      .flatMap(boundedPreflightRegion)
     return { pageCount: Math.min(source.pageCount as number, limits.pages), pages, fits, regions }
   }
   const entries = Array.isArray(input.entries) ? input.entries : []
@@ -274,7 +289,12 @@ export function boundPreflightReport(
     const countCoverage = (value: unknown, limit: number): PreflightCountCoverage | undefined => {
       if (!value || typeof value !== 'object' || Array.isArray(value)) return { measured: 0, total: 0 }
       const source = value as { measured?: unknown; total?: unknown }
-      if (!Number.isSafeInteger(source.measured) || (source.measured as number) < 0 || !Number.isSafeInteger(source.total) || (source.total as number) < 0) {
+      if (
+        !Number.isSafeInteger(source.measured) ||
+        (source.measured as number) < 0 ||
+        !Number.isSafeInteger(source.total) ||
+        (source.total as number) < 0
+      ) {
         return undefined
       }
       const inputMeasured = source.measured as number
@@ -284,7 +304,8 @@ export function boundPreflightReport(
       if (inputMeasured < inputTotal && measured === total && total > 0) measured = total - 1
       return { measured, total }
     }
-    const slotCoverage = (value: unknown): PreflightCountCoverage => countCoverage(value, limits.slots ?? PREFLIGHT_SLOTS_LIMIT) ?? { measured: 0, total: 0 }
+    const slotCoverage = (value: unknown): PreflightCountCoverage =>
+      countCoverage(value, limits.slots ?? PREFLIGHT_SLOTS_LIMIT) ?? { measured: 0, total: 0 }
     if (!input.coverage || typeof input.coverage !== 'object' || Array.isArray(input.coverage)) {
       return { measured: facts.pageCount, total: facts.pageCount, slots: { measured: 0, total: 0 } }
     }

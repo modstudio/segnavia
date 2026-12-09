@@ -8,7 +8,12 @@ export function shownFrameRefusal(pool: Pick<FramePool, 'failureFor'>, state: De
   return failure instanceof SlideFrameError ? failure : null
 }
 
-export function recordFrameRefusal(pool: Pick<FramePool, 'markFailed'>, controller: DeckController | null, slideId: string, cause: unknown): SlideFrameError {
+export function recordFrameRefusal(
+  pool: Pick<FramePool, 'markFailed'>,
+  controller: DeckController | null,
+  slideId: string,
+  cause: unknown,
+): SlideFrameError {
   const errorCause = cause instanceof Error ? cause : new Error(String(cause))
   const deck = controller?.state.deck
   const index = (deck && slideIndexById(deck, slideId)) ?? -1

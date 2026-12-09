@@ -40,7 +40,11 @@ export async function verifyDiagramRender(renderer: Renderer, work: string, chec
     mode: 'continuous',
     page: { paper: 'a5', margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } },
     children: [
-      { type: 'division', name: 'body', children: [{ type: 'section', title: 'Chapter', children: [{ type: 'flow', html: diagramHtml(GOOD_SOURCE) }] }] },
+      {
+        type: 'division',
+        name: 'body',
+        children: [{ type: 'section', title: 'Chapter', children: [{ type: 'flow', html: diagramHtml(GOOD_SOURCE) }] }],
+      },
     ],
   }
   const book = await renderer.bookPdf(document, { effects: false })

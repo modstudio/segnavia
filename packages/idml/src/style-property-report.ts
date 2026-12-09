@@ -88,8 +88,16 @@ function notNone(value: string | undefined): boolean {
 const SWITCHED_GROUPS: SwitchedGroup[] = [
   { matches: (name) => name.startsWith('RuleAbove'), enabled: (values) => truthy(values.RuleAbove), reportAs: 'RuleAbove' },
   { matches: (name) => name.startsWith('RuleBelow'), enabled: (values) => truthy(values.RuleBelow), reportAs: 'RuleBelow' },
-  { matches: (name) => name.startsWith('ParagraphBorder'), enabled: (values) => truthy(values.ParagraphBorderOn), reportAs: 'ParagraphBorderOn' },
-  { matches: (name) => name.startsWith('Underline'), enabled: (values) => truthy(values.Underline) || values.Underline === 'Underline', reportAs: 'Underline' },
+  {
+    matches: (name) => name.startsWith('ParagraphBorder'),
+    enabled: (values) => truthy(values.ParagraphBorderOn),
+    reportAs: 'ParagraphBorderOn',
+  },
+  {
+    matches: (name) => name.startsWith('Underline'),
+    enabled: (values) => truthy(values.Underline) || values.Underline === 'Underline',
+    reportAs: 'Underline',
+  },
   {
     matches: (name) => name.startsWith('StrikeThrough') || name.startsWith('StrikeThru'),
     enabled: (values) => truthy(values.StrikeThru ?? values.StrikeThrough),
@@ -100,7 +108,11 @@ const SWITCHED_GROUPS: SwitchedGroup[] = [
     enabled: (values) => notNone(values.BulletsAndNumberingListType),
     reportAs: 'BulletsAndNumberingListType',
   },
-  { matches: (name) => name.startsWith('DropCap') || name === 'DropcapDetail', enabled: (values) => Number(values.DropCapLines) > 0, reportAs: 'DropCapLines' },
+  {
+    matches: (name) => name.startsWith('DropCap') || name === 'DropcapDetail',
+    enabled: (values) => Number(values.DropCapLines) > 0,
+    reportAs: 'DropCapLines',
+  },
   { matches: (name) => name.startsWith('Kenten'), enabled: (values) => notNone(values.KentenKind), reportAs: 'KentenKind' },
   { matches: (name) => name.startsWith('Ruby'), enabled: (values) => truthy(values.RubyFlag), reportAs: 'RubyFlag' },
   { matches: (name) => name.startsWith('Warichu'), enabled: (values) => truthy(values.Warichu), reportAs: 'Warichu' },
@@ -145,7 +157,11 @@ function isHyphenationProperty(name: string): boolean {
 }
 
 function alwaysHandledElsewhere(name: string): boolean {
-  return isHyphenationProperty(name) || JUSTIFICATION_SETTINGS.has(name) || ['EmptyGrepStyles', 'EmptyNestedStyles', 'EmptyLineStyles'].includes(name)
+  return (
+    isHyphenationProperty(name) ||
+    JUSTIFICATION_SETTINGS.has(name) ||
+    ['EmptyGrepStyles', 'EmptyNestedStyles', 'EmptyLineStyles'].includes(name)
+  )
 }
 
 const COLLECTION_PROPERTIES = new Set(['AllGREPStyles', 'AllNestedStyles', 'AllLineStyles', 'TabList'])
@@ -156,7 +172,8 @@ function isCollectionProperty(name: string): boolean {
 
 function groupedProperties(names: string[], resolved: Record<string, string>): string[] {
   const output: string[] = []
-  if (names.some((name) => isHyphenationProperty(name) && !stylePropertyMapping(name)) && truthy(resolved.Hyphenation)) output.push('HyphenationSettings')
+  if (names.some((name) => isHyphenationProperty(name) && !stylePropertyMapping(name)) && truthy(resolved.Hyphenation))
+    output.push('HyphenationSettings')
   const unmappedJustification = [...JUSTIFICATION_SETTINGS].filter((name) => !stylePropertyMapping(name))
   const changedJustification = unmappedJustification.some((name) => {
     const value = resolved[name]

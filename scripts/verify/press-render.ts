@@ -39,7 +39,8 @@ function raster(work: string, name: string, bytes: Uint8Array): Raster {
 }
 
 function meanDifference(first: Raster, second: Raster): number {
-  if (first.width !== second.width || first.height !== second.height || first.pixels.length !== second.pixels.length) return Number.POSITIVE_INFINITY
+  if (first.width !== second.width || first.height !== second.height || first.pixels.length !== second.pixels.length)
+    return Number.POSITIVE_INFINITY
   let difference = 0
   for (let index = 0; index < first.pixels.length; index++) difference += Math.abs((first.pixels[index] ?? 0) - (second.pixels[index] ?? 0))
   return difference / first.pixels.length
@@ -74,7 +75,14 @@ function proofRgb(press: ReturnType<typeof readProfile>, pixel: [number, number,
   return proof(press, [pixel[0] / 255, pixel[1] / 255, pixel[2] / 255]).map((value) => Math.round(value * 255)) as [number, number, number]
 }
 
-function conicAngleDelta(original: Raster, converted: Raster, cx: number, cy: number, radius: number, press: ReturnType<typeof readProfile>): number {
+function conicAngleDelta(
+  original: Raster,
+  converted: Raster,
+  cx: number,
+  cy: number,
+  radius: number,
+  press: ReturnType<typeof readProfile>,
+): number {
   let max = 0
   for (let step = 0; step < 8; step++) {
     const angle = (step * Math.PI) / 4
@@ -85,7 +93,12 @@ function conicAngleDelta(original: Raster, converted: Raster, cx: number, cy: nu
   return max
 }
 
-function regionProofStats(original: Raster, converted: Raster, region: Region, press: ReturnType<typeof readProfile>): { max: number; mean: number } {
+function regionProofStats(
+  original: Raster,
+  converted: Raster,
+  region: Region,
+  press: ReturnType<typeof readProfile>,
+): { max: number; mean: number } {
   let difference = 0
   let max = 0
   let count = 0
@@ -170,7 +183,8 @@ async function cmykColors(bytes: Uint8Array): Promise<number[][]> {
   return colors
 }
 
-const sameColor = (left: number[], right: number[]): boolean => left.every((value, index) => Math.abs(value - (right[index] ?? Number.NaN)) <= 0.002)
+const sameColor = (left: number[], right: number[]): boolean =>
+  left.every((value, index) => Math.abs(value - (right[index] ?? Number.NaN)) <= 0.002)
 
 async function verifyNeutralTolerance(renderer: Renderer, check: Check, profileBytes: Uint8Array): Promise<void> {
   const rgb8 = [
@@ -190,7 +204,9 @@ async function verifyNeutralTolerance(renderer: Renderer, check: Check, profileB
     page,
     reportOption(profileBytes, (report) => (defaultReport = report)),
   )
-  const exact = await renderer.pagePdf(page, { press: { profile: profileBytes, neutralTolerance: 0, report: (report) => (exactReport = report) } })
+  const exact = await renderer.pagePdf(page, {
+    press: { profile: profileBytes, neutralTolerance: 0, report: (report) => (exactReport = report) },
+  })
   const profile = readProfile(profileBytes)
   const defaultColors = await cmykColors(defaults)
   const exactColors = await cmykColors(exact)
@@ -199,8 +215,9 @@ async function verifyNeutralTolerance(renderer: Renderer, check: Check, profileB
   const exactExpected = rgb.map((color) => pressColor(profile, color, 0))
   check(
     'the default press neutral tolerance paints a near-grey shadow and gradient with black ink alone',
-    defaultExpected.every((color) => color.slice(0, 3).every((channel) => channel === 0) && defaultColors.some((found) => sameColor(found, color))) &&
-      (defaultReport?.neutralColors ?? 0) > 0,
+    defaultExpected.every(
+      (color) => color.slice(0, 3).every((channel) => channel === 0) && defaultColors.some((found) => sameColor(found, color)),
+    ) && (defaultReport?.neutralColors ?? 0) > 0,
     defaultReport ? JSON.stringify({ report: defaultReport, colors: defaultColors, expected: defaultExpected }) : 'report not called',
   )
   check(
@@ -232,8 +249,20 @@ async function verifyPressGradients(renderer: Renderer, work: string, check: Che
   const box = { width: 260 * cssPt, height: 160 * cssPt, gap: 16 * cssPt, margin: 20 * cssPt }
   const regions: Region[] = [
     { name: 'rainbow conic', x0: box.margin, y0: box.margin, x1: box.margin + box.width, y1: box.margin + box.height },
-    { name: 'repeating linear', x0: box.margin + box.width + box.gap, y0: box.margin, x1: box.margin + 2 * box.width + box.gap, y1: box.margin + box.height },
-    { name: 'repeating radial', x0: box.margin, y0: box.margin + box.height + box.gap, x1: box.margin + box.width, y1: box.margin + 2 * box.height + box.gap },
+    {
+      name: 'repeating linear',
+      x0: box.margin + box.width + box.gap,
+      y0: box.margin,
+      x1: box.margin + 2 * box.width + box.gap,
+      y1: box.margin + box.height,
+    },
+    {
+      name: 'repeating radial',
+      x0: box.margin,
+      y0: box.margin + box.height + box.gap,
+      x1: box.margin + box.width,
+      y1: box.margin + 2 * box.height + box.gap,
+    },
     {
       name: 'gray conic',
       x0: box.margin + box.width + box.gap,
@@ -268,7 +297,11 @@ async function verifyPressGradients(renderer: Renderer, work: string, check: Che
   const stripe = proof(press, [224 / 255, 48 / 255, 48 / 255]).map((value) => Math.round(value * 255)) as [number, number, number]
   const conicPixel = pixelRgb(convertedGradientRaster, cx, (rainbow?.y0 ?? 0) + 20)
   const linear = regions[1]
-  const stripePixel = pixelRgb(convertedGradientRaster, ((linear?.x0 ?? 0) + (linear?.x1 ?? 0)) / 2, ((linear?.y0 ?? 0) + (linear?.y1 ?? 0)) / 2)
+  const stripePixel = pixelRgb(
+    convertedGradientRaster,
+    ((linear?.x0 ?? 0) + (linear?.x1 ?? 0)) / 2,
+    ((linear?.y0 ?? 0) + (linear?.y1 ?? 0)) / 2,
+  )
   const conicDelta = channelDistance(conicPixel, red)
   const stripeDelta = channelDistance(stripePixel, stripe)
   check(
@@ -297,7 +330,12 @@ export async function verifyPressRender(renderer: Renderer, work: string, check:
   const report = pageReport
   check(
     'press page reports RGB images and converted vector color',
-    report !== undefined && report.images.length >= 2 && report.fills > 0 && report.strokes > 0 && report.gradientStops > 0 && report.groups > 0,
+    report !== undefined &&
+      report.images.length >= 2 &&
+      report.fills > 0 &&
+      report.strokes > 0 &&
+      report.gradientStops > 0 &&
+      report.groups > 0,
     report ? `${JSON.stringify(report)}, rewrite=${elapsed.toFixed(1)}ms` : 'report not called',
   )
   check('press page writes black text as black ink alone', await pageHasBlackInk(converted))
@@ -350,7 +388,11 @@ export async function verifyPressRender(renderer: Renderer, work: string, check:
     deck,
     reportOption(profile, (report) => (deckReport = report)),
   )
-  check('press conversion runs on deckPdf', (deckReport?.images.length ?? 0) >= 2, deckReport ? JSON.stringify(deckReport) : 'report not called')
+  check(
+    'press conversion runs on deckPdf',
+    (deckReport?.images.length ?? 0) >= 2,
+    deckReport ? JSON.stringify(deckReport) : 'report not called',
+  )
 
   let emojiReport: PressReport | undefined
   await renderer.pagePdf(
@@ -370,7 +412,10 @@ export async function verifyPressRender(renderer: Renderer, work: string, check:
     Array.from({ length: 24 }, (_, index) => ({
       type: 'slide',
       id: `press-${index}`,
-      content: { kind: 'html', html: `<style>body{font:48px Arial;color:rgb(${index * 9},80,180)}</style><h1>Press page ${index + 1}</h1>` },
+      content: {
+        kind: 'html',
+        html: `<style>body{font:48px Arial;color:rgb(${index * 9},80,180)}</style><h1>Press page ${index + 1}</h1>`,
+      },
     })),
     {
       title: 'Press content bound',

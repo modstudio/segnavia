@@ -199,7 +199,9 @@ describe('ElevenLabs lexicon publishing', () => {
     expect(await publishElevenLabsLexicon({ apiKey: () => 'secret', name: 'Empty', lexicon: { entries: [] } })).toBeNull()
     expect(requests).toHaveLength(0)
     await publishElevenLabsLexicon({ apiKey: () => 'secret', name: 'Empty', dictionaryId: 'dictionary-a', lexicon: { entries: [] } })
-    expect(requests).toEqual([{ url: 'https://api.elevenlabs.io/v1/pronunciation-dictionaries/dictionary-a/set-rules', body: { rules: [] } }])
+    expect(requests).toEqual([
+      { url: 'https://api.elevenlabs.io/v1/pronunciation-dictionaries/dictionary-a/set-rules', body: { rules: [] } },
+    ])
   })
 
   test('a refusal names its status and body without exposing the key', async () => {
@@ -231,7 +233,11 @@ describe('ElevenLabs lexicon publishing', () => {
         name: 'Shared words',
         lexicon: { entries: [{ term: 'route', say: 'root' }] },
       }),
-    ).rejects.toMatchObject({ status: 200, reason: 'the reply named no dictionary id', message: expect.stringContaining('no dictionary id') })
+    ).rejects.toMatchObject({
+      status: 200,
+      reason: 'the reply named no dictionary id',
+      message: expect.stringContaining('no dictionary id'),
+    })
   })
 
   test('publishes longer terms first and keeps equal-length terms in entry order', async () => {
@@ -311,7 +317,9 @@ describe('ElevenLabs lexicon publishing', () => {
       if (init.signal?.aborted) throw init.signal.reason
       return new Response(null, { status: 204 })
     }) as typeof fetch
-    await expect(archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a', signal: controller.signal })).rejects.toMatchObject({
+    await expect(
+      archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a', signal: controller.signal }),
+    ).rejects.toMatchObject({
       name: 'AbortError',
       message: 'Archiving cancelled',
     })

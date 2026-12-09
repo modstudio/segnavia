@@ -67,7 +67,9 @@ function recordBook(html: string): DocumentInput {
       {
         type: 'part',
         name: 'records',
-        children: [{ type: 'record', id: 'entry', title: 'Entry', template: 'row', values: { name: 'Entry' }, children: [{ type: 'flow', html }] }],
+        children: [
+          { type: 'record', id: 'entry', title: 'Entry', template: 'row', values: { name: 'Entry' }, children: [{ type: 'flow', html }] },
+        ],
       },
     ],
   }
@@ -207,7 +209,13 @@ export async function verifyFlowDecorationRender(renderer: Renderer, work: strin
   const chapter = await render(renderer, work, 'decoration-book', book(`<p style="${BOX}">${LINES}</p>${PLAIN}`), 'book')
   check('a paginated chapter keeps its first box top border and padding', hasTop(chapter[0]), detail(chapter))
 
-  const before = await render(renderer, work, 'decoration-before', printed(`${PLAIN}<p style="break-before:page;${BOX}">${LINES}</p>`), 'page')
+  const before = await render(
+    renderer,
+    work,
+    'decoration-before',
+    printed(`${PLAIN}<p style="break-before:page;${BOX}">${LINES}</p>`),
+    'page',
+  )
   check(
     'a break before a bordered box keeps the whole top band on the following page',
     before.length === 2 && hasTop(before[1]) && !hasTop(before[0]),
@@ -243,7 +251,13 @@ export async function verifyFlowDecorationRender(renderer: Renderer, work: strin
   const recordPages = await render(renderer, work, 'nested-flow-record-body', recordBook(paragraphs), 'book')
   check('a record body inside an article breaks across pages', recordPages.length >= 2, detail(recordPages))
 
-  const borderedNested = await render(renderer, work, 'nested-flow-bordered', book(`<article style="${BOX}"><div>${paragraphs}</div></article>`), 'book')
+  const borderedNested = await render(
+    renderer,
+    work,
+    'nested-flow-bordered',
+    book(`<article style="${BOX}"><div>${paragraphs}</div></article>`),
+    'book',
+  )
   const borderedNestedOk =
     borderedNested.length >= 2 &&
     hasTop(borderedNested[0]) &&
@@ -251,7 +265,13 @@ export async function verifyFlowDecorationRender(renderer: Renderer, work: strin
     borderedNested.every((page) => page.leftSideRows > 20 && page.rightSideRows > 20)
   check('a nested wrapper split between pages keeps its outer border edges', borderedNestedOk, detail(borderedNested))
 
-  const nested = await render(renderer, work, 'decoration-nested', printed(`<section><aside style="${BOX}">${LINES}</aside></section>`), 'page')
+  const nested = await render(
+    renderer,
+    work,
+    'decoration-nested',
+    printed(`<section><aside style="${BOX}">${LINES}</aside></section>`),
+    'page',
+  )
   check('a nested bordered aside keeps both border bands', hasTop(nested[0]) && hasBottom(nested[0]), detail(nested))
 
   const table = await render(
@@ -263,6 +283,12 @@ export async function verifyFlowDecorationRender(renderer: Renderer, work: strin
   )
   check('a first flowing table keeps its own top border band', hasTop(table[0]), detail(table))
 
-  const outline = await render(renderer, work, 'decoration-outline-shadow', printed(`<p style="${OUTLINE_BOX}">${LINES}</p>${PLAIN}`), 'page')
+  const outline = await render(
+    renderer,
+    work,
+    'decoration-outline-shadow',
+    printed(`<p style="${OUTLINE_BOX}">${LINES}</p>${PLAIN}`),
+    'page',
+  )
   check('a first flowing box keeps its outline and shadow reach above its first line', hasBandAtTextTop(outline[0]), detail(outline))
 }

@@ -61,7 +61,9 @@ export function assertSingleSlotCopy(options: SlotsOptions | undefined): void {
   const print = options as SlotPrintOptions | undefined
   assertSlotPrintOptions(print)
   if (print?.fills) {
-    throw new RangeError('slots.fills prints one copy per entry in a PDF or print document. Pass fill or source for a single copy, to clear this refusal.')
+    throw new RangeError(
+      'slots.fills prints one copy per entry in a PDF or print document. Pass fill or source for a single copy, to clear this refusal.',
+    )
   }
 }
 
@@ -118,7 +120,9 @@ function clearsFor(entries: readonly SlotFillRefusal[]): string {
   }
   const parts = [
     required ? "Fill required slots; for an overflowed refuse slot, shorten its value or change the slot's overflow." : '',
-    unmeasured ? "Ensure each filled slot frame becomes ready before the output deadline, or change the slot's overflow from 'refuse'." : '',
+    unmeasured
+      ? "Ensure each filled slot frame becomes ready before the output deadline, or change the slot's overflow from 'refuse'."
+      : '',
     scripts ? "Set the item's scripts to 'refuse', or show it without a fill." : '',
   ].filter(Boolean)
   return parts.join(' ')
@@ -158,7 +162,10 @@ async function renderOneCopy<T>(
  * Runs one print/PDF copy per `fills` entry, in order. Without `fills`, runs once with the given options.
  * Host `report` is called once per entry, in entry order, including refused copies.
  */
-export async function collectSlotPrintCopies<T>(options: SlotPrintOptions | undefined, renderCopy: (copy: SlotsOptions) => Promise<T>): Promise<T[]> {
+export async function collectSlotPrintCopies<T>(
+  options: SlotPrintOptions | undefined,
+  renderCopy: (copy: SlotsOptions) => Promise<T>,
+): Promise<T[]> {
   assertSlotPrintOptions(options)
   if (!options?.fills) return [await renderCopy(options ?? {})]
   if (options.fills.length === 0) throw new SlotFillsRefusedError([])

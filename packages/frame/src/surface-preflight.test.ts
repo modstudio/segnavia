@@ -37,8 +37,14 @@ test('a later report for the same key replaces the earlier report', () => {
 })
 
 test('merged surfaces retain measured and total slot coverage', () => {
-  const first = boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 1, total: 2 } } }, PREFLIGHT_PRESETS.default)
-  const second = boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 2, total: 2 } } }, PREFLIGHT_PRESETS.default)
+  const first = boundPreflightReport(
+    { entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 1, total: 2 } } },
+    PREFLIGHT_PRESETS.default,
+  )
+  const second = boundPreflightReport(
+    { entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 2, total: 2 } } },
+    PREFLIGHT_PRESETS.default,
+  )
   const merged = mergeSurfacePreflightReports(
     new Map([
       ['first', first],
@@ -74,7 +80,11 @@ test('merged surface slot coverage remains reported above the slot-key message l
       'page',
       PREFLIGHT_PRESETS.default,
     ),
-  ).toMatchObject({ status: 'warnings', coverage: { slots: { measured: 200, total: 240 } }, issues: [{ check: 'coverage-incomplete', subject: 'slots' }] })
+  ).toMatchObject({
+    status: 'warnings',
+    coverage: { slots: { measured: 200, total: 240 } },
+    issues: [{ check: 'coverage-incomplete', subject: 'slots' }],
+  })
 })
 
 test('deck changes keep reports by slide id and drop ids that leave', () => {
@@ -129,7 +139,9 @@ test('clearing enabled surface entries dispatches the replacement report', () =>
   const seen = coordinator()
   seen.coordinator.setSurface(surface('slide'), 'slide', true)
   seen.coordinator.profile = 'strict'
-  seen.coordinator.setEntries(new Map([['slide', [{ check: 'device-shot' as const, subject: 'slide:phone', message: 'The phone shot falls back.' }]]]))
+  seen.coordinator.setEntries(
+    new Map([['slide', [{ check: 'device-shot' as const, subject: 'slide:phone', message: 'The phone shot falls back.' }]]]),
+  )
   seen.coordinator.setEntries(new Map())
 
   expect(seen.reports).toHaveLength(2)

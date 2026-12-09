@@ -4,7 +4,8 @@ import { Book } from './index.ts'
 
 const chapter = { title: 'Chapter', html: '<p>Text</p>' }
 const page = { paper: 'a5' as const, margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } }
-const input = (overrides: Record<string, unknown> = {}) => identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [chapter], ...overrides })
+const input = (overrides: Record<string, unknown> = {}) =>
+  identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [chapter], ...overrides })
 
 describe('book page geometry', () => {
   test('resolves a named page geometry on every section kind', () => {
@@ -24,7 +25,9 @@ describe('book page geometry', () => {
       { kind: 'templated' as const, title: 'Template', template: 'plate', pages: [{ regions: {} }], pageGeometry: 'wide' },
       { kind: 'placed' as const, title: 'Placed', placement: { kind: 'page' as const, address: 'page/one' }, pageGeometry: 'wide' },
     ]
-    const book = Book.parse(input({ mode: 'paginated', page, style, templates: [{ name: 'plate', html: '<main></main>' }], chapters: undefined, body }))
+    const book = Book.parse(
+      input({ mode: 'paginated', page, style, templates: [{ name: 'plate', html: '<main></main>' }], chapters: undefined, body }),
+    )
     expect(book.body.map((entry) => ('pageGeometry' in entry ? entry.pageGeometry : undefined))).toEqual(['wide', 'wide', 'wide', 'wide'])
   })
 
@@ -38,7 +41,9 @@ describe('book page geometry', () => {
     const result = Book.safeParse(
       input({
         style: {
-          pageGeometries: { wide: { paper: 'letter', orientation: 'landscape', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } } },
+          pageGeometries: {
+            wide: { paper: 'letter', orientation: 'landscape', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
+          },
         },
         chapters: [{ ...chapter, pageGeometry: 'wide' }],
       }),
@@ -52,7 +57,9 @@ describe('book page geometry', () => {
         mode: 'paginated',
         page,
         style: {
-          pageGeometries: { wide: { paper: 'letter', orientation: 'landscape', margin: { blockStart: 10, blockEnd: 10, inlineStart: 20, inlineEnd: 20 } } },
+          pageGeometries: {
+            wide: { paper: 'letter', orientation: 'landscape', margin: { blockStart: 10, blockEnd: 10, inlineStart: 20, inlineEnd: 20 } },
+          },
         },
         parentPages: [{ name: 'narrow', margin: { blockStart: 10, blockEnd: 10, inlineStart: 150, inlineEnd: 150 } }],
         chapters: [{ ...chapter, pageGeometry: 'wide', parentRules: [{ parent: 'narrow' }] }],

@@ -111,7 +111,11 @@ function refuseShape(draft: FoldDraft, ctx: IssueCtx, columns: number): void {
     issue(ctx, ['skip'], `skip is ${draft.skip}, but a fold has no skipped cells; set skip to 0 or omit it to clear this refusal`)
   }
   if (draft.gap.column !== 0) {
-    issue(ctx, ['gap', 'column'], `column gap is ${draft.gap.column}, but a fold's panels touch; set gap.column to 0 or omit it to clear this refusal`)
+    issue(
+      ctx,
+      ['gap', 'column'],
+      `column gap is ${draft.gap.column}, but a fold's panels touch; set gap.column to 0 or omit it to clear this refusal`,
+    )
   }
   if (draft.columns !== undefined && draft.columns !== columns) {
     issue(
@@ -126,7 +130,11 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
   const fold = draft.fold
   if (!fold) return
   if (fold === 'custom' && (draft.panels === undefined || draft.panels.length < 2)) {
-    issue(ctx, ['panels'], 'a custom fold needs panels with at least two widths; give panel widths that sum to the paper width to clear this refusal')
+    issue(
+      ctx,
+      ['panels'],
+      'a custom fold needs panels with at least two widths; give panel widths that sum to the paper width to clear this refusal',
+    )
     return
   }
   const columns = foldColumns(fold, draft.panels?.length)
@@ -164,7 +172,10 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
       `the panels and horizontal margins sum to ${sum}mm and the paper is ${paper.width}mm wide; change panels or margins so they sum to ${paper.width}mm to clear this refusal`,
     )
   }
-  const height = toMillimeters(draft.margin.top, draft.unit) + toMillimeters(draft.cell.height, draft.unit) + toMillimeters(draft.margin.bottom, draft.unit)
+  const height =
+    toMillimeters(draft.margin.top, draft.unit) +
+    toMillimeters(draft.cell.height, draft.unit) +
+    toMillimeters(draft.margin.bottom, draft.unit)
   refuseOverflow(ctx, paper, { height }, { height: { path: ['cell', 'height'], subject: 'the folded piece', remedy: FOLD_HEIGHT_REMEDY } })
 }
 

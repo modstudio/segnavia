@@ -9,7 +9,9 @@ export const printedPagesViewerFixture = {
   settings: { lang: 'he' },
   style: { fonts: { body: { faces: [{}] } } },
   print: { paper: 'letter' },
-  parentPages: [{ type: 'parentPage', name: 'body', geometry: { margin: { blockStart: 18, blockEnd: 18, inlineStart: 20, inlineEnd: 20 } } }],
+  parentPages: [
+    { type: 'parentPage', name: 'body', geometry: { margin: { blockStart: 18, blockEnd: 18, inlineStart: 20, inlineEnd: 20 } } },
+  ],
   parentRules: [{ parent: 'body' }],
   children: [{ type: 'page', body: { html: `<style>body{font:16px var(--segnavia-font-body)}p{margin:0 0 10px}</style>${paragraphs}` } }],
 } as const

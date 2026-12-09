@@ -21,7 +21,11 @@ describe('device stage policy', () => {
   })
 
   test('uses the deck size for desktop, including a non-default size', () => {
-    const deck = Deck.parse({ title: 'Custom', size: { width: 1440, height: 900 }, slides: [{ id: 'one', content: { kind: 'html', html: '' } }] })
+    const deck = Deck.parse({
+      title: 'Custom',
+      size: { width: 1440, height: 900 },
+      slides: [{ id: 'one', content: { kind: 'html', html: '' } }],
+    })
     expect(deviceStageSize(deck, 'desktop')).toEqual({ width: 1440, height: 900 })
     expect(deviceStageSize(deck, 'tablet')).toEqual({ width: 820, height: 1180 })
     expect(deviceStageSize(deck, 'phone')).toEqual({ width: 390, height: 844 })
@@ -46,7 +50,12 @@ describe('deviceShotFallbacks', () => {
         { id: 'both-missing', content: { kind: 'shot', src: 'one.png', shot: shot('one') } },
         {
           id: 'phone-native',
-          content: { kind: 'shot', src: 'two.png', shot: shot('two'), deviceShots: { phone: { src: 'two-phone.png', shot: shot('two-phone') } } },
+          content: {
+            kind: 'shot',
+            src: 'two.png',
+            shot: shot('two'),
+            deviceShots: { phone: { src: 'two-phone.png', shot: shot('two-phone') } },
+          },
         },
         { id: 'remote', content: { kind: 'shot-ref', href: 'remote.json' } },
         {

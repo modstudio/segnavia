@@ -17,7 +17,9 @@ test('uses trim, then crop, then media and clips the selected frame to media', (
   const cropBox = { x: 20, y: 30, width: 150, height: 250 }
   expect(receivedPageFacts({ mediaBox, cropBox, rotate: 0, page: 1 }).frame).toEqual(cropBox)
   expect(receivedPageFacts({ mediaBox, rotate: 0, page: 1 }).frame).toEqual(mediaBox)
-  expect(receivedPageFacts({ mediaBox, cropBox, trimBox: { x: 0, y: 0, width: 400, height: 400 }, rotate: 0, page: 1 }).frame).toEqual(mediaBox)
+  expect(receivedPageFacts({ mediaBox, cropBox, trimBox: { x: 0, y: 0, width: 400, height: 400 }, rotate: 0, page: 1 }).frame).toEqual(
+    mediaBox,
+  )
 })
 
 test('refuses a zero-area clipped frame and names the page', () => {

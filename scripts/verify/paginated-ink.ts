@@ -130,9 +130,12 @@ async function collectWindows(frame: Frame): Promise<InkWindow[]> {
       const flowBox = flow.getBoundingClientRect()
       const viewBox = view.getBoundingClientRect()
       const columns = Number(view.getAttribute('data-columns') ?? 1)
-      const blocks = Array.from(view.querySelectorAll('[data-segnavia-block]')).map((node) => Number(node.getAttribute('data-segnavia-block')))
+      const blocks = Array.from(view.querySelectorAll('[data-segnavia-block]')).map((node) =>
+        Number(node.getAttribute('data-segnavia-block')),
+      )
       const children = blocks.map((index) => flow.children[index]).filter((child): child is Element => child !== undefined)
-      const runIndex = columns > 1 ? blocks.find((index) => Number(flow.children[index]?.getAttribute('data-columns')) === columns) : undefined
+      const runIndex =
+        columns > 1 ? blocks.find((index) => Number(flow.children[index]?.getAttribute('data-columns')) === columns) : undefined
       const run = runIndex === undefined ? undefined : flow.children[runIndex]
       if (run?.hasAttribute('data-column-fit-check')) continue
       const runBox = run?.getBoundingClientRect()
@@ -234,7 +237,15 @@ async function hideOtherGalleyBlocks(frame: Frame, view: InkWindow, hide: boolea
   )
 }
 
-async function captureEdgeBands(h: Harness, frame: Frame, selector: string, x: number, windowY: number, width: number, windowHeight: number) {
+async function captureEdgeBands(
+  h: Harness,
+  frame: Frame,
+  selector: string,
+  x: number,
+  windowY: number,
+  width: number,
+  windowHeight: number,
+) {
   const height = bandCaptureHeight(windowHeight)
   const capture = async (side: 'start' | 'end') => {
     const y = windowY + (side === 'start' ? 0 : windowHeight - height)
@@ -264,7 +275,14 @@ async function capturePageBands(h: Harness, frame: Frame, windows: InkWindow[]):
   return bands
 }
 
-function recordMismatch(view: InkWindow, side: Mismatch['side'], offset: number, galley: InkBand, page: InkBand, mismatches: Mismatch[]): void {
+function recordMismatch(
+  view: InkWindow,
+  side: Mismatch['side'],
+  offset: number,
+  galley: InkBand,
+  page: InkBand,
+  mismatches: Mismatch[],
+): void {
   const pageInk = inkBounds(page).count
   const galleyInk = inkBounds(galley).count
   if (side === 'start' && pageInk === 0) return

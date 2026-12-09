@@ -28,9 +28,17 @@ const boxResources = [
   },
 ]
 
-async function imported(stories: { name: string; content: string }[], spreadStories: string[] = ['host'], resources: { name: string; content: string }[] = []) {
-  const placed = spreadStories.map((id, index) => `<TextFrame ParentStory="${id}" ItemTransform="1 0 0 1 ${index * 100} 0">${path}</TextFrame>`).join('')
-  const pages = spreadStories.map((_, index) => `<Page Self="p${index}" GeometricBounds="0 0 100 100" ItemTransform="1 0 0 1 ${index * 100} 0"/>`).join('')
+async function imported(
+  stories: { name: string; content: string }[],
+  spreadStories: string[] = ['host'],
+  resources: { name: string; content: string }[] = [],
+) {
+  const placed = spreadStories
+    .map((id, index) => `<TextFrame ParentStory="${id}" ItemTransform="1 0 0 1 ${index * 100} 0">${path}</TextFrame>`)
+    .join('')
+  const pages = spreadStories
+    .map((_, index) => `<Page Self="p${index}" GeometricBounds="0 0 100 100" ItemTransform="1 0 0 1 ${index * 100} 0"/>`)
+    .join('')
   return importIdml(
     await testZip([
       { name: 'mimetype', content: mimetype },
@@ -66,7 +74,10 @@ test('renders an inline anchored story inside its host paragraph and not as a ch
 })
 
 test('reports an AboveLine anchor and does not emit its story', async () => {
-  const result = await imported([story('host', `before${frame('aside', 'AnchoredPosition="AboveLine"')}after`), story('aside', '<Content>hidden</Content>')])
+  const result = await imported([
+    story('host', `before${frame('aside', 'AnchoredPosition="AboveLine"')}after`),
+    story('aside', '<Content>hidden</Content>'),
+  ])
   expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['host'])
   expect(chapterHtml(result)).not.toContain('hidden')
   expect(result.report.unsupportedElements['TextFrame anchored:AboveLine']).toBe(1)
@@ -94,7 +105,10 @@ test('maps an anchored frame object-style fill onto its inline box', async () =>
 
 test('maps physical object-style corners against the host paragraph direction', async () => {
   const result = await imported(
-    [story('host', frame('label', '', 'AppliedObjectStyle="ObjectStyle/Label"'), 'ParagraphDirection="RightToLeftDirection"'), story('label', 'rtl')],
+    [
+      story('host', frame('label', '', 'AppliedObjectStyle="ObjectStyle/Label"'), 'ParagraphDirection="RightToLeftDirection"'),
+      story('label', 'rtl'),
+    ],
     ['host'],
     boxResources,
   )
@@ -109,7 +123,10 @@ test('applies the frame transform to the inline size', async () => {
 })
 
 test('reports a nonzero anchor offset and keeps baseline alignment', async () => {
-  const result = await imported([story('host', frame('label', 'AnchoredPosition="InlinePosition" AnchorYoffset="3"')), story('label', 'offset')])
+  const result = await imported([
+    story('host', frame('label', 'AnchoredPosition="InlinePosition" AnchorYoffset="3"')),
+    story('label', 'offset'),
+  ])
   expect(chapterHtml(result)).toContain('vertical-align:baseline')
   expect(result.report.unsupportedElements['TextFrame anchored:AnchorYoffset']).toBe(1)
   expect(result.report.locations['element:TextFrame anchored:AnchorYoffset']?.[0]).toContain('Stories/Story_host.xml')

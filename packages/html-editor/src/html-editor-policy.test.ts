@@ -34,6 +34,8 @@ describe('HTML editor command policy', () => {
     expect(commandRefusal(links, 'link')?.message).toContain('profile.links.schemes')
     expect(commandRefusal(links, 'link', { href: 'mailto:x@example.com' })?.message).toContain('profile.links.schemes')
     expect(commandRefusal(profile, 'link', { href: 'https://example.com' })?.message).toContain('profile.marks.link')
-    expect(commandRefusal({ ...links, links: undefined }, 'link', { href: 'https://example.com' })?.message).toContain('profile.links.schemes')
+    expect(commandRefusal({ ...links, links: undefined }, 'link', { href: 'https://example.com' })?.message).toContain(
+      'profile.links.schemes',
+    )
   })
 })

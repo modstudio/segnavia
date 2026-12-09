@@ -61,7 +61,11 @@ else navigator.serviceWorker.register('${serviceWorkerUrl}').then(()=>finish('re
     'imposed pagesPdf refuses an unapproved asset without reaching the network',
     renderer.pagesPdf([screenPage({ html })], { imposition: labelsImposition }),
   )
-  await checkOfflineRefusal('bookPdf refuses an unapproved asset without reaching the network', verifyBookOffline(renderer, origin), `${origin}/book.css`)
+  await checkOfflineRefusal(
+    'bookPdf refuses an unapproved asset without reaching the network',
+    verifyBookOffline(renderer, origin),
+    `${origin}/book.css`,
+  )
   const deck = screenDeck([{ type: 'slide', id: 'offline', content: { kind: 'html' as const, html } }], {
     title: 'Offline deck',
     layout: 'fixed' as const,
@@ -71,19 +75,25 @@ else navigator.serviceWorker.register('${serviceWorkerUrl}').then(()=>finish('re
     size: { width: 400, height: 200 },
   })
   await checkOfflineRefusal('deckPdf refuses an unapproved asset without reaching the network', renderer.deckPdf(deck))
-  await checkOfflineRefusal('notes deckPdf refuses an unapproved asset without reaching the network', renderer.deckPdf(deck, { layout: 'notes' }))
+  await checkOfflineRefusal(
+    'notes deckPdf refuses an unapproved asset without reaching the network',
+    renderer.deckPdf(deck, { layout: 'notes' }),
+  )
   await checkOfflineRefusal(
     'imposed deckPdf refuses an unapproved asset without reaching the network',
     renderer.deckPdf(deck, { imposition: handoutImposition }),
   )
   const approvedOrigin = origin.replace('http:', 'https:')
   const approvedOffline = await refusal(
-    renderer.pagePdf(screenPage({ html: `<img src="${approvedOrigin}/approved.png"><link rel="stylesheet" href="${approvedOrigin}/approved.css">` }), {
-      origins: [
-        { origin: approvedOrigin, kinds: ['image'] },
-        { origin: approvedOrigin, kinds: ['style'] },
-      ],
-    }),
+    renderer.pagePdf(
+      screenPage({ html: `<img src="${approvedOrigin}/approved.png"><link rel="stylesheet" href="${approvedOrigin}/approved.css">` }),
+      {
+        origins: [
+          { origin: approvedOrigin, kinds: ['image'] },
+          { origin: approvedOrigin, kinds: ['style'] },
+        ],
+      },
+    ),
   )
   check(
     'an approved request unanswered by assets refuses without reaching the network',

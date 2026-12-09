@@ -9,7 +9,8 @@ export interface WatermarkPage {
   fontFamily?: string
 }
 
-const align = (position: WatermarkPosition | undefined) => (position === 'start' ? 'flex-start' : position === 'end' ? 'flex-end' : 'center')
+const align = (position: WatermarkPosition | undefined) =>
+  position === 'start' ? 'flex-start' : position === 'end' ? 'flex-end' : 'center'
 
 function attribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -58,7 +59,8 @@ function styleText(value: string): string {
 }
 
 export function watermarkDirection(watermark: Watermark, page: WatermarkPage): TextDirection {
-  if (watermark.dir !== undefined || watermark.lang !== undefined) return resolveDirection(watermark.dir, watermark.lang, watermark.text ?? '')
+  if (watermark.dir !== undefined || watermark.lang !== undefined)
+    return resolveDirection(watermark.dir, watermark.lang, watermark.text ?? '')
   return page.direction
 }
 

@@ -16,7 +16,10 @@ import type { BoardEditAdjustment } from './board-edit-result.ts'
 import { labelShape } from './board-shapes.ts'
 import type { MeasuredSize } from './geometry.ts'
 
-function sizedLabel(context: CommandContext, label: BoardLabel): { label: BoardLabel; shape: MeasuredSize; adjustment: BoardEditAdjustment } {
+function sizedLabel(
+  context: CommandContext,
+  label: BoardLabel,
+): { label: BoardLabel; shape: MeasuredSize; adjustment: BoardEditAdjustment } {
   const result = labelShape(label, context.options.measureLabel)
   if (result.source === 'measured') {
     if (!(result.shape.width > 0 && result.shape.height > 0))
@@ -33,7 +36,12 @@ function sizedLabel(context: CommandContext, label: BoardLabel): { label: BoardL
   return {
     label,
     shape: result.shape,
-    adjustment: { command: context.command, kind: 'estimated-shape', id: label.id, detail: `Used an estimated shape for label "${label.id}".` },
+    adjustment: {
+      command: context.command,
+      kind: 'estimated-shape',
+      id: label.id,
+      detail: `Used an estimated shape for label "${label.id}".`,
+    },
   }
 }
 
@@ -48,7 +56,12 @@ function labelAdd(context: CommandContext, command: BoardCommandOf<'label-add'>)
   const adjustments: BoardEditAdjustment[] = [sized.adjustment, ...placementAdjustments(context, placement)]
   if (identity.adjustment) adjustments.push(identity.adjustment)
   if (!command.target)
-    adjustments.push({ command: context.command, kind: 'default-target', id: identity.id, detail: 'Placed the label at the first free spot.' })
+    adjustments.push({
+      command: context.command,
+      kind: 'default-target',
+      id: identity.id,
+      detail: 'Placed the label at the first free spot.',
+    })
   return settled(context, intended, shapes, [identity.id], adjustments, placementEstimatedLabels(placement))
 }
 
@@ -95,7 +108,10 @@ function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>)
   return settled(context, intended, shapes, [label.id], adjustments)
 }
 
-export const LABEL_COMMAND_HANDLERS: Record<Extract<BoardCommand['type'], 'label-add' | 'label-remove' | 'label-set'>, BoardCommandHandler> = {
+export const LABEL_COMMAND_HANDLERS: Record<
+  Extract<BoardCommand['type'], 'label-add' | 'label-remove' | 'label-set'>,
+  BoardCommandHandler
+> = {
   'label-add': (context, command) => labelAdd(context, command as BoardCommandOf<'label-add'>),
   'label-remove': (context, command) => labelRemove(context, command as BoardCommandOf<'label-remove'>),
   'label-set': (context, command) => labelSet(context, command as BoardCommandOf<'label-set'>),

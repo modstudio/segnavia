@@ -3,7 +3,13 @@ import { Deck } from '@segnavia/format'
 import { MESSAGE } from './bridge.ts'
 import type { DeckController, DeckState, ResolvedContent } from './controller.ts'
 import { initialDeckState } from './controller-types.ts'
-import { type FrameEvent, harness, installFramePoolTestDocument, state, FramePoolTestElement as TestElement } from './frame-pool.test-helper.ts'
+import {
+  type FrameEvent,
+  harness,
+  installFramePoolTestDocument,
+  state,
+  FramePoolTestElement as TestElement,
+} from './frame-pool.test-helper.ts'
 import { FramePool } from './frame-pool.ts'
 import { SlideFrameError } from './slide-frame-error.ts'
 import { postLoadedStageCue } from './stage-cue.ts'

@@ -5,7 +5,9 @@ test('library font custom properties name the style.fonts declaration that clear
   expect(cssVarInvalidMessage('--segnavia-font-heading')).toBe(
     'Custom property --segnavia-font-heading is invalid; declare font heading in style.fonts and supply it from the font source to clear it.',
   )
-  expect(cssVarInvalidMessage('--brand-color')).toBe('Custom property --brand-color is invalid; define it or add a var() fallback to clear it.')
+  expect(cssVarInvalidMessage('--brand-color')).toBe(
+    'Custom property --brand-color is invalid; define it or add a var() fallback to clear it.',
+  )
 })
 
 test('H&J violation messages distinguish finite and unsettable lines', () => {

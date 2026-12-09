@@ -70,7 +70,12 @@ test('maps logical strokes, tint, insets and reports unsupported stroke and vert
       VerticalJustification: 'JustifyAlign',
     }),
   ]
-  const mapper = new TableStyleMapper(styles, [{ id: 'brand', name: 'Brand', model: 'rgb', values: [100, 120, 140] }], report, () => undefined)
+  const mapper = new TableStyleMapper(
+    styles,
+    [{ id: 'brand', name: 'Brand', model: 'rgb', values: [100, 120, 140] }],
+    report,
+    () => undefined,
+  )
   mapper.cellClasses({ region: 'body', column: 0, columnCount: 1, node: cell({ AppliedCellStyle: 'cell' }), direction: 'rtl' })
   const css = mapper.css()
   expect(css).toContain('border-block-start-width:1pt;border-block-start-style:dashed;border-block-start-color:#000')

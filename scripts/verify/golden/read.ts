@@ -4,7 +4,8 @@ import { PDFArray, PDFBool, PDFDict, PDFDocument, PDFName } from 'pdf-lib'
 import { pdfOutlineItems, resolve } from '../book-pdf-readback.ts'
 import type { GoldenPdf } from './model.ts'
 
-const run = (command: string, arguments_: string[]): string => execFileSync(command, arguments_, { encoding: 'utf8' }).replaceAll('\r\n', '\n')
+const run = (command: string, arguments_: string[]): string =>
+  execFileSync(command, arguments_, { encoding: 'utf8' }).replaceAll('\r\n', '\n')
 const normalizedText = (value: string): string =>
   value
     .normalize('NFC')
@@ -88,7 +89,8 @@ export async function readGoldenPdf(file: string): Promise<GoldenPdf> {
   const sizes = pageSizes(file)
   const extracted = run('pdftotext', ['-enc', 'UTF-8', file, '-']).split('\f')
   if (extracted.at(-1)?.trim() === '') extracted.pop()
-  if (extracted.length !== sizes.length) throw new Error(`pdftotext reported ${extracted.length} pages for ${file}; expected ${sizes.length}.`)
+  if (extracted.length !== sizes.length)
+    throw new Error(`pdftotext reported ${extracted.length} pages for ${file}; expected ${sizes.length}.`)
   return {
     pages: sizes.map((size, index) => ({ size, text: normalizedText(extracted[index] as string) })),
     outline: pdfOutlineItems(document),

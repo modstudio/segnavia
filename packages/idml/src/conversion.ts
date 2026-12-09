@@ -89,10 +89,17 @@ function validTitles(value: unknown): boolean {
 
 function validateAnswerShape(value: unknown): asserts value is IdmlAnswers {
   if (!record(value) || Object.keys(value).some((key) => key !== 'parts' && key !== 'titles')) {
-    throw refusal(`the IDML answers are ${answerText(value)}, which cannot be read`, 'pass an object containing only parts and titles answers')
+    throw refusal(
+      `the IDML answers are ${answerText(value)}, which cannot be read`,
+      'pass an object containing only parts and titles answers',
+    )
   }
   if (value.parts !== undefined && !validParts(value.parts))
-    answerRefusal('parts', value.parts, '{ master: string }, { paragraphStyle: string }, { section: true }, { pages: non-empty string[] }, { none: true }')
+    answerRefusal(
+      'parts',
+      value.parts,
+      '{ master: string }, { paragraphStyle: string }, { section: true }, { pages: non-empty string[] }, { none: true }',
+    )
   if (value.titles !== undefined && !validTitles(value.titles))
     answerRefusal('titles', value.titles, '{ paragraphStyle: string }, { firstParagraph: true }, { list: string[] }')
   if (value.titles !== undefined && value.parts === undefined)
@@ -126,7 +133,10 @@ const markerValidators: Record<MarkerKind, (findings: IdmlFindings, marker: Idml
     const known = new Set(findings.pages.map((page) => page.name))
     const unknown = pages.filter((page) => !known.has(page))
     if (unknown.length > 0)
-      throw refusal(`the parts answer names unknown pages ${list(unknown)}; the IDML has ${list([...known])}`, 'answer parts with pages the file holds')
+      throw refusal(
+        `the parts answer names unknown pages ${list(unknown)}; the IDML has ${list([...known])}`,
+        'answer parts with pages the file holds',
+      )
   },
   none: () => {},
 }
@@ -162,13 +172,18 @@ export function inspectModel(model: IdmlModel, value: unknown = {}): IdmlInspect
 function validateTitleCount(parts: ResolvedPartModel, supplied: number): void {
   const count = parts.parts.length
   if (supplied !== count)
-    throw refusal(`the titles answer has ${supplied} titles, but the parts answer produces ${count} parts`, `supply exactly ${count} titles in part order`)
+    throw refusal(
+      `the titles answer has ${supplied} titles, but the parts answer produces ${count} parts`,
+      `supply exactly ${count} titles in part order`,
+    )
 }
 
 export function conversionFor(model: IdmlModel, value: unknown = {}): IdmlConversion {
   const facts = conversionFacts(model)
   const answers = readAnswers(facts, value)
-  const resolved = answers.parts ? partModel(facts.findings, facts.storyFirstPages, answers.parts, answers.titles, facts.storyModel) : undefined
+  const resolved = answers.parts
+    ? partModel(facts.findings, facts.storyFirstPages, answers.parts, answers.titles, facts.storyModel)
+    : undefined
   if (resolved && answers.titles && 'list' in answers.titles) validateTitleCount(resolved, answers.titles.list.length)
   const questions = idmlQuestions(facts.findings, facts.storyFirstPages, answers, facts.storyModel)
   if (questions.length > 0) {
@@ -179,7 +194,9 @@ export function conversionFor(model: IdmlModel, value: unknown = {}): IdmlConver
         `inspect the IDML and pass answers.${question.id}`,
       )
   }
-  const completeAnswers: IdmlAnswers & { parts: IdmlPartMarker } = answers.parts ? { ...answers, parts: answers.parts } : { ...answers, parts: { none: true } }
+  const completeAnswers: IdmlAnswers & { parts: IdmlPartMarker } = answers.parts
+    ? { ...answers, parts: answers.parts }
+    : { ...answers, parts: { none: true } }
   return {
     ...facts,
     answers: completeAnswers,

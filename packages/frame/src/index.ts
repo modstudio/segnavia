@@ -17,7 +17,16 @@ import { SegnaviaPrintedPages } from './printed-pages.ts'
 import { SegnaviaStage } from './stage.ts'
 import { SegnaviaThumbnail } from './thumbnail.ts'
 
-export type { AsOfDay, ComposeProgress, DocumentInput, FontFailure, LimitExceeded, OmittedImpositionMark, PreflightReport, PrintInput } from '@segnavia/format'
+export type {
+  AsOfDay,
+  ComposeProgress,
+  DocumentInput,
+  FontFailure,
+  LimitExceeded,
+  OmittedImpositionMark,
+  PreflightReport,
+  PrintInput,
+} from '@segnavia/format'
 export { isLimitExceeded, LimitExceededError, paperViewport, provisionalShape, resolvedShape } from '@segnavia/format'
 export { BASE_CSS, ensureBaseStyle, ensureStyle } from './base-style.ts'
 export { SegnaviaBoard } from './board.ts'
@@ -31,7 +40,13 @@ export type {
   BoardShareDetail,
   BoardViewDetail,
 } from './board-events.ts'
-export { type BoardItemSearch, type BoardListLabels, type BoardSearchErrorDetail, type BoardSelectDetail, SegnaviaBoardList } from './board-list.ts'
+export {
+  type BoardItemSearch,
+  type BoardListLabels,
+  type BoardSearchErrorDetail,
+  type BoardSelectDetail,
+  SegnaviaBoardList,
+} from './board-list.ts'
 export type { BoardItemNames } from './board-names.ts'
 export type { AssetPlacementsOptions, AssetResolver, ResolvedAsset, ResolvedBoardItem, UnavailableBoardItem } from './board-policy.ts'
 export { boardTier, keyToView, shouldMountItem } from './board-policy.ts'

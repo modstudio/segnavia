@@ -126,7 +126,8 @@ export class FramePool {
     if (this.pending?.id === slide.id) {
       const pending = this.entries.get(slide.id)
       const value = poolContentValue(state.content, deck.scripts, controller, options)
-      if (pending && canReuseFrame({ readiness: pending.ready, sameResolution: pending.content === state.content }, pending.value, value)) return true
+      if (pending && canReuseFrame({ readiness: pending.ready, sameResolution: pending.content === state.content }, pending.value, value))
+        return true
     }
     this.cancelPending()
     const active = this.host.querySelector<HTMLElement>('.segnavia-stage__canvas[data-active]')
@@ -147,7 +148,9 @@ export class FramePool {
     const existing = this.entries.get(slide.id)
     const reused =
       deck.scripts === 'refuse' &&
-      Boolean(existing && canReuseFrame({ readiness: existing.ready, sameResolution: existing.content === state.content }, existing.value, value))
+      Boolean(
+        existing && canReuseFrame({ readiness: existing.ready, sameResolution: existing.content === state.content }, existing.value, value),
+      )
     const ready = reused && existing?.loaded === true
     if (transition.kind === 'none') {
       if (deck.scripts === 'sandboxed') return this.updateSandboxed(state, controller, options)
@@ -330,7 +333,8 @@ export class FramePool {
 
   private clearTransitionAttributes() {
     for (const canvas of this.entries.values()) {
-      for (const name of ['data-transition', 'data-axis', 'data-entering', 'data-leaving', 'data-running']) canvas.canvas.removeAttribute(name)
+      for (const name of ['data-transition', 'data-axis', 'data-entering', 'data-leaving', 'data-running'])
+        canvas.canvas.removeAttribute(name)
       canvas.canvas.style.removeProperty('--segnavia-transition-duration')
     }
   }
@@ -367,7 +371,14 @@ export class FramePool {
     }
   }
 
-  private add(index: number, content: ResolvedContent, state: DeckState, controller: DeckController, options: PoolOptions, mount = true): HTMLElement | null {
+  private add(
+    index: number,
+    content: ResolvedContent,
+    state: DeckState,
+    controller: DeckController,
+    options: PoolOptions,
+    mount = true,
+  ): HTMLElement | null {
     const previous = state.deck?.slides[index] ? this.entries.get(state.deck.slides[index].id) : undefined
     const canvas = addFrame({
       entries: this.entries,

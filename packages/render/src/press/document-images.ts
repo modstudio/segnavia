@@ -13,7 +13,12 @@ import { type MaskContext, walkPressGraph } from './visitor.ts'
 
 const key = (name: string): PDFName => PDFName.of(name)
 
-export async function convertGeneratedRasterImages(document: PDFDocument, profile: Profile, tolerance: number, decodeJpeg?: JpegDecoder): Promise<void> {
+export async function convertGeneratedRasterImages(
+  document: PDFDocument,
+  profile: Profile,
+  tolerance: number,
+  decodeJpeg?: JpegDecoder,
+): Promise<void> {
   const state = createImageState(document, profile, decodeJpeg, tolerance)
   const uses = new Map<PDFRawStream, SuppliedImageUse[]>()
   walkPressGraph(document, {

@@ -129,7 +129,12 @@ export function rasterPixelSize(box: Pick<RasterBox, 'width' | 'height'>, dpi: n
   return { width, height, pixels: width * height }
 }
 
-export function pdfRasterBox(box: RasterBox, pageHeight: number, scale = 1, offset: Pick<RasterBox, 'x' | 'y'> = { x: 0, y: 0 }): RasterBox {
+export function pdfRasterBox(
+  box: RasterBox,
+  pageHeight: number,
+  scale = 1,
+  offset: Pick<RasterBox, 'x' | 'y'> = { x: 0, y: 0 },
+): RasterBox {
   return {
     x: offset.x + box.x * scale,
     y: pageHeight - offset.y - (box.y + box.height) * scale,
@@ -205,7 +210,8 @@ async function captureRegion(tab: Tab, candidate: RasterCandidate, quality: numb
   const session = await tab.context().newCDPSession(tab)
   try {
     const viewport = tab.viewportSize()
-    if (!viewport) throw new RenderRefusedError('The backdrop raster tab has no viewport; render it in a sized browser page to clear this refusal.')
+    if (!viewport)
+      throw new RenderRefusedError('The backdrop raster tab has no viewport; render it in a sized browser page to clear this refusal.')
     await session.send('Emulation.setDeviceMetricsOverride', {
       width: viewport.width,
       height: viewport.height,
@@ -279,7 +285,8 @@ async function replaceBackground(tab: Tab, candidate: RasterCandidate, capture: 
     style.setProperty('background-clip', layers.clip, 'important')
   }, layered)
   await element.evaluate((found, src) => {
-    if (!getComputedStyle(found).backgroundImage.includes('data:image/jpeg')) throw new Error('The backdrop raster background was not installed.')
+    if (!getComputedStyle(found).backgroundImage.includes('data:image/jpeg'))
+      throw new Error('The backdrop raster background was not installed.')
     return new Promise<void>((resolve, reject) => {
       const loaded = new Image()
       loaded.onload = () => resolve()
@@ -305,13 +312,15 @@ export async function prepareBackdropRasters(tab: Tab, effects: RenderOptions['e
     bytes = chargeRasterBytes(bytes, capture.bytes.length)
     captures.push(capture)
   }
-  for (let index = 0; index < regions.length; index++) await replaceBackground(tab, regions[index] as RasterCandidate, captures[index] as RasterCapture)
+  for (let index = 0; index < regions.length; index++)
+    await replaceBackground(tab, regions[index] as RasterCandidate, captures[index] as RasterCapture)
   return captures
 }
 
 const key = (name: string): PDFName => PDFName.of(name)
 const number = (object: PDFObject | undefined): number | undefined => (object instanceof PDFNumber ? object.asNumber() : undefined)
-const equal = (left: Uint8Array, right: Uint8Array): boolean => left.length === right.length && left.every((value, index) => value === right[index])
+const equal = (left: Uint8Array, right: Uint8Array): boolean =>
+  left.length === right.length && left.every((value, index) => value === right[index])
 
 export async function tagBackdropRasters(pdf: Uint8Array, captures: RasterCapture[]): Promise<Uint8Array> {
   if (captures.length === 0) return pdf
@@ -342,7 +351,11 @@ export async function tagBackdropRasters(pdf: Uint8Array, captures: RasterCaptur
   return document.save()
 }
 
-export async function pdfWithBackdropRasters(tab: Tab, pdf: Parameters<Tab['pdf']>[0], effects: RenderOptions['effects']): Promise<Uint8Array> {
+export async function pdfWithBackdropRasters(
+  tab: Tab,
+  pdf: Parameters<Tab['pdf']>[0],
+  effects: RenderOptions['effects'],
+): Promise<Uint8Array> {
   const captures = await prepareBackdropRasters(tab, effects)
   return tagBackdropRasters(await tab.pdf(pdf), captures)
 }

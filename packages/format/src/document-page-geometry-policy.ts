@@ -50,7 +50,13 @@ export function documentPageGeometryIssues(document: DocumentPageGeometryFacts):
       const nodePath = [...path, index]
       if (node.type === 'section' && node.pageGeometry !== undefined) {
         const label = node.title === undefined ? (node.id ?? nodePath.join('.')) : plainText(node.title)
-        facts.push({ label, path: nodePath, pageGeometry: node.pageGeometry, declaredNames, mode: document.kind === 'book' ? document.mode : undefined })
+        facts.push({
+          label,
+          path: nodePath,
+          pageGeometry: node.pageGeometry,
+          declaredNames,
+          mode: document.kind === 'book' ? document.mode : undefined,
+        })
       }
       if ('children' in node && node.children !== undefined) visit(node.children, [...nodePath, 'children'])
     })

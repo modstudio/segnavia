@@ -1,7 +1,12 @@
 import type { Browser } from 'playwright-core'
 import { browserExited } from './errors.ts'
 
-export function raceBrowserDisconnect<T>(browser: Browser, settled: boolean, watching: (stop: () => void) => void, work: () => Promise<T>): Promise<T> {
+export function raceBrowserDisconnect<T>(
+  browser: Browser,
+  settled: boolean,
+  watching: (stop: () => void) => void,
+  work: () => Promise<T>,
+): Promise<T> {
   if (settled) return Promise.resolve(undefined as T)
   let rejectDisconnect!: (error: Error) => void
   const disconnected = new Promise<never>((_, reject) => {

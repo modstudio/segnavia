@@ -4,7 +4,8 @@ import { hasControlChar } from './control-char.ts'
 import { elements, parse } from './sanitize.ts'
 
 const FONT_PROPERTY = /(?:^|[;{])\s*(font-family|font)\s*:([^;{}]+)/gi
-const FONT_PREFIX_KEYWORD = /^(?:italic|oblique|normal|small-caps|bold|bolder|lighter|(?:ultra-|extra-|semi-)?(?:condensed|expanded)|[1-9]00)\s+/i
+const FONT_PREFIX_KEYWORD =
+  /^(?:italic|oblique|normal|small-caps|bold|bolder|lighter|(?:ultra-|extra-|semi-)?(?:condensed|expanded)|[1-9]00)\s+/i
 const FONT_SIZE =
   /^(?:xx-small|x-small|small|medium|large|x-large|xx-large|xxx-large|smaller|larger|\d+(?:\.\d+)?(?:px|em|rem|pt|pc|in|cm|mm|ex|ch|vw|vh|%))(?:\s*\/\s*(?:normal|\d+(?:\.\d+)?(?:px|em|rem|pt|pc|in|cm|mm|ex|ch|vw|vh|%)?))?\s*/i
 const FONT_VAR = /var\(\s*--segnavia-font-([A-Za-z0-9-]+)\s*\)/g
@@ -98,7 +99,11 @@ function familyItems(value: string): string[] {
   while (i < value.length) {
     i = skipSpace(value, i)
     if (i >= value.length) break
-    const next = value.startsWith('var(', i) ? readVar(value, i) : value[i] === '"' || value[i] === "'" ? readQuoted(value, i) : readIdent(value, i)
+    const next = value.startsWith('var(', i)
+      ? readVar(value, i)
+      : value[i] === '"' || value[i] === "'"
+        ? readQuoted(value, i)
+        : readIdent(value, i)
     if (next.text) items.push(next.text)
     i = next.next
     i = skipSpace(value, i)
@@ -135,14 +140,18 @@ function referenceRefusals(references: FontReference[], known: ReadonlySet<strin
     const local = localRef(ref)
     const name = app ?? local?.fallback ?? ''
     if (!APP_FONT_NAME.test(name)) {
-      refusals.push(refusal(referencePlace(ref), `an app font name matching ${APP_FONT_NAME}`, 'use a lowercase name of letters, digits and hyphens'))
+      refusals.push(
+        refusal(referencePlace(ref), `an app font name matching ${APP_FONT_NAME}`, 'use a lowercase name of letters, digits and hyphens'),
+      )
       continue
     }
     if (!known.has(name)) {
       refusals.push(refusal(referencePlace(ref), `app font ${JSON.stringify(name)}`, 'make that font available from the source'))
     }
     if (local && hasControlChar(local.local)) {
-      refusals.push(refusal(referencePlace(ref), 'a local family without control characters', 'remove control characters from the family name'))
+      refusals.push(
+        refusal(referencePlace(ref), 'a local family without control characters', 'remove control characters from the family name'),
+      )
     }
   }
   return refusals
@@ -166,10 +175,20 @@ function localCssRefusals(lists: string[][], references: FontReference[]): strin
       const place = `page CSS font-family ${JSON.stringify(items.join(', '))}`
       if (!next?.startsWith('var(--segnavia-font-')) {
         refusals.push(
-          refusal(place, `the declared fallback after ${JSON.stringify(local.local)}`, `write font-family: ${JSON.stringify(local.local)}, ${expected}`),
+          refusal(
+            place,
+            `the declared fallback after ${JSON.stringify(local.local)}`,
+            `write font-family: ${JSON.stringify(local.local)}, ${expected}`,
+          ),
         )
       } else {
-        refusals.push(refusal(place, `fallback ${next} matching declared ${expected}`, `write font-family: ${JSON.stringify(local.local)}, ${expected}`))
+        refusals.push(
+          refusal(
+            place,
+            `fallback ${next} matching declared ${expected}`,
+            `write font-family: ${JSON.stringify(local.local)}, ${expected}`,
+          ),
+        )
       }
     }
   }
@@ -200,5 +219,9 @@ function undeclaredVarRefusals(chunks: string[], declared: ReadonlySet<string>):
 export function fontReferenceRefusals(html: string, references: FontReference[], known: ReadonlySet<string>): string[] {
   const chunks = cssChunks(html)
   const lists = chunks.flatMap(familyLists)
-  return [...referenceRefusals(references, known), ...localCssRefusals(lists, references), ...undeclaredVarRefusals(chunks, appNames(references))]
+  return [
+    ...referenceRefusals(references, known),
+    ...localCssRefusals(lists, references),
+    ...undeclaredVarRefusals(chunks, appNames(references)),
+  ]
 }

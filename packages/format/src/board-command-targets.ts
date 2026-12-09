@@ -64,20 +64,33 @@ function appendPoint(board: Board, shapes: BoardShapes, id: string, sectionId?: 
     if (section) {
       const members = section.items.filter((member) => member !== id).map((member) => itemBox(board, shapes, member))
       return {
-        x: board.direction === 'rtl' ? section.rectangle.x + section.rectangle.width - SECTION_PADDING - item.width : section.rectangle.x + SECTION_PADDING,
-        y: members.length ? Math.max(...members.map((box) => box.y + box.height)) + SECTION_GAP : section.rectangle.y + SECTION_PADDING + SECTION_TITLE_ROOM,
+        x:
+          board.direction === 'rtl'
+            ? section.rectangle.x + section.rectangle.width - SECTION_PADDING - item.width
+            : section.rectangle.x + SECTION_PADDING,
+        y: members.length
+          ? Math.max(...members.map((box) => box.y + box.height)) + SECTION_GAP
+          : section.rectangle.y + SECTION_PADDING + SECTION_TITLE_ROOM,
       }
     }
   }
   return pastContentPoint(board, shapes, { kind: 'items', ids: [id] }, item)
 }
 
-function sectionTarget(board: Board, shapes: BoardShapes, ids: readonly string[], target: Extract<BoardTarget, { section: unknown }>): Board {
+function sectionTarget(
+  board: Board,
+  shapes: BoardShapes,
+  ids: readonly string[],
+  target: Extract<BoardTarget, { section: unknown }>,
+): Board {
   const section = resolveSection(board, target.section)
   const anchorRef = target.after ?? target.before
   const anchor = anchorRef ? resolveItem(board, anchorRef) : undefined
   if (anchor && !section.items.includes(anchor.id))
-    throw new BoardCommandRefusal(`item "${anchor.id}" is not in section "${section.id}"`, `pass an ordering anchor in section "${section.id}"`)
+    throw new BoardCommandRefusal(
+      `item "${anchor.id}" is not in section "${section.id}"`,
+      `pass an ordering anchor in section "${section.id}"`,
+    )
   const removed = removeFromGrid(board, shapes, ids)
   if (section.layout !== 'manual') {
     const remaining = removed.sections.find((entry) => entry.id === section.id)?.items ?? []
@@ -91,7 +104,10 @@ function sectionTarget(board: Board, shapes: BoardShapes, ids: readonly string[]
   const members = removed.sections.find((entry) => entry.id === section.id)?.items ?? []
   const index = anchor ? Math.max(0, members.indexOf(anchor.id) + (target.after ? 1 : 0)) : members.length
   const nextMembers = [...members.slice(0, index), ...ids, ...members.slice(index)]
-  const assigned = { ...removed, sections: removed.sections.map((entry) => (entry.id === section.id ? { ...entry, items: nextMembers } : entry)) }
+  const assigned = {
+    ...removed,
+    sections: removed.sections.map((entry) => (entry.id === section.id ? { ...entry, items: nextMembers } : entry)),
+  }
   return moveSubjectTo(assigned, shapes, { kind: 'items', ids }, appendPoint(assigned, shapes, ids[0] as string, section.id))
 }
 
@@ -197,9 +213,15 @@ function freePoint(board: Board, shapes: BoardShapes, subject: BoardPlacementSub
   return pastContentPoint(board, shapes, subject, subjectBox(board, shapes, subject))
 }
 
-export function placeBoardEntityTarget(board: Board, shapes: BoardShapes, subject: BoardPlacementSubject, target: PlacementTarget): BoardTargetPlacement {
+export function placeBoardEntityTarget(
+  board: Board,
+  shapes: BoardShapes,
+  subject: BoardPlacementSubject,
+  target: PlacementTarget,
+): BoardTargetPlacement {
   if ('at' in target) return { board: moveSubjectTo(board, shapes, subject, target.at), nudges: [], usedEstimatedLabels: [] }
-  if ('free' in target) return { board: moveSubjectTo(board, shapes, subject, freePoint(board, shapes, subject)), nudges: [], usedEstimatedLabels: [] }
+  if ('free' in target)
+    return { board: moveSubjectTo(board, shapes, subject, freePoint(board, shapes, subject)), nudges: [], usedEstimatedLabels: [] }
   const reference = resolveEntity(board, target.beside)
   const beside = resolvedEntityBox(board, shapes, reference)
   const moving = subjectBox(board, shapes, subject)

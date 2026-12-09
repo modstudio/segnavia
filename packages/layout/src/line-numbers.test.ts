@@ -67,7 +67,9 @@ function fixtures() {
 describe('numberLines', () => {
   test('counts text lines across page windows and formats only interval values', () => {
     const { measurements, plan } = fixtures()
-    expect(numberLines(measurements, plan, { interval: 5, start: 1, restart: 'section', area: 'text', side: 'outer', system: 'hebrew' })).toEqual([
+    expect(
+      numberLines(measurements, plan, { interval: 5, start: 1, restart: 'section', area: 'text', side: 'outer', system: 'hebrew' }),
+    ).toEqual([
       { page: 0, lines: [{ value: 5, label: 'ה', top: 50, height: 10, column: 0, columns: 1, side: 'right' }] },
       {
         page: 1,
@@ -81,9 +83,10 @@ describe('numberLines', () => {
 
   test('restarts page counters while never continues across flows', () => {
     const { measurements, plan } = fixtures()
-    expect(numberLines(measurements, plan, { interval: 1, start: 3, restart: 'page', area: 'text', side: 'start', system: 'arabic' })[1]?.lines[0]?.value).toBe(
-      3,
-    )
+    expect(
+      numberLines(measurements, plan, { interval: 1, start: 3, restart: 'page', area: 'text', side: 'start', system: 'arabic' })[1]
+        ?.lines[0]?.value,
+    ).toBe(3)
     const flow = measurements.flows[0]
     if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
     flow.blocks.push({
@@ -97,7 +100,9 @@ describe('numberLines', () => {
     measurements.flows.push({
       id: 'two',
       kind: 'chapter',
-      blocks: [{ kind: 'text', tag: 'p', position: { chapter: 2, block: 0 }, lines: [{ top: 0, bottom: 10 }], numbered: true, direction: 'ltr' }],
+      blocks: [
+        { kind: 'text', tag: 'p', position: { chapter: 2, block: 0 }, lines: [{ top: 0, bottom: 10 }], numbered: true, direction: 'ltr' },
+      ],
     })
     plan.pages.push({
       ...plan.pages[1],
@@ -108,8 +113,8 @@ describe('numberLines', () => {
       ],
     } as Plan['pages'][number])
     expect(
-      numberLines(measurements, plan, { interval: 1, start: 3, restart: 'never', area: 'text', side: 'start', system: 'arabic' }).map((page) =>
-        page.lines.map((line) => line.value),
+      numberLines(measurements, plan, { interval: 1, start: 3, restart: 'never', area: 'text', side: 'start', system: 'arabic' }).map(
+        (page) => page.lines.map((line) => line.value),
       ),
     ).toEqual([
       [3, 4, 5, 6, 7, 8, 9],
@@ -137,7 +142,14 @@ describe('numberLines', () => {
       } as Plan['pages'][number],
     ]
 
-    const lines = numberLines(measurements, plan, { interval: 1, start: 3, restart: 'section', area: 'text', side: 'outer', system: 'arabic' })[0]?.lines
+    const lines = numberLines(measurements, plan, {
+      interval: 1,
+      start: 3,
+      restart: 'section',
+      area: 'text',
+      side: 'outer',
+      system: 'arabic',
+    })[0]?.lines
     expect(lines?.at(-1)?.value).toBe(3)
   })
 
@@ -150,19 +162,35 @@ describe('numberLines', () => {
     const headingLine = text.lines[0]
     if (!headingLine) throw new Error('The fixture text block has no first line.')
     text.lines[0] = { ...headingLine, counted: false }
-    const lines = numberLines(measurements, plan, { interval: 1, start: 1, restart: 'section', area: 'text', side: 'outer', system: 'arabic' })
+    const lines = numberLines(measurements, plan, {
+      interval: 1,
+      start: 1,
+      restart: 'section',
+      area: 'text',
+      side: 'outer',
+      system: 'arabic',
+    })
     expect(lines[0]?.lines[0]).toMatchObject({ value: 1, top: 20 })
   })
 
   test('pins interval cadence to multiples independently of start', () => {
     const { measurements, plan } = fixtures()
-    const first = numberLines(measurements, plan, { interval: 5, start: 3, restart: 'section', area: 'text', side: 'outer', system: 'arabic' })[0]?.lines[0]
+    const first = numberLines(measurements, plan, {
+      interval: 5,
+      start: 3,
+      restart: 'section',
+      area: 'text',
+      side: 'outer',
+      system: 'arabic',
+    })[0]?.lines[0]
     expect(first).toMatchObject({ value: 5, top: 30 })
   })
 
   test('names the line-number setting and clearance when its numbering system runs out', () => {
     const { measurements, plan } = fixtures()
-    expect(() => numberLines(measurements, plan, { interval: 1, start: 4000, restart: 'never', area: 'text', side: 'outer', system: 'roman-lower' })).toThrow(
+    expect(() =>
+      numberLines(measurements, plan, { interval: 1, start: 4000, restart: 'never', area: 'text', side: 'outer', system: 'roman-lower' }),
+    ).toThrow(
       'settings.lineNumbers value 4000 exceeds the roman-lower numbering system maximum of 3999; use arabic numbering or restart line numbers by section or page to clear this refusal',
     )
   })
@@ -182,7 +210,9 @@ describe('lineKeyedLabels', () => {
         { id: 'first', top: 80, block: 1 },
         { id: 'second', top: 80, block: 1 },
       ]
-      expect(lineKeyedLabels(measurements, plan, { interval: 5, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' })).toEqual([
+      expect(
+        lineKeyedLabels(measurements, plan, { interval: 5, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' }),
+      ).toEqual([
         { id: 'first', value: expected },
         { id: 'second', value: expected },
       ])
@@ -201,7 +231,9 @@ describe('lineKeyedLabels', () => {
         { id: 'first-page', top: 70, block: 1 },
         { id: 'continuation', top: 80, block: 1 },
       ]
-      expect(lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' })).toEqual([
+      expect(
+        lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' }),
+      ).toEqual([
         { id: 'first-page', value: expected[0] },
         { id: 'continuation', value: expected[1] },
       ])
@@ -213,9 +245,9 @@ describe('lineKeyedLabels', () => {
     const flow = measurements.flows[0]
     if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
     flow.lineNoteAnchors = [{ id: 'spanning', top: 85, block: 1 }]
-    expect(lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart: 'never', area: 'text', side: 'outer', system: 'arabic' })).toEqual([
-      { id: 'spanning', value: 8 },
-    ])
+    expect(
+      lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart: 'never', area: 'text', side: 'outer', system: 'arabic' }),
+    ).toEqual([{ id: 'spanning', value: 8 }])
   })
 
   test('refuses an anchor on an uncounted line', () => {
@@ -226,7 +258,9 @@ describe('lineKeyedLabels', () => {
     if (!block) throw new Error('The fixture has no text block.')
     block.lines[0] = { top: 10, bottom: 20, counted: false }
     flow.lineNoteAnchors = [{ id: 'held', top: 10, block: 1 }]
-    expect(lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart: 'never', area: 'text', side: 'outer', system: 'arabic' })[0]).toMatchObject({
+    expect(
+      lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart: 'never', area: 'text', side: 'outer', system: 'arabic' })[0],
+    ).toMatchObject({
       id: 'held',
       refusal: expect.stringContaining('line numbering does not count'),
     })

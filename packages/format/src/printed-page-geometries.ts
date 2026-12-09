@@ -35,7 +35,11 @@ function resolvedParents(parents: ParentPage[], margin: typeof ZERO_MARGIN): Res
   }))
 }
 
-function resolve(source: PrintedGeometrySource, name: string | undefined, geometry: Pick<PageGeometry, 'paper' | 'orientation' | 'margin' | 'columns'>) {
+function resolve(
+  source: PrintedGeometrySource,
+  name: string | undefined,
+  geometry: Pick<PageGeometry, 'paper' | 'orientation' | 'margin' | 'columns'>,
+) {
   return {
     ...(name === undefined ? {} : { name }),
     paper: sheetMm(geometry),
@@ -60,7 +64,9 @@ export function resolvePrintedPageGeometry(source: PrintedGeometrySource, name?:
 export function printedPageGeometries(source: PrintedGeometrySource): ResolvedPrintedPageGeometry[] {
   const base = resolvePrintedPageGeometry(source)
   if (!base) return []
-  const names = [...new Set(source.printedPages?.sections?.flatMap((section) => (section.pageGeometry ? [section.pageGeometry] : [])) ?? [])]
+  const names = [
+    ...new Set(source.printedPages?.sections?.flatMap((section) => (section.pageGeometry ? [section.pageGeometry] : [])) ?? []),
+  ]
   return [
     base,
     ...names.flatMap((name) => {
@@ -85,7 +91,8 @@ export function printedSectionPapers(source: PrintedGeometrySource): PrintedSect
   if (!sourcePrint) return []
   return (source.printedPages?.sections ?? []).flatMap((section) => {
     const geometry = printedPageGeometryByName(source, section.pageGeometry)
-    if (!geometry && section.pageGeometry !== undefined) throw new RangeError(unknownPrintedPageGeometryRefusal(source, section.pageGeometry))
+    if (!geometry && section.pageGeometry !== undefined)
+      throw new RangeError(unknownPrintedPageGeometryRefusal(source, section.pageGeometry))
     if (!geometry) return []
     const print: Print = {
       ...sourcePrint,

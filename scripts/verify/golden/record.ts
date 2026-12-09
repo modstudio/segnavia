@@ -22,10 +22,14 @@ export async function recordGoldenPdfs(repositoryRoot: string, outputRoot: strin
     writeFileSync(destination, `${JSON.stringify(golden, null, 2)}\n`)
     console.log(`recorded ${fixture.id}: ${goldenFixturePath(fixture)}`)
   }
-  execFileSync(path.join(repositoryRoot, 'node_modules/.bin/biome'), ['format', '--write', path.join(repositoryRoot, GOLDEN_FIXTURES_DIRECTORY)], {
-    cwd: repositoryRoot,
-    stdio: 'inherit',
-  })
+  execFileSync(
+    path.join(repositoryRoot, 'node_modules/.bin/biome'),
+    ['format', '--write', path.join(repositoryRoot, GOLDEN_FIXTURES_DIRECTORY)],
+    {
+      cwd: repositoryRoot,
+      stdio: 'inherit',
+    },
+  )
 }
 
 if (import.meta.main) {

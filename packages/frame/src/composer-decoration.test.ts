@@ -17,7 +17,8 @@ const box = (extra: Partial<MeasuredDecorationBox> = {}): MeasuredDecorationBox 
 describe('decorationEdges', () => {
   test('a box without paint has no decoration edge', () => expect(decorationEdges(box())).toEqual({}))
   test('a border paints only on its measured side', () => expect(decorationEdges(box({ borderTop: 2 }))).toEqual({ top: 10 }))
-  test('a background paints to both border-box edges', () => expect(decorationEdges(box({ background: true }))).toEqual({ top: 10, bottom: 40 }))
+  test('a background paints to both border-box edges', () =>
+    expect(decorationEdges(box({ background: true }))).toEqual({ top: 10, bottom: 40 }))
   test('a shadow extends each edge by its block-axis reach', () =>
     expect(decorationEdges(box({ shadows: [{ offsetBlock: 3, blur: 4, spread: 2 }] }))).toEqual({ top: 7, bottom: 49 }))
   test('a shadow edge may begin inside a box that does not otherwise paint', () =>

@@ -85,7 +85,8 @@ const authoring = attachItemSettings(panel, handlers)
 // The right-to-left copy edits the same fills, so it shows the same controls.
 attachItemSettings(rtlPanel, handlers)
 
-;(window as unknown as { itemSettings: SegnaviaItemSettings; itemSettingsAuthoring: typeof authoring; itemSettingsFacts: { saves: Fill[] } }).itemSettings =
-  panel
+;(
+  window as unknown as { itemSettings: SegnaviaItemSettings; itemSettingsAuthoring: typeof authoring; itemSettingsFacts: { saves: Fill[] } }
+).itemSettings = panel
 ;(window as unknown as { itemSettingsAuthoring: typeof authoring }).itemSettingsAuthoring = authoring
 ;(window as unknown as { itemSettingsFacts: { saves: Fill[] } }).itemSettingsFacts = { saves }

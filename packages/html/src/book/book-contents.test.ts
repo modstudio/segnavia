@@ -25,7 +25,9 @@ test('uses a section contents label and independently resolves its subtitle dire
       listed: { contents: true, outline: true },
     },
   ])
-  expect(result.html).toContain('<a href="#section-2" dir="rtl">פרק ראשון<span class="segnavia-contents-subtitle" dir="ltr">Introduction</span></a>')
+  expect(result.html).toContain(
+    '<a href="#section-2" dir="rtl">פרק ראשון<span class="segnavia-contents-subtitle" dir="ltr">Introduction</span></a>',
+  )
 })
 
 test('writes title, contents label and subtitle runs with their own languages', () => {
@@ -103,7 +105,12 @@ test('keeps language runs in a generated part heading and its notes scope', () =
     page: { paper: 'a5', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
     body: [
       { title: 'Before', html: '<p>Before</p>' },
-      { name: 'part', title, opens: 'continue', children: [{ title: 'Chapter', html: '<p>Text<span data-note="sources">Source</span></p>' }] },
+      {
+        name: 'part',
+        title,
+        opens: 'continue',
+        children: [{ title: 'Chapter', html: '<p>Text<span data-note="sources">Source</span></p>' }],
+      },
     ],
     notes: [{ name: 'sources', placement: 'part', numbering: 'part' }],
   })
@@ -181,7 +188,12 @@ test('omits opted-out and chapter-placed notes while keeping their printed secti
   expect(chapterPlaced.headings.some(({ id }) => id.startsWith('segnavia-endnotes'))).toBeFalse()
 
   const withoutNotes = bookDocument(
-    parseBookFixture({ title: 'Book', mode: 'continuous', frontMatter: [{ kind: 'contents' }], chapters: [{ title: 'Chapter', html: '<p>Text</p>' }] }),
+    parseBookFixture({
+      title: 'Book',
+      mode: 'continuous',
+      frontMatter: [{ kind: 'contents' }],
+      chapters: [{ title: 'Chapter', html: '<p>Text</p>' }],
+    }),
   )
   expect(withoutNotes.html).not.toContain('id="segnavia-endnotes"')
   expect(withoutNotes.headings.some(({ id }) => id === 'segnavia-endnotes')).toBeFalse()
@@ -245,7 +257,9 @@ test('uses the note title direction and respects contents depth and disabled gen
     page: { paper: 'a5' as const, margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
     chapters: [{ title: 'פרק', html: '<p>טקסט<span data-note="endnote">מקור</span></p>' }],
   }
-  const withContents = bookDocument(parseBookFixture({ ...input, contents: { depth: 1 }, frontMatter: [{ kind: 'contents', title: 'תוכן' }] }))
+  const withContents = bookDocument(
+    parseBookFixture({ ...input, contents: { depth: 1 }, frontMatter: [{ kind: 'contents', title: 'תוכן' }] }),
+  )
   expect(withContents.html).toContain('<a href="#segnavia-endnotes" dir="rtl">הערות</a>')
 
   const withoutContents = bookDocument(parseBookFixture(input))
@@ -261,7 +275,9 @@ test('prints isolated Hebrew numbers and a part contents label', () => {
     dir: 'rtl',
     numbering: { parts: {}, chapters: {} },
     frontMatter: [{ kind: 'contents', title: 'תוכן' }],
-    body: [{ id: 'part', name: 'one', title: 'חלק', contentsLabel: 'שער', children: [{ id: 'chapter', title: 'פרק', html: '<p>טקסט</p>' }] }],
+    body: [
+      { id: 'part', name: 'one', title: 'חלק', contentsLabel: 'שער', children: [{ id: 'chapter', title: 'פרק', html: '<p>טקסט</p>' }] },
+    ],
   })
   const built = bookDocument(book)
   expect(built.html).toContain('<span class="segnavia-contents-number"><bdi>א</bdi></span> שער')
@@ -303,7 +319,9 @@ test('a Hebrew label and subtitle in an English contents list both resolve rtl',
     frontMatter: [{ kind: 'contents', title: 'Contents' }],
     chapters: [{ title: 'Chapter', contentsLabel: 'פרק ראשון', subtitle: 'הקדמה', html: '<p>Text</p>' }],
   })
-  expect(bookDocument(book).html).toContain('<a href="#section-2" dir="rtl">פרק ראשון<span class="segnavia-contents-subtitle" dir="rtl">הקדמה</span></a>')
+  expect(bookDocument(book).html).toContain(
+    '<a href="#section-2" dir="rtl">פרק ראשון<span class="segnavia-contents-subtitle" dir="rtl">הקדמה</span></a>',
+  )
 })
 
 test('a section contentsDepth caps its entries without raising the book depth', () => {
@@ -369,7 +387,14 @@ test('a designed section capped at 1 keeps its page h1, which shares the title l
     page: { paper: 'a5', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
     contents: { depth: 6 },
     frontMatter: [{ kind: 'contents', title: 'Contents' }],
-    body: [{ kind: 'designed', title: 'Designed', contentsDepth: 1, pages: [{ html: '<h1 id="designed-one">One</h1><h2 id="designed-two">Two</h2>' }] }],
+    body: [
+      {
+        kind: 'designed',
+        title: 'Designed',
+        contentsDepth: 1,
+        pages: [{ html: '<h1 id="designed-one">One</h1><h2 id="designed-two">Two</h2>' }],
+      },
+    ],
   })
   const html = bookDocument(book).html
   expect(html).toContain('href="#designed-one"')

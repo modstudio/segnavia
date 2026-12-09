@@ -1,4 +1,12 @@
-import { type BrandSource, bookFromDocument, type Document, type DocumentInput, deckFromDocument, type NewId, resolveBrand } from '@segnavia/format'
+import {
+  type BrandSource,
+  bookFromDocument,
+  type Document,
+  type DocumentInput,
+  deckFromDocument,
+  type NewId,
+  resolveBrand,
+} from '@segnavia/format'
 import { parseDocument, resolveEdition } from '@segnavia/html'
 import { RenderRefusedError } from './errors.ts'
 

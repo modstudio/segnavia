@@ -27,7 +27,11 @@ export interface RepeatedHeaderPlacement {
   height: number
 }
 
-export function stackedTableHeaders(indexes: readonly number[], facts: readonly { height: number }[], top: number): RepeatedHeaderPlacement[] {
+export function stackedTableHeaders(
+  indexes: readonly number[],
+  facts: readonly { height: number }[],
+  top: number,
+): RepeatedHeaderPlacement[] {
   const placements: RepeatedHeaderPlacement[] = []
   let nextTop = top
   for (const tableIndex of indexes) {
@@ -39,7 +43,10 @@ export function stackedTableHeaders(indexes: readonly number[], facts: readonly 
   return placements
 }
 
-export function linesWithDescendantTables(rangeLines: readonly MeasuredLineBox[], tables: readonly DescendantTableMeasurement[]): MeasuredLineBox[] {
+export function linesWithDescendantTables(
+  rangeLines: readonly MeasuredLineBox[],
+  tables: readonly DescendantTableMeasurement[],
+): MeasuredLineBox[] {
   const outsideTables = rangeLines.filter((line) => !tables.some((table) => lineWithinBox(line, table)))
   return [...outsideTables, ...tables.flatMap((table) => table.lines)].sort((left, right) => left.top - right.top)
 }
@@ -89,7 +96,8 @@ export function cellReplacedBoxes(cell: Element, table: Element, origin: number)
 export function descendantTables(container: Element, outerTable: Element | undefined, origin: number): DescendantTableMeasurement[] {
   const tables: DescendantTableMeasurement[] = []
   for (const nested of container.querySelectorAll('table')) {
-    if (insideSideNote(nested) || (nested.parentElement?.closest('table') ?? undefined) !== outerTable || !tableRenderedInFlow(nested)) continue
+    if (insideSideNote(nested) || (nested.parentElement?.closest('table') ?? undefined) !== outerTable || !tableRenderedInFlow(nested))
+      continue
     const box = nested.getBoundingClientRect()
     tables.push({ top: box.top - origin, bottom: box.bottom - origin, lines: measureTableLines(nested, origin) })
   }
@@ -117,7 +125,9 @@ export function measureTableLines(element: Element, origin: number): MeasuredLin
     if (!collapsed || !row) return 0
     const width = Math.max(
       0,
-      ...Array.from(row.querySelectorAll(':scope > th, :scope > td')).map((cell) => Number.parseFloat(getComputedStyle(cell)[`borderBlock${edge}Width`]) || 0),
+      ...Array.from(row.querySelectorAll(':scope > th, :scope > td')).map(
+        (cell) => Number.parseFloat(getComputedStyle(cell)[`borderBlock${edge}Width`]) || 0,
+      ),
     )
     return width > 0 ? width + 0.5 : 0
   }
@@ -167,9 +177,9 @@ export function headerTablesFor(
   origin: number,
   styleOf: (element: Element) => CSSStyleDeclaration = getComputedStyle,
 ): { tables: Element[]; facts: TableHeaderFact[] } {
-  const candidates = (element.tagName === 'TABLE' ? [element, ...element.querySelectorAll('table')] : Array.from(element.querySelectorAll('table'))).filter(
-    (table) => tableRenderedInFlow(table, styleOf),
-  )
+  const candidates = (
+    element.tagName === 'TABLE' ? [element, ...element.querySelectorAll('table')] : Array.from(element.querySelectorAll('table'))
+  ).filter((table) => tableRenderedInFlow(table, styleOf))
   const facts = candidates.map((table) => {
     const box = table.getBoundingClientRect()
     const parentTable = table.parentElement?.closest('table')

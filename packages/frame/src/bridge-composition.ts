@@ -2,7 +2,10 @@ import { boundComposeProgress } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
 import { type FrameOptions, HEIGHT_REPORT_START_FUNCTION, scriptJson } from './bridge.ts'
 
-export type CompositionWaitOptions = Pick<FrameOptions, 'readyAfterAttribute' | 'failureAttribute' | 'progressAttribute' | 'progressCallback' | 'reportHeight'>
+export type CompositionWaitOptions = Pick<
+  FrameOptions,
+  'readyAfterAttribute' | 'failureAttribute' | 'progressAttribute' | 'progressCallback' | 'reportHeight'
+>
 
 export function compositionWait(
   options: CompositionWaitOptions,

@@ -72,7 +72,9 @@ function streamType(dictionary: string, bytes: Buffer): 'ObjStm' | 'XRef' | unde
 }
 
 function dictionaryToken(dictionary: string, key: string): string | undefined {
-  const value = dictionary.match(new RegExp(`/${key}${whitespace}*(\\[[^\\]]*\\]|<<[^>]*>>|/[A-Za-z0-9]+|\\d+${whitespace}+\\d+${whitespace}+R)`))?.[1]
+  const value = dictionary.match(
+    new RegExp(`/${key}${whitespace}*(\\[[^\\]]*\\]|<<[^>]*>>|/[A-Za-z0-9]+|\\d+${whitespace}+\\d+${whitespace}+R)`),
+  )?.[1]
   if (!value) return dictionary.includes(`/${key}`) ? undefined : ''
   return value
 }
@@ -208,11 +210,16 @@ function assertReceivedStreamsBounded(pdf: Uint8Array, ceiling: number): void {
   }
 }
 
-function isReceived(options: Parameters<typeof PDFDocument.load>[1] | ReceivedPdfLoadOptions | undefined): options is ReceivedPdfLoadOptions {
+function isReceived(
+  options: Parameters<typeof PDFDocument.load>[1] | ReceivedPdfLoadOptions | undefined,
+): options is ReceivedPdfLoadOptions {
   return Boolean(options && 'source' in options && options.source === 'received')
 }
 
-export async function loadPdf(pdf: Uint8Array, options?: Parameters<typeof PDFDocument.load>[1] | ReceivedPdfLoadOptions): Promise<PDFDocument> {
+export async function loadPdf(
+  pdf: Uint8Array,
+  options?: Parameters<typeof PDFDocument.load>[1] | ReceivedPdfLoadOptions,
+): Promise<PDFDocument> {
   if (!isReceived(options)) {
     assertPdfStreamsBounded(pdf)
     return PDFDocument.load(pdf, { ...options, updateMetadata: false })
@@ -227,7 +234,10 @@ export async function loadPdf(pdf: Uint8Array, options?: Parameters<typeof PDFDo
   }
   const receivedText = Buffer.from(pdf.buffer, pdf.byteOffset, pdf.byteLength).toString('latin1')
   if (!receivedText.startsWith('%PDF-') || !receivedText.slice(-1024).includes('%%EOF')) {
-    throw new ReceivedPdfError('unreadable', `The received PDF could not be read; pass a complete, valid PDF to ${operation} to clear this refusal.`)
+    throw new ReceivedPdfError(
+      'unreadable',
+      `The received PDF could not be read; pass a complete, valid PDF to ${operation} to clear this refusal.`,
+    )
   }
   if (/\/Encrypt\s+\d+\s+\d+\s+R\b/.test(receivedText)) {
     throw new ReceivedPdfError(
@@ -247,7 +257,10 @@ export async function loadPdf(pdf: Uint8Array, options?: Parameters<typeof PDFDo
       )
     }
     if (error instanceof RenderRefusedError) throw new ReceivedPdfError('unreadable', error.message)
-    throw new ReceivedPdfError('unreadable', `The received PDF could not be read; pass a complete, valid PDF to ${operation} to clear this refusal.`)
+    throw new ReceivedPdfError(
+      'unreadable',
+      `The received PDF could not be read; pass a complete, valid PDF to ${operation} to clear this refusal.`,
+    )
   }
 }
 

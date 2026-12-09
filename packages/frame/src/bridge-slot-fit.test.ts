@@ -147,7 +147,8 @@ describe('slot fit bridge', () => {
     const element = { getClientRects: () => [], getAttribute: () => 'name:refuse', style: {} }
     const run = startSlotFitBridge([element], frames)
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
-    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++) frames.shift()?.()
+    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
+      frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'unmeasured' } })
   })
@@ -166,7 +167,8 @@ describe('slot fit bridge', () => {
     const unlaid = { getClientRects: () => [], getAttribute: () => 'name:refuse', style: {} }
     const run = startSlotFitBridge([measured, unlaid], frames)
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
-    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++) frames.shift()?.()
+    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
+      frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'fit' } })
   })
@@ -185,7 +187,8 @@ describe('slot fit bridge', () => {
     }
     const run = startSlotFitBridge([element], frames, () => [{}], { reportHeight: false, bridgeForHost: true })
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
-    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++) frames.shift()?.()
+    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
+      frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'unmeasured' } })
     laid = true

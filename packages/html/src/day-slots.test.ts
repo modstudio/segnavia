@@ -18,14 +18,18 @@ test('resolves slots once with the established day and binds the reserved contex
   expect(resolved.declarations).toContainEqual({ key: 'asOf.moment', label: 'As-of moment', type: 'text' })
   const prepared = await prepareSlots([{ key: 'title', label: 'Title', type: 'text', required: false }], resolved, signal)
   expect(calls).toEqual([{ day, signal }])
-  expect(prepared.apply('<h1 data-slot-value="title"></h1><time data-slot-value="asOf.date"></time><b data-slot-value="asOf.anchor"></b>')).toBe(
-    '<h1 dir="auto">Bulletin</h1><time dir="auto">2026-11-14</time><b dir="auto">shabbos</b>',
-  )
+  expect(
+    prepared.apply('<h1 data-slot-value="title"></h1><time data-slot-value="asOf.date"></time><b data-slot-value="asOf.anchor"></b>'),
+  ).toBe('<h1 dir="auto">Bulletin</h1><time dir="auto">2026-11-14</time><b dir="auto">shabbos</b>')
 })
 
 test('refuses source with resolve and host claims on the reserved root', () => {
-  expect(() => slotsWithDay({ source: { id: 'held', values: {} }, resolve: async () => undefined }, day, undefined)).toThrow('slots.source and slots.resolve')
-  expect(() => slotsWithDay({ declarations: [{ key: 'asOf.date', label: 'Host date', type: 'text' }] }, day, undefined)).toThrow('reserved asOf context')
+  expect(() => slotsWithDay({ source: { id: 'held', values: {} }, resolve: async () => undefined }, day, undefined)).toThrow(
+    'slots.source and slots.resolve',
+  )
+  expect(() => slotsWithDay({ declarations: [{ key: 'asOf.date', label: 'Host date', type: 'text' }] }, day, undefined)).toThrow(
+    'reserved asOf context',
+  )
 })
 
 test('refuses copy fills with resolve before resolving the source', async () => {

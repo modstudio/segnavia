@@ -187,7 +187,11 @@ test('a collapsed cell decoration starts after its shared block-start border', (
   globalThis.getComputedStyle = ((element: Element) =>
     (element === (table as unknown as Element)
       ? { borderCollapse: 'collapse' }
-      : { ...plain, borderBlockStartWidth: '1px', borderBlockEndWidth: '1px' }) as unknown as CSSStyleDeclaration) as typeof getComputedStyle
+      : {
+          ...plain,
+          borderBlockStartWidth: '1px',
+          borderBlockEndWidth: '1px',
+        }) as unknown as CSSStyleDeclaration) as typeof getComputedStyle
   try {
     expect(measuredDecorationBoxes(root as unknown as Element, 0, plain)[1]?.top).toBe(11.5)
   } finally {

@@ -21,7 +21,10 @@ async function bookPart(html: string, count: number): Promise<Uint8Array> {
   const document = await PDFDocument.load(await pages(count, 419.53, 595.28))
   const first = document.getPage(0)
   const ids = [...new Set([...html.matchAll(/href="#([^"]+)"/g)].map((match) => match[1] as string))]
-  document.catalog.set(PDFName.of('Dests'), document.context.obj(Object.fromEntries(ids.map((id) => [id, [first.ref, PDFName.of('XYZ'), 0, 595.28, null]]))))
+  document.catalog.set(
+    PDFName.of('Dests'),
+    document.context.obj(Object.fromEntries(ids.map((id) => [id, [first.ref, PDFName.of('XYZ'), 0, 595.28, null]]))),
+  )
   return document.save()
 }
 
@@ -138,7 +141,11 @@ test('slides layout keeps each HTML slide font facts and physical page selection
     { watermark: { text: 'Draft', pages: [2] } },
     {
       renderPdf: async (setup, _pdf, frames) => {
-        const family = setup.html.includes('<p>One</p>') ? 'First Face' : setup.html.includes('<p>Two</p>') ? 'Second Face' : 'Printable Face'
+        const family = setup.html.includes('<p>One</p>')
+          ? 'First Face'
+          : setup.html.includes('<p>Two</p>')
+            ? 'Second Face'
+            : 'Printable Face'
         await setup.beforeOutput?.(tabFor([], family))
         return pages(frames.length === 0 ? 2 : 1)
       },

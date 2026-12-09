@@ -108,7 +108,12 @@ function refineRecord(
   refineContinuousRecord(document, recordName, path, ctx)
 }
 
-function refineRecordShape(record: Extract<DocumentNode, { type: 'record' }>, recordName: string, path: DocumentNodePath, ctx: z.RefinementCtx): boolean {
+function refineRecordShape(
+  record: Extract<DocumentNode, { type: 'record' }>,
+  recordName: string,
+  path: DocumentNodePath,
+  ctx: z.RefinementCtx,
+): boolean {
   const children = record.children
   const body = recordBodyFlow(record)
   const hasBody = body !== undefined
@@ -136,7 +141,13 @@ function refineRecordShape(record: Extract<DocumentNode, { type: 'record' }>, re
   return hasBody
 }
 
-function refineRecordBody(template: TemplateNode | undefined, hasBody: boolean, recordName: string, path: DocumentNodePath, ctx: z.RefinementCtx): void {
+function refineRecordBody(
+  template: TemplateNode | undefined,
+  hasBody: boolean,
+  recordName: string,
+  path: DocumentNodePath,
+  ctx: z.RefinementCtx,
+): void {
   if (!template || !hasBody) return
   const markers = recordBodyMarkerCount(template.html)
   if (markers !== 1)
@@ -189,7 +200,12 @@ function refineRecordTemplate(
   for (const slot of template.slots) refineSlot(record, recordName, path, template, templatePath, slot, hostSlots, ctx)
 }
 
-function refineContinuousRecord(document: Parameters<typeof refineRecords>[0], recordName: string, path: DocumentNodePath, ctx: z.RefinementCtx): void {
+function refineContinuousRecord(
+  document: Parameters<typeof refineRecords>[0],
+  recordName: string,
+  path: DocumentNodePath,
+  ctx: z.RefinementCtx,
+): void {
   if (document.kind === 'book' && document.mode === 'continuous')
     ctx.addIssue({
       code: 'custom',

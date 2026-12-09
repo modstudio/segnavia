@@ -170,10 +170,9 @@ export class ReportCollector {
 
   data(): IdmlReportData {
     const record = (values: Map<string, number>) => Object.fromEntries([...values].sort(([a], [b]) => a.localeCompare(b)))
-    const buckets = Object.fromEntries((Object.keys(BUCKET_NAMES) as BucketKey[]).map((name) => [name, record(this.buckets[name])])) as Pick<
-      IdmlReportData,
-      BucketKey
-    >
+    const buckets = Object.fromEntries(
+      (Object.keys(BUCKET_NAMES) as BucketKey[]).map((name) => [name, record(this.buckets[name])]),
+    ) as Pick<IdmlReportData, BucketKey>
     const keyedRecords = Object.fromEntries(
       KEYED_RECORD_NAMES.map((name) => [name, Object.fromEntries([...this[name]].sort(([a], [b]) => a.localeCompare(b)))]),
     ) as Pick<IdmlReportData, KeyedRecordName>
@@ -186,7 +185,9 @@ export class ReportCollector {
       links: [...this.links.values()],
       mixedMasterChapters: [...this.mixedMasterChapters],
       unmappedFeatures: Object.fromEntries(
-        [...this.unmappedFeatures].sort(([a], [b]) => a.localeCompare(b)).map(([feature, values]) => [feature, [...values].sort((a, b) => a.localeCompare(b))]),
+        [...this.unmappedFeatures]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([feature, values]) => [feature, [...values].sort((a, b) => a.localeCompare(b))]),
       ),
     }
   }

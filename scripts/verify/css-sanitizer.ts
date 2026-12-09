@@ -36,7 +36,11 @@ export async function verifyCssSanitizer(h: Harness) {
         const isolated = source.replaceAll('probe.test/', `probe.test/${dataFonts ? 'fonts-on' : 'fonts-off'}/`)
         await corpusPage.setContent(sanitize(`${isolated}<div class="q">fetch probe</div>`, { dataFonts }), { waitUntil: 'load' })
         await corpusPage.waitForTimeout(20)
-        check(`CSS sanitizer corpus ${index + 1} makes no non-data request with dataFonts=${dataFonts}`, requests.length === 0, requests.join(', '))
+        check(
+          `CSS sanitizer corpus ${index + 1} makes no non-data request with dataFonts=${dataFonts}`,
+          requests.length === 0,
+          requests.join(', '),
+        )
       }
     }
 

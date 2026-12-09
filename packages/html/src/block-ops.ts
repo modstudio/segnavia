@@ -91,7 +91,12 @@ function usedIds(fragments: ParsedFragment[], omitted: ReadonlySet<Element> = ne
   return result
 }
 
-function identifyBlocks(roots: Element[], fragments: ParsedFragment[], newId: () => string, omitted: ReadonlySet<Element> = new Set()): string {
+function identifyBlocks(
+  roots: Element[],
+  fragments: ParsedFragment[],
+  newId: () => string,
+  omitted: ReadonlySet<Element> = new Set(),
+): string {
   const seen = usedIds(fragments, omitted)
   const elements = [...new Set(roots.flatMap(blockElementsIncludingRoot))]
   identifyBlockElements(elements, 'the supplied html', newId, seen)
@@ -181,7 +186,8 @@ export function setBlock(document: Document, id: string, change: SetBlockChange,
   const found = requireBlock(fragments, id)
   const element = found.element
   if (change.kind !== undefined) {
-    if (!BLOCK_KINDS.has(change.kind)) throw new Error(`block kind "${change.kind}" is unknown; use a kind from BLOCK_ELEMENTS to clear this refusal`)
+    if (!BLOCK_KINDS.has(change.kind))
+      throw new Error(`block kind "${change.kind}" is unknown; use a kind from BLOCK_ELEMENTS to clear this refusal`)
     element.name = change.kind
   }
   if (change.html !== undefined) {

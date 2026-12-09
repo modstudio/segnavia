@@ -28,7 +28,9 @@ export class BoardNames {
     this.activeAddresses = addresses
     for (const address of this.names.keys()) if (!addresses.has(address)) this.names.delete(address)
     if (!provider) return
-    const batch = items.filter((item) => !this.names.has(item.address) && !this.inFlight.has(item.address) && !this.failedAddresses.has(item.address))
+    const batch = items.filter(
+      (item) => !this.names.has(item.address) && !this.inFlight.has(item.address) && !this.failedAddresses.has(item.address),
+    )
     if (batch.length === 0) return
     const generation = this.generation
     for (const item of batch) this.inFlight.add(item.address)
@@ -40,7 +42,8 @@ export class BoardNames {
         const ids = new Map(batch.map((item) => [item.id, item]))
         for (const [id, name] of Object.entries(result)) {
           const item = ids.get(id)
-          if (item && this.activeAddresses.has(item.address) && typeof name === 'string' && name.length > 0) this.names.set(item.address, name)
+          if (item && this.activeAddresses.has(item.address) && typeof name === 'string' && name.length > 0)
+            this.names.set(item.address, name)
         }
         this.changed()
       })

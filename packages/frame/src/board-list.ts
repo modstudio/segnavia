@@ -1,4 +1,12 @@
-import { type Board, type BoardItem, type BoardListingGroup, boardListing, boardListingIsEmpty, foldForSearch, resolveDirection } from '@segnavia/format'
+import {
+  type Board,
+  type BoardItem,
+  type BoardListingGroup,
+  boardListing,
+  boardListingIsEmpty,
+  foldForSearch,
+  resolveDirection,
+} from '@segnavia/format'
 import { ensureBaseStyle } from './base-style.ts'
 import type { SegnaviaBoard } from './board.ts'
 import { createKindIcon } from './board-chrome.ts'
@@ -130,12 +138,20 @@ export class SegnaviaBoardList extends HTMLElement {
     try {
       const ids = await search(query, request.signal)
       if (!this.searchPolicy.accepts(request.version)) return
-      const known = new Set((this.targetBinding.current ? boardValue(this.targetBinding.current) : null)?.items.map((item) => item.id) ?? [])
+      const known = new Set(
+        (this.targetBinding.current ? boardValue(this.targetBinding.current) : null)?.items.map((item) => item.id) ?? [],
+      )
       this.contentMatches = new Set(ids.filter((id) => known.has(id)))
       this.render()
     } catch (error) {
       if (!request.signal.aborted && this.searchPolicy.accepts(request.version)) {
-        this.dispatchEvent(new CustomEvent<BoardSearchErrorDetail>('segnavia-board-search-error', { detail: { query, error }, bubbles: true, composed: true }))
+        this.dispatchEvent(
+          new CustomEvent<BoardSearchErrorDetail>('segnavia-board-search-error', {
+            detail: { query, error },
+            bubbles: true,
+            composed: true,
+          }),
+        )
       }
     } finally {
       if (this.searchPolicy.accepts(request.version)) this.removeAttribute('data-searching')
@@ -156,7 +172,9 @@ export class SegnaviaBoardList extends HTMLElement {
     }
     const listing = boardListing(board, (item) => target.itemName(item.id), this.input.value, this.contentMatches)
     this.groups.replaceChildren(
-      ...(boardListingIsEmpty(this.input.value, listing) ? [this.empty(labels)] : listing.map((group) => this.group(group, target, labels))),
+      ...(boardListingIsEmpty(this.input.value, listing)
+        ? [this.empty(labels)]
+        : listing.map((group) => this.group(group, target, labels))),
     )
     if (focused) this.groups.querySelector<HTMLElement>(`[data-board-item="${CSS.escape(focused)}"]`)?.focus()
   }
@@ -221,7 +239,9 @@ export class SegnaviaBoardList extends HTMLElement {
       this.dispatchEvent(new CustomEvent<BoardSelectDetail>('segnavia-board-select', { detail: { item }, bubbles: true, composed: true }))
     } else if (section) {
       target.reveal(section.id)
-      this.dispatchEvent(new CustomEvent<BoardSelectDetail>('segnavia-board-select', { detail: { section }, bubbles: true, composed: true }))
+      this.dispatchEvent(
+        new CustomEvent<BoardSelectDetail>('segnavia-board-select', { detail: { section }, bubbles: true, composed: true }),
+      )
     }
   }
 }

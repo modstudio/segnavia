@@ -27,11 +27,15 @@ export class SlideRefusedError extends Refusal {
   readonly index: number
 
   constructor(index: number, slideId: string, cause: unknown) {
-    super('slide', `Slide "${slideId}" could not be established. Show it successfully or load another deck to clear this refusal. ${causeMessage(cause)}`, {
-      subject: slideId,
-      cause,
-      refusals: nestedRefusals(cause),
-    })
+    super(
+      'slide',
+      `Slide "${slideId}" could not be established. Show it successfully or load another deck to clear this refusal. ${causeMessage(cause)}`,
+      {
+        subject: slideId,
+        cause,
+        refusals: nestedRefusals(cause),
+      },
+    )
     this.index = index
   }
 }

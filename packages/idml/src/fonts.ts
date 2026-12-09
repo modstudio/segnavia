@@ -46,7 +46,9 @@ export function parseFonts(roots: Element[]): IdmlFont[] {
 
 // Writes the form that fontReferenceRefusals in @segnavia/html accepts.
 function fontFamilyValue(reference: FontReference): string {
-  return 'app' in reference ? `var(--segnavia-font-${reference.app})` : `${JSON.stringify(reference.local)}, var(--segnavia-font-${reference.fallback})`
+  return 'app' in reference
+    ? `var(--segnavia-font-${reference.app})`
+    : `${JSON.stringify(reference.local)}, var(--segnavia-font-${reference.fallback})`
 }
 
 export class FontMapper {
@@ -85,7 +87,11 @@ export class FontMapper {
       return this.cache.get(key)
     }
     const known = this.fonts.find((font) => font.family === family && font.style === style)
-    const font: IdmlFont = { family, ...(style ? { style } : {}), ...(known?.postscriptName ? { postscriptName: known.postscriptName } : {}) }
+    const font: IdmlFont = {
+      family,
+      ...(style ? { style } : {}),
+      ...(known?.postscriptName ? { postscriptName: known.postscriptName } : {}),
+    }
     const answer = this.map?.(font)
     if (answer === undefined) {
       this.cache.set(key, undefined)

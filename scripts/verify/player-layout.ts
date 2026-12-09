@@ -162,7 +162,8 @@ export async function verifyPlayerLayout(h: Harness) {
   boxes = await geometry(h)
   check(
     'overlay makes the player and guttered slide area the same height',
-    Math.abs(boxes.player.height - boxes.screen.height) < 1 && Math.abs(boxes.stage.height - (boxes.screen.height - boxes.gutter.block)) < 1,
+    Math.abs(boxes.player.height - boxes.screen.height) < 1 &&
+      Math.abs(boxes.stage.height - (boxes.screen.height - boxes.gutter.block)) < 1,
     JSON.stringify(boxes),
   )
   check('overlay controls are visible while paused', boxes.bar.opacity === '1', JSON.stringify(boxes))
@@ -208,7 +209,8 @@ export async function verifyPlayerLayout(h: Harness) {
   boxes = await geometry(h)
   check(
     'overlay keeps the player and guttered slide area the same height at 360px',
-    Math.abs(boxes.player.height - boxes.screen.height) < 1 && Math.abs(boxes.stage.height - (boxes.screen.height - boxes.gutter.block)) < 1,
+    Math.abs(boxes.player.height - boxes.screen.height) < 1 &&
+      Math.abs(boxes.stage.height - (boxes.screen.height - boxes.gutter.block)) < 1,
     JSON.stringify(boxes),
   )
   await h.evidence('player-overlay-360x720.png')
@@ -230,27 +232,34 @@ async function verifyRemoval(h: Harness) {
   const { page, check } = h
   const result = await page
     .locator(PLAYER)
-    .evaluate(async (player: HTMLElement & { controller: EventTarget & { play(): Promise<void>; state: { playing: boolean; slideElapsedMs: number } } }) => {
-      const controller = player.controller
-      await controller.play()
-      let pausedChanges = 0
-      controller.addEventListener('change', (event) => {
-        if (!(event as CustomEvent<{ playing: boolean }>).detail.playing) pausedChanges++
-      })
-      await new Promise((resolve) => setTimeout(resolve, 200))
-      player.remove()
-      const removedAt = controller.state.slideElapsedMs
-      await new Promise((resolve) => setTimeout(resolve, 300))
-      const stoppedAt = controller.state.slideElapsedMs
-      document.body.append(player)
-      const reinsertedPaused = !controller.state.playing
-      await controller.play()
-      await new Promise((resolve) => setTimeout(resolve, 200))
-      return { removedAt, stoppedAt, reinsertedPaused, resumedAt: controller.state.slideElapsedMs, pausedChanges }
-    })
+    .evaluate(
+      async (
+        player: HTMLElement & { controller: EventTarget & { play(): Promise<void>; state: { playing: boolean; slideElapsedMs: number } } },
+      ) => {
+        const controller = player.controller
+        await controller.play()
+        let pausedChanges = 0
+        controller.addEventListener('change', (event) => {
+          if (!(event as CustomEvent<{ playing: boolean }>).detail.playing) pausedChanges++
+        })
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        player.remove()
+        const removedAt = controller.state.slideElapsedMs
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        const stoppedAt = controller.state.slideElapsedMs
+        document.body.append(player)
+        const reinsertedPaused = !controller.state.playing
+        await controller.play()
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        return { removedAt, stoppedAt, reinsertedPaused, resumedAt: controller.state.slideElapsedMs, pausedChanges }
+      },
+    )
   check(
     'removing a playing player stops time and reinserting leaves it paused and reusable',
-    Math.abs(result.stoppedAt - result.removedAt) < 1 && result.reinsertedPaused && result.resumedAt > result.stoppedAt && result.pausedChanges === 1,
+    Math.abs(result.stoppedAt - result.removedAt) < 1 &&
+      result.reinsertedPaused &&
+      result.resumedAt > result.stoppedAt &&
+      result.pausedChanges === 1,
     JSON.stringify(result),
   )
 }

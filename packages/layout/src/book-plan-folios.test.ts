@@ -59,7 +59,12 @@ describe('bookPlanFolios', () => {
         body: 'hebrew',
         printed: { frontMatter: false, body: true },
       }),
-    ).toEqual({ folios: [null, null, 'א', 'ב'], folioPrints: [false, false, true, true], numberingTotals: ['2', '2', 'ב', 'ב'], total: 'ב' })
+    ).toEqual({
+      folios: [null, null, 'א', 'ב'],
+      folioPrints: [false, false, true, true],
+      numberingTotals: ['2', '2', 'ב', 'ב'],
+      total: 'ב',
+    })
   })
 
   test('hides body folios without changing front folios or the counted body total', () => {
@@ -75,11 +80,21 @@ describe('bookPlanFolios', () => {
         body: 'hebrew',
         printed: { frontMatter: true, body: false },
       }),
-    ).toEqual({ folios: ['i', 'ii', null, null], folioPrints: [true, true, false, false], numberingTotals: ['ii', 'ii', 'ב', 'ב'], total: 'ב' })
+    ).toEqual({
+      folios: ['i', 'ii', null, null],
+      folioPrints: [true, true, false, false],
+      numberingTotals: ['ii', 'ii', 'ב', 'ב'],
+      total: 'ב',
+    })
   })
 
   test('keeps the previous empty-plan total', () => {
-    expect(bookPlanFolios([], { frontMatter: 'roman-lower', body: 'hebrew' })).toEqual({ folios: [], folioPrints: [], numberingTotals: [], total: '0' })
+    expect(bookPlanFolios([], { frontMatter: 'roman-lower', body: 'hebrew' })).toEqual({
+      folios: [],
+      folioPrints: [],
+      numberingTotals: [],
+      total: '0',
+    })
   })
 
   test('skips uncounted sections and restarts a later section without Hebrew gaps', () => {
@@ -117,7 +132,12 @@ describe('bookPlanFolios', () => {
         { frontMatter: 'roman-lower', body: 'arabic' },
         [{ id: 'two', numbering: { restart: 8 } }],
       ),
-    ).toEqual({ folios: ['1', '8', '9', '10'], folioPrints: [true, true, true, true], numberingTotals: ['1', '10', '10', '10'], total: '10' })
+    ).toEqual({
+      folios: ['1', '8', '9', '10'],
+      folioPrints: [true, true, true, true],
+      numberingTotals: ['1', '10', '10', '10'],
+      total: '10',
+    })
   })
 
   test('continues after an uncounted section from the last counted page', () => {

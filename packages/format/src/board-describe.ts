@@ -95,7 +95,10 @@ interface GeometryEntity extends BoardDescriptionEntity {
 }
 
 function sectionMembers(board: Board, shapes: ComputedBoardShapes, section: BoardSection): BoardDescriptionMember[] {
-  const laidOut = section.layout === 'manual' ? section : layoutSection(board, shapes.shapes, section.id).sections.find((entry) => entry.id === section.id)
+  const laidOut =
+    section.layout === 'manual'
+      ? section
+      : layoutSection(board, shapes.shapes, section.id).sections.find((entry) => entry.id === section.id)
   const cells = new Map(laidOut?.cells?.map((cell) => [cell.id, cell]))
   return section.items.map((id) => {
     const item = board.items.find((entry) => entry.id === id)
@@ -163,7 +166,8 @@ function resolveSection(board: Board, name: string): BoardSection {
 
 function pageStart(cursor: string | undefined, length: number): number {
   if (cursor === undefined) return 0
-  if (!/^(0|[1-9]\d*)$/.test(cursor)) throw new Error(`board description cursor "${cursor}" is malformed; use a cursor returned by describeBoard`)
+  if (!/^(0|[1-9]\d*)$/.test(cursor))
+    throw new Error(`board description cursor "${cursor}" is malformed; use a cursor returned by describeBoard`)
   const start = Number(cursor)
   if (!Number.isSafeInteger(start) || start > length) {
     throw new Error(`board description cursor "${cursor}" is outside this result; begin again without a cursor`)
@@ -184,7 +188,12 @@ function intersectingPairs(entities: readonly GeometryEntity[]): BoardDescriptio
     if (!first) continue
     for (let b = a + 1; b < entities.length; b += 1) {
       const second = entities[b]
-      if (!second || (first.kind === 'section' && second.memberOf === first.id) || (second.kind === 'section' && first.memberOf === second.id)) continue
+      if (
+        !second ||
+        (first.kind === 'section' && second.memberOf === first.id) ||
+        (second.kind === 'section' && first.memberOf === second.id)
+      )
+        continue
       if (overlaps(first.box, second.box)) result.push({ a: { kind: first.kind, id: first.id }, b: { kind: second.kind, id: second.id } })
     }
   }
