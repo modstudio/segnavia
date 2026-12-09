@@ -21,9 +21,8 @@ interface ScannedHtmlTag {
 }
 
 function scanOpeningTag(html: string, start: number): ScannedHtmlTag | undefined {
-  const name = html
-    .slice(start + 1)
-    .match(/^([a-z][\w:-]*)/i)?.[1]
+  const name = (/^([a-z][\w:-]*)/i.exec(html
+    .slice(start + 1)))?.[1]
     ?.toLowerCase()
   if (!name) return undefined
   let quote: '"' | "'" | undefined

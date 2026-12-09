@@ -31,7 +31,7 @@ function packed(bytes: Uint8Array, view: DataView, offset: number, length: numbe
   }
 }
 
-const parametric: Array<(p: number[], x: number) => number> = [
+const parametric: ((p: number[], x: number) => number)[] = [
   (p, x) => clamp(x) ** checked(p, 0, 'parametric curve'),
   (p, x) => {
     const g = checked(p, 0, 'parametric curve'),

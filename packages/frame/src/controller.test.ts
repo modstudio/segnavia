@@ -6,7 +6,7 @@ import { DeckController } from './controller.ts'
 // A clock the test moves by hand, and a scheduler that runs a tick only when
 // the test asks, so the controller is driven without a browser or real time.
 function harness(options: { playback?: 'segmented' | 'continuous'; persist?: boolean } = {}) {
-  const clocks: Array<{ word: number | null; ended: boolean; elapsed: number; muted: boolean; pauses: number; resumes: number }> = []
+  const clocks: { word: number | null; ended: boolean; elapsed: number; muted: boolean; pauses: number; resumes: number }[] = []
   let pending: (() => void) | null = null
   const controller = new DeckController({
     hash: null,
@@ -390,7 +390,7 @@ describe('controller events', () => {
 
   test('cue fires again with the new annotations when the shown set changes', async () => {
     const { controller, clocks, tick } = harness()
-    const details: Array<{ annotations: number[] | null }> = []
+    const details: { annotations: number[] | null }[] = []
     controller.addEventListener('cue', (event) => details.push((event as CustomEvent<{ annotations: number[] | null }>).detail))
     await controller.loadDeckValue(deck)
     await controller.go(1)

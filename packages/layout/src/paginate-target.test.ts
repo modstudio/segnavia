@@ -5,7 +5,7 @@ const flowPage = (
   flow: string,
   role: 'opener' | 'body' | 'blank' | 'fixed',
   sectionOpening: boolean,
-  windows: Array<{ flow: string; start: number; end: number; top: number; column: number; columns: number }> = [],
+  windows: { flow: string; start: number; end: number; top: number; column: number; columns: number }[] = [],
   blank = false,
 ) => ({
   blank,

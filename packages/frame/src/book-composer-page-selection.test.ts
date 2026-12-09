@@ -28,7 +28,7 @@ test('keeps the selected page folio and refuses a selection beyond the composed 
   const plan = { pages: ['first', 'second', 'third'], folios: ['1', '2', '3'] }
   const failures: string[] = []
   const prepared = preparePlan(2, failures)(plan)
-  const selected: Array<{ page: string; folio: string }> = []
+  const selected: { page: string; folio: string }[] = []
   await dressPlanPagesImplementation(
     prepared ?? { pages: [] },
     2,

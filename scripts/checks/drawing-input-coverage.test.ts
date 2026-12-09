@@ -5,7 +5,7 @@ import { DRAWING_INPUTS, NON_DRAWING_INPUTS } from '../../drawing-input-paths.ts
 
 const ROOT = path.resolve(import.meta.dir, '../..')
 const transpiler = new Bun.Transpiler({ loader: 'ts' })
-type SourceManifest = {
+interface SourceManifest {
   exports: Record<string, { '@segnavia/source': string }>
 }
 const manifests = new Map(

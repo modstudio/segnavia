@@ -120,10 +120,10 @@ function shadingUses(
   state: RewriteState,
   shading: PDFDict,
   pattern?: PDFDict,
-): Array<{ matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }> {
+): { matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }[] {
   const patterns = [...(state.shadingPatterns.get(shading) ?? [])]
   if (pattern && !patterns.includes(pattern)) patterns.push(pattern)
-  const uses: Array<{ matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }> = patterns.map((found) => ({
+  const uses: { matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }[] = patterns.map((found) => ({
     matrix: shadingDeviceMatrix(shading, found),
     painted: state.painted.get(found),
     pattern: found,

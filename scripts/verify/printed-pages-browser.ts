@@ -286,9 +286,9 @@ export async function verifyPrintedParentPages(page: Page, url: string, check: H
     }
 
     const fixtures = (await page.evaluate(() => fetch('/parent-pages-print.json').then((response) => response.json()))) as {
-      cases: Array<{ name: string; page: unknown }>
+      cases: { name: string; page: unknown }[]
       inlineOverflow: unknown
-      motifs: Array<{ key: string }>
+      motifs: { key: string }[]
       sectioned: unknown
     }
     await verifyPrintedPageInlineOverflow(page, fixtures.inlineOverflow, fixtures.motifs, check)

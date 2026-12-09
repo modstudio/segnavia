@@ -82,7 +82,7 @@ export function serializeWordSpacing(value: WordSpacing): string {
 }
 
 export function parseWordSpacing(value: string): WordSpacing | undefined {
-  const match = value.trim().match(/^(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%$/)
+  const match = /^(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%$/.exec(value.trim())
   if (!match) return undefined
   const parsed = { minimum: Number(match[1]), desired: Number(match[2]), maximum: Number(match[3]) }
   return validWordSpacing(parsed) ? parsed : undefined
@@ -149,7 +149,7 @@ export function readCompositionStyle(properties: CompositionCustomProperties): P
 }
 
 type TextStyleProperty = Exclude<keyof typeof TextStyleShape, 'kind' | 'basedOn'>
-type TextStylePropertyFact = { kinds: readonly TextStyleKind[]; tokenGroup?: TextStyleTokenGroup; cssProperty: string }
+interface TextStylePropertyFact { kinds: readonly TextStyleKind[]; tokenGroup?: TextStyleTokenGroup; cssProperty: string }
 
 export const TEXT_STYLE_PROPERTIES = {
   fontFamily: { kinds: ['paragraph', 'character'], tokenGroup: 'fontFamilies', cssProperty: 'font-family' },

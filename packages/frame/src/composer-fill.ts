@@ -163,7 +163,7 @@ function truncateLastLine(block: HTMLElement): boolean {
   }
   const value = nodes.map((node) => node.data).join('')
   if (!value || nodes.length === 0) return false
-  const starts: Array<{ node: Text; offset: number; block: number }> = []
+  const starts: { node: Text; offset: number; block: number }[] = []
   const vertical = getComputedStyle(block).writingMode.startsWith('vertical')
   const position = (offset: number): { node: Text; offset: number } => {
     let remaining = offset

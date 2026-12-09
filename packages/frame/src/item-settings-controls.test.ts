@@ -31,7 +31,7 @@ function context(): ItemSettingsSectionContext {
   }
 }
 
-function actions(changes: Array<[string, SlotValue | undefined]>): FieldsActions {
+function actions(changes: [string, SlotValue | undefined][]): FieldsActions {
   return {
     pickAsset: async () => ({ asset: 'picked' }),
     onSelectFill() {},
@@ -51,7 +51,7 @@ function rendered<View>(element: ItemSettingsTestElement, updates: View[]): Item
 
 test('host renderers replace every control kind and receive working callbacks', async () => {
   const calls: string[] = []
-  const changes: Array<[string, SlotValue | undefined]> = []
+  const changes: [string, SlotValue | undefined][] = []
   let fillCallbacks: FillSwitcherCallbacks | undefined
   let fieldCallbacks: FieldControlCallbacks | undefined
   let assetCallbacks: AssetControlCallbacks | undefined

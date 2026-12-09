@@ -25,7 +25,7 @@ export function declaredFontLoads(fonts: FontManifest | undefined): DeclaredFont
   )
 }
 
-type LoadableFace = {
+interface LoadableFace {
   family: string
   weight: string
   style: string

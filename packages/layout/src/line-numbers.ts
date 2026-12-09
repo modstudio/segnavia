@@ -40,7 +40,7 @@ export type LineKeyedLabelDecision = { id: string; value: number } | { id: strin
 function windowLines(
   measurements: Measurements,
   window: NumberWindow,
-): Array<{ line: { top: number; bottom: number }; direction: 'ltr' | 'rtl'; chapter: number; block: number }> {
+): { line: { top: number; bottom: number }; direction: 'ltr' | 'rtl'; chapter: number; block: number }[] {
   const flow = measurements.flows.find((candidate) => candidate.id === window.flow)
   if (!flow || !('blocks' in flow)) return []
   return flow.blocks.flatMap((block) =>

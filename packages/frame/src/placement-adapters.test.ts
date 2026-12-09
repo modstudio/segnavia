@@ -182,7 +182,7 @@ test('deck media reports each unusable resolver answer and keeps the placeholder
     },
   ] as const
   for (const entry of cases) {
-    const reports: Array<{ reason: string }> = []
+    const reports: { reason: string }[] = []
     const controller = new DeckController({
       placements: { resolve: entry.resolve, report: (report) => reports.push(report) },
       hash: null,

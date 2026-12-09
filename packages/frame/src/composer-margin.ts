@@ -11,7 +11,7 @@ import { type NumberedLine, numberLines, type PageLineNumbers, type PageSideNote
 interface DrawConfig {
   area: 'text' | 'margin'
   direction: 'ltr' | 'rtl'
-  geometries: ReadonlyArray<{ name?: string; columnGap: number }>
+  geometries: readonly { name?: string; columnGap: number }[]
   pageMarker: string
   lineNumbers?: ResolvedLineNumbers
   sideNotes?: SideNotes

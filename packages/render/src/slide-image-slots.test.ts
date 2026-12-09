@@ -214,7 +214,7 @@ test.each([
   slotFit = { type: 'segnavia:slot-fit', slots: { name: 'overflowed' } }
   const { openRenderer } = await import('./index.ts')
   const renderer = await openRenderer({ executablePath: '/fake/chromium' })
-  const reports: Array<{ status: string; issues: readonly { location?: { folio?: string } }[] }> = []
+  const reports: { status: string; issues: readonly { location?: { folio?: string } }[] }[] = []
   try {
     const deck = {
       type: 'document' as const,

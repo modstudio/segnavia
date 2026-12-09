@@ -73,12 +73,12 @@ export type DocumentNode =
   | z.infer<typeof LabelNode>
   | z.infer<typeof BoardSectionNode>
 
-export type DocumentNodePath = Array<string | number>
+export type DocumentNodePath = (string | number)[]
 
 export function collectRecords(
   nodes: DocumentNode[],
   path: DocumentNodePath = ['children'],
-): Array<{ node: RecordNode; path: DocumentNodePath }> {
+): { node: RecordNode; path: DocumentNodePath }[] {
   return nodes.flatMap((node, index) => {
     const nodePath = [...path, index]
     const own = node.type === 'record' ? [{ node, path: nodePath }] : []

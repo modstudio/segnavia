@@ -2,7 +2,7 @@ import { bookVariablePageNumbers, formatNumber } from '@segnavia/format'
 import type { BookPlanNumbering, BookPlanPage, BookPlanSection } from './book-plan-folios.ts'
 
 export interface BookPlanDocumentNumbers {
-  documentFolios: Array<string | null>
+  documentFolios: (string | null)[]
   documentTotal: string
   recordTotals: Record<string, string>
   records: Record<string, { index: string; count: string }>

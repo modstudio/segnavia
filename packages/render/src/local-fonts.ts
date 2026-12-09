@@ -14,7 +14,7 @@ import { base64ToBytes, bytesToBase64, fontFormat } from '@segnavia/html'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
 
 export interface LocalFontsReport {
-  fellBack: Array<{ family: string; fallback: string }>
+  fellBack: { family: string; fallback: string }[]
 }
 
 export interface LocalFontsOptions {

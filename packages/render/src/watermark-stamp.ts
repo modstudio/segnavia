@@ -131,7 +131,7 @@ function stampEmbeddedPage(
     PDFNumber.of(bounds.y),
     PDFNumber.of(bounds.x + bounds.width),
     PDFNumber.of(bounds.y + bounds.height),
-  ]) as PDFArray
+  ])
   const properties = output.context.obj({ Type: 'Pagination', Subtype: 'Watermark', BBox: bbox })
   page.pushOperators(PDFOperator.of('BDC' as never, [PDFName.of('Artifact'), properties as never]))
   if (placement.matrix) page.pushOperators(pushGraphicsState(), concatTransformationMatrix(...placement.matrix))
@@ -211,7 +211,7 @@ export async function stampWatermarkParts(
       `The watermark layer has ${layerDocument.getPageCount()} pages for ${selected.length} selected output pages; rebuild the watermark layer to clear this refusal.`,
     )
   }
-  const byPart = new Map<number, Array<{ page: number; layer: number }>>()
+  const byPart = new Map<number, { page: number; layer: number }[]>()
   for (const [layerIndex, selection] of selected.entries()) {
     const entries = byPart.get(selection.part) ?? []
     entries.push({ page: selection.page, layer: layerIndex })

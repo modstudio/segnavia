@@ -177,10 +177,10 @@ async function printedPart(html: string, overrides: Record<string, number>, page
 
 function scriptedAdapter(destinationPage: (part: 'front' | 'body', print: number) => number): BookPdfAdapter & {
   html: Record<'front' | 'body', string[]>
-  slotMarks: Array<{ part: 'front' | 'body' | 'margin'; marked: Array<[string, number]> }>
+  slotMarks: { part: 'front' | 'body' | 'margin'; marked: [string, number][] }[]
 } {
   const html = { front: [] as string[], body: [] as string[] }
-  const slotMarks: Array<{ part: 'front' | 'body' | 'margin'; marked: Array<[string, number]> }> = []
+  const slotMarks: { part: 'front' | 'body' | 'margin'; marked: [string, number][] }[] = []
   let frontPages = 0
   let bodyPages = 0
   return {

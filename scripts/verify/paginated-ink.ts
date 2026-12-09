@@ -212,7 +212,7 @@ async function hideOutsideText(frame: Frame, hidden: boolean) {
   }, hidden)
 }
 
-type EdgeBands = { galleyStart: InkBand; galleyEnd: InkBand; pageStart: InkBand; pageEnd: InkBand }
+interface EdgeBands { galleyStart: InkBand; galleyEnd: InkBand; pageStart: InkBand; pageEnd: InkBand }
 
 async function hideOtherGalleyBlocks(frame: Frame, view: InkWindow, hide: boolean) {
   await frame.evaluate(
@@ -254,8 +254,8 @@ async function captureEdgeBands(
   return { start: await capture('start'), end: await capture('end') }
 }
 
-async function captureGalleyBands(h: Harness, frame: Frame, windows: InkWindow[]): Promise<Array<{ start: InkBand; end: InkBand }>> {
-  const bands: Array<{ start: InkBand; end: InkBand }> = []
+async function captureGalleyBands(h: Harness, frame: Frame, windows: InkWindow[]): Promise<{ start: InkBand; end: InkBand }[]> {
+  const bands: { start: InkBand; end: InkBand }[] = []
   for (const view of windows) {
     await hideOtherGalleyBlocks(frame, view, true)
     try {
@@ -267,8 +267,8 @@ async function captureGalleyBands(h: Harness, frame: Frame, windows: InkWindow[]
   return bands
 }
 
-async function capturePageBands(h: Harness, frame: Frame, windows: InkWindow[]): Promise<Array<{ start: InkBand; end: InkBand }>> {
-  const bands: Array<{ start: InkBand; end: InkBand }> = []
+async function capturePageBands(h: Harness, frame: Frame, windows: InkWindow[]): Promise<{ start: InkBand; end: InkBand }[]> {
+  const bands: { start: InkBand; end: InkBand }[] = []
   for (const view of windows) {
     bands.push(await captureEdgeBands(h, frame, windowSelector(view.windowIndex), 0, 0, view.width, view.height))
   }

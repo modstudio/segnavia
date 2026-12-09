@@ -39,7 +39,7 @@ export function inspectNoteViewGeometry(): NoteViewGeometry {
   }
 
   function textLineBoxes(element: Element, origin: number) {
-    const groups: Array<{ top: number; bottom: number }> = []
+    const groups: { top: number; bottom: number }[] = []
     for (const rect of textInkRects(element)) {
       const top = rect.top - origin
       const bottom = rect.bottom - origin

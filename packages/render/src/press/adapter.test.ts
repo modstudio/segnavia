@@ -369,7 +369,7 @@ function shadingRefusal(type: number, functionType = 2): RefusalFixture {
   }
 }
 
-const refusalCases: Array<[string, RefusalFixture]> = [
+const refusalCases: [string, RefusalFixture][] = [
   ['ShadingType 4', shadingRefusal(4)],
   ['FunctionType 0', shadingRefusal(2, 0)],
   ['FunctionType 4', shadingRefusal(2, 4)],

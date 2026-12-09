@@ -4,7 +4,7 @@
 import path from 'node:path'
 import ts from 'typescript'
 
-export type VacuityFinding = {
+export interface VacuityFinding {
   line: number
   message: string
 }

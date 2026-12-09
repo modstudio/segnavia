@@ -8,12 +8,12 @@ describe('book layout lifecycle', () => {
     book.view = switchableBookView()
     const frame = frames[0]
     if (!frame) throw new Error('the book frame was not mounted')
-    const seen: Array<{ failures: unknown; bubbles: boolean; composed: boolean }> = []
+    const seen: { failures: unknown; bubbles: boolean; composed: boolean }[] = []
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'fontfailure')
         seen.push({ failures: (event as CustomEvent).detail.failures, bubbles: event.bubbles, composed: event.composed })
       return true
-    }) as typeof book.dispatchEvent
+    })
     const failure = { font: 'body', family: 'Body', reason: 'unloaded' }
     const onMessage = (book as unknown as { onMessage(event: MessageEvent): void }).onMessage
     const generation = String((book as unknown as { loadGeneration: number }).loadGeneration)
@@ -33,7 +33,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'preflight') seen.push((event as CustomEvent).detail)
       return true
-    }) as typeof book.dispatchEvent
+    })
     const report = {
       status: 'clean',
       issues: [],
@@ -59,7 +59,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'composeprogress') seen.push((event as CustomEvent).detail)
       return true
-    }) as typeof book.dispatchEvent
+    })
     const onMessage = (book as unknown as { onMessage(event: MessageEvent): void }).onMessage
     const generation = String((book as unknown as { loadGeneration: number }).loadGeneration)
     const progress = { source: frame.contentWindow, data: { type: MESSAGE.composeProgress, pages: 2, total: 5 } } as MessageEvent
@@ -112,7 +112,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    }) as typeof book.dispatchEvent
+    })
     const withoutFlow = switchableBookView()
     delete withoutFlow.flow
     book.view = withoutFlow
@@ -133,7 +133,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    }) as typeof book.dispatchEvent
+    })
 
     book.layout = 'flow'
     const withoutFlow = switchableBookView()
@@ -151,7 +151,7 @@ describe('book layout lifecycle', () => {
 
   test('a layout change posts once when its lazily mounted frame becomes ready', async () => {
     const { book, frames } = reflectedBookElement()
-    const messages: Array<{ value: unknown; origin: string }> = []
+    const messages: { value: unknown; origin: string }[] = []
     ;(book as unknown as { dispatchEvent: () => boolean }).dispatchEvent = () => true
     book.view = switchableBookView()
     await book.attributeChangedCallback('layout', null, 'flow')
@@ -250,7 +250,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       events.push(event.type === 'error' ? (event as ErrorEvent).message : event.type)
       return true
-    }) as typeof book.dispatchEvent
+    })
     book.view = switchableBookView()
     const pages = frames[0]
     if (!pages) throw new Error('pages frame was not mounted')
@@ -267,7 +267,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    }) as typeof book.dispatchEvent
+    })
     book.view = switchableBookView()
     const stale = frames[0]
     if (!stale) throw new Error('pages frame was not mounted')
@@ -301,7 +301,7 @@ describe('book layout lifecycle', () => {
     book.dispatchEvent = ((event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    }) as typeof book.dispatchEvent
+    })
     book.view = switchableBookView()
     book.layout = 'flow'
     const flow = frames.find((frame) => frame.dataset.segnaviaBookLayout === 'flow')

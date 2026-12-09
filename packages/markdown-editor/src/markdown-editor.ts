@@ -270,7 +270,7 @@ class MarkdownEditorElement extends HTMLElement {
     if (!editor) return false
     if (command === 'edit-in-source') return this.editSelectedLockedBlock()
     if (command === 'link') validateMarkdownLink(String(args?.href ?? ''), this.linkOriginOptions)
-    return RICH_COMMANDS[command as keyof typeof RICH_COMMANDS].apply(editor, args)
+    return RICH_COMMANDS[command].apply(editor, args)
   }
 
   private runSourceCommand(command: MarkdownEditorCommand): boolean {
@@ -332,7 +332,7 @@ class MarkdownEditorElement extends HTMLElement {
       css: () => this.cssValue,
       fonts: this.fontOptions,
       fontReferences: this.fontReferenceOptions,
-      alertLabels: this.alertLabelOptions as Record<string, string> | undefined,
+      alertLabels: this.alertLabelOptions,
       linkOrigins: () => this.linkOriginOptions,
       labels: () => this.words,
       indicator: this.rawInlineIndicator,
@@ -401,8 +401,6 @@ export {
 } from './markdown-editor-policy.ts'
 export type { RawInlineIndicationDetail } from './markdown-raw-inline-indication.ts'
 export { joinLeadingHeading, normalizeMarkdownTitle, splitLeadingHeading } from './markdown-title.ts'
-export const SegnaviaMarkdownEditor: { new (): SegnaviaMarkdownEditor } = MarkdownEditorElement as unknown as {
-  new (): SegnaviaMarkdownEditor
-}
+export const SegnaviaMarkdownEditor: { new (): SegnaviaMarkdownEditor } = MarkdownEditorElement
 if (!customElements.get(MARKDOWN_EDITOR_TAG))
   customElements.define(MARKDOWN_EDITOR_TAG, SegnaviaMarkdownEditor as unknown as CustomElementConstructor)

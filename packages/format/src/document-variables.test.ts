@@ -63,7 +63,7 @@ test('names the document node holding an undeclared data-variable', () => {
   })
   expect(result.success).toBe(false)
   if (result.success) return
-  const error = result.error as { issues: Array<{ path: PropertyKey[]; message: string }> }
+  const error = result.error as { issues: { path: PropertyKey[]; message: string }[] }
   expect(error.issues).toContainEqual(
     expect.objectContaining({
       path: ['children', 0, 'children', 0],
@@ -184,7 +184,7 @@ test('names template html holding an undeclared data-variable', () => {
   })
   expect(result.success).toBe(false)
   if (result.success) return
-  expect((result.error as { issues: Array<{ path: PropertyKey[]; message: string }> }).issues).toContainEqual(
+  expect((result.error as { issues: { path: PropertyKey[]; message: string }[] }).issues).toContainEqual(
     expect.objectContaining({
       path: ['templates', 0],
       message: expect.stringContaining('templates[0]: data-variable names undeclared variable "missing"'),
@@ -300,7 +300,7 @@ test('part-title variables name an existing document part', () => {
 
 test('content variable node schema excludes part', () => {
   const schema = z.toJSONSchema(VariableNode, { io: 'input' }) as {
-    oneOf?: Array<{ oneOf?: Array<{ properties?: Record<string, unknown> }> }>
+    oneOf?: { oneOf?: { properties?: Record<string, unknown> }[] }[]
   }
   const content = schema.oneOf?.[0]?.oneOf?.find((arm) => (arm.properties?.from as { const?: string } | undefined)?.const === 'content')
   expect(content?.properties?.part).toEqual({ not: {} })

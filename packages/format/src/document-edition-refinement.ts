@@ -7,8 +7,8 @@ import type { ParentPageNode, TemplateNode } from './document-nodes-book.ts'
 
 interface EditionDocument {
   children: DocumentNode[]
-  conditions: Array<{ name: string }>
-  editions: Array<{ name: string; conditions: string[] }>
+  conditions: { name: string }[]
+  editions: { name: string; conditions: string[] }[]
   defaultEdition?: string
   parentPages: ParentPageNode[]
   templates: TemplateNode[]

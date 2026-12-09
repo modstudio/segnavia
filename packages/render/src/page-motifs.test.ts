@@ -336,7 +336,7 @@ test('pagePdf embeds only named transported local faces and retains no decoded b
   const { openRenderer } = await import('./index.ts')
   const renderer = await openRenderer({ executablePath: '/fake/chromium' })
   const reports: unknown[] = []
-  const decoded: Array<WeakRef<Uint8Array>> = []
+  const decoded: WeakRef<Uint8Array>[] = []
   const NativeUint8Array = Uint8Array
   const host = globalThis as { Uint8Array: typeof Uint8Array }
   host.Uint8Array = new Proxy(NativeUint8Array, {

@@ -54,7 +54,7 @@ async function verifyPrintedPages({ page, check }: Harness): Promise<void> {
     }
     return counts
   }, PRINTED_PAGE_DEMO_PAGES)
-  const printedFacts: Array<{
+  const printedFacts: {
     id: string
     screen: number
     printed: number
@@ -63,7 +63,7 @@ async function verifyPrintedPages({ page, check }: Harness): Promise<void> {
     hostHeight: number
     frameHeight: number
     reportedHeight: number
-  }> = []
+  }[] = []
   for (const fixture of PRINTED_PAGE_DEMO_PAGES) {
     const frame = page.frameLocator(`#${fixture.id} iframe`)
     const papers = frame.locator('[data-segnavia-printed-page]')

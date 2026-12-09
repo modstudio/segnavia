@@ -283,7 +283,7 @@ for (const point of [0, 1])
   })
 
 test('refusals identify every unsupported profile property', () => {
-  const cases: Array<[number, number[] | string, RegExp]> = [
+  const cases: [number, number[] | string, RegExp][] = [
     [8, [5], /ICC version 5/],
     [12, 'scnr', /profile class "scnr"/],
     [16, 'Luv ', /color space "Luv ".*CMYK, GRAY, or RGB/],

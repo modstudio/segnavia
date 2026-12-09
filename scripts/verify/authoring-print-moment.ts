@@ -139,7 +139,7 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
   await slider.press('ArrowRight')
   const hundredMillisecondDraft = await page.evaluate(
     () =>
-      (window as unknown as { authoring: { draftDeck(): { slides: Array<{ id: string; printAtMs?: number }> } } }).authoring
+      (window as unknown as { authoring: { draftDeck(): { slides: { id: string; printAtMs?: number }[] } } }).authoring
         .draftDeck()
         .slides.find((slide) => slide.id === 'animated')?.printAtMs,
   )
@@ -147,7 +147,7 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
   await slider.press('Shift+ArrowRight')
   const oneSecondDraft = await page.evaluate(
     () =>
-      (window as unknown as { authoring: { draftDeck(): { slides: Array<{ id: string; printAtMs?: number }> } } }).authoring
+      (window as unknown as { authoring: { draftDeck(): { slides: { id: string; printAtMs?: number }[] } } }).authoring
         .draftDeck()
         .slides.find((slide) => slide.id === 'animated')?.printAtMs,
   )
@@ -211,7 +211,7 @@ export async function verifyAuthoredPrintMoment(h: Harness) {
     const bundle = '/segnavia.js'
     const { printDeck } = (await import(bundle)) as { printDeck(deck: unknown, options: unknown): Promise<void> }
     const holder = window as unknown as {
-      authoring: { draftDeck(): { title?: string; size?: unknown; scripts?: string; slides: Array<Record<string, unknown>> } }
+      authoring: { draftDeck(): { title?: string; size?: unknown; scripts?: string; slides: Record<string, unknown>[] } }
       authoredPrint?: Promise<void>
       releaseAuthoredPrint?: () => void
     }

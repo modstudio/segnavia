@@ -91,14 +91,14 @@ function rootChildren(root: PDFDict, document: PDFDocument): PDFObject[] {
   return resolved instanceof PDFArray ? arrayItems(resolved) : [children]
 }
 
-function numberTreeEntries(document: PDFDocument, nodeObject: PDFObject | undefined): Array<[number, PDFObject]> {
+function numberTreeEntries(document: PDFDocument, nodeObject: PDFObject | undefined): [number, PDFObject][] {
   if (!nodeObject) return []
   const node = document.context.lookup(nodeObject, PDFDict)
   const numbers = node.lookupMaybe(key('Nums'), PDFArray)
-  const own: Array<[number, PDFObject]> = []
+  const own: [number, PDFObject][] = []
   if (numbers) {
     for (let index = 0; index + 1 < numbers.size(); index += 2) {
-      own.push([(numbers.lookup(index, PDFNumber) as PDFNumber).asNumber(), numbers.get(index + 1)])
+      own.push([(numbers.lookup(index, PDFNumber)).asNumber(), numbers.get(index + 1)])
     }
   }
   const kids = node.lookupMaybe(key('Kids'), PDFArray)
@@ -132,9 +132,9 @@ function mergeMap(target: PDFDict, source: PDFDict | undefined, copier: Structur
 function parentKeys(
   part: CopiedPart,
   replacements: ReadonlyMap<PDFObject, PDFObject>,
-): Array<{ target: PDFDict; name: PDFName; oldKey: number }> {
+): { target: PDFDict; name: PDFName; oldKey: number }[] {
   return part.document.getPages().flatMap((sourcePage, pageIndex) => {
-    const keys: Array<{ target: PDFDict; name: PDFName; oldKey: number }> = []
+    const keys: { target: PDFDict; name: PDFName; oldKey: number }[] = []
     const targetPage = part.pages[pageIndex] as PDFPage
     const pageKey = sourcePage.node.lookupMaybe(STRUCTURE_KEYS.page, PDFNumber)
     if (pageKey) keys.push({ target: targetPage.node, name: STRUCTURE_KEYS.page, oldKey: pageKey.asNumber() })
@@ -160,7 +160,7 @@ function text(value: PDFObject | undefined): string | undefined {
 function mergeTaggedStructure(
   target: PDFDocument,
   parts: CopiedPart[],
-  roots: Array<{ object: PDFObject; dictionary: PDFDict }>,
+  roots: { object: PDFObject; dictionary: PDFDict }[],
   targetLang?: string,
 ): void {
   const root = target.context.obj({ Type: 'StructTreeRoot' })

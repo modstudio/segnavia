@@ -22,7 +22,7 @@ export function rawInlineElement(target: EventTarget | null): HTMLElement | null
   return target && 'closest' in target ? (target as HTMLElement).closest<HTMLElement>(rawInlineSelector) : null
 }
 
-type SelectionEditor = {
+interface SelectionEditor {
   state: { selection: { from: number } }
   view: { nodeDOM(position: number): Node | null }
 }

@@ -34,7 +34,7 @@ const geometryKey = (page: number, layout: PagePlacementLayout, placement: Impos
   JSON.stringify([page, layout.piece.width, layout.piece.height, layout.inset ? placement.bleed : null])
 
 export function groupPieces(
-  pages: Array<Pick<Page, 'size'>>,
+  pages: Pick<Page, 'size'>[],
   imposed: Imposed,
   mode: 'contain' | 'cover',
   pageWidths?: PageWidths,

@@ -121,7 +121,7 @@ export interface SlotsOptions {
   report?: (report: SlotReport) => void
 }
 
-export function mergeSlotDeclarations(...groups: ReadonlyArray<readonly SlotDeclaration[]>): SlotDeclaration[] {
+export function mergeSlotDeclarations(...groups: readonly (readonly SlotDeclaration[])[]): SlotDeclaration[] {
   const merged = new Map<string, SlotDeclaration>()
   for (const slot of groups.flat()) {
     const previous = merged.get(slot.key)

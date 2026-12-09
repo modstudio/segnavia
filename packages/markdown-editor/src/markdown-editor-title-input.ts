@@ -2,7 +2,7 @@ import { type MarkdownEditorModel, setModelTitle } from './markdown-editor-model
 import { markdownEditorKeyAction } from './markdown-editor-policy.ts'
 import { normalizeMarkdownTitle } from './markdown-title.ts'
 
-type TitleInputOptions = {
+interface TitleInputOptions {
   field: HTMLInputElement
   model: () => MarkdownEditorModel
   update: (model: MarkdownEditorModel) => void

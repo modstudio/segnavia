@@ -27,7 +27,7 @@ export function bookLayoutFrame(frames: Iterable<HTMLIFrameElement>, layout: Boo
   return Array.from(frames).find((frame) => frame.dataset.segnaviaBookLayout === layout) ?? null
 }
 
-export function clearBookCollections(...collections: Array<{ clear: () => void }>) {
+export function clearBookCollections(...collections: { clear: () => void }[]) {
   for (const collection of collections) collection.clear()
 }
 

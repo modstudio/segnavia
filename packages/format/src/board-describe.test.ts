@@ -93,8 +93,8 @@ describe('describeBoard', () => {
   test('pages every section with its members, then loose items and labels exactly once', () => {
     const { board, shapes } = fixture()
     const ids: string[] = []
-    const overlaps: Array<{ page: string[]; overlap: ReturnType<typeof describeBoard>['overlaps'][number] }> = []
-    const confidence: Array<{ page: string[]; provisional: string[]; estimated: string[] }> = []
+    const overlaps: { page: string[]; overlap: ReturnType<typeof describeBoard>['overlaps'][number] }[] = []
+    const confidence: { page: string[]; provisional: string[]; estimated: string[] }[] = []
     let cursor: string | undefined
     do {
       const page = describeBoard(board, shapes, { cursor, limit: 1 })

@@ -5,7 +5,7 @@ import { LexiconCollisionError, LexiconRefusedError } from './lexicon-refusal.ts
 
 const ELEVENLABS_API = 'https://api.elevenlabs.io/v1/'
 
-type RuleBase = {
+interface RuleBase {
   string_to_replace: string
   case_sensitive: boolean
   word_boundaries: true

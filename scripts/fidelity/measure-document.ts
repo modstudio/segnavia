@@ -30,7 +30,7 @@ export interface FidelitySession {
 
 export async function prepareEffectless(tab: Tab): Promise<void> {
   await tab.evaluate((effectlessCss) => {
-    const firstColor = (paint: string): string | undefined => paint.match(/rgba?\([^)]*\)/)?.[0]
+    const firstColor = (paint: string): string | undefined => (/rgba?\([^)]*\)/.exec(paint))?.[0]
     const flattenBackground = (element: HTMLElement, pseudo?: '::before' | '::after'): void => {
       const paint = getComputedStyle(element, pseudo).backgroundImage
       if (!paint.includes('gradient(')) return
@@ -40,7 +40,7 @@ export async function prepareEffectless(tab: Tab): Promise<void> {
       element.style.setProperty('--fidelity-flat-color', firstColor(paint) ?? 'transparent')
     }
     const gradientColor = (paint: string): string => {
-      const id = paint.match(/url\(["']?#([^"')]+)["']?\)/)?.[1]
+      const id = (/url\(["']?#([^"')]+)["']?\)/.exec(paint))?.[1]
       const stop = id ? document.querySelector(`#${CSS.escape(id)} stop`) : undefined
       return stop ? getComputedStyle(stop).stopColor : '#000'
     }
@@ -77,7 +77,7 @@ export interface FinishDocumentInput {
   effectlessPdfBytes: number
   comparisonPdf: string
   comparisonBox: DocumentResult['comparisonBox']
-  regions: Array<{ name: string; box: Box }>
+  regions: { name: string; box: Box }[]
   blendedFacts: ComputedStyleFacts[]
   rasterEffects?: number
   expectedMarker: number

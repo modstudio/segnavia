@@ -21,13 +21,13 @@ interface StubFont {
 }
 
 type QueryLocalFonts = () => Promise<
-  Array<{
+  {
     family: string
     fullName: string
     postscriptName: string
     style: string
     blob(): Promise<Blob>
-  }>
+  }[]
 >
 
 const host = globalThis as { queryLocalFonts?: QueryLocalFonts }

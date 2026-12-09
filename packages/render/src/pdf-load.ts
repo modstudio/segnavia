@@ -21,7 +21,7 @@ function nextObject(bytes: Buffer, from: number): { body: number; number: number
   let marker = bytes.indexOf(' obj', from, 'latin1')
   while (marker !== -1) {
     const prefix = bytes.toString('latin1', Math.max(0, marker - 48), marker)
-    const match = prefix.match(/(\d+)\s+(\d+)\s*$/)
+    const match = /(\d+)\s+(\d+)\s*$/.exec(prefix)
     if (match?.[1]) return { body: marker + 4, number: Number(match[1]) }
     marker = bytes.indexOf(' obj', marker + 4, 'latin1')
   }
@@ -57,24 +57,22 @@ function referencedValue(bytes: Buffer, object: number, generation: number): str
 }
 
 function dictionaryValue(dictionary: string, key: string, bytes: Buffer): string | undefined {
-  const direct = dictionary.match(new RegExp(`/${key}${whitespace}+(\\d+)(?:${whitespace}+(\\d+)${whitespace}+R)?`))
+  const direct = new RegExp(`/${key}${whitespace}+(\\d+)(?:${whitespace}+(\\d+)${whitespace}+R)?`).exec(dictionary)
   if (direct?.[1] && direct[2]) return referencedValue(bytes, Number(direct[1]), Number(direct[2]))
   return direct?.[1]
 }
 
 function streamType(dictionary: string, bytes: Buffer): 'ObjStm' | 'XRef' | undefined {
-  const direct = dictionary.match(new RegExp(`/Type${whitespace}*/(ObjStm|XRef)\\b`))?.[1]
+  const direct = (new RegExp(`/Type${whitespace}*/(ObjStm|XRef)\\b`).exec(dictionary))?.[1]
   if (direct === 'ObjStm' || direct === 'XRef') return direct
-  const reference = dictionary.match(new RegExp(`/Type${whitespace}+(\\d+)${whitespace}+(\\d+)${whitespace}+R`))
+  const reference = new RegExp(`/Type${whitespace}+(\\d+)${whitespace}+(\\d+)${whitespace}+R`).exec(dictionary)
   if (!reference?.[1] || !reference[2]) return undefined
   const value = referencedValue(bytes, Number(reference[1]), Number(reference[2]))
   return value === '/ObjStm' ? 'ObjStm' : value === '/XRef' ? 'XRef' : undefined
 }
 
 function dictionaryToken(dictionary: string, key: string): string | undefined {
-  const value = dictionary.match(
-    new RegExp(`/${key}${whitespace}*(\\[[^\\]]*\\]|<<[^>]*>>|/[A-Za-z0-9]+|\\d+${whitespace}+\\d+${whitespace}+R)`),
-  )?.[1]
+  const value = (new RegExp(`/${key}${whitespace}*(\\[[^\\]]*\\]|<<[^>]*>>|/[A-Za-z0-9]+|\\d+${whitespace}+\\d+${whitespace}+R)`).exec(dictionary))?.[1]
   if (!value) return dictionary.includes(`/${key}`) ? undefined : ''
   return value
 }
@@ -82,7 +80,7 @@ function dictionaryToken(dictionary: string, key: string): string | undefined {
 function resolvedDictionaryValue(dictionary: string, key: string, bytes: Buffer): string | undefined {
   const value = dictionaryToken(dictionary, key)
   if (!value) return value
-  const reference = value.match(new RegExp(`^(\\d+)${whitespace}+(\\d+)${whitespace}+R$`))
+  const reference = new RegExp(`^(\\d+)${whitespace}+(\\d+)${whitespace}+R$`).exec(value)
   return reference?.[1] && reference[2] ? referencedValue(bytes, Number(reference[1]), Number(reference[2])) : value
 }
 
@@ -94,20 +92,20 @@ function filters(dictionary: string, bytes: Buffer): string[] | undefined {
   return names.length > 0 ? names : undefined
 }
 
-function earlyChange(dictionary: string, count: number): Array<{ earlyChange?: 0 | 1 } | undefined> | undefined {
+function earlyChange(dictionary: string, count: number): ({ earlyChange?: 0 | 1 } | undefined)[] | undefined {
   const value = dictionaryToken(dictionary, 'DecodeParms')
   if (value === undefined) return undefined
   if (value === '') return Array.from({ length: count })
   const entries = value.startsWith('[') ? [...value.matchAll(/null|<<[^>]*>>/g)].map((match) => match[0]) : [value]
   if (entries.length !== count) return undefined
-  const parameters: Array<{ earlyChange?: 0 | 1 } | undefined> = []
+  const parameters: ({ earlyChange?: 0 | 1 } | undefined)[] = []
   for (const entry of entries) {
     if (entry === 'null') {
       parameters.push(undefined)
       continue
     }
     if (!entry.startsWith('<<')) return undefined
-    const match = entry.match(new RegExp(`/EarlyChange${whitespace}+(\\d+)`))
+    const match = new RegExp(`/EarlyChange${whitespace}+(\\d+)`).exec(entry)
     if (!match) {
       parameters.push({})
       continue

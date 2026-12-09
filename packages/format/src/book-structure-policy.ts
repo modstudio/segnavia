@@ -1,6 +1,6 @@
 import { type BookItem, bookSections, isBookContents, isPart, MAX_PART_DEPTH } from './book-section.ts'
 
-export type BookStructureIssue = { path: (string | number)[]; message: string }
+export interface BookStructureIssue { path: (string | number)[]; message: string }
 
 function partSectionIssues(items: BookItem[], path: (string | number)[]): BookStructureIssue[] {
   return items.flatMap((entry, index) => {
@@ -59,7 +59,7 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
     ['chapters', input.chapters],
     ['endMatter', input.endMatter],
   ] as const
-  const stack: Array<{ value: unknown; path: (string | number)[]; depth: number }> = []
+  const stack: { value: unknown; path: (string | number)[]; depth: number }[] = []
   for (const [key, entries] of roots) {
     if (!Array.isArray(entries)) continue
     entries.forEach((entry, index) => {

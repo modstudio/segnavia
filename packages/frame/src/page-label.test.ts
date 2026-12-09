@@ -129,7 +129,7 @@ test('a label names the mounted page frame', () => {
 test('changing a mounted page edition re-resolves its document and reports an unknown edition', () => {
   const page = pageHarness()
   const errors: ErrorEvent[] = []
-  page.addEventListener('error', (event) => errors.push(event as ErrorEvent))
+  page.addEventListener('error', (event) => errors.push(event))
   page.load(editionPage)
   expect(page.querySelector<HTMLIFrameElement>('iframe')?.srcdoc).not.toContain('Answer')
 

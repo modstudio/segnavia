@@ -130,7 +130,7 @@ function captionBackgroundCounts(ffmpeg: string, file: string): { green: number;
 
 function fillsFrameWithStage(ffmpeg: string, file: string, width: number, height: number): { ok: boolean; detail: string } {
   const expected = [0x11, 0x44, 0x66]
-  const points: Array<[number, number]> = [
+  const points: [number, number][] = [
     [1, 1],
     [width - 2, 1],
     [1, height - 2],

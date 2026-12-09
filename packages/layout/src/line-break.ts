@@ -197,7 +197,7 @@ function candidatesAtPoint(
   starts: readonly number[],
   infiniteBadness: number,
 ): Node[] {
-  const best: Array<Node | undefined> = []
+  const best: (Node | undefined)[] = []
   for (const previous of nodes) {
     const start = starts[previous.breakpoint.index + 1] ?? 0
     const candidate = candidateNode(items, sums, widths, widthOffset, settings, enforceLimits, previous, point, start, infiniteBadness)

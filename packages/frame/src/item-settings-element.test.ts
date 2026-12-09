@@ -36,7 +36,7 @@ function typeName(element: InstanceType<typeof SegnaviaItemSettings>, name: stri
 }
 
 test('emits each edited fill before the debounced save', async () => {
-  const order: Array<Fill | 'save'> = []
+  const order: (Fill | 'save')[] = []
   const { element, controller } = setup(async () => {
     order.push('save')
   })

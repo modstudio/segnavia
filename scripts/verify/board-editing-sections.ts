@@ -63,7 +63,7 @@ async function checkRtlRightEdge(h: Harness, board: Locator, first: Locator, pag
   await waitChanges(h.page, 1)
   const cells = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section.cells)
   })
@@ -87,7 +87,7 @@ async function checkSameSectionColumnDrop(h: Harness, board: Locator, first: Loc
   await waitChanges(h.page, 1)
   const reordered = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section)
   })
@@ -214,7 +214,7 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   await reset()
   const reassigned = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return {
       cells: structuredClone(section.cells),
@@ -277,7 +277,7 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   await waitChanges(h.page, 1)
   const rightEdge = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section)
   })
@@ -297,7 +297,7 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   await waitChanges(h.page, 1)
   const bottomEdge = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section)
   })

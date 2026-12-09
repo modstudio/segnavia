@@ -256,7 +256,7 @@ describe('editBoard item commands', () => {
   })
 
   test('refusals name the index, remedy, and atomic outcome', () => {
-    const cases: Array<[unknown, RegExp]> = [
+    const cases: [unknown, RegExp][] = [
       [{ type: 'item-move', items: [{ id: 'missing' }], target: { free: true } }, /pass the id or unique address/],
       [{ type: 'item-remove', items: [{ address: 'shared' }] }, /matches a, b.*address that names exactly one item/],
       [{ type: 'item-add', id: 'new', kind: 'page', address: 'missing', target: { free: true } }, /pass its resolved fact/],

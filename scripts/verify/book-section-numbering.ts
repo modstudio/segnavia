@@ -106,7 +106,7 @@ function fixture(): DocumentInput {
   }
 }
 
-function expectedFolios(plan: Plan): Array<string | null> {
+function expectedFolios(plan: Plan): (string | null)[] {
   const next = { front: 0, body: 0 }
   let thirdStarted = false
   return plan.pages.map((page) => {
@@ -125,8 +125,8 @@ function firstPage(plan: Plan, predicate: (page: Plan['pages'][number]) => boole
   return plan.pages.findIndex(predicate)
 }
 
-function footerFolios(pages: string[]): Array<string | undefined> {
-  return pages.map((page) => compact(page).match(/FOLIO\[([^\]]*)\]/)?.[1])
+function footerFolios(pages: string[]): (string | undefined)[] {
+  return pages.map((page) => (/FOLIO\[([^\]]*)\]/.exec(compact(page)))?.[1])
 }
 
 function contentsNumberMismatches(plan: Plan, pages: string[], labels: string[], document: PDFDocument): string[] {

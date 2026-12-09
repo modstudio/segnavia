@@ -35,7 +35,7 @@ export async function checkBoardChrome(h: Harness) {
   let selection = await h.page.evaluate(() => {
     const board = document.querySelector('segnavia-board') as (HTMLElement & { selection: readonly string[] }) | null
     const node = board?.shadowRoot?.querySelector('[data-board-item="deck-small"]')
-    const events = (window as typeof window & { boardSelections: Array<{ items: Array<{ id: string }> }> }).boardSelections
+    const events = (window as typeof window & { boardSelections: { items: { id: string }[] }[] }).boardSelections
     return {
       selection: board?.selection,
       attribute: node?.hasAttribute('data-selected'),
@@ -106,7 +106,7 @@ export async function checkBoardChrome(h: Harness) {
   await board.locator('[data-board-item="deck-small"] + [part~="item-title"] [data-action="download"]').click()
   const afterAction = await h.page.evaluate(() => {
     const board = document.querySelector('segnavia-board') as HTMLElement & { selection: readonly string[]; view: BoardView }
-    const actions = (window as typeof window & { boardActions: Array<{ action: string; item: { id: string } }> }).boardActions
+    const actions = (window as typeof window & { boardActions: { action: string; item: { id: string } }[] }).boardActions
     return {
       selection: board.selection,
       view: board.view,
@@ -149,7 +149,7 @@ export async function checkBoardChrome(h: Harness) {
 
   await board.evaluate((element) => {
     const value = element as HTMLElement & { view: BoardView }
-    const page = (window as typeof window & { boardValue(target: Element): { items: Array<{ id: string; x: number; y: number }> } })
+    const page = (window as typeof window & { boardValue(target: Element): { items: { id: string; x: number; y: number }[] } })
       .boardValue(value)
       .items.find((entry) => entry.id === 'page')
     if (!page) throw new Error('The board has no page item.')

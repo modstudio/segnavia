@@ -14,8 +14,8 @@ import { embeddedSurfacePreflight, slotMarkCoverage } from './embedded-preflight
 function hjPage(
   overrides: Partial<{
     flow: string
-    windows: Array<{ flow: string; start: number; end: number }>
-    notes: Array<{ id: string; start: number; end: number }>
+    windows: { flow: string; start: number; end: number }[]
+    notes: { id: string; start: number; end: number }[]
   }> = {},
 ) {
   return {
@@ -61,14 +61,14 @@ test('waits for slot fit before publishing its one report', () => {
   expect(posted).toEqual([])
   expect(done).toBe(false)
   fitted?.({ name: 'overflowed' })
-  expect((posted[0] as { report: { issues: Array<{ check: string; subject: string }> } }).report.issues).toContainEqual(
+  expect((posted[0] as { report: { issues: { check: string; subject: string }[] } }).report.issues).toContainEqual(
     expect.objectContaining({ check: 'slot-overset', subject: 'name' }),
   )
   expect(done).toBe(true)
 })
 
 test('strict preflight refuses an unmeasured refuse slot', () => {
-  const posted: Array<{ report?: import('@segnavia/format').PreflightReport }> = []
+  const posted: { report?: import('@segnavia/format').PreflightReport }[] = []
   const failures: string[] = []
   const complete = new Function(
     'config',
@@ -102,7 +102,7 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
 })
 
 test('measures slot coverage without reporting slot overset when that check is off', () => {
-  const posted: Array<{ report?: import('@segnavia/format').PreflightReport }> = []
+  const posted: { report?: import('@segnavia/format').PreflightReport }[] = []
   const failures: string[] = []
   const profile = { ...PREFLIGHT_PRESETS.default, 'slot-overset': 'off', 'coverage-incomplete': 'error' } as const
   const complete = new Function(
@@ -155,7 +155,7 @@ test('slot mark coverage ignores inherited slot-fit properties', () => {
 })
 
 test('embedded surface preflight reports an unmeasured refuse mark under strict', () => {
-  const posted: Array<{ report: import('@segnavia/format').PreflightReport }> = []
+  const posted: { report: import('@segnavia/format').PreflightReport }[] = []
   const publish = new Function(
     'post',
     'document',

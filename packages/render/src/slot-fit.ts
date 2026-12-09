@@ -20,7 +20,7 @@ export async function mergeCapturedSlotFit(
   await tab
     .waitForFunction(
       () => {
-        const messages = (window as typeof window & { __segnaviaSlotFit?: Array<{ type?: unknown }> }).__segnaviaSlotFit ?? []
+        const messages = (window as typeof window & { __segnaviaSlotFit?: { type?: unknown }[] }).__segnaviaSlotFit ?? []
         const expected = document.querySelector('[data-slot-overflow]') ? 1 : document.querySelectorAll('iframe[srcdoc]').length
         return messages.filter((message) => message?.type === 'segnavia:slot-fit').length >= expected
       },

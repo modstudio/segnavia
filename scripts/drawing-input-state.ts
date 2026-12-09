@@ -42,7 +42,7 @@ export function drawingInputRecord(read: () => string): DrawingInputRecord {
   }
 }
 
-export function drawingInputSources(inputs: readonly string[], read: (source: string) => string): Array<{ path: string; text: string }> {
+export function drawingInputSources(inputs: readonly string[], read: (source: string) => string): { path: string; text: string }[] {
   return inputs.map((inputPath) => {
     try {
       return { path: inputPath, text: read(inputPath) }

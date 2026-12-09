@@ -51,7 +51,7 @@ export async function verifyPaperPicker(h: Harness) {
     const unit = pickerElement.shadowRoot?.querySelector<HTMLSelectElement>('select[name="unit"]')
     if (!unit) return []
     const millimetersPerUnit = { mm: 1, in: 25.4, pt: 25.4 / 72 }
-    const results: Array<{ bound: number; unit: string; millimeters: number }> = []
+    const results: { bound: number; unit: string; millimeters: number }[] = []
     for (const bound of [10, 2000]) {
       for (const nextUnit of ['mm', 'in', 'pt'] as const) {
         pickerElement.value = { paper: { width: bound, height: bound, unit: 'mm' }, orientation: 'portrait' }

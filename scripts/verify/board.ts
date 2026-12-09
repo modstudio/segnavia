@@ -139,7 +139,7 @@ async function placementFacts(h: Harness) {
     const board = element as HTMLElement & { view: unknown }
     const value = (
       window as typeof window & {
-        boardValue(target: Element): { items: BoardItem[]; labels: Array<{ text: string; x: number; y: number }> }
+        boardValue(target: Element): { items: BoardItem[]; labels: { text: string; x: number; y: number }[] }
       }
     ).boardValue(board)
     const host = board.getBoundingClientRect()
@@ -197,7 +197,7 @@ export async function verifyBoard(h: Harness) {
   // Let that write finish before checks start assigning newer host board values.
   await h.page.waitForFunction(
     () =>
-      (window as typeof window & { boardChanges?: Array<{ edit: { kind: string } }> }).boardChanges?.some(
+      (window as typeof window & { boardChanges?: { edit: { kind: string } }[] }).boardChanges?.some(
         (change) => change.edit.kind === 'settle',
       ),
     undefined,

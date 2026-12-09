@@ -8,9 +8,9 @@ import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-ric
 
 type Json = JSONContent
 export type RichDocumentNode = Json | Node
-type Block = { raw: string; sep: string; nodes: Json[]; keys: string[] }
+interface Block { raw: string; sep: string; nodes: Json[]; keys: string[] }
 type Split = { editable: string; retained: string } | undefined
-type CachedOriginal = {
+interface CachedOriginal {
   original: string
   fencesKey: string
   bodyTransform: DocumentBodyTransform | undefined
@@ -21,11 +21,11 @@ type CachedOriginal = {
   indicesByFirstKey: Map<string, number[]>
   definitionLabels: Set<string>
 }
-export type DocumentBodyTransform = {
+export interface DocumentBodyTransform {
   split: (source: string) => { editable: string; retained: string }
   join: (editable: string, retained: string) => string
 }
-export type RichDocumentOptions = { bodyTransform?: DocumentBodyTransform; lockedFences?: Record<string, string> }
+export interface RichDocumentOptions { bodyTransform?: DocumentBodyTransform; lockedFences?: Record<string, string> }
 
 let cachedOriginal: CachedOriginal | undefined
 const objectKeys = new WeakMap<object, string>()
@@ -213,8 +213,8 @@ function dangerousBracketOffsets(markdown: string, manager: MarkdownManager): nu
   const pending: unknown[] = [manager.instance.lexer(markdown)]
   while (pending.length) {
     const value = pending.pop()
-    if (!value || typeof value !== 'object' || seen.has(value as object)) continue
-    seen.add(value as object)
+    if (!value || typeof value !== 'object' || seen.has(value)) continue
+    seen.add(value)
     if (Array.isArray(value)) {
       pending.push(...[...value].reverse())
       continue

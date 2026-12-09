@@ -57,7 +57,7 @@ describe('authoring detach', () => {
     queue.seed('a', '')
     queue.edit('a', 'draft')
     ;(controller as unknown as { notes: NotesSaveQueue }).notes = queue
-    const errors: Array<{ operation: string; slideId: string; message: string; error: unknown }> = []
+    const errors: { operation: string; slideId: string; message: string; error: unknown }[] = []
     controller.addEventListener('authoring-error', (event) => errors.push((event as CustomEvent).detail))
     await expect(controller.detach()).resolves.toBeUndefined()
     expect(errors).toEqual([{ operation: 'notes', slideId: 'a', message: 'Offline', error: expect.any(Error) }])

@@ -11,7 +11,7 @@ const deck = {
 
 describe('controller content refresh', () => {
   test('changing device re-resolves at its width without resetting playback state', async () => {
-    const widths: Array<number | undefined> = []
+    const widths: (number | undefined)[] = []
     let elapsed = 0
     const controller = new DeckController({
       hash: null,

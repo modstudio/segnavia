@@ -107,7 +107,7 @@ function union(left: PlacedPdfMeasurement['draw'], right: PlacedPdfMeasurement['
 }
 
 type MarkerBox = Pick<PlacedPdfMeasurement, 'paper' | 'draw' | 'clip'>
-type RemovedAnnotation = { object: PDFObject; parent?: number }
+interface RemovedAnnotation { object: PDFObject; parent?: number }
 
 function collectPageMarkers(
   document: PDFDocument,

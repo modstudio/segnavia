@@ -198,7 +198,7 @@ function hiddenAnnotation(document: PDFDocument, annotation: PDFDict): boolean {
   if (!(rectangle instanceof PDFArray) || rectangle.size() !== 4) return false
   const values = Array.from({ length: 4 }, (_, index) => resolve(document, rectangle.get(index)))
   if (!values.every((value) => value instanceof PDFNumber)) return false
-  const [left = 0, bottom = 0, right = 0, top = 0] = values.map((value) => (value as PDFNumber).asNumber())
+  const [left = 0, bottom = 0, right = 0, top = 0] = values.map((value) => (value).asNumber())
   return Math.abs(right - left) <= 1 && Math.abs(top - bottom) <= 1
 }
 

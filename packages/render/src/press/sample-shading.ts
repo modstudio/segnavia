@@ -111,7 +111,7 @@ export function unionSampleDomain(left: readonly number[], right: readonly numbe
 
 export function sampleDomainForUses(
   domain: readonly number[],
-  uses: Array<{ matrix: readonly number[]; painted: PatternPaint | undefined }>,
+  uses: { matrix: readonly number[]; painted: PatternPaint | undefined }[],
 ): number[] {
   const original = [domain[0] ?? 0, domain[1] ?? 0, domain[2] ?? 0, domain[3] ?? 0]
   if (uses.length === 0) return original

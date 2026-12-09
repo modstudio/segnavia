@@ -8,11 +8,11 @@ import {
 } from '@tiptap/core'
 import { meaningfulAttributes } from './markdown-rich-source-attrs.ts'
 
-type Token = { raw?: string; type?: string; depth?: number; lang?: string; text?: string; tokens?: Token[]; items?: Token[] }
+interface Token { raw?: string; type?: string; depth?: number; lang?: string; text?: string; tokens?: Token[]; items?: Token[] }
 type FormAttrs = Record<string, unknown>
-type AttributeContext = { parent?: () => Record<string, unknown> }
-type ParseContext = { parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown }
-type MarkdownRenderContext = {
+interface AttributeContext { parent?: () => Record<string, unknown> }
+interface ParseContext { parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown }
+interface MarkdownRenderContext {
   parent?: (node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) => string
 }
 
@@ -93,7 +93,7 @@ function safeFallbackFence(content: string, recorded: string): string {
 const stable = (value: unknown) => meaningfulAttributes(value, { keepEmptyArrays: true, omitDefaultTableSpans: true })
 const rowSignature = (row: JSONContent) => JSON.stringify(stable(row))
 
-function rowCells(line: string): Array<{ start: number; end: number }> {
+function rowCells(line: string): { start: number; end: number }[] {
   const pipes: number[] = []
   for (let index = 0; index < line.length; index++) {
     if (line[index] !== '|') continue

@@ -11,7 +11,7 @@ import {
   stackImages,
 } from './paginated-ink-pixels.ts'
 
-function image(width: number, height: number, pixels: Array<[number, number]>): InkImage {
+function image(width: number, height: number, pixels: [number, number][]): InkImage {
   const data = new Array(width * height * 4).fill(255)
   for (const [x, y] of pixels) {
     const index = (y * width + x) * 4
@@ -23,7 +23,7 @@ function image(width: number, height: number, pixels: Array<[number, number]>): 
   return { width, height, data }
 }
 
-function band(width: number, height: number, pixels: Array<[number, number]>, start: number, end: number): InkBand {
+function band(width: number, height: number, pixels: [number, number][], start: number, end: number): InkBand {
   return { image: image(width, height, pixels), countedRows: { start, end } }
 }
 

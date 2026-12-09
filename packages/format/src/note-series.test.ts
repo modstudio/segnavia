@@ -194,7 +194,7 @@ describe('note series', () => {
   })
 
   test('reports every conflicting marker kind and permits disjoint number systems and symbols', () => {
-    const conflicts: Array<[NoteMarker, NoteMarker, string]> = [
+    const conflicts: [NoteMarker, NoteMarker, string][] = [
       ['arabic', 'arabic', 'footnote and endnote markers are both arabic; the two must differ when both kinds are used'],
       [{ mark: '⁂' }, { mark: '⁂' }, 'footnote and endnote markers are both mark ⁂; the two must differ when both kinds are used'],
       [

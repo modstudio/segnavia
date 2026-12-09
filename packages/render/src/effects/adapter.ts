@@ -319,7 +319,7 @@ function rewriteContent(
   const operations: ContentOperation[] = []
   visitContentOperations(bytes, (operation) => operations.push(operation))
   const graphicsStates = resources.lookupMaybe(key('ExtGState'), PDFDict)
-  const replacements: Array<{ end: number; start: number; text: string }> = []
+  const replacements: { end: number; start: number; text: string }[] = []
   const stack: ContentGraphics[] = []
   let graphics: ContentGraphics = { color: undefined, matrix: IDENTITY_MATRIX }
   for (let index = 0; index < operations.length; index++) {

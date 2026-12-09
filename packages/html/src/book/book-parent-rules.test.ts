@@ -3,7 +3,7 @@ import { bookDocument } from './book-document.ts'
 import { parseBookFixture } from './book-test-fixture.ts'
 
 const chapter = (title: string) => ({ title, html: '<p>Text</p>' })
-const sectionOpen = (html: string, id: string) => html.match(new RegExp(`<section[^>]*id="${id}"(?:\\s[^>]*)?>`))?.[0] ?? ''
+const sectionOpen = (html: string, id: string) => (new RegExp(`<section[^>]*id="${id}"(?:\\s[^>]*)?>`).exec(html))?.[0] ?? ''
 const input = (overrides: Record<string, unknown>) => ({ title: 'Book', mode: 'continuous', chapters: [chapter('One')], ...overrides })
 
 test('print blanks do not invent a built-in rule attribute', () => {

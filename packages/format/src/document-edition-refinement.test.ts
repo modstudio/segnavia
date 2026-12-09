@@ -51,7 +51,7 @@ test.each([
   })
   expect(result.success).toBeFalse()
   if (!result.success) {
-    const error = result.error as { issues: Array<{ message: string }> }
+    const error = result.error as { issues: { message: string }[] }
     expect(error.issues.map((issue) => issue.message)).toContainEqual(expect.stringContaining(message))
   }
 })
@@ -70,7 +70,7 @@ test('reports a duplicate variable name exactly once', () => {
   })
   expect(result.success).toBeFalse()
   if (!result.success) {
-    const error = result.error as { issues: Array<{ message: string }> }
+    const error = result.error as { issues: { message: string }[] }
     expect(error.issues.filter((issue) => issue.message.includes('variable name "v" is declared more than once'))).toHaveLength(1)
   }
 })

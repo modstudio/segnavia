@@ -51,7 +51,7 @@ async function resolvePlaced(
   const placement = entry.placement
   let answer: ResolvedAsset | undefined
   try {
-    answer = (await options.resolve(placement, { purpose, width, signal, day })) as ResolvedAsset | undefined
+    answer = (await options.resolve(placement, { purpose, width, signal, day }))
   } catch (error) {
     return designed(
       entry,

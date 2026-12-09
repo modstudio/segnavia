@@ -68,7 +68,7 @@ function layoutRange(document: Document, value: Range | Node | string, elements:
       }
     }
     throw new Error(`ink could not find ${JSON.stringify(value)} in the selected elements`)
-  } else if ('setStart' in value && typeof value.setStart === 'function') return value as Range
+  } else if ('setStart' in value && typeof value.setStart === 'function') return value
   else range.selectNode(value as Node)
   return range
 }
@@ -115,7 +115,7 @@ export function installLayoutRuntime(
   graphemeExtent: typeof graphemeInlineExtent = graphemeInlineExtent,
   excess: typeof inkExcess = inkExcess,
 ): SegnaviaLayoutRuntime {
-  const reports: Array<{ check: 'layout-report'; subject: string; message: string }> = []
+  const reports: { check: 'layout-report'; subject: string; message: string }[] = []
   const completed = new Set<LayoutPhase>()
 
   const lineBoxes = (element: Element): MeasuredLineBox[] => measureLines(element, element.getBoundingClientRect().top)

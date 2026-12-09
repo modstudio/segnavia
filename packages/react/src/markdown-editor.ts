@@ -50,7 +50,7 @@ const markdownEditor: ElementDescriptor<SegnaviaMarkdownEditor, MarkdownEditorPr
 
 export const MarkdownEditor = createComponent(markdownEditor)
 
-export type SegnaviaMarkdownEditorIntrinsicElements = {
+export interface SegnaviaMarkdownEditorIntrinsicElements {
   'segnavia-markdown-editor': PropsFor<typeof markdownEditor>
 }
 

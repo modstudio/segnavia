@@ -48,9 +48,8 @@ function ran(args: string[]): { ok: boolean; error?: string } {
 export function imageProfile(file: string): string | undefined {
   const result = Bun.spawnSync(['sips', '-g', 'profile', file], { stdout: 'pipe', stderr: 'pipe' })
   if (result.exitCode !== 0) throw new Error(`Could not read the image profile for ${file}: ${result.stderr.toString().trim()}`)
-  const profile = result.stdout
-    .toString()
-    .match(/^\s*profile:\s*(.+)$/m)?.[1]
+  const profile = (/^\s*profile:\s*(.+)$/m.exec(result.stdout
+    .toString()))?.[1]
     ?.trim()
   return profile && profile !== '<nil>' ? profile : undefined
 }

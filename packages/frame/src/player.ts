@@ -273,7 +273,7 @@ export class SegnaviaPlayer extends DeckSourcesElement {
     return [...this.root.querySelectorAll<SegnaviaControl>(CONTROLS)]
   }
 
-  private componentElements(): Array<SegnaviaControl | SegnaviaRefusal> {
+  private componentElements(): (SegnaviaControl | SegnaviaRefusal)[] {
     return [...this.root.querySelectorAll<SegnaviaControl | SegnaviaRefusal>(COMPONENTS)]
   }
 

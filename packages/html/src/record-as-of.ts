@@ -34,7 +34,7 @@ function mapBookEntry<T extends BookEntry>(entry: T, apply: BookHtmlMapper): T {
       })),
     }
   }
-  if ('html' in entry) return { ...entry, html: apply(entry.html as string, scope) } as T
+  if ('html' in entry) return { ...entry, html: apply(entry.html, scope) }
   return entry
 }
 

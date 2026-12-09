@@ -59,7 +59,7 @@ test('slide image capture waits for its nested frame layout settlement', async (
   const rendering = renderSlideImage(
     deck,
     0,
-    {} as never,
+    {},
     services(
       () => {
         waitStarted = true
@@ -88,7 +88,7 @@ test('slide image layout timeout refuses with the frame recorded failure', async
   const rendering = renderSlideImage(
     deck,
     0,
-    {} as never,
+    {},
     services(
       async (options) => {
         timeout = options.timeout

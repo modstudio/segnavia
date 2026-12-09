@@ -33,13 +33,13 @@ afterEach(() => {
 function fakeMeasurement(
   height: number,
   progress?: { pages: number; total: number },
-): { styles: Array<{ cssText: string }>; documents: string[]; removed: { count: number } } {
-  const styles: Array<{ cssText: string }> = []
+): { styles: { cssText: string }[]; documents: string[]; removed: { count: number } } {
+  const styles: { cssText: string }[] = []
   const documents: string[] = []
   const removed = { count: 0 }
   const messages = new EventTarget() as EventTarget & Pick<Window, 'setTimeout' | 'clearTimeout'>
   messages.setTimeout = globalThis.setTimeout.bind(globalThis) as Window['setTimeout']
-  messages.clearTimeout = globalThis.clearTimeout.bind(globalThis) as Window['clearTimeout']
+  messages.clearTimeout = globalThis.clearTimeout.bind(globalThis)
   const body = {
     append: (frame: { contentWindow: object }) => {
       queueMicrotask(() => {

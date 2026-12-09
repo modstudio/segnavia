@@ -148,13 +148,13 @@ export const BookItem: z.ZodType<BookItem> = z.lazy(() => z.union([Part, BookFro
 export type BookDivision = 'front' | 'body' | 'end'
 
 interface BookSectionLocation {
-  ancestry: Array<{
+  ancestry: {
     name: string
     title?: RunTextValue
     id: string
     number?: z.infer<typeof StructureNumber>
     numbering?: z.infer<typeof PartNumbering>
-  }>
+  }[]
   depth: number
   path: (string | number)[]
 }
@@ -251,7 +251,7 @@ interface NamedSection {
   templated?: TemplatedSection
 }
 
-type Issue = { path: (string | number)[]; message: string }
+interface Issue { path: (string | number)[]; message: string }
 
 function pathLabel(path: (string | number)[]): string {
   return path.join('.')
@@ -347,7 +347,7 @@ export function bookParentIssues(
     parentRules?: ParentRules
     templates: BookTemplate[]
   },
-): Array<{ path: (string | number)[]; message: string }> {
+): { path: (string | number)[]; message: string }[] {
   const issues: Issue[] = []
   if (book.mode === 'continuous' && hasKind(book, isDesignedSection)) {
     issues.push({

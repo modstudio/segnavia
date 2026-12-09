@@ -3,7 +3,7 @@ import { rendererClosed } from './errors.ts'
 export function renderQueue(limit: number): { acquire: () => Promise<void>; release: () => void; close: () => void } {
   let running = 0
   let closed = false
-  const waiting: Array<{ resolve: () => void; reject: (error: unknown) => void }> = []
+  const waiting: { resolve: () => void; reject: (error: unknown) => void }[] = []
 
   const acquire = (): Promise<void> => {
     if (closed) return Promise.reject(rendererClosed())

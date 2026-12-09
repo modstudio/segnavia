@@ -174,8 +174,8 @@ test('composer reads the section numbering attributes written by the book docume
     ],
   })
   const html = bookDocument(book).html
-  const cover = html.match(/<section[^>]*id="cover"(?:\s[^>]*)?>/)?.[0]
-  const text = html.match(/<section[^>]*id="text"(?:\s[^>]*)?>/)?.[0]
+  const cover = (/<section[^>]*id="cover"(?:\s[^>]*)?>/.exec(html))?.[0]
+  const text = (/<section[^>]*id="text"(?:\s[^>]*)?>/.exec(html))?.[0]
   expect(cover).toBeDefined()
   expect(text).toBeDefined()
   expect(flowSectionNumbering(startTagElement(cover ?? ''))).toEqual({ counted: false, restart: undefined })
@@ -257,7 +257,7 @@ describe('block keeps', () => {
   test('a previous keep becomes a next keep on the preceding block of its flow', () => {
     const first = {}
     const held = { keepWithPrevious: true }
-    const blocks: Array<{ keepWithNext?: boolean; keepWithPrevious?: boolean }> = [first]
+    const blocks: { keepWithNext?: boolean; keepWithPrevious?: boolean }[] = [first]
     appendMeasuredBlock(blocks, held)
     expect(blocks).toEqual([{ keepWithNext: true }, {}])
   })

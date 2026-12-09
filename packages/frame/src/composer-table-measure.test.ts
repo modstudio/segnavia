@@ -191,7 +191,7 @@ test('a collapsed cell decoration starts after its shared block-start border', (
           ...plain,
           borderBlockStartWidth: '1px',
           borderBlockEndWidth: '1px',
-        }) as unknown as CSSStyleDeclaration) as typeof getComputedStyle
+        }) as unknown as CSSStyleDeclaration)
   try {
     expect(measuredDecorationBoxes(root as unknown as Element, 0, plain)[1]?.top).toBe(11.5)
   } finally {
@@ -224,7 +224,7 @@ test('a collapsed border belongs to the preceding row band', () => {
   globalThis.getComputedStyle = ((element: Element) =>
     (element === (table as unknown as Element)
       ? { borderCollapse: 'collapse' }
-      : { borderBlockStartWidth: '1px', borderBlockEndWidth: '1px' }) as unknown as CSSStyleDeclaration) as typeof getComputedStyle
+      : { borderBlockStartWidth: '1px', borderBlockEndWidth: '1px' }) as unknown as CSSStyleDeclaration)
   try {
     expect(measureTableLines(table as unknown as Element, 0)).toEqual([
       { top: 10, bottom: 30, decorationBottom: 31.5 },
@@ -275,7 +275,7 @@ test('a nested table is discovered and measured as row bands of its outer row', 
   const originalFilter = globalThis.NodeFilter
   globalThis.NodeFilter = { SHOW_TEXT: 4 } as typeof NodeFilter
   globalThis.getComputedStyle = (() =>
-    ({ display: 'table', position: 'static', borderCollapse: 'separate' }) as unknown as CSSStyleDeclaration) as typeof getComputedStyle
+    ({ display: 'table', position: 'static', borderCollapse: 'separate' }) as unknown as CSSStyleDeclaration)
   try {
     expect(measureTableLines(outerTable as unknown as Element, 0)).toEqual([
       { top: 90, bottom: 150 },

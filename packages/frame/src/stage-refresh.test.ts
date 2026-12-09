@@ -37,7 +37,7 @@ const { SegnaviaStage } = await import('./stage.ts')
 
 function stageHarness(controller: InstanceType<typeof DeckController>, mountedFrame = true) {
   const rendered: string[] = []
-  const formPolicies: Array<'refuse' | undefined> = []
+  const formPolicies: ('refuse' | undefined)[] = []
   const fontSheets: string[] = []
   const errors: unknown[] = []
   const failures: unknown[] = []

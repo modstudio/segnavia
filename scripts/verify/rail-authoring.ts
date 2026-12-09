@@ -12,7 +12,7 @@ const PLAYER = 'segnavia-player'
 async function railOrder(h: Harness): Promise<{ deck: string[]; rail: string[] }> {
   return h.page
     .locator(PLAYER)
-    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }) => ({
+    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }) => ({
       deck: player.controller.state.deck.slides.map((slide) => slide.id),
       rail: [
         ...(player.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll<HTMLElement>('li[data-slide-id]') ?? []),
@@ -27,7 +27,7 @@ async function verifyReloadedNotes(h: Harness) {
   const notes = page.locator(`${PLAYER} textarea[part="notes-editor"]`)
   await notes.fill('PROBE saved by debounce')
   await page.waitForFunction(() =>
-    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some(
+    (window as unknown as { authoringFacts: { saves: { notes: string }[] } }).authoringFacts.saves.some(
       (save) => save.notes === 'PROBE saved by debounce',
     ),
   )
@@ -46,7 +46,7 @@ async function verifyReloadedNotes(h: Harness) {
   await page.locator(`${PLAYER} segnavia-rail button[data-index="0"]`).press('Alt+ArrowDown')
   await page.waitForFunction(
     () =>
-      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } })
+      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } })
         .controller.state.deck.slides[1]?.id === 'probe',
   )
   check(
@@ -100,7 +100,7 @@ async function verifyReloadedNotes(h: Harness) {
     )
   })
   await page.waitForFunction(() =>
-    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some(
+    (window as unknown as { authoringFacts: { saves: { notes: string }[] } }).authoringFacts.saves.some(
       (save) => save.notes === 'Local reload draft',
     ),
   )
@@ -145,7 +145,7 @@ async function verifyReloadedNotes(h: Harness) {
     holder.authoringMove = holder.authoring.move(0, 1)
   })
   await page.waitForFunction(() =>
-    (window as unknown as { authoringFacts: { saves: Array<{ notes: string }> } }).authoringFacts.saves.some(
+    (window as unknown as { authoringFacts: { saves: { notes: string }[] } }).authoringFacts.saves.some(
       (save) => save.notes === 'Pending during reorder',
     ),
   )
@@ -172,7 +172,7 @@ async function verifyReloadedNotes(h: Harness) {
   await page.evaluate(() => ((window as unknown as { authoringFacts: { deferNotes: boolean } }).authoringFacts.deferNotes = false))
   await notes.fill('Detached draft')
   const detached = await page.evaluate(async () => {
-    const holder = window as unknown as { authoring: { detach(): Promise<void> }; authoringFacts: { saves: Array<{ notes: string }> } }
+    const holder = window as unknown as { authoring: { detach(): Promise<void> }; authoringFacts: { saves: { notes: string }[] } }
     const saving = holder.authoring.detach()
     document.querySelector('segnavia-player')?.remove()
     await saving
@@ -280,12 +280,12 @@ export async function verifyRailAuthoring(h: Harness) {
   })
   await page.waitForFunction(
     () =>
-      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } })
+      (document.querySelector('segnavia-player') as HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } })
         .controller.state.deck.slides[0]?.id === 'second',
   )
   let ids = await page
     .locator(PLAYER)
-    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }) =>
+    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }) =>
       player.controller.state.deck.slides.map((slide) => slide.id),
     )
   check('pointer drag reorders thumbnails optimistically', ids.join(',') === 'second,probe', ids.join(','))
@@ -294,7 +294,7 @@ export async function verifyRailAuthoring(h: Harness) {
   await page.waitForTimeout(100)
   ids = await page
     .locator(PLAYER)
-    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }) =>
+    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }) =>
       player.controller.state.deck.slides.map((slide) => slide.id),
     )
   const rolledBackOrder = await railOrder(h)
@@ -318,7 +318,7 @@ export async function verifyRailAuthoring(h: Harness) {
     const marker = second.dataset.insert
     second.dispatchEvent(new DragEvent('drop', { bubbles: true, composed: true, dataTransfer: transfer, clientX: box.left + 1 }))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    const slides = (player as HTMLElement & { controller: { state: { deck: { slides: Array<{ id: string }> } } } }).controller.state.deck
+    const slides = (player as HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }).controller.state.deck
       .slides
     return { marker, ids: slides.map((slide) => slide.id).join(',') }
   })

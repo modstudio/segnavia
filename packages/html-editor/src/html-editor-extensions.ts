@@ -51,7 +51,7 @@ function profileEditorNames(profile: HtmlProfile): { admitted: Set<string>; bloc
     }
     for (const name of BLOCK_CONTRACT_NAMES[block] ?? []) admitted.add(name)
   }
-  for (const mark of profile.marks as HtmlProfileMark[]) {
+  for (const mark of profile.marks) {
     for (const name of tiptapNames(HTML_PROFILE_MAPPING.marks[mark].tags)) admitted.add(name)
   }
   if (profile.atoms) admitted.add(TIPTAP_NAME_BY_PROFILE.atoms)

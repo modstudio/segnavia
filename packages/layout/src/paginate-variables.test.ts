@@ -10,7 +10,7 @@ const declarations = [
   { name: 'last', kind: 'text' as const, from: 'content' as const, pick: 'last' as const },
 ]
 
-function unit(index: number, variables: Array<{ name: string; value: string }> = []): PaginateUnit {
+function unit(index: number, variables: { name: string; value: string }[] = []): PaginateUnit {
   return {
     flowId: 'flow',
     index,

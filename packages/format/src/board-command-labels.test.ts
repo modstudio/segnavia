@@ -114,7 +114,7 @@ describe('board label commands', () => {
 
   test('refuses invalid label commands with the shared refusal format', () => {
     const before = fixture()
-    const cases: Array<[unknown, RegExp, Parameters<typeof editBoard>[2], Parameters<typeof editBoard>[3]?]> = [
+    const cases: [unknown, RegExp, Parameters<typeof editBoard>[2], Parameters<typeof editBoard>[3]?][] = [
       [
         { type: 'label-set', label: { id: 'missing' }, text: 'x' },
         /label id "missing" does not exist.*pass the id of an existing label/,

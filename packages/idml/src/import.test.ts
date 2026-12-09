@@ -240,7 +240,7 @@ describe('importIdml', () => {
           '<Story Self="story"><ParagraphStyleRange AppliedParagraphStyle="body"><Content>Words</Content></ParagraphStyleRange></Story>',
       },
     ])
-    await expect(importIdml(bytes, { font: () => ({ local: 'Book Face', fallback: 'Not Valid' }) as never })).rejects.toThrow(
+    await expect(importIdml(bytes, { font: () => ({ local: 'Book Face', fallback: 'Not Valid' }) })).rejects.toThrow(
       'host font mapping for "Book Face" style "Regular" is invalid',
     )
   })

@@ -12,7 +12,7 @@ export async function verifyPageAsOfRender(
   work: string,
   check: (what: string, ok: boolean, detail?: string) => void,
 ): Promise<void> {
-  const days: Array<{ date: string }> = []
+  const days: { date: string }[] = []
   const fixture = PAGE_DEMO_PAGES.find(({ id }) => id === 'as-of')?.fixture as DocumentInput
   const pdf = await renderer.pagePdf(fixture, {
     moment: AS_OF_DEMO_MOMENT,

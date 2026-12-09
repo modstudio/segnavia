@@ -53,7 +53,7 @@ test('book composition reports the bounded preflight once before refusing its er
     awaitBookComposition(tab, { profile: PREFLIGHT_PRESETS.strict, seed: [], report: (report) => reports.push(report) }),
   ).rejects.toThrow(message)
   expect(reports).toHaveLength(1)
-  expect((reports[0] as { issues: Array<{ subject: string }> }).issues[0]?.subject).toHaveLength(256)
+  expect((reports[0] as { issues: { subject: string }[] }).issues[0]?.subject).toHaveLength(256)
 })
 
 test('enables the continuous print bridge only when markup or a stylesheet declares a keep', () => {

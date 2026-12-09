@@ -203,7 +203,7 @@ export interface DocumentBuild {
   templatedNumber: number
   chapterNumber: number
   partTargets: Map<string, string>
-  pendingPartHeadings: Array<Pick<BookHeading, 'level' | 'depth' | 'text' | 'number' | 'contentsLabel'> & { partId: string }>
+  pendingPartHeadings: (Pick<BookHeading, 'level' | 'depth' | 'text' | 'number' | 'contentsLabel'> & { partId: string })[]
   structureNumbers: Map<string, StructureNumberValue>
 }
 
@@ -427,7 +427,7 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
   const visibleRoots = continuingFlowRoots(visible)
-  const document = parse('') as Document
+  const document = parse('')
   document.children =
     requestedBuild === 'galley'
       ? [

@@ -81,7 +81,7 @@ test('pagesPdf gives each page only its own slot measurement marks', async () =>
     },
     evaluate: async () => [],
   } as unknown as BrowserPage
-  const outcomes: Array<unknown> = []
+  const outcomes: unknown[] = []
   await renderPagesPdf(
     pages,
     slots,
@@ -123,7 +123,7 @@ test('pagesPdf keeps every input aligned with the slot frames its HTML produced'
   const { value, slots, frameGroups } = await filledPages([sectioned, plain], {
     fill: { id: 'host', values: { section: 'Filled section', plain: 'Filled plain' } },
   })
-  const seen: Array<{ frames: number; marked: string[] }> = []
+  const seen: { frames: number; marked: string[] }[] = []
 
   await renderPagesPdf(
     value,
@@ -338,7 +338,7 @@ test('identity-imposed mixed pages use their routes with all parts untagged (mut
     }),
   )
   const plain = Page.parse({ html: '<p>Plain</p>', size: 'fluid' })
-  const calls: Array<{ route: string; tagged: boolean }> = []
+  const calls: { route: string; tagged: boolean }[] = []
   const onePage = async () => {
     const pdf = await PDFDocument.create()
     pdf.addPage([612, 792])

@@ -10,6 +10,8 @@ const checkedConfigs = [...tseslint.configs.strictTypeChecked, ...tseslint.confi
 
 const typeAwareRules = {
   ...Object.assign({}, ...checkedConfigs.map((config) => config.rules ?? {})),
+  '@typescript-eslint/no-empty-function': 'off',
+  '@typescript-eslint/require-await': 'off',
   '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
   '@typescript-eslint/consistent-type-imports': 'error',
   '@typescript-eslint/explicit-module-boundary-types': 'error',

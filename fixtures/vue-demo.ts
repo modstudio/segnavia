@@ -14,7 +14,7 @@ const controller = new DeckController({ persist: false })
 await controller.load(deck)
 
 const facts = {
-  events: [] as Array<{ name: string; detail: unknown }>,
+  events: [] as { name: string; detail: unknown }[],
   lateReplay: {} as Record<string, { instance: boolean; ownProperty: boolean; value: boolean; effect?: boolean }>,
   titles: {} as Record<string, unknown>,
 }
@@ -87,7 +87,7 @@ for (const descriptor of ELEMENT_PROPERTY_DESCRIPTORS) {
     | keyof typeof replayValues
     | undefined
   const replay = key ? replayValues[key] : undefined
-  if (!replay || !descriptor.properties.includes(replay[0] as never))
+  if (!replay || !descriptor.properties.includes(replay[0]))
     throw new Error(`No late property replay value for ${descriptor.tag}.`)
   const element = document.createElement(descriptor.tag)
   Reflect.set(element, replay[0], replay[1])

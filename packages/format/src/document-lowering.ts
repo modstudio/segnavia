@@ -30,10 +30,7 @@ function pageAndDeckSettings(
   document: DocumentShapeValue,
 ): Pick<NonNullable<DocumentShapeValue['settings']>, (typeof PAGE_AND_DECK_SETTINGS)[number]> {
   const source = settings(document)
-  return Object.fromEntries(PAGE_AND_DECK_SETTINGS.flatMap((key) => (source[key] === undefined ? [] : [[key, source[key]]]))) as Pick<
-    NonNullable<DocumentValue['settings']>,
-    (typeof PAGE_AND_DECK_SETTINGS)[number]
-  >
+  return Object.fromEntries(PAGE_AND_DECK_SETTINGS.flatMap((key) => (source[key] === undefined ? [] : [[key, source[key]]])))
 }
 
 function data(document: DocumentShapeValue) {

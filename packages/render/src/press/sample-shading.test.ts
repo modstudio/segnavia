@@ -87,7 +87,7 @@ test('sampled color at each repeating-linear stop equals pressColor of that stop
   const size = { n: 5, m: 3 }
   const domain = [0, 1, 0, 1]
   const samples = sampleShadingToCmyk(program, domain, size, convert)
-  const stops: Array<[number, [number, number, number]]> = [
+  const stops: [number, [number, number, number]][] = [
     [0.25, [0.8784, 0.1882, 0.1882]],
     [0.5, [0.8784, 0.1882, 0.1882]],
     [0.75, [0.1882, 0.1882, 0.8784]],
@@ -136,7 +136,7 @@ test('sampling Chromium conic at compass points matches evaluating the program a
   const domain = [-100, 100, -100, 100]
   const size = { n: 21, m: 21 }
   const samples = sampleShadingToCmyk(program, domain, size, convert)
-  const points: Array<[number, number]> = [
+  const points: [number, number][] = [
     [50, 0],
     [0, 50],
     [-50, 0],
@@ -302,7 +302,7 @@ async function type4Shading(domain: number[], program = '{ pop pop 1 0 0 }') {
       Filter: 'Fl' + 'ateDecode',
     }),
   )
-  return { document, shading: document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: domain, Function: fn }) as PDFDict }
+  return { document, shading: document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: domain, Function: fn }) }
 }
 
 function domainNumbers(dictionary: PDFDict): number[] {

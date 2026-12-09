@@ -22,7 +22,7 @@ const bars = (passed: boolean, registrationMeasured = true): DocumentResult['bar
       measured: registrationMeasured ? registration(passed) : undefined,
       applicable: true,
     },
-  }) as DocumentResult['bars']
+  })
 
 const page = (overrides: Partial<DocumentResult> & Pick<DocumentResult, 'id' | 'bars'>): DocumentResult =>
   ({
@@ -41,7 +41,7 @@ const page = (overrides: Partial<DocumentResult> & Pick<DocumentResult, 'id' | '
     blendedMask: '',
     blendedFraction: 0,
     ...overrides,
-  }) as DocumentResult
+  })
 
 test('the fault control inverts: it holds only when the registration bar was measured and failed', () => {
   const failed = page({ id: 'control-book-en-shifted/p02', bars: bars(false), faultControl: true })

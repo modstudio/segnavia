@@ -35,7 +35,7 @@ const listAttributes = {
 }
 const listSeparator = (node: JSONContent) => (node.attrs?.loose ? '\n\n' : '\n')
 const listItemPattern = /^(\s*)([-+*]|\d+[.)])(\s+)(?:\[[ xX]\]\s+)?/
-type ListState = {
+interface ListState {
   baseIndent: number
   contentIndent: number
   fence?: { marker: string; length: number; indent: number }

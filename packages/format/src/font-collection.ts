@@ -7,7 +7,7 @@ const MAX_FACE_NAME_RECORDS = 1024
 const MAX_FACE_NAME_BYTES = 1024 * 1024
 const CHECKSUM_MAGIC = 0xb1b0afba
 
-export type ExtractedFontFace = { data: Uint8Array; format: 'truetype' | 'opentype' }
+export interface ExtractedFontFace { data: Uint8Array; format: 'truetype' | 'opentype' }
 
 interface TableRecord {
   tag: string

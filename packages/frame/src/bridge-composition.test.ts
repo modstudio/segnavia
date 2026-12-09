@@ -43,7 +43,7 @@ function compositionBridge(
       disconnected = true
     }
   }
-  const timers: Array<() => void> = []
+  const timers: (() => void)[] = []
   const window = {
     addEventListener: () => {},
     MutationObserver,

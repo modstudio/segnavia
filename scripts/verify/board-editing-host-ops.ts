@@ -6,8 +6,8 @@ import type { Harness } from './harness.ts'
 interface HostOpsWindow extends Window {
   boardChanges: DemoChange[]
   boardValue(target: { board: DemoDocument | null }): {
-    items: Array<{ id: string; x: number }>
-    labels: Array<{ id: string; text: string }>
+    items: { id: string; x: number }[]
+    labels: { id: string; text: string }[]
   }
   boardEditing: {
     canUndo: boolean
@@ -16,7 +16,7 @@ interface HostOpsWindow extends Window {
     command(
       commands: unknown[],
       label: string,
-    ): { ok: boolean; refusal?: string; board?: { labels: Array<{ id: string; size?: { width: number; height: number } }> } }
+    ): { ok: boolean; refusal?: string; board?: { labels: { id: string; size?: { width: number; height: number } }[] } }
     shapes(): { shapes: { items: Record<string, unknown>; labels: Record<string, unknown> }; provisional: string[]; estimated: string[] }
     applyRemote(batch: { base: string; ops: unknown[] }): void
     undo(): void

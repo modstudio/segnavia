@@ -76,7 +76,7 @@ export type FontManifestEntry = z.infer<typeof FontManifestEntry>
 export const FontManifest = z.record(AppFontName, FontManifestEntry).superRefine((fonts, ctx) => {
   for (const [font, entry] of Object.entries(fonts)) {
     if (!('faces' in entry)) continue
-    const seen = new Map<string, Array<{ face: FontDeclaration; index: number }>>()
+    const seen = new Map<string, { face: FontDeclaration; index: number }[]>()
     for (const [index, face] of entry.faces.entries()) {
       const key = faceStyleRangeKey(face)
       const bucket = seen.get(key) ?? []

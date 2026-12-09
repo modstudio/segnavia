@@ -2,7 +2,7 @@ import { expect, mock, test } from 'bun:test'
 import { EventEmitter } from 'node:events'
 import { RendererUnavailableError, relaunchUnavailable } from './errors.ts'
 
-const contexts: Array<{ closed: boolean }> = []
+const contexts: { closed: boolean }[] = []
 let launch: () => Promise<FakeBrowser> = async () => new FakeBrowser()
 
 class FakeBrowser extends EventEmitter {

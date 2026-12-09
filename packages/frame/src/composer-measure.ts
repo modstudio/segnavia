@@ -12,7 +12,7 @@ export interface MeasuredKeepCandidate {
 }
 
 export interface MeasuredKeeps {
-  keepRuns: Array<{ start: number; end: number }>
+  keepRuns: { start: number; end: number }[]
   keepWithNextFrom?: number
   keepWithPrevious?: boolean
 }
@@ -32,7 +32,7 @@ export function lineWithinBox(line: MeasuredLineBox, box: Pick<MeasuredLineBox, 
 }
 
 export function lineNumberedLines(lines: readonly MeasuredLineBox[], element: Element, origin: number): MeasuredLineBox[] {
-  const excluded: Array<{ top: number; bottom: number }> = []
+  const excluded: { top: number; bottom: number }[] = []
   for (const candidate of element.querySelectorAll('h1,h2,h3,h4,h5,h6,table,figure,img')) {
     if (insideSideNote(candidate)) continue
     const range = element.ownerDocument.createRange()
@@ -161,7 +161,7 @@ export function measuredCandidateRun(
 export function measuredCandidateKeeps(lines: readonly MeasuredLineBox[], candidate: MeasuredKeepCandidate): MeasuredKeeps {
   const run = measuredCandidateRun(lines, candidate)
   if (!run) return { keepRuns: [] }
-  const keepRuns: Array<{ start: number; end: number }> = []
+  const keepRuns: { start: number; end: number }[] = []
   if (candidate.avoidInside) keepRuns.push(run)
   if (candidate.keepWithNext && run.end < lines.length) keepRuns.push({ start: run.start, end: run.end + 1 })
   if (candidate.keepWithNext && run.end === lines.length && run.end - run.start > 1 && !candidate.avoidInside) keepRuns.push(run)

@@ -273,12 +273,12 @@ function printedDocument(input: {
   html: string
   lang: string
   dir?: 'ltr' | 'rtl'
-  parents?: Array<{
+  parents?: {
     name: string
     basedOn?: string
     margin: { blockStart: number; blockEnd: number; inlineStart: number; inlineEnd: number }
     regions?: Record<string, { edge: 'blockStart' | 'blockEnd' | 'inlineStart' | 'inlineEnd'; html: string }>
-  }>
+  }[]
   parentRules?: ParentRules
 }): DocumentInput {
   const parents = input.parents ?? parentPages.parents

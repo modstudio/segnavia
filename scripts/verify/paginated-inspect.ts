@@ -35,7 +35,7 @@ export function inspectPaginatedBook(): PaginatedReport {
   function lineBoxes(element: Element, origin: number) {
     const range = document.createRange()
     range.selectNodeContents(element)
-    const groups: Array<{ top: number; bottom: number }> = []
+    const groups: { top: number; bottom: number }[] = []
     for (const rect of Array.from(range.getClientRects())) {
       const top = rect.top - origin
       const bottom = rect.bottom - origin
@@ -205,7 +205,7 @@ export function inspectPaginatedBook(): PaginatedReport {
     const flow = document.querySelector(`[data-segnavia-galley-source] [data-segnavia-flow="${flowId}"]`)
     if (!flow) return []
     const origin = originTop(flow)
-    const lines: Array<{ top: number; bottom: number }> = []
+    const lines: { top: number; bottom: number }[] = []
     for (const child of Array.from(flow.children)) {
       if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT') continue
       lines.push(...lineBoxes(child, origin))
@@ -273,7 +273,7 @@ export function inspectPaginatedBook(): PaginatedReport {
     const clone = view.firstElementChild
     if (!clone) return []
     const origin = originTop(view)
-    const placed: Array<{ top: number; bottom: number }> = []
+    const placed: { top: number; bottom: number }[] = []
     for (const child of Array.from(clone.children)) {
       if (child.hasAttribute('data-segnavia-window-spacer')) continue
       placed.push(...lineBoxes(child, origin))

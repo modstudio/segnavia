@@ -143,7 +143,7 @@ async function verifyLargeBookComposition(check: Harness['check'], stressPage: P
   }
 }
 
-function hasPaginationRelayData(messages: Array<{ data: unknown }>): boolean {
+function hasPaginationRelayData(messages: { data: unknown }[]): boolean {
   const paginationData = /^(?:page|pages|pageCount|spread|composedMs|compositionMs|elapsedMs)$/i
   const timingData = /(?:timing|duration|elapsed|length).*ms$/i
   return messages.some(
@@ -170,7 +170,7 @@ export async function verifyPaginatedBookElements(h: Harness, bridgeMessages: Re
     printStyle[language] = await frame.locator('html').evaluate(bookPageStyleFacts)
   }
   await page.addInitScript(() => {
-    const messages: Array<{ id: string; data: unknown }> = []
+    const messages: { id: string; data: unknown }[] = []
     Object.defineProperty(window, '__bookMessages', { value: messages })
     window.addEventListener(
       'ready',
@@ -219,7 +219,7 @@ export async function verifyPaginatedBookElements(h: Harness, bridgeMessages: Re
     .locator('[data-segnavia-spread-blank]')
     .waitFor({ timeout: LARGE_BOOK_WAIT_MS })
   const bookMessages = await page.evaluate(() =>
-    (window as unknown as { __bookMessages: Array<{ id: string; data: unknown }> }).__bookMessages.map(({ id, data }) => ({ id, data })),
+    (window as unknown as { __bookMessages: { id: string; data: unknown }[] }).__bookMessages.map(({ id, data }) => ({ id, data })),
   )
   const messageTypes = bookMessages.map(({ data }) => (data && typeof data === 'object' ? (data as { type?: unknown }).type : undefined))
   check(

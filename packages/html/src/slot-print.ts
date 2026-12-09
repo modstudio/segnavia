@@ -27,7 +27,7 @@ export class SlotFillsConflictError extends Refusal {
 export interface SlotFillRefusal {
   index: number
   id: string
-  slots: ReadonlyArray<{ key: string; state: string }>
+  slots: readonly { key: string; state: string }[]
   error: Refusal
 }
 
@@ -58,7 +58,7 @@ export function assertSlotPrintOptions(options: SlotPrintOptions | undefined): v
 
 /** Single-copy fill paths refuse `fills`; print and PDF jobs loop it themselves. */
 export function assertSingleSlotCopy(options: SlotsOptions | undefined): void {
-  const print = options as SlotPrintOptions | undefined
+  const print = options
   assertSlotPrintOptions(print)
   if (print?.fills) {
     throw new RangeError(

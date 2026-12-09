@@ -97,7 +97,7 @@ export async function verifyDocuments(h: Harness) {
   await rail.locator('.item-settings').click()
   const itemSettingsPage = await page.evaluate(
     () =>
-      (window as unknown as { documentAuthoringFacts: { itemSettingsOpen: Array<{ pageId: string }> } }).documentAuthoringFacts
+      (window as unknown as { documentAuthoringFacts: { itemSettingsOpen: { pageId: string }[] } }).documentAuthoringFacts
         .itemSettingsOpen,
   )
   check(

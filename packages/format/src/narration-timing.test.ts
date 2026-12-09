@@ -84,7 +84,7 @@ describe('text narration timing', () => {
   ])('gives an actionable refusal for %o', (narration, field) => {
     const result = Deck.safeParse({ title: 'Wrong narration', slides: [{ id: 'one', content, narration }] })
     expect(result.error?.issues).toHaveLength(1)
-    expect(result.error?.issues[0]?.message).toContain(field as string)
+    expect(result.error?.issues[0]?.message).toContain(field)
     expect(result.error?.issues[0]?.message).not.toBe('Invalid input')
   })
 

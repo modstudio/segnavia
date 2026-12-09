@@ -13,7 +13,7 @@ test('validates and copies watched facts at the load edge', () => {
 })
 
 test('refuses invalid watched entry fields with their index and fix', () => {
-  const cases: Array<[unknown, string]> = [
+  const cases: [unknown, string][] = [
     [null, 'watched must be an array'],
     [[null], 'watched[0] must be an object'],
     [[{ ...entry, slideId: '' }], 'watched[0].slideId must be a string from 1 to 256 characters'],

@@ -108,7 +108,7 @@ test('a plain frame with layout scripts dispatches only bounded compose failures
   const current = frame()
   const pageElement = new EventTarget() as HTMLElement
   const errors: ErrorEvent[] = []
-  pageElement.addEventListener('error', (event) => errors.push(event as ErrorEvent))
+  pageElement.addEventListener('error', (event) => errors.push(event))
   const state: PageFrameMessageState = {
     composedFrame: undefined,
     currentFrame: { frame: current, generation: 3 },

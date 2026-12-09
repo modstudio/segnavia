@@ -5,10 +5,10 @@ export interface PaginatedMarginReport {
 }
 
 export function inspectPaginatedMargins(): PaginatedMarginReport {
-  const parents = JSON.parse(document.documentElement.getAttribute('data-segnavia-parent-margins') ?? '[]') as Array<{
+  const parents = JSON.parse(document.documentElement.getAttribute('data-segnavia-parent-margins') ?? '[]') as {
     name: string
     margin: { blockStart: number; blockEnd: number; inlineStart: number; inlineEnd: number }
-  }>
+  }[]
   const margins = new Map(parents.map((parent) => [parent.name, parent.margin]))
   const pages = Array.from(document.querySelectorAll('[data-segnavia-book-page]'))
   const rightHand = (index: number) => (index % 2 === 1) === (document.documentElement.getAttribute('dir') !== 'rtl')

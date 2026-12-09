@@ -68,7 +68,7 @@ test('expands and refuses motifs throughout a part subtree', async () => {
   })
   const expected = framePageMotifRefusal(resolvePageHtml(Page.parse({ html: '<span data-motif="segnavia:folio"></span>' })))?.message
   expect(bookMotifRefusal(reserved)?.message).toBe(expected)
-  await expect(expandFrameBook(reserved, undefined, signal)).rejects.toThrow(expected as string)
+  await expect(expandFrameBook(reserved, undefined, signal)).rejects.toThrow(expected)
 })
 
 test('matches page missing-source behavior for body and parent-page placements', async () => {
@@ -210,7 +210,7 @@ test('refuses library motifs in chapter and designed-page bodies without a sourc
     })
     const expected = framePageMotifRefusal(resolvePageHtml(Page.parse({ html })))?.message
     expect(bookMotifRefusal(book)?.message).toBe(expected)
-    await expect(expandFrameBook(book, undefined, signal)).rejects.toThrow(expected as string)
+    await expect(expandFrameBook(book, undefined, signal)).rejects.toThrow(expected)
   }
 })
 

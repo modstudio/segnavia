@@ -10,8 +10,8 @@ export interface ComposedLineWidthReport {
   paragraphs: number
   maxLines: number
   checked: number
-  failures: Array<{ paragraph: number; line: number; width: number; measure: number }>
-  optOuts: Array<{ kind: string; lines: number; composedLines: number; copies: number }>
+  failures: { paragraph: number; line: number; width: number; measure: number }[]
+  optOuts: { kind: string; lines: number; composedLines: number; copies: number }[]
 }
 
 export interface ComposedNoteParagraphReport {

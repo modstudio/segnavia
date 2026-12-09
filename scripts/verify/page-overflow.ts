@@ -19,9 +19,9 @@ function pdfFacts(bytes: Uint8Array, work: string, name: string): PdfFacts {
   writeFileSync(file, bytes)
   const info = execFileSync('pdfinfo', [file], { encoding: 'utf8' })
   const xml = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' })
-  const marker = xml.match(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)"[^>]*>FLOW_MARKER<\/word>/)
+  const marker = /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)"[^>]*>FLOW_MARKER<\/word>/.exec(xml)
   return {
-    pages: Number(info.match(/Pages:\s+(\d+)/)?.[1]),
+    pages: Number((/Pages:\s+(\d+)/.exec(info))?.[1]),
     markerX: Number(marker?.[1]),
     markerY: Number(marker?.[2]),
     markerWidth: Number(marker?.[3]) - Number(marker?.[1]),
@@ -291,7 +291,7 @@ export async function verifyPageOverflow(
   const growingRaster = path.join(work, 'growing-absolute')
   writeFileSync(growingFile, growing)
   const growingInfo = execFileSync('pdfinfo', [growingFile], { encoding: 'utf8' })
-  const growingHeight = Number(growingInfo.match(/Page size:\s+[\d.]+ x ([\d.]+) pts/)?.[1])
+  const growingHeight = Number((/Page size:\s+[\d.]+ x ([\d.]+) pts/.exec(growingInfo))?.[1])
   execFileSync('pdftoppm', ['-f', '1', '-singlefile', '-gray', '-r', '72', growingFile, growingRaster])
   const bottomPixel = pgmPixel(`${growingRaster}.pgm`, 50, 1160)
   check(
@@ -313,7 +313,7 @@ export async function verifyPageOverflow(
   )
   const repeatedFixedFile = path.join(work, 'repeated-fixed.pdf')
   writeFileSync(repeatedFixedFile, repeatedFixed)
-  const repeatedFixedPages = Number(execFileSync('pdfinfo', [repeatedFixedFile], { encoding: 'utf8' }).match(/Pages:\s+(\d+)/)?.[1])
+  const repeatedFixedPages = Number((/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [repeatedFixedFile], { encoding: 'utf8' })))?.[1])
   const repeatedFixedText = execFileSync('pdftotext', [repeatedFixedFile, '-'], { encoding: 'utf8' })
   const repeatedFixedCount = repeatedFixedText.match(/FIXED_ON_EVERY_PAGE/g)?.length ?? 0
   check(

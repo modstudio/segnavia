@@ -21,7 +21,7 @@ const PAGE_BOX_KEYS: Record<PageBoxName, { key: string; inheritable: boolean }> 
 /** Reads display facts from a received PDF page, applying PDF defaults. */
 export function sourcePdfPageFacts(page: PDFPage): SourcePdfPageFacts {
   const angle = ((page.getRotation().angle % 360) + 360) % 360
-  const rotate = (angle === 90 || angle === 180 || angle === 270 ? angle : 0) as SourcePdfPageFacts['rotate']
+  const rotate = (angle === 90 || angle === 180 || angle === 270 ? angle : 0)
   const candidate = page.node.lookupMaybe(PDFName.of('UserUnit'), PDFNumber)?.asNumber()
   const userUnit = candidate !== undefined && Number.isFinite(candidate) && candidate > 0 ? candidate : 1
   return { rotate, userUnit }

@@ -117,7 +117,7 @@ export async function openHarness(): Promise<Harness> {
       await page
         .waitForFunction(
           ([css, body, arg]) => {
-            const element = document.querySelector(css as string) as HTMLElement | null
+            const element = document.querySelector(css) as HTMLElement | null
             // The test arrives as source, since a function cannot cross into the page.
             return element ? new Function('data', 'arg', `return (${body})(data, arg)`)(element.dataset, arg) : false
           },

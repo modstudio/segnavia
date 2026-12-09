@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import type { DocumentNode } from './document-nodes.ts'
 
-type BookDocument = { children: DocumentNode[] }
+interface BookDocument { children: DocumentNode[] }
 type Division = 'front' | 'body' | 'end'
 
 function unsupported(path: (string | number)[], subject: string, ctx: z.RefinementCtx): void {

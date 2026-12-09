@@ -19,7 +19,7 @@ export interface LegacyPrintedPage {
   dir?: string
   scripts?: string
   printedPages?: {
-    parents?: Array<{ name: string; margin: unknown }>
+    parents?: { name: string; margin: unknown }[]
     parentRules?: unknown
     fragmentation?: unknown
   }
@@ -41,7 +41,7 @@ export function printedDocument(page: LegacyPrintedPage) {
 
 export async function printPagesInBrowser(input: {
   imposition: unknown
-  motifs?: Array<{ key: string }>
+  motifs?: { key: string }[]
   output: 'count' | 'html'
   printedPage: unknown
 }): Promise<number | string> {
@@ -150,7 +150,7 @@ export async function verifyPrintedComposedParagraphs(
   check: Harness['check'],
   parentPages: LegacyPrintedPage['printedPages'],
 ): Promise<void> {
-  const printedComposition: Array<{ language: string; report: ComposedLineWidthReport }> = []
+  const printedComposition: { language: string; report: ComposedLineWidthReport }[] = []
   for (const language of ['en', 'he'] as const) {
     const fixture: PrintedCompositionFixture = {
       html: `<div class="segnavia-chapter">${readFileSync(path.join(ROOT, `fixtures/fidelity/control-book-${language}.html`), 'utf8')}</div>`,

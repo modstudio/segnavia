@@ -98,7 +98,7 @@ test('reports each imposed paper side through completion', async () => {
   const piece = await PDFDocument.create()
   piece.addPage([80, 80]).drawRectangle({ x: 0, y: 0, width: 1, height: 1 })
   const pieceBytes = await piece.save()
-  const reports: Array<[number, number]> = []
+  const reports: [number, number][] = []
   await composeImposedPdf(
     imposed,
     [{ key: 'piece', name: 'piece', bytes: pieceBytes, placements: [] }],

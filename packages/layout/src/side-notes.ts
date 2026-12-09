@@ -44,7 +44,7 @@ export function placeSideNotes(measurements: Measurements, plan: Plan, settings:
   return result
 }
 
-export function stackDownward(items: ReadonlyArray<{ top: number; height: number }>, gap = 0): number[] {
+export function stackDownward(items: readonly { top: number; height: number }[], gap = 0): number[] {
   let bottom = Number.NEGATIVE_INFINITY
   return items.map((item) => {
     const top = Math.max(item.top, bottom + gap)

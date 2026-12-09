@@ -32,7 +32,7 @@ function composedFrame(page: HtmlPage | PrintedHtmlPage, index: number, expected
 }
 
 export async function printedPagesPrintDocument(
-  pages: Array<HtmlPage | PrintedHtmlPage>,
+  pages: (HtmlPage | PrintedHtmlPage)[],
   imposition: Imposition,
   options: PrintablePagesOptions & { deadlineAt: number },
 ): Promise<{ html: string; paper: { width: number; height: number }; sheets: number }> {

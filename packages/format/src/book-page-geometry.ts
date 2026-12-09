@@ -8,7 +8,7 @@ export interface ResolvedBookPageGeometry {
   paper: { width: number; height: number }
   margin: BookPage['margin']
   columns: { count: number; gap: number }
-  parents: Array<{ name: string; margin: BookPage['margin'] }>
+  parents: { name: string; margin: BookPage['margin'] }[]
 }
 
 function resolved(

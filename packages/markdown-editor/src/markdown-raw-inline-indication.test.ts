@@ -51,7 +51,7 @@ test('a neutral source uses the inherited RTL direction in its accessible name',
 })
 
 test('pointer indication enters, suppresses an identical state, and leaves', () => {
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   const element = atom()
   indicator.pointerEnter(element)
@@ -69,7 +69,7 @@ test('a raw-inline node selection is found and leaving it clears', () => {
   })
   const editor = { state: { selection }, view: { nodeDOM: () => element } }
   expect(selectedRawInlineAtom(editor)).toBe(element)
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   indicator.selectionSelect(selectedRawInlineAtom(editor))
   indicator.selectionSelect(null)
@@ -77,7 +77,7 @@ test('a raw-inline node selection is found and leaving it clears', () => {
 })
 
 test('selection indication wins while pointer indication continues to hold', () => {
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   const pointer = atom('pointer', 'Pointer')
   const selection = atom('selection', 'Selection')
@@ -90,7 +90,7 @@ test('selection indication wins while pointer indication continues to hold', () 
 })
 
 test('destroying a hovered node view ends its pointer indication', () => {
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   const element = atom()
   indicator.pointerEnter(element)

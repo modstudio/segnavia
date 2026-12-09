@@ -60,7 +60,7 @@ describe('book', () => {
     expect(Book.parse(input()).authors).toBeUndefined()
     expect(Book.parse(input()).subject).toBeUndefined()
     expect(Book.safeParse(input({ authors: ['Ada', 3] as never })).success).toBe(false)
-    expect(Book.safeParse(input({ subject: 3 as never })).success).toBe(false)
+    expect(Book.safeParse(input({ subject: 3 })).success).toBe(false)
   })
 
   test('accepts an optional stylesheet and otherwise leaves it absent', () => {

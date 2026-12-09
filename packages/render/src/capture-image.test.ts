@@ -55,7 +55,7 @@ test('PNG capture forwards omitBackground only when requested', async () => {
 })
 
 test('WebP capture clears its transparent background override after success', async () => {
-  const calls: Array<{ method: string; parameters: unknown }> = []
+  const calls: { method: string; parameters: unknown }[] = []
   const session = {
     send: async (method: string, parameters: unknown) => {
       calls.push({ method, parameters })
@@ -121,7 +121,7 @@ test('WebP background cleanup does not mask a capture failure', async () => {
 })
 
 test('WebP capture leaves the default background untouched when omitBackground is absent', async () => {
-  const calls: Array<{ method: string; parameters: unknown }> = []
+  const calls: { method: string; parameters: unknown }[] = []
   const session = {
     send: async (method: string, parameters: unknown) => {
       calls.push({ method, parameters })

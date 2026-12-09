@@ -74,7 +74,7 @@ describe('board editing release commands', () => {
     const original = { id: 'label', text: 'Old', x: 10, y: 20, width: 80, size: { width: 80, height: 20 } }
     const before = document({ ...board, items: [], labels: [original] })
     const after = document({ ...board, items: [], labels: [{ ...original, ...change }] })
-    const calls: Array<{ text: string; width: number | undefined }> = []
+    const calls: { text: string; width: number | undefined }[] = []
     const prepared = prepareBoardApply(
       before,
       diffDocuments(before, after),

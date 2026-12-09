@@ -166,7 +166,7 @@ export function collectHeadings(children: ChildNode[], sectionId: string, depth:
     return [
       {
         id,
-        block: heading.attribs['data-segnavia-id'] as string,
+        block: heading.attribs['data-segnavia-id'],
         level,
         text: plainHeadingText(heading),
         sectionId,

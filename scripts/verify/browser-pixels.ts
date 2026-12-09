@@ -1,7 +1,7 @@
 import type { Renderer } from '@segnavia/render'
 import { screenPage } from '../screen-document.ts'
 
-export type BrowserPixels = { width: number; height: number; rgba: number[] }
+export interface BrowserPixels { width: number; height: number; rgba: number[] }
 
 // Decodes a PNG with the renderer's own Chromium, so render checks need no
 // image tool beyond the browser they already drive.

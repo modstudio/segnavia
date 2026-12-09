@@ -145,9 +145,9 @@ function clampByte(value: number): number {
 }
 
 interface JpegTables {
-  acTables: Array<Map<number, number> | undefined>
+  acTables: (Map<number, number> | undefined)[]
   app14: Uint8Array | undefined
-  dcTables: Array<Map<number, number> | undefined>
+  dcTables: (Map<number, number> | undefined)[]
   height: number
   quant: Uint8Array
   scanAt: number
@@ -160,8 +160,8 @@ function readQuant(payload: Uint8Array, quant: Uint8Array): void {
 
 function readHuffman(
   payload: Uint8Array,
-  dcTables: Array<Map<number, number> | undefined>,
-  acTables: Array<Map<number, number> | undefined>,
+  dcTables: (Map<number, number> | undefined)[],
+  acTables: (Map<number, number> | undefined)[],
 ): void {
   const ident = payload[0] ?? 0
   const table = buildDecode(payload.subarray(1, 17), payload.subarray(17))

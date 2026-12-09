@@ -72,8 +72,8 @@ async function receivedWithAsciiHexObjectStream(): Promise<Uint8Array> {
   document.addPage()
   const pdf = Buffer.from(await document.save({ useObjectStreams: false }))
   const text = pdf.toString('latin1')
-  const previousXref = text.match(/startxref\s+(\d+)\s+%%EOF\s*$/)?.[1]
-  const root = text.match(/\/Root\s+(\d+\s+\d+\s+R)/)?.[1]
+  const previousXref = (/startxref\s+(\d+)\s+%%EOF\s*$/.exec(text))?.[1]
+  const root = (/\/Root\s+(\d+\s+\d+\s+R)/.exec(text))?.[1]
   if (!previousXref || !root) throw new Error('fixture PDF has no trailer')
   const streamOffset = pdf.length + 1
   const stream = Buffer.from(
@@ -165,7 +165,7 @@ test('received watermark selection maps layer pages to physical pages and valida
   ).rejects.toThrow('selects physical page 3, but the laid-out output has 2 pages')
 })
 
-const fontCases: Array<[StampPdfOptions, string]> = [
+const fontCases: [StampPdfOptions, string][] = [
   [{ watermark: { text: 'Draft' } }, 'sans-serif'],
   [{ watermark: { text: 'Draft' }, fonts: [{ family: 'Host Face', data: Uint8Array.of(1), format: 'woff2' as const }] }, 'Host Face'],
   [

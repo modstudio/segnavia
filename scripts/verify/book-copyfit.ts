@@ -12,7 +12,7 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
         if (!byId.has(id)) byId.set(id, Number.parseFloat(getComputedStyle(element).fontSize))
       }
       const report = JSON.parse(document.documentElement.getAttribute(attribute) ?? 'null') as {
-        facts?: { fits?: Array<{ subject: string; group?: string; values: Record<string, string> }> }
+        facts?: { fits?: { subject: string; group?: string; values: Record<string, string> }[] }
       } | null
       return { cards: [...byId], facts: report?.facts?.fits?.filter((fit) => fit.group === group) ?? [] }
     },
@@ -25,7 +25,7 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
     JSON.stringify(group.cards),
   )
   const server = (await h.page.evaluate(async () => (await fetch('book-copyfit-group-preflight.json')).json())) as {
-    facts?: { fits?: Array<{ subject: string; group?: string; values: Record<string, string> }> }
+    facts?: { fits?: { subject: string; group?: string; values: Record<string, string> }[] }
   }
   const serverFacts = server.facts?.fits?.filter((fit) => fit.group === COPYFIT_GROUP) ?? []
   const screenValues = group.facts.map((fit) => [fit.subject, fit.values.size]).sort()
@@ -56,7 +56,7 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
   const readResult = (frame: typeof defaultFrame) =>
     frame.evaluate((attribute) => {
       const report = JSON.parse(document.documentElement.getAttribute(attribute) ?? 'null') as {
-        issues?: Array<{ check: string; subject: string; severity: string; message: string }>
+        issues?: { check: string; subject: string; severity: string; message: string }[]
       } | null
       return {
         composed: document.documentElement.hasAttribute('data-segnavia-composed'),

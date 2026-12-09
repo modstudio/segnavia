@@ -5,7 +5,7 @@ import { BOUNDED_WAIT_MS, type Harness } from './harness.ts'
 
 interface PageIdentity {
   count: number
-  first: Array<string | null>
+  first: (string | null)[]
 }
 
 function pageIdentity(): PageIdentity {
@@ -176,7 +176,7 @@ export async function verifyNonceAuthorizedAuthorScripts(h: Harness) {
   for (const language of ['en', 'he'] as const) {
     const id = `book-screen-${language}`
     await h.page.locator(`#${id} iframe[data-segnavia-book-layout="pages"]`).evaluate((frame: HTMLIFrameElement) => {
-      const nonce = frame.srcdoc.match(/<script nonce="([^"]+)"/)?.[1]
+      const nonce = (/<script nonce="([^"]+)"/.exec(frame.srcdoc))?.[1]
       if (!nonce) throw new Error(`${frame.title} has no bridge nonce.`)
       frame.srcdoc = frame.srcdoc.replace('<script data-segnavia-author-script>', `<script data-segnavia-author-script nonce="${nonce}">`)
     })

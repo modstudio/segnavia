@@ -48,7 +48,7 @@ function readAttributeValue(html: string, from: number): { next: number; value: 
 }
 
 interface HtmlTag {
-  attributes: Array<{ name: string; value?: string }>
+  attributes: { name: string; value?: string }[]
   name: string
   next: number
 }
@@ -57,7 +57,7 @@ function tagAttributes(html: string, start: number): HtmlTag {
   let index = start + 1
   while (/[\w:.-]/.test(html[index] ?? '')) index += 1
   const name = html.slice(start + 1, index)
-  const attributes: Array<{ name: string; value?: string }> = []
+  const attributes: { name: string; value?: string }[] = []
   while (index < html.length) {
     index = skipSpace(html, index)
     if (html[index] === '>') return { attributes, name, next: index + 1 }
@@ -193,7 +193,7 @@ function refineHtmlReferences(
 }
 
 function refineHeadTemplatePlacements(
-  locations: Array<{ html: string; path: PropertyKey[] }>,
+  locations: { html: string; path: PropertyKey[] }[],
   heads: ReadonlySet<string>,
   ctx: z.RefinementCtx,
 ): void {
@@ -226,12 +226,12 @@ function refineHeadTemplatePlacements(
 
 export function refineDocumentVariables(
   document: {
-    variables: Array<Variable | VariableNode>
-    headTemplates: Array<Omit<HeadTemplateNode, 'type'> | HeadTemplateNode>
-    parentPages: Array<{ regions: Record<string, { html: string }> }>
+    variables: (Variable | VariableNode)[]
+    headTemplates: (Omit<HeadTemplateNode, 'type'> | HeadTemplateNode)[]
+    parentPages: { regions: Record<string, { html: string }> }[]
     children?: DocumentNode[]
     partNames?: string[]
-    templates?: Array<Omit<TemplateNode, 'type'> | TemplateNode>
+    templates?: (Omit<TemplateNode, 'type'> | TemplateNode)[]
     recordSlotNames?: string[]
     metadata?: { extra?: Record<string, string> }
     kind?: DocumentKind
@@ -250,7 +250,7 @@ export function refineDocumentVariables(
       message: `document language tag ${JSON.stringify(document.lang)} is not accepted by Intl; set a valid BCP 47 lang to clear this refusal`,
     })
   document.variables.forEach((variable, index) => {
-    const textVariable = variable.kind === 'text' ? (variable as Extract<Variable, { kind: 'text' }>) : undefined
+    const textVariable = variable.kind === 'text' ? (variable) : undefined
     if (
       (textVariable?.from === 'part-title' || textVariable?.from === 'part-number') &&
       (document.children !== undefined || document.partNames !== undefined) &&

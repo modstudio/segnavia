@@ -290,7 +290,7 @@ describe('printablePageValues', () => {
       printablePaper(pages.map(resolvePageHtml), grid, imposed, paper, { nonce: 'test' }),
     ).join('')
     const printable = printablePageValuesDocument(pages, grid, { nonce: 'test' })
-    const wrapped = printable.html.match(/<body>([\s\S]*)<\/body>/)?.[1]?.replace(/<\/?section(?: class="paper" data-side="front")?>/g, '')
+    const wrapped = (/<body>([\s\S]*)<\/body>/.exec(printable.html))?.[1]?.replace(/<\/?section(?: class="paper" data-side="front")?>/g, '')
     expect(wrapped).toBe(content)
     expect(printable.imposed).toEqual(imposed)
     expect(printablePageValues(pages, grid, { nonce: 'test' })).toBe(printable.html)

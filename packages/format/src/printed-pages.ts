@@ -148,8 +148,8 @@ export function resolveParentPages(parents: ParentPage[]): ResolvedParentPage[] 
 export function parentListIssues(
   parents: ParentPage[],
   options: { path?: (string | number)[]; known?: Iterable<string> } = {},
-): Array<{ path: (string | number)[]; message: string }> {
-  const issues: Array<{ path: (string | number)[]; message: string }> = []
+): { path: (string | number)[]; message: string }[] {
+  const issues: { path: (string | number)[]; message: string }[] = []
   const root = options.path ?? ['parents']
   const listed = new Map<string, ParentPage>()
   const known = new Set<string>([...(options.known ?? [])])
@@ -192,7 +192,7 @@ export function parentListIssues(
   return issues
 }
 
-export function printedPagesIssues(value: PrintedPages): Array<{ path: (string | number)[]; message: string }> {
+export function printedPagesIssues(value: PrintedPages): { path: (string | number)[]; message: string }[] {
   const issues = parentListIssues(value.parents)
   const names = new Set(value.parents.map((parent) => parent.name))
   issues.push(...parentRuleIssues(value.parentRules, names))
@@ -212,7 +212,7 @@ export function pagePrintedPagesIssues(page: {
   scripts: 'refuse' | 'sandboxed'
   print?: { margin?: unknown; bleed: number; marks: boolean }
   printedPages?: PrintedPages
-}): Array<{ path: (string | number)[]; message: string }> {
+}): { path: (string | number)[]; message: string }[] {
   if (!page.printedPages) return []
   const issues = printedPagesIssues(page.printedPages).map((issue) => ({ ...issue, path: ['printedPages', ...issue.path] }))
   if (!page.print)

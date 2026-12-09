@@ -33,7 +33,7 @@ describe('editDocument fixture', () => {
   })
 
   test('publishes the command JSON Schema from html', () => {
-    const schema = documentCommandJsonSchema() as { oneOf: Array<{ properties: { type: { const: string } } }> }
+    const schema = documentCommandJsonSchema() as { oneOf: { properties: { type: { const: string } } }[] }
     expect(schema.oneOf.map((command) => command.properties.type.const).sort()).toEqual(Object.keys(DOCUMENT_COMMAND_HANDLERS).sort())
   })
 

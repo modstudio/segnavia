@@ -9,9 +9,9 @@ import {
 } from '@segnavia/format'
 
 export class RequiredSlotsRefusedError extends Refusal {
-  readonly slots: ReadonlyArray<{ key: string; state: SlotState }>
+  readonly slots: readonly { key: string; state: SlotState }[]
 
-  constructor(slots: ReadonlyArray<{ key: string; state: SlotState }>) {
+  constructor(slots: readonly { key: string; state: SlotState }[]) {
     super(
       'required-slots',
       `Output was refused because slots prevent printing: ${slots.map(({ key, state }) => `"${key}" (${state})`).join(', ')}. Fill required slots; for an overflowed refuse slot, shorten its value or change the slot's overflow.`,

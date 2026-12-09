@@ -25,7 +25,7 @@ export interface FramePrefix {
 export interface ImagePaint {
   frames: FramePrefix[]
   image: PDFRef
-  remove: Array<{ end: number; start: number }>
+  remove: { end: number; start: number }[]
   stream: PDFRawStream
 }
 
@@ -147,7 +147,7 @@ export function frameHasOtherPaint(
   return hasInlineImage(bytes, operations, from, end)
 }
 
-export function removalOf(frame: OpenFrame | undefined, imageDo: ContentOperation): Array<{ end: number; start: number }> {
+export function removalOf(frame: OpenFrame | undefined, imageDo: ContentOperation): { end: number; start: number }[] {
   const ranges = frame ? frame.slices.map((slice) => ({ end: slice.end, start: slice.start })) : []
   ranges.push({ end: imageDo.end, start: operationStart(imageDo) })
   return ranges.sort((left, right) => left.start - right.start)

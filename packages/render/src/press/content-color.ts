@@ -3,7 +3,7 @@ import { isDeviceColorOperator } from './policy.ts'
 
 export interface ContentColorSpaces {
   fill?: string
-  stack: Array<{ fill?: string; stroke?: string }>
+  stack: { fill?: string; stroke?: string }[]
   stroke?: string
 }
 
@@ -23,7 +23,7 @@ export function selectsFillSpace(operator: string): boolean {
   return operator === 'cs' || operator === 'sc' || operator === 'scn' || operator === 'rg' || operator === 'g' || operator === 'k'
 }
 
-export function spaceName(operands: Array<{ kind: string; raw: string }>): string | undefined {
+export function spaceName(operands: { kind: string; raw: string }[]): string | undefined {
   return operands.length === 1 && operands[0]?.kind === 'name' ? operands[0].raw.slice(1) : undefined
 }
 
@@ -33,7 +33,7 @@ export function currentNamedSpace(operator: string, fill?: string, stroke?: stri
 
 export function selectedSpaceFor(
   operator: string,
-  operands: Array<{ kind: string; raw: string }>,
+  operands: { kind: string; raw: string }[],
   namedSpace?: string,
 ): string | undefined {
   return operator === 'cs' || operator === 'CS' ? spaceName(operands) : namedSpace
@@ -41,7 +41,7 @@ export function selectedSpaceFor(
 
 function nextNamedSpace(
   operator: string,
-  operands: Array<{ kind: string; raw: string }>,
+  operands: { kind: string; raw: string }[],
   fill?: string,
   stroke?: string,
 ): { fill?: string; stroke?: string } {
@@ -57,10 +57,10 @@ function nextNamedSpace(
 
 export function advanceColorSpaces(
   operator: string,
-  operands: Array<{ kind: string; raw: string }>,
+  operands: { kind: string; raw: string }[],
   fill: string | undefined,
   stroke: string | undefined,
-  stack: Array<{ fill?: string; stroke?: string }>,
+  stack: { fill?: string; stroke?: string }[],
   nesting: number,
 ): { fill?: string; stroke?: string } {
   if (operator === 'q') {

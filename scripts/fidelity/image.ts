@@ -67,7 +67,7 @@ export function glyphLineBoxes(file: string, width: number, height: number): Gly
       }
     }
   }
-  const bands: Array<{ top: number; bottom: number }> = []
+  const bands: { top: number; bottom: number }[] = []
   for (let y = 0; y < height; y++) {
     if (!occupied[y]) continue
     const top = y

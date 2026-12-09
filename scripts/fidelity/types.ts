@@ -60,7 +60,7 @@ export interface PosterVariantEvidence {
   screenCrop: string
   popplerCrop: string
   alignment: AlignmentResult
-  lines: Array<{
+  lines: {
     line: number
     screen: GlyphBox
     poppler: GlyphBox
@@ -68,7 +68,7 @@ export interface PosterVariantEvidence {
     displacementY: number
     widthChange: number
     heightChange: number
-  }>
+  }[]
 }
 
 export interface PosterEvidence {

@@ -130,7 +130,7 @@ const imposition = {
 }
 
 test('an imposed deck renders every slide alone and enforces the composed papers once', async () => {
-  const documents: Array<{ html: string; beforeOutput: unknown }> = []
+  const documents: { html: string; beforeOutput: unknown }[] = []
   const limitsSeen: unknown[] = []
   const output = await renderDeckPdf(
     deck,

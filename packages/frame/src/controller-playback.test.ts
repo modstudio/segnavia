@@ -180,7 +180,7 @@ test('a tick invoked after pause emits no change and does not reschedule', async
 
 test('play restarts an ended deck in either playback mode', async () => {
   for (const playback of ['segmented', 'continuous'] as const) {
-    const clocks: Array<{ elapsed: number; ended: boolean }> = []
+    const clocks: { elapsed: number; ended: boolean }[] = []
     let pending: (() => void) | null = null
     const controller = new DeckController({
       hash: null,

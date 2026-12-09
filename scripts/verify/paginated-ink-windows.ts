@@ -47,8 +47,8 @@ export function intersectsScaledExtent(edge: OffsetRange, scaled: OffsetRange[])
   return scaled.some((extent) => edge.end > extent.start && edge.start < extent.end)
 }
 
-export function sequentialPairs<T extends SequentialWindow>(windows: T[]): Array<SequentialPair<T>> {
-  const pairs: Array<SequentialPair<T>> = []
+export function sequentialPairs<T extends SequentialWindow>(windows: T[]): SequentialPair<T>[] {
+  const pairs: SequentialPair<T>[] = []
   for (const ordered of groupedWindowIndexes(windows, runColumnGroupKey)) {
     for (let index = 0; index + 1 < ordered.length; index += 1) {
       const previousIndex = ordered[index] ?? 0

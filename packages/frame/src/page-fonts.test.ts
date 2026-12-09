@@ -164,7 +164,7 @@ describe('expandFramePage fonts', () => {
         },
       }),
     )
-    const reports: Array<{ placed: Array<{ key: string }> }> = []
+    const reports: { placed: { key: string }[] }[] = []
     await expandPrintedFramePage(
       page,
       {

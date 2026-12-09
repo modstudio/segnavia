@@ -69,7 +69,7 @@ test('plain deck sheets have no press boxes', async () => {
 })
 
 test('HTML slides print at the deck size or the press bleed box', async () => {
-  const slideOptions: Array<Parameters<Tab['pdf']>[0]> = []
+  const slideOptions: Parameters<Tab['pdf']>[0][] = []
   const recordingServices = {
     ...services,
     renderPdf: async (setup: { html: string }, pdf: Parameters<Tab['pdf']>[0]) => {
@@ -111,7 +111,7 @@ test('HTML slides print at the deck size or the press bleed box', async () => {
 })
 
 test('deck print composes notes against the bleed-box sheet and offsets the slide by bleed', async () => {
-  const viewports: Array<{ width: number; height: number }> = []
+  const viewports: { width: number; height: number }[] = []
   const bytes = await renderDeckPdf(
     pressedDeck,
     { layout: 'notes', notesPaper: { paper: 'letter' } },

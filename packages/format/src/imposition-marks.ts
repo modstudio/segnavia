@@ -102,7 +102,7 @@ function cornerMarks(side: ImpositionSideMarks, placements: ImpositionPlacement[
   const right = Math.max(...placements.map(({ trim }) => trim.x + trim.width))
   for (const placement of placements) {
     const { trim, bleedBox, row } = placement
-    const candidates: Array<[ImpositionMarkEdge, number, number, boolean, -1 | 1]> = []
+    const candidates: [ImpositionMarkEdge, number, number, boolean, -1 | 1][] = []
     if (row > 0) {
       candidates.push(['top', trim.x, bleedBox.y - MARK_GAP_MM, false, -1])
       candidates.push(['top', trim.x + trim.width, bleedBox.y - MARK_GAP_MM, false, -1])

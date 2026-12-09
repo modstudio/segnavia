@@ -94,5 +94,5 @@ export function bindRecordValues<T extends RecordValueSection>(section: T): Boun
     if (direction !== null) bodyPoint.attribs.dir = direction
   }
   const { recordBody: _recordBody, recordTemplate: _recordTemplate, values: _values, ...bound } = section
-  return { ...bound, html: serialize(document) } as BoundRecordSection<T>
+  return { ...bound, html: serialize(document) }
 }

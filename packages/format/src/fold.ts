@@ -12,9 +12,9 @@ export const FOLD_TUCK_IN_MM = 1.5
 
 const FOLD_HEIGHT_REMEDY = 'reduce the vertical margins or cell height'
 
-type Edges = { top: number; right: number; bottom: number; left: number }
+interface Edges { top: number; right: number; bottom: number; left: number }
 
-export type FoldDraft = {
+export interface FoldDraft {
   fold?: FoldKind
   panels?: number[]
   columns?: number
@@ -42,7 +42,7 @@ export function foldPanelMap(fold: FoldKind, columns: number): { front: number[]
   return { front, back }
 }
 
-export function foldCellPages(fold: FoldKind, columns: number): Array<{ front: number; back: number }> {
+export function foldCellPages(fold: FoldKind, columns: number): { front: number; back: number }[] {
   const map = foldPanelMap(fold, columns)
   return Array.from({ length: columns }, (_, cell) => ({
     front: (map.front[cell] ?? 1) - 1,

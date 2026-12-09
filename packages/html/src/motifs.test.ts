@@ -155,7 +155,7 @@ describe('expandMotifs', () => {
   })
 
   test('passes pins only when supplied and deduplicates the font union', async () => {
-    const requests: Array<{ key: string; revision?: string }> = []
+    const requests: { key: string; revision?: string }[] = []
     const shared = { app: 'Body' } as const
     const second: Motif = { ...letterhead, key: 'second', fonts: [shared, { local: 'Arial', fallback: 'Body' }] }
     const motifSource: MotifSource = {
@@ -171,7 +171,7 @@ describe('expandMotifs', () => {
   })
 
   test('reads pins as own properties and caches motif lookups', async () => {
-    const requests: Array<{ key: string; revision?: string }> = []
+    const requests: { key: string; revision?: string }[] = []
     const motifSource: MotifSource = {
       motif: async (key, request) => {
         requests.push({ key, ...(request.revision === undefined ? {} : { revision: request.revision }) })

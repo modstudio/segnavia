@@ -5,7 +5,7 @@ export interface DesignedCover {
   picture?: string
 }
 
-export type ParsedDesignedCover = { cover: CoverValue; picture?: string }
+export interface ParsedDesignedCover { cover: CoverValue; picture?: string }
 export type CoverPresentation = { kind: 'picture'; src: string } | { kind: 'live'; cover: CoverValue } | { kind: 'fallback' }
 
 export const COVER_PREFERENCES = ['designed-picture', 'designed-live', 'fallback'] as const

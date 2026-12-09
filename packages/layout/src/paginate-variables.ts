@@ -49,12 +49,12 @@ function continuousUnit(index: number, points: readonly ContinuousVariableSetPoi
 export function continuousPageVariables(
   pages: readonly ContinuousVariablePage[],
   declarations: readonly TextVariable[],
-): Array<Record<string, string>> {
+): Record<string, string>[] {
   return resolveVariablesAcrossPages(pages, continuousUnits, declarations)
 }
 
-export function pageSetPoints(placed: PaginateUnit[]): Record<string, Array<PaginateVariable & { firstLine: boolean }>> {
-  const setOnPage = Object.create(null) as Record<string, Array<PaginateVariable & { firstLine: boolean }>>
+export function pageSetPoints(placed: PaginateUnit[]): Record<string, (PaginateVariable & { firstLine: boolean })[]> {
+  const setOnPage = Object.create(null) as Record<string, (PaginateVariable & { firstLine: boolean })[]>
   const firstUnit = placed[0]
   for (const unit of placed) {
     for (const setPoint of unit.block.variables ?? []) {
@@ -92,7 +92,7 @@ export function resolveVariablesAcrossPages<Page extends { blank: boolean; flow:
   pages: readonly Page[],
   unitsForPage: (page: Page) => PaginateUnit[],
   declarations: readonly TextVariable[],
-): Array<Record<string, string>> {
+): Record<string, string>[] {
   let carried = Object.create(null) as Record<string, Pick<PaginateVariable, 'value' | 'scope'>>
   let previousFlow: string | undefined
   return pages.map((page) => {

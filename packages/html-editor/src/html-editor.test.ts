@@ -177,7 +177,7 @@ describe('segnavia-html-editor', () => {
     const atomProfile = { ...profile, atoms: { pattern: 'double-brace' as const } }
     const { element } = mount(atomProfile, '<p>{{first_name}}</p>')
     const errors: ErrorEvent[] = []
-    element.addEventListener('error', (event) => errors.push(event as ErrorEvent))
+    element.addEventListener('error', (event) => errors.push(event))
 
     element.drawAtom = () => {
       throw new TypeError('host drawing failed')

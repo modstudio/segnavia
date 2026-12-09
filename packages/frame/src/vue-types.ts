@@ -17,7 +17,7 @@ import type { PageOrPrintedInput } from './printed-page-document.ts'
 
 export type Assert<T extends true> = T
 
-export type ElementPropertyWrites = {
+export interface ElementPropertyWrites {
   stage: { transition: TransitionInput | 'none' }
   thumbnail: {
     deck: DocumentInput | null
@@ -59,7 +59,7 @@ export type CamelEvent<S extends string> = S extends `${infer Head}-${infer Tail
   : Capitalize<S>
 
 export declare const nativeEvent: unique symbol
-export type NativeEvent<E extends Event> = { readonly [nativeEvent]: E }
+export interface NativeEvent<E extends Event> { readonly [nativeEvent]: E }
 export type PlainEvent = NativeEvent<Event>
 
 export type EventProps<Events extends readonly string[], Details extends Record<Events[number], unknown>> = {

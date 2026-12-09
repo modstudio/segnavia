@@ -46,9 +46,9 @@ export function fitBounds(
     const fallback = strategy === 'tracking' ? '0px' : strategy === 'leading' ? '1' : '1px'
     const min = readValue(mins[index] ?? fallback, strategy, absolutePx)
     const max = maxes[index]
-      ? readValue(maxes[index] as string, strategy, absolutePx)
+      ? readValue(maxes[index], strategy, absolutePx)
       : { value: authored[strategy], unit: units[strategy] }
-    const step = steps[index] ? readValue(steps[index] as string, strategy, absolutePx) : undefined
+    const step = steps[index] ? readValue(steps[index], strategy, absolutePx) : undefined
     if (!min || !max) return []
     const normalize = (held: { value: number; unit: string }) =>
       strategy === 'leading' && held.unit === 'px'
@@ -72,7 +72,7 @@ export function fitBounds(
 
 export function fitApplication(decision: FitDecision): FitApplication {
   const styles: FitApplication['styles'] = {}
-  for (const [strategy, value] of Object.entries(decision.values) as Array<[FitStrategy, number]>) {
+  for (const [strategy, value] of Object.entries(decision.values) as [FitStrategy, number][]) {
     if (strategy === 'size') styles.fontSize = `${value}px`
     else if (strategy === 'leading') styles.lineHeight = decision.units.leading === '' ? String(value) : `${value}px`
     else styles.letterSpacing = `${value}px`

@@ -128,7 +128,7 @@ const PHYSICAL_SIDE: Record<Board['direction'], Record<Extract<BoardTarget, { si
 
 export interface BoardTargetPlacement {
   board: Board
-  nudges: Array<{ kind: 'item' | 'label' | 'section'; id: string }>
+  nudges: { kind: 'item' | 'label' | 'section'; id: string }[]
   usedEstimatedLabels: string[]
 }
 

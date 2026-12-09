@@ -18,7 +18,7 @@ import {
 
 if (!customElements.get(HEADLESS_ELEMENTS.page)) customElements.define(HEADLESS_ELEMENTS.page, SegnaviaPage)
 
-type LockedViewOptions = {
+interface LockedViewOptions {
   alertLabels?: Record<string, string>
   css: () => string
   fontReferences: FontReference[]

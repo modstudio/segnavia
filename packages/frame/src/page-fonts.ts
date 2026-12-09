@@ -186,7 +186,7 @@ export async function pageFontCss(
 }
 
 export async function expandedPagesFontCss(
-  expanded: ReadonlyArray<{ page: Pick<Page, 'style'>; fonts: FontReference[] }>,
+  expanded: readonly { page: Pick<Page, 'style'>; fonts: FontReference[] }[],
   fonts: ResolveFontsOptions | undefined,
   signal: AbortSignal,
   place = 'page',

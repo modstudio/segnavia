@@ -291,7 +291,7 @@ test('deck thumbnail keeps authored content and reports a refused fill for a scr
 test('stage renders authored content and reports a refused fill for a scripted deck', () => {
   const deck = scriptedDeck()
   const state = { deck, content: deck.slides[0]?.content, index: 0, playing: false, word: null, shown: null, direction: 'ltr' }
-  const rendered: Array<{ content: { html: string } }> = []
+  const rendered: { content: { html: string } }[] = []
   const errors: Error[] = []
   const stage = {
     isConnected: true,

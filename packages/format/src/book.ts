@@ -329,7 +329,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
   const flowing = bookSections(book).filter(({ entry }) => flowingSection(entry))
   flowing.forEach((section, index) => {
     const { entry: flow, path } = section
-    const geometry = sectionPageGeometry(book as Book, section)
+    const geometry = sectionPageGeometry(book, section)
     const sectionTrim = geometry?.paper ?? trim
     const sectionParents = geometry?.parents ?? parents
     const byName = new Map(sectionParents.map((parent) => [parent.name, parent]))

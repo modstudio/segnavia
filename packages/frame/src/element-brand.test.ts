@@ -71,7 +71,7 @@ test.each([
 test('page element dispatches an unknown brand refusal', async () => {
   const page = new SegnaviaPage()
   const errors: unknown[] = []
-  page.addEventListener('error', (event) => errors.push((event as ErrorEvent).error))
+  page.addEventListener('error', (event) => errors.push((event).error))
   page.brands = { source: { brand: async () => undefined } }
   page.page = {
     type: 'document',
@@ -182,7 +182,7 @@ test('document element resolves a named brand before keeping lowered pages', asy
   })
   const element = {
     sourceDocuments: [sourceDocument],
-    sourceValues: [] as Array<{ brand?: unknown }>,
+    sourceValues: [] as { brand?: unknown }[],
     pageValues: [] as ReturnType<typeof resolvePageHtml>[],
     brandOptions: { source: { brand: async () => ({ css: '.house{color:red}' }) } },
     paint() {},

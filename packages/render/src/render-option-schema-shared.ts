@@ -26,7 +26,7 @@ export function hostOptionKeys<const Paths extends readonly HostPath[]>(paths: P
 }
 
 interface UnionIssue {
-  errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
+  errors?: { code: string; message: string; path: PropertyKey[] }[][]
 }
 
 export function authoredSharedSchema<T extends z.ZodType>(call: SchemaCall, root: string, schema: T) {

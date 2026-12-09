@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { addWatchedSpan, createWatchedModel, mergeSpans, showWatchedSlide, watchedState } from './watched.ts'
 
-const sources = (...durations: Array<number | null>) => durations.map((durationMs, index) => ({ id: String(index), durationMs }))
+const sources = (...durations: (number | null)[]) => durations.map((durationMs, index) => ({ id: String(index), durationMs }))
 
 describe('watched spans', () => {
   test('merge overlapping and adjacent spans in position order', () => {

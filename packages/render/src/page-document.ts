@@ -205,7 +205,7 @@ export function prepareExpandedRenderedPage<T extends HtmlPage | PrintedHtmlPage
 }
 
 export async function prepareRenderedPages(
-  expanded: ReadonlyArray<{ page: Pick<Page, 'style'>; fonts: FontReference[] }>,
+  expanded: readonly { page: Pick<Page, 'style'>; fonts: FontReference[] }[],
   options: ComposedRenderOptions,
   signal: AbortSignal,
 ): Promise<{ options: ComposedRenderOptions; fontCss: string; fontFailures: FontFailure[]; fontFailuresByInput: FontFailure[][] }> {

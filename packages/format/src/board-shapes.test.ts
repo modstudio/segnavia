@@ -49,7 +49,7 @@ describe('boardShapes', () => {
   })
 
   test('uses authored width for measured and estimated shapes and estimates wrapped height', () => {
-    const measured: Array<[string, number | undefined]> = []
+    const measured: [string, number | undefined][] = []
     expect(
       labelShape({ id: 'measured', text: 'Measured', x: 0, y: 0, width: 48 }, (text, _direction, width) => {
         measured.push([text, width])
@@ -64,7 +64,7 @@ describe('boardShapes', () => {
   })
 
   test('remeasures a stored label size taken at a different authored width', () => {
-    const measured: Array<[string, number | undefined]> = []
+    const measured: [string, number | undefined][] = []
     const result = labelShape(
       { id: 'stored', text: 'Stored', x: 0, y: 0, width: 32, size: { width: 80, height: 21 } },
       (text, _direction, width) => {

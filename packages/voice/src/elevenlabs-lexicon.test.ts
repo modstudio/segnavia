@@ -241,7 +241,7 @@ describe('ElevenLabs lexicon publishing', () => {
   })
 
   test('publishes longer terms first and keeps equal-length terms in entry order', async () => {
-    let rules: Array<{ string_to_replace: string }> = []
+    let rules: { string_to_replace: string }[] = []
     globalThis.fetch = (async (_url: string, init: RequestInit) => {
       rules = JSON.parse(String(init.body)).rules
       return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
@@ -261,7 +261,7 @@ describe('ElevenLabs lexicon publishing', () => {
   })
 
   test('updates rules longest first', async () => {
-    let rules: Array<{ string_to_replace: string }> = []
+    let rules: { string_to_replace: string }[] = []
     globalThis.fetch = (async (_url: string, init: RequestInit) => {
       rules = JSON.parse(String(init.body)).rules
       return Response.json({ id: 'dictionary-a', version_id: 'version-b' })

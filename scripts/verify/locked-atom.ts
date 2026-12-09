@@ -1,7 +1,7 @@
 import { BOUNDED_WAIT_MS, type Harness } from './harness.ts'
 
 type Locator = ReturnType<Harness['page']['locator']>
-type SelectionResult = { selected: boolean; attempts: number; detail: string }
+interface SelectionResult { selected: boolean; attempts: number; detail: string }
 
 // Nested framed pages report their heights asynchronously, so a locked block can move after Playwright's actionability check and a click can miss it. A click that reaches the block must select it.
 export async function selectStableLockedAtom(

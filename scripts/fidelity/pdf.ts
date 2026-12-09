@@ -12,7 +12,7 @@ const number = (dict: PDFDict, key: string): number | undefined => {
 }
 
 function imageBytes(value: string): number {
-  const match = value.match(/^([\d.]+)([KMG]?)$/)
+  const match = /^([\d.]+)([KMG]?)$/.exec(value)
   if (!match) return 0
   const multiplier = match[2] === 'K' ? 1024 : match[2] === 'M' ? 1024 ** 2 : match[2] === 'G' ? 1024 ** 3 : 1
   return Math.round(Number(match[1]) * multiplier)

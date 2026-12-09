@@ -12,9 +12,9 @@ interface ResetDocument {
 }
 
 interface ResetWindow {
-  boardChanges: Array<{ edit: { kind: string; ids?: string[] } }>
+  boardChanges: { edit: { kind: string; ids?: string[] } }[]
   hostBoard: ResetDocument
-  boardValue(target: { board: ResetDocument | null }): { items: Array<{ id: string }> }
+  boardValue(target: { board: ResetDocument | null }): { items: { id: string }[] }
   boardEditing: { add(input: { kind: string; address: string }): string | undefined }
 }
 

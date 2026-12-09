@@ -14,7 +14,7 @@ export async function compareReaders(
   comparisonPdf: string,
   directory: string,
   size: { width: number; height: number },
-  regions: Array<{ name: string; box: Box }>,
+  regions: { name: string; box: Box }[],
   expectedMarker: number,
   executablePath: string,
   textWindow?: Box,

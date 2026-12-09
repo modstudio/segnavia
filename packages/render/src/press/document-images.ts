@@ -53,7 +53,7 @@ export async function convertSuppliedImages(
 ): Promise<number> {
   const state = createImageState(document, profile, decodeJpeg, tolerance, imageEncoding, imageQuality)
   const images: SuppliedImageUse[] = []
-  const contents: Array<{ image: PDFRawStream; mask: MaskContext; replace: (object: PDFRawStream) => void }> = []
+  const contents: { image: PDFRawStream; mask: MaskContext; replace: (object: PDFRawStream) => void }[] = []
   walkPressGraph(document, {
     content: (_object, stream, replace, _resources, mask) => contents.push({ image: stream, mask, replace }),
     function: () => undefined,

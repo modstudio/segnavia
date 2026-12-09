@@ -3,7 +3,7 @@ import type { FormsOption } from './bridge.ts'
 import { originsKey } from './content-value.ts'
 
 export type ElementPropertyChanged = (element: object, property: string) => void
-type ElementPropertyModel<Value> = {
+interface ElementPropertyModel<Value> {
   key?: (value: Value) => unknown
   store?: (value: Value) => Value
 }
@@ -67,7 +67,7 @@ export function defineStylesheetPropertyAccessors(
     prototype,
     () => {
       const defaults: StylesheetPropertyValues = { css: '', cspExtra: '', forms: undefined, origins: [] }
-      return Object.fromEntries(properties.map((name) => [name, defaults[name]])) as Partial<StylesheetPropertyValues>
+      return Object.fromEntries(properties.map((name) => [name, defaults[name]]))
     },
     changed,
     {

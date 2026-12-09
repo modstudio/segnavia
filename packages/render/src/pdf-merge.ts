@@ -56,7 +56,7 @@ interface LoadedPart {
   heading: { text: string; mark: boolean }
   outline: PdfOutlineItem[]
   destinations: Map<string, BookDestination>
-  links: Array<{ page: number; annotation: number; destination: BookDestination }>
+  links: { page: number; annotation: number; destination: BookDestination }[]
   pages: number
   firstPageHeight: number
   tagged: boolean
@@ -81,7 +81,7 @@ function documentTitle(document: PDFDocument): string | undefined {
   const metadata = resolve(document, document.catalog.get(key('Metadata')))
   if (!(metadata instanceof PDFRawStream)) return undefined
   const xml = new TextDecoder().decode(metadata.getContents())
-  const body = xml.match(/<dc:title\b[^>]*>([\s\S]*?)<\/dc:title>/i)?.[1]
+  const body = (/<dc:title\b[^>]*>([\s\S]*?)<\/dc:title>/i.exec(xml))?.[1]
   const title = body?.match(/<rdf:li\b[^>]*>([\s\S]*?)<\/rdf:li>/i)?.[1] ?? body
   const plain = title?.replace(/<[^>]+>/g, '').trim()
   return plain ? decodeXml(plain) : undefined

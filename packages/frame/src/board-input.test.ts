@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { BoardPointerInput } from './board-input.ts'
 
 class TestElement extends EventTarget {
-  dataset: DOMStringMap = {} as DOMStringMap
+  dataset: DOMStringMap = {}
 }
 
 const previousHTMLElement = globalThis.HTMLElement
@@ -15,7 +15,7 @@ afterEach(() => {
 test('Space selects labels and section titles before editing input and Escape clears them', () => {
   Object.assign(globalThis, { HTMLElement: TestElement, HTMLButtonElement: TestElement })
   const host = new TestElement()
-  const selected: Array<[string | null, boolean]> = []
+  const selected: [string | null, boolean][] = []
   let delegated = 0
   const gestures = {
     onWheel() {},

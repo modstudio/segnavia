@@ -91,7 +91,7 @@ function boardHistory(h: Harness) {
       boardChanges?: DemoChange[]
       boardEditErrors?: unknown[]
       hostBoard?: DemoDocument
-      boardValue(target: Element | { board: DemoDocument }): { items: Array<{ id: string }> }
+      boardValue(target: Element | { board: DemoDocument }): { items: { id: string }[] }
     }
     const board = document.querySelector('segnavia-board') as FarPanBoard | null
     return {

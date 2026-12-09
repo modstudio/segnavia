@@ -90,8 +90,8 @@ function printedHeightReporting(options: { measure?: boolean; screen?: ScreenPre
 
 function pageParts(html: string): { head: string; body: string } {
   if (!/<html\b|<body\b/i.test(html)) return { head: '', body: html }
-  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i)?.[1] ?? ''
-  const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i)?.[1] ?? ''
+  const head = (/<head\b[^>]*>([\s\S]*?)<\/head\s*>/i.exec(html))?.[1] ?? ''
+  const body = (/<body\b[^>]*>([\s\S]*?)<\/body\s*>/i.exec(html))?.[1] ?? ''
   const safeHead = [...head.matchAll(/<(?:style\b[^>]*>[\s\S]*?<\/style\s*|link\b[^>]*|meta\b[^>]*)>/gi)].map((match) => match[0]).join('')
   return { head: safeHead, body }
 }

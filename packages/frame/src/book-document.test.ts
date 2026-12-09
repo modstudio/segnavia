@@ -264,7 +264,7 @@ describe('bookDocument', () => {
   })
 
   test('moves a placed window onto its galley source pixel phase', () => {
-    const phases: Array<[number, number]> = [
+    const phases: [number, number][] = [
       [1099.765625, 7993.25],
       [6222.125, 17557.78125],
       [-8.2, 3.7],

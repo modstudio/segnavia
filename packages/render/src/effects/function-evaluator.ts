@@ -55,7 +55,7 @@ function stitchingEvaluator(context: FunctionContext, fn: PDFDict, domain: numbe
   )
     return undefined
   context.path.add(fn)
-  const children: Array<Evaluator | undefined> = []
+  const children: (Evaluator | undefined)[] = []
   for (let index = 0; index < functions.size(); index++) children.push(buildEvaluator(context, functions.get(index), depth + 1))
   context.path.delete(fn)
   if (children.some((child) => !child)) return undefined

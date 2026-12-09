@@ -49,7 +49,7 @@ test('layout runtime carries the self-contained ink measurement bundle', () => {
 })
 
 function harness(names = ['first', 'second']) {
-  const timers: Array<() => void> = []
+  const timers: (() => void)[] = []
   const target = {} as Window
   const document = { documentElement: {}, querySelectorAll: () => [] } as unknown as Document
   const runtime = installLayoutRuntime(

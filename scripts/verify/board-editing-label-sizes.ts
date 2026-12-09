@@ -11,9 +11,9 @@ interface DemoLabel {
 }
 interface DemoBoard {
   direction: 'ltr' | 'rtl'
-  items: Array<{ id: string; x: number; y: number; width: number }>
+  items: { id: string; x: number; y: number; width: number }[]
   labels: DemoLabel[]
-  sections: Array<{ id: string; rectangle: { x: number; y: number; width: number; height: number }; items: string[] }>
+  sections: { id: string; rectangle: { x: number; y: number; width: number; height: number }; items: string[] }[]
 }
 type BoardElement = HTMLElement & { board: DemoDocument }
 type DemoWindow = typeof window & {

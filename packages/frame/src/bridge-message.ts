@@ -102,7 +102,7 @@ export function slotFitMessageData(
   const entries = Object.entries(slots)
   const valid = new Set<unknown>(SLOT_FIT_STATES)
   if (entries.length > SLOT_KEYS_LIMIT || entries.some(([key, state]) => typeof key !== 'string' || !valid.has(state))) return null
-  return { type: slotFit, slots: Object.fromEntries(entries) as Record<string, SlotFitState> }
+  return { type: slotFit, slots: Object.fromEntries(entries) }
 }
 
 function presentationMessage(data: Record<string, unknown>, types: MessageTypes): FrameMessage | null {

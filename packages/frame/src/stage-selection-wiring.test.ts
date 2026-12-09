@@ -96,7 +96,7 @@ function selectionState(scripts: 'refuse' | 'sandboxed', id = 'one'): DeckState 
 }
 
 function harness(scripts: 'refuse' | 'sandboxed' = 'refuse') {
-  const posts: Array<{ type: string; id: number }> = []
+  const posts: { type: string; id: number }[] = []
   const contentWindow = { postMessage: (message: { type: string; id: number }) => posts.push(message) }
   const frame = { contentWindow } as unknown as HTMLIFrameElement
   let ready: (() => void) | undefined
@@ -219,7 +219,7 @@ test('stage device property and attribute rebuild at device size without changin
   await controller.seek(50)
   const before = controller.state
   const properties = new Map<string, string>()
-  const poolOptions: Array<{ device: string; size: { width: number; height: number } }> = []
+  const poolOptions: { device: string; size: { width: number; height: number } }[] = []
   let rebuilds = 0
   const stage = new SegnaviaStage() as Stage & Record<string, unknown>
   const attributes = new Map<string, string>()

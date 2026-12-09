@@ -6,7 +6,7 @@ function expectRenameIssue(input: Record<string, unknown>, path: (string | numbe
   const result = Document.safeParse(input)
   expect(result.success).toBe(false)
   if (result.success) return
-  const error = result.error as { issues: Array<{ path: (string | number)[]; message: string }> }
+  const error = result.error as { issues: { path: (string | number)[]; message: string }[] }
   expect(error.issues).toContainEqual(expect.objectContaining({ path, message }))
 }
 

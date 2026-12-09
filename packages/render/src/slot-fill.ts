@@ -97,20 +97,20 @@ export async function filledPage(
 }
 
 export function filledPages(
-  inputs: Array<Page | HtmlPage>,
+  inputs: (Page | HtmlPage)[],
   slots: SlotPrintOptions | undefined,
   signal?: AbortSignal,
 ): Promise<{ value: HtmlPage[]; slots: PreparedSlots; frameGroups: number[][] }>
 export function filledPages(
-  inputs: Array<Page | HtmlPage | PrintedHtmlPage>,
+  inputs: (Page | HtmlPage | PrintedHtmlPage)[],
   slots: SlotPrintOptions | undefined,
   signal?: AbortSignal,
-): Promise<{ value: Array<HtmlPage | PrintedHtmlPage>; slots: PreparedSlots; frameGroups: number[][] }>
+): Promise<{ value: (HtmlPage | PrintedHtmlPage)[]; slots: PreparedSlots; frameGroups: number[][] }>
 export async function filledPages(
-  inputs: Array<Page | HtmlPage | PrintedHtmlPage>,
+  inputs: (Page | HtmlPage | PrintedHtmlPage)[],
   slots: SlotPrintOptions | undefined,
   signal?: AbortSignal,
-): Promise<{ value: Array<HtmlPage | PrintedHtmlPage>; slots: PreparedSlots; frameGroups: number[][] }> {
+): Promise<{ value: (HtmlPage | PrintedHtmlPage)[]; slots: PreparedSlots; frameGroups: number[][] }> {
   const pages = inputs.map((input) => (isPrintedHtmlPage(input) || 'html' in input ? input : resolvePageHtml(input)))
   assertSingleSlotCopy(slots)
   for (const page of pages) {

@@ -20,7 +20,7 @@ export function indexAfterReload(oldIds: string[], newIds: string[], selectedId:
 }
 
 export function hashSlideIndex(hash: string, prefix: string, length: number): number | null {
-  const match = hash.match(new RegExp(`^#${escapeRegExp(prefix)}(-?\\d+)$`))
+  const match = new RegExp(`^#${escapeRegExp(prefix)}(-?\\d+)$`).exec(hash)
   if (!match || length <= 0) return null
   const number = Number(match[1])
   if (!Number.isSafeInteger(number)) return null

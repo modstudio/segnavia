@@ -76,7 +76,7 @@ function fixture(): { collection: Uint8Array; sources: Map<string, Uint8Array> }
   return { collection: bytes, sources }
 }
 
-function standalone(tables: Array<{ tag: string; data: Uint8Array }>): Uint8Array {
+function standalone(tables: { tag: string; data: Uint8Array }[]): Uint8Array {
   const directory = 12 + tables.length * 16
   const total = tables.reduce((size, table) => size + align(table.data.length), directory)
   const bytes = new Uint8Array(total)

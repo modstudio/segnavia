@@ -251,7 +251,7 @@ function insertFrostDos(
   } catch {
     return []
   }
-  const replacements: Array<{ end: number; start: number; text: string }> = []
+  const replacements: { end: number; start: number; text: string }[] = []
   const inserted: string[] = []
   for (const operation of operations) {
     if (operation.operator !== 'Do' || operation.operands[0]?.kind !== 'name') continue

@@ -4,19 +4,19 @@ import { selectStableLockedAtom } from './locked-atom.ts'
 import { verifyMarkdownEditorRawInline } from './markdown-editor-raw-inline.ts'
 import { sourceDirectionsAtDocumentEnds } from './source-directions.ts'
 
-type EditorEvents = {
+interface EditorEvents {
   markdown: string[]
   title: string[]
   modes: string[]
   states: unknown[]
-  links: Array<string | null>
+  links: (string | null)[]
   original: string
   saves: number
   submits: number
 }
 
 type EditorHandle = Pick<SegnaviaMarkdownEditor, 'markdown' | 'mode' | 'run'>
-type RichSelection = { from: number; to: number; constructor: { name: string } }
+interface RichSelection { from: number; to: number; constructor: { name: string } }
 async function describeRichSelection(page: Harness['page']) {
   return page.evaluate(() => {
     const selection = (document.getElementById('editor') as unknown as { richView: { state: { selection: RichSelection } } }).richView.state

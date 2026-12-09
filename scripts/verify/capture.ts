@@ -21,11 +21,11 @@ interface Facts {
     scalePngOk: boolean
     tooSmall: { ok: boolean; error?: string }
   }
-  results: Array<{ name: string; ok: boolean; error?: string; failureScreenshot?: string }>
+  results: { name: string; ok: boolean; error?: string; failureScreenshot?: string }[]
 }
 
 interface Report {
-  flows: Array<{ name: string; ok: boolean }>
+  flows: { name: string; ok: boolean }[]
 }
 
 function qualityFallbackWorked(facts: Facts['outputFacts']): boolean {

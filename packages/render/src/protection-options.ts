@@ -100,7 +100,7 @@ export const PERMISSION_OPTION_KEYS = Object.fromEntries(Object.keys(PERMISSION_
   keyof typeof PERMISSION_TABLE,
   true
 >
-type PermissionRule = { argument: string; defaultValue: PdfPermissions[keyof PdfPermissions]; enabledValue: string; disabledValue: string }
+interface PermissionRule { argument: string; defaultValue: PdfPermissions[keyof PdfPermissions]; enabledValue: string; disabledValue: string }
 
 function entries<T extends object>(value: T): { [Key in keyof T]: [Key, T[Key]] }[keyof T][] {
   return Object.entries(value) as { [Key in keyof T]: [Key, T[Key]] }[keyof T][]

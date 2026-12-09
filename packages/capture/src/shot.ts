@@ -23,7 +23,7 @@ export interface ShotSpec {
   title: string
   description?: string
   tags?: string[]
-  annotate?: Array<AnnotationSpec & { target: Target }>
+  annotate?: (AnnotationSpec & { target: Target })[]
   // Extra wait before capture, for a screen with a slow transition.
   settleMs?: number
   meta?: Record<string, unknown>

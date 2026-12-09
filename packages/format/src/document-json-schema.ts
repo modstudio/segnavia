@@ -83,7 +83,7 @@ function documentSchema(kind: DocumentKind): ObjectSchema {
   const rootFields = [...documentStructuralFields, ...profile.definitions, ...profile.fields]
   let schema: ObjectSchema = pickObject(DocumentShape, rootFields).extend({ kind: z.literal(kind), children: childArray(kind) })
 
-  for (const field of Object.keys(restrictedRootFields) as Array<keyof typeof restrictedRootFields>) {
+  for (const field of Object.keys(restrictedRootFields) as (keyof typeof restrictedRootFields)[]) {
     if (!rootFields.includes(field)) continue
     const restriction = restrictedRootFields[field](profile)
     schema = schema.extend({ [field]: restrictedObject(field, restriction.allowed).extend(restriction.extra).optional() })

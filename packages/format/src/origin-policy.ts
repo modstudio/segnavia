@@ -189,7 +189,7 @@ function readableRequestPrefix(pathname: string, origin: string): string | undef
 function pathRefusal(value: string, url: URL, origin: string, kind: FetchKind, candidates: OriginApproval[]): AssetRefusal | undefined {
   const prefixes = candidates.map((approval) => approval.pathname).filter((pathname): pathname is string => pathname !== undefined)
   if (prefixes.length !== candidates.length) return undefined
-  const separator = url.pathname.match(ENCODED_SEPARATOR)?.[0]
+  const separator = (ENCODED_SEPARATOR.exec(url.pathname))?.[0]
   const matches = prefixes.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))
   if (!separator && matches) return undefined
   const suggestedPathname = readableRequestPrefix(url.pathname, origin)

@@ -8,7 +8,7 @@ export function slideTimingIssues(slide: {
   beforeMs?: number
   afterMs?: number
   holdMs?: number
-}): Array<'beforeMs' | 'afterMs' | 'holdMs'> {
+}): ('beforeMs' | 'afterMs' | 'holdMs')[] {
   if (slide.narration) return slide.holdMs === undefined ? [] : ['holdMs']
   return (['beforeMs', 'afterMs'] as const).filter((field) => slide[field] !== undefined)
 }

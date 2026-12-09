@@ -27,7 +27,7 @@ function resolveHtml(html: string, enabled: ReadonlySet<string>): string {
 function resolveNode(node: Document['children'][number], enabled: ReadonlySet<string>): Document['children'][number] | undefined {
   if ('conditions' in node && node.conditions !== undefined && !node.conditions.some((name) => enabled.has(name))) return undefined
   const { conditions: _conditions, ...unmarked } = node as typeof node & { conditions?: string[] }
-  let next: Document['children'][number] = unmarked as Document['children'][number]
+  let next: Document['children'][number] = unmarked
   if (next.type === 'flow') next = { ...next, html: resolveHtml(next.html, enabled) }
   if (next.type === 'part' && next.html !== undefined) next = { ...next, html: resolveHtml(next.html, enabled) }
   if (next.type === 'page') {
@@ -46,7 +46,7 @@ function resolveNode(node: Document['children'][number], enabled: ReadonlySet<st
       children.length === 0 &&
       (next.type === 'section' || next.type === 'division' || (next.type === 'part' && next.html === undefined))
     if (emptiedContainer) return undefined
-    next = { ...next, children } as typeof next
+    next = { ...next, children }
   }
   return next
 }

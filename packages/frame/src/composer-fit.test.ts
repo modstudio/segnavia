@@ -11,7 +11,7 @@ const geometry = {
   ],
 }
 
-function stagedFitAreas(): Array<{ width: number; height: number }> {
+function stagedFitAreas(): { width: number; height: number }[] {
   const templateFits = new Function(`${embeddedComposerStagingFunctions()};${embeddedComposerFitFunctions()};return templateFits`)() as (
     root: ParentNode,
     geometryFor: () => typeof geometry,
@@ -51,7 +51,7 @@ function stagedFitAreas(): Array<{ width: number; height: number }> {
   const root = {
     querySelectorAll: (selector: string) => (selector === '[data-segnavia-template]' ? templates : holders),
   }
-  const areas: Array<{ width: number; height: number }> = []
+  const areas: { width: number; height: number }[] = []
   const shared = globalThis as typeof globalThis & { templatePageFits?: (...args: unknown[]) => unknown[] }
   const previous = shared.templatePageFits
   shared.templatePageFits = (...args) => {

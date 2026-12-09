@@ -182,7 +182,7 @@ const insertBlockHandler: Handler<'insertBlock'> = (context, command) => {
 }
 
 const setBlockHandler: Handler<'setBlock'> = (context, command) => {
-  const ops = setBlock(context.document, command.block, command.change as SetBlockChange, context.options)
+  const ops = setBlock(context.document, command.block, command.change, context.options)
   const result = applyCommandOps(context, ops)
   return { ...result, added: addedBlocks(context.document, result.document) }
 }

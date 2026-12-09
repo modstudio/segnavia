@@ -20,7 +20,7 @@ Object.assign(globalThis, {
 const { SegnaviaPage } = await import('./page.ts')
 
 function frame() {
-  const loads: Array<() => void> = []
+  const loads: (() => void)[] = []
   return {
     contentWindow: {},
     src: '',
@@ -45,7 +45,7 @@ function readyHarness(pageValue = Page.parse({ html: '<p>Screen page</p>' })) {
     querySelector: () => heldFrame,
   })
   page.addEventListener('ready', (event) => ready.push(event))
-  page.addEventListener('error', (event) => errors.push(event as ErrorEvent))
+  page.addEventListener('error', (event) => errors.push(event))
   const write = (provisional = false) =>
     (page as unknown as { writeDocument(frame: unknown, source: string, provisional?: boolean): void }).writeDocument(
       heldFrame,

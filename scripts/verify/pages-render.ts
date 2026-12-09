@@ -163,7 +163,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   check('the first imposed label paints its root background', Math.abs(labelBackground - 242) <= 5, `gray=${labelBackground}`)
 
   const rtlWords = execFileSync('pdftotext', ['-bbox', path.join(output, 'pages-labels-rtl.pdf'), '-'], { encoding: 'utf8' })
-  const firstRtl = rtlWords.match(/<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>Label<\/word>\s*<word[^>]*>1<\/word>/)
+  const firstRtl = /<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>Label<\/word>\s*<word[^>]*>1<\/word>/.exec(rtlWords)
   const rtlPlacement = impose(Imposition.parse({ ...labelsImposition, dir: 'rtl' }), 30).placements[0]
   check(
     'a right-to-left imposition puts Label 1 in the top-right cell',
@@ -206,7 +206,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
 
   const verifyBleedGrid = () => {
     const parsed = Imposition.parse(bleedGridImposition)
-    const piece = pageFromDocument(Document.parse(bleedGridPages[0] as (typeof bleedGridPages)[number]))
+    const piece = pageFromDocument(Document.parse(bleedGridPages[0]))
     const placements = impose(parsed, bleedGridPages.length, piece.print).placements
     const raster = rasterPdf(output, work, 'pages-bleed-grid')
     const painted = placements.every((placement, index) => {
@@ -235,7 +235,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
 
   const verifyClippedBleedGrid = () => {
     const parsed = Imposition.parse(clippedBleedGridImposition)
-    const piece = pageFromDocument(Document.parse(bleedGridPages[0] as (typeof bleedGridPages)[number]))
+    const piece = pageFromDocument(Document.parse(bleedGridPages[0]))
     const placements = impose(parsed, bleedGridPages.length, piece.print).placements
     const raster = rasterPdf(output, work, 'pages-bleed-grid-clipped')
     const [topLeft, topRight, bottomLeft, bottomRight] = placements
@@ -258,7 +258,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   check('bleed clipped by a 2mm gap changes to the neighboring shade at the gap midline', verifyClippedBleedGrid())
 
   const growingImposition = Imposition.parse(growingFixedImposition)
-  const growingPiece = pageFromDocument(Document.parse(growingFixedPages[0] as (typeof growingFixedPages)[number]))
+  const growingPiece = pageFromDocument(Document.parse(growingFixedPages[0]))
   const growingPlacements = impose(growingImposition, growingFixedPages.length, growingPiece.print).placements
   const growingRaster = rasterPdf(output, work, 'pages-growing-fixed')
   const [growingNeighbor, growingTarget] = growingPlacements
@@ -284,8 +284,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
       if (!page.print) return false
       const boxes = printBoxes(page.print)
       const actual = (name: string) =>
-        info
-          .match(new RegExp(`Page\\s+${index + 1}\\s+${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`))
+        (new RegExp(`Page\\s+${index + 1}\\s+${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(info))
           ?.slice(1)
           .map(Number)
       const expected = (box: { x: number; y: number; width: number; height: number }) =>
@@ -368,7 +367,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   check(
     'five pages on a two-cell two-sided grid make four PDF pages with a blank last back',
     new RegExp(`Pages:\\s+${oddImposed.papers * 2}\\b`).test(oddInfo) && blankBack.pixels.every((value) => value >= 254),
-    oddInfo.match(/Pages:\s+\d+/)?.[0],
+    (/Pages:\s+\d+/.exec(oddInfo))?.[0],
   )
 
   const limits = readFileSync(path.join(output, 'pages-limits.txt'), 'utf8')

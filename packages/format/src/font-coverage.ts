@@ -109,7 +109,7 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
     }
   }
   const cuts = [...boundaries].sort((left, right) => left - right)
-  const slices: Array<{ weight: Range; ranges: Range[] }> = []
+  const slices: { weight: Range; ranges: Range[] }[] = []
   for (let index = 0; index < cuts.length - 1; index++) {
     const weight: Range = [cuts[index] as number, (cuts[index + 1] as number) - 1]
     const covered = candidates.flatMap((candidate) =>

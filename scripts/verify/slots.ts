@@ -42,11 +42,11 @@ export async function verifySlots(h: Harness) {
     const logo = document.querySelector<HTMLIFrameElement>('#mina iframe')?.getAttribute('srcdoc')
     const exposed = window as unknown as {
       slotFacts: {
-        reports: Array<{ fill: string | null; slots: Record<string, string> }>
+        reports: { fill: string | null; slots: Record<string, string> }[]
         refuseError?: string
         inlineRefuseElapsed: number
         failedAsset?: { slots: Record<string, string> }
-        stagePreflight?: { issues: Array<{ check: string; subject: string; location?: { folio?: string } }> }
+        stagePreflight?: { issues: { check: string; subject: string; location?: { folio?: string } }[] }
         stageScale?: number
       }
       slotPrintFacts: string
@@ -121,7 +121,7 @@ export async function verifySlots(h: Harness) {
   await page.evaluate(() => (window as unknown as { itemSettingsAuthoring: { flush(): Promise<void> } }).itemSettingsAuthoring.flush())
   const saved = await page.evaluate(
     () =>
-      (window as unknown as { itemSettingsFacts: { saves: Array<{ values: Record<string, string> }> } }).itemSettingsFacts.saves.at(-1)
+      (window as unknown as { itemSettingsFacts: { saves: { values: Record<string, string> }[] } }).itemSettingsFacts.saves.at(-1)
         ?.values.name,
   )
   check('editing a value saves through the host handler', saved === 'Hand Name', String(saved))

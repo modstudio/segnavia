@@ -37,7 +37,7 @@ interface Token {
 }
 export interface ContentOperation {
   end: number
-  operands: Array<{ end: number; kind: 'name' | 'number'; raw: string; start: number }>
+  operands: { end: number; kind: 'name' | 'number'; raw: string; start: number }[]
   operator: string
   start: number
 }
@@ -235,7 +235,7 @@ function applyColorOperator(
   destination: PressDestination,
   fillSpace: string | undefined,
   strokeSpace: string | undefined,
-  stack: Array<{ fill?: string; stroke?: string }>,
+  stack: { fill?: string; stroke?: string }[],
   registrationNames: ReadonlySet<string> | undefined,
   visit: ((found: Replacement) => void) | undefined,
 ): { fill?: string; stroke?: string } {

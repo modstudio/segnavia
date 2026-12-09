@@ -74,7 +74,7 @@ describe('headless base styles', () => {
 
   test('the page clips without becoming a scroll container and leaves the sheet unshifted', () => {
     expect(BASE_CSS).toContain('segnavia-page:not([unstyled])){display:block;position:relative;overflow:hidden;overflow:clip}')
-    const sheetRule = BASE_CSS.match(/\.segnavia-page__sheet\)\{([^}]*)\}/)?.[1]
+    const sheetRule = (/\.segnavia-page__sheet\)\{([^}]*)\}/.exec(BASE_CSS))?.[1]
     expect(sheetRule).toContain('position:relative')
     expect(sheetRule).not.toMatch(/(?:^|;)inset|z-index/)
     expect(BASE_CSS).not.toContain('.segnavia-page__heading-marker')
@@ -91,7 +91,7 @@ describe('headless base styles', () => {
   })
 
   test('keeps generated outline headings in the structure tree without visible geometry', () => {
-    const rule = BASE_CSS.match(/:where\(\[data-segnavia-outline-heading\]\)\{([^}]*)\}/)?.[1]
+    const rule = (/:where\(\[data-segnavia-outline-heading\]\)\{([^}]*)\}/.exec(BASE_CSS))?.[1]
     expect(rule).toContain('inline-size:1px')
     expect(rule).toContain('block-size:1px')
     expect(rule).toContain('overflow:hidden')

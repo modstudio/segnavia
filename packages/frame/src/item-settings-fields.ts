@@ -119,7 +119,7 @@ export class FieldsPanel {
         onAdd: () => this.actions.onAddFill(),
         onRemove: () => this.actions.onRemoveFill(),
       })
-      this.fillControl = { renderer: renderer as ItemSettingsControlRenderer<typeof view, never>, control }
+      this.fillControl = { renderer: renderer, control }
       this.switcher.replaceChildren(control.element)
     } else this.fillControl.control.update(view)
   }
@@ -207,7 +207,7 @@ export class FieldsPanel {
         control.element.dataset.action = action
         if (mounted) mounted.control.element.replaceWith(control.element)
         else mount.actions.append(control.element)
-        mounted = { renderer: renderer as ItemSettingsControlRenderer<ItemSettingsActionView, never>, control }
+        mounted = { renderer: renderer, control }
         mount.actionControls.set(action, mounted)
       } else mounted.control.update(actionView)
       if (mount.actions.children[index] !== mounted.control.element)

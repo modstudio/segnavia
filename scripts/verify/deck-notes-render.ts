@@ -46,7 +46,7 @@ export async function verifyLongDeckNotes(renderer: Renderer, work: string, chec
       compactText.includes(longToken) &&
       thumbnails === 1 &&
       notesFit,
-    `${info.match(/Pages:\s+\d+/)?.[0] ?? 'page count absent'}, last=${text.includes('Line 60: rendered notes continue.')}, token=${compactText.includes(longToken)}, thumbnail=${thumbnails}, fit=${notesFit}`,
+    `${(/Pages:\s+\d+/.exec(info))?.[0] ?? 'page count absent'}, last=${text.includes('Line 60: rendered notes continue.')}, token=${compactText.includes(longToken)}, thumbnail=${thumbnails}, fit=${notesFit}`,
   )
 
   const portraitNotes = 'Portrait notes stay entirely visible.'

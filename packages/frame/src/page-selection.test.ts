@@ -94,7 +94,7 @@ class TestFrame extends TestElement {
 }
 
 const messageListeners = new Set<(event: MessageEvent) => void>()
-const headingScrolls: Array<{ marker: TestElement; options?: ScrollIntoViewOptions; firstChild: boolean }> = []
+const headingScrolls: { marker: TestElement; options?: ScrollIntoViewOptions; firstChild: boolean }[] = []
 const testDocument = {
   createElement(name: string) {
     return name === 'iframe' ? new TestFrame() : new TestElement()
@@ -193,7 +193,7 @@ function loadSlottedPage(harness: ReturnType<typeof selectionHarness>) {
   harness.page.slots = {
     fill: { id: 'filled', values: { logo: { asset: 'logo' } } },
     resolveAsset: () => asset.promise,
-  } as SlotsOptions
+  }
   harness.page.load({
     ...htmlPage('<img data-slot-src="logo">'),
     data: { slots: [{ key: 'logo', label: 'Logo', type: 'image' }] },

@@ -294,7 +294,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
       binding: binding === 'RightToLeft' ? 'right-to-left' : 'left-to-right',
       margin: readMargin(margin),
     },
-    spreads: spreadResult.values as IdmlSpread[],
+    spreads: spreadResult.values,
     sections: sections(designmap),
     masterSpreads: masterResult.values as IdmlMasterSpread[],
     stories,

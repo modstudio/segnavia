@@ -135,7 +135,7 @@ function installCreateElement() {
 }
 
 test('attachment reads the visible page before opening item settings', () => {
-  const opened: Array<{ pageId: string }> = []
+  const opened: { pageId: string }[] = []
   const documentElement = Object.assign(new EventTarget(), {
     currentPageIndex: 2,
     pages: [] as Page[],

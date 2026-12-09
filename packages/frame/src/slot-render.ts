@@ -83,7 +83,7 @@ export function prepareSlots(
 }
 
 export function prepareSlotCollection(
-  items: ReadonlyArray<readonly SlotDeclaration[] | undefined>,
+  items: readonly (readonly SlotDeclaration[] | undefined)[],
   options: SlotsOptions | undefined,
   signal?: AbortSignal,
 ): Promise<PreparedSlots> {

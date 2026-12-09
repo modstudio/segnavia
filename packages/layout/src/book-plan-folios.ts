@@ -26,8 +26,8 @@ export interface BookPlanNumbering {
 }
 
 export interface BookPlanFolioResult {
-  folios: Array<string | null>
-  folioPrints: Array<boolean | null>
+  folios: (string | null)[]
+  folioPrints: (boolean | null)[]
   numberingTotals: string[]
   total: string
 }

@@ -77,6 +77,6 @@ describe('W3C design-token exchange', () => {
     [{ bad: { $type: 'color', token: { $value: '{missing.token}' } } }, /bad.token.*unresolved/],
     [{ bad: { $type: 'color', first: { $value: '{bad.second}' }, second: { $value: '{bad.first}' } } }, /cyclic alias/],
   ])('refuses unsupported import %p with its path', (input, message) => {
-    expect(() => importDesignTokens(input)).toThrow(message as RegExp)
+    expect(() => importDesignTokens(input)).toThrow(message)
   })
 })

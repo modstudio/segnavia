@@ -142,7 +142,7 @@ async function measuredOverflow(tab: Tab, pageWidth: number): Promise<MeasuredOv
         left -= margin * scale
         right += margin * scale
       }
-      const legacy = style.clip.match(/^rect\((?:([^, ]+)[, ]+)(?:([^, ]+)[, ]+)(?:([^, ]+)[, ]+)([^, )]+)\)$/)
+      const legacy = /^rect\((?:([^, ]+)[, ]+)(?:([^, ]+)[, ]+)(?:([^, ]+)[, ]+)([^, )]+)\)$/.exec(style.clip)
       if (legacy) {
         const length = (value: string | undefined, fallback: number) =>
           value && value !== 'auto' ? Number.parseFloat(value) * scale : fallback

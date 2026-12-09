@@ -102,7 +102,7 @@ function bodyChoices(page: {
   body?: PageBody
   html?: string
   markdown?: string
-}): Array<{ field: 'body' | 'html' | 'markdown'; body: PageBody }> {
+}): { field: 'body' | 'html' | 'markdown'; body: PageBody }[] {
   return [
     ...(page.body === undefined ? [] : [{ field: 'body' as const, body: page.body }]),
     ...BODY_SHORTHANDS.flatMap(({ field, body }) => (page[field] === undefined ? [] : [{ field, body: body(page[field]) }])),

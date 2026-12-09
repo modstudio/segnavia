@@ -49,7 +49,7 @@ function capturedSlotStates(slotFits: readonly Record<string, string>[]): Record
 
 export function surfacePreflight(preflight: ComposedPreflight | undefined, total: number): SurfacePreflight | undefined {
   if (!preflight || !preflightEnabled(preflight.profile)) return undefined
-  const captures: Array<SurfacePreflightCapture & { order: number; location?: { readonly folio?: string } }> = []
+  const captures: (SurfacePreflightCapture & { order: number; location?: { readonly folio?: string } })[] = []
   return {
     capture: (position) => (capture) =>
       captures.push({

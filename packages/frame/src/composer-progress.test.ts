@@ -59,7 +59,7 @@ describe('compose progress policy', () => {
 
   test('reports rising progress through a multi-page dress', async () => {
     const placed: number[] = []
-    const reports: Array<{ pages: number; total: number }> = []
+    const reports: { pages: number; total: number }[] = []
     const reportsAtYield: number[] = []
     let time = 0
     const step = Math.ceil(COMPOSE_PROGRESS_YIELD_MS / 2)
@@ -91,7 +91,7 @@ describe('compose progress policy', () => {
     { name: 'an out-of-range selection', pages: ['a', 'b'], only: 3, placed: [], final: { pages: 0, total: 0 } },
   ])('ends at the count actually dressed for $name', async ({ pages, only, placed: expectedPlaced, final }) => {
     const placed: number[] = []
-    const reports: Array<{ pages: number; total: number }> = []
+    const reports: { pages: number; total: number }[] = []
     await dressPlanPagesImplementation(
       { pages },
       only,
@@ -155,8 +155,8 @@ describe('compose progress policy', () => {
   })
 
   test('catches an off-by-one only filter by placing the third page as index 2', async () => {
-    const placed: Array<{ page: string; index: number }> = []
-    const reports: Array<{ pages: number; total: number }> = []
+    const placed: { page: string; index: number }[] = []
+    const reports: { pages: number; total: number }[] = []
     await dressPlanPagesImplementation(
       { pages: ['a', 'b', 'c', 'd'] },
       3,

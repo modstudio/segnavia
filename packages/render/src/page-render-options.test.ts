@@ -201,7 +201,7 @@ const renderOptionSamples = {
 } as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
 
 test('schema output survives render-call parsing for every render option schema', () => {
-  for (const call of Object.keys(RENDER_OPTION_SCHEMAS) as Array<keyof typeof RENDER_OPTION_SCHEMAS>) {
+  for (const call of Object.keys(RENDER_OPTION_SCHEMAS) as (keyof typeof RENDER_OPTION_SCHEMAS)[]) {
     const sample = renderOptionSamples[call]
     expect(Object.keys(sample).sort()).toEqual(Object.keys(RENDER_OPTION_SCHEMAS[call].shape).sort())
     const output = RENDER_OPTION_SCHEMAS[call].parse(sample)

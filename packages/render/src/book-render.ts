@@ -108,7 +108,7 @@ export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits,
 }
 
 /** Whether author markup or any author stylesheet declares a keep, which only the bridge's keep pass applies. */
-export function usesKeepWith(...sources: Array<string | undefined>): boolean {
+export function usesKeepWith(...sources: (string | undefined)[]): boolean {
   return sources.some((source) => source?.includes(KEEP_WITH_CUSTOM_PROPERTY) === true)
 }
 

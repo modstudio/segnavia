@@ -70,7 +70,7 @@ function breaksSchema(call: Extract<SchemaCall, 'bookPdf' | 'bookPlan'>) {
 }
 
 interface UnionIssue {
-  errors?: Array<Array<{ message: string; path: PropertyKey[] }>>
+  errors?: { message: string; path: PropertyKey[] }[][]
 }
 
 function planSchema() {

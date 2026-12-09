@@ -223,7 +223,7 @@ describe('board section commands', () => {
     const first = repeated.sections[0]
     if (!first) throw new Error('test board has no section')
     repeated.sections.push({ ...first, id: 'other' })
-    const cases: Array<[Board, unknown, RegExp, Parameters<typeof editBoard>[3]?]> = [
+    const cases: [Board, unknown, RegExp, Parameters<typeof editBoard>[3]?][] = [
       [
         fixture(),
         { type: 'section-remove', section: { id: 'missing' }, members: 'release' },

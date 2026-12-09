@@ -22,7 +22,7 @@ interface FitResult {
   stopped?: { strategy: FitStrategy; bound: number; excess: number }
 }
 function applyFitStyles(element: HTMLElement, styles: ReturnType<typeof fitApplication>['styles']) {
-  for (const [property, value] of Object.entries(styles) as Array<[keyof typeof styles, string]>) element.style[property] = value
+  for (const [property, value] of Object.entries(styles) as [keyof typeof styles, string][]) element.style[property] = value
 }
 
 function templatePageFits(

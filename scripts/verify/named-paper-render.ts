@@ -12,7 +12,7 @@ const close = (actual: number, expected: number) => Math.abs(actual - expected) 
 
 function markerDistanceFromTop(file: string): { distance: number | undefined; output: string } {
   const xml = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' })
-  const marker = xml.match(/<word\s+[^>]*yMin="(-?[\d.]+)"[^>]*>TOPMARK<\/word>/)
+  const marker = /<word\s+[^>]*yMin="(-?[\d.]+)"[^>]*>TOPMARK<\/word>/.exec(xml)
   return { distance: marker ? Number(marker[1]) : undefined, output: xml }
 }
 

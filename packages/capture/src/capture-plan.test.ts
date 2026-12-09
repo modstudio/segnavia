@@ -52,7 +52,7 @@ describe('capture manifest assembly', () => {
   test('keeps desktop shots primary and groups other shots by device', () => {
     const existing = shot('existing')
     const manifest: Manifest = { shots: { existing }, updatedAt: 'before' }
-    const results: Array<{ device: Device; shots: Shot[] }> = [
+    const results: { device: Device; shots: Shot[] }[] = [
       { device: 'desktop', shots: [shot('one')] },
       { device: 'phone', shots: [shot('one'), shot('two')] },
     ]

@@ -49,7 +49,7 @@ import type { SegnaviaPlayer } from './player-entry.ts'
 import type { StageFrameDetail } from './stage-frame-events.ts'
 import type { Assert, ElementPropertyWrites, EventProps, NativeEvent, PlainEvent } from './vue-types.ts'
 
-type ElementClasses = {
+interface ElementClasses {
   stage: SegnaviaStage
   thumbnail: SegnaviaThumbnail
   board: SegnaviaBoard

@@ -371,8 +371,8 @@ export function noteSeriesIssues(
   series: ResolvedNoteSeries[],
   mode: 'continuous' | 'paginated',
   declared: NoteSeriesInput[] = [],
-): Array<{ path: (string | number)[]; message: string }> {
-  const issues: Array<{ path: (string | number)[]; message: string }> = []
+): { path: (string | number)[]; message: string }[] {
+  const issues: { path: (string | number)[]; message: string }[] = []
   series.forEach((item, index) => {
     if (mode === 'continuous' && (item.placement === 'chapter' || item.placement === 'part')) {
       issues.push({

@@ -17,8 +17,8 @@ async function colorResidues(bytes: Uint8Array, forbiddenSpaces: Set<string>, fo
   const found = new Set<string>()
   const seen = new WeakSet<object>()
   const scanObject = (object: unknown): void => {
-    if (!object || typeof object !== 'object' || seen.has(object as object)) return
-    seen.add(object as object)
+    if (!object || typeof object !== 'object' || seen.has(object)) return
+    seen.add(object)
     if (object instanceof PDFName) {
       const name = object.toString()
       if (forbiddenSpaces.has(name)) found.add(name)

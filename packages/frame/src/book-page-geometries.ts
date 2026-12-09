@@ -18,7 +18,7 @@ export interface ComposerPageGeometry {
   paperHeight: number
   columnGap: number
   columnCount: number
-  parents: Array<ResolvedParentPage & { textArea: { width: number; height: number } }>
+  parents: (ResolvedParentPage & { textArea: { width: number; height: number } })[]
 }
 
 export function composerParentGeometry<T extends ResolvedParentPage>(

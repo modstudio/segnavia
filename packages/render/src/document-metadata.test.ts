@@ -143,7 +143,7 @@ test.each([
 ] as const)('writes exact Info and XMP dates for %s', async (date, expectedPdf, expectedIso) => {
   const document = await PDFDocument.create({ updateMetadata: false })
   document.addPage()
-  const output = await withDocumentMetadata(await document.save(), undefined, date as OutputDate)
+  const output = await withDocumentMetadata(await document.save(), undefined, date)
   const loaded = await PDFDocument.load(output, { updateMetadata: false })
   const info = loaded.context.lookup(loaded.context.trailerInfo.Info, PDFDict)
 

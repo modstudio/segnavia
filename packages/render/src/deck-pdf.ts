@@ -170,7 +170,7 @@ async function renderHtmlSlides(
 async function composeRegularSlides(
   output: Awaited<ReturnType<typeof loadPdf>>,
   deck: Deck,
-  rendered: Array<{ index: number; bytes: Uint8Array }>,
+  rendered: { index: number; bytes: Uint8Array }[],
   notesGeometry: ReturnType<typeof notesLayoutGeometry> | undefined,
   pageOwners: readonly number[],
   press: DeckPressContext,
@@ -329,7 +329,7 @@ async function imposedDeckPdf(
   )
   const placements = new Map<
     number,
-    Array<{ placement: (typeof imposed.placements)[number]; layout: ReturnType<typeof pagePlacementLayout> }>
+    { placement: (typeof imposed.placements)[number]; layout: ReturnType<typeof pagePlacementLayout> }[]
   >()
   for (const placement of imposed.placements) {
     const fit = fitPage({ size: deck.size }, placement, imposition.fit)

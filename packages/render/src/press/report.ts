@@ -87,7 +87,7 @@ function outputDestination(document: PDFDocument): PressDestination {
   const intents = document.catalog.lookupMaybe(key('OutputIntents'), PDFArray)
   const intent = intents?.lookup(0, PDFDict)
   const profile = rawStreamOf(
-    intent?.get(key('DestOutputProfile')) ? document.context.lookup(intent.get(key('DestOutputProfile')) as PDFObject) : undefined,
+    intent?.get(key('DestOutputProfile')) ? document.context.lookup(intent.get(key('DestOutputProfile'))) : undefined,
   )
   return profile && numberOf(profile.dict, 'N') === 1 ? 'gray' : 'cmyk'
 }

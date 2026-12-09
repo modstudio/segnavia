@@ -119,7 +119,7 @@ function paints(document: PDFDocument, stream: PDFRawStream, inherited: PDFDict 
   const states = resources?.lookupMaybe(key('ExtGState'), PDFDict)
   const patterns = resources?.lookupMaybe(key('Pattern'), PDFDict)
   const xObjects = resources?.lookupMaybe(key('XObject'), PDFDict)
-  const stack: Array<PDFObject | undefined> = []
+  const stack: (PDFObject | undefined)[] = []
   const graphicsStack: EffectGraphicsState[] = []
   let graphicsState = EMPTY_EFFECT_GRAPHICS_STATE
   let pattern: PDFObject | undefined

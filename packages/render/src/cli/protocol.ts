@@ -96,7 +96,7 @@ function errorRecord(error: unknown): { name: string; message: string } {
 
 export function outcomeFromError(error: unknown): RenderOutcome {
   if (error instanceof RefusalError) {
-    const refusal = error as Refusal
+    const refusal = error
     return {
       exitCode: 2,
       stdout: new Uint8Array(),

@@ -16,7 +16,7 @@ const OFFLINE_ARGS = [
 export interface BookPaperCapture {
   index: number
   bytes: Uint8Array
-  regions: Array<{ name: string; box: Box }>
+  regions: { name: string; box: Box }[]
   blendedFacts: ComputedStyleFacts[]
   textWindow: Box
 }

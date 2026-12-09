@@ -76,8 +76,8 @@ function recordBook(html: string): DocumentInput {
 }
 
 interface PagePaint {
-  bands: Array<{ start: number; end: number }>
-  textAreaBands: Array<{ start: number; end: number }>
+  bands: { start: number; end: number }[]
+  textAreaBands: { start: number; end: number }[]
   firstGray: number | undefined
   lastGray: number | undefined
   leftSideRows: number
@@ -102,8 +102,8 @@ function graySpan(width: number, height: number, at: (x: number, y: number) => n
   return found && found.right >= found.left ? found : undefined
 }
 
-function contiguousBands(rows: readonly number[]): Array<{ start: number; end: number }> {
-  const bands: Array<{ start: number; end: number }> = []
+function contiguousBands(rows: readonly number[]): { start: number; end: number }[] {
+  const bands: { start: number; end: number }[] = []
   for (const row of rows) {
     const band = bands.at(-1)
     if (band && row === band.end + 1) band.end = row
@@ -169,13 +169,13 @@ function hasBandAtTextTop(paint: PagePaint | undefined): boolean {
 }
 
 function hasTop(paint: PagePaint | undefined): boolean {
-  if (!paint || paint.firstGray === undefined) return false
+  if (paint?.firstGray === undefined) return false
   const firstGray = paint.firstGray
   return paint.bands.some((band) => band.end < firstGray && band.end - band.start >= 5)
 }
 
 function hasBottom(paint: PagePaint | undefined): boolean {
-  if (!paint || paint.lastGray === undefined) return false
+  if (paint?.lastGray === undefined) return false
   const lastGray = paint.lastGray
   return paint.bands.some((band) => band.start > lastGray && band.end - band.start >= 5)
 }
@@ -195,7 +195,7 @@ async function render(renderer: Renderer, work: string, stem: string, input: Doc
   const raster = path.join(work, stem)
   writeFileSync(pdf, bytes)
   execFileSync('pdftoppm', ['-r', String(DPI), '-gray', pdf, raster])
-  const count = Number(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }).match(/Pages:\s+(\d+)/)?.[1] ?? 0)
+  const count = Number((/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' })))?.[1] ?? 0)
   return Array.from({ length: count }, (_, index) => pagePaint(`${raster}-${index + 1}.pgm`))
 }
 

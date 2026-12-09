@@ -142,7 +142,7 @@ function entryShape(entry: BookItem): { entry: BookItem; fields: BookHtmlField[]
       entry: copy,
       fields: [
         {
-          html: copy.html as string,
+          html: copy.html,
           furniture: false,
           ...('pageGeometry' in copy ? { pageGeometry: copy.pageGeometry } : {}),
           replace: (html) => (copy.html = html),
@@ -276,7 +276,7 @@ async function resolveBookShape<T extends Book | BookView>(
   preflight?: PlacementPreflight,
 ): Promise<ExpandedBook<T>> {
   if (!placements) return expanded
-  const shape = 'frontMatter' in expanded.book ? bookShape(expanded.book as Book) : viewShape(expanded.book as BookView)
+  const shape = 'frontMatter' in expanded.book ? bookShape(expanded.book) : viewShape(expanded.book)
   const resolved = await Promise.all(
     shape.fields.map((field) =>
       resolvePlacements(field.html, {

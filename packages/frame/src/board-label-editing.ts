@@ -14,7 +14,7 @@ export function committedText(oldText: string, newText: string): string | undefi
   return newText !== oldText && newText.trim().length > 0 ? newText : undefined
 }
 
-export type LabelDoubleClickTarget = { kind: 'handle' | 'label'; id: string }
+export interface LabelDoubleClickTarget { kind: 'handle' | 'label'; id: string }
 
 export function labelDoubleClickTarget(
   handleId: string | undefined,
@@ -42,7 +42,7 @@ export function withoutLabelWidth(
 ): Board | undefined {
   const label = board?.labels.find((entry) => entry.id === id)
   const currentWidth = shapes.labels[id]?.width
-  if (!board || !label || label.width === undefined || currentWidth === undefined) return undefined
+  if (!board || label?.width === undefined || currentWidth === undefined) return undefined
   const unwrapped = withLabelWidth(label, undefined)
   const anchored = { ...unwrapped, x: labelXForWidth(label, currentWidth, labelShape(unwrapped).width) }
   return { ...board, labels: board.labels.map((entry) => (entry.id === id ? anchored : entry)) }

@@ -5,7 +5,7 @@ import { marked } from 'marked'
 const { richMarkdownManager } = await import('./markdown-rich-extensions.ts')
 const { parseRichDocument, saveRichDocument } = await import('./markdown-rich-save.ts')
 
-type Content = { type?: string; text?: string; attrs?: Record<string, unknown>; content?: Content[] }
+interface Content { type?: string; text?: string; attrs?: Record<string, unknown>; content?: Content[] }
 
 function appendToLastText(nodes: Content[], suffix = ' EDIT') {
   const texts: Content[] = []
@@ -63,8 +63,8 @@ test('opaque inline families keep exact source beside Hebrew text', () => {
   ]
   for (const source of cases) {
     const expected = source.includes('\n\n')
-      ? source.slice(0, source.indexOf('\n\n')).match(/(?:\\.|&[^ ]+;|\[\^[^\]]+\]|!?\[[^\]]+\]\[[^\]]+\]|<kbd>.*<\/kbd>)/)?.[0]
-      : source.match(/(?:\\.|&[^ ]+;|<kbd>.*<\/kbd>|<a\nhref="x">.*<\/a>)/)?.[0]
+      ? (/(?:\\.|&[^ ]+;|\[\^[^\]]+\]|!?\[[^\]]+\]\[[^\]]+\]|<kbd>.*<\/kbd>)/.exec(source.slice(0, source.indexOf('\n\n'))))?.[0]
+      : (/(?:\\.|&[^ ]+;|<kbd>.*<\/kbd>|<a\nhref="x">.*<\/a>)/.exec(source))?.[0]
     if (!expected) throw new Error(`missing expected construct in ${source}`)
     expect(editedRoundTrip(`${source}\n`).saved, source).toContain(expected)
   }

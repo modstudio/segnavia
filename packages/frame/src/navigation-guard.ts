@@ -3,7 +3,7 @@ const navigationGuardKey = Symbol.for('@segnavia/frame/navigation-guard')
 export { parseDeckLoad } from './deck-load-origin.ts'
 
 interface NavigationGuardState {
-  guards: Array<(reason: NavigationGuardReason) => void | Promise<void>>
+  guards: ((reason: NavigationGuardReason) => void | Promise<void>)[]
   running?: Promise<void>
 }
 

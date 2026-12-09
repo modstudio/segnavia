@@ -2,8 +2,8 @@ import { ELEMENT_PROPERTY_DESCRIPTORS } from '@segnavia/frame/element-properties
 import { MARKDOWN_EDITOR_PROPERTIES } from '../../packages/markdown-editor/src/element-properties.ts'
 import type { Harness } from './harness.ts'
 
-type VueFacts = {
-  events: Array<{ name: string; detail: unknown }>
+interface VueFacts {
+  events: { name: string; detail: unknown }[]
   lateReplay: Record<string, { instance: boolean; ownProperty: boolean; value: boolean; effect?: boolean }>
   titles: Record<string, unknown>
 }

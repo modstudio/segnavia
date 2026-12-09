@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 import { RAW_INLINE_NAME } from './markdown-rich-raw-inline.ts'
 
-type MeaningfulOptions = {
+interface MeaningfulOptions {
   keepEmptyArrays?: boolean
   omitDefaultTableSpans?: boolean
 }
@@ -21,7 +21,7 @@ export function meaningfulAttributes(value: unknown, options: MeaningfulOptions 
     if (!options.keepEmptyArrays && Array.isArray(item) && item.length === 0) continue
     if (options.omitDefaultTableSpans && (key === 'colspan' || key === 'rowspan') && item === 1) continue
     const next = meaningfulAttributes(item, options, key === 'attrs' ? nodeType : undefined)
-    if (next && typeof next === 'object' && !Array.isArray(next) && Object.keys(next as Record<string, unknown>).length === 0) continue
+    if (next && typeof next === 'object' && !Array.isArray(next) && Object.keys(next).length === 0) continue
     out[key] = next
   }
   return out
@@ -34,7 +34,7 @@ export function withoutRecordedSourceAttrs(value: JSONContent): JSONContent {
   return {
     ...value,
     attrs,
-    marks: value.marks?.map((mark) => withoutRecordedSourceAttrs(mark as JSONContent)) as JSONContent['marks'],
+    marks: value.marks?.map((mark) => withoutRecordedSourceAttrs(mark)) as JSONContent['marks'],
     content: value.content?.map(withoutRecordedSourceAttrs),
   }
 }

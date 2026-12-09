@@ -46,7 +46,7 @@ export type PrintedPagesFit = (typeof PRINTED_PAGES_FITS)[number]
 
 export function printedPagesOption<const Values extends readonly string[]>(value: string, values: Values, name: string): Values[number] {
   if (!values.includes(value)) throw new RangeError(`${name} must be ${values.map((item) => `'${item}'`).join(' or ')}.`)
-  return value as Values[number]
+  return value
 }
 
 export function printedPagesScale(

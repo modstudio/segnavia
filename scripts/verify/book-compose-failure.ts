@@ -9,7 +9,7 @@ export async function verifyComposeFailure(h: Harness) {
       'error',
       (event) => {
         if (event.target instanceof HTMLElement && event.target.id === 'book-compose-failure')
-          facts.errors.push((event as ErrorEvent).message)
+          facts.errors.push((event).message)
       },
       true,
     )

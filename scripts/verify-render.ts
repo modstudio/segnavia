@@ -264,7 +264,7 @@ try {
   )
   const ownFile = path.join(work, 'own.pdf')
   writeFileSync(ownFile, own)
-  const size = execFileSync('pdfinfo', [ownFile], { encoding: 'utf8' }).match(/Page size:\s+([\d.]+) x ([\d.]+)/)
+  const size = /Page size:\s+([\d.]+) x ([\d.]+)/.exec(execFileSync('pdfinfo', [ownFile], { encoding: 'utf8' }))
   check(
     "with preferCssPageSize, the page's own @page size wins over its paper",
     Math.round(Number(size?.[1])) === 283 && Math.round(Number(size?.[2])) === 283,
@@ -279,8 +279,7 @@ try {
   const expectedBox = (box: { x: number; y: number; width: number; height: number }) =>
     [box.x, boxes.media.height - box.y - box.height, box.x + box.width, boxes.media.height - box.y].map((mm) => mm / MM_PER_PT)
   const actualBox = (name: string) =>
-    postcardInfo
-      .match(new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`))
+    (new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(postcardInfo))
       ?.slice(1)
       .map(Number)
   const closeBox = (actual: number[] | undefined, expected: number[]) =>
@@ -372,7 +371,7 @@ try {
   )
 
   const marginXml = execFileSync('pdftotext', ['-bbox', path.join(output, 'page-letter.pdf'), '-'], { encoding: 'utf8' })
-  const marker = marginXml.match(/<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>MARGIN_MARKER<\/word>/)
+  const marker = /<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>MARGIN_MARKER<\/word>/.exec(marginXml)
   check(
     'a PDF on named paper has its requested margins in the rendered content',
     Number(marker?.[1]) >= 42 && Number(marker?.[2]) >= 42,

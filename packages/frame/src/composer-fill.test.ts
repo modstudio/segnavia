@@ -80,12 +80,12 @@ test('template fill stages holders at their parent-rule areas', () => {
 })
 
 function fillRegion(options: { min?: string; max?: string; blockSize: (count: number) => number }) {
-  const children: Array<{
+  const children: {
     remove(): void
     setAttribute(name: string, value: string): void
     getAttribute(name: string): string | null
     cloneNode(): unknown
-  }> = []
+  }[] = []
   const child = () => {
     const held = {
       remove: () => children.splice(children.indexOf(held), 1),

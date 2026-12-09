@@ -103,7 +103,7 @@ function printedIssuePath(sectionPaths: Path[], issuePath: Path): Path {
 }
 
 function addResultIssues(
-  result: { success: true } | { success: false; error: { issues: Array<{ path: PropertyKey[]; message: string }> } },
+  result: { success: true } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } },
   path: (issuePath: Path) => Path,
   ctx: z.RefinementCtx,
 ): void {

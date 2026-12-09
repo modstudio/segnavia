@@ -20,7 +20,7 @@ test('re-bounds the composed attribute and reports it once', () => {
 
   expect(reports).toHaveLength(1)
   expect(reports[0]).toMatchObject({ status: 'warnings', omitted: { 'region-overset': 2 } })
-  expect((reports[0] as { issues: Array<{ subject: string }> }).issues[0]?.subject).toHaveLength(256)
+  expect((reports[0] as { issues: { subject: string }[] }).issues[0]?.subject).toHaveLength(256)
 })
 
 test('reports before refusing an error with the preview message', () => {
@@ -123,7 +123,7 @@ test('surface preflight includes unmeasured refuse slot errors', () => {
 })
 
 test('surface preflight orders captures by slide index instead of display folio', () => {
-  const reports: Array<{ issues: readonly { location?: { folio?: string } }[] }> = []
+  const reports: { issues: readonly { location?: { folio?: string } }[] }[] = []
   const preflight = surfacePreflight(resolveRenderPreflight({ profile: 'default', report: (report) => reports.push(report) }), 2)
   preflight?.capture({ index: 1, folio: 'Slide two' })({ slotFits: [{ title: 'overflowed' }], fontFailures: [] })
   preflight?.capture({ index: 0, folio: 'Slide one' })({ slotFits: [{ title: 'overflowed' }], fontFailures: [] })

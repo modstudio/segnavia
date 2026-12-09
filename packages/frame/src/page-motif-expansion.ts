@@ -64,7 +64,7 @@ export function expandPageLogoMotifs<T extends HtmlPage | PrintedHtmlPage>(page:
     ...page,
     ...('html' in page ? { html: expandLogoMotifs(page.html, logo, owner) } : {}),
     ...(printedPages ? { printedPages } : {}),
-  } as T
+  }
 }
 
 export function pageMotifRefusal(bodyHtml: readonly string[], regions: readonly ParentRegion[]): MotifRefusedError | undefined {
@@ -92,7 +92,7 @@ export function motifSummary(results: ExpandedMotifs[]) {
 
 export async function expandPageMotifs(
   page: HtmlPage | PrintedHtmlPage,
-  bodies: ReadonlyArray<{ html: string; lang: string | undefined }>,
+  bodies: readonly { html: string; lang: string | undefined }[],
   regions: readonly ParentRegion[],
   parentLang: string | undefined,
   motifs: MotifsOptions,

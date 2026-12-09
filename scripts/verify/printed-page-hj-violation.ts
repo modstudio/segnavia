@@ -4,7 +4,7 @@ import type { Page } from 'playwright-core'
 import type { Harness } from './harness.ts'
 
 interface HjViolationReport {
-  issues?: Array<{ check?: string; subject?: string; location?: { folio?: string } }>
+  issues?: { check?: string; subject?: string; location?: { folio?: string } }[]
 }
 
 export async function verifyPrintedPageHjViolation(page: Page, check: Harness['check']): Promise<void> {

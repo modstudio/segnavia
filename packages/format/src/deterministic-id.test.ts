@@ -21,7 +21,7 @@ test('mints repeatable ids while skipping nested node and block ids', () => {
 })
 
 test('collects ids once when the helper is created', () => {
-  const input = { id: 'document', children: [] as Array<{ id: string }> }
+  const input = { id: 'document', children: [] as { id: string }[] }
   const newId = deterministicNewId(input)
   input.children.push({ id: 'document-1' })
 

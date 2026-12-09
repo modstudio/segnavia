@@ -310,7 +310,7 @@ function pageUnits(measurements: Measurements, page: PlanPage): PaginateUnit[] {
   return placed
 }
 
-function textVariablesForReplay(measurements: Measurements, pages: PlanPage[]): Array<Record<string, string>> {
+function textVariablesForReplay(measurements: Measurements, pages: PlanPage[]): Record<string, string>[] {
   const declarations = measurements.variables.filter((variable) => variable.kind === 'text')
   const textVariables = resolveVariablesAcrossPages(pages, (page) => pageUnits(measurements, page), declarations)
   return pages.map((page, index) => {

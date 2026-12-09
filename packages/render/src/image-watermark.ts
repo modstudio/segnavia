@@ -87,7 +87,7 @@ export async function injectImageWatermark(
     await tab.evaluate(() => document.fonts.ready)
     await root.evaluate(fitWatermarkText)
     const failedImages = await root.evaluate(async (shadow) => {
-      const images = [...(shadow as ShadowRoot).querySelectorAll('img')]
+      const images = [...(shadow).querySelectorAll('img')]
       const results = await Promise.allSettled(images.map((image) => image.decode()))
       return results.flatMap((result, index) => {
         if (result.status === 'fulfilled') return []
