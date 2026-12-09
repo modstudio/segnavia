@@ -3,7 +3,7 @@ import { type ImpositionInput, Limits, type OriginApproval, type Plan } from '@s
 import { z } from 'zod'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
-import type { BookPdfOptions, BookPlanOptions, PagePdfOptions, PagesPdfOptions } from './renderer.ts'
+import type { BookPdfOptions, BookPlanOptions, CoverImageOptions, PageImageOptions, PagePdfOptions, PagesPdfOptions, SlideImageOptions } from './renderer.ts'
 
 const imposition: ImpositionInput = {
   paper: 'letter',
@@ -14,6 +14,15 @@ const imposition: ImpositionInput = {
   cell: { width: 2.625, height: 1 },
   margin: { top: 0.5, right: 0, bottom: 0, left: 0.1875 },
   gap: { column: 0.125, row: 0 },
+  sides: 'one',
+  flip: 'long',
+  fill: 'sequence',
+  fit: 'contain',
+  skip: 0,
+  dir: 'ltr',
+  marks: false,
+  cornerMarks: false,
+  markColor: 'black',
 }
 
 test('accepts imposition for pagesPdf and refuses it for pagePdf', () => {
@@ -89,17 +98,57 @@ const renderOptionSamples = {
   },
   bookPlan: { ...sharedRenderDataSample, breaks: ['chapter-2'] },
   pagePdf: pagePdfDataSample,
-  pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: false },
+  pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: undefined },
+  pageImage: {
+    ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
+    format: 'jpeg',
+    omitBackground: false,
+    quality: [90, 80],
+    scale: 2,
+    width: 640,
+    watermark: { text: 'Draft', opacity: 0.5 },
+    page: 2,
+  },
+  coverImage: {
+    ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
+    format: 'webp',
+    omitBackground: true,
+    quality: [90, 80],
+    width: 640,
+    watermark: { text: 'Draft', opacity: 0.5 },
+  },
+  slideImage: {
+    ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
+    format: 'png',
+    omitBackground: true,
+    quality: [90, 80],
+    scale: 2,
+    width: 640,
+    watermark: { text: 'Draft', opacity: 0.5 },
+  },
 } as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
 
 test('schema output survives render-call parsing for every render option schema', () => {
   for (const call of Object.keys(RENDER_OPTION_SCHEMAS) as Array<keyof typeof RENDER_OPTION_SCHEMAS>) {
     const sample = renderOptionSamples[call]
     expect(Object.keys(sample).sort()).toEqual(Object.keys(RENDER_OPTION_SCHEMAS[call].shape).sort())
-    const direct = parseRenderCallOptions(call, sample as never)
     const output = RENDER_OPTION_SCHEMAS[call].parse(sample)
+    expect(output as unknown).toEqual(sample)
+    const direct = parseRenderCallOptions(call, sample as never)
     expect(parseRenderCallOptions(call, output as never)).toEqual(direct)
   }
+})
+
+test.each(['pagePdf', 'pagesPdf'] as const)('%s refuses an unaccepted asOf zone', (call) => {
+  const value = { asOf: { zone: 'Bogus/Zone' } }
+  const message = 'asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change "Bogus/Zone" to an accepted zone.'
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value)).toThrow(message)
 })
 
 const refusalRows = [
@@ -196,6 +245,36 @@ test('emits input JSON Schema for render options and host limits', () => {
     },
     bookPlan: { type: 'object', properties: { breaks: { type: 'array', items: { type: 'string' } } } },
     pagesPdf: { type: 'object' },
+    pageImage: {
+      type: 'object',
+      properties: {
+        format: { type: 'string', enum: ['png', 'jpeg', 'webp'] },
+        omitBackground: { type: 'boolean' },
+        quality: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 100 } },
+        scale: { type: 'number', exclusiveMinimum: 0 },
+        width: { type: 'number', exclusiveMinimum: 0 },
+        page: { type: 'integer', exclusiveMinimum: 0 },
+      },
+    },
+    coverImage: {
+      type: 'object',
+      properties: {
+        format: { type: 'string', enum: ['png', 'webp'] },
+        omitBackground: { type: 'boolean' },
+        quality: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 100 } },
+        width: { type: 'integer', exclusiveMinimum: 0 },
+      },
+    },
+    slideImage: {
+      type: 'object',
+      properties: {
+        format: { type: 'string', enum: ['png', 'jpeg', 'webp'] },
+        omitBackground: { type: 'boolean' },
+        quality: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 100 } },
+        scale: { type: 'number', exclusiveMinimum: 0 },
+        width: { type: 'number', exclusiveMinimum: 0 },
+      },
+    },
   })
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
 })
@@ -250,8 +329,18 @@ test('derived option types accept readonly, iterable and callback values typed c
     breaks: ['chapter-2'],
   }
   const bookPlan: BookPlanOptions = { asOf: undefined, origins: approvals, breaks: ['chapter-2'] }
+  const pageImage: PageImageOptions = {
+    origins: new Set(approvals),
+    proof: { profile: Uint8Array.of(1) },
+    preflight: { profile: 'strict', report: () => undefined },
+  }
+  const coverImage: CoverImageOptions = { width: 640, origins: approvals, preflight: { report: () => undefined } }
+  const slideImage: SlideImageOptions = { origins: approvals, inline: (src) => src, preflight: { report: () => undefined } }
   expect(parseRenderCallOptions('pagePdf', page).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('pagesPdf', pages).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('pageImage', pageImage).proof?.profile).toEqual(Uint8Array.of(1))
+  expect(parseRenderCallOptions('coverImage', coverImage).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('slideImage', slideImage).inline).toBe(slideImage.inline)
   expect(parseRenderCallOptions('bookPdf', bookPdf).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('bookPlan', bookPlan).origins).toEqual([...approvals])
 })

@@ -114,6 +114,9 @@ test('only vector-composing PDF operations create a placed PDF registry', () => 
   expect(parseRenderCallOptions('pagesPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
   expect(parseRenderCallOptions('bookPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
   expect(parseRenderCallOptions('bookPlan', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
+  expect(parseRenderCallOptions('pageImage', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
+  expect(parseRenderCallOptions('coverImage', { width: 200, placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
+  expect(parseRenderCallOptions('slideImage', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
 })
 
 test('placed PDF validation replaces host rotation and UserUnit with source facts', async () => {

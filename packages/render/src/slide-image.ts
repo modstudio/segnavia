@@ -1,7 +1,7 @@
 import { type Deck, resolveDirection } from '@segnavia/format'
 import { COMPOSE_FAILURE_ATTRIBUTE, PRINT_READY_ATTRIBUTE } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
-import { type PrintOptions, printableDeckValue, resolveDeckMedia } from '@segnavia/frame/print-document'
+import { printableDeckValue, resolveDeckMedia } from '@segnavia/frame/print-document'
 import type { EstablishedPageDay } from '@segnavia/html'
 import { fontLoadSetup, type TabRunner } from './browser-tab.ts'
 import { captureImage } from './capture-image.ts'
@@ -10,14 +10,14 @@ import { RenderRefusedError } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { enforceImageBytes } from './image-bytes.ts'
 import { imageWatermarkPage, injectImageWatermark, nestedFrameFontFacts, selectedImageWatermarkMarkup } from './image-watermark.ts'
-import { assetSetup, type ParsedComposedRenderOptions, type SlideImageOptions } from './options.ts'
+import { assetSetup } from './options.ts'
 import { outputDate } from './output-date.ts'
 import { surfacePreflight } from './preflight.ts'
 import { renderProgressReporter, renderProgressStages } from './progress.ts'
 import { proofCapturedImage, proofCaptureOptions } from './proof-image.ts'
 import type { RenderDeadline } from './render-deadline.ts'
 import { readinessRefusal, recordedLayoutRefusal, renderReadiness } from './render-readiness.ts'
-import { PAGE_READY_BOUND_MS } from './renderer.ts'
+import { PAGE_READY_BOUND_MS, type ParsedSlideImageOptions } from './renderer.ts'
 import { slotsForDocument } from './slot-document.ts'
 import { fillDeckForDay } from './slot-fill.ts'
 import { stampImage } from './stamp-image.ts'
@@ -45,7 +45,7 @@ async function waitForSlideLayout(tab: Parameters<Parameters<TabRunner>[1]>[0]):
 export async function renderSlideImage(
   deck: Deck,
   index: number,
-  opts: ParsedComposedRenderOptions<SlideImageOptions> & Pick<PrintOptions, 'inline'>,
+  opts: ParsedSlideImageOptions,
   services: SlideImageServices,
   deadline: RenderDeadline,
   established: EstablishedPageDay,

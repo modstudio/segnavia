@@ -1,26 +1,33 @@
 import { renderIssuePath } from '@segnavia/format'
-import type { CoverImageOptions } from './cover-image.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
-import type { PageImageOptions, ProofImageOptions } from './options.ts'
+import type { ProofImageOptions } from './options.ts'
 import {
   BOOK_PDF_HOST_OPTION_KEYS,
   BOOK_PLAN_HOST_OPTION_KEYS,
   BookPdfOptionsSchema,
   BookPlanOptionsSchema,
+  COVER_IMAGE_HOST_OPTION_KEYS,
+  CoverImageOptionsSchema,
+  PAGE_IMAGE_HOST_OPTION_KEYS,
   PAGE_PDF_HOST_OPTION_KEYS,
+  PageImageOptionsSchema,
   PagePdfOptionsSchema,
   PagesPdfOptionsSchema,
+  SLIDE_IMAGE_HOST_OPTION_KEYS,
+  SlideImageOptionsSchema,
 } from './render-option-schemas.ts'
 import type {
   BookPdfOptions,
   BookPlanOptions,
+  CoverImageOptions,
   DeckPdfInputOptions,
+  PageImageOptions,
   PagePdfOptions,
   PagesPdfInputOptions,
   PdfPageImageOptions,
   RenderCall,
-  SlideImageInputOptions,
+  SlideImageOptions,
   StampPdfOptions,
 } from './renderer.ts'
 
@@ -52,8 +59,6 @@ const RENDER_KEYS = {
 } as const
 
 const AS_OF_KEYS = { moment: true, anchors: true, asOf: true } as const
-const IMAGE_KEYS = { motifs: true, format: true, omitBackground: true, proof: true, quality: true, scale: true, width: true, watermark: true } as const
-
 function schemaOptionKeys<const Shape extends Record<string, unknown>>(shape: Shape): Record<keyof Shape, true> {
   return Object.fromEntries(Object.keys(shape).map((key) => [key, true])) as Record<keyof Shape, true>
 }
@@ -79,23 +84,13 @@ export const PAGES_PDF_OPTION_KEYS = {
 } as const satisfies Record<keyof PagesPdfInputOptions, true>
 
 export const PAGE_IMAGE_OPTION_KEYS = {
-  ...RENDER_KEYS,
-  ...IMAGE_KEYS,
-  page: true,
-  preflight: true,
-  ...AS_OF_KEYS,
+  ...schemaOptionKeys(PageImageOptionsSchema.shape),
+  ...PAGE_IMAGE_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof PageImageOptions, true>
 
 export const COVER_IMAGE_OPTION_KEYS = {
-  ...RENDER_KEYS,
-  motifs: true,
-  quality: true,
-  watermark: true,
-  preflight: true,
-  ...AS_OF_KEYS,
-  width: true,
-  format: true,
-  omitBackground: true,
+  ...schemaOptionKeys(CoverImageOptionsSchema.shape),
+  ...COVER_IMAGE_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof CoverImageOptions, true>
 
 export const DECK_PDF_OPTION_KEYS = {
@@ -119,12 +114,9 @@ export const DECK_PDF_OPTION_KEYS = {
 } as const satisfies Record<keyof DeckPdfInputOptions, true>
 
 export const SLIDE_IMAGE_OPTION_KEYS = {
-  ...RENDER_KEYS,
-  ...IMAGE_KEYS,
-  preflight: true,
-  ...AS_OF_KEYS,
-  inline: true,
-} as const satisfies Record<keyof SlideImageInputOptions, true>
+  ...schemaOptionKeys(SlideImageOptionsSchema.shape),
+  ...SLIDE_IMAGE_HOST_OPTION_KEYS,
+} as const satisfies Record<keyof SlideImageOptions, true>
 
 export const PROOF_IMAGE_OPTION_KEYS = {
   profile: true,

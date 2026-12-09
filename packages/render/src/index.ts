@@ -23,11 +23,11 @@ import { renderDeckVideo } from './deck-video.ts'
 import { DECK_VIDEO_OPTION_KEYS } from './deck-video-option-keys.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
 import { pdfWithBackdropRasters } from './effects/raster.ts'
-import { parseCoverImageOptions, parseDeckPdfOptions, parsePageImageOptions, parseProofImageOptions, parseSlideImageOptions } from './entry-options.ts'
+import { parseDeckPdfOptions, parseProofImageOptions } from './entry-options.ts'
 import { launchUnavailable, RenderRefusedError, relaunchUnavailable } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { NO_NETWORK_ARGS } from './no-network-args.ts'
-import { copyLimits, enforceDeckLimits, innerLimits, type OverflowEntry, parseImageRenderOptions } from './options.ts'
+import { copyLimits, enforceDeckLimits, innerLimits, type OverflowEntry } from './options.ts'
 import { outputDate } from './output-date.ts'
 import { resolveRenderDayContext } from './page-as-of.ts'
 import { prepareRenderedPage, prepareRenderedPageValue } from './page-document.ts'
@@ -241,18 +241,19 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       })
     },
     async pageImage(input, opts = {}) {
-      const parsedOptions = parsePageImageOptions(opts)
+      const parsedOptions = parseRenderCallOptions('pageImage', opts)
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const prepared = await prepareRenderedPage(input, parsedOptions, parsedOptions.motifs, deadline.signal, 'screen')
         return renderPreparedPageImage(prepared, parsedOptions, deadline, withTab)
       })
     },
     async coverImage(input, opts) {
-      opts = parseCoverImageOptions(opts)
-      const page = resolveEdition(parseDocument(input.page, { newId: opts.newId }), opts.edition)
+      const parsedOptions = parseRenderCallOptions('coverImage', opts)
+      const page = resolveEdition(parseDocument(input.page, { newId: parsedOptions.newId }), parsedOptions.edition)
       const cover = Cover.parse({ ...input, page })
       const plan = coverImagePlan(cover, opts)
-      const options = parseImageRenderOptions(plan.options, 'coverImage')
+      const { width: _width, ...coverOptions } = parsedOptions
+      const options = { ...coverOptions, format: plan.options.format, scale: plan.options.scale }
       return await withinRenderPermit(options.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const established = await resolveRenderDayContext(cover.page, options, deadline.signal)
         const prepared = await prepareRenderedPageValue(cover.page, options, options.motifs, deadline.signal, established, 'screen')
@@ -344,7 +345,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
 
     async slideImage(input, index, opts = {}) {
-      const options = parseSlideImageOptions(opts)
+      const options = parseRenderCallOptions('slideImage', opts)
       return withinRenderPermit(options.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const deck = await resolveRenderDeck(input, options.newId, options.brandSource, deadline.signal, options.edition)
         const established = await resolveRenderDayContext(deck, options, deadline.signal)

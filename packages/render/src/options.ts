@@ -26,8 +26,7 @@ import { sourcePdfPageFacts } from './placed-pdf-source.ts'
 import { type ComposedPreflight, type RenderPreflightOptions, resolveRenderPreflight } from './preflight.ts'
 import type { PressReport } from './press/types.ts'
 import { RenderProgress, type RenderProgressOptions } from './progress.ts'
-import type { RenderCall } from './renderer.ts'
-import { parseWatermark, type Watermark } from './watermark-options.ts'
+import type { Watermark } from './watermark-options.ts'
 
 export type Font = FontFace
 
@@ -252,14 +251,7 @@ export interface ImageOptions extends RenderOptions {
   watermark?: Watermark
 }
 
-export interface PageImageOptions extends ImageOptions, AsOfInputs {
-  page?: number
-  preflight?: RenderPreflightOptions
-}
-
 export type ComposedRenderInput = RenderOptions & { preflight?: RenderPreflightOptions }
-
-export type SlideImageOptions = ImageOptions & ComposedRenderInput & AsOfInputs
 
 export type ComposedRenderOptions = RenderOptions & { preflight?: ComposedPreflight }
 
@@ -274,24 +266,6 @@ export function parseComposedRenderOptions<T extends ComposedRenderInput>(option
 export type PageRenderOptions = ComposedRenderInput & AsOfInputs
 
 export type ParsedPageRenderOptions = ComposedRenderOptions & AsOfInputs
-
-export type ParsedPageImageOptions = ParsedComposedRenderOptions<PageImageOptions>
-
-export function parseImageRenderOptions<T extends ImageOptions & ComposedRenderInput>(
-  options: T,
-  call: Extract<RenderCall, 'pageImage' | 'coverImage' | 'slideImage'>,
-): ParsedComposedRenderOptions<T> {
-  if (options.omitBackground !== undefined && typeof options.omitBackground !== 'boolean') {
-    throw new RenderRefusedError(`${call} options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.`)
-  }
-  if (options.omitBackground && options.format === 'jpeg') {
-    throw new RenderRefusedError(
-      "options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal",
-    )
-  }
-  const parsed = parseComposedRenderOptions(options)
-  return { ...parsed, watermark: parseWatermark(parsed.watermark, call) }
-}
 
 export interface ProofImageOptions {
   profile: Uint8Array

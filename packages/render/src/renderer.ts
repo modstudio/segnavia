@@ -2,22 +2,31 @@ import type { CoverInput, DocumentInput, DocumentMetadata, FontFace, ImpositionI
 import type { MotifsOptions } from '@segnavia/frame/motifs'
 import type { PrintOptions } from '@segnavia/frame/print-document'
 import type { AsOfInputs } from '@segnavia/html'
-import type { CoverImageOptions } from './cover-image.ts'
+import type { COVER_IMAGE_OMITTED } from './cover-image.ts'
 import type { InputRefusal } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
 import type {
   ComposedRenderInput,
-  PageImageOptions,
+  ComposedRenderOptions,
+  ImageOptions,
   PageRenderOptions,
   ParsedComposedRenderOptions,
   ParsedPageRenderOptions,
   ProofImageOptions,
   RenderOptions,
-  SlideImageOptions,
 } from './options.ts'
 import type { MergedPdf, MergePart } from './pdf-merge.ts'
+import type { RenderPreflightOptions } from './preflight.ts'
 import type { PdfOptions } from './protection-options.ts'
-import type { BookPdfDataOptions, BookPlanDataOptions, PagePdfDataOptions, PagesPdfDataOptions } from './render-option-schemas.ts'
+import type {
+  BookPdfDataOptions,
+  BookPlanDataOptions,
+  CoverImageDataOptions,
+  PageImageDataOptions,
+  PagePdfDataOptions,
+  PagesPdfDataOptions,
+  SlideImageDataOptions,
+} from './render-option-schemas.ts'
 import type { DeckVideo, DeckVideoOptions } from './video-options.ts'
 import type { Watermark } from './watermark-options.ts'
 
@@ -79,6 +88,29 @@ export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
   imposition?: ImpositionInput
   skipRefused?: { report(refused: readonly InputRefusal[]): void }
 }
+type LegacyPageImageOptions = ImageOptions & AsOfInputs & { page?: number; preflight?: RenderPreflightOptions }
+type ImageHostFields = 'origins' | 'effects' | 'preflight' | 'asOf' | 'pageWidths' | 'watermark'
+type PageImageHostExtensions = OptionalHostOptions<Omit<LegacyPageImageOptions, keyof PageImageDataOptions>> & {
+  [Field in ImageHostFields]?: HostExtendedField<PageImageDataOptions[Field], LegacyPageImageOptions[Field]> | undefined
+}
+export type PageImageOptions = SchemaOptionsWithHostExtensions<PageImageDataOptions, PageImageHostExtensions>
+type ParsedImageOptions<Options> = Omit<Options, 'preflight' | 'progress'> & ComposedRenderOptions
+export type ParsedPageImageOptions = ParsedImageOptions<PageImageOptions>
+type LegacyCoverImageOptions = Omit<LegacyPageImageOptions, (typeof COVER_IMAGE_OMITTED)[number]> & {
+  width: number
+  format?: 'webp' | 'png'
+}
+type CoverImageHostExtensions = OptionalHostOptions<Omit<LegacyCoverImageOptions, keyof CoverImageDataOptions>> & {
+  [Field in ImageHostFields]?: HostExtendedField<CoverImageDataOptions[Field], LegacyCoverImageOptions[Field]> | undefined
+}
+export type CoverImageOptions = SchemaOptionsWithHostExtensions<CoverImageDataOptions, CoverImageHostExtensions>
+export type ParsedCoverImageOptions = ParsedImageOptions<CoverImageOptions>
+type LegacySlideImageOptions = ImageOptions & ComposedRenderInput & AsOfInputs & Pick<PrintOptions, 'inline'>
+type SlideImageHostExtensions = OptionalHostOptions<Omit<LegacySlideImageOptions, keyof SlideImageDataOptions>> & {
+  [Field in ImageHostFields]?: HostExtendedField<SlideImageDataOptions[Field], LegacySlideImageOptions[Field]> | undefined
+}
+export type SlideImageOptions = SchemaOptionsWithHostExtensions<SlideImageDataOptions, SlideImageHostExtensions>
+export type ParsedSlideImageOptions = ParsedImageOptions<SlideImageOptions>
 export type BookPdfOptions = SchemaOptionsWithHostExtensions<BookPdfDataOptions, BookPdfHostExtensions>
 export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
 export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
@@ -103,7 +135,7 @@ export interface Renderer {
   coverImage(cover: CoverInput, options: CoverImageOptions): Promise<Uint8Array>
   deckPdf(deck: DocumentInput, options?: ComposedRenderInput & PdfOptions & PrintOptions & AsOfInputs & { watermark?: Watermark }): Promise<Uint8Array>
   deckVideo(deck: DocumentInput, options: DeckVideoOptions): Promise<DeckVideo>
-  slideImage(deck: DocumentInput, index: number, options?: SlideImageOptions & Pick<PrintOptions, 'inline'>): Promise<Uint8Array>
+  slideImage(deck: DocumentInput, index: number, options?: SlideImageOptions): Promise<Uint8Array>
   proofImage(image: Uint8Array, options: ProofImageOptions): Promise<Uint8Array>
   pdfPageImage(bytes: Uint8Array, options: PdfPageImageOptions): Promise<Uint8Array>
   stampPdf(bytes: Uint8Array, options?: StampPdfOptions): Promise<Uint8Array>
@@ -115,4 +147,3 @@ export type RenderCall = Exclude<keyof Renderer, 'close'>
 export type PagesPdfInputOptions = NonNullable<Parameters<Renderer['pagesPdf']>[1]>
 export type DeckPdfInputOptions = NonNullable<Parameters<Renderer['deckPdf']>[1]>
 export type DeckVideoInputOptions = Parameters<Renderer['deckVideo']>[1]
-export type SlideImageInputOptions = NonNullable<Parameters<Renderer['slideImage']>[2]>

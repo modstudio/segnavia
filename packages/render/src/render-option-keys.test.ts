@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
-import type { CoverImageOptions } from './cover-image.ts'
 import { DECK_VIDEO_OPTION_KEYS } from './deck-video-option-keys.ts'
-import type { PageImageOptions, ProofImageOptions } from './options.ts'
+import type { ProofImageOptions } from './options.ts'
 import type { PdfPermissions, PERMISSION_OPTION_KEYS, PROTECTION_OPTION_KEYS, Protection } from './protection-options.ts'
 import {
   type BOOK_PDF_OPTION_KEYS,
@@ -18,11 +17,13 @@ import {
 import type {
   BookPdfOptions,
   BookPlanOptions,
+  CoverImageOptions,
   DeckPdfInputOptions,
   DeckVideoInputOptions,
+  PageImageOptions,
   PagePdfOptions,
   PagesPdfInputOptions,
-  SlideImageInputOptions,
+  SlideImageOptions,
 } from './renderer.ts'
 import type { WATERMARK_OPTION_KEYS, WATERMARK_POSITION_OPTION_KEYS, Watermark } from './watermark-options.ts'
 
@@ -43,7 +44,7 @@ const exactPageImageKeys: Same<keyof typeof PAGE_IMAGE_OPTION_KEYS, keyof PageIm
 const exactCoverImageKeys: Same<keyof typeof COVER_IMAGE_OPTION_KEYS, keyof CoverImageOptions> = true
 const exactDeckPdfKeys: Same<keyof typeof DECK_PDF_OPTION_KEYS, keyof DeckPdfInputOptions> = true
 const exactDeckVideoKeys: Same<keyof typeof DECK_VIDEO_OPTION_KEYS, keyof DeckVideoInputOptions> = true
-const exactSlideImageKeys: Same<keyof typeof SLIDE_IMAGE_OPTION_KEYS, keyof SlideImageInputOptions> = true
+const exactSlideImageKeys: Same<keyof typeof SLIDE_IMAGE_OPTION_KEYS, keyof SlideImageOptions> = true
 const exactProofImageKeys: Same<keyof typeof PROOF_IMAGE_OPTION_KEYS, keyof ProofImageOptions> = true
 const exactProtectionKeys: Same<keyof typeof PROTECTION_OPTION_KEYS, keyof Protection> = true
 const exactPermissionKeys: Same<keyof typeof PERMISSION_OPTION_KEYS, keyof PdfPermissions> = true

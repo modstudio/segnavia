@@ -2,7 +2,7 @@ export { FontRefusedError } from '@segnavia/frame/fonts'
 export type { MotifsOptions } from '@segnavia/frame/motifs'
 export type { PreparedSlots, ResolvedPlacement, ResolvePlacement } from '@segnavia/html'
 export { captureImage } from './capture-image.ts'
-export { COVER_IMAGE_OMITTED, type CoverImageOptions, type CoverImagePlan, coverImagePlan } from './cover-image.ts'
+export { COVER_IMAGE_OMITTED, type CoverImagePlan, coverImagePlan } from './cover-image.ts'
 export { type DirectoryFontSourceOptions, directoryFontSource } from './directory-font-source.ts'
 export type { EffectsReport } from './effects/types.ts'
 export {
@@ -29,10 +29,8 @@ export type {
   OverflowEntry,
   OverflowPart,
   OverflowReport,
-  PageImageOptions,
   ProofImageOptions,
   RenderOptions,
-  SlideImageOptions,
 } from './options.ts'
 export { type MergedPdf, type MergePart, type PdfPartRefusal, PdfPartsRefusedError } from './pdf-merge.ts'
 export { RenderPreflight, type RenderPreflightOptions } from './preflight.ts'
@@ -46,14 +44,17 @@ export {
   type BookPdfOptions,
   type BookPlanOptions,
   CONTAINER_ARGS,
+  type CoverImageOptions,
   DEFAULT_JS_HEAP_MB,
   PAGE_READY_BOUND_MS,
+  type PageImageOptions,
   type PagePdfOptions,
   type PagesPdfOptions,
   type PdfPageImageOptions,
   RENDER_BOUND_MS,
   type Renderer,
   type RendererOptions,
+  type SlideImageOptions,
   type StampPdfOptions,
 } from './renderer.ts'
 export { filledBook } from './slot-fill.ts'
