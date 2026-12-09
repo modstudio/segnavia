@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { parseEslintReport, parseTypescriptReport } from './strict-reports.ts'
+import { parseEslintReport, parseTypescriptReport, strictRootsForChanges } from './strict-reports.ts'
 
 describe('strict report parsers', () => {
   test('parses ESLint JSON with a measured finding', () => {
@@ -47,5 +47,14 @@ describe('strict report parsers', () => {
         message: 'Type string is not assignable to number.',
       },
     ])
+  })
+
+  test('selects changed roots and their transitive importers for branch scope', () => {
+    const staged = strictRootsForChanges(['packages/format/src/index.ts'], false)
+    const branch = strictRootsForChanges(['packages/format/src/index.ts'], true)
+    expect(staged).toEqual(['packages/format'])
+    expect(branch).toContain('packages/layout')
+    expect(branch).toContain('packages/frame')
+    expect(branch).toContain('packages/capture')
   })
 })

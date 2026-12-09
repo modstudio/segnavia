@@ -11,6 +11,8 @@ import { selectChangedTests } from './checks/changed.ts'
 import { checkDrawingInputs } from './checks/drawing-inputs.ts'
 import { hostNamesFile } from './checks/host-names.ts'
 import { checkRandomUuidSource } from './checks/random-uuid-source.ts'
+import { type RatchetChange, type RefusedFinding, ratchetDecision } from './checks/ratchet.ts'
+import { type ChangedPath, changedPaths, restorePendingSwap, withBaseSwap } from './checks/ratchet-swap.ts'
 import type { PackageExports } from './checks/readme.ts'
 import { type ChangesetRelease, checkReleasePlan, type DeclaredChangeset } from './checks/release-plan.ts'
 import {
@@ -32,6 +34,7 @@ import {
 import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects.ts'
 import { selectChangedStrictSourceFiles } from './checks/strict-files.ts'
 import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
+import { collectStrictFindings, strictRootsForChanges } from './checks/strict-reports.ts'
 import { checkStyledAppearance } from './checks/styled-appearance.ts'
 import {
   checkStyledParts,
@@ -326,10 +329,66 @@ function gitLines(args: string[]): string[] {
 }
 
 function changedFiles(staged: boolean): string[] {
-  if (staged) return gitLines(['diff', '--cached', '--name-only', '--no-renames', '--diff-filter=ACMRD'])
+  const changes = changedPaths(ROOT, strictBase(staged), staged)
+  return [...new Set(changes.flatMap((change) => [change.basePath, change.headPath]).filter((file) => file !== undefined))]
+}
+
+function strictBase(staged: boolean): string {
+  if (staged) return 'HEAD'
   const [mergeBase] = gitLines(['merge-base', 'HEAD', 'origin/main'])
   if (!mergeBase) throw new Error('Could not find the merge base with origin/main.')
-  return gitLines(['diff', '--name-only', '--no-renames', '--diff-filter=ACMRD', mergeBase])
+  return mergeBase
+}
+
+function strictFiles(changes: readonly ChangedPath[], side: 'base' | 'head'): string[] {
+  const files = changes.flatMap((change) => {
+    const file = side === 'base' ? change.basePath : change.headPath
+    return file !== undefined && /\.tsx?$/u.test(file) ? [file] : []
+  })
+  return [...new Set(files)]
+}
+
+function ratchetChange(changes: readonly ChangedPath[]): RatchetChange {
+  const changed = changes.flatMap((change) => [change.basePath, change.headPath]).filter((file) => file !== undefined)
+  const renames = changes.flatMap((change): [string, string][] =>
+    change.status === 'renamed' && change.headPath !== undefined && change.basePath !== undefined
+      ? [[change.headPath, change.basePath]]
+      : [],
+  )
+  return { changedPaths: new Set(changed), renames: new Map(renames) }
+}
+
+function printRatchetRefusal(finding: RefusedFinding): void {
+  const reason =
+    finding.reason === 'grew'
+      ? `grew from ${String(finding.previousMeasure)} to ${String(finding.measure)}; shrink it to ${String(finding.previousMeasure)} or below`
+      : 'introduced by this change; fix it, or remove the change that caused it'
+  console.error(`✗ strict-ratchet  ${finding.path}:${String(finding.line)}: ${finding.rule} ${finding.message} (${reason})`)
+}
+
+async function checkStrictRatchet(staged: boolean): Promise<boolean> {
+  try {
+    restorePendingSwap(ROOT)
+    const base = strictBase(staged)
+    const changes = changedPaths(ROOT, base, staged)
+    const change = ratchetChange(changes)
+    const roots = strictRootsForChanges([...change.changedPaths], !staged)
+    const headFiles = staged ? strictFiles(changes, 'head') : undefined
+    const baseFiles = staged ? strictFiles(changes, 'base') : undefined
+    const head = await collectStrictFindings(ROOT, roots, headFiles)
+    const baseFindings = await withBaseSwap(ROOT, base, changes, () => collectStrictFindings(ROOT, roots, baseFiles))
+    const refused = ratchetDecision({ base: baseFindings, head, change })
+    if (refused.length === 0) {
+      console.log(`✓ strict-ratchet (${roots.length.toLocaleString('en-US')} roots)`)
+      return true
+    }
+    for (const finding of refused) printRatchetRefusal(finding)
+    return false
+  } catch (error) {
+    console.error(`✗ strict-ratchet  could not compare strict findings: ${error instanceof Error ? error.message : String(error)}`)
+    console.error('  Fix the reported tool or base error, then run the check again.')
+    return false
+  }
 }
 
 const names = hostNames()
@@ -361,15 +420,18 @@ if (findings.length === 0) {
 }
 
 const changed = process.argv.includes('--changed')
-const selection = changed ? selectChangedTests(changedFiles(process.argv.includes('--staged')), PACKAGES) : undefined
+const staged = process.argv.includes('--staged')
+const selection = changed ? selectChangedTests(changedFiles(staged), PACKAGES) : undefined
 const testPaths = selection
   ? [...selection.packages.map((name) => `packages/${name}`), ...(selection.scripts ? ['scripts'] : [])]
   : ['packages', 'scripts']
 
-const results = [await run('biome', ['bunx', 'biome', 'check', '.']), await run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.'])]
-const lintFiles = changed
-  ? selectChangedStrictSourceFiles(changedFiles(process.argv.includes('--staged')), STRICT_SOURCE_ROOTS)
-  : STRICT_SOURCE_ROOTS
+const results = [
+  await checkStrictRatchet(staged),
+  await run('biome', ['bunx', 'biome', 'check', '.']),
+  await run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.']),
+]
+const lintFiles = changed ? selectChangedStrictSourceFiles(changedFiles(staged), STRICT_SOURCE_ROOTS) : STRICT_SOURCE_ROOTS
 if (lintFiles.length > 0) results.push(await run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles]))
 else console.log('✓ lint (no strict files selected)')
 if (STRICT_SOURCE_ROOTS.length > 0) results.push(await run('strict types', ['bunx', 'tsc', '-p', 'tsconfig.strict.json']))

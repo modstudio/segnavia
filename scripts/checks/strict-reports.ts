@@ -2,13 +2,46 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { ESLint as ESLintRunner } from 'eslint'
-import type { StrictSourceRoot } from '../../architecture.ts'
+import { PACKAGES, type StrictSourceRoot } from '../../architecture.ts'
 import { strictEslintConfig } from '../../eslint.config.ts'
 import type { StrictFinding } from './ratchet.ts'
 
 export interface StrictReport {
   findings: StrictFinding[]
   raw: string
+}
+
+function rootForPath(file: string): StrictSourceRoot | undefined {
+  if (file.startsWith('scripts/')) return 'scripts'
+  if (file.startsWith('fixtures/')) return 'fixtures'
+  const [directory, packageName] = file.split('/')
+  if (directory !== 'packages' || packageName === undefined || !Object.hasOwn(PACKAGES, packageName)) return undefined
+  return `packages/${packageName}`
+}
+
+function packageName(root: StrictSourceRoot): string | undefined {
+  return root.startsWith('packages/') ? root.slice('packages/'.length) : undefined
+}
+
+export function strictRootsForChanges(files: readonly string[], includeDependents: boolean): StrictSourceRoot[] {
+  const roots = new Set(files.map(rootForPath).filter((root) => root !== undefined))
+  if (!includeDependents) return [...roots].sort()
+  let added = true
+  while (added) {
+    added = false
+    for (const [name, rule] of Object.entries(PACKAGES)) {
+      const root: StrictSourceRoot = `packages/${name}`
+      if (roots.has(root)) continue
+      const dependsOnSelected = [...roots]
+        .map(packageName)
+        .filter((dependency) => dependency !== undefined)
+        .some((dependency) => rule.imports.includes(`@segnavia/${dependency}`))
+      if (!dependsOnSelected) continue
+      roots.add(root)
+      added = true
+    }
+  }
+  return [...roots].sort()
 }
 
 interface RawLintMessage {
@@ -159,4 +192,17 @@ export async function typescriptStrictReport(cwd: string, root: StrictSourceRoot
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true })
   }
+}
+
+export async function collectStrictFindings(
+  cwd: string,
+  roots: readonly StrictSourceRoot[],
+  eslintFiles?: readonly string[],
+): Promise<StrictFinding[]> {
+  if (roots.length === 0) return []
+  const [eslint, ...typescript] = await Promise.all([
+    eslintStrictReport(cwd, roots, eslintFiles),
+    ...roots.map((root) => typescriptStrictReport(cwd, root)),
+  ])
+  return [...eslint.findings, ...typescript.flatMap((report) => report.findings)]
 }
