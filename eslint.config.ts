@@ -2,7 +2,7 @@ import js from '@eslint/js'
 import jest from 'eslint-plugin-jest'
 import sonarjs from 'eslint-plugin-sonarjs'
 import tseslint from 'typescript-eslint'
-import { STRICT_SOURCE_ROOTS, type StrictSourceRoot } from './architecture.ts'
+import { LINE_WIDTH, STRICT_SOURCE_ROOTS, type StrictSourceRoot } from './architecture.ts'
 import { STRICT_LINT_IGNORES, strictSourceFileGlobs } from './scripts/checks/strict-files.ts'
 import { SUPPRESSION_TERMS } from './scripts/checks/suppressions.ts'
 
@@ -32,7 +32,7 @@ const typeAwareRules = {
 
 const typeScriptCaps = {
   'max-depth': ['error', 3],
-  'max-len': ['error', { code: 140, ignoreComments: false, ignoreUrls: true }],
+  'max-len': ['error', { code: LINE_WIDTH, ignoreComments: false, ignoreUrls: true }],
   'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
   'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
   'max-params': ['error', 4],
