@@ -2,7 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { ZodError } from 'zod'
 import { Document } from './document.ts'
 
-interface Issue { path: PropertyKey[]; message: string }
+interface Issue {
+  path: PropertyKey[]
+  message: string
+}
 
 function issues(input: unknown): Issue[] {
   const result = Document.safeParse(input)

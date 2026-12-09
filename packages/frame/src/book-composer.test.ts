@@ -174,8 +174,8 @@ test('composer reads the section numbering attributes written by the book docume
     ],
   })
   const html = bookDocument(book).html
-  const cover = (/<section[^>]*id="cover"(?:\s[^>]*)?>/.exec(html))?.[0]
-  const text = (/<section[^>]*id="text"(?:\s[^>]*)?>/.exec(html))?.[0]
+  const cover = /<section[^>]*id="cover"(?:\s[^>]*)?>/.exec(html)?.[0]
+  const text = /<section[^>]*id="text"(?:\s[^>]*)?>/.exec(html)?.[0]
   expect(cover).toBeDefined()
   expect(text).toBeDefined()
   expect(flowSectionNumbering(startTagElement(cover ?? ''))).toEqual({ counted: false, restart: undefined })

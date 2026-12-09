@@ -121,8 +121,8 @@ export async function verifySlots(h: Harness) {
   await page.evaluate(() => (window as unknown as { itemSettingsAuthoring: { flush(): Promise<void> } }).itemSettingsAuthoring.flush())
   const saved = await page.evaluate(
     () =>
-      (window as unknown as { itemSettingsFacts: { saves: { values: Record<string, string> }[] } }).itemSettingsFacts.saves.at(-1)
-        ?.values.name,
+      (window as unknown as { itemSettingsFacts: { saves: { values: Record<string, string> }[] } }).itemSettingsFacts.saves.at(-1)?.values
+        .name,
   )
   check('editing a value saves through the host handler', saved === 'Hand Name', String(saved))
 

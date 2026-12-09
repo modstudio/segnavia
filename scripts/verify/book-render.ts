@@ -373,7 +373,7 @@ export async function verifyBookRender(renderer: Renderer, work: string, check: 
     const xml = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' })
     const marker = /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)"[^>]*>BOOK_FLOW_MARKER<\/word>/.exec(xml)
     return {
-      pages: Number((/Pages:\s+(\d+)/.exec(info))?.[1]),
+      pages: Number(/Pages:\s+(\d+)/.exec(info)?.[1]),
       x: Number(marker?.[1]),
       y: Number(marker?.[2]),
       width: Number(marker?.[3]) - Number(marker?.[1]),

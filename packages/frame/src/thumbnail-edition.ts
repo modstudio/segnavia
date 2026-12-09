@@ -1,7 +1,10 @@
 import type { Document, DocumentInput } from '@segnavia/format'
 import { parseDocument, resolveEdition } from '@segnavia/html'
 
-export interface ThumbnailEditionSource { kind: 'deck' | 'page'; document: Document }
+export interface ThumbnailEditionSource {
+  kind: 'deck' | 'page'
+  document: Document
+}
 
 export function changeThumbnailEditionSource(
   kind: ThumbnailEditionSource['kind'],

@@ -56,7 +56,10 @@ export interface PaintedBoundsTracker {
   ): void
 }
 
-interface Operand { kind: string; raw: string }
+interface Operand {
+  kind: string
+  raw: string
+}
 type Handler = (state: TrackState, operands: Operand[]) => void
 
 const cloneGraphics = (graphics: Graphics): Graphics => ({

@@ -2,7 +2,9 @@ import { PREFLIGHT_ATTRIBUTE } from '@segnavia/frame/book-document'
 import { LAYOUT_PHASE_TIMEOUT_MS } from '@segnavia/frame/layout'
 import type { Harness } from './harness.ts'
 
-interface Plan { pages?: { windows?: { flow?: string }[] }[] }
+interface Plan {
+  pages?: { windows?: { flow?: string }[] }[]
+}
 
 async function bookFacts(h: Harness, name: string) {
   await h.page.goto(h.url(`layout-provider-book-${name}.html`))
@@ -32,7 +34,9 @@ function samePlan(left: Plan | null, right: Plan | null): boolean {
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
-interface FrameLike { locator(selector: string): { evaluate<T>(body: (element: Element) => T): Promise<T> } }
+interface FrameLike {
+  locator(selector: string): { evaluate<T>(body: (element: Element) => T): Promise<T> }
+}
 
 async function layoutBox(frame: FrameLike): Promise<{ x: number; y: number; width: number; height: number }> {
   return frame.locator('[data-layout-box]').evaluate((element) => {

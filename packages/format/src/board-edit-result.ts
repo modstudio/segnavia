@@ -85,7 +85,10 @@ export function changedEntities(
   })
 }
 
-interface BoardEntityAt { kind: BoardChangedKind; box: Box }
+interface BoardEntityAt {
+  kind: BoardChangedKind
+  box: Box
+}
 
 export function entityAt(board: Board, shapes: BoardShapes, id: string): BoardEntityAt | undefined
 export function entityAt(board: Board, shapes: BoardShapes): (id: string) => BoardEntityAt | undefined

@@ -233,14 +233,14 @@ test('printPages refuses an overflowed slot when its fit report arrives after th
   }
   let listening = false
   const add = printWindow.addEventListener.bind(printWindow)
-  printWindow.addEventListener = ((
+  printWindow.addEventListener = (
     type: string,
     listener: EventListenerOrEventListenerObject,
     options?: boolean | AddEventListenerOptions,
   ) => {
     if (type === 'message') listening = true
     add(type, listener, options)
-  })
+  }
   printWindow.document = {
     open() {},
     write() {},

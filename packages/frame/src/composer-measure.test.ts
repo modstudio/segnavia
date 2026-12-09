@@ -374,7 +374,7 @@ test('a figure with an in-flow table uses the table row bands', () => {
   })
   table.parentElement = figure
   const original = globalThis.getComputedStyle
-  globalThis.getComputedStyle = (() => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration)
+  globalThis.getComputedStyle = () => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration
   try {
     expect(measureLineBoxes(figure as unknown as Element, 0)).toEqual([{ top: 20, bottom: 60 }])
   } finally {

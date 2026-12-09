@@ -44,8 +44,8 @@ describe('note series document', () => {
     ]
     for (const document of documents) {
       const html = document.html
-      const footnotes = (/<div class="segnavia-footnotes"[^>]*>(.*?)<\/div>/.exec(html))?.[1]
-      const commentary = (/<div class="segnavia-notes-commentary" data-segnavia-note-series="commentary"[^>]*>(.*?)<\/div>/.exec(html))?.[1]
+      const footnotes = /<div class="segnavia-footnotes"[^>]*>(.*?)<\/div>/.exec(html)?.[1]
+      const commentary = /<div class="segnavia-notes-commentary" data-segnavia-note-series="commentary"[^>]*>(.*?)<\/div>/.exec(html)?.[1]
       expect(html.indexOf('class="segnavia-footnotes"')).toBeLessThan(html.indexOf('class="segnavia-notes-commentary"'))
       expect(footnotes).toContain('source')
       expect(footnotes).not.toContain('comment')
@@ -67,8 +67,8 @@ describe('note series document', () => {
       }),
     )
     const html = bookDocument(book).html
-    const footnotes = (/<aside data-segnavia-notes-galley data-segnavia-note-series="footnote"[^>]*>(.*?)<\/aside>/.exec(html))?.[1]
-    const commentary = (/<aside data-segnavia-notes-galley data-segnavia-note-series="commentary"[^>]*>(.*?)<\/aside>/.exec(html))?.[1]
+    const footnotes = /<aside data-segnavia-notes-galley data-segnavia-note-series="footnote"[^>]*>(.*?)<\/aside>/.exec(html)?.[1]
+    const commentary = /<aside data-segnavia-notes-galley data-segnavia-note-series="commentary"[^>]*>(.*?)<\/aside>/.exec(html)?.[1]
     expect(html.indexOf('data-segnavia-note-series="footnote"')).toBeLessThan(html.indexOf('data-segnavia-note-series="commentary"'))
     expect(footnotes).toContain('source')
     expect(footnotes).not.toContain('comment')

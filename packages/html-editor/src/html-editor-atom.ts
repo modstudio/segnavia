@@ -76,7 +76,7 @@ export function htmlAtom(options: HtmlAtomOptions) {
         {
           tag: `span[${HTML_ATOM_ATTRIBUTE}]`,
           getAttrs: (element) => {
-            const name = (element).getAttribute(HTML_ATOM_ATTRIBUTE)
+            const name = element.getAttribute(HTML_ATOM_ATTRIBUTE)
             return name !== null && DOUBLE_BRACE_ATOM_NAME.test(name) ? { name } : false
           },
         },

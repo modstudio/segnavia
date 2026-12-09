@@ -251,7 +251,10 @@ interface NamedSection {
   templated?: TemplatedSection
 }
 
-interface Issue { path: (string | number)[]; message: string }
+interface Issue {
+  path: (string | number)[]
+  message: string
+}
 
 function pathLabel(path: (string | number)[]): string {
   return path.join('.')

@@ -14,7 +14,10 @@ export function committedText(oldText: string, newText: string): string | undefi
   return newText !== oldText && newText.trim().length > 0 ? newText : undefined
 }
 
-export interface LabelDoubleClickTarget { kind: 'handle' | 'label'; id: string }
+export interface LabelDoubleClickTarget {
+  kind: 'handle' | 'label'
+  id: string
+}
 
 export function labelDoubleClickTarget(
   handleId: string | undefined,

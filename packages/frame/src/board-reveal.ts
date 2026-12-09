@@ -1,6 +1,11 @@
 import { type Board, type BoardItem, type BoardShapes, itemHeight, labelRectangle } from '@segnavia/format'
 
-interface RevealBounds { x: number; y: number; width: number; height: number }
+interface RevealBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 export type RevealTarget =
   | { kind: 'item'; item: BoardItem; bounds: RevealBounds }
   | { kind: 'label'; bounds: RevealBounds }

@@ -212,7 +212,12 @@ async function hideOutsideText(frame: Frame, hidden: boolean) {
   }, hidden)
 }
 
-interface EdgeBands { galleyStart: InkBand; galleyEnd: InkBand; pageStart: InkBand; pageEnd: InkBand }
+interface EdgeBands {
+  galleyStart: InkBand
+  galleyEnd: InkBand
+  pageStart: InkBand
+  pageEnd: InkBand
+}
 
 async function hideOtherGalleyBlocks(frame: Frame, view: InkWindow, hide: boolean) {
   await frame.evaluate(

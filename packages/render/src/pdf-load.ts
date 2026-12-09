@@ -63,7 +63,7 @@ function dictionaryValue(dictionary: string, key: string, bytes: Buffer): string
 }
 
 function streamType(dictionary: string, bytes: Buffer): 'ObjStm' | 'XRef' | undefined {
-  const direct = (new RegExp(`/Type${whitespace}*/(ObjStm|XRef)\\b`).exec(dictionary))?.[1]
+  const direct = new RegExp(`/Type${whitespace}*/(ObjStm|XRef)\\b`).exec(dictionary)?.[1]
   if (direct === 'ObjStm' || direct === 'XRef') return direct
   const reference = new RegExp(`/Type${whitespace}+(\\d+)${whitespace}+(\\d+)${whitespace}+R`).exec(dictionary)
   if (!reference?.[1] || !reference[2]) return undefined
@@ -72,7 +72,9 @@ function streamType(dictionary: string, bytes: Buffer): 'ObjStm' | 'XRef' | unde
 }
 
 function dictionaryToken(dictionary: string, key: string): string | undefined {
-  const value = (new RegExp(`/${key}${whitespace}*(\\[[^\\]]*\\]|<<[^>]*>>|/[A-Za-z0-9]+|\\d+${whitespace}+\\d+${whitespace}+R)`).exec(dictionary))?.[1]
+  const value = new RegExp(`/${key}${whitespace}*(\\[[^\\]]*\\]|<<[^>]*>>|/[A-Za-z0-9]+|\\d+${whitespace}+\\d+${whitespace}+R)`).exec(
+    dictionary,
+  )?.[1]
   if (!value) return dictionary.includes(`/${key}`) ? undefined : ''
   return value
 }

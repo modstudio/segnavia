@@ -30,7 +30,7 @@ export interface FidelitySession {
 
 export async function prepareEffectless(tab: Tab): Promise<void> {
   await tab.evaluate((effectlessCss) => {
-    const firstColor = (paint: string): string | undefined => (/rgba?\([^)]*\)/.exec(paint))?.[0]
+    const firstColor = (paint: string): string | undefined => /rgba?\([^)]*\)/.exec(paint)?.[0]
     const flattenBackground = (element: HTMLElement, pseudo?: '::before' | '::after'): void => {
       const paint = getComputedStyle(element, pseudo).backgroundImage
       if (!paint.includes('gradient(')) return
@@ -40,7 +40,7 @@ export async function prepareEffectless(tab: Tab): Promise<void> {
       element.style.setProperty('--fidelity-flat-color', firstColor(paint) ?? 'transparent')
     }
     const gradientColor = (paint: string): string => {
-      const id = (/url\(["']?#([^"')]+)["']?\)/.exec(paint))?.[1]
+      const id = /url\(["']?#([^"')]+)["']?\)/.exec(paint)?.[1]
       const stop = id ? document.querySelector(`#${CSS.escape(id)} stop`) : undefined
       return stop ? getComputedStyle(stop).stopColor : '#000'
     }

@@ -87,7 +87,7 @@ test('writes authored heading text while unwrapping links and removing note call
     ],
   })
   const html = bookDocument(book).html
-  const entry = (/<a href="#source"[^>]*>.*?<\/a>/.exec(html))?.[0]
+  const entry = /<a href="#source"[^>]*>.*?<\/a>/.exec(html)?.[0]
   expect(entry).toBe('<a href="#source" dir="ltr"><em>Linked</em> One Two</a>')
   expect(entry).not.toContain('<br>')
   expect(entry).not.toContain('ibid')

@@ -3,7 +3,7 @@ import { bookDocument } from './book-document.ts'
 import { parseBookFixture } from './book-test-fixture.ts'
 
 const chapter = (title: string, html: string) => ({ title, html })
-const sectionOpen = (html: string, id: string) => (new RegExp(`<section[^>]*id="${id}"(?:\\s[^>]*)?>`).exec(html))?.[0] ?? ''
+const sectionOpen = (html: string, id: string) => new RegExp(`<section[^>]*id="${id}"(?:\\s[^>]*)?>`).exec(html)?.[0] ?? ''
 
 test("chapter endnotes carry their owning chapter's part and division", () => {
   const result = bookDocument(

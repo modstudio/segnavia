@@ -19,7 +19,11 @@ import { MARKDOWN_CONVERTER_POLICY } from './markdown-policy.ts'
 import { printedSectionBodies } from './printed-section-flows.ts'
 import { sanitize } from './sanitize.ts'
 
-export interface MarkdownHeading { id: string; level: number; title: string }
+export interface MarkdownHeading {
+  id: string
+  level: number
+  title: string
+}
 export type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution'
 export type AlertLabels = Record<AlertKind, string>
 
@@ -78,7 +82,10 @@ interface HastNode {
 const GEOMETRY_STYLE =
   '<style>:where([data-segnavia-overflow]){max-inline-size:100%;overflow-x:auto}:where([data-segnavia-overflow]>table){inline-size:max-content;min-inline-size:100%}@media print{:where([data-segnavia-overflow]){overflow-x:visible}:where([data-segnavia-overflow]>table){inline-size:100%;max-inline-size:100%;min-inline-size:0}:where([data-segnavia-overflow]>pre){white-space:pre-wrap}}</style>'
 
-interface MarkdownResult { html: string; outline: MarkdownHeading[] }
+interface MarkdownResult {
+  html: string
+  outline: MarkdownHeading[]
+}
 
 const memo = new WeakMap<object, Map<string, MarkdownResult>>()
 

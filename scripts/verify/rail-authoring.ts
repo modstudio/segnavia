@@ -10,14 +10,12 @@ import { verifyReactAuthoring } from './react-authoring.ts'
 
 const PLAYER = 'segnavia-player'
 async function railOrder(h: Harness): Promise<{ deck: string[]; rail: string[] }> {
-  return h.page
-    .locator(PLAYER)
-    .evaluate((player: HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }) => ({
-      deck: player.controller.state.deck.slides.map((slide) => slide.id),
-      rail: [
-        ...(player.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll<HTMLElement>('li[data-slide-id]') ?? []),
-      ].map((item) => item.dataset.slideId ?? ''),
-    }))
+  return h.page.locator(PLAYER).evaluate((player: HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }) => ({
+    deck: player.controller.state.deck.slides.map((slide) => slide.id),
+    rail: [
+      ...(player.shadowRoot?.querySelector('segnavia-rail')?.shadowRoot?.querySelectorAll<HTMLElement>('li[data-slide-id]') ?? []),
+    ].map((item) => item.dataset.slideId ?? ''),
+  }))
 }
 async function verifyReloadedNotes(h: Harness) {
   const { page, check } = h
@@ -318,8 +316,7 @@ export async function verifyRailAuthoring(h: Harness) {
     const marker = second.dataset.insert
     second.dispatchEvent(new DragEvent('drop', { bubbles: true, composed: true, dataTransfer: transfer, clientX: box.left + 1 }))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    const slides = (player as HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }).controller.state.deck
-      .slides
+    const slides = (player as HTMLElement & { controller: { state: { deck: { slides: { id: string }[] } } } }).controller.state.deck.slides
     return { marker, ids: slides.map((slide) => slide.id).join(',') }
   })
   check(

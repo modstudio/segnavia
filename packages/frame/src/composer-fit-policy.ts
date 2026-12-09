@@ -45,9 +45,7 @@ export function fitBounds(
   const bounds = strategies.flatMap((strategy, index) => {
     const fallback = strategy === 'tracking' ? '0px' : strategy === 'leading' ? '1' : '1px'
     const min = readValue(mins[index] ?? fallback, strategy, absolutePx)
-    const max = maxes[index]
-      ? readValue(maxes[index], strategy, absolutePx)
-      : { value: authored[strategy], unit: units[strategy] }
+    const max = maxes[index] ? readValue(maxes[index], strategy, absolutePx) : { value: authored[strategy], unit: units[strategy] }
     const step = steps[index] ? readValue(steps[index], strategy, absolutePx) : undefined
     if (!min || !max) return []
     const normalize = (held: { value: number; unit: string }) =>

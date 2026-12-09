@@ -91,7 +91,10 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
     if (entry.origin !== origin) continue
     const style = flattenedStyle(name, sheet.textStyles)
     const declarations: string[] = []
-    for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as [keyof typeof TEXT_STYLE_PROPERTIES, (typeof TEXT_STYLE_PROPERTIES)[keyof typeof TEXT_STYLE_PROPERTIES]][]) {
+    for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as [
+      keyof typeof TEXT_STYLE_PROPERTIES,
+      (typeof TEXT_STYLE_PROPERTIES)[keyof typeof TEXT_STYLE_PROPERTIES],
+    ][]) {
       const value = style[property as keyof TextStyle]
       if (value === undefined) continue
       const compiled = styleValue(property, value)

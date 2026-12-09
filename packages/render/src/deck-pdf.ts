@@ -327,10 +327,7 @@ async function imposedDeckPdf(
       }
     }),
   )
-  const placements = new Map<
-    number,
-    { placement: (typeof imposed.placements)[number]; layout: ReturnType<typeof pagePlacementLayout> }[]
-  >()
+  const placements = new Map<number, { placement: (typeof imposed.placements)[number]; layout: ReturnType<typeof pagePlacementLayout> }[]>()
   for (const placement of imposed.placements) {
     const fit = fitPage({ size: deck.size }, placement, imposition.fit)
     const group = placements.get(placement.page) ?? []

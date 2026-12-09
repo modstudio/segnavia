@@ -23,7 +23,7 @@ export function reflectedBookElement() {
     frames.splice(0, frames.length, ...held)
   ;(book as unknown as { append: (held: HTMLIFrameElement) => void }).append = (held) => frames.push(held)
   ;(book as unknown as { querySelector: (selector: string) => HTMLIFrameElement | null }).querySelector = (selector) => {
-    const layout = (/data-segnavia-book-layout="(pages|flow)"/.exec(selector))?.[1]
+    const layout = /data-segnavia-book-layout="(pages|flow)"/.exec(selector)?.[1]
     return frames.find((frame) => !layout || frame.dataset.segnaviaBookLayout === layout) ?? null
   }
   ;(book as unknown as { querySelectorAll: () => HTMLIFrameElement[] }).querySelectorAll = () => frames

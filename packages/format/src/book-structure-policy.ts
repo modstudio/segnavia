@@ -1,6 +1,9 @@
 import { type BookItem, bookSections, isBookContents, isPart, MAX_PART_DEPTH } from './book-section.ts'
 
-export interface BookStructureIssue { path: (string | number)[]; message: string }
+export interface BookStructureIssue {
+  path: (string | number)[]
+  message: string
+}
 
 function partSectionIssues(items: BookItem[], path: (string | number)[]): BookStructureIssue[] {
   return items.flatMap((entry, index) => {

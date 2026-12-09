@@ -98,7 +98,10 @@ function clearingDelta(anchor: Box, neighbor: Box): Point {
   )
 }
 
-interface Entity { kind: 'section' | 'item' | 'label'; id: string }
+interface Entity {
+  kind: 'section' | 'item' | 'label'
+  id: string
+}
 
 function entityRectangle(board: Board, shapes: BoardShapes, entity: Entity): Box | undefined {
   if (entity.kind === 'section') return board.sections.find((section) => section.id === entity.id)?.rectangle

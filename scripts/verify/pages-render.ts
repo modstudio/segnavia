@@ -284,7 +284,8 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
       if (!page.print) return false
       const boxes = printBoxes(page.print)
       const actual = (name: string) =>
-        (new RegExp(`Page\\s+${index + 1}\\s+${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(info))
+        new RegExp(`Page\\s+${index + 1}\\s+${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`)
+          .exec(info)
           ?.slice(1)
           .map(Number)
       const expected = (box: { x: number; y: number; width: number; height: number }) =>
@@ -367,7 +368,7 @@ export function verifyPagesRender(output: string, work: string, check: Check): v
   check(
     'five pages on a two-cell two-sided grid make four PDF pages with a blank last back',
     new RegExp(`Pages:\\s+${oddImposed.papers * 2}\\b`).test(oddInfo) && blankBack.pixels.every((value) => value >= 254),
-    (/Pages:\s+\d+/.exec(oddInfo))?.[0],
+    /Pages:\s+\d+/.exec(oddInfo)?.[0],
   )
 
   const limits = readFileSync(path.join(output, 'pages-limits.txt'), 'utf8')

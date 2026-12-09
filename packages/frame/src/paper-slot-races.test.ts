@@ -25,9 +25,7 @@ const assetSlot = [{ key: 'logo', label: 'Logo', type: 'image' as const, require
 
 test('paper invalidates a pending fill when slot options are removed', async () => {
   const asset = deferred<string>()
-  const pages: { html: string; scripts: 'refuse'; slots?: typeof assetSlot }[] = [
-    { html: '<img data-slot-src="logo">', scripts: 'refuse' },
-  ]
+  const pages: { html: string; scripts: 'refuse'; slots?: typeof assetSlot }[] = [{ html: '<img data-slot-src="logo">', scripts: 'refuse' }]
   let paints = 0
   const paper = {
     isConnected: true,

@@ -17,8 +17,8 @@ function entries(command: string): string[] {
 }
 
 function notice(): string {
-  const copyright = (/^% copyright: (.+)$/m.exec(source))?.[1]
-  const lines = (/^% licence:\n% {5}text: >\n((?:% {9}.*\n)+)/m.exec(source))?.[1]
+  const copyright = /^% copyright: (.+)$/m.exec(source)?.[1]
+  const lines = /^% licence:\n% {5}text: >\n((?:% {9}.*\n)+)/m.exec(source)?.[1]
   if (!copyright || !lines) throw new Error(`${sourcePath} has no copyright notice.`)
   return [
     copyright,

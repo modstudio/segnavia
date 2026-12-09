@@ -177,10 +177,10 @@ describe('book element input', () => {
   test('the layout attribute and property reflect accepted values and refuse an unknown value by name', () => {
     const { book, attributes } = reflectedBookElement()
     const errors: string[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    })
+    }
 
     expect(book.layout).toBe('pages')
     book.layout = 'flow'
@@ -207,10 +207,10 @@ describe('book fonts', () => {
       view,
       css,
     ) => mounted.push(bookFrame(view, { css, spread, layout: book.layout }))
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).error)
       return true
-    })
+    }
     book.fonts = {
       source: {
         font: async (_name, { signal }) => {
@@ -314,14 +314,14 @@ describe('book fonts', () => {
     })
     const book = new SegnaviaBook()
     let error: unknown
-    book.dispatchEvent = ((event: ErrorEvent) => {
+    book.dispatchEvent = (event: ErrorEvent) => {
       error = event.error
       return true
-    })
+    }
     let connected = false
     Object.defineProperty(book, 'isConnected', { configurable: true, get: () => connected })
     ;(book as unknown as { hasAttribute: () => boolean }).hasAttribute = () => true
-    book.replaceChildren = (() => {})
+    book.replaceChildren = () => {}
     book.fonts = {
       source: {
         font: async () => ({ family: 'Body Serif', faces: [], generic: 'serif' }),
@@ -362,9 +362,9 @@ describe('book fonts', () => {
     Object.defineProperty(book, 'isConnected', { configurable: true, get: () => true })
     ;(book as unknown as { hasAttribute: () => boolean }).hasAttribute = () => false
     const children: unknown[] = []
-    book.replaceChildren = ((...nodes: unknown[]) => {
+    book.replaceChildren = (...nodes: unknown[]) => {
       children.splice(0, children.length, ...nodes)
-    })
+    }
     book.fonts = {
       source: {
         font: async (name) =>
@@ -384,10 +384,10 @@ describe('book fonts', () => {
   test('named app fonts without a FontSource surface through the error event', async () => {
     const book = new SegnaviaBook()
     let message: string | undefined
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       message = (event as ErrorEvent).message
       return true
-    })
+    }
     book.view = { html: '<main>Book</main>', title: 'Named book', style: { fonts: { serif: { faces: [{}] } } } }
     for (let i = 0; i < 8 && message === undefined; i += 1) await Promise.resolve()
     expect(message).toBe('book "Named book" could not establish app font "serif"; supply a FontSource to clear this refusal.')
@@ -396,10 +396,10 @@ describe('book fonts', () => {
   test('a local font fallback without a FontSource surfaces through the error event', async () => {
     const book = new SegnaviaBook()
     let message: string | undefined
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       message = (event as ErrorEvent).message
       return true
-    })
+    }
     book.view = { html: '<main>Book</main>', title: 'Named book', style: { fonts: { local: { local: 'Local Face', fallback: 'serif' } } } }
     for (let i = 0; i < 8 && message === undefined; i += 1) await Promise.resolve()
     expect(message).toBe('book "Named book" could not establish app font "serif"; supply a FontSource to clear this refusal.')

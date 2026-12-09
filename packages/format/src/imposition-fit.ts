@@ -1,6 +1,8 @@
 import { roundMillimeters } from './paper.ts'
 
-export interface IssueCtx { addIssue: (issue: { code: 'custom'; path: (string | number)[]; message: string }) => void }
+export interface IssueCtx {
+  addIssue: (issue: { code: 'custom'; path: (string | number)[]; message: string }) => void
+}
 
 export const PAPER_FIT_TOLERANCE_MM = 0.01
 

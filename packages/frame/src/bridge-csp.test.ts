@@ -14,7 +14,7 @@ const origins = [
 ]
 
 function cspDirectives(html: string): Record<string, string[]> {
-  const content = (/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html))?.[1]
+  const content = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)?.[1]
   if (!content) throw new Error('The frame document has no CSP meta element.')
   return Object.fromEntries(
     content.split('; ').map((directive) => {

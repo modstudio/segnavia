@@ -97,8 +97,7 @@ export async function verifyDocuments(h: Harness) {
   await rail.locator('.item-settings').click()
   const itemSettingsPage = await page.evaluate(
     () =>
-      (window as unknown as { documentAuthoringFacts: { itemSettingsOpen: { pageId: string }[] } }).documentAuthoringFacts
-        .itemSettingsOpen,
+      (window as unknown as { documentAuthoringFacts: { itemSettingsOpen: { pageId: string }[] } }).documentAuthoringFacts.itemSettingsOpen,
   )
   check(
     'attaching document authoring on the second page opens settings for that page',

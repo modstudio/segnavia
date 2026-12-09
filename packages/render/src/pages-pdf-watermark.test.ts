@@ -147,7 +147,7 @@ test('imposed watermark parts identify their reader pages even when placements a
   )
   expect(pageCount).toBe(4)
   expect(seen.map((part) => part.physical?.[0])).not.toEqual([1, 2, 3, 4])
-  for (const part of seen) expect(part.physical).toEqual([Number((/<p>(\d)<\/p>/.exec(part.source))?.[1])])
+  for (const part of seen) expect(part.physical).toEqual([Number(/<p>(\d)<\/p>/.exec(part.source)?.[1])])
 })
 
 test('an inset imposed piece declares its trim inside three millimeters of bleed', async () => {

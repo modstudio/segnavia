@@ -8,10 +8,22 @@ import {
 } from '@tiptap/core'
 import { meaningfulAttributes } from './markdown-rich-source-attrs.ts'
 
-interface Token { raw?: string; type?: string; depth?: number; lang?: string; text?: string; tokens?: Token[]; items?: Token[] }
+interface Token {
+  raw?: string
+  type?: string
+  depth?: number
+  lang?: string
+  text?: string
+  tokens?: Token[]
+  items?: Token[]
+}
 type FormAttrs = Record<string, unknown>
-interface AttributeContext { parent?: () => Record<string, unknown> }
-interface ParseContext { parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown }
+interface AttributeContext {
+  parent?: () => Record<string, unknown>
+}
+interface ParseContext {
+  parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown
+}
 interface MarkdownRenderContext {
   parent?: (node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) => string
 }

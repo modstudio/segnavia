@@ -149,7 +149,11 @@ export function readCompositionStyle(properties: CompositionCustomProperties): P
 }
 
 type TextStyleProperty = Exclude<keyof typeof TextStyleShape, 'kind' | 'basedOn'>
-interface TextStylePropertyFact { kinds: readonly TextStyleKind[]; tokenGroup?: TextStyleTokenGroup; cssProperty: string }
+interface TextStylePropertyFact {
+  kinds: readonly TextStyleKind[]
+  tokenGroup?: TextStyleTokenGroup
+  cssProperty: string
+}
 
 export const TEXT_STYLE_PROPERTIES = {
   fontFamily: { kinds: ['paragraph', 'character'], tokenGroup: 'fontFamilies', cssProperty: 'font-family' },

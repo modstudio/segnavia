@@ -25,7 +25,7 @@ function runHeadingBridge(
     scrollingElement: { scrollTop: 0 },
   }
   const html = frameDocument('<p>Page</p>', { scripts: 'refuse', nonce: 'n', reportHeight: false })
-  const script = (/<script nonce="n">([\s\S]*?)<\/script>/.exec(html))?.[1] ?? ''
+  const script = /<script nonce="n">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ''
   Function('document', 'parent', 'window', 'MutationObserver', script)(document, parent, window, undefined)
   for (const listener of messageListeners) listener({ data, source: source === 'parent' ? parent : {} })
   return messages

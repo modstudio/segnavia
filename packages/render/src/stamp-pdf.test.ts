@@ -72,8 +72,8 @@ async function receivedWithAsciiHexObjectStream(): Promise<Uint8Array> {
   document.addPage()
   const pdf = Buffer.from(await document.save({ useObjectStreams: false }))
   const text = pdf.toString('latin1')
-  const previousXref = (/startxref\s+(\d+)\s+%%EOF\s*$/.exec(text))?.[1]
-  const root = (/\/Root\s+(\d+\s+\d+\s+R)/.exec(text))?.[1]
+  const previousXref = /startxref\s+(\d+)\s+%%EOF\s*$/.exec(text)?.[1]
+  const root = /\/Root\s+(\d+\s+\d+\s+R)/.exec(text)?.[1]
   if (!previousXref || !root) throw new Error('fixture PDF has no trailer')
   const streamOffset = pdf.length + 1
   const stream = Buffer.from(

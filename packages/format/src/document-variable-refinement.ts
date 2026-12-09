@@ -250,7 +250,7 @@ export function refineDocumentVariables(
       message: `document language tag ${JSON.stringify(document.lang)} is not accepted by Intl; set a valid BCP 47 lang to clear this refusal`,
     })
   document.variables.forEach((variable, index) => {
-    const textVariable = variable.kind === 'text' ? (variable) : undefined
+    const textVariable = variable.kind === 'text' ? variable : undefined
     if (
       (textVariable?.from === 'part-title' || textVariable?.from === 'part-number') &&
       (document.children !== undefined || document.partNames !== undefined) &&

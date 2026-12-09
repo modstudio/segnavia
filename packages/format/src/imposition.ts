@@ -75,7 +75,10 @@ function columnXMm(imposition: Imposition, column: number, widths: number[], pap
   return x
 }
 
-export interface PiecePress { bleed?: number; safe?: number }
+export interface PiecePress {
+  bleed?: number
+  safe?: number
+}
 
 export function sharedImpositionPress(pieces: readonly { print?: PiecePress }[]): PiecePress {
   const first = { bleed: pieces[0]?.print?.bleed ?? 0, safe: pieces[0]?.print?.safe ?? 0 }

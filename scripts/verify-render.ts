@@ -279,9 +279,7 @@ try {
   const expectedBox = (box: { x: number; y: number; width: number; height: number }) =>
     [box.x, boxes.media.height - box.y - box.height, box.x + box.width, boxes.media.height - box.y].map((mm) => mm / MM_PER_PT)
   const actualBox = (name: string) =>
-    (new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(postcardInfo))
-      ?.slice(1)
-      .map(Number)
+    new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(postcardInfo)?.slice(1).map(Number)
   const closeBox = (actual: number[] | undefined, expected: number[]) =>
     actual?.every((value, index) => Math.abs(value - (expected[index] ?? Number.NaN)) <= 0.5) ?? false
   check(

@@ -118,7 +118,7 @@ describe('frame document', () => {
       nonce: 'n',
       origins: [{ origin: 'https://cdn.jsdelivr.net', kinds: ['script', 'style', 'font'] }],
     })
-    const content = (/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html))?.[1]
+    const content = /<meta http-equiv="Content-Security-Policy" content="([^"]+)">/.exec(html)?.[1]
     if (!content) throw new Error('The frame document has no CSP meta element.')
     const directives = Object.fromEntries(
       content.split('; ').map((directive) => {

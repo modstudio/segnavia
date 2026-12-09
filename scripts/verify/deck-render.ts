@@ -203,14 +203,14 @@ export function verifyDeckRender(output: string, work: string, check: Check): vo
   const deck = deckFromDocument(Document.parse(deckDocument))
   const imposed = impose(imposition, deck.slides.length)
   const info = execFileSync('pdfinfo', [path.join(output, 'deck-handout.pdf')], { encoding: 'utf8' })
-  check('an imposed seven-slide deck prints on two papers', /Pages:\s+2\b/.test(info), (/Pages:\s+\d+/.exec(info))?.[0])
+  check('an imposed seven-slide deck prints on two papers', /Pages:\s+2\b/.test(info), /Pages:\s+\d+/.exec(info)?.[0])
   const duplexImposition = Imposition.parse({ ...handoutImposition, sides: 'two' })
   const duplexImposed = impose(duplexImposition, deck.slides.length)
   const duplexInfo = execFileSync('pdfinfo', [path.join(output, 'deck-handout-two-sided.pdf')], { encoding: 'utf8' })
   check(
     'a two-sided seven-slide handout emits two PDF pages per physical paper',
     new RegExp(`Pages:\\s+${duplexImposed.papers * 2}\\b`).test(duplexInfo),
-    (/Pages:\s+\d+/.exec(duplexInfo))?.[0],
+    /Pages:\s+\d+/.exec(duplexInfo)?.[0],
   )
 
   const xml = execFileSync('pdftotext', ['-bbox', path.join(output, 'deck-handout.pdf'), '-'], { encoding: 'utf8' })

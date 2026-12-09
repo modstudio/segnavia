@@ -17,7 +17,7 @@ function fakeChild(probe: boolean): FakeChild {
   child.stderr = new PassThrough()
   child.killedByTest = false
   child.closedByTest = false
-  child.kill = (() => {
+  child.kill = () => {
     child.killedByTest = true
     if (!child.closedByTest)
       queueMicrotask(() => {
@@ -25,7 +25,7 @@ function fakeChild(probe: boolean): FakeChild {
         child.emit('close', null)
       })
     return true
-  })
+  }
   if (probe) {
     queueMicrotask(() => {
       ;(child.stdout as PassThrough).end(' V..... libx264 H.264 encoder\n')

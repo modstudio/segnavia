@@ -87,8 +87,7 @@ for (const descriptor of ELEMENT_PROPERTY_DESCRIPTORS) {
     | keyof typeof replayValues
     | undefined
   const replay = key ? replayValues[key] : undefined
-  if (!replay || !descriptor.properties.includes(replay[0]))
-    throw new Error(`No late property replay value for ${descriptor.tag}.`)
+  if (!replay || !descriptor.properties.includes(replay[0])) throw new Error(`No late property replay value for ${descriptor.tag}.`)
   const element = document.createElement(descriptor.tag)
   Reflect.set(element, replay[0], replay[1])
   replayRoot.append(element)

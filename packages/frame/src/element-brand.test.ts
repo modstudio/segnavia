@@ -71,7 +71,7 @@ test.each([
 test('page element dispatches an unknown brand refusal', async () => {
   const page = new SegnaviaPage()
   const errors: unknown[] = []
-  page.addEventListener('error', (event) => errors.push((event).error))
+  page.addEventListener('error', (event) => errors.push(event.error))
   page.brands = { source: { brand: async () => undefined } }
   page.page = {
     type: 'document',

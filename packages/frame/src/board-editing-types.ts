@@ -12,8 +12,16 @@ import type {
 
 type EditKind = 'move' | 'resize' | 'remove' | 'add' | 'arrange' | 'move-section' | 'settle' | 'edit-label' | 'rename-section'
 type DirectBoardEdit = { [Kind in EditKind]: { kind: Kind; ids: string[] } }[EditKind]
-interface HostBoardEdit { kind: 'apply'; label: string; ids: string[] }
-interface CommandBoardEdit { kind: 'command'; label: string; ids: string[] }
+interface HostBoardEdit {
+  kind: 'apply'
+  label: string
+  ids: string[]
+}
+interface CommandBoardEdit {
+  kind: 'command'
+  label: string
+  ids: string[]
+}
 type HistoryBoardEdit = { [Kind in 'undo' | 'redo']: { kind: Kind; edit: BoardEdit } }['undo' | 'redo']
 export type BoardEdit = DirectBoardEdit | HostBoardEdit | CommandBoardEdit | HistoryBoardEdit
 

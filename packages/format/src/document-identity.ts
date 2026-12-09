@@ -55,7 +55,11 @@ type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; 
 
 export type IdentifiedNode = IdentifiedLeaf | IdentifiedDivisionNode | IdentifiedPartNode | IdentifiedSectionNode | IdentifiedRecordNode
 
-interface DefinitionNode { type: string; id?: string | undefined; name?: string }
+interface DefinitionNode {
+  type: string
+  id?: string | undefined
+  name?: string
+}
 
 export type IdentifiedDocument<
   T extends {
@@ -126,7 +130,7 @@ export function identifyDocument<
     values.map((value, index) => {
       const identified = claim(value, `${path}[${index}]`)
       return 'children' in identified && identified.children !== undefined
-        ? ({ ...identified, children: nodes(identified.children, `${path}[${index}].children`) })
+        ? { ...identified, children: nodes(identified.children, `${path}[${index}].children`) }
         : (identified as IdentifiedNode)
     })
   const definitions = <N extends DefinitionNode>(values: N[], path: string): (N & { id: string })[] =>

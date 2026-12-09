@@ -35,7 +35,7 @@ test('a multi-line side-note descendant does not change its block lines', () => 
     getBoundingClientRect: () => ({ top: 10, bottom: 60, height: 50 }),
   })
   const original = globalThis.getComputedStyle
-  globalThis.getComputedStyle = (() => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration)
+  globalThis.getComputedStyle = () => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration
   try {
     expect(measureLineBoxes(element(true) as unknown as Element, 0)).toEqual(measureLineBoxes(element(false) as unknown as Element, 0))
   } finally {

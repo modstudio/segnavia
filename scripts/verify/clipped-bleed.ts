@@ -194,9 +194,7 @@ export async function verifyClippedBleed(
   const bottomRaster = path.join(work, 'clipped-bleed-bottom')
   execFileSync('pdftoppm', ['-f', '1', '-singlefile', '-r', '384', file, bottomRaster])
   const actualBox = (name: string) =>
-    (new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(info))
-      ?.slice(1)
-      .map(Number)
+    new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(info)?.slice(1).map(Number)
   const boxes = printBoxes(page.print)
   const expectedBox = (box: { x: number; y: number; width: number; height: number }) =>
     [box.x, boxes.media.height - box.y - box.height, box.x + box.width, boxes.media.height - box.y].map((mm) => mm / MM_PER_PT)

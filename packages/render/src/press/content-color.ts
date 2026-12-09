@@ -31,11 +31,7 @@ export function currentNamedSpace(operator: string, fill?: string, stroke?: stri
   return selectsFillSpace(operator) ? fill : stroke
 }
 
-export function selectedSpaceFor(
-  operator: string,
-  operands: { kind: string; raw: string }[],
-  namedSpace?: string,
-): string | undefined {
+export function selectedSpaceFor(operator: string, operands: { kind: string; raw: string }[], namedSpace?: string): string | undefined {
   return operator === 'cs' || operator === 'CS' ? spaceName(operands) : namedSpace
 }
 

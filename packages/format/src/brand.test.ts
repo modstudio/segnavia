@@ -22,9 +22,9 @@ describe('resolveBrand', () => {
   })
 
   test('validates the returned brand and names its key path', async () => {
-    await expect(
-      resolveBrand(page('house'), { brand: async () => ({ tokens: { colors: { Bad: '#fff' } } }) }, signal),
-    ).rejects.toThrow(/Brand "house".*tokens.colors.Bad.*valid Brand/)
+    await expect(resolveBrand(page('house'), { brand: async () => ({ tokens: { colors: { Bad: '#fff' } } }) }, signal)).rejects.toThrow(
+      /Brand "house".*tokens.colors.Bad.*valid Brand/,
+    )
   })
 
   test('returns the parsed brand', async () => {

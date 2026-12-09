@@ -4,7 +4,10 @@ import { RenderRefusedError } from '../errors.ts'
 import { type ContentBudget, MAX_CONTENT_BYTES, MAX_DOCUMENT_CONTENT_BYTES, numberOf } from '../press/pdf-objects.ts'
 import { GENERATED_EFFECT_IMAGE_KEY } from './types.ts'
 
-export interface PaintColor { space: 'DeviceCMYK' | 'DeviceGray' | 'DeviceRGB'; values: number[] }
+export interface PaintColor {
+  space: 'DeviceCMYK' | 'DeviceGray' | 'DeviceRGB'
+  values: number[]
+}
 export interface Rule1Plan {
   bbox: number[]
   image: PDFRawStream

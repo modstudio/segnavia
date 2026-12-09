@@ -16,7 +16,11 @@ interface EditorEvents {
 }
 
 type EditorHandle = Pick<SegnaviaMarkdownEditor, 'markdown' | 'mode' | 'run'>
-interface RichSelection { from: number; to: number; constructor: { name: string } }
+interface RichSelection {
+  from: number
+  to: number
+  constructor: { name: string }
+}
 async function describeRichSelection(page: Harness['page']) {
   return page.evaluate(() => {
     const selection = (document.getElementById('editor') as unknown as { richView: { state: { selection: RichSelection } } }).richView.state

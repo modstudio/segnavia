@@ -41,8 +41,7 @@ export async function settleRenderInputs<Input, Value>(
   const accepted: SettledRenderInput<Value>[] = []
   const refused: InputRefusal[] = []
   for (const entry of settled) {
-    if ('value' in entry)
-      accepted.push({ index: entry.index, ...(entry.id === undefined ? {} : { id: entry.id }), value: entry.value })
+    if ('value' in entry) accepted.push({ index: entry.index, ...(entry.id === undefined ? {} : { id: entry.id }), value: entry.value })
     else refused.push(entry.refusal)
   }
   return { accepted, refused }

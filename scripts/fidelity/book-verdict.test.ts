@@ -11,37 +11,35 @@ const registration = (passed: boolean): RegistrationMeasurement => ({
   residualX0: 0.03,
 })
 
-const bars = (passed: boolean, registrationMeasured = true): DocumentResult['bars'] =>
-  ({
-    effects: { passed: true, applicable: false },
-    pressColor: { passed, measured: { mean: passed ? 0.4 : 12, p99: passed ? 4 : 80 } },
-    grayPressColor: { passed: true },
-    size: { passed: true },
-    registration: {
-      passed: registrationMeasured ? passed : false,
-      measured: registrationMeasured ? registration(passed) : undefined,
-      applicable: true,
-    },
-  })
+const bars = (passed: boolean, registrationMeasured = true): DocumentResult['bars'] => ({
+  effects: { passed: true, applicable: false },
+  pressColor: { passed, measured: { mean: passed ? 0.4 : 12, p99: passed ? 4 : 80 } },
+  grayPressColor: { passed: true },
+  size: { passed: true },
+  registration: {
+    passed: registrationMeasured ? passed : false,
+    measured: registrationMeasured ? registration(passed) : undefined,
+    applicable: true,
+  },
+})
 
-const page = (overrides: Partial<DocumentResult> & Pick<DocumentResult, 'id' | 'bars'>): DocumentResult =>
-  ({
-    title: overrides.id,
-    kind: 'book',
-    pdf: '',
-    pdfBytes: 1,
-    effectlessPdf: '',
-    effectlessPdfBytes: 1,
-    screen: '',
-    width: 1,
-    height: 1,
-    comparisonBox: { screen: '', readers: '' },
-    analysis: { vectorOps: false, shadingTypes: [], images: [], softMasks: 0, transparencyGroups: 0 },
-    readers: [],
-    blendedMask: '',
-    blendedFraction: 0,
-    ...overrides,
-  })
+const page = (overrides: Partial<DocumentResult> & Pick<DocumentResult, 'id' | 'bars'>): DocumentResult => ({
+  title: overrides.id,
+  kind: 'book',
+  pdf: '',
+  pdfBytes: 1,
+  effectlessPdf: '',
+  effectlessPdfBytes: 1,
+  screen: '',
+  width: 1,
+  height: 1,
+  comparisonBox: { screen: '', readers: '' },
+  analysis: { vectorOps: false, shadingTypes: [], images: [], softMasks: 0, transparencyGroups: 0 },
+  readers: [],
+  blendedMask: '',
+  blendedFraction: 0,
+  ...overrides,
+})
 
 test('the fault control inverts: it holds only when the registration bar was measured and failed', () => {
   const failed = page({ id: 'control-book-en-shifted/p02', bars: bars(false), faultControl: true })

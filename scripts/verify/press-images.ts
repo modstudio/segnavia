@@ -8,7 +8,10 @@ import { processRgbResidues } from './gray-residue.ts'
 import type { Raster } from './pdf-raster.ts'
 
 type Check = (what: string, ok: boolean, detail?: string) => void
-interface Stats { max: number; mean: number }
+interface Stats {
+  max: number
+  mean: number
+}
 
 const renderRequire = createRequire(new URL('../../packages/render/package.json', import.meta.url))
 const { PDFDocument, PDFName, PDFRawStream } = renderRequire('pdf-lib')

@@ -59,7 +59,9 @@ export type CamelEvent<S extends string> = S extends `${infer Head}-${infer Tail
   : Capitalize<S>
 
 export declare const nativeEvent: unique symbol
-export interface NativeEvent<E extends Event> { readonly [nativeEvent]: E }
+export interface NativeEvent<E extends Event> {
+  readonly [nativeEvent]: E
+}
 export type PlainEvent = NativeEvent<Event>
 
 export type EventProps<Events extends readonly string[], Details extends Record<Events[number], unknown>> = {

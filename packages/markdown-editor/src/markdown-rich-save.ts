@@ -8,7 +8,12 @@ import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-ric
 
 type Json = JSONContent
 export type RichDocumentNode = Json | Node
-interface Block { raw: string; sep: string; nodes: Json[]; keys: string[] }
+interface Block {
+  raw: string
+  sep: string
+  nodes: Json[]
+  keys: string[]
+}
 type Split = { editable: string; retained: string } | undefined
 interface CachedOriginal {
   original: string
@@ -25,7 +30,10 @@ export interface DocumentBodyTransform {
   split: (source: string) => { editable: string; retained: string }
   join: (editable: string, retained: string) => string
 }
-export interface RichDocumentOptions { bodyTransform?: DocumentBodyTransform; lockedFences?: Record<string, string> }
+export interface RichDocumentOptions {
+  bodyTransform?: DocumentBodyTransform
+  lockedFences?: Record<string, string>
+}
 
 let cachedOriginal: CachedOriginal | undefined
 const objectKeys = new WeakMap<object, string>()

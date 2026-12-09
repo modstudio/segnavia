@@ -126,7 +126,7 @@ function firstPage(plan: Plan, predicate: (page: Plan['pages'][number]) => boole
 }
 
 function footerFolios(pages: string[]): (string | undefined)[] {
-  return pages.map((page) => (/FOLIO\[([^\]]*)\]/.exec(compact(page)))?.[1])
+  return pages.map((page) => /FOLIO\[([^\]]*)\]/.exec(compact(page))?.[1])
 }
 
 function contentsNumberMismatches(plan: Plan, pages: string[], labels: string[], document: PDFDocument): string[] {

@@ -5,9 +5,19 @@ import { keepGap } from './keep-gap.ts'
 
 type StyleReader = (element: Element) => CSSStyleDeclaration
 type Direction = 'next' | 'previous'
-interface GapPiece { node: Text; start: number; end: number }
-interface GapRun { pieces: GapPiece[]; inlineBoundary?: Element }
-interface TextGap { piece?: GapPiece; stop: boolean }
+interface GapPiece {
+  node: Text
+  start: number
+  end: number
+}
+interface GapRun {
+  pieces: GapPiece[]
+  inlineBoundary?: Element
+}
+interface TextGap {
+  piece?: GapPiece
+  stop: boolean
+}
 
 export function outermostKeeps(elements: Element[], styleOf: StyleReader, acceptedValues: readonly string[], property: string): Element[] {
   return elements.filter((element) => {

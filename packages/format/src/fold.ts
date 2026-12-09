@@ -12,7 +12,12 @@ export const FOLD_TUCK_IN_MM = 1.5
 
 const FOLD_HEIGHT_REMEDY = 'reduce the vertical margins or cell height'
 
-interface Edges { top: number; right: number; bottom: number; left: number }
+interface Edges {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
 
 export interface FoldDraft {
   fold?: FoldKind

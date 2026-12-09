@@ -55,7 +55,7 @@ function fixture(mode: 'continuous' | 'paginated', pick: 'first' | 'start'): Doc
 }
 
 function heads(file: string): string[] {
-  return pagesText(file).map((page) => (/HEAD\[([^\]]*)\]/.exec(compact(page)))?.[1] ?? '')
+  return pagesText(file).map((page) => /HEAD\[([^\]]*)\]/.exec(compact(page))?.[1] ?? '')
 }
 
 export async function verifyContinuousContentVariables(renderer: Renderer, work: string, check: Check): Promise<void> {

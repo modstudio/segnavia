@@ -9,11 +9,11 @@ describe('book layout lifecycle', () => {
     const frame = frames[0]
     if (!frame) throw new Error('the book frame was not mounted')
     const seen: { failures: unknown; bubbles: boolean; composed: boolean }[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'fontfailure')
         seen.push({ failures: (event as CustomEvent).detail.failures, bubbles: event.bubbles, composed: event.composed })
       return true
-    })
+    }
     const failure = { font: 'body', family: 'Body', reason: 'unloaded' }
     const onMessage = (book as unknown as { onMessage(event: MessageEvent): void }).onMessage
     const generation = String((book as unknown as { loadGeneration: number }).loadGeneration)
@@ -30,10 +30,10 @@ describe('book layout lifecycle', () => {
     const frame = frames[0]
     if (!frame) throw new Error('the book frame was not mounted')
     const seen: unknown[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'preflight') seen.push((event as CustomEvent).detail)
       return true
-    })
+    }
     const report = {
       status: 'clean',
       issues: [],
@@ -56,10 +56,10 @@ describe('book layout lifecycle', () => {
     const frame = frames[0]
     if (!frame) throw new Error('the book frame was not mounted')
     const seen: unknown[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'composeprogress') seen.push((event as CustomEvent).detail)
       return true
-    })
+    }
     const onMessage = (book as unknown as { onMessage(event: MessageEvent): void }).onMessage
     const generation = String((book as unknown as { loadGeneration: number }).loadGeneration)
     const progress = { source: frame.contentWindow, data: { type: MESSAGE.composeProgress, pages: 2, total: 5 } } as MessageEvent
@@ -109,10 +109,10 @@ describe('book layout lifecycle', () => {
   test('a missing flow view refuses flow but preserves the request for a later capable view', () => {
     const { book, attributes } = reflectedBookElement()
     const errors: string[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    })
+    }
     const withoutFlow = switchableBookView()
     delete withoutFlow.flow
     book.view = withoutFlow
@@ -130,10 +130,10 @@ describe('book layout lifecycle', () => {
   test('a flow request made before a flowless view arrives is refused and preserved', () => {
     const { book, attributes } = reflectedBookElement()
     const errors: string[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    })
+    }
 
     book.layout = 'flow'
     const withoutFlow = switchableBookView()
@@ -247,10 +247,10 @@ describe('book layout lifecycle', () => {
   test('a composition failure reports one error and never makes the layout ready', () => {
     const { book, frames } = reflectedBookElement()
     const events: string[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       events.push(event.type === 'error' ? (event as ErrorEvent).message : event.type)
       return true
-    })
+    }
     book.view = switchableBookView()
     const pages = frames[0]
     if (!pages) throw new Error('pages frame was not mounted')
@@ -264,10 +264,10 @@ describe('book layout lifecycle', () => {
   test('a failed source refresh keeps the mounted frame live but ignores its composition failure', async () => {
     const { book, frames } = reflectedBookElement()
     const errors: string[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    })
+    }
     book.view = switchableBookView()
     const stale = frames[0]
     if (!stale) throw new Error('pages frame was not mounted')
@@ -298,10 +298,10 @@ describe('book layout lifecycle', () => {
   test('a failed handoff keeps the outgoing layout and reselecting reports the failure again', () => {
     const { book, attributes, frames } = reflectedBookElement()
     const errors: string[] = []
-    book.dispatchEvent = ((event: Event) => {
+    book.dispatchEvent = (event: Event) => {
       if (event.type === 'error') errors.push((event as ErrorEvent).message)
       return true
-    })
+    }
     book.view = switchableBookView()
     book.layout = 'flow'
     const flow = frames.find((frame) => frame.dataset.segnaviaBookLayout === 'flow')

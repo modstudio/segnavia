@@ -15,7 +15,11 @@ const page = (body: { html: string } | { markdown: string }): DocumentInput => (
   children: [{ type: 'page', body }],
 })
 
-interface DeckSlide { type: 'slide'; id: string; content: { kind: 'html'; html: string } }
+interface DeckSlide {
+  type: 'slide'
+  id: string
+  content: { kind: 'html'; html: string }
+}
 
 const deck = (slides: DeckSlide[]): DocumentInput => ({
   type: 'document',

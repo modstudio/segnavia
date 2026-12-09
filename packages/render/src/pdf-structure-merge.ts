@@ -98,7 +98,7 @@ function numberTreeEntries(document: PDFDocument, nodeObject: PDFObject | undefi
   const own: [number, PDFObject][] = []
   if (numbers) {
     for (let index = 0; index + 1 < numbers.size(); index += 2) {
-      own.push([(numbers.lookup(index, PDFNumber)).asNumber(), numbers.get(index + 1)])
+      own.push([numbers.lookup(index, PDFNumber).asNumber(), numbers.get(index + 1)])
     }
   }
   const kids = node.lookupMaybe(key('Kids'), PDFArray)

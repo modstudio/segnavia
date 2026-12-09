@@ -195,7 +195,7 @@ async function render(renderer: Renderer, work: string, stem: string, input: Doc
   const raster = path.join(work, stem)
   writeFileSync(pdf, bytes)
   execFileSync('pdftoppm', ['-r', String(DPI), '-gray', pdf, raster])
-  const count = Number((/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' })))?.[1] ?? 0)
+  const count = Number(/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [pdf], { encoding: 'utf8' }))?.[1] ?? 0)
   return Array.from({ length: count }, (_, index) => pagePaint(`${raster}-${index + 1}.pgm`))
 }
 

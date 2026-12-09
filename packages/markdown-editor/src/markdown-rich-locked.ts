@@ -4,7 +4,12 @@ import { Node } from '@tiptap/core'
 export const LOCKED_BLOCK_NAME = 'lockedBlock'
 const FOOTNOTE_OPENING = /^ {0,3}\[\^/m
 
-export interface MarkedToken { type: string; raw: string; lang?: string; depth?: number }
+export interface MarkedToken {
+  type: string
+  raw: string
+  lang?: string
+  depth?: number
+}
 
 function matchFootnoteDefinition(src: string): string | undefined {
   const opening = FOOTNOTE_OPENING.exec(src)
