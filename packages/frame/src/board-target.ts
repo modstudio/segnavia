@@ -10,7 +10,13 @@ export class TargetBinding<T extends HTMLElement> {
   private readonly attribute
   private readonly localName
 
-  constructor(companion: HTMLElement, events: Readonly<Record<string, EventListener>>, changed: () => void, attribute = 'for', localName = 'segnavia-board') {
+  constructor(
+    companion: HTMLElement,
+    events: Readonly<Record<string, EventListener>>,
+    changed: () => void,
+    attribute = 'for',
+    localName = 'segnavia-board',
+  ) {
     this.companion = companion
     this.events = events
     this.changed = changed

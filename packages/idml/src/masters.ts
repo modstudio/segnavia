@@ -1,4 +1,11 @@
-import { BOOK_PARENT_NAMES, FLOWING_PARENT_RULES, type LogicalMargin, type ParentPage, type ParentRules, type PhysicalMargin } from '@segnavia/format'
+import {
+  BOOK_PARENT_NAMES,
+  FLOWING_PARENT_RULES,
+  type LogicalMargin,
+  type ParentPage,
+  type ParentRules,
+  type PhysicalMargin,
+} from '@segnavia/format'
 import { logicalMargin } from './margins.ts'
 import { IDML_NONE_MASTER, masterPage, type ParentBuildContext, pageSideForRole, regionHtml } from './master-regions.ts'
 import type { IdmlModel } from './model.ts'
@@ -47,7 +54,10 @@ function buildParent(
   if (!page) return undefined
   const base = master.basedOn ? byId.get(master.basedOn) : undefined
   const shadowsSpreadBase = Boolean(
-    base && ((page.appliedMaster && page.appliedMaster !== IDML_NONE_MASTER) || master.showMasterItems === false || page.showMasterItems === false),
+    base &&
+      ((page.appliedMaster && page.appliedMaster !== IDML_NONE_MASTER) ||
+        master.showMasterItems === false ||
+        page.showMasterItems === false),
   )
   const head = regionHtml(master, page, role, 'head', byId, context, shadowsSpreadBase)
   const foot = regionHtml(master, page, role, 'foot', byId, context, shadowsSpreadBase)
@@ -82,7 +92,8 @@ function buildParents(masters: IdmlMasterSpread[], byId: Map<string, IdmlMasterS
       if (parent) result.push(parent)
     }
     reportExtraPages(master, selected, context.report)
-    for (const item of master.unmappedItems) context.report.add(context.report.unsupportedElements, `master ${item.type}`, `${master.name}#${item.id}`)
+    for (const item of master.unmappedItems)
+      context.report.add(context.report.unsupportedElements, `master ${item.type}`, `${master.name}#${item.id}`)
   }
   return result
 }
@@ -124,7 +135,9 @@ export function mapMasters(
 ): MasterMapping {
   const rtl = model.preferences.binding === 'right-to-left'
   const applied = new Set(
-    model.spreads.flatMap((spread) => spread.pages.map((page) => page.appliedMaster).filter((id): id is string => Boolean(id && id !== IDML_NONE_MASTER))),
+    model.spreads.flatMap((spread) =>
+      spread.pages.map((page) => page.appliedMaster).filter((id): id is string => Boolean(id && id !== IDML_NONE_MASTER)),
+    ),
   )
   const masters = emittedMasters(model, applied)
   const byId = new Map(model.masterSpreads.map((master) => [master.id, master]))

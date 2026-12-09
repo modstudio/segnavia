@@ -74,12 +74,17 @@ const outputFacts = await buildCaptureOutputFacts(baseUrl, OUT, CHROMIUM)
 app.stop()
 // These flows are meant to fail and prove each refusal leaves the capture run usable.
 const EXPECTED_FAILURES = new Set(['refused', 'broken', 'ambiguous', 'outside', 'transaction'])
-for (const result of run.results) console.log(result.ok ? `captured ${result.name}: ${result.shots.length} shots` : `failed ${result.name}: ${result.error}`)
+for (const result of run.results)
+  console.log(result.ok ? `captured ${result.name}: ${result.shots.length} shots` : `failed ${result.name}: ${result.error}`)
 if (run.results.some((result) => result.ok === EXPECTED_FAILURES.has(result.name))) process.exit(1)
 writeFileSync(
   path.join(OUT, 'capture-facts.json'),
   JSON.stringify(
-    { observed, outputFacts, results: run.results.map(({ name, ok, error, failureScreenshot }) => ({ name, ok, error, failureScreenshot })) },
+    {
+      observed,
+      outputFacts,
+      results: run.results.map(({ name, ok, error, failureScreenshot }) => ({ name, ok, error, failureScreenshot })),
+    },
     null,
     2,
   ).replaceAll(`${ROOT}${path.sep}`, ''),
@@ -92,7 +97,8 @@ async function narration(text: string, cues: (n: Pick<VoicedNarration, 'words'>)
 }
 function publish(key: string): Shot {
   const shot = run.manifest.shots[key] as Shot
-  for (const file of [shot.file, shot.annotatedFile]) if (file) copyFileSync(path.join(shotsDirectory, file), path.join(SITE, 'shots', file))
+  for (const file of [shot.file, shot.annotatedFile])
+    if (file) copyFileSync(path.join(shotsDirectory, file), path.join(SITE, 'shots', file))
   return shot
 }
 
@@ -125,7 +131,12 @@ const deck = Document.parse({
   kind: 'deck',
   title: 'Creating a class',
   children: [
-    { type: 'slide', id: 'intro', content: { kind: 'html', html: card('Creating a class', 'A two-minute walkthrough') }, notes: 'Static title slide.' },
+    {
+      type: 'slide',
+      id: 'intro',
+      content: { kind: 'html', html: card('Creating a class', 'A two-minute walkthrough') },
+      notes: 'Static title slide.',
+    },
     {
       type: 'slide',
       id: 'list',
@@ -163,13 +174,22 @@ const hebrew = Document.parse({
   title: 'יצירת כיתה',
   settings: { lang: 'he' },
   children: [
-    { type: 'slide', id: 'intro', content: { kind: 'html', html: card('יצירת כיתה', 'הדרכה של שתי דקות') }, notes: 'שקופית פתיחה, בלי קריינות.' },
+    {
+      type: 'slide',
+      id: 'intro',
+      content: { kind: 'html', html: card('יצירת כיתה', 'הדרכה של שתי דקות') },
+      notes: 'שקופית פתיחה, בלי קריינות.',
+    },
     {
       type: 'slide',
       id: 'list',
       content: { kind: 'shot', src: `shots/${heList.file}`, shot: heList },
       notes: 'כל כיתה מתחילה ברשימת הכיתות.',
-      narration: await narration('הכול מתחיל ברשימת הכיתות. כדי להוסיף כיתה, בחרו כיתה חדשה.', (n) => [{ word: wordIndex(n, 'חדשה'), annotation: 0 }], 'he'),
+      narration: await narration(
+        'הכול מתחיל ברשימת הכיתות. כדי להוסיף כיתה, בחרו כיתה חדשה.',
+        (n) => [{ word: wordIndex(n, 'חדשה'), annotation: 0 }],
+        'he',
+      ),
     },
     {
       type: 'slide',
@@ -192,7 +212,9 @@ writeFileSync(path.join(SITE, 'deck-he.json'), JSON.stringify(hebrew, null, 2))
 // Recorded and live narration beside the other media slide kinds.
 mkdirSync(path.join(SITE, 'audio'), { recursive: true })
 writeFileSync(path.join(SITE, 'audio/tone.wav'), sineWav(2.4))
-const recorded = await narration('Recorded narration drives this slide, then it moves on.', (n) => [{ word: wordIndex(n, 'drives'), annotation: 0 }])
+const recorded = await narration('Recorded narration drives this slide, then it moves on.', (n) => [
+  { word: wordIndex(n, 'drives'), annotation: 0 },
+])
 const hosted = await narration(URL_SLIDE_NARRATION, urlSlideCues)
 writeFileSync(
   path.join(SITE, 'deck-media.json'),
@@ -242,14 +264,21 @@ const flowShell = (body: string) =>
   `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${deck.title}</title><style>html,body{margin:0;background:#e7e7e4}segnavia-player{inline-size:100%}${demoPlayerCss}</style></head><body>${body}<script type="module" src="segnavia-player.js"></script></body></html>`
 const playerChrome = `<button slot="actions" id="host-action" aria-label="Share"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.5M8.2 13.2l7.6 4.5"/></svg></button>`
 const testIcons = `<svg slot="icon-play" data-custom-icon="play" viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="8" fill="currentColor"/></svg><svg slot="icon-pause" data-custom-icon="pause" viewBox="0 0 24 24" aria-hidden="true" width="20" height="20"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></svg>`
-const partStyles = '<style>segnavia-player::part(bar){background:rgb(4, 5, 6)}segnavia-player::part(word-current){outline:3px solid rgb(255, 0, 255)}</style>'
+const partStyles =
+  '<style>segnavia-player::part(bar){background:rgb(4, 5, 6)}segnavia-player::part(word-current){outline:3px solid rgb(255, 0, 255)}</style>'
 writeFileSync(path.join(SITE, 'index.html'), shell(`<segnavia-player src="deck.json">${playerChrome}</segnavia-player>`))
 writeFileSync(path.join(SITE, 'layout-contain.html'), flowShell('<segnavia-player src="deck.json"></segnavia-player>'))
 writeFileSync(path.join(SITE, 'layout-width.html'), flowShell('<segnavia-player fit="width" src="deck.json"></segnavia-player>'))
 writeFileSync(path.join(SITE, 'layout-overlay.html'), flowShell('<segnavia-player controls="overlay" src="deck.json"></segnavia-player>'))
-writeFileSync(path.join(SITE, 'continuous.html'), shell(`<segnavia-player playback="continuous" src="deck.json">${playerChrome}</segnavia-player>`))
+writeFileSync(
+  path.join(SITE, 'continuous.html'),
+  shell(`<segnavia-player playback="continuous" src="deck.json">${playerChrome}</segnavia-player>`),
+)
 writeFileSync(path.join(SITE, 'icons.html'), shell(`<segnavia-player playback="continuous" src="deck.json">${testIcons}</segnavia-player>`))
-writeFileSync(path.join(SITE, 'parts.html'), shell(`${partStyles}<segnavia-player playback="continuous" src="deck.json"></segnavia-player>`))
+writeFileSync(
+  path.join(SITE, 'parts.html'),
+  shell(`${partStyles}<segnavia-player playback="continuous" src="deck.json"></segnavia-player>`),
+)
 writeFileSync(path.join(SITE, 'media.html'), shell(urlSlidePlayer))
 buildProgressDemo(SITE, shell)
 writeFileSync(
@@ -324,7 +353,10 @@ writeFileSync(
   ),
 )
 // Completely headless: no styles from the library at all, not even geometry.
-writeFileSync(path.join(SITE, 'unstyled.html'), shell('<segnavia-stage id="bare" src="deck.json" hash="off" unstyled></segnavia-stage>', 'segnavia.js'))
+writeFileSync(
+  path.join(SITE, 'unstyled.html'),
+  shell('<segnavia-stage id="bare" src="deck.json" hash="off" unstyled></segnavia-stage>', 'segnavia.js'),
+)
 buildThumbnailDemo(SITE, shell, `shots/${listShot.file}`)
 writeFileSync(path.join(SITE, 'notes.html'), shell('<segnavia-player src="deck.json" notes hash="step-"></segnavia-player>'))
 buildPageDemo(SITE, (body) => shell(body))
@@ -338,7 +370,8 @@ await buildDocumentDemo(ROOT, SITE)
 await buildBoardDemo(SITE, `shots/${listShot.file}`, `shots/${formShot.file}`)
 const schemas = path.join(OUT, 'schema')
 mkdirSync(schemas, { recursive: true })
-for (const [name, schema] of Object.entries(jsonSchemas())) writeFileSync(path.join(schemas, `${name}.schema.json`), JSON.stringify(schema, null, 2))
+for (const [name, schema] of Object.entries(jsonSchemas()))
+  writeFileSync(path.join(schemas, `${name}.schema.json`), JSON.stringify(schema, null, 2))
 const printable = {
   ...deck,
   children: deck.children.map((node) =>
@@ -371,7 +404,9 @@ try {
   writeFileSync(path.join(OUT, 'slide-3.png'), await renderer.slideImage(printable, 2, { inline }))
   writeFileSync(
     path.join(OUT, 'fit-slides.pdf'),
-    await renderer.deckPdf(fitDeck, { inline: (src) => `data:image/svg+xml;base64,${readFileSync(path.join(SITE, src)).toString('base64')}` }),
+    await renderer.deckPdf(fitDeck, {
+      inline: (src) => `data:image/svg+xml;base64,${readFileSync(path.join(SITE, src)).toString('base64')}`,
+    }),
   )
   writeFileSync(path.join(OUT, 'page.webp'), await renderer.pageImage(fluidPage, { format: 'webp', width: 1024 }))
   writeFileSync(path.join(OUT, 'page-fixed.jpeg'), await renderer.pageImage(fixedPage, { format: 'jpeg' }))

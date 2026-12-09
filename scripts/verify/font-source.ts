@@ -48,18 +48,29 @@ export async function verifyFontSource(renderer: Renderer, work: string, check: 
 
   const fontUrl = 'https://assets.example/fonts/alef.ttf'
   const urlPdf = await renderer.deckPdf(
-    screenDeck([{ type: 'slide', id: 'url-font', content: { kind: 'html', html: '<p style="font-family:var(--segnavia-font-serif)">URL face</p>' } }], {
-      title: 'URL font asset',
-      layout: 'fixed',
-      fit: 'contain',
-      frame: false,
-      size: { width: 400, height: 200 },
-      style: { fonts: { serif: { faces: [{}] } } },
-    }),
+    screenDeck(
+      [
+        {
+          type: 'slide',
+          id: 'url-font',
+          content: { kind: 'html', html: '<p style="font-family:var(--segnavia-font-serif)">URL face</p>' },
+        },
+      ],
+      {
+        title: 'URL font asset',
+        layout: 'fixed',
+        fit: 'contain',
+        frame: false,
+        size: { width: 400, height: 200 },
+        style: { fonts: { serif: { faces: [{}] } } },
+      },
+    ),
     {
       fontSource: {
         font: async (name) =>
-          name === 'serif' ? { family: 'URL Serif', faces: [{ family: 'URL Serif', url: fontUrl, format: 'truetype' }], generic: 'serif' } : undefined,
+          name === 'serif'
+            ? { family: 'URL Serif', faces: [{ family: 'URL Serif', url: fontUrl, format: 'truetype' }], generic: 'serif' }
+            : undefined,
       },
       origins: [{ origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' }],
       assets: async (request) => (request === fontUrl ? { body: readFileSync(ALEF), contentType: 'font/ttf' } : undefined),

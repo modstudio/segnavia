@@ -2,14 +2,14 @@ import { expect, test } from 'bun:test'
 import { bridgeForHost, frameDocument, HEADING_ID_LIMIT, headingMessage, MESSAGE } from './bridge.ts'
 
 function runHeadingBridge(
-  headings: Array<{ id: string; getBoundingClientRect(): { top: number } }>,
+  headings: { id: string; getBoundingClientRect(): { top: number } }[],
   data: unknown,
   source: 'parent' | 'other',
   allElements = headings,
 ): unknown[] {
   const messages: unknown[] = []
   const parent = { postMessage: (message: unknown) => messages.push(message) }
-  const messageListeners: Array<(event: { data: unknown; source: unknown }) => void> = []
+  const messageListeners: ((event: { data: unknown; source: unknown }) => void)[] = []
   const window = {
     addEventListener(name: string, listener: (event: { data: unknown; source: unknown }) => void) {
       if (name === 'message') messageListeners.push(listener)
@@ -25,7 +25,7 @@ function runHeadingBridge(
     scrollingElement: { scrollTop: 0 },
   }
   const html = frameDocument('<p>Page</p>', { scripts: 'refuse', nonce: 'n', reportHeight: false })
-  const script = html.match(/<script nonce="n">([\s\S]*?)<\/script>/)?.[1] ?? ''
+  const script = /<script nonce="n">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ''
   Function('document', 'parent', 'window', 'MutationObserver', script)(document, parent, window, undefined)
   for (const listener of messageListeners) listener({ data, source: source === 'parent' ? parent : {} })
   return messages
@@ -48,10 +48,16 @@ test('heading requests trust the parent and bound the request payload', () => {
       return { top: measured }
     },
   }
-  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'chapter' }, 'parent')).toEqual([{ type: MESSAGE.heading, id: 1, top: 0 }])
+  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'chapter' }, 'parent')).toEqual([
+    { type: MESSAGE.heading, id: 1, top: 0 },
+  ])
   expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'chapter' }, 'other')).toEqual([])
-  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'x'.repeat(HEADING_ID_LIMIT + 1) }, 'parent')).toEqual([])
-  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: Number.POSITIVE_INFINITY, heading: 'chapter' }, 'parent')).toEqual([])
+  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: 1, heading: 'x'.repeat(HEADING_ID_LIMIT + 1) }, 'parent')).toEqual(
+    [],
+  )
+  expect(runHeadingBridge([heading], { type: MESSAGE.headingRequest, id: Number.POSITIVE_INFINITY, heading: 'chapter' }, 'parent')).toEqual(
+    [],
+  )
 })
 
 test('a heading request ignores a non-heading with the requested id', () => {

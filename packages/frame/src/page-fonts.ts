@@ -113,7 +113,9 @@ function unusablePresentFailures(
   targetDocumentCanUsePresentFaces: boolean,
 ): FontFailure[] {
   if (!font.present || targetDocumentCanUsePresentFaces) return []
-  return declaration ? unsupplied(name, font.family, declarationGaps(declaration.faces)) : [{ font: name, family: font.family, reason: 'unsupplied' }]
+  return declaration
+    ? unsupplied(name, font.family, declarationGaps(declaration.faces))
+    : [{ font: name, family: font.family, reason: 'unsupplied' }]
 }
 
 export async function resolveFontReferences(
@@ -138,7 +140,9 @@ export async function resolveFontReferences(
     signal.throwIfAborted()
     if (!font) {
       failures.push(
-        ...(declaration ? unsupplied(name, name, declarationGaps(declaration.faces)) : [{ font: name, family: name, reason: 'unsupplied' as const }]),
+        ...(declaration
+          ? unsupplied(name, name, declarationGaps(declaration.faces))
+          : [{ font: name, family: name, reason: 'unsupplied' as const }]),
       )
       continue
     }
@@ -182,7 +186,7 @@ export async function pageFontCss(
 }
 
 export async function expandedPagesFontCss(
-  expanded: ReadonlyArray<{ page: Pick<Page, 'style'>; fonts: FontReference[] }>,
+  expanded: readonly { page: Pick<Page, 'style'>; fonts: FontReference[] }[],
   fonts: ResolveFontsOptions | undefined,
   signal: AbortSignal,
   place = 'page',

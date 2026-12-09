@@ -108,7 +108,8 @@ export const BOARD_ZOOM_FACTOR = 1.25
 function checkSize(kind: ResolvedBoardItem['kind'], size: PixelSize) {
   for (const field of ['width', 'height'] as const) {
     const value = size[field]
-    if (!Number.isFinite(value) || value <= 0) throw new Error(`The resolved ${kind} size has a ${field} of ${value}; return a positive ${field}.`)
+    if (!Number.isFinite(value) || value <= 0)
+      throw new Error(`The resolved ${kind} size has a ${field} of ${value}; return a positive ${field}.`)
   }
 }
 
@@ -132,7 +133,11 @@ export function checkUnavailable(item: BoardItem, unavailable: UnavailableBoardI
 type ResolveBoardBrand = (document?: Document) => Promise<Brand | undefined>
 
 export function checkResolved(item: BoardItem, resolved: ResolvedBoardItem): CheckedResolvedBoardItem
-export function checkResolved(item: BoardItem, resolved: ResolvedBoardItem, resolveItemBrand: ResolveBoardBrand): Promise<CheckedResolvedBoardItem>
+export function checkResolved(
+  item: BoardItem,
+  resolved: ResolvedBoardItem,
+  resolveItemBrand: ResolveBoardBrand,
+): Promise<CheckedResolvedBoardItem>
 export function checkResolved(
   item: BoardItem,
   resolved: ResolvedBoardItem,
@@ -156,11 +161,13 @@ export function checkResolved(
   if (resolved.kind === 'paper') {
     const documents = resolved.pages.map((page) => resolvedDocument(item, page, PAGE_OR_PRINTED_KINDS))
     if (resolveItemBrand) {
-      return Promise.all(documents.map(async (document) => pageOrPrintedFromDocument(document, await resolveItemBrand(document)))).then((pages) => ({
-        ...resolved,
-        pages,
-        designedCover,
-      }))
+      return Promise.all(documents.map(async (document) => pageOrPrintedFromDocument(document, await resolveItemBrand(document)))).then(
+        (pages) => ({
+          ...resolved,
+          pages,
+          designedCover,
+        }),
+      )
     }
     return { ...resolved, pages: documents.map((document) => pageOrPrintedFromDocument(document)), designedCover }
   }
@@ -194,7 +201,8 @@ export function boardItemFact(outcome: BoardResolutionOutcome): BoardItemFact | 
   } else {
     kind = outcome.value.kind
     if (outcome.value.kind === 'deck') deck = outcome.value.deck
-    else if (outcome.value.kind === 'image' || outcome.value.kind === 'shot') size = { width: outcome.value.width, height: outcome.value.height }
+    else if (outcome.value.kind === 'image' || outcome.value.kind === 'shot')
+      size = { width: outcome.value.width, height: outcome.value.height }
     else if (outcome.value.kind !== 'sound') size = outcome.value.size
   }
   if (kind === 'deck') return deck ? { kind: 'deck', deck } : undefined
@@ -203,7 +211,10 @@ export function boardItemFact(outcome: BoardResolutionOutcome): BoardItemFact | 
   return { kind: factKind, size } as BoardItemFact
 }
 
-export function boardShapeFacts(items: readonly BoardItem[], outcome: (address: string) => BoardResolutionOutcome): Record<string, BoardItemFact> {
+export function boardShapeFacts(
+  items: readonly BoardItem[],
+  outcome: (address: string) => BoardResolutionOutcome,
+): Record<string, BoardItemFact> {
   return Object.fromEntries(
     items.flatMap((item) => {
       const fact = boardItemFact(outcome(item.address))
@@ -232,7 +243,12 @@ export function shouldMountItem(mounted: boolean, withinHalfViewport: boolean, w
   return mounted ? withinViewport : withinHalfViewport
 }
 
-export function shouldRefitReveal(pendingId: string | undefined, resolvedId: string | undefined, revealedHeight: number, resolvedHeight: number): boolean {
+export function shouldRefitReveal(
+  pendingId: string | undefined,
+  resolvedId: string | undefined,
+  revealedHeight: number,
+  resolvedHeight: number,
+): boolean {
   return pendingId === resolvedId && revealedHeight !== resolvedHeight
 }
 

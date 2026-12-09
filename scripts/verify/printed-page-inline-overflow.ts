@@ -5,7 +5,7 @@ import type { Harness } from './harness.ts'
 export async function verifyPrintedPageInlineOverflow(
   page: Page,
   documentInput: unknown,
-  motifs: Array<{ key: string }>,
+  motifs: { key: string }[],
   check: Harness['check'],
 ): Promise<void> {
   await page.evaluate(
@@ -23,7 +23,7 @@ export async function verifyPrintedPageInlineOverflow(
   const frame = await page.locator('#inline-overflow-page iframe').contentFrame()
   await frame.locator('html[data-segnavia-composed]').waitFor({ state: 'attached' })
   const report = JSON.parse((await frame.locator('html').getAttribute(PREFLIGHT_ATTRIBUTE)) ?? 'null') as {
-    issues?: Array<{ check?: string; severity?: string; subject?: string }>
+    issues?: { check?: string; severity?: string; subject?: string }[]
   } | null
   const issues = report?.issues ?? []
   check(

@@ -17,7 +17,12 @@ test('a referenced shot carries its fit onto resolved content', async () => {
   try {
     const controller = new DeckController({ hash: null })
     await controller.loadDeckValue(
-      { title: 'T', fit: 'cover', frame: true, slides: [{ id: 'a', content: { kind: 'shot-ref', href: 'shot.json', fit: 'focus', frame: false } }] },
+      {
+        title: 'T',
+        fit: 'cover',
+        frame: true,
+        slides: [{ id: 'a', content: { kind: 'shot-ref', href: 'shot.json', fit: 'focus', frame: false } }],
+      },
       'https://example.com/deck.json',
     )
     expect(controller.state.content).toMatchObject({ kind: 'shot', fit: 'focus', frame: false })

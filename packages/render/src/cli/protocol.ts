@@ -26,7 +26,10 @@ export class RenderRequestRefusal extends RefusalError {
 }
 
 export function stdinBoundRefusal(limit: number): RenderRequestRefusal {
-  return new RenderRequestRefusal(`The stdin request exceeds the ${limit}-byte bound; send a smaller request to clear this refusal.`, 'stdin')
+  return new RenderRequestRefusal(
+    `The stdin request exceeds the ${limit}-byte bound; send a smaller request to clear this refusal.`,
+    'stdin',
+  )
 }
 
 function requestObject(value: unknown): Record<string, unknown> {
@@ -37,12 +40,18 @@ function requestObject(value: unknown): Record<string, unknown> {
 
 function parseRender(value: unknown): RenderKind {
   if (value === 'page' || value === 'pages' || value === 'book' || value === 'deck') return value
-  throw new RenderRequestRefusal('The render request has an unknown render value; use page, pages, book or deck to clear this refusal.', 'render')
+  throw new RenderRequestRefusal(
+    'The render request has an unknown render value; use page, pages, book or deck to clear this refusal.',
+    'render',
+  )
 }
 
 function parseOptions(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
-    throw new RenderRequestRefusal('The render request options must be a JSON object; send an options object to clear this refusal.', 'options')
+    throw new RenderRequestRefusal(
+      'The render request options must be a JSON object; send an options object to clear this refusal.',
+      'options',
+    )
   return value as Record<string, unknown>
 }
 
@@ -64,7 +73,10 @@ export function parseRenderRequest(input: Uint8Array, limit = RENDER_REQUEST_BYT
   const source = requestObject(value)
   const unknown = Object.keys(source).filter((key) => !['render', 'document', 'options', 'fonts'].includes(key))
   if (unknown.length > 0)
-    throw new RenderRequestRefusal(`The render request has unknown field ${JSON.stringify(unknown[0])}; remove it to clear this refusal.`, unknown[0])
+    throw new RenderRequestRefusal(
+      `The render request has unknown field ${JSON.stringify(unknown[0])}; remove it to clear this refusal.`,
+      unknown[0],
+    )
   if (!Object.hasOwn(source, 'document'))
     throw new RenderRequestRefusal('The render request has no document; send the document to clear this refusal.', 'document')
   const render = parseRender(source.render)

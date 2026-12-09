@@ -24,7 +24,7 @@ describe('fill save queue', () => {
   test('coalesces typed edits and keeps one save in flight per fill', async () => {
     const time = scheduler()
     const saves: string[] = []
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const queue = new FillSaveQueue(
       (fill) => {
         saves.push(String(fill.values.name))
@@ -75,7 +75,7 @@ describe('fill save queue', () => {
   test('flush waits for an in-flight save and the coalesced follow-up', async () => {
     const time = scheduler()
     const saves: string[] = []
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const queue = new FillSaveQueue(
       (fill) => {
         saves.push(String(fill.values.name))
@@ -107,7 +107,7 @@ describe('fill save queue', () => {
 
   test('keeps an edit made after a skipped host value instead of adopting that value', async () => {
     const time = scheduler()
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const visible: string[] = []
     const queue = new FillSaveQueue(
       () => new Promise<void>((resolve) => releases.push(resolve)),
@@ -156,7 +156,7 @@ describe('fill save queue', () => {
 
   test('writes nothing visible after dispose, even when an in-flight save settles', async () => {
     const time = scheduler()
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const visible: string[] = []
     const queue = new FillSaveQueue(
       () => new Promise<void>((resolve) => releases.push(resolve)),
@@ -179,7 +179,7 @@ describe('fill save queue', () => {
 
   test('ignores a host re-sending its unchanged value during a save', async () => {
     const time = scheduler()
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const visible: string[] = []
     const queue = new FillSaveQueue(
       () => new Promise<void>((resolve) => releases.push(resolve)),
@@ -201,7 +201,7 @@ describe('fill save queue', () => {
   test('stops a dropped fill: no follow-up save, and no write over a fill re-added under its id', async () => {
     const time = scheduler()
     const saves: string[] = []
-    const releases: Array<(ok: boolean) => void> = []
+    const releases: ((ok: boolean) => void)[] = []
     const visible: string[] = []
     const queue = new FillSaveQueue(
       (fill) => {
@@ -229,7 +229,7 @@ describe('fill save queue', () => {
 
   test('a dropped fill whose save succeeds does not adopt its old host value over a re-added fill', async () => {
     const time = scheduler()
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const visible: string[] = []
     const queue = new FillSaveQueue(
       () => new Promise<void>((resolve) => releases.push(resolve)),

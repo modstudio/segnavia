@@ -8,7 +8,7 @@ export async function verifyComposeFailure(h: Harness) {
     window.addEventListener(
       'error',
       (event) => {
-        if (event.target instanceof HTMLElement && event.target.id === 'book-compose-failure') facts.errors.push((event as ErrorEvent).message)
+        if (event.target instanceof HTMLElement && event.target.id === 'book-compose-failure') facts.errors.push(event.message)
       },
       true,
     )
@@ -21,7 +21,11 @@ export async function verifyComposeFailure(h: Harness) {
     )
   })
   await page.goto(h.url('book-compose-failure.html'))
-  await page.frameLocator('#book-compose-failure iframe[data-segnavia-book-layout="flow"]').locator('[data-segnavia-flow]').first().waitFor()
+  await page
+    .frameLocator('#book-compose-failure iframe[data-segnavia-book-layout="flow"]')
+    .locator('[data-segnavia-flow]')
+    .first()
+    .waitFor()
   const readyBefore = await page.evaluate(() => (window as unknown as { __composeFailure: { ready: number } }).__composeFailure.ready)
   await page.locator('#book-compose-failure').evaluate((element) => element.setAttribute('layout', 'pages'))
   await page.waitForFunction(() => (window as unknown as { __composeFailure: { errors: string[] } }).__composeFailure.errors.length > 0)

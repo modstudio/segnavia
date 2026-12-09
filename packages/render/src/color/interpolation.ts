@@ -18,7 +18,9 @@ function layout(points: number[], outputs: number, input: readonly number[]) {
     const count = checked(points, axis, 'CLUT dimensions')
     return Math.min(count - 2, Math.floor(clamp(value) * (count - 1)))
   })
-  const fractions = input.map((value, axis) => clamp(value) * (checked(points, axis, 'CLUT dimensions') - 1) - checked(base, axis, 'CLUT base'))
+  const fractions = input.map(
+    (value, axis) => clamp(value) * (checked(points, axis, 'CLUT dimensions') - 1) - checked(base, axis, 'CLUT base'),
+  )
   const stride = points.map((_, axis) => points.slice(axis + 1).reduce((a, b) => a * b, outputs))
   return { base, fractions, stride }
 }
@@ -35,7 +37,8 @@ export function multilinear(grid: Samples, points: number[], outputs: number, in
       weight *= high ? fraction : 1 - fraction
       start += (checked(base, axis, 'CLUT base') + Number(high)) * checked(stride, axis, 'CLUT stride')
     }
-    for (let channel = 0; channel < outputs; channel++) result[channel] = checked(result, channel, 'CLUT result') + weight * grid.get(start + channel)
+    for (let channel = 0; channel < outputs; channel++)
+      result[channel] = checked(result, channel, 'CLUT result') + weight * grid.get(start + channel)
   }
   return result
 }
@@ -62,7 +65,8 @@ export function tetrahedral4(grid: Samples, points: number[], outputs: number, i
     for (const axis of order) {
       corner[axis] = 1
       at = base.reduce(
-        (sum, value, index) => sum + (value + (index === 0 ? first : checked(corner, index, 'CLUT corner'))) * checked(stride, index, 'CLUT stride'),
+        (sum, value, index) =>
+          sum + (value + (index === 0 ? first : checked(corner, index, 'CLUT corner'))) * checked(stride, index, 'CLUT stride'),
         0,
       )
       const next = Array.from({ length: outputs }, (_, channel) => grid.get(at + channel))

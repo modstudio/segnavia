@@ -33,7 +33,11 @@ export function setPointAtPageStart(highestBaseline: number | null, setPointY: n
   return highestBaseline === null || highestBaseline <= setPointY
 }
 
-export async function pdfPageHighestTextBaselinesInBrowser(tab: Tab, bytes: Uint8Array, pages: readonly number[]): Promise<Map<number, number | null>> {
+export async function pdfPageHighestTextBaselinesInBrowser(
+  tab: Tab,
+  bytes: Uint8Array,
+  pages: readonly number[],
+): Promise<Map<number, number | null>> {
   const encoded = Buffer.from(bytes).toString('base64')
   const found = await tab.evaluate(
     async ({ encoded, pages, pdfjsSource, workerSource }) => {

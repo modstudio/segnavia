@@ -22,7 +22,7 @@ export interface ImpositionPlacement {
   bleed: MillimeterEdges
   bleedBox: PaperBox
   safeBox: PaperBox
-  clipped: Array<'top' | 'right' | 'bottom' | 'left'>
+  clipped: ('top' | 'right' | 'bottom' | 'left')[]
 }
 
 export interface Imposed {
@@ -75,7 +75,10 @@ function columnXMm(imposition: Imposition, column: number, widths: number[], pap
   return x
 }
 
-export type PiecePress = { bleed?: number; safe?: number }
+export interface PiecePress {
+  bleed?: number
+  safe?: number
+}
 
 export function sharedImpositionPress(pieces: readonly { print?: PiecePress }[]): PiecePress {
   const first = { bleed: pieces[0]?.print?.bleed ?? 0, safe: pieces[0]?.print?.safe ?? 0 }
@@ -92,7 +95,14 @@ export function sharedImpositionPress(pieces: readonly { print?: PiecePress }[])
   return first
 }
 
-function placementAt(imposition: Imposition, paper: number, cell: number, page: number, paperSize: Imposed['paper'], press: PiecePress): ImpositionPlacement {
+function placementAt(
+  imposition: Imposition,
+  paper: number,
+  cell: number,
+  page: number,
+  paperSize: Imposed['paper'],
+  press: PiecePress,
+): ImpositionPlacement {
   const mm = (value: number) => toMillimeters(value, imposition.unit)
   const column = cell % imposition.columns
   const row = Math.floor(cell / imposition.columns)
@@ -150,7 +160,9 @@ function placementAt(imposition: Imposition, paper: number, cell: number, page: 
 }
 
 const mirrorBox = (box: PaperBox, paper: Imposed['paper'], axis: 'x' | 'y'): PaperBox =>
-  axis === 'x' ? { ...box, x: roundMillimeters(paper.width - box.x - box.width) } : { ...box, y: roundMillimeters(paper.height - box.y - box.height) }
+  axis === 'x'
+    ? { ...box, x: roundMillimeters(paper.width - box.x - box.width) }
+    : { ...box, y: roundMillimeters(paper.height - box.y - box.height) }
 
 const EDGE_ORDER = ['top', 'right', 'bottom', 'left'] as const
 
@@ -165,7 +177,12 @@ function mirrorEdges(edges: MillimeterEdges, axis: 'x' | 'y'): MillimeterEdges {
   return mirrored
 }
 
-export function mirrorPlacement(front: ImpositionPlacement, paper: Imposed['paper'], flip: Imposition['flip'], page = front.page): ImpositionPlacement {
+export function mirrorPlacement(
+  front: ImpositionPlacement,
+  paper: Imposed['paper'],
+  flip: Imposition['flip'],
+  page = front.page,
+): ImpositionPlacement {
   const portrait = paper.width <= paper.height
   const axis = (flip === 'long') === portrait ? 'x' : 'y'
   const mirroredClipped = new Set(front.clipped.map((edge) => mirrorEdge(edge, axis)))
@@ -250,14 +267,18 @@ function imposeFold(imposition: Imposition, pageCount: number, paper: Imposed['p
   return { paper, papers: 1, sides: 2, placements: [...fronts, ...backs] }
 }
 
-export function gridPlacements(imposition: Imposition, press: PiecePress = {}): { paper: Imposed['paper']; placements: ImpositionPlacement[] } {
+export function gridPlacements(
+  imposition: Imposition,
+  press: PiecePress = {},
+): { paper: Imposed['paper']; placements: ImpositionPlacement[] } {
   const paper = sheetMm({ paper: imposition.paper, orientation: imposition.orientation })
   const cells = imposition.columns * imposition.rows
   return { paper, placements: Array.from({ length: cells }, (_, cell) => placementAt(imposition, 0, cell, 0, paper, press)) }
 }
 
 export function impose(imposition: Imposition, pageCount: number, press: PiecePress = {}): Imposed {
-  if (!Number.isInteger(pageCount) || pageCount < 0) throw new RangeError(`pageCount must be a nonnegative integer; received ${String(pageCount)}`)
+  if (!Number.isInteger(pageCount) || pageCount < 0)
+    throw new RangeError(`pageCount must be a nonnegative integer; received ${String(pageCount)}`)
   const safeIssues: string[] = []
   const widths = columnWidthsMm(imposition)
   refuseSafe({ addIssue: (issue) => safeIssues.push(issue.message) }, press.safe ?? 0, {

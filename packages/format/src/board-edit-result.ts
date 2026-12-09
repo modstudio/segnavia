@@ -85,11 +85,18 @@ export function changedEntities(
   })
 }
 
-type BoardEntityAt = { kind: BoardChangedKind; box: Box }
+interface BoardEntityAt {
+  kind: BoardChangedKind
+  box: Box
+}
 
 export function entityAt(board: Board, shapes: BoardShapes, id: string): BoardEntityAt | undefined
 export function entityAt(board: Board, shapes: BoardShapes): (id: string) => BoardEntityAt | undefined
-export function entityAt(board: Board, shapes: BoardShapes, id?: string): BoardEntityAt | undefined | ((id: string) => BoardEntityAt | undefined) {
+export function entityAt(
+  board: Board,
+  shapes: BoardShapes,
+  id?: string,
+): BoardEntityAt | undefined | ((id: string) => BoardEntityAt | undefined) {
   const entities = boxes(board, shapes)
   return id === undefined ? (candidate) => entities.get(candidate) : entities.get(id)
 }

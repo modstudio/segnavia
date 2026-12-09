@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { dependencyOrder, githubReleaseActions, packedPackageRefusal, publishedPackageRefusal, registryState, releaseDecision } from './publish-policy.ts'
+import {
+  dependencyOrder,
+  githubReleaseActions,
+  packedPackageRefusal,
+  publishedPackageRefusal,
+  registryState,
+  releaseDecision,
+} from './publish-policy.ts'
 
 const workspaceNames = new Set(['@segnavia/format', '@segnavia/frame'])
 
@@ -38,7 +45,12 @@ describe('packedPackageRefusal', () => {
 
   test('refuses a packed workspace dependency left at a stale version', () => {
     expect(
-      packedPackageRefusal({ name: '@segnavia/frame', version: '0.1.1', dependencies: { '@segnavia/format': '0.1.0' } }, '0.1.1', true, workspaceNames),
+      packedPackageRefusal(
+        { name: '@segnavia/frame', version: '0.1.1', dependencies: { '@segnavia/format': '0.1.0' } },
+        '0.1.1',
+        true,
+        workspaceNames,
+      ),
     ).toBe(
       '@segnavia/frame@0.1.1 depends on workspace package @segnavia/format at 0.1.0 instead of 0.1.1. Run bun run version, or bun install, to refresh bun.lock.',
     )
@@ -67,11 +79,15 @@ describe('packedPackageRefusal', () => {
   })
 
   test('refuses a version different from the other packages', () => {
-    expect(packedPackageRefusal({ name: '@segnavia/frame', version: '0.2.0' }, '0.1.0', true, workspaceNames)).toContain('does not match 0.1.0')
+    expect(packedPackageRefusal({ name: '@segnavia/frame', version: '0.2.0' }, '0.1.0', true, workspaceNames)).toContain(
+      'does not match 0.1.0',
+    )
   })
 
   test('refuses a tarball without the license', () => {
-    expect(packedPackageRefusal({ name: '@segnavia/frame', version: '0.1.0' }, '0.1.0', false, workspaceNames)).toContain('does not contain LICENSE')
+    expect(packedPackageRefusal({ name: '@segnavia/frame', version: '0.1.0' }, '0.1.0', false, workspaceNames)).toContain(
+      'does not contain LICENSE',
+    )
   })
 })
 

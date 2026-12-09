@@ -30,5 +30,9 @@ export async function verifyMarkdownEditorRawInline(h: Harness) {
   })
   await page.keyboard.press('ArrowRight')
   const selection = await latestIndication(page)
-  check('arrowing onto a raw-inline atom shows the host tooltip', selection?.via === 'selection' && (await tooltip.isVisible()), JSON.stringify(selection))
+  check(
+    'arrowing onto a raw-inline atom shows the host tooltip',
+    selection?.via === 'selection' && (await tooltip.isVisible()),
+    JSON.stringify(selection),
+  )
 }

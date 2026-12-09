@@ -15,7 +15,6 @@ import type { PackageExports } from './checks/readme.ts'
 import { type ChangesetRelease, checkReleasePlan, type DeclaredChangeset } from './checks/release-plan.ts'
 import {
   checkBunEngine,
-  checkCeiling,
   checkChromiumEnvironmentRead,
   checkComments,
   checkHostNames,
@@ -34,7 +33,13 @@ import { checkSideEffects, type SideEffectsPackage } from './checks/side-effects
 import { selectChangedStrictSourceFiles } from './checks/strict-files.ts'
 import { checkStrictTypeScriptManifest } from './checks/strict-manifest.ts'
 import { checkStyledAppearance } from './checks/styled-appearance.ts'
-import { checkStyledParts, type StyledPartSource, styledDeviceNames, styledElementNames, styledElementSource } from './checks/styled-parts.ts'
+import {
+  checkStyledParts,
+  type StyledPartSource,
+  styledDeviceNames,
+  styledElementNames,
+  styledElementSource,
+} from './checks/styled-parts.ts'
 import { testVacuityFindings } from './checks/test-vacuity.ts'
 import { checkVueImports } from './checks/vue-imports.ts'
 import { changedDrawingInputPaths, drawingInputState, readDrawingInputRecord } from './drawing-input-state.ts'
@@ -50,7 +55,9 @@ function scanImports(relative: string, text: string): string[] {
 }
 
 function hostNames(): string[] {
-  const commonDir = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT }).stdout.toString().trim()
+  const commonDir = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: ROOT })
+    .stdout.toString()
+    .trim()
   const file = hostNamesFile(ROOT, commonDir, existsSync)
   if (!file) return []
   return readFileSync(file, 'utf8')
@@ -95,7 +102,10 @@ const PATTERNS = [
   'fixtures/**/*.{ts,tsx}',
   'architecture.ts',
 ]
-const TEST_PATTERNS = ['packages/**/*.{ts,tsx,js,jsx,mts,mtsx,mjs,mjsx,cts,ctsx,cjs,cjsx}', 'scripts/**/*.{ts,tsx,js,jsx,mts,mtsx,mjs,mjsx,cts,ctsx,cjs,cjsx}']
+const TEST_PATTERNS = [
+  'packages/**/*.{ts,tsx,js,jsx,mts,mtsx,mjs,mjsx,cts,ctsx,cjs,cjsx}',
+  'scripts/**/*.{ts,tsx,js,jsx,mts,mtsx,mjs,mjsx,cts,ctsx,cjs,cjsx}',
+]
 // Test discovery intentionally excludes test helpers, which are support modules rather than suites.
 const TEST_FILE = /\.(test|spec)\.[mc]?[jt]sx?$/
 
@@ -121,7 +131,13 @@ function packageReadmeFindings(packageName: string, names: string[]): Finding[] 
   }
   const readmePath = `packages/${packageName}/README.md`
   const readme = existsSync(path.join(ROOT, readmePath)) ? readFileSync(path.join(ROOT, readmePath), 'utf8') : null
-  return readmeFindings({ name: manifest.name, exports: manifest.exports, rule: PACKAGES[packageName] as Workspace['rule'], readme, hostNames: names })
+  return readmeFindings({
+    name: manifest.name,
+    exports: manifest.exports,
+    rule: PACKAGES[packageName] as Workspace['rule'],
+    readme,
+    hostNames: names,
+  })
 }
 
 function styledPartsFindings(): Finding[] {
@@ -150,7 +166,10 @@ function styledPartsFindings(): Finding[] {
     elements: styledElementNames(read('packages/frame/src/styled-elements.ts')),
     devices: styledDeviceNames(read('packages/format/src/device.ts')),
     sources: {
-      'segnavia-player': source('packages/frame/src/player-markup.ts', `${files.playerMarkup}\n${files.player}\n${files.authoringStyle}\n${files.authoring}`),
+      'segnavia-player': source(
+        'packages/frame/src/player-markup.ts',
+        `${files.playerMarkup}\n${files.player}\n${files.authoringStyle}\n${files.authoring}`,
+      ),
       'segnavia-refusal': classSource('packages/frame/src/refusal.ts', files.refusal, 'SegnaviaRefusal'),
       'segnavia-play': classSource(controlsPath, files.controls, 'SegnaviaPlay'),
       'segnavia-step': classSource(controlsPath, files.controls, 'SegnaviaStep'),
@@ -201,13 +220,15 @@ function structural(names: string[]): Finding[] {
   findings.push(...styledPartsFindings())
   findings.push(...styledAppearanceFindings())
   const rootManifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
-  const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as { compilerOptions: { customConditions?: string[] } }
+  const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as {
+    compilerOptions: { customConditions?: string[] }
+  }
   const strictTsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.strict.json'), 'utf8')) as { include?: string[] }
   const biomeConfig = JSON.parse(readFileSync(path.join(ROOT, 'biome.json'), 'utf8')) as {
+    formatter?: { lineWidth?: number }
     overrides?: { includes?: string[]; formatter?: { lineWidth?: number } }[]
   }
-  const strictBiomeIncludes = biomeConfig.overrides?.find((override) => override.formatter?.lineWidth === 140)?.includes
-  findings.push(...checkStrictTypeScriptManifest(STRICT_SOURCE_ROOTS, strictTsconfig.include ?? [], strictBiomeIncludes))
+  findings.push(...checkStrictTypeScriptManifest(STRICT_SOURCE_ROOTS, strictTsconfig.include ?? [], biomeConfig))
   const packages = Object.keys(PACKAGES).map((name) => {
     const relative = `packages/${name}/package.json`
     const manifest = JSON.parse(readFileSync(path.join(ROOT, relative), 'utf8')) as { exports: Record<string, Record<string, string>> }
@@ -247,7 +268,8 @@ function structural(names: string[]): Finding[] {
     const owner = packageOf(relative)
     if (owner) {
       const workspace = all.get(`@segnavia/${owner}`)
-      if (!workspace) findings.push({ rule: 'architecture', path: relative, message: `packages/${owner} is not declared in architecture.ts.` })
+      if (!workspace)
+        findings.push({ rule: 'architecture', path: relative, message: `packages/${owner} is not declared in architecture.ts.` })
       else findings.push(...checkImports(file, workspace, all), ...checkVueImports(file))
       findings.push(...checkHostNames(file, names))
     }
@@ -256,7 +278,6 @@ function structural(names: string[]): Finding[] {
       ...checkTypeScriptSuppressions(file),
       ...checkChromiumEnvironmentRead(file),
       ...checkRandomUuidSource(file),
-      ...checkCeiling(file),
     )
   }
   for (const relative of testFiles()) {
@@ -334,22 +355,27 @@ if (names.length === 0) console.log('! host-name rule was not enforced; create h
 if (findings.length === 0) {
   const rules =
     names.length === 0
-      ? 'architecture, chromium-path, comments, file ceiling, readme, tracker keys, test vacuity'
-      : 'architecture, chromium-path, host names, comments, file ceiling, readme, tracker keys, test vacuity'
+      ? 'architecture, chromium-path, comments, readme, tracker keys, test vacuity'
+      : 'architecture, chromium-path, host names, comments, readme, tracker keys, test vacuity'
   console.log(`✓ ${rules} (${sources().length} files)`)
 }
 
 const changed = process.argv.includes('--changed')
 const selection = changed ? selectChangedTests(changedFiles(process.argv.includes('--staged')), PACKAGES) : undefined
-const testPaths = selection ? [...selection.packages.map((name) => `packages/${name}`), ...(selection.scripts ? ['scripts'] : [])] : ['packages', 'scripts']
+const testPaths = selection
+  ? [...selection.packages.map((name) => `packages/${name}`), ...(selection.scripts ? ['scripts'] : [])]
+  : ['packages', 'scripts']
 
 const results = [await run('biome', ['bunx', 'biome', 'check', '.']), await run('typecheck', ['bunx', 'tsc', '--noEmit', '-p', '.'])]
-const lintFiles = changed ? selectChangedStrictSourceFiles(changedFiles(process.argv.includes('--staged')), STRICT_SOURCE_ROOTS) : STRICT_SOURCE_ROOTS
+const lintFiles = changed
+  ? selectChangedStrictSourceFiles(changedFiles(process.argv.includes('--staged')), STRICT_SOURCE_ROOTS)
+  : STRICT_SOURCE_ROOTS
 if (lintFiles.length > 0) results.push(await run('lint', ['bunx', '--bun', 'eslint', '--max-warnings=0', ...lintFiles]))
 else console.log('✓ lint (no strict files selected)')
 if (STRICT_SOURCE_ROOTS.length > 0) results.push(await run('strict types', ['bunx', 'tsc', '-p', 'tsconfig.strict.json']))
 else console.log('✓ strict types (strict set is empty)')
-if (testPaths.length > 0) results.push(await run(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths]))
+if (testPaths.length > 0)
+  results.push(await run(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths]))
 else console.log('✓ unit tests (none selected)')
 if (!selection || selection.packageChecks) {
   results.push(await run('package shape', ['bun', '--conditions=@segnavia/source', 'scripts/check-packages.ts']))

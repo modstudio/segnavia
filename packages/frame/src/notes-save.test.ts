@@ -65,7 +65,7 @@ describe('notes save queue', () => {
   test('keeps one save in flight per slide and coalesces later edits', async () => {
     const time = scheduler()
     const saves: string[] = []
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const queue = new NotesSaveQueue(
       ({ notes }) => {
         saves.push(notes)
@@ -99,7 +99,7 @@ describe('notes save queue', () => {
   test('flushes pending notes and waits for in-flight saves before detach', async () => {
     const time = scheduler()
     const saves: string[] = []
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const queue = new NotesSaveQueue(
       ({ notes }) => {
         saves.push(notes)
@@ -146,7 +146,7 @@ describe('notes save queue', () => {
   test('an in-flight save that differs from the current text stays dirty until the compensating write settles', async () => {
     const time = scheduler()
     const saves: string[] = []
-    const releases: Array<() => void> = []
+    const releases: (() => void)[] = []
     const queue = new NotesSaveQueue(
       ({ notes }) => {
         saves.push(notes)

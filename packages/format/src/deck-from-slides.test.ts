@@ -105,8 +105,11 @@ describe('deckFromSlides', () => {
       .map(([key]) => key)
 
     expect(optionalKeys.sort()).toEqual(Object.keys(optionalValues).sort())
-    const deck = deckFromSlides([{ id: 'cover', kind: 'shot', src: 'cover.png', shot, ...optionalValues }], { title: 'Optional shot content' })
-    for (const key of optionalKeys) expect(deck.children[0]).toHaveProperty(`content.${key}`, optionalValues[key as keyof typeof optionalValues])
+    const deck = deckFromSlides([{ id: 'cover', kind: 'shot', src: 'cover.png', shot, ...optionalValues }], {
+      title: 'Optional shot content',
+    })
+    for (const key of optionalKeys)
+      expect(deck.children[0]).toHaveProperty(`content.${key}`, optionalValues[key as keyof typeof optionalValues])
   })
 
   test('can omit notes for a public projection', () => {
@@ -148,7 +151,9 @@ describe('deckFromSlides', () => {
 
   test('passes narration, shot and timing validation through Deck', () => {
     expect(() => deckFromSlides([{ id: 'intro', kind: 'html', html: '', holdMs: 1, narration }], { title: 'Bad' })).toThrow()
-    expect(() => deckFromSlides([{ id: 'intro', kind: 'shot', src: 'cover.png', shot: { ...shot, key: 'not valid' } }], { title: 'Bad' })).toThrow()
+    expect(() =>
+      deckFromSlides([{ id: 'intro', kind: 'shot', src: 'cover.png', shot: { ...shot, key: 'not valid' } }], { title: 'Bad' }),
+    ).toThrow()
     expect(() => deckFromSlides([{ id: 'intro', kind: 'html', html: '', holdMs: 600_001 }], { title: 'Bad' })).toThrow()
   })
 })

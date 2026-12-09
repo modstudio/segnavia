@@ -3,7 +3,14 @@ import { type InputRefusal, inputRefusalJson, RenderRefusedError } from '../erro
 import { parseRenderCallOptions } from '../render-call-options.ts'
 import { renderOptionRefusal } from '../render-option-errors.ts'
 import { RENDER_OPTION_SCHEMAS, type RenderOptionSchemaCall } from '../render-option-schemas.ts'
-import { type BookPdfOptions, CONTAINER_ARGS, type DeckPdfInputOptions, type PagePdfOptions, type PagesPdfInputOptions, type Renderer } from '../renderer.ts'
+import {
+  type BookPdfOptions,
+  CONTAINER_ARGS,
+  type DeckPdfInputOptions,
+  type PagePdfOptions,
+  type PagesPdfInputOptions,
+  type Renderer,
+} from '../renderer.ts'
 import { outcomeFromError, parseRenderRequest, type RenderOutcome, type RenderRequest } from './protocol.ts'
 
 export interface RenderEnvironment {
@@ -82,7 +89,8 @@ const RENDER_CALL = {
 } as const satisfies Record<RenderRequest['render'], RenderOptionSchemaCall>
 
 function validateCliDataOptions(request: RenderRequest): void {
-  const options = request.render === 'pages' && request.options.skipRefused === true ? { ...request.options, skipRefused: false } : request.options
+  const options =
+    request.render === 'pages' && request.options.skipRefused === true ? { ...request.options, skipRefused: false } : request.options
   const result = RENDER_OPTION_SCHEMAS[RENDER_CALL[request.render]].safeParse(options)
   if (!result.success) throw renderOptionRefusal(result.error)
 }
@@ -108,7 +116,9 @@ function cliOptions(request: RenderRequest, environment: RenderEnvironment): { o
         ? { ...request.options, skipRefused: undefined }
         : request.options
   return {
-    options: request.fonts ? { ...options, fontSource: directoryFontSource(request.fonts, { root: environment.SEGNAVIA_FONTS as string }) } : options,
+    options: request.fonts
+      ? { ...options, fontSource: directoryFontSource(request.fonts, { root: environment.SEGNAVIA_FONTS as string }) }
+      : options,
     refused: refusedInputs,
   }
 }
@@ -132,7 +142,12 @@ function renderRequest(renderer: Renderer, request: RenderRequest, options: Reco
   }
 }
 
-export async function runRenderRequest(input: Uint8Array, environment: RenderEnvironment, open: OpenRenderer, inputLimit?: number): Promise<RenderOutcome> {
+export async function runRenderRequest(
+  input: Uint8Array,
+  environment: RenderEnvironment,
+  open: OpenRenderer,
+  inputLimit?: number,
+): Promise<RenderOutcome> {
   try {
     const request = parseRenderRequest(input, inputLimit)
     if (!environment.SEGNAVIA_CHROMIUM)

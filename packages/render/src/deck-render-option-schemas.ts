@@ -100,7 +100,9 @@ export const DeckPdfOptionsSchema = unknownFirstRenderObject(
     preflight: renderPreflightSchema('deckPdf').optional(),
     protection: protectionSchema('deckPdf').optional(),
     layout: z
-      .enum(['slides', 'notes'], { error: 'deckPdf options.layout needs to be slides or notes; pass one of those layouts or omit it to clear this refusal.' })
+      .enum(['slides', 'notes'], {
+        error: 'deckPdf options.layout needs to be slides or notes; pass one of those layouts or omit it to clear this refusal.',
+      })
       .optional(),
     notesPaper: NotesPaper,
     imposition: authoredSharedSchema('deckPdf', 'imposition', Imposition).optional(),
@@ -113,7 +115,9 @@ export const DeckPdfOptionsSchema = unknownFirstRenderObject(
     ).optional(),
     notesFont: stringOption('deckPdf', 'notesFont'),
     baseCss: stringOption('deckPdf', 'baseCss'),
-    forms: z.literal('refuse', { error: 'deckPdf options.forms needs to be refuse; pass refuse or omit forms to clear this refusal.' }).optional(),
+    forms: z
+      .literal('refuse', { error: 'deckPdf options.forms needs to be refuse; pass refuse or omit forms to clear this refusal.' })
+      .optional(),
     omitHtmlSlideFrames: booleanOption('deckPdf', 'omitHtmlSlideFrames'),
     watermark: watermarkSchema('deckPdf').optional(),
   },

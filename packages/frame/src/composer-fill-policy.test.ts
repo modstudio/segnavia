@@ -1,5 +1,13 @@
 import { expect, test } from 'bun:test'
-import { fillLimits, lastLineStart, mergeRegionFact, recordTruncatedRegion, regionRefusal, runFillStageOnce, truncatedRegion } from './composer-fill-policy.ts'
+import {
+  fillLimits,
+  lastLineStart,
+  mergeRegionFact,
+  recordTruncatedRegion,
+  regionRefusal,
+  runFillStageOnce,
+  truncatedRegion,
+} from './composer-fill-policy.ts'
 
 test('runs fill once and reuses its first facts', () => {
   const state = { done: false, results: [] as number[] }
@@ -32,7 +40,9 @@ test('merges copies and truncation into one fact per subject with the smallest f
   mergeRegionFact(facts, { subject: 'lesson:practice', fillCount: 7 })
   mergeRegionFact(facts, { subject: 'lesson:practice', fillCount: 5 })
   mergeRegionFact(facts, { subject: 'lesson:practice', droppedPages: 1, droppedBlocks: 2, droppedIds: ['a', 'b'], droppedTotal: 2 })
-  expect(facts).toEqual([{ subject: 'lesson:practice', fillCount: 5, droppedPages: 1, droppedBlocks: 2, droppedIds: ['a', 'b'], droppedTotal: 2 }])
+  expect(facts).toEqual([
+    { subject: 'lesson:practice', fillCount: 5, droppedPages: 1, droppedBlocks: 2, droppedIds: ['a', 'b'], droppedTotal: 2 },
+  ])
 })
 
 test('finds the first grapheme on the trailing line', () => {
@@ -46,7 +56,9 @@ test('aggregates dropped page copies and blocks by region subject', () => {
   const facts: import('@segnavia/format').PreflightRegion[] = []
   recordTruncatedRegion('lesson:practice', ['first', 'second'], '2', entries, facts)
   recordTruncatedRegion('lesson:practice', ['third'], '3', entries, facts)
-  expect(facts).toEqual([{ subject: 'lesson:practice', droppedPages: 2, droppedBlocks: 3, droppedIds: ['first', 'second', 'third'], droppedTotal: 3 }])
+  expect(facts).toEqual([
+    { subject: 'lesson:practice', droppedPages: 2, droppedBlocks: 3, droppedIds: ['first', 'second', 'third'], droppedTotal: 3 },
+  ])
   expect(entries).toHaveLength(1)
   expect(entries[0]?.message).toContain('2 pages; 3 blocks')
 })
@@ -55,7 +67,9 @@ test('keeps fill and truncation on one region record', () => {
   const entries: import('@segnavia/format').PreflightEntry[] = []
   const facts: import('@segnavia/format').PreflightRegion[] = [{ subject: 'lesson:practice', fillCount: 4 }]
   recordTruncatedRegion('lesson:practice', ['last'], '2', entries, facts)
-  expect(facts).toEqual([{ subject: 'lesson:practice', fillCount: 4, droppedPages: 1, droppedBlocks: 1, droppedIds: ['last'], droppedTotal: 1 }])
+  expect(facts).toEqual([
+    { subject: 'lesson:practice', fillCount: 4, droppedPages: 1, droppedBlocks: 1, droppedIds: ['last'], droppedTotal: 1 },
+  ])
 })
 
 test('region refusal names region, page and excess', () => {

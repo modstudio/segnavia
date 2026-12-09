@@ -9,9 +9,9 @@ import {
 } from '@segnavia/format'
 
 export class RequiredSlotsRefusedError extends Refusal {
-  readonly slots: ReadonlyArray<{ key: string; state: SlotState }>
+  readonly slots: readonly { key: string; state: SlotState }[]
 
-  constructor(slots: ReadonlyArray<{ key: string; state: SlotState }>) {
+  constructor(slots: readonly { key: string; state: SlotState }[]) {
     super(
       'required-slots',
       `Output was refused because slots prevent printing: ${slots.map(({ key, state }) => `"${key}" (${state})`).join(', ')}. Fill required slots; for an overflowed refuse slot, shorten its value or change the slot's overflow.`,
@@ -54,13 +54,19 @@ export function unmeasuredSlotRefusal(
   measured: ReadonlyMap<string, number>,
 ): UnmeasuredSlotsRefusedError | undefined {
   const unmeasured = declarations.flatMap((slot) =>
-    slot.overflow === 'refuse' && report.slots[slot.key] !== 'overflowed' && (measured.get(slot.key) ?? 0) < (marked.get(slot.key) ?? 0) ? [slot.key] : [],
+    slot.overflow === 'refuse' && report.slots[slot.key] !== 'overflowed' && (measured.get(slot.key) ?? 0) < (marked.get(slot.key) ?? 0)
+      ? [slot.key]
+      : [],
   )
   return unmeasured.length === 0 ? undefined : new UnmeasuredSlotsRefusedError(unmeasured)
 }
 
 /** Merges measured fit states into filled declared slots; any other state, and any undeclared key, is left as it was. */
-export function mergeSlotFitResults(declarations: readonly SlotDeclaration[], report: SlotReport, slots: Record<string, SlotFitState>): SlotReport {
+export function mergeSlotFitResults(
+  declarations: readonly SlotDeclaration[],
+  report: SlotReport,
+  slots: Record<string, SlotFitState>,
+): SlotReport {
   const declared = new Set(declarations.map((slot) => slot.key))
   const merged = { ...report.slots }
   const rank = { fit: 0, shrunk: 1, overflowed: 2 } as const

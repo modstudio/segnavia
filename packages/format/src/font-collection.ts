@@ -7,7 +7,10 @@ const MAX_FACE_NAME_RECORDS = 1024
 const MAX_FACE_NAME_BYTES = 1024 * 1024
 const CHECKSUM_MAGIC = 0xb1b0afba
 
-export type ExtractedFontFace = { data: Uint8Array; format: 'truetype' | 'opentype' }
+export interface ExtractedFontFace {
+  data: Uint8Array
+  format: 'truetype' | 'opentype'
+}
 
 interface TableRecord {
   tag: string
@@ -37,13 +40,27 @@ function collectionView(bytes: Uint8Array): DataView {
 
 function requireCollectionRange(bytes: Uint8Array, offset: number, length: number): void {
   const end = offset + length
-  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || !Number.isSafeInteger(end) || offset < 0 || length < 0 || end > bytes.length)
+  if (
+    !Number.isSafeInteger(offset) ||
+    !Number.isSafeInteger(length) ||
+    !Number.isSafeInteger(end) ||
+    offset < 0 ||
+    length < 0 ||
+    end > bytes.length
+  )
     malformedCollection(Math.max(0, offset))
 }
 
 function requireFaceRange(bytes: Uint8Array, offset: number, length: number): void {
   const end = offset + length
-  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || !Number.isSafeInteger(end) || offset < 0 || length < 0 || end > bytes.length)
+  if (
+    !Number.isSafeInteger(offset) ||
+    !Number.isSafeInteger(length) ||
+    !Number.isSafeInteger(end) ||
+    offset < 0 ||
+    length < 0 ||
+    end > bytes.length
+  )
     malformedFace(Math.max(0, offset))
 }
 
@@ -55,7 +72,10 @@ function collectionOffsets(bytes: Uint8Array): number[] {
   if (version !== 0x00010000 && version !== 0x00020000) malformedCollection(4)
   const count = view.getUint32(8)
   if (count > MAX_COLLECTION_FACES)
-    refuse(`font collection declares ${count} faces, above the limit ${MAX_COLLECTION_FACES}`, `supply a collection with at most ${MAX_COLLECTION_FACES} faces`)
+    refuse(
+      `font collection declares ${count} faces, above the limit ${MAX_COLLECTION_FACES}`,
+      `supply a collection with at most ${MAX_COLLECTION_FACES} faces`,
+    )
   requireCollectionRange(bytes, 12, count * 4)
   const offsets: number[] = []
   for (let index = 0; index < count; index += 1) offsets.push(view.getUint32(12 + index * 4))
@@ -98,7 +118,8 @@ function faceTables(bytes: Uint8Array, offset: number): TableRecord[] {
 
 function decodeUtf16Be(bytes: Uint8Array): string {
   let value = ''
-  for (let index = 0; index + 1 < bytes.length; index += 2) value += String.fromCharCode((bytes[index] ?? 0) * 256 + (bytes[index + 1] ?? 0))
+  for (let index = 0; index + 1 < bytes.length; index += 2)
+    value += String.fromCharCode((bytes[index] ?? 0) * 256 + (bytes[index + 1] ?? 0))
   return value
 }
 
@@ -179,7 +200,10 @@ function extractAt(bytes: Uint8Array, faceOffset: number): ExtractedFontFace {
   let total = directoryLength
   for (const table of tables) total += Math.ceil(table.length / 4) * 4
   if (!Number.isSafeInteger(total) || total > bytes.length)
-    refuse(`font face extraction requires ${total} bytes, above the font file size ${bytes.length}`, 'supply a face whose table data fits within the font file')
+    refuse(
+      `font face extraction requires ${total} bytes, above the font file size ${bytes.length}`,
+      'supply a face whose table data fits within the font file',
+    )
   const data = new Uint8Array(total)
   const view = new DataView(data.buffer)
   data.set(bytes.subarray(faceOffset, faceOffset + 4), 0)

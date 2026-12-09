@@ -91,14 +91,14 @@ function rootChildren(root: PDFDict, document: PDFDocument): PDFObject[] {
   return resolved instanceof PDFArray ? arrayItems(resolved) : [children]
 }
 
-function numberTreeEntries(document: PDFDocument, nodeObject: PDFObject | undefined): Array<[number, PDFObject]> {
+function numberTreeEntries(document: PDFDocument, nodeObject: PDFObject | undefined): [number, PDFObject][] {
   if (!nodeObject) return []
   const node = document.context.lookup(nodeObject, PDFDict)
   const numbers = node.lookupMaybe(key('Nums'), PDFArray)
-  const own: Array<[number, PDFObject]> = []
+  const own: [number, PDFObject][] = []
   if (numbers) {
     for (let index = 0; index + 1 < numbers.size(); index += 2) {
-      own.push([(numbers.lookup(index, PDFNumber) as PDFNumber).asNumber(), numbers.get(index + 1)])
+      own.push([numbers.lookup(index, PDFNumber).asNumber(), numbers.get(index + 1)])
     }
   }
   const kids = node.lookupMaybe(key('Kids'), PDFArray)
@@ -129,9 +129,12 @@ function mergeMap(target: PDFDict, source: PDFDict | undefined, copier: Structur
   for (const [name, value] of source.entries()) target.set(name, copier.copy(value))
 }
 
-function parentKeys(part: CopiedPart, replacements: ReadonlyMap<PDFObject, PDFObject>): Array<{ target: PDFDict; name: PDFName; oldKey: number }> {
+function parentKeys(
+  part: CopiedPart,
+  replacements: ReadonlyMap<PDFObject, PDFObject>,
+): { target: PDFDict; name: PDFName; oldKey: number }[] {
   return part.document.getPages().flatMap((sourcePage, pageIndex) => {
-    const keys: Array<{ target: PDFDict; name: PDFName; oldKey: number }> = []
+    const keys: { target: PDFDict; name: PDFName; oldKey: number }[] = []
     const targetPage = part.pages[pageIndex] as PDFPage
     const pageKey = sourcePage.node.lookupMaybe(STRUCTURE_KEYS.page, PDFNumber)
     if (pageKey) keys.push({ target: targetPage.node, name: STRUCTURE_KEYS.page, oldKey: pageKey.asNumber() })
@@ -140,7 +143,11 @@ function parentKeys(part: CopiedPart, replacements: ReadonlyMap<PDFObject, PDFOb
       const annotationKey = annotation.lookupMaybe(STRUCTURE_KEYS.annotation, PDFNumber)
       if (!annotationKey) continue
       const targetObject = replacements.get(annotationObject) as PDFObject
-      keys.push({ target: targetPage.doc.context.lookup(targetObject, PDFDict), name: STRUCTURE_KEYS.annotation, oldKey: annotationKey.asNumber() })
+      keys.push({
+        target: targetPage.doc.context.lookup(targetObject, PDFDict),
+        name: STRUCTURE_KEYS.annotation,
+        oldKey: annotationKey.asNumber(),
+      })
     }
     return keys
   })
@@ -150,7 +157,12 @@ function text(value: PDFObject | undefined): string | undefined {
   return value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : undefined
 }
 
-function mergeTaggedStructure(target: PDFDocument, parts: CopiedPart[], roots: Array<{ object: PDFObject; dictionary: PDFDict }>, targetLang?: string): void {
+function mergeTaggedStructure(
+  target: PDFDocument,
+  parts: CopiedPart[],
+  roots: { object: PDFObject; dictionary: PDFDict }[],
+  targetLang?: string,
+): void {
   const root = target.context.obj({ Type: 'StructTreeRoot' })
   const rootReference = target.context.register(root)
   const documentElement = target.context.obj({ Type: 'StructElem', S: 'Document', P: rootReference, K: [] })
@@ -214,14 +226,17 @@ function removeStructureKeys(parts: CopiedPart[]): void {
   for (const part of parts) {
     for (const page of part.pages) {
       page.node.delete(STRUCTURE_KEYS.page)
-      for (const annotationObject of annotationRefs(page)) page.doc.context.lookup(annotationObject, PDFDict).delete(STRUCTURE_KEYS.annotation)
+      for (const annotationObject of annotationRefs(page))
+        page.doc.context.lookup(annotationObject, PDFDict).delete(STRUCTURE_KEYS.annotation)
     }
   }
 }
 
 export async function copyPdfParts(target: PDFDocument, parts: PdfPart[], options: CopyPdfPartsOptions = {}): Promise<void> {
   const classified = parts.map((part) => ({ part, root: structureRoot(part.document) }))
-  const tagged = classified.filter((item): item is { part: PdfPart; root: { object: PDFObject; dictionary: PDFDict } } => item.root !== undefined)
+  const tagged = classified.filter(
+    (item): item is { part: PdfPart; root: { object: PDFObject; dictionary: PDFDict } } => item.root !== undefined,
+  )
   const untagged = classified.filter((item) => item.root === undefined)
   if (tagged.length > 0 && untagged.length > 0 && (options.mix ?? 'refuse') === 'refuse') {
     throw new RenderRefusedError(

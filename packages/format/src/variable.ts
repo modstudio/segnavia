@@ -12,7 +12,11 @@ export const TextVariableFrom = z.enum(['content', 'section-title', 'chapter-num
 export const ContentTextVariable = closedObject({ ...TextVariableBase, from: z.literal('content'), part: z.never().optional() })
 export const SectionTitleTextVariable = closedObject({ ...TextVariableBase, from: z.literal('section-title'), part: z.never().optional() })
 export const PartTitleTextVariable = closedObject({ ...TextVariableBase, from: z.literal('part-title'), part: z.string().min(1) })
-export const ChapterNumberTextVariable = closedObject({ ...TextVariableBase, from: z.literal('chapter-number'), part: z.never().optional() })
+export const ChapterNumberTextVariable = closedObject({
+  ...TextVariableBase,
+  from: z.literal('chapter-number'),
+  part: z.never().optional(),
+})
 export const PartNumberTextVariable = closedObject({ ...TextVariableBase, from: z.literal('part-number'), part: z.string().min(1) })
 export const TextVariable = z.discriminatedUnion('from', [
   ContentTextVariable,

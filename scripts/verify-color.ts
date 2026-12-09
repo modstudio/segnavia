@@ -66,7 +66,10 @@ function metrics(ours: readonly (readonly number[])[], oracle: ArrayLike<number>
       )
       .sort((a, b) => a - b),
   )
-  return { maximum: differences.map((values) => values.at(-1) ?? 0), p99: differences.map((values) => values[Math.ceil(values.length * 0.99) - 1] ?? 0) }
+  return {
+    maximum: differences.map((values) => values.at(-1) ?? 0),
+    p99: differences.map((values) => values[Math.ceil(values.length * 0.99) - 1] ?? 0),
+  }
 }
 
 const passes = (value: Metrics) => value.maximum.every((maximum) => maximum <= 3) && value.p99.every((p99) => p99 <= 1)
@@ -95,8 +98,22 @@ for (const pathname of [...found].sort()) {
     const deviceDouble = gray ? reference.TYPE_GRAY_DBL : reference.TYPE_CMYK_DBL,
       device8 = gray ? reference.TYPE_GRAY_8 : reference.TYPE_CMYK_8,
       channels = gray ? 1 : 4
-    const forward = lcms.cmsCreateTransform(srgb, reference.TYPE_RGB_DBL | 4, press, deviceDouble | 4, reference.INTENT_RELATIVE_COLORIMETRIC, exact)
-    const reverse = lcms.cmsCreateTransform(press, deviceDouble | 4, srgb, reference.TYPE_RGB_DBL | 4, reference.INTENT_RELATIVE_COLORIMETRIC, exact)
+    const forward = lcms.cmsCreateTransform(
+      srgb,
+      reference.TYPE_RGB_DBL | 4,
+      press,
+      deviceDouble | 4,
+      reference.INTENT_RELATIVE_COLORIMETRIC,
+      exact,
+    )
+    const reverse = lcms.cmsCreateTransform(
+      press,
+      deviceDouble | 4,
+      srgb,
+      reference.TYPE_RGB_DBL | 4,
+      reference.INTENT_RELATIVE_COLORIMETRIC,
+      exact,
+    )
     const forward8 = lcms.cmsCreateTransform(srgb, reference.TYPE_RGB_8, press, device8, reference.INTENT_RELATIVE_COLORIMETRIC, flags)
     const reverse8 = lcms.cmsCreateTransform(press, device8, srgb, reference.TYPE_RGB_8, reference.INTENT_RELATIVE_COLORIMETRIC, flags)
     if (!forward || !reverse || !forward8 || !reverse8) throw new Error('LittleCMS refused to create a profile transform')
@@ -116,7 +133,9 @@ for (const pathname of [...found].sort()) {
       gray ? 255 : 2.55,
     )
     const fromResult = metrics(
-      device.map((value) => (gray ? fromGray(profile, color1(value, 'gray grid point')) : fromPress(profile, color4(value, 'CMYK grid point')))),
+      device.map((value) =>
+        gray ? fromGray(profile, color1(value, 'gray grid point')) : fromPress(profile, color4(value, 'CMYK grid point')),
+      ),
       Float32Array.from(oracleFrom, (value) => Math.max(0, Math.min(1, value))),
       3,
       255,
@@ -153,7 +172,12 @@ for (const pathname of [...found].sort()) {
       3,
       255,
     )
-    const results = { output: passes(toResult), input: passes(fromResult), proof: !gray || passes(proofResult), fastProof: passesFast(oursFast, oracleFast) }
+    const results = {
+      output: passes(toResult),
+      input: passes(fromResult),
+      proof: !gray || passes(proofResult),
+      fastProof: passesFast(oursFast, oracleFast),
+    }
     if (!Object.values(results).every(Boolean)) failed = true
     console.log(
       `${pathname} | ${profile.colorSpace.trim()} v${profile.version} | A2B=${profile.a2b.encoding} B2A=${profile.b2a.encoding} gamut=${profile.gamut?.encoding ?? 'none'} | output=${results.output ? 'PASS' : 'FAIL'} ${describe(toResult)} input=${results.input ? 'PASS' : 'FAIL'} ${describe(fromResult)}${gray ? ` proof=${results.proof ? 'PASS' : 'FAIL'} ${describe(proofResult)}` : ''} fastProof=${results.fastProof ? 'PASS' : 'FAIL'} ${describe(oursFast)}`,

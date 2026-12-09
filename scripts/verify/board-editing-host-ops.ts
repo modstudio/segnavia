@@ -5,7 +5,10 @@ import type { Harness } from './harness.ts'
 
 interface HostOpsWindow extends Window {
   boardChanges: DemoChange[]
-  boardValue(target: { board: DemoDocument | null }): { items: Array<{ id: string; x: number }>; labels: Array<{ id: string; text: string }> }
+  boardValue(target: { board: DemoDocument | null }): {
+    items: { id: string; x: number }[]
+    labels: { id: string; text: string }[]
+  }
   boardEditing: {
     canUndo: boolean
     canRedo: boolean
@@ -13,7 +16,7 @@ interface HostOpsWindow extends Window {
     command(
       commands: unknown[],
       label: string,
-    ): { ok: boolean; refusal?: string; board?: { labels: Array<{ id: string; size?: { width: number; height: number } }> } }
+    ): { ok: boolean; refusal?: string; board?: { labels: { id: string; size?: { width: number; height: number } }[] } }
     shapes(): { shapes: { items: Record<string, unknown>; labels: Record<string, unknown> }; provisional: string[]; estimated: string[] }
     applyRemote(batch: { base: string; ops: unknown[] }): void
     undo(): void
@@ -28,7 +31,10 @@ export async function checkBoardEditingHostOps(h: Harness, board: Locator, reset
   const hostApplyBefore = await board.evaluate((element) => {
     const state = window as unknown as HostOpsWindow
     const item = state.boardValue(element as BoardElement).items.find((entry) => entry.id === 'page') as { x: number }
-    state.boardEditing.apply([{ type: 'setFields', id: 'page', fields: { x: item.x + 13 }, unset: [], prior: { x: item.x }, priorAbsent: [] }], 'host check')
+    state.boardEditing.apply(
+      [{ type: 'setFields', id: 'page', fields: { x: item.x + 13 }, unset: [], prior: { x: item.x }, priorAbsent: [] }],
+      'host check',
+    )
     return item.x
   })
   await waitChanges(h.page, 1)

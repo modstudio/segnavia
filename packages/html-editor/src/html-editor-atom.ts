@@ -29,7 +29,11 @@ function directionContext(editor: Editor, position: number): { dir: 'ltr' | 'rtl
   return { dir, lang }
 }
 
-function defaultAtom(name: string, label: (name: string) => string, context: { dir: 'ltr' | 'rtl' | undefined; lang: string | undefined }): HTMLElement {
+function defaultAtom(
+  name: string,
+  label: (name: string) => string,
+  context: { dir: 'ltr' | 'rtl' | undefined; lang: string | undefined },
+): HTMLElement {
   const dom = document.createElement('span')
   const isolate = resolveDirection(context.dir, context.lang, name) === 'rtl' ? '\u2067' : '\u2066'
   dom.part.add('atom')
@@ -72,7 +76,7 @@ export function htmlAtom(options: HtmlAtomOptions) {
         {
           tag: `span[${HTML_ATOM_ATTRIBUTE}]`,
           getAttrs: (element) => {
-            const name = (element as HTMLElement).getAttribute(HTML_ATOM_ATTRIBUTE)
+            const name = element.getAttribute(HTML_ATOM_ATTRIBUTE)
             return name !== null && DOUBLE_BRACE_ATOM_NAME.test(name) ? { name } : false
           },
         },

@@ -91,7 +91,14 @@ class BoardEditingController implements BoardEditing, BoardPointerDelegate {
     const initial = board.board
     this.state = initial ? boardEditQueue(initial) : null
     this.bridge = (board as SegnaviaBoard & BoardEditingHost)[boardEditing](this, this.hostValue)
-    this.textEditing = new BoardTextEditing(board, this.bridge, this.enabled, options.limits, (next, edit) => this.applyBoard(next, edit), this.renderHandles)
+    this.textEditing = new BoardTextEditing(
+      board,
+      this.bridge,
+      this.enabled,
+      options.limits,
+      (next, edit) => this.applyBoard(next, edit),
+      this.renderHandles,
+    )
     board.addEventListener('segnavia-board-selection', this.renderHandles)
     board.addEventListener('segnavia-board-view', this.renderHandles)
     board.addEventListener('keyup', this.onKeyUp)
@@ -142,14 +149,18 @@ class BoardEditingController implements BoardEditing, BoardPointerDelegate {
   remove(ids: readonly string[] = this.board.selection) {
     const current = this.state ? boardFromDocument(this.state.value) : null
     if (!this.enabled.remove || !current) return
-    removeBoardEntities(current, ids, this.board, (removal) => this.applyCommands(current, removal.commands, { kind: 'remove', ids: removal.removed }))
+    removeBoardEntities(current, ids, this.board, (removal) =>
+      this.applyCommands(current, removal.commands, { kind: 'remove', ids: removal.removed }),
+    )
   }
 
   arrange(options: ArrangeOptions) {
     const current = this.state ? boardFromDocument(this.state.value) : null
     if (!this.enabled.arrange || !current) return
     const next = arrange(current, this.bridge.shapes(), options)
-    const ids = current.items.filter((item, index) => item.x !== next.items[index]?.x || item.y !== next.items[index]?.y).map((item) => item.id)
+    const ids = current.items
+      .filter((item, index) => item.x !== next.items[index]?.x || item.y !== next.items[index]?.y)
+      .map((item) => item.id)
     // arrange cannot carry the public layout, gap, and section-padding options.
     this.applyBoard(
       settleBoard(
@@ -172,7 +183,10 @@ class BoardEditingController implements BoardEditing, BoardPointerDelegate {
   command(commands: BoardCommand[], label: string) {
     const document = this.state?.value
     if (!document)
-      return { ok: false as const, refusal: 'Board command refused: the board has no document. Set a board before running commands. Nothing was changed.' }
+      return {
+        ok: false as const,
+        refusal: 'Board command refused: the board has no document. Set a board before running commands. Nothing was changed.',
+      }
     const result = editBoardFromFrame(document, commands, this.bridge)
     if (result.ok) this.applyBoard(result.board, { kind: 'command', label, ids: result.changed.map((entity) => entity.id) })
     return result
@@ -360,7 +374,11 @@ class BoardEditingController implements BoardEditing, BoardPointerDelegate {
 
   private notifyHistory() {
     this.board.dispatchEvent(
-      new CustomEvent('segnavia-board-history', { detail: { canUndo: this.canUndo, canRedo: this.canRedo }, bubbles: true, composed: true }),
+      new CustomEvent('segnavia-board-history', {
+        detail: { canUndo: this.canUndo, canRedo: this.canRedo },
+        bubbles: true,
+        composed: true,
+      }),
     )
   }
 

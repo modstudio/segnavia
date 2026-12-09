@@ -31,7 +31,10 @@ test('Book refuses an unknown key on an authored note series', () => {
 })
 
 test('Book refuses an unknown key on a resolved note series', () => {
-  const resolvedUnknown = Book.safeParse({ ...parsed, notes: parsed.notes.map((note, index) => (index === 2 ? { ...note, unknown: true } : note)) })
+  const resolvedUnknown = Book.safeParse({
+    ...parsed,
+    notes: parsed.notes.map((note, index) => (index === 2 ? { ...note, unknown: true } : note)),
+  })
   expect(resolvedUnknown.success).toBeFalse()
   if (!resolvedUnknown.success) {
     expect(resolvedUnknown.error.issues[0]?.message).toContain('unknown key "unknown"')

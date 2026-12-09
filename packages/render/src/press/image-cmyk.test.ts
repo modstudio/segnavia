@@ -10,7 +10,12 @@ import { cachedPressColor } from './color-policy.ts'
 
 const profile = buildPressProfile('mft1')
 
-function setResources(document: PDFDocument, page: ReturnType<PDFDocument['addPage']>, resources: Record<string, unknown>, content: string): void {
+function setResources(
+  document: PDFDocument,
+  page: ReturnType<PDFDocument['addPage']>,
+  resources: Record<string, unknown>,
+  content: string,
+): void {
   page.node.set(PDFName.of('Resources'), document.context.obj(resources as never))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream(content)))
 }
@@ -18,7 +23,14 @@ function setResources(document: PDFDocument, page: ReturnType<PDFDocument['addPa
 test('converts RGB images to lossless DeviceCMYK only when requested', async () => {
   const document = await PDFDocument.create()
   const mask = document.context.register(
-    document.context.stream(Uint8Array.of(128), { Type: 'XObject', Subtype: 'Image', Width: 1, Height: 1, ColorSpace: 'DeviceGray', BitsPerComponent: 8 }),
+    document.context.stream(Uint8Array.of(128), {
+      Type: 'XObject',
+      Subtype: 'Image',
+      Width: 1,
+      Height: 1,
+      ColorSpace: 'DeviceGray',
+      BitsPerComponent: 8,
+    }),
   )
   const image = document.context.register(
     document.context.stream(Uint8Array.of(51, 102, 153), {
@@ -142,7 +154,9 @@ async function imageXObject(bytes: Uint8Array): Promise<PDFRawStream> {
   const found = document.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .find((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image')
+    .find(
+      (object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image',
+    )
   if (!found) throw new Error('missing image')
   return found
 }
@@ -220,7 +234,14 @@ test('a photographic raster PDF is smaller as JPEG than lossless and records cha
   }
   const document = await PDFDocument.create()
   const image = document.context.register(
-    document.context.stream(rgb, { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceRGB', BitsPerComponent: 8 }),
+    document.context.stream(rgb, {
+      Type: 'XObject',
+      Subtype: 'Image',
+      Width: width,
+      Height: height,
+      ColorSpace: 'DeviceRGB',
+      BitsPerComponent: 8,
+    }),
   )
   setResources(document, document.addPage([width, height]), { XObject: { I: image } }, `q ${width} 0 0 ${height} 0 0 cm /I Do Q`)
   const input = await document.save()

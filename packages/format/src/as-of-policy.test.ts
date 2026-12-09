@@ -43,7 +43,9 @@ describe('as-of policy', () => {
     })
     expect(resolveAsOfDay({ kind: 'current' }, { moment: boundaryMoment })).not.toHaveProperty('day.moment')
     expect(resolveAsOfDay({ kind: 'anchor', anchor: 'week' }, { moment: boundaryMoment })).not.toHaveProperty('moment')
-    expect(resolveAsOfDay({ kind: 'fixed', date: '2026-11-14' }, { moment: boundaryMoment, hostMoment: boundaryMoment })).not.toHaveProperty('day.moment')
+    expect(
+      resolveAsOfDay({ kind: 'fixed', date: '2026-11-14' }, { moment: boundaryMoment, hostMoment: boundaryMoment }),
+    ).not.toHaveProperty('day.moment')
   })
 
   test('uses the record zone, then the host zone, then UTC', () => {
@@ -51,12 +53,17 @@ describe('as-of policy', () => {
       kind: 'day',
       day: { date: '2026-11-14', zone: 'Europe/London', kind: 'current' },
     })
-    expect(resolveAsOfDay({ kind: 'fixed', date: '2026-11-14', zone: 'Europe/London' }, { moment: Number.NaN, hostZone: 'America/New_York' })).toEqual({
+    expect(
+      resolveAsOfDay({ kind: 'fixed', date: '2026-11-14', zone: 'Europe/London' }, { moment: Number.NaN, hostZone: 'America/New_York' }),
+    ).toEqual({
       kind: 'day',
       day: { date: '2026-11-14', zone: 'Europe/London', kind: 'fixed' },
     })
     expect(
-      resolveAsOfDay({ kind: 'anchor', anchor: 'coming-shabbos', zone: 'Europe/London' }, { moment: boundaryMoment, hostZone: 'America/New_York' }),
+      resolveAsOfDay(
+        { kind: 'anchor', anchor: 'coming-shabbos', zone: 'Europe/London' },
+        { moment: boundaryMoment, hostZone: 'America/New_York' },
+      ),
     ).toEqual({
       kind: 'anchor',
       anchor: 'coming-shabbos',

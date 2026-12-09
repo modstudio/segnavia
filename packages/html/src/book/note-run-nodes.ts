@@ -12,7 +12,13 @@ export function noteRunNodes(book: Book, notes: CollectedNotes): ChildNode[] {
     return [
       ...(groupHeading === undefined
         ? []
-        : [element('p', { class: 'segnavia-notes-scope', dir: resolveDirection(book.dir, book.lang, plainText(groupHeading)) }, runTextNodes(groupHeading))]),
+        : [
+            element(
+              'p',
+              { class: 'segnavia-notes-scope', dir: resolveDirection(book.dir, book.lang, plainText(groupHeading)) },
+              runTextNodes(groupHeading),
+            ),
+          ]),
       ...(run.heading === undefined
         ? []
         : [

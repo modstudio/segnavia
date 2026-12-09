@@ -2,7 +2,13 @@ import type { SegnaviaDocument } from '@segnavia/frame'
 import { attachDocumentAuthoring, type DocumentAuthoringHandlers } from '@segnavia/frame/document-authoring'
 
 const documentElement = document.querySelector('#brochure') as SegnaviaDocument
-const facts = { moves: [] as unknown[], errors: [] as unknown[], itemSettingsOpen: [] as unknown[], rejectMove: false, reattachItemSettings: () => {} }
+const facts = {
+  moves: [] as unknown[],
+  errors: [] as unknown[],
+  itemSettingsOpen: [] as unknown[],
+  rejectMove: false,
+  reattachItemSettings: () => {},
+}
 const handlers: DocumentAuthoringHandlers = {
   movePage: async (input) => {
     facts.moves.push(input)

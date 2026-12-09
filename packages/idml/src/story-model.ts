@@ -16,7 +16,13 @@ function textNode(node: Element, part: string, path: string): IdmlTextNode {
     else if (child.type === 'text' && content && child.data) {
       children.push({ name: '#text', attributes: {}, text: child.data, children: [], location: `${part}${path}#text${childIndex}` })
     } else if (child.type === 'directive') {
-      children.push({ name: '#processing-instruction', attributes: {}, text: child.data, children: [], location: `${part}${path}#pi${childIndex}` })
+      children.push({
+        name: '#processing-instruction',
+        attributes: {},
+        text: child.data,
+        children: [],
+        location: `${part}${path}#pi${childIndex}`,
+      })
     }
   }
   const directText = content
@@ -44,7 +50,11 @@ function storyDirection(element: Element, part: string, id: string, report: Repo
   return idmlDirection(preference?.attribs.StoryDirection ?? element.attribs.StoryDirection)
 }
 
-export function parseStories(parts: { name: string; all: Element[] }[], framePreferences: FramePreferenceIndex, report: ReportCollector): IdmlStory[] {
+export function parseStories(
+  parts: { name: string; all: Element[] }[],
+  framePreferences: FramePreferenceIndex,
+  report: ReportCollector,
+): IdmlStory[] {
   const result: IdmlStory[] = []
   const seen = new Set<string>()
   for (const part of parts) {

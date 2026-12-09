@@ -32,7 +32,9 @@ export type FrameMessage = FrameMessageFields & ({ pages?: never; total?: never 
 
 export function dispatchComposeProgress(target: EventTarget, message: FrameMessage | null): boolean {
   if (message?.pages === undefined || message.total === undefined) return false
-  target.dispatchEvent(new CustomEvent('composeprogress', { detail: { pages: message.pages, total: message.total }, bubbles: true, composed: true }))
+  target.dispatchEvent(
+    new CustomEvent('composeprogress', { detail: { pages: message.pages, total: message.total }, bubbles: true, composed: true }),
+  )
   return true
 }
 
@@ -54,7 +56,10 @@ function preflightMessage(data: Record<string, unknown>, type: string, profile: 
   const report = data.report as { issues?: unknown; facts?: unknown; omitted?: unknown; coverage?: unknown } | undefined
   return {
     type,
-    report: boundPreflightReport({ entries: report?.issues, facts: report?.facts, omitted: report?.omitted, coverage: report?.coverage }, profile),
+    report: boundPreflightReport(
+      { entries: report?.issues, facts: report?.facts, omitted: report?.omitted, coverage: report?.coverage },
+      profile,
+    ),
   }
 }
 
@@ -78,23 +83,31 @@ interface MessageTypes {
 
 function soundPlayMessage(data: Record<string, unknown>, type: string): FrameMessage | null {
   const fields = Object.keys(data)
-  return data.type === type && fields.length === 2 && fields.includes('placement') && typeof data.placement === 'string' && data.placement.length <= 256
+  return data.type === type &&
+    fields.length === 2 &&
+    fields.includes('placement') &&
+    typeof data.placement === 'string' &&
+    data.placement.length <= 256
     ? { type, placement: data.placement }
     : null
 }
 
-export function slotFitMessageData(data: unknown, slotFit = 'segnavia:slot-fit'): { type: string; slots: Record<string, SlotFitState> } | null {
+export function slotFitMessageData(
+  data: unknown,
+  slotFit = 'segnavia:slot-fit',
+): { type: string; slots: Record<string, SlotFitState> } | null {
   if (!data || typeof data !== 'object' || (data as { type?: unknown }).type !== slotFit) return null
   const slots = (data as { slots?: unknown }).slots
   if (!slots || typeof slots !== 'object' || Array.isArray(slots)) return null
   const entries = Object.entries(slots)
   const valid = new Set<unknown>(SLOT_FIT_STATES)
   if (entries.length > SLOT_KEYS_LIMIT || entries.some(([key, state]) => typeof key !== 'string' || !valid.has(state))) return null
-  return { type: slotFit, slots: Object.fromEntries(entries) as Record<string, SlotFitState> }
+  return { type: slotFit, slots: Object.fromEntries(entries) }
 }
 
 function presentationMessage(data: Record<string, unknown>, types: MessageTypes): FrameMessage | null {
-  if (data.type === types.height && typeof data.height === 'number' && Number.isFinite(data.height)) return { type: types.height, height: data.height }
+  if (data.type === types.height && typeof data.height === 'number' && Number.isFinite(data.height))
+    return { type: types.height, height: data.height }
   if (data.type === types.ready) return { type: types.ready }
   const fit = slotFitMessageData(data, types.slotFit)
   if (fit) return fit
@@ -115,7 +128,8 @@ export function messageFromFrames(
   composeFailureLimit: number,
   preflightProfile: PreflightProfile,
 ): FrameMessage | null {
-  const frames = frame && Symbol.iterator in Object(frame) ? [...(frame as Iterable<HTMLIFrameElement>)] : frame ? [frame as HTMLIFrameElement] : []
+  const frames =
+    frame && Symbol.iterator in Object(frame) ? [...(frame as Iterable<HTMLIFrameElement>)] : frame ? [frame as HTMLIFrameElement] : []
   if (!frames.some((candidate) => event.source === candidate.contentWindow)) return null
   const data = event.data
   if (!data || typeof data !== 'object') return null

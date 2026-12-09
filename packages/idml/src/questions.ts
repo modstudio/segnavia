@@ -1,7 +1,23 @@
-import type { IdmlAnswers, IdmlCandidate, IdmlFindings, IdmlPartMarker, IdmlPreview, IdmlQuestion, IdmlTitleAnswer } from './conversion-types.ts'
+import type {
+  IdmlAnswers,
+  IdmlCandidate,
+  IdmlFindings,
+  IdmlPartMarker,
+  IdmlPreview,
+  IdmlQuestion,
+  IdmlTitleAnswer,
+} from './conversion-types.ts'
 import { type PartModelStories, partModel, partRuns, type StoryFirstPage } from './part-runs.ts'
 
-export type { IdmlAnswer, IdmlAnswers, IdmlCandidate, IdmlInspection, IdmlPreview, IdmlQuestion, IdmlTitleAnswer } from './conversion-types.ts'
+export type {
+  IdmlAnswer,
+  IdmlAnswers,
+  IdmlCandidate,
+  IdmlInspection,
+  IdmlPreview,
+  IdmlQuestion,
+  IdmlTitleAnswer,
+} from './conversion-types.ts'
 
 export function idmlPreview(
   findings: IdmlFindings,
@@ -45,7 +61,12 @@ function structuralPartCandidates(findings: IdmlFindings, storyFirstPages: Story
   return [...collapsed.values()].sort((left, right) => partCount(left) - partCount(right))
 }
 
-function titleCandidates(findings: IdmlFindings, storyFirstPages: StoryFirstPage[], marker: IdmlPartMarker, stories: PartModelStories): IdmlCandidate[] {
+function titleCandidates(
+  findings: IdmlFindings,
+  storyFirstPages: StoryFirstPage[],
+  marker: IdmlPartMarker,
+  stories: PartModelStories,
+): IdmlCandidate[] {
   const openers = new Set(partModel(findings, storyFirstPages, marker, undefined, stories).parts.map((part) => part.openerPage))
   const styles = findings.paragraphStyles.filter((style) => style.pages.some((use) => openers.has(use.page)))
   return [

@@ -2,7 +2,7 @@ import js from '@eslint/js'
 import jest from 'eslint-plugin-jest'
 import sonarjs from 'eslint-plugin-sonarjs'
 import tseslint from 'typescript-eslint'
-import { STRICT_SOURCE_ROOTS, type StrictSourceRoot } from './architecture.ts'
+import { LINE_WIDTH, STRICT_SOURCE_ROOTS, type StrictSourceRoot } from './architecture.ts'
 import { STRICT_LINT_IGNORES, strictSourceFileGlobs } from './scripts/checks/strict-files.ts'
 import { SUPPRESSION_TERMS } from './scripts/checks/suppressions.ts'
 
@@ -10,6 +10,8 @@ const checkedConfigs = [...tseslint.configs.strictTypeChecked, ...tseslint.confi
 
 const typeAwareRules = {
   ...Object.assign({}, ...checkedConfigs.map((config) => config.rules ?? {})),
+  '@typescript-eslint/no-empty-function': 'off',
+  '@typescript-eslint/require-await': 'off',
   '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
   '@typescript-eslint/consistent-type-imports': 'error',
   '@typescript-eslint/explicit-module-boundary-types': 'error',
@@ -22,12 +24,15 @@ const typeAwareRules = {
     { selector: 'variable', format: ['camelCase', 'PascalCase'] },
     { selector: 'variable', modifiers: ['const', 'global'], format: ['camelCase', 'UPPER_CASE', 'PascalCase'] },
   ],
-  '@typescript-eslint/switch-exhaustiveness-check': ['error', { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true }],
+  '@typescript-eslint/switch-exhaustiveness-check': [
+    'error',
+    { allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true },
+  ],
 }
 
 const typeScriptCaps = {
   'max-depth': ['error', 3],
-  'max-len': ['error', { code: 140, ignoreComments: false, ignoreUrls: true }],
+  'max-len': ['error', { code: LINE_WIDTH, ignoreComments: false, ignoreUrls: true }],
   'max-lines': ['error', { max: 300, skipBlankLines: true, skipComments: true }],
   'max-lines-per-function': ['error', { max: 50, skipBlankLines: true, skipComments: true }],
   'max-params': ['error', 4],

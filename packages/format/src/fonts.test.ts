@@ -122,7 +122,10 @@ describe('FontManifest', () => {
   test('matches declared faces while retaining undeclared supplied faces', () => {
     const regular = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const }
     const bold = { ...regular, weight: 700 }
-    expect(matchFaces([{ weight: 400 }, { weight: 300 }], [regular, bold])).toEqual({ faces: [regular, bold], unsupplied: [{ weight: 300 }] })
+    expect(matchFaces([{ weight: 400 }, { weight: 300 }], [regular, bold])).toEqual({
+      faces: [regular, bold],
+      unsupplied: [{ weight: 300 }],
+    })
   })
 
   test('matches declarations only when a supplied weight range covers them', () => {

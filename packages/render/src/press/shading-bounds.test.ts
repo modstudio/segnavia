@@ -22,22 +22,33 @@ function type4Function(document: PDFDocument) {
 }
 
 function type1Shading(document: PDFDocument, fn: ReturnType<PDFDocument['context']['register']>, extra: Record<string, unknown> = {}) {
-  return document.context.register(document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: [0, 1, 0, 1], Function: fn, ...extra }))
+  return document.context.register(
+    document.context.obj({ ShadingType: 1, ColorSpace: 'DeviceRGB', Domain: [0, 1, 0, 1], Function: fn, ...extra }),
+  )
 }
 
-function type2Pattern(document: PDFDocument, shading: ReturnType<PDFDocument['context']['register']>, matrix: number[] = [10, 0, 0, 10, 0, 0]) {
+function type2Pattern(
+  document: PDFDocument,
+  shading: ReturnType<PDFDocument['context']['register']>,
+  matrix: number[] = [10, 0, 0, 10, 0, 0],
+) {
   return document.context.register(document.context.obj({ Type: 'Pattern', PatternType: 2, Matrix: matrix, Shading: shading }))
 }
 
 function formXObject(document: PDFDocument, content: string) {
-  return document.context.register(document.context.stream(content, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 10, 10], Resources: {} }))
+  return document.context.register(
+    document.context.stream(content, { Type: 'XObject', Subtype: 'Form', BBox: [0, 0, 10, 10], Resources: {} }),
+  )
 }
 
 function type0Streams(document: PDFDocument): PDFRawStream[] {
   return document.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.lookup(PDFName.of('FunctionType'))?.toString() === '0')
+    .filter(
+      (object): object is PDFRawStream =>
+        object instanceof PDFRawStream && object.dict.lookup(PDFName.of('FunctionType'))?.toString() === '0',
+    )
 }
 
 function domainAndSize(stream: PDFRawStream): { domain: string[]; size: string[] } {
@@ -93,7 +104,9 @@ test('an appearance painting after a page unions with the page fill', async () =
       Resources: { Pattern: { P1: pattern } },
     }),
   )
-  const annotation = document.context.register(document.context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [0, 0, 10, 10], AP: { N: appearance } }))
+  const annotation = document.context.register(
+    document.context.obj({ Type: 'Annot', Subtype: 'Square', Rect: [0, 0, 10, 10], AP: { N: appearance } }),
+  )
   page.node.set(PDFName.of('Annots'), document.context.obj([annotation]))
   const converted = await rewritePressPdf(await document.save(), profileBytes)
   const sampled = type0Streams(await PDFDocument.load(converted.bytes))
@@ -123,7 +136,10 @@ test('two shadings sharing one FunctionType 4 stream each get a Type 0 covering 
   const pattern2 = type2Pattern(document, shading2)
   const page = document.addPage([20, 20])
   page.node.set(PDFName.of('Resources'), document.context.obj({ Pattern: { P1: pattern1, P2: pattern2 } }))
-  page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Pattern cs /P1 scn 0 0 1 1 re f /P2 scn 0 0 10 10 re f')))
+  page.node.set(
+    PDFName.of('Contents'),
+    document.context.register(document.context.stream('/Pattern cs /P1 scn 0 0 1 1 re f /P2 scn 0 0 10 10 re f')),
+  )
   const converted = await rewritePressPdf(await document.save(), profileBytes)
   const output = await PDFDocument.load(converted.bytes)
   const sampled = type0Streams(output)
@@ -133,7 +149,10 @@ test('two shadings sharing one FunctionType 4 stream each get a Type 0 covering 
   const leftoverType4 = output.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.lookup(PDFName.of('FunctionType'))?.toString() === '4')
+    .filter(
+      (object): object is PDFRawStream =>
+        object instanceof PDFRawStream && object.dict.lookup(PDFName.of('FunctionType'))?.toString() === '4',
+    )
   expect(leftoverType4).toHaveLength(1)
 })
 
@@ -147,7 +166,10 @@ test('a shared select stream across two pages unions the large fill', async () =
   page1.node.set(PDFName.of('Contents'), document.context.obj([select, document.context.register(document.context.stream('0 0 1 1 re f'))]))
   const page2 = document.addPage([20, 20])
   page2.node.set(PDFName.of('Resources'), document.context.obj({ Pattern: { P1: pattern } }))
-  page2.node.set(PDFName.of('Contents'), document.context.obj([select, document.context.register(document.context.stream('0 0 10 10 re f'))]))
+  page2.node.set(
+    PDFName.of('Contents'),
+    document.context.obj([select, document.context.register(document.context.stream('0 0 10 10 re f'))]),
+  )
   const converted = await rewritePressPdf(await document.save(), profileBytes)
   const sampled = type0Streams(await PDFDocument.load(converted.bytes))
   expect(sampled).toHaveLength(1)
@@ -232,7 +254,10 @@ test('one shading through scale 10 and scale 100 takes the larger sample grid', 
   const pattern2 = type2Pattern(document, shading, [100, 0, 0, 100, 0, 0])
   const page = document.addPage([120, 120])
   page.node.set(PDFName.of('Resources'), document.context.obj({ Pattern: { P1: pattern1, P2: pattern2 } }))
-  page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Pattern cs /P1 scn 0 0 10 10 re f /P2 scn 0 0 100 100 re f')))
+  page.node.set(
+    PDFName.of('Contents'),
+    document.context.register(document.context.stream('/Pattern cs /P1 scn 0 0 10 10 re f /P2 scn 0 0 100 100 re f')),
+  )
   const converted = await rewritePressPdf(await document.save(), profileBytes)
   const sampled = type0Streams(await PDFDocument.load(converted.bytes))
   expect(sampled).toHaveLength(1)
@@ -273,7 +298,9 @@ test('a missing Domain names Domain', async () => {
   const page = document.addPage([10, 10])
   page.node.set(PDFName.of('Resources'), document.context.obj({ Shading: { Bad: shading } }))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Bad sh')))
-  await expect(rewritePressPdf(await document.save(), profileBytes)).rejects.toThrow(/unsupported shading Domain; supported: four finite numbers/)
+  await expect(rewritePressPdf(await document.save(), profileBytes)).rejects.toThrow(
+    /unsupported shading Domain; supported: four finite numbers/,
+  )
 })
 
 test('a shading Matrix that is not six finite numbers names Matrix', async () => {
@@ -282,5 +309,7 @@ test('a shading Matrix that is not six finite numbers names Matrix', async () =>
   const page = document.addPage([10, 10])
   page.node.set(PDFName.of('Resources'), document.context.obj({ Shading: { Bad: shading } }))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Bad sh')))
-  await expect(rewritePressPdf(await document.save(), profileBytes)).rejects.toThrow(/unsupported shading Matrix; supported: six finite numbers/)
+  await expect(rewritePressPdf(await document.save(), profileBytes)).rejects.toThrow(
+    /unsupported shading Matrix; supported: six finite numbers/,
+  )
 })

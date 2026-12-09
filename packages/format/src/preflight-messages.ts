@@ -37,7 +37,11 @@ export function slotCoverageIncompleteMessage(measured: number, total: number): 
 export function coverageIncompleteEntries(coverage: PreflightCoverage, unit: PreflightCoverageUnit): PreflightEntry[] {
   const entries: PreflightEntry[] = []
   if (coverage.measured < coverage.total) {
-    entries.push({ check: 'coverage-incomplete', subject: `${unit}s`, message: coverageIncompleteMessage(coverage.measured, coverage.total, unit) })
+    entries.push({
+      check: 'coverage-incomplete',
+      subject: `${unit}s`,
+      message: coverageIncompleteMessage(coverage.measured, coverage.total, unit),
+    })
   }
   if (coverage.slots.measured < coverage.slots.total) {
     entries.push({

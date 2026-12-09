@@ -179,7 +179,8 @@ export class SegnaviaRail extends SegnaviaDeckControl {
   setSlideSettings(items: readonly RailSlideSettingsItem[], open: ((slideId: string, anchor: HTMLButtonElement) => void) | null) {
     this.slideSettings = new Map(items.map((item) => [item.slideId, item]))
     this.openSlideSettings = open
-    for (const item of this.root.querySelectorAll<HTMLLIElement>('li[data-slide-id]')) this.decorateSlideSettings(item, item.dataset.slideId ?? '')
+    for (const item of this.root.querySelectorAll<HTMLLIElement>('li[data-slide-id]'))
+      this.decorateSlideSettings(item, item.dataset.slideId ?? '')
   }
 
   animationMessage(event: MessageEvent): { slideId: string; animated: boolean; lengthMs: number | null } | null {
@@ -196,7 +197,8 @@ export class SegnaviaRail extends SegnaviaDeckControl {
   }
 
   requestAnimationReports() {
-    for (const frame of this.root.querySelectorAll<HTMLIFrameElement>('iframe')) frame.contentWindow?.postMessage({ type: MESSAGE.inspect }, '*')
+    for (const frame of this.root.querySelectorAll<HTMLIFrameElement>('iframe'))
+      frame.contentWindow?.postMessage({ type: MESSAGE.inspect }, '*')
   }
 
   protected override clicked(event: Event) {

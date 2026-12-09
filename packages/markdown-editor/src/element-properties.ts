@@ -4,7 +4,19 @@ export const MARKDOWN_EDITOR_TAG = 'segnavia-markdown-editor'
 
 export const MARKDOWN_EDITOR_PROPERTIES = {
   tag: MARKDOWN_EDITOR_TAG,
-  properties: ['markdown', 'mode', 'title', 'titleSource', 'lockedFences', 'css', 'fonts', 'fontReferences', 'linkOrigins', 'alertLabels', 'labels'],
+  properties: [
+    'markdown',
+    'mode',
+    'title',
+    'titleSource',
+    'lockedFences',
+    'css',
+    'fonts',
+    'fontReferences',
+    'linkOrigins',
+    'alertLabels',
+    'labels',
+  ],
   events: [
     'segnavia-markdown-change',
     'segnavia-title-change',

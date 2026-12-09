@@ -23,7 +23,9 @@ function resolvedLimits(limits: FontSourceLimits | undefined): { each: number; b
   const bytes = limits?.bytes ?? DEFAULT_FAMILY_LIMIT
   for (const [name, value] of Object.entries({ each, bytes })) {
     if (!Number.isSafeInteger(value) || value < 0)
-      throw new RangeError(`The font source ${name} limit must be a non-negative safe integer; pass a valid ${name} limit to clear this refusal.`)
+      throw new RangeError(
+        `The font source ${name} limit must be a non-negative safe integer; pass a valid ${name} limit to clear this refusal.`,
+      )
   }
   return { each, bytes }
 }
@@ -42,7 +44,8 @@ function loadedFace(
 ): FontFace {
   const detected = classifyFont(data)
   if (detected === undefined) throw faceRefusal(entry.family, index, face.src, 'is not a supported font')
-  if (detected !== face.format) throw faceRefusal(entry.family, index, face.src, `declares ${face.format}, but its signature is ${detected}`)
+  if (detected !== face.format)
+    throw faceRefusal(entry.family, index, face.src, `declares ${face.format}, but its signature is ${detected}`)
   return {
     family: entry.family,
     data,
@@ -81,7 +84,11 @@ async function loadCatalogFont(
   return { family: entry.family, faces, ...(entry.generic === undefined ? {} : { generic: entry.generic }) }
 }
 
-export function catalogFontSource(catalogInput: FontCatalog, load: CatalogFontLoad, options: { limits?: FontSourceLimits } = {}): FontSource {
+export function catalogFontSource(
+  catalogInput: FontCatalog,
+  load: CatalogFontLoad,
+  options: { limits?: FontSourceLimits } = {},
+): FontSource {
   const catalog = FontCatalog.parse(catalogInput)
   const limits = resolvedLimits(options.limits)
   const cache = new Map<string, Promise<AppFont>>()

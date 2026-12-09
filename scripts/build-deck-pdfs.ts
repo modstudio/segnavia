@@ -4,7 +4,13 @@ import type { Shot } from '@segnavia/format'
 import type { Renderer } from '@segnavia/render'
 import { backgroundDeck, backgroundNotesBleedDeck, handoutDeck, handoutImposition } from './demo-deck-pdf-fixtures.ts'
 
-export async function buildDeckPdfs(renderer: Renderer, output: string, image: string, shot: Shot, inline: (src: string) => string): Promise<void> {
+export async function buildDeckPdfs(
+  renderer: Renderer,
+  output: string,
+  image: string,
+  shot: Shot,
+  inline: (src: string) => string,
+): Promise<void> {
   for (const scripts of ['refuse', 'sandboxed'] as const) {
     const deck = backgroundDeck(scripts, image)
     for (const layout of ['slides', 'notes'] as const) {

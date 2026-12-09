@@ -35,7 +35,8 @@ export function stageFonts(
   const fonts = fingerprintValue(deck.style?.fonts)
   const originKey = originsKey(origins)
   let state = resolutions.get(host)
-  if (state?.fonts === fonts && state.input === input && state.origins === originKey && (!state.rejected || state.rejected === deck)) return state.resolved
+  if (state?.fonts === fonts && state.input === input && state.origins === originKey && (!state.rejected || state.rejected === deck))
+    return state.resolved
   state?.controller?.abort()
   state = { fonts, input, origins: originKey, generation: (state?.generation ?? 0) + 1 }
   resolutions.set(host, state)

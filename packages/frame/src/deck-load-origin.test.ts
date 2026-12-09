@@ -95,7 +95,9 @@ test('changing a controller edition re-resolves its retained document and report
   await changed
   expect(JSON.stringify(controller.state.deck)).toContain('Answer')
 
-  const refused = new Promise<ErrorEvent>((resolve) => controller.addEventListener('error', (event) => resolve(event as ErrorEvent), { once: true }))
+  const refused = new Promise<ErrorEvent>((resolve) =>
+    controller.addEventListener('error', (event) => resolve(event as ErrorEvent), { once: true }),
+  )
   controller.edition = 'missing'
   expect((await refused).error.message).toContain('requested edition "missing" is unknown')
 })
@@ -128,7 +130,13 @@ test('host deck inputs are never mutated for load provenance', async () => {
 
 test('a host deck load refuses another document kind and names the accepted kind', () => {
   expect(() =>
-    parseDeckLoad({ type: 'document', kind: 'book', title: 'Book', mode: 'continuous', children: [{ type: 'flow', title: 'Body', html: '' }] }),
+    parseDeckLoad({
+      type: 'document',
+      kind: 'book',
+      title: 'Book',
+      mode: 'continuous',
+      children: [{ type: 'flow', title: 'Body', html: '' }],
+    }),
   ).toThrow('document kind book is not accepted here; use kind deck to clear this refusal')
 })
 
@@ -146,7 +154,11 @@ test('loading the same rooted Document keeps comparable content equal for every 
       return comparableContent(slide.content, (path) => path, deck.scripts, '', '')
     })
 
-  expect(first.slides.every((slide) => 'kind' in slide.content && slide.content.kind === 'html' && slide.content.html.includes('data-segnavia-id'))).toBe(true)
+  expect(
+    first.slides.every(
+      (slide) => 'kind' in slide.content && slide.content.kind === 'html' && slide.content.html.includes('data-segnavia-id'),
+    ),
+  ).toBe(true)
   expect(values(first)).toEqual(values(second))
 })
 

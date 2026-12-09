@@ -3,7 +3,7 @@ import { bridgeForHost, frameDocument, MESSAGE } from './bridge.ts'
 
 function startSlotFitBridge(
   elements: unknown[],
-  frames?: Array<() => void>,
+  frames?: (() => void)[],
   rootRects: () => unknown[] = () => [{}],
   options: Parameters<typeof bridgeForHost>[0] = { reportHeight: false },
 ) {
@@ -52,7 +52,7 @@ function startSlotFitBridge(
   return { messages, settled, window }
 }
 
-function runSlotFitBridge(elements: unknown[], frames?: Array<() => void>): Promise<unknown[]> {
+function runSlotFitBridge(elements: unknown[], frames?: (() => void)[]): Promise<unknown[]> {
   const run = startSlotFitBridge(elements, frames)
   return run.settled.then(() => run.messages)
 }
@@ -104,7 +104,7 @@ describe('slot fit bridge', () => {
       getAttribute: (name: string) => (name === 'data-slot-overflow' ? 'role:refuse' : null),
       style: {},
     }
-    const frames: Array<() => void> = []
+    const frames: (() => void)[] = []
     const pending = runSlotFitBridge([shrink, delayed], frames)
     for (let turn = 0; turn < 4 && frames.length === 0; turn++) await Promise.resolve()
     expect(frames).toHaveLength(1)
@@ -116,7 +116,7 @@ describe('slot fit bridge', () => {
 
   test('a hidden document waits past the retry budget and posts once after layout appears', async () => {
     let visible = false
-    const frames: Array<() => void> = []
+    const frames: (() => void)[] = []
     const element = {
       clientWidth: 10,
       clientHeight: 10,
@@ -143,17 +143,18 @@ describe('slot fit bridge', () => {
   })
 
   test('a laid-out document reports unmeasured after the retry budget', async () => {
-    const frames: Array<() => void> = []
+    const frames: (() => void)[] = []
     const element = { getClientRects: () => [], getAttribute: () => 'name:refuse', style: {} }
     const run = startSlotFitBridge([element], frames)
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
-    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++) frames.shift()?.()
+    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
+      frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'unmeasured' } })
   })
 
   test('an unlaid duplicate does not override a measured state', async () => {
-    const frames: Array<() => void> = []
+    const frames: (() => void)[] = []
     const measured = {
       clientWidth: 10,
       clientHeight: 10,
@@ -166,14 +167,15 @@ describe('slot fit bridge', () => {
     const unlaid = { getClientRects: () => [], getAttribute: () => 'name:refuse', style: {} }
     const run = startSlotFitBridge([measured, unlaid], frames)
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
-    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++) frames.shift()?.()
+    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
+      frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'fit' } })
   })
 
   test('a later measurement replaces an unmeasured state', async () => {
     let laid = false
-    const frames: Array<() => void> = []
+    const frames: (() => void)[] = []
     const element = {
       clientWidth: 10,
       clientHeight: 10,
@@ -185,7 +187,8 @@ describe('slot fit bridge', () => {
     }
     const run = startSlotFitBridge([element], frames, () => [{}], { reportHeight: false, bridgeForHost: true })
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
-    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++) frames.shift()?.()
+    for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
+      frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'unmeasured' } })
     laid = true

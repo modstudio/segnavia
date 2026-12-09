@@ -112,7 +112,8 @@ export async function captureVideoFrames(
 ): Promise<void> {
   const total = videoFrameCount(timeline.totalMs, fps)
   for (let completed = 0; completed < total; completed++) {
-    if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
+    if (signal?.aborted)
+      throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
     const frame = videoFrameAt(timeline, fps, completed)
     await tab.evaluate(async (frame) => {
       const player = document.getElementById('video-player') as VideoPlayer

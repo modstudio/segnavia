@@ -20,7 +20,11 @@ const facts = {
   fits: [{ subject: 'held', group: 'sidebar', values: { size: '9px' } }],
   regions: [],
 }
-const entry = (check: 'region-overset' | 'furniture-overset', subject = 'body') => ({ check, subject, message: `Shorten ${subject} to clear it.` })
+const entry = (check: 'region-overset' | 'furniture-overset', subject = 'body') => ({
+  check,
+  subject,
+  message: `Shorten ${subject} to clear it.`,
+})
 
 describe('preflight profiles', () => {
   test('resolves presets and fills a partial map with warnings', () => {
@@ -49,7 +53,10 @@ describe('boundPreflightReport', () => {
   test('applies severities, drops off checks, sorts errors first and derives status', () => {
     const profile = resolvePreflightProfile({ 'region-overset': 'warning', 'furniture-overset': 'error', 'slot-overset': 'off' })
     const report = boundPreflightReport(
-      { entries: [entry('region-overset'), entry('furniture-overset', 'head'), { ...entry('region-overset'), check: 'slot-overset' }], facts },
+      {
+        entries: [entry('region-overset'), entry('furniture-overset', 'head'), { ...entry('region-overset'), check: 'slot-overset' }],
+        facts,
+      },
       profile,
     )
     expect(report.status).toBe('errors')
@@ -129,8 +136,10 @@ describe('boundPreflightReport', () => {
       { values: { size: '10px' } },
       { subject: 'card', group: 'g'.repeat(300), values: { size: '1'.repeat(300), leading: '1.2', tracking: '-.1px', extra: 'drop' } },
     ]
-    const report = boundPreflightReport({ entries: [], facts: { pageCount: 0, pages: [], fits } as never }, PREFLIGHT_PRESETS.default)
-    expect(report.facts.fits).toEqual([{ subject: 'card', group: 'g'.repeat(256), values: { size: '1'.repeat(64), leading: '1.2', tracking: '-.1px' } }])
+    const report = boundPreflightReport({ entries: [], facts: { pageCount: 0, pages: [], fits } }, PREFLIGHT_PRESETS.default)
+    expect(report.facts.fits).toEqual([
+      { subject: 'card', group: 'g'.repeat(256), values: { size: '1'.repeat(64), leading: '1.2', tracking: '-.1px' } },
+    ])
   })
 
   test('bounds fill and truncation region facts at the host edge', () => {
@@ -151,10 +160,18 @@ describe('boundPreflightReport', () => {
   })
 
   test('reports short coverage as a profile check alongside other issues', () => {
-    const pageMessage = 'Preflight measured 1 of 2 pages; a page that is never laid out cannot be checked. Lay out every page to clear this.'
-    const slotMessage = 'Preflight measured 1 of 3 marked slots; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.'
-    const warned = boundPreflightReport({ entries: [entry('region-overset')], facts, coverage: { measured: 1, total: 2 } }, PREFLIGHT_PRESETS.default)
-    expect(warned).toMatchObject({ status: 'warnings', issues: [{ check: 'region-overset' }, { check: 'coverage-incomplete', subject: 'pages' }] })
+    const pageMessage =
+      'Preflight measured 1 of 2 pages; a page that is never laid out cannot be checked. Lay out every page to clear this.'
+    const slotMessage =
+      'Preflight measured 1 of 3 marked slots; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.'
+    const warned = boundPreflightReport(
+      { entries: [entry('region-overset')], facts, coverage: { measured: 1, total: 2 } },
+      PREFLIGHT_PRESETS.default,
+    )
+    expect(warned).toMatchObject({
+      status: 'warnings',
+      issues: [{ check: 'region-overset' }, { check: 'coverage-incomplete', subject: 'pages' }],
+    })
     expect(warned.issues[1]?.message).toBe(pageMessage)
 
     const shortPages = boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 2 } }, PREFLIGHT_PRESETS.strict)
@@ -168,11 +185,13 @@ describe('boundPreflightReport', () => {
     expect(shortSlots.status).toBe('errors')
     expect(preflightRefusal(shortSlots)).toBe(slotMessage)
 
-    expect(boundPreflightReport({ entries: [], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.default).issues[0]?.message).toBe(
-      'Preflight measured 0 of 1 page; a page that is never laid out cannot be checked. Lay out every page to clear this.',
-    )
+    expect(
+      boundPreflightReport({ entries: [], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.default).issues[0]?.message,
+    ).toBe('Preflight measured 0 of 1 page; a page that is never laid out cannot be checked. Lay out every page to clear this.')
 
-    expect(boundPreflightReport({ entries: [entry('region-overset')], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.off)).toMatchObject({
+    expect(
+      boundPreflightReport({ entries: [entry('region-overset')], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.off),
+    ).toMatchObject({
       status: 'clean',
       issues: [],
     })
@@ -215,8 +234,12 @@ describe('boundPreflightReport', () => {
   })
 
   test('uses singular and plural slide wording when the counted unit is a slide', () => {
-    const singular = boundPreflightReport({ entries: [], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.default, { unit: 'slide' })
-    const plural = boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 2 } }, PREFLIGHT_PRESETS.default, { unit: 'slide' })
+    const singular = boundPreflightReport({ entries: [], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.default, {
+      unit: 'slide',
+    })
+    const plural = boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 2 } }, PREFLIGHT_PRESETS.default, {
+      unit: 'slide',
+    })
     expect(singular.issues[0]).toMatchObject({
       subject: 'slides',
       message: 'Preflight measured 0 of 1 slide; a slide that is never laid out cannot be checked. Lay out every slide to clear this.',
@@ -255,22 +278,35 @@ describe('boundPreflightReport', () => {
     })
     expect(
       boundPreflightReport(
-        { entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: PREFLIGHT_SLOTS_LIMIT + 2, total: PREFLIGHT_SLOTS_LIMIT + 1 } } },
+        {
+          entries: [],
+          facts,
+          coverage: { measured: 1, total: 1, slots: { measured: PREFLIGHT_SLOTS_LIMIT + 2, total: PREFLIGHT_SLOTS_LIMIT + 1 } },
+        },
         PREFLIGHT_PRESETS.default,
       ).coverage.slots,
     ).toEqual({ measured: PREFLIGHT_SLOTS_LIMIT, total: PREFLIGHT_SLOTS_LIMIT })
     expect(
-      boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: -1, total: 2 } } }, PREFLIGHT_PRESETS.default).coverage
-        .slots,
+      boundPreflightReport(
+        { entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: -1, total: 2 } } },
+        PREFLIGHT_PRESETS.default,
+      ).coverage.slots,
     ).toEqual({ measured: 0, total: 0 })
   })
 
   test('reports coverage issues when slot or page coverage falls short', () => {
     expect(
-      boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 1, total: 2 } } }, PREFLIGHT_PRESETS.default).issues[0],
+      boundPreflightReport(
+        { entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 1, total: 2 } } },
+        PREFLIGHT_PRESETS.default,
+      ).issues[0],
     ).toMatchObject({ check: 'coverage-incomplete', subject: 'slots', severity: 'warning' })
-    expect(boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1 } }, PREFLIGHT_PRESETS.default).status).toBe('clean')
-    expect(boundPreflightReport({ entries: [], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.default).issues[0]).toMatchObject({
+    expect(boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1 } }, PREFLIGHT_PRESETS.default).status).toBe(
+      'clean',
+    )
+    expect(
+      boundPreflightReport({ entries: [], facts, coverage: { measured: 0, total: 1 } }, PREFLIGHT_PRESETS.default).issues[0],
+    ).toMatchObject({
       check: 'coverage-incomplete',
       subject: 'pages',
     })
@@ -279,7 +315,10 @@ describe('boundPreflightReport', () => {
   test('strict preflight turns an unmeasured refuse slot into a slot overset error', () => {
     const entries: PreflightEntry[] = []
     appendSlotOversetEntries({ name: 'unmeasured' }, entries, { refuseKeys: new Set(['name']) })
-    const report = boundPreflightReport({ entries, facts, coverage: { measured: 1, total: 1, slots: { measured: 0, total: 1 } } }, PREFLIGHT_PRESETS.strict)
+    const report = boundPreflightReport(
+      { entries, facts, coverage: { measured: 1, total: 1, slots: { measured: 0, total: 1 } } },
+      PREFLIGHT_PRESETS.strict,
+    )
     expect(report).toMatchObject({
       status: 'errors',
       issues: [
@@ -294,7 +333,10 @@ describe('boundPreflightReport', () => {
 
   test('keeps a bounded slot coverage shortfall as an issue', () => {
     expect(
-      boundPreflightReport({ entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 200, total: 240 } } }, PREFLIGHT_PRESETS.default),
+      boundPreflightReport(
+        { entries: [], facts, coverage: { measured: 1, total: 1, slots: { measured: 200, total: 240 } } },
+        PREFLIGHT_PRESETS.default,
+      ),
     ).toMatchObject({
       status: 'warnings',
       coverage: { slots: { measured: 200, total: 240 } },
@@ -306,7 +348,10 @@ describe('boundPreflightReport', () => {
     const entries: PreflightEntry[] = []
     appendSlotOversetEntries({ name: 'unmeasured' }, entries)
     expect(
-      boundPreflightReport({ entries, facts, coverage: { measured: 1, total: 1, slots: { measured: 0, total: 1 } } }, PREFLIGHT_PRESETS.default),
+      boundPreflightReport(
+        { entries, facts, coverage: { measured: 1, total: 1, slots: { measured: 0, total: 1 } } },
+        PREFLIGHT_PRESETS.default,
+      ),
     ).toMatchObject({
       status: 'warnings',
       issues: [{ check: 'coverage-incomplete', subject: 'slots' }],
@@ -344,8 +389,11 @@ test('font missing entries distinguish failure remedies and collapse repeated fa
       message: 'Font face Body (weight 700, italic) did not load in the frame; supply a face file the browser can load to clear it.',
     },
   ])
-  expect(fontMissingEntries([{ font: 'body', family: 'Body', weight: [100, 900], reason: 'unsupplied' }])[0]?.subject).toBe('Body (weight 100–900)')
-  expect(fontMissingEntries([{ font: 'body', family: 'Body', weight: [101, 899], unicodeRange: 'U+05D0-05FF', reason: 'unsupplied' }])[0]?.subject).toBe(
-    'Body (weight 101–899, U+05D0-05FF)',
+  expect(fontMissingEntries([{ font: 'body', family: 'Body', weight: [100, 900], reason: 'unsupplied' }])[0]?.subject).toBe(
+    'Body (weight 100–900)',
   )
+  expect(
+    fontMissingEntries([{ font: 'body', family: 'Body', weight: [101, 899], unicodeRange: 'U+05D0-05FF', reason: 'unsupplied' }])[0]
+      ?.subject,
+  ).toBe('Body (weight 101–899, U+05D0-05FF)')
 })

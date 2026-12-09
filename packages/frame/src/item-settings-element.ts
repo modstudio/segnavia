@@ -365,7 +365,9 @@ export class SegnaviaItemSettings extends HTMLElement {
   private snapshotHostSectionFocus(): SectionFocusSnapshot | null {
     const active = this.root.activeElement
     if (!(active instanceof HTMLElement)) return null
-    const article = [...this.sectionsEl.children].find((child) => child !== this.fieldsArticle && child.contains(active)) as HTMLElement | undefined
+    const article = [...this.sectionsEl.children].find((child) => child !== this.fieldsArticle && child.contains(active)) as
+      | HTMLElement
+      | undefined
     const section = article?.dataset.section
     if (!section) return null
     const tag = active.tagName

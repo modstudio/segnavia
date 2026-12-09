@@ -153,10 +153,17 @@ export function commandRefusal(profile: HtmlProfile, command: HtmlEditorCommand,
   if (definition.admitted(profile, actionArgs)) return undefined
   const field = definition.profileField(profile, actionArgs)
   if (!field) return undefined
-  return new Error(`HTML editor command ${JSON.stringify(command)} is outside the profile; admit it with profile.${field} to clear this refusal.`)
+  return new Error(
+    `HTML editor command ${JSON.stringify(command)} is outside the profile; admit it with profile.${field} to clear this refusal.`,
+  )
 }
 
-export function runHtmlEditorCommand(editor: Editor, profile: HtmlProfile, command: HtmlEditorCommand, args?: Record<string, unknown>): boolean {
+export function runHtmlEditorCommand(
+  editor: Editor,
+  profile: HtmlProfile,
+  command: HtmlEditorCommand,
+  args?: Record<string, unknown>,
+): boolean {
   return COMMAND_DEFINITIONS[command].run(editor, profile, args)
 }
 

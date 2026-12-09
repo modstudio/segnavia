@@ -68,13 +68,17 @@ function layoutRange(document: Document, value: Range | Node | string, elements:
       }
     }
     throw new Error(`ink could not find ${JSON.stringify(value)} in the selected elements`)
-  } else if ('setStart' in value && typeof value.setStart === 'function') return value as Range
+  } else if ('setStart' in value && typeof value.setStart === 'function') return value
   else range.selectNode(value as Node)
   return range
 }
 
 function layoutMeasurementNode(range: Range, value: Range | Node | string): Node | undefined {
-  if (range.startContainer === range.endContainer && range.startOffset === 0 && range.endOffset === (range.startContainer.textContent ?? '').length)
+  if (
+    range.startContainer === range.endContainer &&
+    range.startOffset === 0 &&
+    range.endOffset === (range.startContainer.textContent ?? '').length
+  )
     return range.startContainer
   return typeof value === 'object' && value !== null && !('setStart' in value) ? value : undefined
 }
@@ -111,7 +115,7 @@ export function installLayoutRuntime(
   graphemeExtent: typeof graphemeInlineExtent = graphemeInlineExtent,
   excess: typeof inkExcess = inkExcess,
 ): SegnaviaLayoutRuntime {
-  const reports: Array<{ check: 'layout-report'; subject: string; message: string }> = []
+  const reports: { check: 'layout-report'; subject: string; message: string }[] = []
   const completed = new Set<LayoutPhase>()
 
   const lineBoxes = (element: Element): MeasuredLineBox[] => measureLines(element, element.getBoundingClientRect().top)
@@ -134,7 +138,9 @@ export function installLayoutRuntime(
         if (registration.loadFailure) throw new Error(`Layout provider ${registration.name} failed to load: ${registration.loadFailure}`)
         const implementation = registration.implementation
         if (!implementation)
-          throw new Error(`Layout provider ${registration.name} did not call segnaviaLayout.define; add its definition to clear this refusal.`)
+          throw new Error(
+            `Layout provider ${registration.name} did not call segnaviaLayout.define; add its definition to clear this refusal.`,
+          )
         const run = implementation[phase]
         if (!run) continue
         const elements = Array.from(document.querySelectorAll(registration.selects))
@@ -206,7 +212,10 @@ export function withLayoutScripts(html: string, nonce: string, scripts: readonly
   return `${tag}${html}`
 }
 
-export function layoutReadyBridgeScript(options: { readonly layoutScripts?: readonly LoadedLayoutScript[]; readonly readyAfterAttribute?: string }): {
+export function layoutReadyBridgeScript(options: {
+  readonly layoutScripts?: readonly LoadedLayoutScript[]
+  readonly readyAfterAttribute?: string
+}): {
   declaration: string
   join: string
 } {

@@ -30,7 +30,8 @@ const preflightSeverities = new Set<unknown>(PREFLIGHT_SEVERITIES)
 function preflightSeverity(check: PreflightCheck) {
   return z
     .enum(PREFLIGHT_SEVERITIES, {
-      error: (issue) => `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`,
+      error: (issue) =>
+        `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`,
     })
     .optional()
 }
@@ -43,11 +44,13 @@ const preflightSeverityShape = Object.fromEntries(PREFLIGHT_CHECKS.map((check) =
 export const PreflightProfileInput = z.union(
   [
     z.enum(PREFLIGHT_PRESETS_NAMES, {
-      error: (issue) => `Preflight preset ${JSON.stringify(issue.input)} is unknown; use "default", "strict", or "off" to clear this refusal.`,
+      error: (issue) =>
+        `Preflight preset ${JSON.stringify(issue.input)} is unknown; use "default", "strict", or "off" to clear this refusal.`,
     }),
     z.strictObject(preflightSeverityShape, {
       error: (issue) => {
-        if (issue.code !== 'unrecognized_keys') return 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.'
+        if (issue.code !== 'unrecognized_keys')
+          return 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.'
         return `Preflight check ${JSON.stringify(issue.keys[0])} is unknown; remove it from the profile to clear this refusal.`
       },
     }),
@@ -60,7 +63,8 @@ export const PreflightProfileInput = z.union(
       if (issue.input && typeof issue.input === 'object' && !Array.isArray(issue.input)) {
         const input = issue.input as Record<string, unknown>
         const unknown = Object.keys(input).find((check) => !(PREFLIGHT_CHECKS as readonly string[]).includes(check))
-        if (unknown !== undefined) return `Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`
+        if (unknown !== undefined)
+          return `Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`
         const invalid = PREFLIGHT_CHECKS.find((check) => input[check] !== undefined && !preflightSeverities.has(input[check]))
         if (invalid !== undefined) {
           return `Preflight severity ${JSON.stringify(input[invalid])} for ${invalid} is invalid; use "off", "warning", or "error" to clear this refusal.`

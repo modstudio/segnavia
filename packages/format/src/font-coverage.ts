@@ -80,7 +80,8 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
   }
   const unreadableGap = (weight: Range | null, parsedRanges: Range[] | null): FontCoverageGap => {
     const gapWeight: FontCoverageGap['weight'] = weight === null ? [1, 1000] : weight[0] === weight[1] ? weight[0] : weight
-    const unicodeRange = declaration.unicodeRange === undefined ? undefined : parsedRanges === null ? declaration.unicodeRange : formatRanges(parsedRanges)
+    const unicodeRange =
+      declaration.unicodeRange === undefined ? undefined : parsedRanges === null ? declaration.unicodeRange : formatRanges(parsedRanges)
     return {
       weight: gapWeight,
       ...(declaration.style === undefined ? {} : { style: declaration.style }),
@@ -108,14 +109,17 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
     }
   }
   const cuts = [...boundaries].sort((left, right) => left - right)
-  const slices: Array<{ weight: Range; ranges: Range[] }> = []
+  const slices: { weight: Range; ranges: Range[] }[] = []
   for (let index = 0; index < cuts.length - 1; index++) {
     const weight: Range = [cuts[index] as number, (cuts[index + 1] as number) - 1]
-    const covered = candidates.flatMap((candidate) => (candidate.weight[0] <= weight[0] && candidate.weight[1] >= weight[1] ? candidate.ranges : []))
+    const covered = candidates.flatMap((candidate) =>
+      candidate.weight[0] <= weight[0] && candidate.weight[1] >= weight[1] ? candidate.ranges : [],
+    )
     const uncovered = subtract(declaredRanges, covered)
     if (uncovered.length === 0) continue
     const previous = slices[slices.length - 1]
-    if (previous && previous.weight[1] + 1 === weight[0] && formatRanges(previous.ranges) === formatRanges(uncovered)) previous.weight[1] = weight[1]
+    if (previous && previous.weight[1] + 1 === weight[0] && formatRanges(previous.ranges) === formatRanges(uncovered))
+      previous.weight[1] = weight[1]
     else slices.push({ weight, ranges: uncovered })
   }
   return slices.map(({ weight, ranges: uncovered }) => ({

@@ -5,9 +5,19 @@ import { keepGap } from './keep-gap.ts'
 
 type StyleReader = (element: Element) => CSSStyleDeclaration
 type Direction = 'next' | 'previous'
-type GapPiece = { node: Text; start: number; end: number }
-type GapRun = { pieces: GapPiece[]; inlineBoundary?: Element }
-type TextGap = { piece?: GapPiece; stop: boolean }
+interface GapPiece {
+  node: Text
+  start: number
+  end: number
+}
+interface GapRun {
+  pieces: GapPiece[]
+  inlineBoundary?: Element
+}
+interface TextGap {
+  piece?: GapPiece
+  stop: boolean
+}
 
 export function outermostKeeps(elements: Element[], styleOf: StyleReader, acceptedValues: readonly string[], property: string): Element[] {
   return elements.filter((element) => {
@@ -109,7 +119,13 @@ function insertJoiner(document: Document, element: Element, direction: Direction
   else element.parentNode?.insertBefore(joiner, element)
 }
 
-function rewriteGap(document: Document, element: Element, direction: Direction, styleOf: StyleReader, gapReplacement: typeof keepGap): void {
+function rewriteGap(
+  document: Document,
+  element: Element,
+  direction: Direction,
+  styleOf: StyleReader,
+  gapReplacement: typeof keepGap,
+): void {
   const block = containingBlock(element, styleOf)
   if (!block) return
   const gap = gapPieces(element, direction, block, styleOf)
@@ -171,7 +187,7 @@ export function applyKeepWith(
 }
 
 export function keepPassScript(): string {
-  const functions: Array<[string, { name: string; toString(): string }]> = [
+  const functions: [string, { name: string; toString(): string }][] = [
     ['keepGap', keepGap],
     ['outermostKeepValue', outermostKeepValue],
     ['inlineLevelDisplay', inlineLevelDisplay],

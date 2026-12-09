@@ -14,7 +14,7 @@ export async function compareReaders(
   comparisonPdf: string,
   directory: string,
   size: { width: number; height: number },
-  regions: Array<{ name: string; box: Box }>,
+  regions: { name: string; box: Box }[],
   expectedMarker: number,
   executablePath: string,
   textWindow?: Box,
@@ -23,7 +23,10 @@ export async function compareReaders(
   const comparisonDirectory = path.join(directory, 'comparisons')
   const readers: ReaderResult[] = await Promise.all(
     READERS.map((reader) =>
-      reader.render(comparisonPdf, readerPath(readerDirectory, reader.id), size.width, size.height, { executablePath, markerInset: expectedMarker }),
+      reader.render(comparisonPdf, readerPath(readerDirectory, reader.id), size.width, size.height, {
+        executablePath,
+        markerInset: expectedMarker,
+      }),
     ),
   )
   for (const reader of readers) validateReaderProfile(reader)

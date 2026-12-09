@@ -14,7 +14,8 @@ describe('FontCatalog', () => {
   test('refuses invalid face fields at the family and face path', () => {
     const result = FontCatalog.safeParse({ body: { family: 'Body', faces: [{ src: '', format: 'zip' }] } })
     expect(result.success).toBe(false)
-    if (!result.success) expect(result.error.issues.map((issue) => issue.path.join('.'))).toEqual(['body.faces.0.src', 'body.faces.0.format'])
+    if (!result.success)
+      expect(result.error.issues.map((issue) => issue.path.join('.'))).toEqual(['body.faces.0.src', 'body.faces.0.format'])
   })
 
   test('keeps range weights so parsed catalogs can be parsed again', () => {

@@ -55,7 +55,9 @@ describe('resolveFonts', () => {
     const mismatched = await resolveFonts(manifest, {
       source: source({ hebrew: { family: 'Body Serif', faces: [{ ...serifFace, unicodeRange: nonHebrewRange }], generic: 'serif' } }),
     })
-    expect(mismatched.failures).toEqual([{ font: 'hebrew', family: 'Body Serif', weight: 400, unicodeRange: HEBREW_UNICODE_RANGE, reason: 'unsupplied' }])
+    expect(mismatched.failures).toEqual([
+      { font: 'hebrew', family: 'Body Serif', weight: 400, unicodeRange: HEBREW_UNICODE_RANGE, reason: 'unsupplied' },
+    ])
   })
 
   test('returns no CSS or failures for an absent manifest', async () => {
@@ -162,12 +164,19 @@ describe('expandFramePage fonts', () => {
         },
       }),
     )
-    const reports: Array<{ placed: Array<{ key: string }> }> = []
+    const reports: { placed: { key: string }[] }[] = []
     await expandPrintedFramePage(
       page,
       {
         source: {
-          motif: async (key) => ({ key, revision: '1', label: key, fields: [], versions: [{ lang: 'en', html: `<b>${key}</b>` }], fonts: [] }),
+          motif: async (key) => ({
+            key,
+            revision: '1',
+            label: key,
+            fields: [],
+            versions: [{ lang: 'en', html: `<b>${key}</b>` }],
+            fonts: [],
+          }),
         },
         placed: (report) => reports.push(report),
       },
@@ -239,7 +248,11 @@ describe('expandedPagesFontCss', () => {
       { source: { motif: async () => letterhead } },
       signal,
     )
-    const { css } = await expandedPagesFontCss([{ page: resolvePageHtml(page), fonts: [] }, withMotif], { source: source({ serif, heading }) }, signal)
+    const { css } = await expandedPagesFontCss(
+      [{ page: resolvePageHtml(page), fonts: [] }, withMotif],
+      { source: source({ serif, heading }) },
+      signal,
+    )
     expect(css).toContain('@font-face{font-family:"Body Serif";src:url(data:font/ttf;base64,AA==) format("truetype")')
     expect(css).toContain('@font-face{font-family:"Heading Sans";src:url(data:font/ttf;base64,AA==) format("truetype")')
     expect(css).toContain('--segnavia-font-serif:"Body Serif",serif')
@@ -267,7 +280,9 @@ describe('resolveFontReferences', () => {
   })
 
   test('refuses an app name that is not an APP_FONT_NAME', async () => {
-    await expect(resolveFontReferences({ 'x}body{': { faces: [{}] } }, [], { source: source({}) }, signal, 'page')).rejects.toThrow(FontRefusedError)
+    await expect(resolveFontReferences({ 'x}body{': { faces: [{}] } }, [], { source: source({}) }, signal, 'page')).rejects.toThrow(
+      FontRefusedError,
+    )
     await expect(resolveFontReferences({ 'x}body{': { faces: [{}] } }, [], { source: source({}) }, signal, 'page')).rejects.toThrow(
       'page could not establish an app font name matching /^[a-z0-9-]+$/ ("x}body{"); use a lowercase name of letters, digits and hyphens to clear this refusal.',
     )

@@ -1,4 +1,13 @@
-import type { CoverInput, DocumentInput, DocumentMetadata, FontFace, ImpositionInput, Limits, PageOrPrintedInput, Plan } from '@segnavia/format'
+import type {
+  CoverInput,
+  DocumentInput,
+  DocumentMetadata,
+  FontFace,
+  ImpositionInput,
+  Limits,
+  PageOrPrintedInput,
+  Plan,
+} from '@segnavia/format'
 import type { MotifsOptions } from '@segnavia/frame/motifs'
 import type { PrintOptions } from '@segnavia/frame/print-document'
 import type { AsOfInputs } from '@segnavia/html'
@@ -75,7 +84,9 @@ type PagesPdfHostFields = PagePdfHostFields | 'imposition' | 'skipRefused'
 type PagesPdfHostExtensions = OptionalHostOptions<Omit<LegacyPagesPdfOptions, keyof PagesPdfDataOptions>> & {
   [Field in PagesPdfHostFields]?: HostExtendedField<PagesPdfDataOptions[Field], LegacyPagesPdfOptions[Field]> | undefined
 }
-type LegacyBookPdfOptions = ComposedRenderInput & PdfOptions & AsOfInputs & { motifs?: MotifsOptions; plan?: Plan; breaks?: string[]; watermark?: Watermark }
+type LegacyBookPdfOptions = ComposedRenderInput &
+  PdfOptions &
+  AsOfInputs & { motifs?: MotifsOptions; plan?: Plan; breaks?: string[]; watermark?: Watermark }
 type BookPdfHostFields = PagePdfHostFields
 type BookPdfHostExtensions = OptionalHostOptions<Omit<LegacyBookPdfOptions, keyof BookPdfDataOptions>> & {
   [Field in BookPdfHostFields]?: HostExtendedField<BookPdfDataOptions[Field], LegacyBookPdfOptions[Field]> | undefined
@@ -86,7 +97,8 @@ type BookPlanHostExtensions = OptionalHostOptions<Omit<LegacyBookPlanOptions, ke
   [Field in BookPlanHostFields]?: HostExtendedField<BookPlanDataOptions[Field], LegacyBookPlanOptions[Field]> | undefined
 }
 export type PagePdfOptions = SchemaOptionsWithHostExtensions<PagePdfDataOptions, PagePdfHostExtensions>
-export type ParsedPagePdfOptions = ParsedPageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
+export type ParsedPagePdfOptions = ParsedPageRenderOptions &
+  PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 export type PagesPdfOptions = SchemaOptionsWithHostExtensions<PagesPdfDataOptions, PagesPdfHostExtensions>
 export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
   imposition?: ImpositionInput
@@ -164,7 +176,12 @@ export type DeckVideoOptions = SchemaOptionsWithHostExtensions<DeckVideoDataOpti
 export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
 export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
 type LegacyStampPdfOptions = PdfOptions &
-  Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> & { watermark?: Watermark; limits?: Limits; fonts?: FontFace[]; boundMs?: number }
+  Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> & {
+    watermark?: Watermark
+    limits?: Limits
+    fonts?: FontFace[]
+    boundMs?: number
+  }
 type StampPdfHostFields = 'origins' | 'watermark' | 'protection'
 type StampPdfHostExtensions = OptionalHostOptions<Omit<LegacyStampPdfOptions, keyof StampPdfDataOptions>> & {
   [Field in StampPdfHostFields]?: HostExtendedField<StampPdfDataOptions[Field], LegacyStampPdfOptions[Field]> | undefined

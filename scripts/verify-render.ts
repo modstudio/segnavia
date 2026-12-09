@@ -59,8 +59,20 @@ const refusal = (work: Promise<unknown>) =>
   )
 // With no output root, pdftoppm writes the single page to stdout; an empty
 // image would make the comparison pass without comparing anything.
-const collectionPdf = execFileSync('pdftoppm', ['-singlefile', '-gray', '-r', '96', path.resolve(import.meta.dirname, '../out/font-collection.pdf')])
-const standalonePdf = execFileSync('pdftoppm', ['-singlefile', '-gray', '-r', '96', path.resolve(import.meta.dirname, '../out/font-standalone.pdf')])
+const collectionPdf = execFileSync('pdftoppm', [
+  '-singlefile',
+  '-gray',
+  '-r',
+  '96',
+  path.resolve(import.meta.dirname, '../out/font-collection.pdf'),
+])
+const standalonePdf = execFileSync('pdftoppm', [
+  '-singlefile',
+  '-gray',
+  '-r',
+  '96',
+  path.resolve(import.meta.dirname, '../out/font-standalone.pdf'),
+])
 check(
   'a collection face has the same PDF glyph ink as its standalone face',
   collectionPdf.length > 0 && collectionPdf.equals(standalonePdf),
@@ -72,7 +84,9 @@ const server = createServer((request, response) => {
   hits++
   if (request.url === '/') {
     response.setHeader('content-type', 'text/html')
-    response.end('<!doctype html><title>t</title><button id="go">Go</button><p id="out"></p><script>go.onclick = () => (out.textContent = "clicked")</script>')
+    response.end(
+      '<!doctype html><title>t</title><button id="go">Go</button><p id="out"></p><script>go.onclick = () => (out.textContent = "clicked")</script>',
+    )
   } else response.end('x')
 })
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -97,9 +111,18 @@ try {
   )
   check('a page running code prints once it calls pageReady', ready === 'rendered', ready)
   const silent = await refusal(
-    renderer.pagePdf(screenPage({ html: '<p>never ready</p><script>1</script>' }, { settings: { scripts: 'sandboxed' }, size: { width: 400, height: 200 } })),
+    renderer.pagePdf(
+      screenPage(
+        { html: '<p>never ready</p><script>1</script>' },
+        { settings: { scripts: 'sandboxed' }, size: { width: 400, height: 200 } },
+      ),
+    ),
   )
-  check('a page running code that never calls pageReady is refused', silent.startsWith('refused: The page did not call window.pageReady()'), silent)
+  check(
+    'a page running code that never calls pageReady is refused',
+    silent.startsWith('refused: The page did not call window.pageReady()'),
+    silent,
+  )
   const big = await refusal(renderer.pagePdf(screenPage({ html: `<p>${'words '.repeat(4000)}</p>` }), { limits: { bytes: 2000 } }))
   check('a PDF over the byte ceiling is refused, naming both sizes', big.includes('bytes limit of 2000'), big)
   await verifyClippedBleed(renderer, work, CHROMIUM, check)
@@ -117,7 +140,9 @@ try {
       () => 'rendered',
       (error: unknown) => (error instanceof Error ? error.message : String(error)),
     )
-  const oversizedPages = await rejectedMessage(renderer.pagesPdf([screenPage({ html: '<p>page</p>' })], { imposition: oversizedImposition }))
+  const oversizedPages = await rejectedMessage(
+    renderer.pagesPdf([screenPage({ html: '<p>page</p>' })], { imposition: oversizedImposition }),
+  )
   check(
     'pagesPdf refuses an imposition of 10001 cells at the edge',
     oversizedPages.includes('10001 cells') && oversizedPages.includes('ceiling is 10000'),
@@ -143,10 +168,13 @@ try {
   hits = 0
   await verifyOfflineRender(renderer, origin, () => hits, refusal, check)
   if (existsSync(FACE)) {
-    const pdf = await renderer.pagePdf(screenPage({ html: '<p style="font-family:SegnaviaFace">Embedded</p>' }, { size: { width: 400, height: 200 } }), {
-      fonts: [{ family: 'SegnaviaFace', data: readFileSync(FACE), format: 'truetype', weight: 700 }],
-      css: 'p{color:rgb(10, 20, 30);font-size:40px}',
-    })
+    const pdf = await renderer.pagePdf(
+      screenPage({ html: '<p style="font-family:SegnaviaFace">Embedded</p>' }, { size: { width: 400, height: 200 } }),
+      {
+        fonts: [{ family: 'SegnaviaFace', data: readFileSync(FACE), format: 'truetype', weight: 700 }],
+        css: 'p{color:rgb(10, 20, 30);font-size:40px}',
+      },
+    )
     const file = path.join(work, 'face.pdf')
     writeFileSync(file, pdf)
     const fonts = execFileSync('pdffonts', [file], { encoding: 'utf8' })
@@ -169,7 +197,10 @@ try {
   check("the host's house style reaches the render", background === 'rgb(0, 128, 0)', background)
   let fullPageWebp: Uint8Array<ArrayBufferLike> = new Uint8Array()
   await renderer.pageImage(
-    screenPage({ html: '<style>html,body{margin:0}</style><div style="height:300px;background:green"></div>' }, { size: { width: 200, height: 100 } }),
+    screenPage(
+      { html: '<style>html,body{margin:0}</style><div style="height:300px;background:green"></div>' },
+      { size: { width: 200, height: 100 } },
+    ),
     {
       scale: 2,
       beforeOutput: async (tab) => {
@@ -178,7 +209,11 @@ try {
     },
   )
   const fullPageSize = imageSize(fullPageWebp)
-  check('a full-page WebP pixel size reflects the chosen scale', fullPageSize?.width === 400 && fullPageSize.height === 600, JSON.stringify(fullPageSize))
+  check(
+    'a full-page WebP pixel size reflects the chosen scale',
+    fullPageSize?.width === 400 && fullPageSize.height === 600,
+    JSON.stringify(fullPageSize),
+  )
   // A right to left deck's notes: the scaled slide must stay inside its box.
   let overflow = Number.NaN
   await renderer.deckPdf(
@@ -221,12 +256,15 @@ try {
   check('renders beyond the concurrency limit wait their turn', peak === 2, `peak=${peak}`)
 
   const own = await renderer.pagePdf(
-    screenPage({ html: '<style>@page{size:100mm 100mm;margin:0}</style><p>own size</p>' }, { print: { paper: 'letter', orientation: 'portrait' } }),
+    screenPage(
+      { html: '<style>@page{size:100mm 100mm;margin:0}</style><p>own size</p>' },
+      { print: { paper: 'letter', orientation: 'portrait' } },
+    ),
     { preferCssPageSize: true },
   )
   const ownFile = path.join(work, 'own.pdf')
   writeFileSync(ownFile, own)
-  const size = execFileSync('pdfinfo', [ownFile], { encoding: 'utf8' }).match(/Page size:\s+([\d.]+) x ([\d.]+)/)
+  const size = /Page size:\s+([\d.]+) x ([\d.]+)/.exec(execFileSync('pdfinfo', [ownFile], { encoding: 'utf8' }))
   check(
     "with preferCssPageSize, the page's own @page size wins over its paper",
     Math.round(Number(size?.[1])) === 283 && Math.round(Number(size?.[2])) === 283,
@@ -241,10 +279,7 @@ try {
   const expectedBox = (box: { x: number; y: number; width: number; height: number }) =>
     [box.x, boxes.media.height - box.y - box.height, box.x + box.width, boxes.media.height - box.y].map((mm) => mm / MM_PER_PT)
   const actualBox = (name: string) =>
-    postcardInfo
-      .match(new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`))
-      ?.slice(1)
-      .map(Number)
+    new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(postcardInfo)?.slice(1).map(Number)
   const closeBox = (actual: number[] | undefined, expected: number[]) =>
     actual?.every((value, index) => Math.abs(value - (expected[index] ?? Number.NaN)) <= 0.5) ?? false
   check(
@@ -276,7 +311,11 @@ try {
   })
   const darkMidpoints = marks.filter((mark) => mark.midpoint).length
   const lightEnds = marks.reduce((count, mark) => count + Number(mark.before) + Number(mark.after), 0)
-  const bleedBackground = rasterValue(raster, boxes.bleedBox.x + (boxes.trim.x - boxes.bleedBox.x) / 2, boxes.bleedBox.y + boxes.bleedBox.height / 2)
+  const bleedBackground = rasterValue(
+    raster,
+    boxes.bleedBox.x + (boxes.trim.x - boxes.bleedBox.x) / 2,
+    boxes.bleedBox.y + boxes.bleedBox.height / 2,
+  )
   const mediaBackground = rasterValue(raster, boxes.bleedBox.x / 2, boxes.bleedBox.y + boxes.bleedBox.height / 2)
   check(
     'a postcard PDF draws every crop mark at its print position and paints only through the bleed',
@@ -316,15 +355,21 @@ try {
   check(
     'a page with bleed whose content needs another paper is refused',
     tooTall instanceof RenderOversetError && tooTall.page === 0 && tooTall.papers > 1,
-    tooTall instanceof RenderOversetError ? `${tooTall.name}: ${tooTall.message} (page ${tooTall.page}, papers ${tooTall.papers})` : String(tooTall),
+    tooTall instanceof RenderOversetError
+      ? `${tooTall.name}: ${tooTall.message} (page ${tooTall.page}, papers ${tooTall.papers})`
+      : String(tooTall),
   )
   await verifySlideImageRender(renderer, work, check)
 
   const fixedImage = execFileSync('file', [path.join(output, 'page-fixed.jpeg')], { encoding: 'utf8' })
-  check('pageImage returns the page size in the requested format', fixedImage.includes('JPEG image data') && fixedImage.includes('420x240'), fixedImage.trim())
+  check(
+    'pageImage returns the page size in the requested format',
+    fixedImage.includes('JPEG image data') && fixedImage.includes('420x240'),
+    fixedImage.trim(),
+  )
 
   const marginXml = execFileSync('pdftotext', ['-bbox', path.join(output, 'page-letter.pdf'), '-'], { encoding: 'utf8' })
-  const marker = marginXml.match(/<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>MARGIN_MARKER<\/word>/)
+  const marker = /<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>MARGIN_MARKER<\/word>/.exec(marginXml)
   check(
     'a PDF on named paper has its requested margins in the rendered content',
     Number(marker?.[1]) >= 42 && Number(marker?.[2]) >= 42,
@@ -336,12 +381,19 @@ try {
   check(
     "a deck PDF has one sheet per slide and notes layout prefers every slide's speaker notes",
     /Pages:\s+4\b/.test(deckInfo) &&
-      ['Static title slide.', 'The class list is where every class starts.', 'Complete the class form.', 'Review the finished class list.'].every((text) =>
-        notesText.includes(text),
-      ),
+      [
+        'Static title slide.',
+        'The class list is where every class starts.',
+        'Complete the class form.',
+        'Review the finished class list.',
+      ].every((text) => notesText.includes(text)),
   )
   const limits = readFileSync(path.join(output, 'limits.txt'), 'utf8')
-  check('the sheets ceiling refuses the deck and names both counts', limits.includes('4 sheets') && limits.includes('sheets limit of 2'), limits)
+  check(
+    'the sheets ceiling refuses the deck and names both counts',
+    limits.includes('4 sheets') && limits.includes('sheets limit of 2'),
+    limits,
+  )
   let notesDirection = ''
   await renderer.deckPdf(
     screenDeck([{ type: 'slide', id: 'a', content: { kind: 'html', html: '<p>English slide</p>' }, notes: 'הערה בעברית' }], {

@@ -61,7 +61,11 @@ export function defaultParentRules(kind: string, role?: 'body' | 'fixed'): Paren
   return FLOWING_PARENT_RULES
 }
 
-export function effectiveParentRules(sectionRules: ParentRules | undefined, bookRules: ParentRules | undefined, fallback: ParentRules): ParentRules {
+export function effectiveParentRules(
+  sectionRules: ParentRules | undefined,
+  bookRules: ParentRules | undefined,
+  fallback: ParentRules,
+): ParentRules {
   return sectionRules ?? bookRules ?? fallback
 }
 
@@ -77,7 +81,7 @@ export function parentRuleIssues(
   rules: ParentRules,
   known: ReadonlySet<string>,
   path: (string | number)[] = ['parentRules'],
-): Array<{ path: (string | number)[]; message: string }> {
+): { path: (string | number)[]; message: string }[] {
   return rules.flatMap((rule, index) =>
     known.has(rule.parent)
       ? []

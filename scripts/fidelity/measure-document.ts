@@ -30,15 +30,17 @@ export interface FidelitySession {
 
 export async function prepareEffectless(tab: Tab): Promise<void> {
   await tab.evaluate((effectlessCss) => {
-    const firstColor = (paint: string): string | undefined => paint.match(/rgba?\([^)]*\)/)?.[0]
+    const firstColor = (paint: string): string | undefined => /rgba?\([^)]*\)/.exec(paint)?.[0]
     const flattenBackground = (element: HTMLElement, pseudo?: '::before' | '::after'): void => {
       const paint = getComputedStyle(element, pseudo).backgroundImage
       if (!paint.includes('gradient(')) return
-      element.classList.add(pseudo === '::before' ? 'fidelity-flat-before' : pseudo === '::after' ? 'fidelity-flat-after' : 'fidelity-flat-gradient')
+      element.classList.add(
+        pseudo === '::before' ? 'fidelity-flat-before' : pseudo === '::after' ? 'fidelity-flat-after' : 'fidelity-flat-gradient',
+      )
       element.style.setProperty('--fidelity-flat-color', firstColor(paint) ?? 'transparent')
     }
     const gradientColor = (paint: string): string => {
-      const id = paint.match(/url\(["']?#([^"')]+)["']?\)/)?.[1]
+      const id = /url\(["']?#([^"')]+)["']?\)/.exec(paint)?.[1]
       const stop = id ? document.querySelector(`#${CSS.escape(id)} stop`) : undefined
       return stop ? getComputedStyle(stop).stopColor : '#000'
     }
@@ -75,7 +77,7 @@ export interface FinishDocumentInput {
   effectlessPdfBytes: number
   comparisonPdf: string
   comparisonBox: DocumentResult['comparisonBox']
-  regions: Array<{ name: string; box: Box }>
+  regions: { name: string; box: Box }[]
   blendedFacts: ComputedStyleFacts[]
   rasterEffects?: number
   expectedMarker: number
@@ -125,7 +127,8 @@ async function rasterizeCmykPress(
       const deviceRaster = `${pressRaster}.device.tiff`
       try {
         const rendered = await pressGhostscript(pressComparisonPdf, deviceRaster, width, height, profilePath, 'cmyk')
-        if (!rendered.worked) return { pressPdf, pressProof, pressRaster, pressReason: rendered.error ?? 'Ghostscript did not render the press PDF.' }
+        if (!rendered.worked)
+          return { pressPdf, pressProof, pressRaster, pressReason: rendered.error ?? 'Ghostscript did not render the press PDF.' }
         await modelPressRaster(deviceRaster, pressRaster, width, height, profile)
         return { pressPdf, pressProof, pressRaster, pressDifference: difference(pressProof, pressRaster, width, height) }
       } finally {
@@ -133,7 +136,8 @@ async function rasterizeCmykPress(
       }
     }
     const rendered = await pressPoppler(pressComparisonPdf, pressRaster, width, height, profilePath, 'cmyk')
-    if (!rendered.worked) return { pressPdf, pressProof, pressRaster, pressReason: rendered.error ?? 'Poppler did not render the press PDF.' }
+    if (!rendered.worked)
+      return { pressPdf, pressProof, pressRaster, pressReason: rendered.error ?? 'Poppler did not render the press PDF.' }
     return { pressPdf, pressProof, pressRaster, pressDifference: difference(pressProof, pressRaster, width, height) }
   } catch (error) {
     return { pressReason: error instanceof Error ? error.message : String(error) }
@@ -281,7 +285,12 @@ export async function finishDocument(input: FinishDocumentInput): Promise<Docume
   } else if (!cmyk.pressReason) {
     cmyk = { pressReason: 'SEGNAVIA_FIDELITY_PROFILE was not set.' }
   }
-  if (input.pressFiles?.grayPressComparisonPdf && input.pressFiles.grayPressPdf && input.pressFiles.grayPressPdfBytes && !input.pressFiles.grayPressReason) {
+  if (
+    input.pressFiles?.grayPressComparisonPdf &&
+    input.pressFiles.grayPressPdf &&
+    input.pressFiles.grayPressPdfBytes &&
+    !input.pressFiles.grayPressReason
+  ) {
     gray = await rasterizeGrayPress(
       input.pressFiles.grayPressPdf,
       input.pressFiles.grayPressComparisonPdf,
@@ -296,10 +305,13 @@ export async function finishDocument(input: FinishDocumentInput): Promise<Docume
     gray = { grayPressReason: `SEGNAVIA_FIDELITY_GRAY_PROFILE was not set and ${input.session.defaultGrayProfile} does not exist.` }
   }
   const regionResults = readers.flatMap((reader) => reader.regions ?? [])
-  const worstRegion = regionResults.reduce((worst, region) => ({ mean: Math.max(worst.mean, region.mean), p99: Math.max(worst.p99, region.p99) }), {
-    mean: 0,
-    p99: 0,
-  })
+  const worstRegion = regionResults.reduce(
+    (worst, region) => ({ mean: Math.max(worst.mean, region.mean), p99: Math.max(worst.p99, region.p99) }),
+    {
+      mean: 0,
+      p99: 0,
+    },
+  )
   return {
     id: input.id,
     title: input.title,

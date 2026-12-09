@@ -1,4 +1,13 @@
-import { type Deck, type Document, type DocumentInput, deckFromDocument, type Page, Print, type PrintInput, pageFromDocument } from '@segnavia/format'
+import {
+  type Deck,
+  type Document,
+  type DocumentInput,
+  deckFromDocument,
+  type Page,
+  Print,
+  type PrintInput,
+  pageFromDocument,
+} from '@segnavia/format'
 import { type EstablishedPageDay, hasAsOfBinding } from '@segnavia/html'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { prepareSurfaceSlots, resolveSurfaceDay } from './as-of-slots.ts'
@@ -228,7 +237,13 @@ export class SegnaviaThumbnail extends ThumbnailProperties {
         mountDesignedCover(
           selected,
           (error) => this.dispatchEvent(new CustomEvent('segnavia-thumbnail-error', { detail: error, bubbles: true, composed: true })),
-          thumbnailCoverFrameInputs(sources, this.widthOptions, this.origins, this.formsValue, this.serveFrameValue) satisfies BoardFrameInputs,
+          thumbnailCoverFrameInputs(
+            sources,
+            this.widthOptions,
+            this.origins,
+            this.formsValue,
+            this.serveFrameValue,
+          ) satisfies BoardFrameInputs,
           sources.slots,
           this.ratio,
         ),
@@ -282,7 +297,18 @@ export class SegnaviaThumbnail extends ThumbnailProperties {
       const resolvedFonts = await resolveThumbnailFonts(deck, this.fontOptions, this.origins, fontPreparation.signal)
       const content = await controller.contentFor(this.slideIndex)
       if (!this.isConnected || !this.near || !isCurrentThumbnailResolution(resolution, this.resolution)) return
-      const authored = thumbnailCanvas(controller, deck, slide, this.slideIndex, content, this.css, undefined, this.origins, false, resolvedFonts)
+      const authored = thumbnailCanvas(
+        controller,
+        deck,
+        slide,
+        this.slideIndex,
+        content,
+        this.css,
+        undefined,
+        this.origins,
+        false,
+        resolvedFonts,
+      )
       authored.part.add('canvas')
       this.viewport.append(authored)
       this.measure()
@@ -304,7 +330,18 @@ export class SegnaviaThumbnail extends ThumbnailProperties {
         const slots = await prepareSurfaceSlots(refusal ? undefined : deck.slots, established, slotPreparation.signal)
         if (!this.isConnected || slotPreparation.signal.aborted || !isCurrentThumbnailResolution(resolution, this.resolution)) return
         dispatchAsof(this, established.day)
-        const filled = thumbnailCanvas(controller, deck, slide, this.slideIndex, content, this.css, slots, this.origins, false, resolvedFonts)
+        const filled = thumbnailCanvas(
+          controller,
+          deck,
+          slide,
+          this.slideIndex,
+          content,
+          this.css,
+          slots,
+          this.origins,
+          false,
+          resolvedFonts,
+        )
         filled.part.add('canvas')
         this.viewport.replaceChildren(filled)
         this.measure()
@@ -350,7 +387,8 @@ export class SegnaviaThumbnail extends ThumbnailProperties {
     this.value = null
     this.changed()
     this.brandResolution = resolveThumbnailDocument(documentValue, this.brandOptions, deckFromDocument, commit, (error) => {
-      if (this.deckDocument === documentValue) this.dispatchEvent(new CustomEvent('segnavia-thumbnail-error', { detail: error, bubbles: true, composed: true }))
+      if (this.deckDocument === documentValue)
+        this.dispatchEvent(new CustomEvent('segnavia-thumbnail-error', { detail: error, bubbles: true, composed: true }))
     })
   }
 
@@ -373,7 +411,8 @@ export class SegnaviaThumbnail extends ThumbnailProperties {
     this.pageValue = null
     this.changed()
     this.brandResolution = resolveThumbnailDocument(documentValue, this.brandOptions, pageFromDocument, commit, (error) => {
-      if (this.pageDocument === documentValue) this.dispatchEvent(new CustomEvent('segnavia-thumbnail-error', { detail: error, bubbles: true, composed: true }))
+      if (this.pageDocument === documentValue)
+        this.dispatchEvent(new CustomEvent('segnavia-thumbnail-error', { detail: error, bubbles: true, composed: true }))
     })
   }
 

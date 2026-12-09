@@ -64,7 +64,9 @@ export function hjViolationFolio(
   if (flow) {
     const flowId = flow.getAttribute('data-segnavia-flow') ?? ''
     const holder = paragraph.closest('[data-segnavia-designed-page],[data-segnavia-templated-page]')
-    const heldPage = holder ? Number(holder.getAttribute('data-segnavia-designed-page') ?? holder.getAttribute('data-segnavia-templated-page')) : undefined
+    const heldPage = holder
+      ? Number(holder.getAttribute('data-segnavia-designed-page') ?? holder.getAttribute('data-segnavia-templated-page'))
+      : undefined
     page = pageIndexForTarget(pages, {
       flow: flowId,
       ...(heldPage ? { heldPage } : { top: line.getBoundingClientRect().top - flow.getBoundingClientRect().top }),
@@ -76,7 +78,8 @@ export function hjViolationFolio(
       const origin = note.getBoundingClientRect().top
       const box = line.getBoundingClientRect()
       const noteLine = linesFor(note, origin).findIndex(({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom)
-      if (noteLine >= 0) page = pages.findIndex(({ notes }) => notes.some(({ id, start, end }) => id === noteId && noteLine >= start && noteLine < end))
+      if (noteLine >= 0)
+        page = pages.findIndex(({ notes }) => notes.some(({ id, start, end }) => id === noteId && noteLine >= start && noteLine < end))
     }
   }
   return page === undefined || page < 0 ? undefined : (folios[page] ?? undefined)
@@ -98,7 +101,14 @@ export function appendHjViolationEntries(
     let duplicate = 2
     while (subjects.has(subject)) subject = `${base} paragraph ${duplicate++}`
     subjects.add(subject)
-    entries.push(hjViolationEntry(subject, hjViolationFolio(paragraph, composed.violation.line, pages, folios, linesFor), composed.violation, composed.spacing))
+    entries.push(
+      hjViolationEntry(
+        subject,
+        hjViolationFolio(paragraph, composed.violation.line, pages, folios, linesFor),
+        composed.violation,
+        composed.spacing,
+      ),
+    )
   }
 }
 

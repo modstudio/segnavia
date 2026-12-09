@@ -14,7 +14,7 @@ const controller = new DeckController({ persist: false })
 await controller.load(deck)
 
 const facts = {
-  events: [] as Array<{ name: string; detail: unknown }>,
+  events: [] as { name: string; detail: unknown }[],
   lateReplay: {} as Record<string, { instance: boolean; ownProperty: boolean; value: boolean; effect?: boolean }>,
   titles: {} as Record<string, unknown>,
 }
@@ -83,9 +83,11 @@ const replayRoot = document.createElement('div')
 document.body.append(replayRoot)
 for (const descriptor of ELEMENT_PROPERTY_DESCRIPTORS) {
   if (descriptor.tag === ELEMENT_PROPERTIES.stage.tag || descriptor.tag === ELEMENT_PROPERTIES.thumbnail.tag) continue
-  const key = Object.entries(ELEMENT_PROPERTIES).find(([, candidate]) => candidate === descriptor)?.[0] as keyof typeof replayValues | undefined
+  const key = Object.entries(ELEMENT_PROPERTIES).find(([, candidate]) => candidate === descriptor)?.[0] as
+    | keyof typeof replayValues
+    | undefined
   const replay = key ? replayValues[key] : undefined
-  if (!replay || !descriptor.properties.includes(replay[0] as never)) throw new Error(`No late property replay value for ${descriptor.tag}.`)
+  if (!replay || !descriptor.properties.includes(replay[0])) throw new Error(`No late property replay value for ${descriptor.tag}.`)
   const element = document.createElement(descriptor.tag)
   Reflect.set(element, replay[0], replay[1])
   replayRoot.append(element)
@@ -121,7 +123,9 @@ const replayFact = (element: HTMLElement, property: string, value: unknown, effe
 })
 for (const [tag, replay] of replayElements) {
   const effect =
-    tag === ELEMENT_PROPERTIES.paperPicker.tag ? replay.element.shadowRoot?.textContent?.includes((replay.value as { paper: string }).paper) : undefined
+    tag === ELEMENT_PROPERTIES.paperPicker.tag
+      ? replay.element.shadowRoot?.textContent?.includes((replay.value as { paper: string }).paper)
+      : undefined
   facts.lateReplay[tag] = replayFact(replay.element, replay.property, replay.value, effect)
 }
 const lateStage = document.querySelector('#late-stage') as HTMLElement

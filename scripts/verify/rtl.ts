@@ -16,7 +16,15 @@ export async function verifyRtl(h: Harness) {
   const deck = deckFromDocument(Document.parse(JSON.parse(readFileSync(path.join(SITE, 'deck-he.json'), 'utf8'))))
   const list = deck.slides[1]?.content
   const form = deck.slides[2]
-  if (!list || !('kind' in list) || list.kind !== 'shot' || !form || !('kind' in form.content) || form.content.kind !== 'shot' || !form.narration)
+  if (
+    !list ||
+    !('kind' in list) ||
+    list.kind !== 'shot' ||
+    !form ||
+    !('kind' in form.content) ||
+    form.content.kind !== 'shot' ||
+    !form.narration
+  )
     throw new Error('The Hebrew deck lost its shots.')
   const ring = list.shot.annotations[0]?.ring
   const badge = list.shot.annotations[0]?.badge
@@ -57,7 +65,11 @@ export async function verifyRtl(h: Harness) {
     JSON.stringify(buttons),
   )
   check("the host's own labels name the controls", buttons.label === 'השקופית הבאה', buttons.label ?? '')
-  check('the slide counter reads 1 / 4 left to right inside a right-to-left player', buttons.countOrder && buttons.count === '1 / 4', buttons.count ?? '')
+  check(
+    'the slide counter reads 1 / 4 left to right inside a right-to-left player',
+    buttons.countOrder && buttons.count === '1 / 4',
+    buttons.count ?? '',
+  )
 
   await page.locator(`${PLAYER} segnavia-stage`).press('ArrowLeft')
   await h.waitFor(PLAYER, (d) => d.slide === '2')

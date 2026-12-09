@@ -5,7 +5,9 @@ import { decodePdfStreamBounded } from './pdf-stream-bounds.ts'
 function bits(codes: readonly number[]): Uint8Array {
   const value = codes.map((code) => code.toString(2).padStart(9, '0')).join('')
   return Uint8Array.from(
-    Array.from({ length: Math.ceil(value.length / 8) }, (_, index) => Number.parseInt(value.slice(index * 8, index * 8 + 8).padEnd(8, '0'), 2)),
+    Array.from({ length: Math.ceil(value.length / 8) }, (_, index) =>
+      Number.parseInt(value.slice(index * 8, index * 8 + 8).padEnd(8, '0'), 2),
+    ),
   )
 }
 
@@ -29,7 +31,9 @@ function lzwBits(codes: readonly number[], earlyChange: 0 | 1): Uint8Array {
     if (code !== 257) previous = true
   }
   return Uint8Array.from(
-    Array.from({ length: Math.ceil(value.length / 8) }, (_, index) => Number.parseInt(value.slice(index * 8, index * 8 + 8).padEnd(8, '0'), 2)),
+    Array.from({ length: Math.ceil(value.length / 8) }, (_, index) =>
+      Number.parseInt(value.slice(index * 8, index * 8 + 8).padEnd(8, '0'), 2),
+    ),
   )
 }
 

@@ -20,5 +20,7 @@ test('a backdrop raster exempts only the size multiple', () => {
   const facts = { rasterEffects: 2 } as never
   expect(size.pass({ pdfBytes: 499_999, effectlessPdfBytes: 100_000, multiple: 5, rasterEffects: 2 }, facts)).toBeTrue()
   expect(size.pass({ pdfBytes: 500_001, effectlessPdfBytes: 100_000, multiple: 5, rasterEffects: 2 }, facts)).toBeFalse()
-  expect(size.reason({ pdfBytes: 499_999, effectlessPdfBytes: 100_000, multiple: 5, rasterEffects: 2 }, facts)).toContain('500,000-byte cap')
+  expect(size.reason({ pdfBytes: 499_999, effectlessPdfBytes: 100_000, multiple: 5, rasterEffects: 2 }, facts)).toContain(
+    '500,000-byte cap',
+  )
 })

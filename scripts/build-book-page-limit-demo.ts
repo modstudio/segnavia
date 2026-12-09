@@ -8,6 +8,12 @@ import { pageLimit583Fixture } from './demo-book-basic-fixtures.ts'
 
 export function writeBookPageLimitDemo(site: string): void {
   const pageLimit583 = bookFromDocument(parseDocument(pageLimit583Fixture()))
-  writeFileSync(path.join(site, 'book-page-limit-583-default.html'), bookValueDocument(pageLimit583, { nonce: newNonce(), limits: { pages: 500 } }))
-  writeFileSync(path.join(site, 'book-page-limit-583-raised.html'), bookValueDocument(pageLimit583, { nonce: newNonce(), limits: { pages: 600 } }))
+  writeFileSync(
+    path.join(site, 'book-page-limit-583-default.html'),
+    bookValueDocument(pageLimit583, { nonce: newNonce(), limits: { pages: 500 } }),
+  )
+  writeFileSync(
+    path.join(site, 'book-page-limit-583-raised.html'),
+    bookValueDocument(pageLimit583, { nonce: newNonce(), limits: { pages: 600 } }),
+  )
 }

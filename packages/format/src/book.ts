@@ -42,7 +42,13 @@ import { plainText } from './text-run.ts'
 import { Variables } from './variable.ts'
 import { VariableDocumentFacts } from './variable-document-facts.ts'
 
-export { bookPageGeometries, bookPageName, type ResolvedBookPageGeometry, resolveBookPageGeometry, sectionPageGeometry } from './book-page-geometry.ts'
+export {
+  bookPageGeometries,
+  bookPageName,
+  type ResolvedBookPageGeometry,
+  resolveBookPageGeometry,
+  sectionPageGeometry,
+} from './book-page-geometry.ts'
 export { resolveBookPagination } from './book-pagination.ts'
 export {
   BookChapterEntry,
@@ -139,7 +145,10 @@ export const BookShape = closedObject({
   orphans: z.number().int().min(1).default(2),
   widows: z.number().int().min(1).default(2),
   fragmentation: Fragmentation.default('safe'),
-  contents: closedObject({ pageNumbers: z.boolean().default(true), depth: z.number().int().min(1).max(6).default(2) }).default({ pageNumbers: true, depth: 2 }),
+  contents: closedObject({ pageNumbers: z.boolean().default(true), depth: z.number().int().min(1).max(6).default(2) }).default({
+    pageNumbers: true,
+    depth: 2,
+  }),
 })
 
 export const LineNoteSeries = closedObject({ name: z.string(), system: NumberSystem })
@@ -194,7 +203,16 @@ export const BookViewPagination = closedObject({
   ),
 )
 export type BookViewPagination = z.infer<typeof BookViewPagination>
-export const BookView = BookShape.pick({ title: true, brand: true, dir: true, lang: true, scripts: true, style: true, limits: true, asOf: true }).extend({
+export const BookView = BookShape.pick({
+  title: true,
+  brand: true,
+  dir: true,
+  lang: true,
+  scripts: true,
+  style: true,
+  limits: true,
+  asOf: true,
+}).extend({
   brandName: BookShape.shape.brandName,
   title: BookShape.shape.title.optional(),
   html: z.string(),
@@ -218,7 +236,11 @@ const ValidatedBookShape = BookShape.superRefine((book, ctx) => {
   const seen = new Set<string>()
   book.notes.forEach(({ name }, index) => {
     if (seen.has(name)) {
-      ctx.addIssue({ code: 'custom', path: ['notes', index, 'name'], message: `note series ${name} is duplicated; give every series a unique name` })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['notes', index, 'name'],
+        message: `note series ${name} is duplicated; give every series a unique name`,
+      })
     }
     seen.add(name)
     if (name !== 'footnote' && name !== 'endnote') {
@@ -271,7 +293,9 @@ function refineNamedPageGeometries(book: ResolvedBookValue, ctx: z.RefinementCtx
   const facts = bookSections(book).flatMap((section) => {
     if (!('pageGeometry' in section.entry) || section.entry.pageGeometry === undefined) return []
     const title = plainText(section.entry.title) ?? section.id
-    return [{ label: `${title} (${section.id})`, path: section.path, pageGeometry: section.entry.pageGeometry, declaredNames, mode: book.mode }]
+    return [
+      { label: `${title} (${section.id})`, path: section.path, pageGeometry: section.entry.pageGeometry, declaredNames, mode: book.mode },
+    ]
   })
   for (const issue of pageGeometryIssues(facts)) ctx.addIssue({ code: 'custom', ...issue })
 }
@@ -305,7 +329,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
   const flowing = bookSections(book).filter(({ entry }) => flowingSection(entry))
   flowing.forEach((section, index) => {
     const { entry: flow, path } = section
-    const geometry = sectionPageGeometry(book as Book, section)
+    const geometry = sectionPageGeometry(book, section)
     const sectionTrim = geometry?.paper ?? trim
     const sectionParents = geometry?.parents ?? parents
     const byName = new Map(sectionParents.map((parent) => [parent.name, parent]))
@@ -374,7 +398,12 @@ export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx
   if (book.mode === 'paginated' && !book.page) {
     ctx.addIssue({ code: 'custom', path: ['page'], message: 'a paginated book needs page; set page or use continuous mode' })
   }
-  if (book.frontMatter.length > 0 && book.numbering.printed.frontMatter && book.numbering.printed.body && book.numbering.frontMatter === book.numbering.body) {
+  if (
+    book.frontMatter.length > 0 &&
+    book.numbering.printed.frontMatter &&
+    book.numbering.printed.body &&
+    book.numbering.frontMatter === book.numbering.body
+  ) {
     ctx.addIssue({
       code: 'custom',
       path: ['numbering'],

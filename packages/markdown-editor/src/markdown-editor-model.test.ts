@@ -53,7 +53,10 @@ describe('leading-heading title source', () => {
   })
 
   test('a body without a heading has a visible empty title', () => {
-    expect(setModelTitleSource(setModelMarkdown(markdownEditorModel(), 'Body'), 'leading-heading')).toMatchObject({ title: '', editable: 'Body' })
+    expect(setModelTitleSource(setModelMarkdown(markdownEditorModel(), 'Body'), 'leading-heading')).toMatchObject({
+      title: '',
+      editable: 'Body',
+    })
   })
 
   test('null and undefined cannot remove the body heading', () => {

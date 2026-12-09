@@ -5,7 +5,12 @@ import type { DocumentLocation } from './document-op.ts'
 export { DOCUMENT_NODE_MODEL, type DocumentNodeType, nodeModel } from './document-node-model.ts'
 
 export type OperationNode = Record<string, unknown> & { id: string; type: string; children?: OperationNode[] }
-export type OperationDocument = Record<string, unknown> & { id: string; kind: string; children: OperationNode[]; style?: Record<string, unknown> }
+export type OperationDocument = Record<string, unknown> & {
+  id: string
+  kind: string
+  children: OperationNode[]
+  style?: Record<string, unknown>
+}
 
 export interface DocumentEntry {
   node: OperationNode
@@ -41,11 +46,16 @@ export function findDocumentNode(document: OperationDocument, id: string): Docum
   return documentEntries(document).find(({ node }) => node.id === id)
 }
 
-export function documentContainer(document: OperationDocument, location: DocumentLocation, refuse: (reason: string) => never): OperationNode[] {
+export function documentContainer(
+  document: OperationDocument,
+  location: DocumentLocation,
+  refuse: (reason: string) => never,
+): OperationNode[] {
   if (location.kind === 'collection') return document[location.name] as OperationNode[]
   if (location.id === document.id) return document.children
   const parent = findDocumentNode(document, location.id)?.node
   if (!parent) return refuse(`parent node "${location.id}" is missing`)
-  if (!nodeModel(parent.type)?.children || !Array.isArray(parent.children)) return refuse(`parent node "${location.id}" cannot hold child nodes`)
+  if (!nodeModel(parent.type)?.children || !Array.isArray(parent.children))
+    return refuse(`parent node "${location.id}" cannot hold child nodes`)
   return parent.children
 }

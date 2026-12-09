@@ -92,7 +92,11 @@ export async function checkBoardEditing(h: Harness) {
   await drag(h.page, marquee, 700, 260)
   await h.page.keyboard.up('Shift')
   selected = await selection()
-  h.check('a shifted marquee adds its items after the existing selection', selected.join() === 'page,deck-small,deck-hebrew', selected.join())
+  h.check(
+    'a shifted marquee adds its items after the existing selection',
+    selected.join() === 'page,deck-small,deck-hebrew',
+    selected.join(),
+  )
 
   await first.focus()
   await h.page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A')
@@ -129,7 +133,11 @@ export async function checkBoardEditing(h: Harness) {
       const state = window as unknown as DemoWindow
       const stored = state.boardValue({ board: state.hostBoard }).items.find((entry) => entry.id === id) as DemoItem
       const box = element.shadowRoot?.querySelector<HTMLElement>(`[data-board-item="${id}"]`)?.getBoundingClientRect()
-      return stored.x === item.x && stored.y === item.y && Math.abs((box?.x ?? 0) - element.getBoundingClientRect().x - item.x - value.view.pan.x) < 1
+      return (
+        stored.x === item.x &&
+        stored.y === item.y &&
+        Math.abs((box?.x ?? 0) - element.getBoundingClientRect().x - item.x - value.view.pan.x) < 1
+      )
     })
     return { deltas, matches, changes: (window as unknown as DemoWindow).boardChanges }
   }, moveBefore)
@@ -166,7 +174,9 @@ export async function checkBoardEditing(h: Harness) {
   })
   h.check(
     'dragging a section chip moves its rectangle and member items',
-    sectionAfter.items.every((item, i) => item.x === (sectionBefore.items[i]?.x ?? 0) + 35 && item.y === (sectionBefore.items[i]?.y ?? 0) + 20) &&
+    sectionAfter.items.every(
+      (item, i) => item.x === (sectionBefore.items[i]?.x ?? 0) + 35 && item.y === (sectionBefore.items[i]?.y ?? 0) + 20,
+    ) &&
       sectionAfter.rectangle.x === sectionBefore.rectangle.x + 35 &&
       sectionAfter.rectangle.y === sectionBefore.rectangle.y + 20 &&
       sectionAfter.members.join() === sectionBefore.members.join() &&
@@ -180,7 +190,10 @@ export async function checkBoardEditing(h: Harness) {
   await h.page.keyboard.down('Space')
   await drag(h.page, { x: hostBox.x + hostBox.width / 2, y: hostBox.y + 600 }, -45, 0)
   await h.page.keyboard.up('Space')
-  const spaceAfter = await board.evaluate((element) => ({ pan: (element as BoardElement).view.pan.x, selection: (element as BoardElement).selection }))
+  const spaceAfter = await board.evaluate((element) => ({
+    pan: (element as BoardElement).view.pan.x,
+    selection: (element as BoardElement).selection,
+  }))
   h.check(
     'Space+drag pans without selecting while editing is attached',
     spaceAfter.pan === spaceBefore - 45 && spaceAfter.selection.length === 0,
@@ -230,10 +243,16 @@ export async function checkBoardEditing(h: Harness) {
     selected: (element as BoardElement).selection,
     item: Boolean(element.shadowRoot?.querySelector('[data-board-item="deck-small"]')),
   }))
-  h.check('undoing a remove restores and selects the touched item', undoRemove.item && undoRemove.selected.join() === 'deck-small', JSON.stringify(undoRemove))
+  h.check(
+    'undoing a remove restores and selects the touched item',
+    undoRemove.item && undoRemove.selected.join() === 'deck-small',
+    JSON.stringify(undoRemove),
+  )
 
   await reset()
-  const addedId = await board.evaluate(() => (window as unknown as DemoWindow).boardEditing.add({ kind: 'deck', address: 'demo-added-deck' }))
+  const addedId = await board.evaluate(() =>
+    (window as unknown as DemoWindow).boardEditing.add({ kind: 'deck', address: 'demo-added-deck' }),
+  )
   await waitChanges(h.page, 1)
   const added = await board.evaluate((element, expectedId) => {
     const id = (element as BoardElement).selection[0]
@@ -250,7 +269,10 @@ export async function checkBoardEditing(h: Harness) {
   }, addedId)
   h.check(
     'add places an item at the view center and selects it',
-    Boolean(added.id) && added.id === added.expectedId && Math.abs(added.x - added.width / 2) < 1 && Math.abs(added.y - added.height / 2) < 1,
+    Boolean(added.id) &&
+      added.id === added.expectedId &&
+      Math.abs(added.x - added.width / 2) < 1 &&
+      Math.abs(added.y - added.height / 2) < 1,
     JSON.stringify(added),
   )
   await h.page.keyboard.press(process.platform === 'darwin' ? 'Meta+Z' : 'Control+Z')
@@ -264,7 +286,11 @@ export async function checkBoardEditing(h: Harness) {
     }),
     addedId,
   )
-  h.check('redoing an add restores and selects the added item', redoAdd.item && redoAdd.selected.join() === addedId, JSON.stringify(redoAdd))
+  h.check(
+    'redoing an add restores and selects the added item',
+    redoAdd.item && redoAdd.selected.join() === addedId,
+    JSON.stringify(redoAdd),
+  )
 
   await checkBoardEditingHostOps(h, board, reset)
 
@@ -276,7 +302,9 @@ export async function checkBoardEditing(h: Harness) {
   }))
   await h.page.locator('#reject-change').check()
   await drag(h.page, await center(pageItem), 45, 0)
-  await h.page.waitForFunction(() => (window as unknown as DemoWindow).boardEditErrors?.length === 1, undefined, { timeout: BOUNDED_WAIT_MS })
+  await h.page.waitForFunction(() => (window as unknown as DemoWindow).boardEditErrors?.length === 1, undefined, {
+    timeout: BOUNDED_WAIT_MS,
+  })
   const rollbackAfter = await board.evaluate((element) => ({
     x: ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
     canUndo: (window as unknown as DemoWindow).boardEditing.canUndo,
@@ -291,14 +319,16 @@ export async function checkBoardEditing(h: Harness) {
   await reset()
   await pageItem.click()
   const historyStart = await board.evaluate(
-    (element) => ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
+    (element) =>
+      ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
   )
   await drag(h.page, await center(pageItem), 30, 0)
   await waitChanges(h.page, 1)
   await h.page.keyboard.press(process.platform === 'darwin' ? 'Meta+Z' : 'Control+Z')
   await waitChanges(h.page, 2)
   const undone = await board.evaluate(
-    (element) => ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
+    (element) =>
+      ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
   )
   await h.page.keyboard.press(process.platform === 'darwin' ? 'Shift+Meta+Z' : 'Shift+Control+Z')
   await waitChanges(h.page, 3)
@@ -315,14 +345,16 @@ export async function checkBoardEditing(h: Harness) {
   await reset()
   await pageItem.click()
   const keyBefore = await board.evaluate(
-    (element) => ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
+    (element) =>
+      ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
   )
   await h.page.keyboard.press('ArrowRight')
   await waitChanges(h.page, 1)
   await h.page.keyboard.press('Shift+ArrowRight')
   await waitChanges(h.page, 2)
   const keyAfter = await board.evaluate(
-    (element) => ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
+    (element) =>
+      ((window as unknown as DemoWindow).boardValue(element as BoardElement).items.find((item) => item.id === 'page') as DemoItem).x,
   )
   h.check('arrow keys move a selected item by one or ten board units', keyAfter === keyBefore + 11, JSON.stringify({ keyBefore, keyAfter }))
 
@@ -355,7 +387,11 @@ export async function checkBoardEditing(h: Harness) {
   }
   const ltr = await physical('ltr')
   const rtl = await physical('rtl')
-  h.check('right-to-left loose-item movement uses the same physical coordinates as left-to-right', ltr === 25 && rtl === ltr, JSON.stringify({ ltr, rtl }))
+  h.check(
+    'right-to-left loose-item movement uses the same physical coordinates as left-to-right',
+    ltr === 25 && rtl === ltr,
+    JSON.stringify({ ltr, rtl }),
+  )
 
   await reset()
   await board.evaluate((element) => {

@@ -6,7 +6,10 @@ import { type LoadedLayoutScript, layoutsUsed, loadLayoutScripts } from './layou
 import type { MotifsOptions, PlacementsOptions } from './motif-expansion.ts'
 import type { ResolveFontsOptions } from './page-fonts.ts'
 
-type InitialBookView = { kind: 'ready'; prepared: ReturnType<typeof prepareBookViewWithoutSources> } | { kind: 'refused' } | { kind: 'deferred' }
+type InitialBookView =
+  | { kind: 'ready'; prepared: ReturnType<typeof prepareBookViewWithoutSources> }
+  | { kind: 'refused' }
+  | { kind: 'deferred' }
 
 function initialBookView(view: BookView, hasSources: boolean, failed?: (reason: unknown) => void): InitialBookView {
   const html = `${view.html}${view.flow ?? ''}`
@@ -36,7 +39,16 @@ async function prepareDatedBookView(
   const prepared =
     !options.motifs && !options.fonts && !options.placements
       ? prepareBookViewWithoutSources(view)
-      : await prepareBookView(view, options.motifs, options.fonts, options.signal, options.placements, options.pageWidths, day, options.profile)
+      : await prepareBookView(
+          view,
+          options.motifs,
+          options.fonts,
+          options.signal,
+          options.placements,
+          options.pageWidths,
+          day,
+          options.profile,
+        )
   return { layoutScripts, prepared }
 }
 

@@ -1,10 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import { identifiedBookInput } from './book-test-helper.ts'
-import { Book, isBookContents, isDesignedSection, isTemplatedSection, jsonSchemas, noteMarkerIssues, resolveBookPagination } from './index.ts'
+import {
+  Book,
+  isBookContents,
+  isDesignedSection,
+  isTemplatedSection,
+  jsonSchemas,
+  noteMarkerIssues,
+  resolveBookPagination,
+} from './index.ts'
 
 const chapter = { title: 'Chapter', html: '<p>Text</p>' }
 const page = { paper: 'a5' as const, margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } }
-const input = (overrides: Record<string, unknown> = {}) => identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [chapter], ...overrides })
+const input = (overrides: Record<string, unknown> = {}) =>
+  identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [chapter], ...overrides })
 
 describe('book', () => {
   test('stores only authored definitions and round-trips parsed books', () => {
@@ -29,7 +38,9 @@ describe('book', () => {
     expect(() => Book.parse(input({ headTemplates: [{ name: 'segnavia:folio', parts: [{ variable: 'segnavia:folio' }] }] }))).toThrow(
       /reserved for the library; rename it without the segnavia: prefix/,
     )
-    expect(() => Book.parse(input({ headTemplates: [{ name: 'h', parts: [{ variable: 'missing' }] }] }))).toThrow(/undeclared variable.*missing/)
+    expect(() => Book.parse(input({ headTemplates: [{ name: 'h', parts: [{ variable: 'missing' }] }] }))).toThrow(
+      /undeclared variable.*missing/,
+    )
   })
 
   test('accepts book placements from the table and refuses other asset kinds', () => {
@@ -37,7 +48,9 @@ describe('book', () => {
       kind: 'placed',
       placement: { kind: 'page', address: 'pages/one' },
     })
-    expect(() => Book.parse(input({ chapters: [{ kind: 'placed', placement: { kind: 'deck', address: 'decks/one' } }] }))).toThrow('book does not accept deck')
+    expect(() => Book.parse(input({ chapters: [{ kind: 'placed', placement: { kind: 'deck', address: 'decks/one' } }] }))).toThrow(
+      'book does not accept deck',
+    )
   })
   test('accepts optional ordered authors and a subject', () => {
     expect(Book.parse(input({ authors: ['Ada Lovelace', 'דוד לוי'], subject: 'A book about <things>' }))).toMatchObject({
@@ -47,7 +60,7 @@ describe('book', () => {
     expect(Book.parse(input()).authors).toBeUndefined()
     expect(Book.parse(input()).subject).toBeUndefined()
     expect(Book.safeParse(input({ authors: ['Ada', 3] as never })).success).toBe(false)
-    expect(Book.safeParse(input({ subject: 3 as never })).success).toBe(false)
+    expect(Book.safeParse(input({ subject: 3 })).success).toBe(false)
   })
 
   test('accepts an optional stylesheet and otherwise leaves it absent', () => {
@@ -135,7 +148,10 @@ describe('book', () => {
 
   test('a paginated book needs page', () => {
     const result = Book.safeParse(input({ mode: 'paginated' }))
-    expect(result.error?.issues[0]).toMatchObject({ path: ['page'], message: 'a paginated book needs page; set page or use continuous mode' })
+    expect(result.error?.issues[0]).toMatchObject({
+      path: ['page'],
+      message: 'a paginated book needs page; set page or use continuous mode',
+    })
   })
 
   test('page column gap and line-count defaults can be overridden', () => {
@@ -164,12 +180,16 @@ describe('book', () => {
   })
 
   test('page margins must leave a text area in both dimensions', () => {
-    const vertical = Book.safeParse(input({ mode: 'paginated', page: { ...page, margin: { ...page.margin, blockStart: 105, blockEnd: 105 } } }))
+    const vertical = Book.safeParse(
+      input({ mode: 'paginated', page: { ...page, margin: { ...page.margin, blockStart: 105, blockEnd: 105 } } }),
+    )
     expect(vertical.error?.issues[0]).toMatchObject({ path: ['page', 'margin'] })
     expect(vertical.error?.issues[0]?.message).toContain('210mm')
     expect(vertical.error?.issues[0]?.message).toContain('210mm high')
 
-    const horizontal = Book.safeParse(input({ mode: 'paginated', page: { ...page, margin: { ...page.margin, inlineStart: 74, inlineEnd: 74 } } }))
+    const horizontal = Book.safeParse(
+      input({ mode: 'paginated', page: { ...page, margin: { ...page.margin, inlineStart: 74, inlineEnd: 74 } } }),
+    )
     expect(horizontal.error?.issues[0]?.message).toContain('148mm')
     expect(horizontal.error?.issues[0]?.message).toContain('148mm wide')
   })
@@ -242,10 +262,17 @@ describe('book', () => {
 
   test('kind designed without pages is refused even when flowing fields are present', () => {
     const withHtml = Book.safeParse(
-      identifiedBookInput({ title: 'Book', mode: 'paginated', page, chapters: [{ kind: 'designed', title: 'Plate', html: '<p>Art</p>' }, chapter] }),
+      identifiedBookInput({
+        title: 'Book',
+        mode: 'paginated',
+        page,
+        chapters: [{ kind: 'designed', title: 'Plate', html: '<p>Art</p>' }, chapter],
+      }),
     )
     expect(JSON.stringify(withHtml.error?.issues)).toContain('a designed section needs at least one page')
-    const titleOnly = Book.safeParse(identifiedBookInput({ title: 'Book', mode: 'paginated', page, chapters: [{ kind: 'designed', title: 'Plate' }, chapter] }))
+    const titleOnly = Book.safeParse(
+      identifiedBookInput({ title: 'Book', mode: 'paginated', page, chapters: [{ kind: 'designed', title: 'Plate' }, chapter] }),
+    )
     expect(JSON.stringify(titleOnly.error?.issues)).toContain('a designed section needs at least one page')
   })
 
@@ -272,7 +299,13 @@ describe('book', () => {
         }),
       ),
     )
-    expect(pagination?.parents.map((parent) => parent.name)).toEqual(['segnavia:recto', 'segnavia:verso', 'segnavia:opener', 'segnavia:blank', 'ornament'])
+    expect(pagination?.parents.map((parent) => parent.name)).toEqual([
+      'segnavia:recto',
+      'segnavia:verso',
+      'segnavia:opener',
+      'segnavia:blank',
+      'ornament',
+    ])
   })
 
   test('templated sections parse with a template, per-page override and slots', () => {
@@ -322,7 +355,10 @@ describe('book', () => {
       input({
         mode: 'paginated',
         page,
-        chapters: [{ kind: 'templated', title: 'Lessons', template: 'missing', pages: [{ regions: { heading: '<h1>One</h1>' } }] }, chapter],
+        chapters: [
+          { kind: 'templated', title: 'Lessons', template: 'missing', pages: [{ regions: { heading: '<h1>One</h1>' } }] },
+          chapter,
+        ],
       }),
     )
     expect(result.error?.issues[0]?.message).toContain('section Lessons')
@@ -336,7 +372,10 @@ describe('book', () => {
         mode: 'paginated',
         page,
         templates: [{ name: 'lesson', html: '<div data-region="heading"></div>' }],
-        chapters: [{ kind: 'templated', title: 'Lessons', template: 'lesson', pages: [{ regions: { 'reading text': '<p>Read</p>' } }] }, chapter],
+        chapters: [
+          { kind: 'templated', title: 'Lessons', template: 'lesson', pages: [{ regions: { 'reading text': '<p>Read</p>' } }] },
+          chapter,
+        ],
       }),
     )
     expect(result.error?.issues[0]?.path).toEqual(['chapters', 0, 'pages', 0, 'regions', 'reading text'])

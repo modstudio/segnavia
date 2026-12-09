@@ -26,7 +26,10 @@ export async function writeBookCopyfitDemo(site: string): Promise<void> {
   const { value: slotCopyfit } = await filledBook(fixtureValue(slotCopyfitFixture()), {
     fill: { id: 'copyfit', values: { name: 'Alexandria Worthington' } },
   })
-  writeFileSync(path.join(site, 'book-copyfit-slot.html'), paginatedBookDocument(slotCopyfit, { nonce: newNonce(), profile: PREFLIGHT_PRESETS.default }))
+  writeFileSync(
+    path.join(site, 'book-copyfit-slot.html'),
+    paginatedBookDocument(slotCopyfit, { nonce: newNonce(), profile: PREFLIGHT_PRESETS.default }),
+  )
   writeFileSync(
     path.join(site, 'book-copyfit.html'),
     `<!doctype html><html><head><meta charset="utf-8"><title>Book copyfit</title><style>iframe{inline-size:600px;block-size:500px;border:0}</style></head><body>${[

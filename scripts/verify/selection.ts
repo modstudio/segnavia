@@ -29,7 +29,8 @@ export async function verifySelection(h: Harness) {
       children: [{ type: 'page', body: { html } }],
     })
     immediate.page = pageDocument('<p>Immediate page text</p>')
-    ;(window as typeof window & { immediateSelection: Promise<{ text: string; pageText: string }> }).immediateSelection = immediate.readSelection()
+    ;(window as typeof window & { immediateSelection: Promise<{ text: string; pageText: string }> }).immediateSelection =
+      immediate.readSelection()
     mount('selection-empty').page = pageDocument('<p>Plain page text</p>')
     mount('selection-rtl').page = pageDocument('<p id="hebrew">בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ׃</p>', { dir: 'rtl', lang: 'he' })
     mount('selection-sandboxed').page = pageDocument('<p>Script-enabled</p>', { scripts: 'sandboxed' })
@@ -71,11 +72,21 @@ export async function verifySelection(h: Harness) {
 
   const replacement = page.locator('#selection-replacement')
   const unfilled = await replacement.evaluate((element: SelectionPage) => element.readSelection())
-  check('the held slot page first reports its unfilled document', unfilled.pageText.includes('Unfilled document text'), JSON.stringify(unfilled))
+  check(
+    'the held slot page first reports its unfilled document',
+    unfilled.pageText.includes('Unfilled document text'),
+    JSON.stringify(unfilled),
+  )
   await page.evaluate(() => (window as typeof window & { releaseSelectionAsset(): void }).releaseSelectionAsset())
-  await page.waitForFunction(() => document.querySelector<HTMLIFrameElement>('#selection-replacement iframe')?.srcdoc.includes('data:image/gif;base64'))
+  await page.waitForFunction(() =>
+    document.querySelector<HTMLIFrameElement>('#selection-replacement iframe')?.srcdoc.includes('data:image/gif;base64'),
+  )
   const filled = await replacement.evaluate((element: SelectionPage) => element.readSelection())
-  check('a selection read after a held slot fill uses the replacing document', filled.pageText.includes('Filled document text'), JSON.stringify(filled))
+  check(
+    'a selection read after a held slot fill uses the replacing document',
+    filled.pageText.includes('Filled document text'),
+    JSON.stringify(filled),
+  )
 
   const emptyFrame = await (await page.locator('#selection-empty iframe').elementHandle())?.contentFrame()
   if (!emptyFrame) throw new Error('The empty-selection page did not mount its frame.')
@@ -101,7 +112,11 @@ export async function verifySelection(h: Harness) {
     selection?.addRange(range)
   }, phrase)
   const rtl = await page.locator('#selection-rtl').evaluate((element: SelectionPage) => element.readSelection())
-  check('a pointed Hebrew selection keeps its exact text and marks', rtl.text === phrase && rtl.pageText.includes(phrase), JSON.stringify(rtl))
+  check(
+    'a pointed Hebrew selection keeps its exact text and marks',
+    rtl.text === phrase && rtl.pageText.includes(phrase),
+    JSON.stringify(rtl),
+  )
 
   const sandboxedRefusal = await page.locator('#selection-sandboxed').evaluate(async (element: SelectionPage) => {
     try {
@@ -125,7 +140,11 @@ export async function verifySelection(h: Harness) {
       return error instanceof Error ? error.message : String(error)
     }
   })
-  check('a host-served page refuses selection reads by name', urlRefusal.includes('host-served document') && urlRefusal.includes('showUrl'), urlRefusal)
+  check(
+    'a host-served page refuses selection reads by name',
+    urlRefusal.includes('host-served document') && urlRefusal.includes('showUrl'),
+    urlRefusal,
+  )
 
   const stageSelection = await page.evaluate(async () => {
     const stage = document.createElement('segnavia-stage') as SelectionStage
@@ -142,5 +161,9 @@ export async function verifySelection(h: Harness) {
     while (!stage.querySelector('iframe')) await new Promise(requestAnimationFrame)
     return stage.readSelection()
   })
-  check('a stage reads the selection from its shown refused-script slide', stageSelection.pageText.includes('Shown slide text'), JSON.stringify(stageSelection))
+  check(
+    'a stage reads the selection from its shown refused-script slide',
+    stageSelection.pageText.includes('Shown slide text'),
+    JSON.stringify(stageSelection),
+  )
 }

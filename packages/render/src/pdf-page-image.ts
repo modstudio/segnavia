@@ -62,7 +62,11 @@ export async function renderPdfPageImage(
   return enforceImageBytes(png, options.limits?.bytes)
 }
 
-export function createPdfPageImageOperation(acquire: () => Promise<void>, release: () => void, withTab: TabRunner): Renderer['pdfPageImage'] {
+export function createPdfPageImageOperation(
+  acquire: () => Promise<void>,
+  release: () => void,
+  withTab: TabRunner,
+): Renderer['pdfPageImage'] {
   return async (input, opts) => {
     const options = parseRenderCallOptions('pdfPageImage', opts)
     return withinRenderPermit(RENDER_BOUND_MS, acquire, release, (deadline) => renderPdfPageImage(input, options, deadline, withTab))

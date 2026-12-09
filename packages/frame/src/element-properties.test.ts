@@ -282,7 +282,11 @@ test('a continuous deck track renders segments beyond the furthest reach as lock
   renderer.renderContinuousSegments.call({ syncSegmentStateParts: renderer.syncSegmentStateParts }, list, playbackState)
 
   expect(segments.map((segment) => segment.dataset.state)).toEqual(['done', 'current', 'locked'])
-  expect(segmentParts.map((names) => [...names])).toEqual([['segment-continuous'], ['segment-continuous'], ['segment-locked', 'segment-continuous']])
+  expect(segmentParts.map((names) => [...names])).toEqual([
+    ['segment-continuous'],
+    ['segment-continuous'],
+    ['segment-locked', 'segment-continuous'],
+  ])
   expect(fillParts.map((names) => [...names])).toEqual([['segment-fill-done'], ['segment-fill-current'], []])
 })
 
@@ -337,7 +341,10 @@ test('a segmented deck track slider labels titled and untitled current slides', 
   const renderer = trackPrototype as {
     configureAccessibility(list: unknown, state: unknown, continuous: boolean): void
   }
-  const labels = { slides: 'Slides', slide: (number: number, total: number, title?: string) => (title ? `${title}, ${number}/${total}` : `${number}/${total}`) }
+  const labels = {
+    slides: 'Slides',
+    slide: (number: number, total: number, title?: string) => (title ? `${title}, ${number}/${total}` : `${number}/${total}`),
+  }
   const playback = new DeckPlaybackState()
   const state = { ...initialDeckState(), deck: { slides }, slide: slides[0], index: 0 } as unknown as DeckState
 

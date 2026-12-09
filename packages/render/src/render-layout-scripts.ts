@@ -3,7 +3,9 @@ import { hasLayoutProvider } from '@segnavia/frame/layout'
 import { RenderRefusedError } from './errors.ts'
 import { layoutScripts } from './layout-scripts.ts'
 
-type DiagramModule = { diagrams(): Promise<string> }
+interface DiagramModule {
+  diagrams(): Promise<string>
+}
 export type DiagramModuleLoader = () => Promise<DiagramModule>
 
 const importDiagrams: DiagramModuleLoader = () => import('@segnavia/diagrams')

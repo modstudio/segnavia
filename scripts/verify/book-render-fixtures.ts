@@ -69,7 +69,10 @@ export function bookRenderFixture(key: 'english' | 'hebrew'): BookRenderFixture 
               type: 'section',
               title: hebrew ? 'פתיחה' : 'Front',
               children: [
-                { type: 'flow', html: `<p id="pdf-front-ref-target">FRONT${tag}</p><p>F2B-${tag}[<a href="#pdf-page-ref-target" data-ref="page"></a>]</p>` },
+                {
+                  type: 'flow',
+                  html: `<p id="pdf-front-ref-target">FRONT${tag}</p><p>F2B-${tag}[<a href="#pdf-page-ref-target" data-ref="page"></a>]</p>`,
+                },
               ],
             },
             { type: 'contents', title: hebrew ? 'תוכן' : 'Contents' },

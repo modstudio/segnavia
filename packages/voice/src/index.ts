@@ -157,7 +157,11 @@ export function elevenLabsProvider(options: {
 export function alignedProvider(options: {
   id: string
   inlineIpa?: InlineIpaForm
-  speak: (text: string, voice?: string, options?: VoiceSynthesisOptions) => Promise<{ bytes: Uint8Array; extension: string; durationMs: number }>
+  speak: (
+    text: string,
+    voice?: string,
+    options?: VoiceSynthesisOptions,
+  ) => Promise<{ bytes: Uint8Array; extension: string; durationMs: number }>
   align: (audio: Uint8Array, text: string) => Promise<Word[]>
 }): VoiceProvider {
   return {
@@ -187,7 +191,9 @@ export async function narrate(
   options.signal?.throwIfAborted()
   // The signal is excluded because cancellation controls the work, not the audio it produces.
   const hash = createHash('sha256')
-    .update(JSON.stringify([provider.id, options.voice ?? null, text, ...(options.voiceSettings === undefined ? [] : [options.voiceSettings])]))
+    .update(
+      JSON.stringify([provider.id, options.voice ?? null, text, ...(options.voiceSettings === undefined ? [] : [options.voiceSettings])]),
+    )
     .digest('hex')
     .slice(0, 16)
   mkdirSync(options.cacheDirectory, { recursive: true })

@@ -20,7 +20,9 @@ function labelText(label: string, at: { x: number; y: number }, color: string): 
 export function annotationGroup(annotation: Annotation, index: number, color = ANNOTATION_COLOR): string {
   const { ring, arrow, badge } = annotation
   const parts = [
-    ring ? `<rect x="${ring.x}" y="${ring.y}" width="${ring.width}" height="${ring.height}" rx="8" fill="none" stroke="${color}" stroke-width="3"/>` : '',
+    ring
+      ? `<rect x="${ring.x}" y="${ring.y}" width="${ring.width}" height="${ring.height}" rx="8" fill="none" stroke="${color}" stroke-width="3"/>`
+      : '',
     arrow
       ? `<line x1="${arrow.tail.x}" y1="${arrow.tail.y}" x2="${arrow.head.x}" y2="${arrow.head.y}" stroke="${color}" stroke-width="3" marker-end="url(#segnavia-head)"/>` +
         (arrow.label ? labelText(arrow.label, arrow.tail, color) : '')

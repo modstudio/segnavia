@@ -17,7 +17,10 @@ function staleRecordMessage(): string {
 
 export type DrawingBumpStatus = 'current' | 'needs-record' | 'needs-bump'
 
-export function drawingBumpStatus(record: DrawingInputRecord, current: Pick<DrawingInputState, 'image' | 'cover' | 'fingerprint'>): DrawingBumpStatus {
+export function drawingBumpStatus(
+  record: DrawingInputRecord,
+  current: Pick<DrawingInputState, 'image' | 'cover' | 'fingerprint'>,
+): DrawingBumpStatus {
   if (current.fingerprint === record.fingerprint) {
     return current.image === record.image && current.cover === record.cover ? 'current' : 'needs-record'
   }

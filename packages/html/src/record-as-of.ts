@@ -17,7 +17,9 @@ type BookHtmlMapper = (html: string, scope?: { recordSlots?: readonly string[] }
 type ParentRegions = Record<string, { html: string }>
 
 export function fillParentRegions<T extends ParentRegions>(regions: T, day: AsOfDay): T {
-  return Object.fromEntries(Object.entries(regions).map(([name, region]) => [name, { ...region, html: fillAsOfBindings(region.html, day) }])) as T
+  return Object.fromEntries(
+    Object.entries(regions).map(([name, region]) => [name, { ...region, html: fillAsOfBindings(region.html, day) }]),
+  ) as T
 }
 
 function mapBookEntry<T extends BookEntry>(entry: T, apply: BookHtmlMapper): T {
@@ -32,7 +34,7 @@ function mapBookEntry<T extends BookEntry>(entry: T, apply: BookHtmlMapper): T {
       })),
     }
   }
-  if ('html' in entry) return { ...entry, html: apply(entry.html as string, scope) } as T
+  if ('html' in entry) return { ...entry, html: apply(entry.html, scope) }
   return entry
 }
 

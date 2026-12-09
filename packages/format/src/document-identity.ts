@@ -55,7 +55,11 @@ type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; 
 
 export type IdentifiedNode = IdentifiedLeaf | IdentifiedDivisionNode | IdentifiedPartNode | IdentifiedSectionNode | IdentifiedRecordNode
 
-type DefinitionNode = { type: string; id?: string | undefined; name?: string }
+interface DefinitionNode {
+  type: string
+  id?: string | undefined
+  name?: string
+}
 
 export type IdentifiedDocument<
   T extends {
@@ -72,13 +76,13 @@ export type IdentifiedDocument<
 > = Omit<T, 'id' | 'children' | 'parentPages' | 'templates' | 'noteSeries' | 'variables' | 'headTemplates' | 'conditions' | 'editions'> & {
   id: string
   children: IdentifiedNode[]
-  parentPages: Array<T['parentPages'][number] & { id: string }>
-  templates: Array<T['templates'][number] & { id: string }>
-  noteSeries: Array<T['noteSeries'][number] & { id: string }>
-  variables: Array<T['variables'][number] & { id: string }>
-  headTemplates: Array<T['headTemplates'][number] & { id: string }>
-  conditions: Array<T['conditions'][number] & { id: string }>
-  editions: Array<T['editions'][number] & { id: string }>
+  parentPages: (T['parentPages'][number] & { id: string })[]
+  templates: (T['templates'][number] & { id: string })[]
+  noteSeries: (T['noteSeries'][number] & { id: string })[]
+  variables: (T['variables'][number] & { id: string })[]
+  headTemplates: (T['headTemplates'][number] & { id: string })[]
+  conditions: (T['conditions'][number] & { id: string })[]
+  editions: (T['editions'][number] & { id: string })[]
 }
 
 function describe(node: { type: string; name?: string }, path: string): string {
@@ -105,7 +109,11 @@ export function identifyDocument<
     const id = node.id ?? newId()
     if (!id) {
       const subject = describe(node, path)
-      throw new DocumentIdRefusedError('unminted-id', subject, `${subject} could not mint an id; return a non-empty id from newId to clear this refusal`)
+      throw new DocumentIdRefusedError(
+        'unminted-id',
+        subject,
+        `${subject} could not mint an id; return a non-empty id from newId to clear this refusal`,
+      )
     }
     const first = seen.get(id)
     if (first) {
@@ -122,10 +130,10 @@ export function identifyDocument<
     values.map((value, index) => {
       const identified = claim(value, `${path}[${index}]`)
       return 'children' in identified && identified.children !== undefined
-        ? ({ ...identified, children: nodes(identified.children, `${path}[${index}].children`) } as IdentifiedNode)
+        ? { ...identified, children: nodes(identified.children, `${path}[${index}].children`) }
         : (identified as IdentifiedNode)
     })
-  const definitions = <N extends DefinitionNode>(values: N[], path: string): Array<N & { id: string }> =>
+  const definitions = <N extends DefinitionNode>(values: N[], path: string): (N & { id: string })[] =>
     values.map((value, index) => claim(value, `${path}[${index}]`))
   const root = claim(document, 'document')
   return {
@@ -138,5 +146,5 @@ export function identifyDocument<
     headTemplates: definitions(document.headTemplates, 'headTemplates'),
     conditions: definitions(document.conditions, 'conditions'),
     editions: definitions(document.editions, 'editions'),
-  } as IdentifiedDocument<T>
+  }
 }

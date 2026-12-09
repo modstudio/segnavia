@@ -120,7 +120,13 @@ test('maps RTL master heads, chapter parents, variables, unmapped items, and no-
   ])
   const model: IdmlModel = {
     id: 'masters',
-    preferences: { pageWidth: 100, pageHeight: 100, facingPages: true, binding: 'right-to-left', margin: { top: 10, bottom: 10, left: 10, right: 10 } },
+    preferences: {
+      pageWidth: 100,
+      pageHeight: 100,
+      facingPages: true,
+      binding: 'right-to-left',
+      margin: { top: 10, bottom: 10, left: 10, right: 10 },
+    },
     spreads: [
       {
         id: 's',
@@ -228,10 +234,18 @@ test('maps RTL master heads, chapter parents, variables, unmapped items, and no-
 })
 
 test('maps a single-page LTR master folio foot to both chapter sides', () => {
-  const folio = node('Story', [node('ParagraphStyleRange', [node('CharacterStyleRange', [node('#processing-instruction', [], {}, '?ACE 18?')])])])
+  const folio = node('Story', [
+    node('ParagraphStyleRange', [node('CharacterStyleRange', [node('#processing-instruction', [], {}, '?ACE 18?')])]),
+  ])
   const model: IdmlModel = {
     id: 'ltr',
-    preferences: { pageWidth: 100, pageHeight: 100, facingPages: true, binding: 'left-to-right', margin: { top: 10, bottom: 10, left: 10, right: 10 } },
+    preferences: {
+      pageWidth: 100,
+      pageHeight: 100,
+      facingPages: true,
+      binding: 'left-to-right',
+      margin: { top: 10, bottom: 10, left: 10, right: 10 },
+    },
     spreads: [
       {
         id: 's',
@@ -285,20 +299,44 @@ test('maps a single-page LTR master folio foot to both chapter sides', () => {
 test('emits an unapplied base master and preserves its inheritance', () => {
   const model: IdmlModel = {
     id: 'base',
-    preferences: { pageWidth: 100, pageHeight: 100, facingPages: true, binding: 'left-to-right', margin: { top: 10, bottom: 10, left: 10, right: 10 } },
+    preferences: {
+      pageWidth: 100,
+      pageHeight: 100,
+      facingPages: true,
+      binding: 'left-to-right',
+      margin: { top: 10, bottom: 10, left: 10, right: 10 },
+    },
     spreads: [{ id: 's', pages: [{ id: 'p', name: 'p', appliedMaster: 'child', stories: ['body'], side: 'right' }] }],
     masterSpreads: [
       {
         id: 'base',
         name: 'A-Base',
-        pages: [{ id: 'base-page', name: 'base-page', stories: [], side: 'single', margin: { top: 10, bottom: 10, left: 10, right: 10 }, frames: [] }],
+        pages: [
+          {
+            id: 'base-page',
+            name: 'base-page',
+            stories: [],
+            side: 'single',
+            margin: { top: 10, bottom: 10, left: 10, right: 10 },
+            frames: [],
+          },
+        ],
         unmappedItems: [],
       },
       {
         id: 'child',
         name: 'B-Child',
         basedOn: 'base',
-        pages: [{ id: 'child-page', name: 'child-page', stories: [], side: 'single', margin: { top: 10, bottom: 10, left: 10, right: 10 }, frames: [] }],
+        pages: [
+          {
+            id: 'child-page',
+            name: 'child-page',
+            stories: [],
+            side: 'single',
+            margin: { top: 10, bottom: 10, left: 10, right: 10 },
+            frames: [],
+          },
+        ],
         unmappedItems: [],
       },
     ],
@@ -315,7 +353,13 @@ test('reports extra master pages and unknown applied masters by location', () =>
   const report = new ReportCollector()
   const model: IdmlModel = {
     id: 'extra',
-    preferences: { pageWidth: 100, pageHeight: 100, facingPages: true, binding: 'left-to-right', margin: { top: 10, bottom: 10, left: 10, right: 10 } },
+    preferences: {
+      pageWidth: 100,
+      pageHeight: 100,
+      facingPages: true,
+      binding: 'left-to-right',
+      margin: { top: 10, bottom: 10, left: 10, right: 10 },
+    },
     spreads: [{ id: 's', pages: [{ id: 'body-page', name: 'body-page', appliedMaster: 'missing', stories: ['body'], side: 'right' }] }],
     masterSpreads: [
       {
@@ -358,14 +402,23 @@ test('reports extra master pages and unknown applied masters by location', () =>
 
 test('refuses active content found only in a master head', () => {
   expect(() =>
-    refuseActiveDocumentHtml([{ html: '<p>safe</p>' }], [{ name: 'unsafe', regions: { head: { edge: 'blockStart', html: '<script>unsafe</script>' } } }]),
+    refuseActiveDocumentHtml(
+      [{ html: '<p>safe</p>' }],
+      [{ name: 'unsafe', regions: { head: { edge: 'blockStart', html: '<script>unsafe</script>' } } }],
+    ),
   ).toThrow('the imported document contains active content')
 })
 
 test('reports a mixed-master chapter as structured data and breaks ties by page order', () => {
   const model: IdmlModel = {
     id: 'mixed',
-    preferences: { pageWidth: 100, pageHeight: 100, facingPages: true, binding: 'left-to-right', margin: { top: 10, bottom: 10, left: 10, right: 10 } },
+    preferences: {
+      pageWidth: 100,
+      pageHeight: 100,
+      facingPages: true,
+      binding: 'left-to-right',
+      margin: { top: 10, bottom: 10, left: 10, right: 10 },
+    },
     spreads: [
       {
         id: 's',

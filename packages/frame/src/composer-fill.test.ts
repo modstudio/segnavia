@@ -40,7 +40,8 @@ function stagedFillCss(flowRules?: unknown, templateRules?: unknown): string {
   }
   const template = {
     cloneNode: () => clone,
-    getAttribute: (name: string) => (name === 'data-segnavia-parent-rules' && templateRules !== undefined ? JSON.stringify(templateRules) : null),
+    getAttribute: (name: string) =>
+      name === 'data-segnavia-parent-rules' && templateRules !== undefined ? JSON.stringify(templateRules) : null,
   }
   const holder = {
     closest: () => flow,
@@ -79,13 +80,18 @@ test('template fill stages holders at their parent-rule areas', () => {
 })
 
 function fillRegion(options: { min?: string; max?: string; blockSize: (count: number) => number }) {
-  const children: Array<{ remove(): void; setAttribute(name: string, value: string): void; getAttribute(name: string): string | null; cloneNode(): unknown }> =
-    []
+  const children: {
+    remove(): void
+    setAttribute(name: string, value: string): void
+    getAttribute(name: string): string | null
+    cloneNode(): unknown
+  }[] = []
   const child = () => {
     const held = {
       remove: () => children.splice(children.indexOf(held), 1),
       setAttribute: () => {},
-      getAttribute: (name: string) => (name === 'data-fill-min' ? (options.min ?? null) : name === 'data-fill-max' ? (options.max ?? null) : null),
+      getAttribute: (name: string) =>
+        name === 'data-fill-min' ? (options.min ?? null) : name === 'data-fill-max' ? (options.max ?? null) : null,
       cloneNode: () => child(),
     }
     return held

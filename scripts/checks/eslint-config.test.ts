@@ -48,9 +48,9 @@ describe('strict ESLint config', () => {
   })
 
   test('selects changed strict source files without selecting built declarations', () => {
-    expect(selectChangedStrictSourceFiles(['packages/format/dist/probe.d.ts', 'packages/format/src/index.ts'], ['packages/format'])).toEqual([
-      'packages/format/src/index.ts',
-    ])
+    expect(
+      selectChangedStrictSourceFiles(['packages/format/dist/probe.d.ts', 'packages/format/src/index.ts'], ['packages/format']),
+    ).toEqual(['packages/format/src/index.ts'])
   })
 
   test('caps strict source lines at 140 characters while ignoring URLs', async () => {

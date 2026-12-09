@@ -56,7 +56,11 @@ test('only a device stage size overrides the rail preview aspect ratio', async (
   const previousHTMLElement = Object.getOwnPropertyDescriptor(globalThis, 'HTMLElement')
   Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class extends EventTarget {} })
   const { SegnaviaRail } = await import('./rail.ts')
-  const deck = Deck.parse({ title: 'Portrait', size: { width: 480, height: 640 }, slides: [{ id: 'one', content: { kind: 'html', html: '<p>One</p>' } }] })
+  const deck = Deck.parse({
+    title: 'Portrait',
+    size: { width: 480, height: 640 },
+    slides: [{ id: 'one', content: { kind: 'html', html: '<p>One</p>' } }],
+  })
   const preview = {
     dataset: {},
     firstElementChild: null,

@@ -57,7 +57,10 @@ const FontDeclarationShape = {
   script: z.enum(['hebrew']).optional(),
 } as const
 
-export const FontDeclaration = closedObject({ ...FontDeclarationShape, unicodeRange: FontDeclarationShape.unicodeRange.optional() }).transform((face) =>
+export const FontDeclaration = closedObject({
+  ...FontDeclarationShape,
+  unicodeRange: FontDeclarationShape.unicodeRange.optional(),
+}).transform((face) =>
   face.script === 'hebrew' && face.unicodeRange === undefined ? { ...face, unicodeRange: HEBREW_UNICODE_RANGE } : face,
 )
 export type FontDeclaration = z.infer<typeof FontDeclaration>
@@ -73,11 +76,13 @@ export type FontManifestEntry = z.infer<typeof FontManifestEntry>
 export const FontManifest = z.record(AppFontName, FontManifestEntry).superRefine((fonts, ctx) => {
   for (const [font, entry] of Object.entries(fonts)) {
     if (!('faces' in entry)) continue
-    const seen = new Map<string, Array<{ face: FontDeclaration; index: number }>>()
+    const seen = new Map<string, { face: FontDeclaration; index: number }[]>()
     for (const [index, face] of entry.faces.entries()) {
       const key = faceStyleRangeKey(face)
       const bucket = seen.get(key) ?? []
-      const previous = bucket.find(({ face: candidate }) => fontWeightRangesOverlap(fontWeightRange(candidate.weight), fontWeightRange(face.weight)))
+      const previous = bucket.find(({ face: candidate }) =>
+        fontWeightRangesOverlap(fontWeightRange(candidate.weight), fontWeightRange(face.weight)),
+      )
       if (previous === undefined) {
         bucket.push({ face, index })
         seen.set(key, bucket)
@@ -113,7 +118,10 @@ export function fontManifestWithReferences(fonts: FontManifest | undefined, refe
       if (!(reference.app in manifest) && !undeclared.includes(reference.app)) undeclared.push(reference.app)
       continue
     }
-    if (Object.values(manifest).some((entry) => 'local' in entry && entry.local === reference.local && entry.fallback === reference.fallback)) continue
+    if (
+      Object.values(manifest).some((entry) => 'local' in entry && entry.local === reference.local && entry.fallback === reference.fallback)
+    )
+      continue
     let index = 0
     while (`local-${index}` in manifest) index++
     manifest[`local-${index}`] = reference
@@ -251,7 +259,10 @@ function faceMatches(declaration: FontDeclaration, supplied: FontFace): boolean 
   return supplied.unicodeRange === undefined || faceKey(declaration) === faceKey(supplied)
 }
 
-export function matchFaces(declared: readonly FontDeclaration[], supplied: readonly FontFace[]): { faces: FontFace[]; unsupplied: FontCoverageGap[] } {
+export function matchFaces(
+  declared: readonly FontDeclaration[],
+  supplied: readonly FontFace[],
+): { faces: FontFace[]; unsupplied: FontCoverageGap[] } {
   const used = new Set<number>()
   const faces: FontFace[] = []
   const unsupplied: FontCoverageGap[] = []

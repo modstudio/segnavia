@@ -34,6 +34,8 @@ export function chromiumPath(): string {
   ]
   const found = candidates.find(existsSync)
   if (!found)
-    throw new Error(`No Chromium executable was found at ${candidates.join(', ')}; set ${CHROMIUM_ENVIRONMENT_VARIABLE} to a Chromium or Chrome executable`)
+    throw new Error(
+      `No Chromium executable was found at ${candidates.join(', ')}; set ${CHROMIUM_ENVIRONMENT_VARIABLE} to a Chromium or Chrome executable`,
+    )
   return found
 }

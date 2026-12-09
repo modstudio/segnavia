@@ -12,7 +12,7 @@ export function streamDictionary(stream: PDFRawStream): Record<string, PDFObject
   return dictionary
 }
 
-export function replaceRanges(bytes: Uint8Array, replacements: Array<{ end: number; start: number; text: string }>): Uint8Array {
+export function replaceRanges(bytes: Uint8Array, replacements: { end: number; start: number; text: string }[]): Uint8Array {
   const encoder = new TextEncoder()
   let length = bytes.length
   for (const item of replacements) length += encoder.encode(item.text).length - (item.end - item.start)

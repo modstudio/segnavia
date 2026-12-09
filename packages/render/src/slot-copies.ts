@@ -2,7 +2,11 @@ import type { SlotsOptions } from '@segnavia/format'
 import { collectSlotPrintCopies, type SlotPrintOptions } from '@segnavia/html'
 import { joinPdfs } from './pdf-join.ts'
 
-export function effectiveCopySlots(slots: SlotPrintOptions | undefined, copy: SlotsOptions, established: SlotsOptions | undefined): SlotsOptions | undefined {
+export function effectiveCopySlots(
+  slots: SlotPrintOptions | undefined,
+  copy: SlotsOptions,
+  established: SlotsOptions | undefined,
+): SlotsOptions | undefined {
   return slots?.fills ? copy : established
 }
 
@@ -14,7 +18,10 @@ export async function renderSlotCopyPdfs(
   let index = 0
   const copies = await collectSlotPrintCopies(slots, (copy) => renderCopy(copy, index++))
   const first = copies[0]
-  if (!first) throw new RangeError('Output was refused because slots.fills has no entries. Pass at least one fill, or omit fills, to clear this refusal.')
+  if (!first)
+    throw new RangeError(
+      'Output was refused because slots.fills has no entries. Pass at least one fill, or omit fills, to clear this refusal.',
+    )
   if (copies.length === 1) return first
   return joinPdfs(copies)
 }

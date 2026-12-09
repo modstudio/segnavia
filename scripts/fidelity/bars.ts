@@ -25,7 +25,8 @@ export function totalBars(documents: DocumentResult[]): Record<BarId, BarResult<
   const judged = documents.filter((document) => !document.faultControl)
   const pressIds = ['pressColor'] as const
   const grayPressIds = ['grayPressColor'] as const
-  const missing = (id: (typeof pressIds)[number] | (typeof grayPressIds)[number]) => judged.filter((document) => !document.bars[id].measured)
+  const missing = (id: (typeof pressIds)[number] | (typeof grayPressIds)[number]) =>
+    judged.filter((document) => !document.bars[id].measured)
   const failedEffects = judged.flatMap((document) =>
     document.bars.effects.applicable && document.bars.effects.reason ? [`${document.title}: ${document.bars.effects.reason}`] : [],
   )
@@ -53,7 +54,9 @@ export function totalBars(documents: DocumentResult[]): Record<BarId, BarResult<
     }),
   )
   const failedRegistration = judged.flatMap((document) =>
-    document.bars.registration.applicable && document.bars.registration.reason ? [`${document.title}: ${document.bars.registration.reason}`] : [],
+    document.bars.registration.applicable && document.bars.registration.reason
+      ? [`${document.title}: ${document.bars.registration.reason}`]
+      : [],
   )
   return {
     effects: {

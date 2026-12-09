@@ -15,7 +15,11 @@ const page = (body: { html: string } | { markdown: string }): DocumentInput => (
   children: [{ type: 'page', body }],
 })
 
-type DeckSlide = { type: 'slide'; id: string; content: { kind: 'html'; html: string } }
+interface DeckSlide {
+  type: 'slide'
+  id: string
+  content: { kind: 'html'; html: string }
+}
 
 const deck = (slides: DeckSlide[]): DocumentInput => ({
   type: 'document',
@@ -104,7 +108,9 @@ test('refuses unknown heading listing values with the accepted list', () => {
 })
 
 test('refuses data-contents=exclude and names the replacement attribute', () => {
-  expect(() => parseDocument(page({ html: '<h1 data-contents="exclude">Heading</h1>' }), { newId: counter() })).toThrow(/data-segnavia-listed="outline"/)
+  expect(() => parseDocument(page({ html: '<h1 data-contents="exclude">Heading</h1>' }), { newId: counter() })).toThrow(
+    /data-segnavia-listed="outline"/,
+  )
 })
 
 test('accepts valid form fields and refuses each malformed field value', () => {
@@ -118,15 +124,24 @@ test('accepts valid form fields and refuses each malformed field value', () => {
   expect(validBody && 'html' in validBody ? validBody.html : '').toContain('data-segnavia-field="box"')
   const refusals = [
     ['<span data-segnavia-field="choice"></span>', 'data-segnavia-field value "choice" is not accepted; use one of checkbox, line, box'],
-    ['<span data-segnavia-field="line" data-segnavia-field-length="12px"></span>', 'data-segnavia-field-length value "12px" is not accepted'],
+    [
+      '<span data-segnavia-field="line" data-segnavia-field-length="12px"></span>',
+      'data-segnavia-field-length value "12px" is not accepted',
+    ],
     ['<div data-segnavia-field="box" data-segnavia-field-lines="0"></div>', 'data-segnavia-field-lines value "0" is not accepted'],
     ['<div data-segnavia-field="box" data-segnavia-field-rule="lines"></div>', 'data-segnavia-field-rule value "lines" is not accepted'],
-    ['<span data-segnavia-field="checkbox" data-segnavia-field-checked="yes"></span>', 'data-segnavia-field-checked is a presence attribute'],
+    [
+      '<span data-segnavia-field="checkbox" data-segnavia-field-checked="yes"></span>',
+      'data-segnavia-field-checked is a presence attribute',
+    ],
     ['<p data-segnavia-field="line"></p>', 'data-segnavia-field line needs a span'],
     ['<span data-segnavia-field="box"></span>', 'data-segnavia-field box needs a div'],
     ['<div data-segnavia-field="box" data-segnavia-field-length="10ch"></div>', 'data-segnavia-field-length belongs only to a line field'],
     ['<span data-segnavia-field="line" data-segnavia-field-lines="2"></span>', 'data-segnavia-field-lines belongs only to a box field'],
-    ['<span data-segnavia-field="checkbox" data-segnavia-field-rule="ruled"></span>', 'data-segnavia-field-rule belongs only to a box field'],
+    [
+      '<span data-segnavia-field="checkbox" data-segnavia-field-rule="ruled"></span>',
+      'data-segnavia-field-rule belongs only to a box field',
+    ],
     ['<div data-segnavia-field="box" data-segnavia-field-checked></div>', 'data-segnavia-field-checked belongs only to a checkbox field'],
     ['<span data-segnavia-field-length="10ch"></span>', 'field options have no field'],
     ['<span data-segnavia-field="line" data-segnavia-field-length="0em"></span>', 'data-segnavia-field-length value "0em" is not accepted'],
@@ -201,7 +216,17 @@ test('deterministic ids are repeatable and unique across missing nodes and Hebre
   const carriedIds = new Set(['hebrew-1', 'hebrew-2', 'hebrew-4', 'hebrew-6'])
   const mintedIds = [...nodeIds, ...blockIds].filter((id) => !carriedIds.has(id))
   const documentIds = [...nodeIds, ...blockIds, 'hebrew-6']
-  expect(mintedIds).toEqual(['hebrew-3', 'hebrew-5', 'hebrew-7', 'hebrew-3-1', 'hebrew-3-2', 'hebrew-3-3', 'hebrew-5-1', 'hebrew-7-1', 'hebrew-7-2'])
+  expect(mintedIds).toEqual([
+    'hebrew-3',
+    'hebrew-5',
+    'hebrew-7',
+    'hebrew-3-1',
+    'hebrew-3-2',
+    'hebrew-3-3',
+    'hebrew-5-1',
+    'hebrew-7-1',
+    'hebrew-7-2',
+  ])
   expect(new Set(documentIds).size).toBe(documentIds.length)
 })
 
@@ -234,9 +259,9 @@ test('uses host alert labels while converting markdown at the content edge', () 
 })
 
 test('refuses duplicate block ids with both blocks and the clearance', () => {
-  expect(() => parseDocument(page({ html: '<p data-segnavia-id="same">One</p><figure data-segnavia-id="same">Two</figure>' }), { newId: counter() })).toThrow(
-    /block id "same".*<p>.*<figure>.*change or remove one data-segnavia-id to clear this refusal/,
-  )
+  expect(() =>
+    parseDocument(page({ html: '<p data-segnavia-id="same">One</p><figure data-segnavia-id="same">Two</figure>' }), { newId: counter() }),
+  ).toThrow(/block id "same".*<p>.*<figure>.*change or remove one data-segnavia-id to clear this refusal/)
 })
 
 test('accepts line numbers in flowing content and refuses fixed page and template content', () => {
@@ -259,7 +284,13 @@ test('accepts line numbers in flowing content and refuses fixed page and templat
     mode: 'paginated' as const,
     settings,
     page: { paper: 'a5' as const, margin: { blockStart: 12, blockEnd: 12, inlineStart: 12, inlineEnd: 12 } },
-    children: [{ type: 'section' as const, title: 'Pages', children: [{ type: 'page' as const, body: { html: '<p data-line-numbers>Designed text</p>' } }] }],
+    children: [
+      {
+        type: 'section' as const,
+        title: 'Pages',
+        children: [{ type: 'page' as const, body: { html: '<p data-line-numbers>Designed text</p>' } }],
+      },
+    ],
   }
   expect(() => parseDocument(fixedBook)).toThrow('line numbers number flowing text')
   expect(() =>
@@ -342,5 +373,7 @@ test('pageOrPrintedFromInput refuses to lower a named brand', () => {
       brand: 'house',
       children: [{ type: 'page', body: { html: '<p>Page</p>' } }],
     }),
-  ).toThrow('Document names brand "house"; resolve it with resolveBrand, then lower with pageOrPrintedFromDocument(document, brand) to clear this refusal.')
+  ).toThrow(
+    'Document names brand "house"; resolve it with resolveBrand, then lower with pageOrPrintedFromDocument(document, brand) to clear this refusal.',
+  )
 })

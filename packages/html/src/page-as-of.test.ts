@@ -13,8 +13,14 @@ test('fills the day throughout a printed page and leaves host bindings untouched
           {
             name: 'body',
             regions: {
-              head: { edge: 'blockStart', html: '<header data-slot-value="asOf.date">head</header><b data-slot-value="person.name">Person</b>' },
-              foot: { edge: 'blockEnd', html: '<footer data-slot-value="asOf.date">foot</footer><b data-slot-value="person.name">Person</b>' },
+              head: {
+                edge: 'blockStart',
+                html: '<header data-slot-value="asOf.date">head</header><b data-slot-value="person.name">Person</b>',
+              },
+              foot: {
+                edge: 'blockEnd',
+                html: '<footer data-slot-value="asOf.date">foot</footer><b data-slot-value="person.name">Person</b>',
+              },
             },
           },
         ],

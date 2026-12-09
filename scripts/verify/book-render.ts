@@ -164,9 +164,21 @@ async function verifyFixture(renderer: Renderer, work: string, fixture: BookRend
     const local = page.page <= frontPages ? page.page : page.page - frontPages
     return page.folio === formatNumber(local, page.page <= frontPages ? frontSystem : bodySystem)
   })
-  check(`${fixture.key} folios use the front and body numbering systems`, foliosOk, map.map((page) => `${page.page}:${page.folio}`).join(', '))
+  check(
+    `${fixture.key} folios use the front and body numbering systems`,
+    foliosOk,
+    map.map((page) => `${page.page}:${page.folio}`).join(', '),
+  )
 
-  const numbered = contentsNumbers(fixture, pages.slice(0, frontPages).join('\n'), chapterPages, endnotes, frontPages, frontSystem, bodySystem)
+  const numbered = contentsNumbers(
+    fixture,
+    pages.slice(0, frontPages).join('\n'),
+    chapterPages,
+    endnotes,
+    frontPages,
+    frontSystem,
+    bodySystem,
+  )
   check(`${fixture.key} contents page numbers match heading destination pages`, numbered)
   verifyContinuousPageReference(
     pages,
@@ -229,7 +241,8 @@ async function verifyFixture(renderer: Renderer, work: string, fixture: BookRend
           [14, 22],
         ]
   const marginsOk = textMargins.every(
-    (margin, index) => Math.abs(margin.left - (expectedMargins[index]?.[0] ?? 0)) < 1.5 && Math.abs(margin.right - (expectedMargins[index]?.[1] ?? 0)) < 1.5,
+    (margin, index) =>
+      Math.abs(margin.left - (expectedMargins[index]?.[0] ?? 0)) < 1.5 && Math.abs(margin.right - (expectedMargins[index]?.[1] ?? 0)) < 1.5,
   )
   check(
     `${fixture.key} first two body pages put the inner text margin on the recto and verso spine edges`,
@@ -311,14 +324,24 @@ export async function verifyBookRender(renderer: Renderer, work: string, check: 
   await verifyPaginatedBookWithoutContents(renderer, work, check)
 
   const chapterHtml = `<p>BOOK_FLOW_MARKER ${'book text '.repeat(1200)}</p>`
-  const page = { paper: 'a5' as const, orientation: 'portrait' as const, margin: { blockStart: 15, blockEnd: 15, inlineStart: 20, inlineEnd: 12 } }
+  const page = {
+    paper: 'a5' as const,
+    orientation: 'portrait' as const,
+    margin: { blockStart: 15, blockEnd: 15, inlineStart: 20, inlineEnd: 12 },
+  }
   const documentInput: DocumentInput = {
     type: 'document',
     kind: 'book',
     metadata: { title: 'Overflowing book' },
     mode: 'continuous' as const,
     page,
-    children: [{ type: 'division', name: 'body', children: [{ type: 'section', title: 'Wide chapter', children: [{ type: 'flow', html: chapterHtml }] }] }],
+    children: [
+      {
+        type: 'division',
+        name: 'body',
+        children: [{ type: 'section', title: 'Wide chapter', children: [{ type: 'flow', html: chapterHtml }] }],
+      },
+    ],
   }
   const baseline = await renderer.bookPdf(documentInput, { effects: false, css: 'body{margin:0;font:16px/24px serif}' })
   let report: OverflowReport | undefined
@@ -348,9 +371,9 @@ export async function verifyBookRender(renderer: Renderer, work: string, check: 
   const facts = (file: string) => {
     const info = execFileSync('pdfinfo', [file], { encoding: 'utf8' })
     const xml = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' })
-    const marker = xml.match(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)"[^>]*>BOOK_FLOW_MARKER<\/word>/)
+    const marker = /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)"[^>]*>BOOK_FLOW_MARKER<\/word>/.exec(xml)
     return {
-      pages: Number(info.match(/Pages:\s+(\d+)/)?.[1]),
+      pages: Number(/Pages:\s+(\d+)/.exec(info)?.[1]),
       x: Number(marker?.[1]),
       y: Number(marker?.[2]),
       width: Number(marker?.[3]) - Number(marker?.[1]),
@@ -364,7 +387,12 @@ export async function verifyBookRender(renderer: Renderer, work: string, check: 
     'every continuous book page has an origin-zero A5 media box within 0.01 point',
     bookPages.every((page) => {
       const box = page.getMediaBox()
-      return box.x === 0 && box.y === 0 && Math.abs(box.width - a5.width / MM_PER_PT) <= 0.01 && Math.abs(box.height - a5.height / MM_PER_PT) <= 0.01
+      return (
+        box.x === 0 &&
+        box.y === 0 &&
+        Math.abs(box.width - a5.width / MM_PER_PT) <= 0.01 &&
+        Math.abs(box.height - a5.height / MM_PER_PT) <= 0.01
+      )
     }),
     JSON.stringify(bookPages[0]?.getMediaBox()),
   )

@@ -34,5 +34,8 @@ export async function verifySlideImageRender(renderer: Renderer, work: string, c
     scale: 1,
     watermark: { text: 'DEMO WATERMARK', opacity: 1, rotation: 0, color: '#000' },
   })
-  check('a slide image with a text watermark changes in the watermark region', !watermarkRegion(plainSlide).equals(watermarkRegion(markedSlide)))
+  check(
+    'a slide image with a text watermark changes in the watermark region',
+    !watermarkRegion(plainSlide).equals(watermarkRegion(markedSlide)),
+  )
 }

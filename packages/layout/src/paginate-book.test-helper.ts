@@ -1,5 +1,12 @@
 import { BOOK_PARENT_NAMES } from '@segnavia/format'
-import type { PaginateBlock, PaginateBookInput, PaginateFlow, PaginateNote, PaginateNoteSeriesGeometry, PaginateWindow } from './paginate-types.ts'
+import type {
+  PaginateBlock,
+  PaginateBookInput,
+  PaginateFlow,
+  PaginateNote,
+  PaginateNoteSeriesGeometry,
+  PaginateWindow,
+} from './paginate-types.ts'
 
 export const lineHeight = 10
 

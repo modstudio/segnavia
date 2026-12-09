@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { checkStrictTypeScriptManifest } from './strict-manifest.ts'
 
 test('the strict tsconfig include list must equal the manifest strict set', () => {
-  expect(checkStrictTypeScriptManifest([], [], [])).toEqual([])
-  expect(checkStrictTypeScriptManifest(['packages/format'], [], ['packages/format/**'])).toEqual([
+  expect(checkStrictTypeScriptManifest([], [], { formatter: { lineWidth: 140 } })).toEqual([])
+  expect(checkStrictTypeScriptManifest(['packages/format'], [], { formatter: { lineWidth: 140 } })).toEqual([
     {
       rule: 'architecture',
       path: 'tsconfig.strict.json',
@@ -12,26 +12,34 @@ test('the strict tsconfig include list must equal the manifest strict set', () =
   ])
 })
 
-test('the Biome 140-column override include list must equal the strict manifest globs', () => {
-  expect(checkStrictTypeScriptManifest(['packages/format'], ['packages/format'], ['packages/frame/**'])).toEqual([
+test('the Biome formatter uses 140 columns repository-wide', () => {
+  expect(checkStrictTypeScriptManifest(['packages/format'], ['packages/format'], { formatter: { lineWidth: 160 } })).toEqual([
     {
       rule: 'architecture',
       path: 'biome.json',
-      message:
-        'the 140-column override includes must equal architecture.ts STRICT_SOURCE_ROOTS globs (expected ["packages/format/**"], received ["packages/frame/**"]).',
+      message: 'the repository-wide formatter line width must be 140 (received 160).',
     },
   ])
-  expect(checkStrictTypeScriptManifest([], [], undefined)).toEqual([
+  expect(checkStrictTypeScriptManifest([], [], {})).toEqual([
     {
       rule: 'architecture',
       path: 'biome.json',
-      message: 'the 140-column override includes must equal architecture.ts STRICT_SOURCE_ROOTS globs (expected [], received undefined).',
+      message: 'the repository-wide formatter line width must be 140 (received undefined).',
     },
   ])
 })
 
-test('a root that prefixes another agrees with the Biome override in either order', () => {
-  const roots = ['packages/html', 'packages/html-editor']
-  expect(checkStrictTypeScriptManifest(roots, roots, ['packages/html/**', 'packages/html-editor/**'])).toEqual([])
-  expect(checkStrictTypeScriptManifest(roots, roots, ['packages/html-editor/**', 'packages/html/**'])).toEqual([])
+test('Biome formatter overrides may not set a line width', () => {
+  expect(
+    checkStrictTypeScriptManifest([], [], {
+      formatter: { lineWidth: 140 },
+      overrides: [{ includes: ['packages/format/**'], formatter: { lineWidth: 120 } }],
+    }),
+  ).toEqual([
+    {
+      rule: 'architecture',
+      path: 'biome.json',
+      message: 'formatter overrides may not set lineWidth (override includes ["packages/format/**"]).',
+    },
+  ])
 })

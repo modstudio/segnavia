@@ -52,7 +52,8 @@ async function inlineKeepReport(frame: FrameLocator) {
         image: [elementLine('[data-keep-image]'), wordLine('[data-keep-image-row]')],
         neighborImage: [line('[data-keep-before-image]'), elementLine('[data-keep-neighbor-image]')],
       }
-      const sharesLine = (pair: Array<number | undefined>) => pair[0] !== undefined && pair[1] !== undefined && Math.abs(pair[0] - pair[1]) < 16
+      const sharesLine = (pair: (number | undefined)[]) =>
+        pair[0] !== undefined && pair[1] !== undefined && Math.abs(pair[0] - pair[1]) < 16
       return {
         control: lines.control[0] === lines.control[1],
         next: lines.next[0] === lines.next[1],

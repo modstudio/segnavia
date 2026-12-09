@@ -41,7 +41,11 @@ test('render pages resolve a shared as-of and slots once and report the distinct
 test('render day resolution refuses an anchor the host cannot resolve', async () => {
   const page = Page.parse({ html: '<p>Page</p>', asOf: { kind: 'anchor', anchor: 'missing' } })
   await expect(
-    resolveRenderDayContexts([page], { moment: 0, anchors: { choices: [{ name: 'offered', label: 'Offered' }], resolve: () => '2026-11-14' } }, signal),
+    resolveRenderDayContexts(
+      [page],
+      { moment: 0, anchors: { choices: [{ name: 'offered', label: 'Offered' }], resolve: () => '2026-11-14' } },
+      signal,
+    ),
   ).rejects.toThrow('choose one of "offered"')
 })
 
@@ -52,13 +56,23 @@ test.each([
     asOf: { kind: 'anchor', anchor: 'missing' },
     slides: [{ id: 'one', content: { kind: 'html', html: '<p>Slide</p>' } }],
   }),
-  parseBookFixture({ title: 'Book', mode: 'continuous', asOf: { kind: 'anchor', anchor: 'missing' }, chapters: [{ title: 'One', html: '<p>Text</p>' }] }),
+  parseBookFixture({
+    title: 'Book',
+    mode: 'continuous',
+    asOf: { kind: 'anchor', anchor: 'missing' },
+    chapters: [{ title: 'One', html: '<p>Text</p>' }],
+  }),
 ])('a deck or book refusal names its unresolvable anchor', async (record) => {
-  await expect(resolveRenderDayContexts([record], { moment: 0, anchors: { choices: [], resolve: () => null } }, signal)).rejects.toThrow('"missing"')
+  await expect(resolveRenderDayContexts([record], { moment: 0, anchors: { choices: [], resolve: () => null } }, signal)).rejects.toThrow(
+    '"missing"',
+  )
 })
 
 test('render day resolution refuses distinct days under slots.resolve', async () => {
-  const pages = [Page.parse({ html: '', asOf: { kind: 'fixed', date: '2026-11-09' } }), Page.parse({ html: '', asOf: { kind: 'fixed', date: '2026-11-10' } })]
+  const pages = [
+    Page.parse({ html: '', asOf: { kind: 'fixed', date: '2026-11-09' } }),
+    Page.parse({ html: '', asOf: { kind: 'fixed', date: '2026-11-10' } }),
+  ]
   await expect(resolveRenderDayContexts(pages, { moment: 0, slots: { resolve: async () => undefined } }, signal)).rejects.toThrow(
     'print or render each day separately',
   )
@@ -102,7 +116,13 @@ test('a book fills furniture as-of moments from the host moment', async () => {
     mode: 'paginated',
     page: { paper: 'a5', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } },
     asOf: { kind: 'current', zone: 'America/New_York' },
-    parentPages: [{ name: 'dated', basedOn: 'segnavia:recto', regions: { head: { edge: 'blockStart', html: '<time data-slot-value="asOf.moment"></time>' } } }],
+    parentPages: [
+      {
+        name: 'dated',
+        basedOn: 'segnavia:recto',
+        regions: { head: { edge: 'blockStart', html: '<time data-slot-value="asOf.moment"></time>' } },
+      },
+    ],
     chapters: [{ title: 'One', html: '<p>Text</p>' }],
   })
   const contexts = await resolveRenderDayContexts([book], { moment }, signal)

@@ -30,7 +30,9 @@ export async function captureLoadingBleed(h: Harness, dir: 'ltr' | 'rtl'): Promi
   const loading = decodePng(new Uint8Array(await stage.screenshot({ type: 'png' })))
   h.releaseHeldFrames()
   if (reference.width !== loading.width || reference.height !== loading.height) {
-    throw new Error(`The loading comparison changed size from ${reference.width}x${reference.height} to ${loading.width}x${loading.height}.`)
+    throw new Error(
+      `The loading comparison changed size from ${reference.width}x${reference.height} to ${loading.width}x${loading.height}.`,
+    )
   }
   let maxDifference = 0
   let differingPixels = 0

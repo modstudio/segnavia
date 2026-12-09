@@ -102,13 +102,17 @@ export function destinationBlackPoint(
     outputRamp.push(pcs === 'Lab ' ? returned[0] : xyzToLab(returned)[0])
   }
   for (let index = 254; index > 0; index--)
-    outputRamp[index] = Math.min(checked(outputRamp, index, 'black-point output ramp'), checked(outputRamp, index + 1, 'black-point output ramp'))
+    outputRamp[index] = Math.min(
+      checked(outputRamp, index, 'black-point output ramp'),
+      checked(outputRamp, index + 1, 'black-point output ramp'),
+    )
   const minimum = checked(outputRamp, 0, 'black-point output ramp'),
     maximum = checked(outputRamp, 255, 'black-point output ramp')
   if (!(minimum < maximum)) return [0, 0, 0]
   if (
     inputRamp.every(
-      (value, index) => value <= minimum + 0.2 * (maximum - minimum) || Math.abs(value - checked(outputRamp, index, 'black-point output ramp')) < 4,
+      (value, index) =>
+        value <= minimum + 0.2 * (maximum - minimum) || Math.abs(value - checked(outputRamp, index, 'black-point output ramp')) < 4,
     )
   )
     return [...sourceBlack]

@@ -39,5 +39,7 @@ test('does not target content-variable set points inside side notes', () => {
   if (!section || !('html' in section)) throw new Error('Expected an authored section.')
   section.html = '<p data-variable="topic">Body</p><p data-side-note><span data-variable="topic">Note</span></p>'
 
-  expect(bookDocument(book, { targets: true }).setPoints).toEqual([{ id: 'segnavia-variable-1', name: 'topic', value: 'Body', section: 'section-1' }])
+  expect(bookDocument(book, { targets: true }).setPoints).toEqual([
+    { id: 'segnavia-variable-1', name: 'topic', value: 'Body', section: 'section-1' },
+  ])
 })

@@ -31,7 +31,10 @@ describe('Motif', () => {
         ],
       },
     ],
-    ['when on value-only field', { ...input, fields: [{ key: 'name', label: 'Name' }], versions: [{ lang: 'en', when: { name: 'legal' }, html: '' }] }],
+    [
+      'when on value-only field',
+      { ...input, fields: [{ key: 'name', label: 'Name' }], versions: [{ lang: 'en', when: { name: 'legal' }, html: '' }] },
+    ],
     ['when outside choices', { ...input, versions: [{ lang: 'en', when: { form: 'tiny' }, html: '' }] }],
     ['default outside choices', { ...input, fields: [{ key: 'form', label: 'Form', choices: ['full'], default: 'tiny' }] }],
     ['declared lang', { ...input, fields: [{ key: 'lang', label: 'Language' }] }],

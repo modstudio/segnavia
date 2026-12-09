@@ -5,14 +5,19 @@ const arabic: Numbering = { system: 'arabic', start: 1, restart: false, counted:
 
 describe('folio computation', () => {
   test('restarts a sequence at its configured start', () => {
-    expect(computeFolios([{ numbering: arabic }, { numbering: arabic }, { numbering: { ...arabic, start: 8, restart: true } }, { numbering: arabic }])).toEqual(
-      [
-        { number: 1, text: '1', printed: true },
-        { number: 2, text: '2', printed: true },
-        { number: 8, text: '8', printed: true },
-        { number: 9, text: '9', printed: true },
-      ],
-    )
+    expect(
+      computeFolios([
+        { numbering: arabic },
+        { numbering: arabic },
+        { numbering: { ...arabic, start: 8, restart: true } },
+        { numbering: arabic },
+      ]),
+    ).toEqual([
+      { number: 1, text: '1', printed: true },
+      { number: 2, text: '2', printed: true },
+      { number: 8, text: '8', printed: true },
+      { number: 9, text: '9', printed: true },
+    ])
   })
 
   test('uncounted pages have no folio and do not advance the sequence', () => {
@@ -54,7 +59,9 @@ describe('folio computation', () => {
   })
 
   test('uses the traditional letter order for Hebrew fifteen and sixteen', () => {
-    expect(computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }, { numbering: { ...arabic, system: 'hebrew' } }])).toEqual([
+    expect(
+      computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }, { numbering: { ...arabic, system: 'hebrew' } }]),
+    ).toEqual([
       { number: 15, text: 'טו', printed: true },
       { number: 16, text: 'טז', printed: true },
     ])
@@ -96,7 +103,9 @@ describe('folio computation', () => {
       computeNumberingRuns: typeof computeNumberingRuns
       sequenceFolios: typeof sequenceFolios
     }
-    expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'roman-upper', start: 4 } }])).toEqual([{ number: 4, text: 'IV', printed: true }])
+    expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'roman-upper', start: 4 } }])).toEqual([
+      { number: 4, text: 'IV', printed: true },
+    ])
     expect(embedded.sequenceFolios(2, 'roman-lower')).toEqual([
       { number: 1, text: 'i', printed: true },
       { number: 2, text: 'ii', printed: true },
@@ -133,7 +142,9 @@ describe('folio computation', () => {
       computeNumberingRuns: typeof computeNumberingRuns
       sequenceFolios: typeof sequenceFolios
     }
-    expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([{ number: 15, text: 'טו', printed: true }])
+    expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([
+      { number: 15, text: 'טו', printed: true },
+    ])
     expect(embedded.sequenceFolios(2, 'roman-lower')).toEqual([
       { number: 1, text: 'i', printed: true },
       { number: 2, text: 'ii', printed: true },

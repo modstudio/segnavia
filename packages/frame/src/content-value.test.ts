@@ -23,8 +23,12 @@ describe('resolved content values', () => {
     expect(sameContent(value('<p>same</p>'), value('<p>same</p>', 'refuse', '', "img-src 'none'"))).toBe(false)
     expect(
       sameContent(
-        comparableContent({ kind: 'html', html: '<p>same</p>' }, (path) => path, 'refuse', '', '', [{ origin: 'https://one.example', kinds: ['image'] }]),
-        comparableContent({ kind: 'html', html: '<p>same</p>' }, (path) => path, 'refuse', '', '', [{ origin: 'https://two.example', kinds: ['image'] }]),
+        comparableContent({ kind: 'html', html: '<p>same</p>' }, (path) => path, 'refuse', '', '', [
+          { origin: 'https://one.example', kinds: ['image'] },
+        ]),
+        comparableContent({ kind: 'html', html: '<p>same</p>' }, (path) => path, 'refuse', '', '', [
+          { origin: 'https://two.example', kinds: ['image'] },
+        ]),
       ),
     ).toBe(false)
   })
@@ -54,7 +58,8 @@ describe('resolved content values', () => {
   test('compares external content by its absolute address', () => {
     const from = (base: string) => (path: string) => new URL(path, base).href
     const relative = { kind: 'url' as const, src: 'slide.html' }
-    const comparable = (content: Parameters<typeof comparableContent>[0], base: string) => comparableContent(content, from(base), 'refuse', '', '')
+    const comparable = (content: Parameters<typeof comparableContent>[0], base: string) =>
+      comparableContent(content, from(base), 'refuse', '', '')
     expect(sameContent(comparable(relative, 'https://one.example/'), comparable(relative, 'https://one.example/'))).toBe(true)
     expect(sameContent(comparable(relative, 'https://one.example/'), comparable(relative, 'https://two.example/'))).toBe(false)
     expect(
@@ -78,7 +83,8 @@ describe('resolved content values', () => {
   })
 
   test('uses a shared url reuse key instead of the resolved address', () => {
-    const comparable = (src: string, reuseKey?: string) => comparableContent({ kind: 'url', src, reuseKey }, (path) => path, 'refuse', '', '')
+    const comparable = (src: string, reuseKey?: string) =>
+      comparableContent({ kind: 'url', src, reuseKey }, (path) => path, 'refuse', '', '')
     expect(sameContent(comparable('first.html', 'slide-v1'), comparable('second.html', 'slide-v1'))).toBe(true)
     expect(sameContent(comparable('same.html', 'slide-v1'), comparable('same.html', 'slide-v2'))).toBe(false)
     expect(sameContent(comparable('same.html', 'slide-v1'), comparable('same.html'))).toBe(true)

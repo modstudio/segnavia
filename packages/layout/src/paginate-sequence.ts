@@ -20,12 +20,28 @@ export function paginateSequence(
   fillPage: (units: PaginateUnit[], index: number, pending: PaginatePageNote[], textHeight: number, textArea?: string) => PaginatePageFill,
   faceOf: (index: number, direction: 'ltr' | 'rtl') => { face: 'recto' | 'verso'; side: 'left' | 'right' },
 ): PaginateBookResult {
-  function selected(flow: PaginateFlow, opening: boolean, blank: boolean, role: 'body' | 'fixed' | undefined, pageIndex: number, rules = flow.parentRules) {
-    return initialParentSelection(flow, { opening, blank, ...(role ? { role } : {}), pageIndex, ...(rules ? { rules } : {}) }, input.settings.direction, faceOf)
+  function selected(
+    flow: PaginateFlow,
+    opening: boolean,
+    blank: boolean,
+    role: 'body' | 'fixed' | undefined,
+    pageIndex: number,
+    rules = flow.parentRules,
+  ) {
+    return initialParentSelection(
+      flow,
+      { opening, blank, ...(role ? { role } : {}), pageIndex, ...(rules ? { rules } : {}) },
+      input.settings.direction,
+      faceOf,
+    )
   }
 
   function pageHeight(flow: PaginateFlow, parent: string): number {
-    return (flow.pageGeometry === undefined ? undefined : input.geometryParents?.[flow.pageGeometry]?.[parent]?.height) ?? input.parents[parent]?.height ?? 0
+    return (
+      (flow.pageGeometry === undefined ? undefined : input.geometryParents?.[flow.pageGeometry]?.[parent]?.height) ??
+      input.parents[parent]?.height ??
+      0
+    )
   }
 
   function notesOnlyOpeningPage(page: PaginatePageFill, opener: boolean): boolean {
@@ -191,12 +207,25 @@ export function paginateSequence(
     pages.push(makeContent(part, pages.length + 1, flow, opener, placed, fragments, planned))
   }
 
-  function appendFixed(flow: PaginateFlow, part: PaginateSequence, pages: PaginateBookPage[], continued: PaginatePageNote[], physicalOffset: number) {
+  function appendFixed(
+    flow: PaginateFlow,
+    part: PaginateSequence,
+    pages: PaginateBookPage[],
+    continued: PaginatePageNote[],
+    physicalOffset: number,
+  ) {
     const count = flow.kind === 'fixed' ? flow.pages : 0
     for (let index = 0; index < count; index += 1) {
       const opener = index === 0
       pages.push(
-        makeFixed(part, pages.length + 1, flow, opener, physicalOffset + pages.length + 1, flow.kind === 'fixed' ? flow.pageParentRules?.[index] : undefined),
+        makeFixed(
+          part,
+          pages.length + 1,
+          flow,
+          opener,
+          physicalOffset + pages.length + 1,
+          flow.kind === 'fixed' ? flow.pageParentRules?.[index] : undefined,
+        ),
       )
     }
     return { pending: continued }
@@ -244,7 +273,13 @@ export function paginateSequence(
     return paginateFlowing(flow, part, pages, continued, physicalOffset)
   }
 
-  function flushNotes(continued: PaginatePageNote[], flow: PaginateFlow, part: PaginateSequence, pages: PaginateBookPage[], physicalOffset: number) {
+  function flushNotes(
+    continued: PaginatePageNote[],
+    flow: PaginateFlow,
+    part: PaginateSequence,
+    pages: PaginateBookPage[],
+    physicalOffset: number,
+  ) {
     let pending = continued
     while (pending.length > 0) {
       const planned = selected(flow, false, false, 'body', physicalOffset + pages.length + 1)

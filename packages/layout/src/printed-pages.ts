@@ -38,7 +38,12 @@ export function pageFace(index: number, direction: TextDirection): { face: PageS
   return { face: recto ? 'recto' : 'verso', side: recto === (direction === 'ltr') ? 'right' : 'left' }
 }
 
-export function planPrintedPages(rules: ParentRules, count: number, direction: TextDirection, numbering: NumberSystem = 'arabic'): PrintedPagePlan[] {
+export function planPrintedPages(
+  rules: ParentRules,
+  count: number,
+  direction: TextDirection,
+  numbering: NumberSystem = 'arabic',
+): PrintedPagePlan[] {
   if (!Number.isSafeInteger(count) || count < 1) throw new RangeError('A printed-page plan needs a positive safe page count.')
   const folios = sequenceFolios(count, numbering)
   const last = folios.at(-1)

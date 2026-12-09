@@ -6,7 +6,10 @@ export function toPress(profile: Profile, rgb: Color3): Color4 {
   if (profile.colorSpace !== 'CMYK') refuse(`destination color space ${profile.colorSpace}`, 'CMYK')
   const lab = compensateBlackPoint(profile, srgbToLab(rgb), false)
   const pcs = profile.pcs === 'Lab ' ? lab : labToXyz(lab)
-  const [cyan, magenta, yellow, black] = color4(profile.b2a.run(tableEncode(profile.pcs, profile.b2a.encoding, profile.majorVersion, pcs, true)), 'B2A result')
+  const [cyan, magenta, yellow, black] = color4(
+    profile.b2a.run(tableEncode(profile.pcs, profile.b2a.encoding, profile.majorVersion, pcs, true)),
+    'B2A result',
+  )
   return [clamp(cyan), clamp(magenta), clamp(yellow), clamp(black)]
 }
 

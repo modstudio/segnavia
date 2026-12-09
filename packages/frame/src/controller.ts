@@ -8,7 +8,13 @@ import { ControllerFrameServing } from './controller-frame-serving.ts'
 import { handleControllerKey } from './controller-key.ts'
 import { stateForDeckLoad } from './controller-load.ts'
 import { controllerUrl, loadControllerUrl } from './controller-load-url.ts'
-import { controllerHashIndex, goControllerToSlide, handleControllerHash, prefetchControllerNeighbors, writeControllerHash } from './controller-navigation.ts'
+import {
+  controllerHashIndex,
+  goControllerToSlide,
+  handleControllerHash,
+  prefetchControllerNeighbors,
+  writeControllerHash,
+} from './controller-navigation.ts'
 import { captionsPolicy, type PlayerOptions, playerOptionState } from './controller-options.ts'
 import { handleControllerPageKey } from './controller-page-key.ts'
 import { replacePlacementLifetime, setPlacementOptions } from './controller-placement-options.ts'
@@ -160,7 +166,16 @@ export class DeckController extends ControllerFrameServing {
     const guarded = this.current.deck ? runNavigationGuard(this, 'load') : undefined
     if (guarded) await guarded
     if (base) this.options.base = base
-    const deck = await resolveControllerDeck(this, input, this.options.brands?.source, lifetime.signal, guarded, internal, this.options.edition, base)
+    const deck = await resolveControllerDeck(
+      this,
+      input,
+      this.options.brands?.source,
+      lifetime.signal,
+      guarded,
+      internal,
+      this.options.edition,
+      base,
+    )
     if (!deck || lifetime.signal.aborted) return
     this.prefetched.clear()
     this.shots.clear()
@@ -263,7 +278,8 @@ export class DeckController extends ControllerFrameServing {
   async play(): Promise<void> {
     const { deck, index, slide } = this.current
     this.current = { ...this.current, playing: true }
-    if (slide && deck && index + 1 === deck.slides.length && (this.playback.clock?.ended() || slideDurationMs(slide, deck) === null)) return this.go(0)
+    if (slide && deck && index + 1 === deck.slides.length && (this.playback.clock?.ended() || slideDurationMs(slide, deck) === null))
+      return this.go(0)
     if (!slide || !deck || slideDurationMs(slide, deck) === null) return this.next()
     if (this.playback.clock) {
       this.playback.clock.resume()

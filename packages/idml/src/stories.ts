@@ -119,7 +119,12 @@ function furnitureClass(token: Token, styles: StyleMapper, direction: TextDirect
   const characterStyle = characterAttributes.AppliedCharacterStyle
   return classes(
     styles.styleClass(characterStyle, 'character'),
-    styles.overrideClass(characterAttributes, styles.flattened(characterStyle, 'character'), direction, token.character?.location ?? token.location),
+    styles.overrideClass(
+      characterAttributes,
+      styles.flattened(characterStyle, 'character'),
+      direction,
+      token.character?.location ?? token.location,
+    ),
   )
 }
 
@@ -154,7 +159,11 @@ function furnitureNode(
   if (token.kind !== 'variable') return undefined
   const variable = variables.find((candidate) => candidate.id === token.variable)
   if (master && variable) return markNode(variable, className)
-  report.add(report.unsupportedElements, variable ? `TextVariable:${variable.name}` : `TextVariableInstance:${token.variable ?? 'unknown'}`, token.location)
+  report.add(
+    report.unsupportedElements,
+    variable ? `TextVariable:${variable.name}` : `TextVariableInstance:${token.variable ?? 'unknown'}`,
+    token.location,
+  )
   return undefined
 }
 
@@ -189,7 +198,9 @@ function paragraphChildren(
       const html = options.anchored?.(token.location, direction)
       if (html)
         children.push(
-          ...parseDocument(html, { xmlMode: false }).children.filter((child): child is Text | Element => child instanceof Text || child instanceof Element),
+          ...parseDocument(html, { xmlMode: false }).children.filter(
+            (child): child is Text | Element => child instanceof Text || child instanceof Element,
+          ),
         )
       else if (!options.anchored) report.add(report.unsupportedElements, 'TextFrame', token.location)
       continue
@@ -231,11 +242,18 @@ function paragraphNode(
     .map((token) => token.text ?? '')
     .join('')
   const overriddenDirection = styles.paragraphDirection(attributes)
-  const resolvedDirection = overriddenDirection ?? styles.paragraphDirection(flattened) ?? storyDirection ?? resolveDirection(undefined, undefined, rawText)
+  const resolvedDirection =
+    overriddenDirection ?? styles.paragraphDirection(flattened) ?? storyDirection ?? resolveDirection(undefined, undefined, rawText)
   const languageName = attributes.AppliedLanguage ?? flattened.AppliedLanguage
   const language = styles.language(languageName, paragraph.location)
   const paragraphClass = styles.styleClass(styleId, 'paragraph')
-  const overrideClass = styles.overrideClass(attributes, flattened, resolvedDirection, paragraph.location, styles.paragraphStyleDirection(flattened))
+  const overrideClass = styles.overrideClass(
+    attributes,
+    flattened,
+    resolvedDirection,
+    paragraph.location,
+    styles.paragraphStyleDirection(flattened),
+  )
   const htmlAttributes: Record<string, string> = {}
   const className = classes(paragraphClass, overrideClass)
   if (className) htmlAttributes.class = className
@@ -269,7 +287,12 @@ interface ParagraphRenderContext {
   options: StoryHtmlOptions
 }
 
-function mappedParagraph(paragraph: IdmlTextNode, paragraphTokens: Token[], context: ParagraphRenderContext, frame = context.story.frame): Element {
+function mappedParagraph(
+  paragraph: IdmlTextNode,
+  paragraphTokens: Token[],
+  context: ParagraphRenderContext,
+  frame = context.story.frame,
+): Element {
   return paragraphNode(
     paragraph,
     paragraphTokens,
@@ -336,7 +359,9 @@ export function storyHtml(
   options: StoryHtmlOptions = {},
 ): StoryHtmlResult {
   if (!story.root) {
-    const empty = new Element(options.inlineParagraphs ? 'span' : 'p', options.inlineParagraphs ? { style: 'display:block' } : {}, [new Element('br', {}, [])])
+    const empty = new Element(options.inlineParagraphs ? 'span' : 'p', options.inlineParagraphs ? { style: 'display:block' } : {}, [
+      new Element('br', {}, []),
+    ])
     return { html: serialize(empty, { xmlMode: false, encodeEntities: 'utf8' }), variables: [], headTemplates: [] }
   }
   const paragraphs: Element[] = []
@@ -350,14 +375,18 @@ export function storyHtml(
   for (const paragraph of paragraphRanges) paragraphs.push(...renderParagraphRange(paragraph, context))
   if (paragraphs.length === 0) {
     paragraphs.push(
-      new Element(options.inlineParagraphs ? 'span' : 'p', options.inlineParagraphs ? { style: 'display:block' } : {}, [new Element('br', {}, [])]),
+      new Element(options.inlineParagraphs ? 'span' : 'p', options.inlineParagraphs ? { style: 'display:block' } : {}, [
+        new Element('br', {}, []),
+      ]),
     )
   }
   const used = (story.textVariables ?? []).filter((variable) =>
     paragraphs.some((paragraph) => serialize(paragraph).includes(`data-variable="${variable.name}"`)),
   )
   const placed = story.master
-    ? (story.textVariables ?? []).filter((variable) => paragraphs.some((paragraph) => serialize(paragraph).includes(`idml:${variable.name}:`)))
+    ? (story.textVariables ?? []).filter((variable) =>
+        paragraphs.some((paragraph) => serialize(paragraph).includes(`idml:${variable.name}:`)),
+      )
     : []
   return {
     html: serialize(paragraphs, { xmlMode: false, encodeEntities: 'utf8' }),

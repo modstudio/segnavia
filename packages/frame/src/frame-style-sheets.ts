@@ -1,4 +1,12 @@
-import { type BrandLogo, brandLogo, cssVarInvalidMessage, type PreflightEntry, type PreflightProfile, Refusal, type StyleSheet } from '@segnavia/format'
+import {
+  type BrandLogo,
+  brandLogo,
+  cssVarInvalidMessage,
+  type PreflightEntry,
+  type PreflightProfile,
+  Refusal,
+  type StyleSheet,
+} from '@segnavia/format'
 import { type CssPreflightFinding, compileStyleSheet } from '@segnavia/html'
 import { FIELD_BASE_CSS } from './field-style.ts'
 
@@ -20,7 +28,11 @@ export function frameBrandLogo(document: { style?: StyleSheet; brand?: StyleShee
 } {
   return {
     logo: brandLogo(document.style, document.brand),
-    owner: document.style?.logo ? "the document's style" : document.brandName ? `brand ${JSON.stringify(document.brandName)}` : "the document's brand",
+    owner: document.style?.logo
+      ? "the document's style"
+      : document.brandName
+        ? `brand ${JSON.stringify(document.brandName)}`
+        : "the document's brand",
   }
 }
 
@@ -41,8 +53,14 @@ export function frameStyleSheets(
   preflight?: { profile: PreflightProfile; entries: PreflightEntry[] },
 ): string[] {
   const findings: CssPreflightFinding[] | undefined = preflight ? [] : undefined
-  const compiled = compileStyleSheet({ brand, document: document ?? {}, baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${baseCss}`, preflight: findings })
+  const compiled = compileStyleSheet({
+    brand,
+    document: document ?? {},
+    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${baseCss}`,
+    preflight: findings,
+  })
   if (!compiled.ok) throw new StyleSheetRefusedError(compiled.refusal)
-  if (preflight && findings) preflight.entries.push(...cssPreflightEntries(findings).filter((entry) => preflight.profile[entry.check] !== 'off'))
+  if (preflight && findings)
+    preflight.entries.push(...cssPreflightEntries(findings).filter((entry) => preflight.profile[entry.check] !== 'off'))
   return compiled.sheets
 }

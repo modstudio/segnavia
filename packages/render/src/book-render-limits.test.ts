@@ -89,7 +89,9 @@ test('checks a supplied plan once the document page limit is known', async () =>
     finish: async (pdf: Uint8Array) => pdf,
   }
 
-  await expect(renderBrowserBookPdf(book, { plan }, '', dependencies, currentDay)).rejects.toThrow('accepted plan reached the print adapter')
+  await expect(renderBrowserBookPdf(book, { plan }, '', dependencies, currentDay)).rejects.toThrow(
+    'accepted plan reached the print adapter',
+  )
   expect(renderCalls).toBe(1)
   try {
     await renderBrowserBookPdf(book, { plan, limits: { pages: 400 } }, '', dependencies, currentDay)

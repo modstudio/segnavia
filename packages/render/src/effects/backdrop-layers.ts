@@ -75,7 +75,13 @@ function isTransparentColor(color: string): boolean {
   return /^(?:rgba|hsla)\((?:[^,/]+[,/]){3}0(?:\.0+)?\)$/.test(compact)
 }
 
-function stacked(paint: BackgroundPaint, images: number, extra: string | undefined, key: keyof typeof BACKDROP_RASTER_LAYER, fallback: string): string {
+function stacked(
+  paint: BackgroundPaint,
+  images: number,
+  extra: string | undefined,
+  key: keyof typeof BACKDROP_RASTER_LAYER,
+  fallback: string,
+): string {
   return joinLayers([...takeLayers(paint[key], images, fallback), ...(extra ? [extra] : []), BACKDROP_RASTER_LAYER[key]])
 }
 

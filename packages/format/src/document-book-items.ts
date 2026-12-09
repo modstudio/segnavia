@@ -99,7 +99,7 @@ function partItem(
     children: part.children.map((child, index) =>
       bookItem(child, division, [...sourcePath, 'children', index], [...bookPath, 'children', index], sourcePaths, expanded),
     ),
-  }) as BookItem
+  })
 }
 
 function bookItem(
@@ -126,7 +126,7 @@ function bookItem(
       opens: node.opens,
       parentRules: node.parentRules,
       numbering: node.numbering,
-    }) as BookItem
+    })
   if (node.type === 'flow') return defined({ id: nodeId(node, bookPath), title: node.title, html: node.html }) as BookItem
   if (node.type === 'placed') return { id: nodeId(node, bookPath), kind: 'placed', contents: true, placement: placement(node) }
   throw new Error(`node ${node.type} cannot lower to a book entry; put it inside a section to clear this refusal`)
@@ -160,7 +160,10 @@ export function documentBookProjection(document: {
   }
 }
 
-export function documentBookDivisions(document: { children: DocumentNode[]; templates?: Parameters<typeof recordExpansion>[0]['templates'] }): BookDivisions {
+export function documentBookDivisions(document: {
+  children: DocumentNode[]
+  templates?: Parameters<typeof recordExpansion>[0]['templates']
+}): BookDivisions {
   return documentBookProjection(document).divisions
 }
 

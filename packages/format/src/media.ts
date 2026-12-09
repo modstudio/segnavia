@@ -27,8 +27,10 @@ export const PageSelector = z.union([z.string().trim().min(1), z.number().int().
 export type PageSelector = z.infer<typeof PageSelector>
 
 const PageBox = Box.superRefine((box, ctx) => {
-  if (box.width <= 0) ctx.addIssue({ code: 'custom', path: ['width'], message: 'box width must be positive; pass a positive width to clear this refusal' })
-  if (box.height <= 0) ctx.addIssue({ code: 'custom', path: ['height'], message: 'box height must be positive; pass a positive height to clear this refusal' })
+  if (box.width <= 0)
+    ctx.addIssue({ code: 'custom', path: ['width'], message: 'box width must be positive; pass a positive width to clear this refusal' })
+  if (box.height <= 0)
+    ctx.addIssue({ code: 'custom', path: ['height'], message: 'box height must be positive; pass a positive height to clear this refusal' })
 })
 
 export const PAGE_BOXES = ['media', 'crop', 'trim', 'bleed', 'art'] as const

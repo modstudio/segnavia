@@ -33,9 +33,9 @@ async function grayColors(bytes: Uint8Array): Promise<number[]> {
   return colors
 }
 
-async function suppliedGrayImages(bytes: Uint8Array): Promise<Array<{ sample: number; smask: boolean }>> {
+async function suppliedGrayImages(bytes: Uint8Array): Promise<{ sample: number; smask: boolean }[]> {
   const document = await PDFDocument.load(bytes, { updateMetadata: false })
-  const images: Array<{ sample: number; smask: boolean }> = []
+  const images: { sample: number; smask: boolean }[] = []
   walkPressGraph(document, {
     content: () => undefined,
     function: () => undefined,

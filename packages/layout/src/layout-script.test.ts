@@ -24,7 +24,9 @@ test('paginateScript keeps the module default parent dispatch', () => {
 })
 
 test('layoutScript evaluates in a bare scope and its planners match the module', () => {
-  const embedded = new Function(`${layoutScript()};return {planBook,planPrintedPages,convergeLayout,lineInWindow,savePlan,replayPlan}`)() as {
+  const embedded = new Function(
+    `${layoutScript()};return {planBook,planPrintedPages,convergeLayout,lineInWindow,savePlan,replayPlan}`,
+  )() as {
     planBook: typeof planBook
     planPrintedPages: typeof planPrintedPages
     convergeLayout: unknown
@@ -34,7 +36,10 @@ test('layoutScript evaluates in a bare scope and its planners match the module',
   }
   expect(typeof embedded.lineInWindow).toBe('function')
   const measurements = input({
-    flows: [flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'), flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body')],
+    flows: [
+      flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'),
+      flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body'),
+    ],
     settings: { ...settings, direction: 'rtl' },
   })
   const numbering = { frontMatter: 'hebrew' as const, body: 'hebrew' as const }
@@ -139,7 +144,10 @@ test('layoutScript keeps its planner and composition reader names after minifica
     composer: 'paragraph',
   })
   const measurements = input({
-    flows: [flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'), flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body')],
+    flows: [
+      flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'),
+      flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body'),
+    ],
     settings: { ...settings, direction: 'rtl' },
   })
   const numbering = { frontMatter: 'hebrew' as const, body: 'hebrew' as const }

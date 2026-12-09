@@ -1,4 +1,10 @@
-import { DEFAULT_TRANSITION_DURATION_MS, MAX_TRANSITION_DURATION_MS, MIN_TRANSITION_DURATION_MS, Transition, type TransitionInput } from '@segnavia/format'
+import {
+  DEFAULT_TRANSITION_DURATION_MS,
+  MAX_TRANSITION_DURATION_MS,
+  MIN_TRANSITION_DURATION_MS,
+  Transition,
+  type TransitionInput,
+} from '@segnavia/format'
 
 export interface AttributeTransition {
   kind?: Transition['kind']
@@ -8,7 +14,8 @@ export interface AttributeTransition {
 export function transitionFromAttributes(kindValue: string | null, durationValue: string | null): AttributeTransition | undefined {
   const kind = kindValue === 'none' || kindValue === 'fade' || kindValue === 'slide' ? kindValue : undefined
   const duration = durationValue !== null && /^\d+$/.test(durationValue) ? Number(durationValue) : undefined
-  const boundedDuration = duration !== undefined && duration >= MIN_TRANSITION_DURATION_MS && duration <= MAX_TRANSITION_DURATION_MS ? duration : undefined
+  const boundedDuration =
+    duration !== undefined && duration >= MIN_TRANSITION_DURATION_MS && duration <= MAX_TRANSITION_DURATION_MS ? duration : undefined
   return kind === undefined && boundedDuration === undefined ? undefined : { kind, duration: boundedDuration }
 }
 

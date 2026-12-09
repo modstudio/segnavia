@@ -2,7 +2,14 @@ import { firstStrongDirection } from '@segnavia/format'
 import { embedFunction, type readCompositionStyle } from '@segnavia/html'
 import { breakLines, hyphenationPoints } from '@segnavia/layout'
 import { logicalExtent, verticalWritingMode } from './composer-axis-policy.ts'
-import { type ComposedHjViolation, type HjSpacing, type HjViolation, hjLineRatio, wordSpacingForRatio, worstViolation } from './composer-hj-violations.ts'
+import {
+  type ComposedHjViolation,
+  type HjSpacing,
+  type HjViolation,
+  hjLineRatio,
+  wordSpacingForRatio,
+  worstViolation,
+} from './composer-hj-violations.ts'
 import { contentInlineSize } from './composer-paragraph-box.ts'
 import {
   COMPOSITION_CONTINUATION_ATTRIBUTE,
@@ -17,7 +24,14 @@ import {
   setRangeEnd,
   setRangeStart,
 } from './composer-paragraph-dom.ts'
-import { appendMeasuredTokens, appendTextTokens, graphemes, measuredTokens, measurementStyleKey, type ParagraphToken } from './composer-paragraph-measure.ts'
+import {
+  appendMeasuredTokens,
+  appendTextTokens,
+  graphemes,
+  measuredTokens,
+  measurementStyleKey,
+  type ParagraphToken,
+} from './composer-paragraph-measure.ts'
 import { hyphenWidth, paragraphFitsOneLine, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
 import {
   type ComposedParagraph,
@@ -253,7 +267,16 @@ function paragraphRewriteForFact(
   const direction = paragraphBaseDirection(paragraph.getAttribute('dir'), style.unicodeBidi, paragraph.textContent ?? '', style.direction)
   const hyphenate = composition.hyphenate ?? compositionDefaults().hyphenate
   const wordSpacing = composition.wordSpacing ?? compositionDefaults().wordSpacing
-  const reuseFacts = [inlineSize, language, direction, measurementStyleKey(paragraph, styleFor), style.textIndent, style.writingMode, hyphenate, wordSpacing]
+  const reuseFacts = [
+    inlineSize,
+    language,
+    direction,
+    measurementStyleKey(paragraph, styleFor),
+    style.textIndent,
+    style.writingMode,
+    hyphenate,
+    wordSpacing,
+  ]
   let reuseKey = paragraph.childElementCount === 0 ? JSON.stringify([paragraph.textContent ?? '', ...reuseFacts]) : ''
   let source = reuseKey ? reusable.get(reuseKey) : undefined
   let tokens: ParagraphToken[] = []
@@ -294,7 +317,16 @@ function paragraphRewriteForFact(
   )
   const action = paragraphCompositionAction(previous?.inlineSize, style.textAlign, composer, lines.length)
   if (action === 'leave' || action === 'restore') return undefined
-  const rewrite = { paragraph, original, inlineSize, tokens, lines, direction, spacing: wordSpacing, violation: worstViolation(lines, wordSpacing) }
+  const rewrite = {
+    paragraph,
+    original,
+    inlineSize,
+    tokens,
+    lines,
+    direction,
+    spacing: wordSpacing,
+    violation: worstViolation(lines, wordSpacing),
+  }
   if (reuseKey) reusable.set(reuseKey, rewrite)
   return rewrite
 }
@@ -338,7 +370,16 @@ export function composeParagraphs(
       setParagraphVariableValue(paragraph, variableValueAttribute)
     } else {
       setParagraphVariableValue(paragraph, variableValueAttribute)
-      rewrite.output = paragraphLineNodes(paragraph, tokens, lines, doc, direction, identityAttribute, continuationAttribute, variableValueAttribute)
+      rewrite.output = paragraphLineNodes(
+        paragraph,
+        tokens,
+        lines,
+        doc,
+        direction,
+        identityAttribute,
+        continuationAttribute,
+        variableValueAttribute,
+      )
     }
   }
   for (const { paragraph, original, inlineSize, output, spacing, violation } of rewrites) {

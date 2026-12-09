@@ -3,7 +3,7 @@ import { bookDocument } from './book-document.ts'
 import { parseBookFixture } from './book-test-fixture.ts'
 
 const chapter = (title: string, html = '<p>Text</p>') => ({ title, html })
-const sectionOpen = (html: string, id: string) => html.match(new RegExp(`<section[^>]*id="${id}"(?:\\s[^>]*)?>`))?.[0] ?? ''
+const sectionOpen = (html: string, id: string) => new RegExp(`<section[^>]*id="${id}"(?:\\s[^>]*)?>`).exec(html)?.[0] ?? ''
 const input = (overrides: Record<string, unknown> = {}) => ({
   title: 'Book',
   mode: 'continuous',
@@ -29,13 +29,21 @@ describe('book document', () => {
       { id: 'section-3', kind: 'chapter', division: 'body', title: 'One' },
       { id: 'segnavia-endnotes', kind: 'endnotes', division: 'body', title: 'Notes' },
     ])
-    expect([...result.html.matchAll(/<section[^>]+id="([^"]+)"/g)].map((match) => match[1])).toEqual(result.sections.map((section) => section.id))
+    expect([...result.html.matchAll(/<section[^>]+id="([^"]+)"/g)].map((match) => match[1])).toEqual(
+      result.sections.map((section) => section.id),
+    )
   })
   test('lists contents levels through depth, excluding opted-out and chapter h1 headings while keeping an author id (mutation: omit the depth cut)', () => {
     const html =
       '<h1>Author chapter title</h1><h2 id="kept">Alpha <span data-note="footnote">not in heading</span></h2><h3 data-segnavia-id="heading-beta">Beta</h3><h3 data-segnavia-listed="none">No</h3><h4>Deep</h4>'
     const result = bookDocument(
-      parseBookFixture(input({ frontMatter: [{ kind: 'contents', title: 'Contents' }], chapters: [chapter('Chapter title', html)], contents: { depth: 3 } })),
+      parseBookFixture(
+        input({
+          frontMatter: [{ kind: 'contents', title: 'Contents' }],
+          chapters: [chapter('Chapter title', html)],
+          contents: { depth: 3 },
+        }),
+      ),
     )
     expect(result.html).toContain('href="#heading-beta"')
     expect(result.html).not.toMatch(/<a[^>]+href="#[^"]+"[^>]*>Deep<\/a>/)
@@ -45,7 +53,10 @@ describe('book document', () => {
   })
 
   test('numbers footnotes per chapter or through the book with the configured marker kinds', () => {
-    const chapters = [chapter('One', '<p>A<span data-note="footnote">a</span></p>'), chapter('Two', '<p>B<span data-note="footnote">b</span></p>')]
+    const chapters = [
+      chapter('One', '<p>A<span data-note="footnote">a</span></p>'),
+      chapter('Two', '<p>B<span data-note="footnote">b</span></p>'),
+    ]
     const restarted = bookDocument(parseBookFixture(input({ chapters, footnotes: { marker: 'roman-lower', restart: 'chapter' } }))).html
     expect(restarted).toContain('id="segnavia-fn-1-1"')
     expect(restarted).toContain('id="segnavia-fn-2-1"')
@@ -75,26 +86,38 @@ describe('book document', () => {
   })
 
   test('collects endnotes in a titled section with links in both directions', () => {
-    const result = bookDocument(parseBookFixture(input({ chapters: [chapter('One', '<p>Text<span data-note="endnote"><em>Source</em></span></p>')] }))).html
+    const result = bookDocument(
+      parseBookFixture(input({ chapters: [chapter('One', '<p>Text<span data-note="endnote"><em>Source</em></span></p>')] })),
+    ).html
     expect(result).toContain('<a id="segnavia-enref-1" href="#segnavia-en-1"><bdi>1</bdi></a>')
     expect(result).toMatch(/<h1 class="segnavia-endnotes-title" dir="ltr"[^>]*>Notes<\/h1>/)
-    expect(result).toMatch(/<p class="segnavia-endnote" id="segnavia-en-1"[^>]*><a href="#segnavia-enref-1"><bdi>1<\/bdi><\/a> <em>Source<\/em><\/p>/)
+    expect(result).toMatch(
+      /<p class="segnavia-endnote" id="segnavia-en-1"[^>]*><a href="#segnavia-enref-1"><bdi>1<\/bdi><\/a> <em>Source<\/em><\/p>/,
+    )
   })
 
   test('fills contents page numbers only when enabled', () => {
-    const withNumbers = parseBookFixture(input({ frontMatter: [{ kind: 'contents' }], chapters: [chapter('One', '<h2 id="topic">Topic</h2>')] }))
+    const withNumbers = parseBookFixture(
+      input({ frontMatter: [{ kind: 'contents' }], chapters: [chapter('One', '<h2 id="topic">Topic</h2>')] }),
+    )
     expect(bookDocument(withNumbers, { pageNumbers: { 'section-2': '7', topic: '8' } }).html).toContain(
       '<a class="segnavia-contents-page" data-segnavia-generated-contents-page href="#topic" data-ref="page" dir="ltr">8</a>',
     )
     const withoutNumbers = parseBookFixture(
-      input({ frontMatter: [{ kind: 'contents' }], chapters: [chapter('One', '<h2 id="topic">Topic</h2>')], contents: { pageNumbers: false } }),
+      input({
+        frontMatter: [{ kind: 'contents' }],
+        chapters: [chapter('One', '<h2 id="topic">Topic</h2>')],
+        contents: { pageNumbers: false },
+      }),
     )
     expect(bookDocument(withoutNumbers, { pageNumbers: { topic: '8' } }).html).toContain('<span class="segnavia-contents-page"></span>')
   })
 
   test('reports an issue when both used note kinds share a marker', () => {
     const html = '<p><span data-note="footnote">f</span><span data-note="endnote">e</span></p>'
-    const result = bookDocument(parseBookFixture(input({ chapters: [chapter('One', html)], footnotes: { marker: 'arabic' }, endnotes: { marker: 'arabic' } })))
+    const result = bookDocument(
+      parseBookFixture(input({ chapters: [chapter('One', html)], footnotes: { marker: 'arabic' }, endnotes: { marker: 'arabic' } })),
+    )
     expect(result.issues).toEqual(['footnote and endnote markers are both arabic; the two must differ when both kinds are used'])
   })
   test('reports duplicate listed heading ids and collisions with generated ids by section', () => {
@@ -107,7 +130,12 @@ describe('book document', () => {
 
     const generated = bookDocument(
       parseBookFixture(
-        input({ chapters: [chapter('One', '<h2 id="segnavia-fn-2-1">Topic</h2>'), chapter('Two', '<p>Text<span data-note="footnote">Note</span></p>')] }),
+        input({
+          chapters: [
+            chapter('One', '<h2 id="segnavia-fn-2-1">Topic</h2>'),
+            chapter('Two', '<p>Text<span data-note="footnote">Note</span></p>'),
+          ],
+        }),
       ),
     )
     expect(generated.issues).toEqual([
@@ -179,13 +207,17 @@ describe('book document', () => {
 
   test('reports authored ids that use the reserved library prefix', () => {
     const result = bookDocument(
-      parseBookFixture(input({ chapters: [chapter('One', '<div id="segnavia-fn-1-1">Authored</div><p>Text<span data-note="footnote">Note</span></p>')] })),
+      parseBookFixture(
+        input({ chapters: [chapter('One', '<div id="segnavia-fn-1-1">Authored</div><p>Text<span data-note="footnote">Note</span></p>')] }),
+      ),
     )
     expect(result.issues).toContain('authored id segnavia-fn-1-1 in One (section-1) uses the reserved segnavia- prefix')
   })
 
   test("uses a Hebrew book's resolved endnotes title and direction", () => {
-    const result = bookDocument(parseBookFixture(input({ lang: 'he', chapters: [chapter('א', '<p><span data-note="endnote">ה</span></p>')] })))
+    const result = bookDocument(
+      parseBookFixture(input({ lang: 'he', chapters: [chapter('א', '<p><span data-note="endnote">ה</span></p>')] })),
+    )
     expect(result.html).toMatch(/<h1 class="segnavia-endnotes-title" dir="rtl"[^>]*>הערות<\/h1>/)
     expect(result.sections.at(-1)?.title).toBe('הערות')
   })
@@ -206,7 +238,9 @@ describe('book document', () => {
     const book = parseBookFixture(
       input({
         frontMatter: [{ kind: 'contents' }],
-        chapters: [chapter('One', '<h2 id="topic">Topic</h2><p>A<span data-note="footnote">f</span><span data-note="endnote">e</span></p>')],
+        chapters: [
+          chapter('One', '<h2 id="topic">Topic</h2><p>A<span data-note="footnote">f</span><span data-note="endnote">e</span></p>'),
+        ],
       }),
     )
     expect(bookDocument(book, { part: 'front', crossLinks: true }).html).toContain('href="segnavia:target/topic"')

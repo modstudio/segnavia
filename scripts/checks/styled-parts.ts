@@ -36,7 +36,7 @@ function exportedNames(value: string): string[] {
 function resolvedExportConstant(source: string, reference: string, devices: readonly string[]): string[] | null {
   const name = /^\$\{([A-Z][A-Z0-9_]*)\}$/.exec(reference)?.[1]
   if (!name) return null
-  const declaration = new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\.join\\(\\s*(['"])\\,\\2\\s*\\)`).exec(source)?.[1]
+  const declaration = new RegExp(`const\\s+${name}\\s*=\\s*\\[([\\s\\S]*?)\\]\\.join\\(\\s*(['"]),\\2\\s*,?\\s*\\)`).exec(source)?.[1]
   if (!declaration) return null
   const shape = /^\s*((?:['"][^'"]+['"]\s*,\s*)+)\.\.\.DEVICES\.map\(\s*\(?(\w+)\)?\s*=>\s*`([^`]*)`\s*\)\s*$/.exec(declaration)
   if (!shape?.[1] || !shape[2] || !shape[3]) return null
@@ -123,7 +123,8 @@ function dynamicParts(source: StyledPartSource): { names: string[]; errors: Find
     errors.push({
       rule: 'styled-parts',
       path: source.path,
-      message: 'cannot resolve a setAttribute exportparts value; use an exportparts attribute or teach checkStyledParts how this public part is formed.',
+      message:
+        'cannot resolve a setAttribute exportparts value; use an exportparts attribute or teach checkStyledParts how this public part is formed.',
     })
   }
   return { names: found, errors }
@@ -188,7 +189,11 @@ export function checkStyledParts(input: StyledPartsInput): Finding[] {
   const expectedElements = new Set(input.elements)
   for (const element of documented.rows.keys()) {
     if (!expectedElements.has(element))
-      findings.push({ rule: 'styled-parts', path: input.docsPath, message: `${element} is listed in the parts table but is not a styled element.` })
+      findings.push({
+        rule: 'styled-parts',
+        path: input.docsPath,
+        message: `${element} is listed in the parts table but is not a styled element.`,
+      })
   }
   for (const element of input.elements) {
     const source = input.sources[element]
@@ -206,7 +211,9 @@ export function checkStyledParts(input: StyledPartsInput): Finding[] {
     const missing = difference(actual.parts, listed)
     const stale = difference(listed, actual.parts)
     if (missing.length > 0 || stale.length > 0) {
-      const details = [missing.length > 0 ? `add ${missing.join(', ')}` : '', stale.length > 0 ? `remove ${stale.join(', ')}` : ''].filter(Boolean).join('; ')
+      const details = [missing.length > 0 ? `add ${missing.join(', ')}` : '', stale.length > 0 ? `remove ${stale.join(', ')}` : '']
+        .filter(Boolean)
+        .join('; ')
       findings.push({ rule: 'styled-parts', path: input.docsPath, message: `${element} parts differ from its source: ${details}.` })
     }
   }

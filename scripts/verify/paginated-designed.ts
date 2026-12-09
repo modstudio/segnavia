@@ -75,7 +75,9 @@ async function compareSelectedPages(h: Harness, id: string, file: string, select
   await h.page.setViewportSize({ width: 600, height: 900 })
   await h.page.goto(h.url(file))
   await h.page.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 20_000 },
   )

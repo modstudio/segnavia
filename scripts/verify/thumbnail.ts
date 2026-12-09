@@ -20,7 +20,11 @@ export async function verifyThumbnail(h: Harness) {
       part: thumbnail.shadowRoot?.querySelector('[part~="thumbnail"]')?.getAttribute('part'),
     }
   })
-  check('a thumbnail renders an HTML slide at the host width and deck aspect ratio', facts.width === 320 && facts.height === 180, JSON.stringify(facts))
+  check(
+    'a thumbnail renders an HTML slide at the host width and deck aspect ratio',
+    facts.width === 320 && facts.height === 180,
+    JSON.stringify(facts),
+  )
   check('a thumbnail exposes its host styling part', facts.part === 'thumbnail', String(facts.part))
   check('a thumbnail frame has an empty sandbox', facts.sandbox === '', String(facts.sandbox))
 

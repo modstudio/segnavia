@@ -6,7 +6,7 @@ import { DeckController } from './controller.ts'
 // A clock the test moves by hand, and a scheduler that runs a tick only when
 // the test asks, so the controller is driven without a browser or real time.
 function harness(options: { playback?: 'segmented' | 'continuous'; persist?: boolean } = {}) {
-  const clocks: Array<{ word: number | null; ended: boolean; elapsed: number; muted: boolean; pauses: number; resumes: number }> = []
+  const clocks: { word: number | null; ended: boolean; elapsed: number; muted: boolean; pauses: number; resumes: number }[] = []
   let pending: (() => void) | null = null
   const controller = new DeckController({
     hash: null,
@@ -55,7 +55,14 @@ function harness(options: { playback?: 'segmented' | 'continuous'; persist?: boo
 }
 
 const words = (text: string) => text.split(' ').map((word, i) => ({ text: word, startMs: i * 100, endMs: i * 100 + 80 }))
-const narration = (text: string, cues: Narration['cues'] = []) => ({ text, words: words(text), durationMs: 1000, audio: null, live: false, cues })
+const narration = (text: string, cues: Narration['cues'] = []) => ({
+  text,
+  words: words(text),
+  durationMs: 1000,
+  audio: null,
+  live: false,
+  cues,
+})
 const shot = Shot.parse({
   key: 's',
   title: 'S',
@@ -383,7 +390,7 @@ describe('controller events', () => {
 
   test('cue fires again with the new annotations when the shown set changes', async () => {
     const { controller, clocks, tick } = harness()
-    const details: Array<{ annotations: number[] | null }> = []
+    const details: { annotations: number[] | null }[] = []
     controller.addEventListener('cue', (event) => details.push((event as CustomEvent<{ annotations: number[] | null }>).detail))
     await controller.loadDeckValue(deck)
     await controller.go(1)

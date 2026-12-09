@@ -12,11 +12,15 @@ export async function installSlotFitCapture(context: BrowserContext): Promise<vo
   })
 }
 
-export async function mergeCapturedSlotFit(tab: Page, slots: PreparedSlots, timeout: number): Promise<Record<string, string>[] | undefined> {
+export async function mergeCapturedSlotFit(
+  tab: Page,
+  slots: PreparedSlots,
+  timeout: number,
+): Promise<Record<string, string>[] | undefined> {
   await tab
     .waitForFunction(
       () => {
-        const messages = (window as typeof window & { __segnaviaSlotFit?: Array<{ type?: unknown }> }).__segnaviaSlotFit ?? []
+        const messages = (window as typeof window & { __segnaviaSlotFit?: { type?: unknown }[] }).__segnaviaSlotFit ?? []
         const expected = document.querySelector('[data-slot-overflow]') ? 1 : document.querySelectorAll('iframe[srcdoc]').length
         return messages.filter((message) => message?.type === 'segnavia:slot-fit').length >= expected
       },

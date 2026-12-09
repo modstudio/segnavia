@@ -40,7 +40,8 @@ export const truncateFixture = (): DocumentInput =>
     '<main data-region="rows" data-overflow="truncate" style="box-sizing:border-box;block-size:72px;overflow:visible"></main>',
     Array.from(
       { length: 55 },
-      (_, index) => `<p style="box-sizing:border-box;block-size:24px;margin:0" data-segnavia-id="drop-${index + 1}">${pointed} ${index + 1}</p>`,
+      (_, index) =>
+        `<p style="box-sizing:border-box;block-size:24px;margin:0" data-segnavia-id="drop-${index + 1}">${pointed} ${index + 1}</p>`,
     ).join(''),
     'rows',
   )
@@ -57,7 +58,9 @@ export const refuseOverflowFixture = (): DocumentInput =>
   base(
     'סירוב גלישה',
     '<main data-region="rows" data-overflow="refuse" style="box-sizing:border-box;block-size:48px;overflow:visible"></main>',
-    Array.from({ length: 4 }, (_, index) => `<p style="box-sizing:border-box;block-size:24px;margin:0">${pointed} ${index + 1}</p>`).join(''),
+    Array.from({ length: 4 }, (_, index) => `<p style="box-sizing:border-box;block-size:24px;margin:0">${pointed} ${index + 1}</p>`).join(
+      '',
+    ),
     'rows',
   )
 

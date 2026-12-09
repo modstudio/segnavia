@@ -14,7 +14,7 @@ import { base64ToBytes, bytesToBase64, fontFormat } from '@segnavia/html'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
 
 export interface LocalFontsReport {
-  fellBack: Array<{ family: string; fallback: string }>
+  fellBack: { family: string; fallback: string }[]
 }
 
 export interface LocalFontsOptions {
@@ -41,10 +41,14 @@ function decodeFace(input: unknown): ByteFontFace {
     data = base64ToBytes(parsed.data.data)
   } catch (error) {
     if (!(error instanceof RangeError)) throw error
-    throw new RenderRefusedError(`The local face ${JSON.stringify(family)} has invalid base64 data; send canonical base64 to clear this refusal.`)
+    throw new RenderRefusedError(
+      `The local face ${JSON.stringify(family)} has invalid base64 data; send canonical base64 to clear this refusal.`,
+    )
   }
   if (!data || bytesToBase64(data) !== parsed.data.data) {
-    throw new RenderRefusedError(`The local face ${JSON.stringify(family)} has invalid base64 data; send canonical base64 to clear this refusal.`)
+    throw new RenderRefusedError(
+      `The local face ${JSON.stringify(family)} has invalid base64 data; send canonical base64 to clear this refusal.`,
+    )
   }
   let resolved: ResolvedFontFace
   try {
@@ -104,7 +108,9 @@ export function localFontsForRender(
   return {
     faces,
     report: {
-      fellBack: locals.filter((reference) => !present.has(reference.local.toLowerCase())).map(({ local: family, fallback }) => ({ family, fallback })),
+      fellBack: locals
+        .filter((reference) => !present.has(reference.local.toLowerCase()))
+        .map(({ local: family, fallback }) => ({ family, fallback })),
     },
   }
 }

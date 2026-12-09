@@ -6,7 +6,9 @@ import { Motif } from './motif.ts'
 import { Orientation, Paper } from './paper.ts'
 
 export const STYLE_NAME = /^[a-z][a-z0-9-]*$/
-const StyleName = z.string().regex(STYLE_NAME, 'names must start with a lowercase letter and contain only lowercase letters, digits and hyphens')
+const StyleName = z
+  .string()
+  .regex(STYLE_NAME, 'names must start with a lowercase letter and contain only lowercase letters, digits and hyphens')
 
 export const DATA_IMAGE_MEDIA_TYPES = String.raw`(?:png|jpeg|gif|webp|svg\+xml)`
 const LOGO_DATA_IMAGE = new RegExp(`^data:image/${DATA_IMAGE_MEDIA_TYPES}(?:[;,])`, 'i')
@@ -80,7 +82,7 @@ export function serializeWordSpacing(value: WordSpacing): string {
 }
 
 export function parseWordSpacing(value: string): WordSpacing | undefined {
-  const match = value.trim().match(/^(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%$/)
+  const match = /^(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%\s+(\d+(?:\.\d{1,2})?)%$/.exec(value.trim())
   if (!match) return undefined
   const parsed = { minimum: Number(match[1]), desired: Number(match[2]), maximum: Number(match[3]) }
   return validWordSpacing(parsed) ? parsed : undefined
@@ -147,7 +149,11 @@ export function readCompositionStyle(properties: CompositionCustomProperties): P
 }
 
 type TextStyleProperty = Exclude<keyof typeof TextStyleShape, 'kind' | 'basedOn'>
-type TextStylePropertyFact = { kinds: readonly TextStyleKind[]; tokenGroup?: TextStyleTokenGroup; cssProperty: string }
+interface TextStylePropertyFact {
+  kinds: readonly TextStyleKind[]
+  tokenGroup?: TextStyleTokenGroup
+  cssProperty: string
+}
 
 export const TEXT_STYLE_PROPERTIES = {
   fontFamily: { kinds: ['paragraph', 'character'], tokenGroup: 'fontFamilies', cssProperty: 'font-family' },

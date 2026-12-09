@@ -24,7 +24,8 @@ function continuousUnits(page: ContinuousVariablePage): PaginateUnit[] {
   const atStart = page.setPoints.filter((point) => point.atStart)
   if (atStart.length > 0) units.push(continuousUnit(0, atStart))
   else units.push(continuousUnit(0))
-  for (const [offset, point] of page.setPoints.filter((candidate) => !candidate.atStart).entries()) units.push(continuousUnit(offset + 1, [point]))
+  for (const [offset, point] of page.setPoints.filter((candidate) => !candidate.atStart).entries())
+    units.push(continuousUnit(offset + 1, [point]))
   return units
 }
 
@@ -45,12 +46,15 @@ function continuousUnit(index: number, points: readonly ContinuousVariableSetPoi
   }
 }
 
-export function continuousPageVariables(pages: readonly ContinuousVariablePage[], declarations: readonly TextVariable[]): Array<Record<string, string>> {
+export function continuousPageVariables(
+  pages: readonly ContinuousVariablePage[],
+  declarations: readonly TextVariable[],
+): Record<string, string>[] {
   return resolveVariablesAcrossPages(pages, continuousUnits, declarations)
 }
 
-export function pageSetPoints(placed: PaginateUnit[]): Record<string, Array<PaginateVariable & { firstLine: boolean }>> {
-  const setOnPage = Object.create(null) as Record<string, Array<PaginateVariable & { firstLine: boolean }>>
+export function pageSetPoints(placed: PaginateUnit[]): Record<string, (PaginateVariable & { firstLine: boolean })[]> {
+  const setOnPage = Object.create(null) as Record<string, (PaginateVariable & { firstLine: boolean })[]>
   const firstUnit = placed[0]
   for (const unit of placed) {
     for (const setPoint of unit.block.variables ?? []) {
@@ -88,15 +92,15 @@ export function resolveVariablesAcrossPages<Page extends { blank: boolean; flow:
   pages: readonly Page[],
   unitsForPage: (page: Page) => PaginateUnit[],
   declarations: readonly TextVariable[],
-): Array<Record<string, string>> {
+): Record<string, string>[] {
   let carried = Object.create(null) as Record<string, Pick<PaginateVariable, 'value' | 'scope'>>
   let previousFlow: string | undefined
   return pages.map((page) => {
     if (page.flow !== previousFlow) {
-      carried = Object.assign(Object.create(null), Object.fromEntries(Object.entries(carried).filter(([, value]) => value.scope !== 'flow'))) as Record<
-        string,
-        Pick<PaginateVariable, 'value' | 'scope'>
-      >
+      carried = Object.assign(
+        Object.create(null),
+        Object.fromEntries(Object.entries(carried).filter(([, value]) => value.scope !== 'flow')),
+      ) as Record<string, Pick<PaginateVariable, 'value' | 'scope'>>
     }
     previousFlow = page.flow
     if (page.blank) return {}

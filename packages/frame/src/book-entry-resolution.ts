@@ -1,4 +1,12 @@
-import { type AsOfDay, type Book, type BookItem, isPart, isPlacedSection, type PlacedSection, pageOrPrintedFromDocument } from '@segnavia/format'
+import {
+  type AsOfDay,
+  type Book,
+  type BookItem,
+  isPart,
+  isPlacedSection,
+  type PlacedSection,
+  pageOrPrintedFromDocument,
+} from '@segnavia/format'
 import {
   PLACED_PDF_SOURCES,
   PLACEMENT_ATTRIBUTES,
@@ -43,7 +51,7 @@ async function resolvePlaced(
   const placement = entry.placement
   let answer: ResolvedAsset | undefined
   try {
-    answer = (await options.resolve(placement, { purpose, width, signal, day })) as ResolvedAsset | undefined
+    answer = await options.resolve(placement, { purpose, width, signal, day })
   } catch (error) {
     return designed(
       entry,
@@ -81,7 +89,8 @@ async function resolveItem(
   signal: AbortSignal,
   day?: AsOfDay,
 ): Promise<BookItem> {
-  if (isPart(item)) return { ...item, children: await Promise.all(item.children.map((child) => resolveItem(book, child, options, purpose, signal, day))) }
+  if (isPart(item))
+    return { ...item, children: await Promise.all(item.children.map((child) => resolveItem(book, child, options, purpose, signal, day))) }
   if (!isPlacedSection(item)) return item
   return resolvePlaced(item, options, purpose, bookPlacementWidth(book, item.pageGeometry), signal, day)
 }

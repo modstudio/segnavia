@@ -9,7 +9,7 @@ test('a display table element carries no orphan or widow constraint', () => {
 function measuredElement(options: {
   tag?: string
   box?: { top: number; bottom: number; height: number }
-  range?: Array<{ top: number; bottom: number }>
+  range?: { top: number; bottom: number }[]
   tables?: unknown[]
 }) {
   const box = options.box ?? { top: 10, bottom: 20, height: 10 }
@@ -42,7 +42,7 @@ function measuredElement(options: {
 }
 
 interface NestedMeasuredLeaf {
-  rects: Array<{ top: number; bottom: number }>
+  rects: { top: number; bottom: number }[]
 }
 
 interface NestedMeasuredElement {
@@ -54,7 +54,7 @@ interface NestedMeasuredElement {
   closest: (selector: string) => NestedMeasuredElement | null
   querySelectorAll: (selector: string) => NestedMeasuredElement[]
   getBoundingClientRect: () => { top: number; bottom: number; height: number }
-  rects?: Array<{ top: number; bottom: number }>
+  rects?: { top: number; bottom: number }[]
   style?: Partial<CSSStyleDeclaration>
 }
 
@@ -66,7 +66,7 @@ function nestedMeasuredElement(
   options: {
     box?: { top: number; bottom: number; height: number }
     dataSideNote?: boolean
-    rects?: Array<{ top: number; bottom: number }>
+    rects?: { top: number; bottom: number }[]
     style?: Partial<CSSStyleDeclaration>
   } = {},
 ): NestedMeasuredElement {
@@ -284,7 +284,13 @@ test('ruby annotation does not add a line unit to its paragraph', () => {
 
 test.each([
   ['leading', { top: 10, bottom: 35, height: 25 }, {}, { top: 13, bottom: 32 }, { top: 10, bottom: 35 }],
-  ['padding', { top: 10, bottom: 45, height: 35 }, { paddingTop: '5px', paddingBottom: '5px' }, { top: 18, bottom: 37 }, { top: 15, bottom: 40 }],
+  [
+    'padding',
+    { top: 10, bottom: 45, height: 35 },
+    { paddingTop: '5px', paddingBottom: '5px' },
+    { top: 18, bottom: 37 },
+    { top: 15, bottom: 40 },
+  ],
 ])('a recursive paragraph preserves its content-box %s', (_name, box, style, text, expected) => {
   const paragraph = nestedMeasuredElement('p', [{ rects: [text] }], { box, style })
   const computed = ((candidate: NestedMeasuredElement) =>
@@ -296,7 +302,7 @@ test.each([
 
 test('an image inside a wrapper remains one replaced box', () => {
   const image = nestedMeasuredElement('img', [{ rects: [{ top: 10, bottom: 80 }] }])
-  ;(image as unknown as { rects: Array<{ top: number; bottom: number }> }).rects = [{ top: 10, bottom: 80 }]
+  ;(image as unknown as { rects: { top: number; bottom: number }[] }).rects = [{ top: 10, bottom: 80 }]
   withComputedStyle(blockComputedStyle, () => {
     expect(measureNested(nestedMeasuredElement('article', [image]))).toEqual([{ top: 10, bottom: 80 }])
   })
@@ -312,7 +318,10 @@ test('a hidden descendant table does not change its block lines', () => {
   const plain = measuredElement({ range: [{ top: 12, bottom: 18 }] })
   const withHiddenTable = measuredElement({ range: [{ top: 12, bottom: 18 }], tables: [hiddenTable] })
   const computed = ((element: Element) =>
-    ({ display: element === (hiddenTable as unknown as Element) ? 'none' : 'block', position: 'static' }) as CSSStyleDeclaration) as typeof getComputedStyle
+    ({
+      display: element === (hiddenTable as unknown as Element) ? 'none' : 'block',
+      position: 'static',
+    }) as CSSStyleDeclaration) as typeof getComputedStyle
   withComputedStyle(computed, () => {
     expect(measureLineBoxes(withHiddenTable as unknown as Element, 0)).toEqual(measureLineBoxes(plain as unknown as Element, 0))
   })
@@ -357,10 +366,15 @@ test('a figure with an in-flow table uses the table row bands', () => {
     getBoundingClientRect: () => ({ top: 20, bottom: 60 }),
     querySelectorAll: (selector: string) => (selector === 'tr' ? [row] : []),
   }
-  const figure = measuredElement({ tag: 'FIGURE', box: { top: 10, bottom: 80, height: 70 }, range: [{ top: 20, bottom: 60 }], tables: [table] })
+  const figure = measuredElement({
+    tag: 'FIGURE',
+    box: { top: 10, bottom: 80, height: 70 },
+    range: [{ top: 20, bottom: 60 }],
+    tables: [table],
+  })
   table.parentElement = figure
   const original = globalThis.getComputedStyle
-  globalThis.getComputedStyle = (() => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration) as typeof getComputedStyle
+  globalThis.getComputedStyle = () => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration
   try {
     expect(measureLineBoxes(figure as unknown as Element, 0)).toEqual([{ top: 20, bottom: 60 }])
   } finally {
@@ -370,7 +384,7 @@ test('a figure with an in-flow table uses the table row bands', () => {
 
 test('a numbered container marks heading lines as uncounted while keeping paragraph lines counted', () => {
   const heading = { closest: () => null, getBoundingClientRect: () => ({ top: 10, bottom: 20 }) }
-  const ranges = new Map<unknown, Array<{ top: number; bottom: number }>>([[heading, [{ top: 10, bottom: 20 }]]])
+  const ranges = new Map<unknown, { top: number; bottom: number }[]>([[heading, [{ top: 10, bottom: 20 }]]])
   let selected: unknown
   const element = {
     ownerDocument: {

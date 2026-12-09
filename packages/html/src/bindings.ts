@@ -93,7 +93,13 @@ function isPresent(value: unknown): boolean {
   return true
 }
 
-function registerHrefOrigin(policy: ResolvedLinkPolicy, tag: string, attribute: 'href' | 'src', value: unknown, register: boolean | undefined): void {
+function registerHrefOrigin(
+  policy: ResolvedLinkPolicy,
+  tag: string,
+  attribute: 'href' | 'src',
+  value: unknown,
+  register: boolean | undefined,
+): void {
   if (attribute !== 'href' || !LINK_ELEMENTS.has(tag) || !register || typeof value !== 'string') return
   try {
     const url = new URL(value)
@@ -109,7 +115,9 @@ export function hasBindings(html: string, prefix: string): boolean {
 
 export function bindingPaths(html: string, prefix: string): string[] {
   const names = Object.values(bindingNames(prefix))
-  return elements(parse(html).children).flatMap((element) => names.flatMap((name) => (element.attribs[name] === undefined ? [] : [element.attribs[name]])))
+  return elements(parse(html).children).flatMap((element) =>
+    names.flatMap((name) => (element.attribs[name] === undefined ? [] : [element.attribs[name]])),
+  )
 }
 
 export function fill(html: string, options: FillOptions): Filled {

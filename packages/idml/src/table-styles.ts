@@ -100,7 +100,12 @@ export class TableStyleMapper {
   private readonly report: ReportCollector
   private readonly overrideClass: (declarations: string) => string | undefined
 
-  constructor(styles: IdmlStyle[], swatches: IdmlSwatch[], report: ReportCollector, overrideClass: (declarations: string) => string | undefined) {
+  constructor(
+    styles: IdmlStyle[],
+    swatches: IdmlSwatch[],
+    report: ReportCollector,
+    overrideClass: (declarations: string) => string | undefined,
+  ) {
     this.styles = styles
     this.swatches = swatches
     this.report = report
@@ -146,7 +151,9 @@ export class TableStyleMapper {
     const ids = [...regionIds, ownId].filter((value): value is string => Boolean(value))
     const base = Object.assign({}, ...ids.map((id) => flattenedStyle(this.styles, id, 'cell')))
     const local = Object.fromEntries(
-      Object.entries(input.node.attributes).filter(([name, value]) => CELL_HANDLED.has(name) && name !== 'AppliedCellStyle' && value !== base[name]),
+      Object.entries(input.node.attributes).filter(
+        ([name, value]) => CELL_HANDLED.has(name) && name !== 'AppliedCellStyle' && value !== base[name],
+      ),
     )
     const override = this.overrideClass(this.cellDeclarations(local, input.node.location))
     if (override) output.push(override)
@@ -200,7 +207,11 @@ export class TableStyleMapper {
   private reportFeatures(node: IdmlTextNode): void {
     if (node.attributes.CellType === 'GraphicTypeCell') this.report.add(this.report.unsupportedElements, 'Table:GraphicCell', node.location)
     if (active(node.attributes.TextRotation)) this.report.add(this.report.unsupportedElements, 'Table:RotatedCell', node.location)
-    if (active(node.attributes.DiagonalLineInFront) || active(node.attributes.TopLeftDiagonalLine) || active(node.attributes.TopRightDiagonalLine)) {
+    if (
+      active(node.attributes.DiagonalLineInFront) ||
+      active(node.attributes.TopLeftDiagonalLine) ||
+      active(node.attributes.TopRightDiagonalLine)
+    ) {
       this.report.add(this.report.unsupportedElements, 'Table:DiagonalLine', node.location)
     }
   }
@@ -217,7 +228,14 @@ export class TableStyleMapper {
         if (['solid', 'dashed', 'dotted'].includes(normalized)) output.push(`border-${logical}-style:${normalized}`)
         else this.report.add(this.report.unsupportedElements, `Table:StrokeType:${type}`, location)
       }
-      const color = resolveSwatchColor(values[`${name}EdgeStrokeColor`], this.swatches, this.report, location, 'fill', `${name}EdgeStrokeColor`)
+      const color = resolveSwatchColor(
+        values[`${name}EdgeStrokeColor`],
+        this.swatches,
+        this.report,
+        location,
+        'fill',
+        `${name}EdgeStrokeColor`,
+      )
       if (color && color !== 'none') output.push(`border-${logical}-color:${color}`)
     }
     for (const name of ['Top', 'Bottom', 'Left', 'Right'] as const) edge(name)
@@ -253,7 +271,8 @@ export class TableStyleMapper {
     const rules: string[] = []
     for (let index = 0; index < period; index += 1) {
       const color = resolveSwatchColor(colors[index < a ? 0 : 1], this.swatches, this.report, location, 'fill')
-      if (color && color !== 'none') rules.push(`.${className} ${selector}:nth-child(${period}n+${skip + index + 1}){background-color:${color}}`)
+      if (color && color !== 'none')
+        rules.push(`.${className} ${selector}:nth-child(${period}n+${skip + index + 1}){background-color:${color}}`)
     }
     return rules
   }

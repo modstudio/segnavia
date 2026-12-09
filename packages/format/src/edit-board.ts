@@ -27,7 +27,12 @@ function fullAdjustments(board: Board, shapes: ComputedBoardShapes['shapes'], ad
   })
 }
 
-export function editBoard(document: Document, commands: BoardCommand[], shapes: ComputedBoardShapes, options: BoardCommandOptions = {}): BoardEditResult {
+export function editBoard(
+  document: Document,
+  commands: BoardCommand[],
+  shapes: ComputedBoardShapes,
+  options: BoardCommandOptions = {},
+): BoardEditResult {
   const board = boardFromDocument(document)
   let current = board
   let currentShapes = shapes.shapes
@@ -36,7 +41,12 @@ export function editBoard(document: Document, commands: BoardCommand[], shapes: 
     const input: unknown = commands[index]
     const parsed = BoardCommand.safeParse(input)
     if (!parsed.success)
-      return refusal(index, commandType(input), parsed.error.issues[0]?.message ?? 'the command is invalid', 'pass a command matching BoardCommand')
+      return refusal(
+        index,
+        commandType(input),
+        parsed.error.issues[0]?.message ?? 'the command is invalid',
+        'pass a command matching BoardCommand',
+      )
     try {
       const result = BOARD_COMMAND_HANDLERS[parsed.data.type](
         {
@@ -61,7 +71,8 @@ export function editBoard(document: Document, commands: BoardCommand[], shapes: 
   const detail = options.detail ?? 'concise'
   const uniqueAdjustments = adjustments.filter(
     (adjustment, index, values) =>
-      values.findIndex((entry) => entry.command === adjustment.command && entry.kind === adjustment.kind && entry.id === adjustment.id) === index,
+      values.findIndex((entry) => entry.command === adjustment.command && entry.kind === adjustment.kind && entry.id === adjustment.id) ===
+      index,
   )
   const editedDocument = documentFromBoard(current, document)
   return {

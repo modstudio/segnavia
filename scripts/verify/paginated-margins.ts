@@ -5,10 +5,10 @@ export interface PaginatedMarginReport {
 }
 
 export function inspectPaginatedMargins(): PaginatedMarginReport {
-  const parents = JSON.parse(document.documentElement.getAttribute('data-segnavia-parent-margins') ?? '[]') as Array<{
+  const parents = JSON.parse(document.documentElement.getAttribute('data-segnavia-parent-margins') ?? '[]') as {
     name: string
     margin: { blockStart: number; blockEnd: number; inlineStart: number; inlineEnd: number }
-  }>
+  }[]
   const margins = new Map(parents.map((parent) => [parent.name, parent.margin]))
   const pages = Array.from(document.querySelectorAll('[data-segnavia-book-page]'))
   const rightHand = (index: number) => (index % 2 === 1) === (document.documentElement.getAttribute('dir') !== 'rtl')
@@ -50,7 +50,11 @@ export function inspectPaginatedMargins(): PaginatedMarginReport {
     details.push(`${index}:${start.toFixed(2)}/${end.toFixed(2)}/${top.toFixed(2)}/${bottom.toFixed(2)}`)
   }
   const strips = pages.flatMap((page) =>
-    Array.from(page.querySelectorAll('[data-segnavia-region][data-segnavia-edge="blockStart"], [data-segnavia-region][data-segnavia-edge="blockEnd"]')),
+    Array.from(
+      page.querySelectorAll(
+        '[data-segnavia-region][data-segnavia-edge="blockStart"], [data-segnavia-region][data-segnavia-edge="blockEnd"]',
+      ),
+    ),
   )
   const matches = strips.every((strip) => {
     const text = strip.closest('[data-segnavia-book-page]')?.querySelector('[data-segnavia-text]')

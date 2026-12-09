@@ -16,7 +16,8 @@ import {
   stackPageSideNotes,
 } from './composer-margin.ts'
 
-const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect
 
 const line = (value: number, side: 'left' | 'right', column = 0, columns = 1): NumberedLine => ({
   value,
@@ -116,10 +117,12 @@ test('tests interior edges against the physical column in both directions', () =
   expect(physicalColumn(line(1, 'left', 0, 2), 'rtl')).toBe(1)
   expect(lineNumberEdge(line(1, 'left', 0, 2), 'ltr')).toBe('outer')
   expect(lineNumberEdge(line(1, 'left', 0, 2), 'rtl')).toBe('interior')
-  expect(crossedLimit(rect(40, 5, 11, 10), rect(0, 0, 100, 100), [] as unknown as NodeListOf<Element>, line(1, 'left', 0, 2), 'text', 'ltr', 10)).toBe('')
-  expect(crossedLimit(rect(49, 5, 11, 10), rect(0, 0, 100, 100), [] as unknown as NodeListOf<Element>, line(1, 'left', 0, 2), 'text', 'rtl', 10)).toBe(
-    'the column gap',
-  )
+  expect(
+    crossedLimit(rect(40, 5, 11, 10), rect(0, 0, 100, 100), [] as unknown as NodeListOf<Element>, line(1, 'left', 0, 2), 'text', 'ltr', 10),
+  ).toBe('')
+  expect(
+    crossedLimit(rect(49, 5, 11, 10), rect(0, 0, 100, 100), [] as unknown as NodeListOf<Element>, line(1, 'left', 0, 2), 'text', 'rtl', 10),
+  ).toBe('the column gap')
 })
 
 test('reports and deduplicates page, furniture and column-gap overset under strict preflight', () => {
@@ -151,7 +154,12 @@ test('reports colliding margin-area numbers', () => {
   const entries: PreflightEntry[] = []
   drawPageLineNumbers({ page: 0, lines: [line(4, 'left', 0, 2), line(5, 'left', 1, 2)] }, page, config('margin'), entries, doc)
   expect(entries).toContainEqual(
-    expect.objectContaining({ check: 'margin-overset', subject: 'line:5', message: expect.stringContaining('line number 4'), location: { folio: '7' } }),
+    expect.objectContaining({
+      check: 'margin-overset',
+      subject: 'line:5',
+      message: expect.stringContaining('line number 4'),
+      location: { folio: '7' },
+    }),
   )
 })
 
@@ -216,7 +224,16 @@ test('reserves through the drawn inner edge of margin-area line numbers on each 
   expect(left.element.style.left).toBe('-4px')
   expect(left.element.style.width).toBe('0px')
   expect(left.element.getAttribute('dir')).toBe('rtl')
-  const right = prepareSideNote({ id: 'elsewhere', top: 10, side: 'right', column: 0, columns: 1 }, note, page, text, paper, 4, entries, '7')
+  const right = prepareSideNote(
+    { id: 'elsewhere', top: 10, side: 'right', column: 0, columns: 1 },
+    note,
+    page,
+    text,
+    paper,
+    4,
+    entries,
+    '7',
+  )
   expect(right.element.style.left).toBe('64px')
   expect(right.element.style.width).toBe('0px')
   expect(lineNumberInnerEdge(page, 'left')).toBe(12)
@@ -231,10 +248,28 @@ test('reserves through the drawn inner edge of margin-area line numbers on each 
   ])
 
   const pageWithoutNumbers = { querySelectorAll: () => [] } as unknown as HTMLElement
-  const unreservedLeft = prepareSideNote({ id: 'elsewhere', top: 10, side: 'left', column: 0, columns: 1 }, note, pageWithoutNumbers, text, paper, 4, [], '7')
+  const unreservedLeft = prepareSideNote(
+    { id: 'elsewhere', top: 10, side: 'left', column: 0, columns: 1 },
+    note,
+    pageWithoutNumbers,
+    text,
+    paper,
+    4,
+    [],
+    '7',
+  )
   expect(unreservedLeft.element.style.left).toBe('-16px')
   expect(unreservedLeft.element.style.width).toBe('12px')
-  const unreservedRight = prepareSideNote({ id: 'elsewhere', top: 10, side: 'right', column: 0, columns: 1 }, note, pageWithoutNumbers, text, paper, 4, [], '7')
+  const unreservedRight = prepareSideNote(
+    { id: 'elsewhere', top: 10, side: 'right', column: 0, columns: 1 },
+    note,
+    pageWithoutNumbers,
+    text,
+    paper,
+    4,
+    [],
+    '7',
+  )
   expect(unreservedRight.element.style.left).toBe('64px')
   expect(unreservedRight.element.style.width).toBe('12px')
 })
@@ -275,7 +310,14 @@ test('keeps side notes clear of inset margin numbers when the configured gap is 
 test('reports a placed side note that has no composed copy', () => {
   const { doc, page } = fakePage(1, '7')
   const entries: PreflightEntry[] = []
-  drawPageSideNotes({ page: 0, notes: [{ id: 'missing', top: 10, side: 'left', column: 0, columns: 1 }] }, page, config(), entries, doc, new Map())
+  drawPageSideNotes(
+    { page: 0, notes: [{ id: 'missing', top: 10, side: 'left', column: 0, columns: 1 }] },
+    page,
+    config(),
+    entries,
+    doc,
+    new Map(),
+  )
   expect(entries).toEqual([
     {
       check: 'margin-overset',
@@ -300,7 +342,10 @@ test('reports and deduplicates side notes crossing edges, furniture and margin n
   const items = [drawn('furniture', 30, 10), drawn('number', 60, 10), drawn('stack-a', 80, 15), drawn('stack-b', 82, 15)]
   const furniture = [{ getBoundingClientRect: () => rect(0, 30, 30, 20), getAttribute: () => 'head' }] as unknown as NodeListOf<Element>
   const numbers = [
-    { getBoundingClientRect: () => rect(5, 60, 20, 10), getAttribute: (name: string) => (name === 'data-segnavia-line-number' ? '10' : null) },
+    {
+      getBoundingClientRect: () => rect(5, 60, 20, 10),
+      getAttribute: (name: string) => (name === 'data-segnavia-line-number' ? '10' : null),
+    },
   ] as unknown as NodeListOf<Element>
   const entries: PreflightEntry[] = []
   stackPageSideNotes(items, 'left', 4, rect(0, 0, 100, 100), furniture, numbers, entries, '12')

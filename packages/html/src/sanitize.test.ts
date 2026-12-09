@@ -27,9 +27,9 @@ test('returns structured active-content findings with their asset refusals', () 
   expect(findings.find(({ element, construct }) => element === 'style' && construct === 'url()')?.refusals.map(({ url }) => url)).toEqual([
     'https://outside.example/style.png',
   ])
-  expect(findings.find(({ element, construct }) => element === 'style' && construct === '@import')?.refusals.map(({ url }) => url)).toEqual([
-    'https://outside.example/import.css',
-  ])
+  expect(findings.find(({ element, construct }) => element === 'style' && construct === '@import')?.refusals.map(({ url }) => url)).toEqual(
+    ['https://outside.example/import.css'],
+  )
   expect(findings.find(({ element, attribute }) => element === 'div' && attribute === 'style')?.refusals.map(({ url }) => url)).toEqual([
     'https://outside.example/attribute.png',
   ])
@@ -83,7 +83,10 @@ test('restores authored URLs in removed CSS labels', () => {
     },
     {
       html: '<p style="--segnavia-keep-with: url(https://bad.example/a.png)">x</p>',
-      expected: ['p[style] url()', 'p[style] --segnavia-keep-with: url(https://bad.example/a.png); the accepted values are next and previous'],
+      expected: [
+        'p[style] url()',
+        'p[style] --segnavia-keep-with: url(https://bad.example/a.png); the accepted values are next and previous',
+      ],
     },
   ]
 
@@ -143,7 +146,8 @@ describe('href fetches', () => {
   })
 
   test('judges fetches as the URL parser reads them', () => {
-    const html = '<svg><image href="&#127;#x"/><image href="&#127;data:image/png;base64,AAA"/></svg><img src="&#127;data:image/png;base64,AAA">'
+    const html =
+      '<svg><image href="&#127;#x"/><image href="&#127;data:image/png;base64,AAA"/></svg><img src="&#127;data:image/png;base64,AAA">'
     expect(sanitize(html, { links: { protocols: ['https:'] } })).toBe('<svg><image/><image/></svg><img>')
     expect(safeImageSource('\x7fdata:image/png;base64,AAA')).toBe(false)
     expect(safeImageSource('\tdata:image/png;base64,AAA')).toBe(true)

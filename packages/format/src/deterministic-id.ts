@@ -40,5 +40,10 @@ export function deterministicNewId(input: unknown): (owner?: string) => string {
 }
 
 export function documentHasId(input: unknown): input is { id: string } {
-  return typeof input === 'object' && input !== null && typeof (input as { id?: unknown }).id === 'string' && Boolean((input as { id?: string }).id)
+  return (
+    typeof input === 'object' &&
+    input !== null &&
+    typeof (input as { id?: unknown }).id === 'string' &&
+    Boolean((input as { id?: string }).id)
+  )
 }

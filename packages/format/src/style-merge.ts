@@ -26,7 +26,7 @@ export interface MergedStyleSheet {
   }
   textStyles: Record<string, OriginEntry<TextStyle>>
   pageGeometries: Record<string, OriginEntry<PageGeometry>>
-  motifs: Array<OriginEntry<Motif>>
+  motifs: OriginEntry<Motif>[]
   fonts: FontManifest
   css: { brand?: string; document?: string }
 }
@@ -57,7 +57,11 @@ function validateBasedOn(styles: Record<string, OriginEntry<TextStyle>>): MergeS
     if (entry.value.basedOn === undefined) continue
     const parent = styles[entry.value.basedOn]
     if (!parent)
-      return refusal(`textStyles.${name}.basedOn`, `style ${JSON.stringify(entry.value.basedOn)} is unknown`, 'add that text style or remove basedOn')
+      return refusal(
+        `textStyles.${name}.basedOn`,
+        `style ${JSON.stringify(entry.value.basedOn)} is unknown`,
+        'add that text style or remove basedOn',
+      )
     if (parent.value.kind !== entry.value.kind) {
       return refusal(
         `textStyles.${name}.basedOn`,
@@ -74,7 +78,11 @@ function validateBasedOn(styles: Record<string, OriginEntry<TextStyle>>): MergeS
       }
       chain.push(nextName)
       if (chain.length > 9) {
-        return refusal(`textStyles.${name}.basedOn`, `the inheritance chain is deeper than 8`, 'shorten the basedOn chain to at most 8 links')
+        return refusal(
+          `textStyles.${name}.basedOn`,
+          `the inheritance chain is deeper than 8`,
+          'shorten the basedOn chain to at most 8 links',
+        )
       }
       cursor = styles[nextName]?.value
     }

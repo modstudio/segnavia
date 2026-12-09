@@ -1,7 +1,17 @@
 import { align4, fixed, need, signature, type TagBounds, u16, u32 } from './binary.ts'
 import { interpolate, linearGrid, matrixInput, multilinear, type Samples, tetrahedral4 } from './interpolation.ts'
 import { invert3, matrix3 } from './spaces.ts'
-import { type ChannelCount, type ColorTable, type Curve, checked, clamp, type Matrix3, REVERSE_LUT, refuse, WELL_FORMED_ICC_PROFILE } from './types.ts'
+import {
+  type ChannelCount,
+  type ColorTable,
+  type Curve,
+  checked,
+  clamp,
+  type Matrix3,
+  REVERSE_LUT,
+  refuse,
+  WELL_FORMED_ICC_PROFILE,
+} from './types.ts'
 
 export interface TagRecord extends TagBounds {
   offset: number
@@ -21,7 +31,7 @@ function packed(bytes: Uint8Array, view: DataView, offset: number, length: numbe
   }
 }
 
-const parametric: Array<(p: number[], x: number) => number> = [
+const parametric: ((p: number[], x: number) => number)[] = [
   (p, x) => clamp(x) ** checked(p, 0, 'parametric curve'),
   (p, x) => {
     const g = checked(p, 0, 'parametric curve'),
@@ -112,7 +122,14 @@ function channels(bytes: Uint8Array, offset: number, expectedInputs: number, exp
     refuse(`${bounds.name} channel count ${inputs}->${outputs}`, `${expectedInputs}->${expectedOutputs}`)
 }
 
-export function parseMft(bytes: Uint8Array, view: DataView, record: TagRecord, type: 'mft1' | 'mft2', inputs: ChannelCount, outputs: ChannelCount): ColorTable {
+export function parseMft(
+  bytes: Uint8Array,
+  view: DataView,
+  record: TagRecord,
+  type: 'mft1' | 'mft2',
+  inputs: ChannelCount,
+  outputs: ChannelCount,
+): ColorTable {
   const { offset } = record
   need(offset, type === 'mft1' ? 48 : 52, record)
   channels(bytes, offset, inputs, outputs, record)
@@ -143,7 +160,9 @@ export function parseMft(bytes: Uint8Array, view: DataView, record: TagRecord, t
     outputChannels: outputs,
     encoding: type,
     run(values) {
-      let current: readonly number[] = values.map((value, channel) => interpolate(checked(inputTables, channel, `${type} input tables`), value))
+      let current: readonly number[] = values.map((value, channel) =>
+        interpolate(checked(inputTables, channel, `${type} input tables`), value),
+      )
       if (inputs === 3) {
         const fixedMatrix: Matrix3 = [
           checked(matrix, 0, `${type} matrix`),
@@ -251,7 +270,11 @@ export function parseMab(
   }
 }
 
-export function matrixTables(bytes: Uint8Array, view: DataView, records: Record<string, TagRecord>): { a2b: ColorTable; b2a: ColorTable } | undefined {
+export function matrixTables(
+  bytes: Uint8Array,
+  view: DataView,
+  records: Record<string, TagRecord>,
+): { a2b: ColorTable; b2a: ColorTable } | undefined {
   const names = ['rXYZ', 'gXYZ', 'bXYZ', 'rTRC', 'gTRC', 'bTRC']
   if (!names.every((name) => records[name])) return undefined
   const record = (name: string) => {
@@ -294,7 +317,12 @@ export function matrixTables(bytes: Uint8Array, view: DataView, records: Record<
   }
 }
 
-export function grayTables(bytes: Uint8Array, view: DataView, record: TagRecord, pcs: 'Lab ' | 'XYZ '): { a2b: ColorTable; b2a: ColorTable } {
+export function grayTables(
+  bytes: Uint8Array,
+  view: DataView,
+  record: TagRecord,
+  pcs: 'Lab ' | 'XYZ ',
+): { a2b: ColorTable; b2a: ColorTable } {
   const curve = parseCurve(bytes, view, record.offset, record).curve
   const scale = 32_768 / 65_535
   return {

@@ -11,7 +11,16 @@ const placements = {
 
 test('collects a missing placement only while its preflight check is enabled', async () => {
   const page = resolvePageHtml(Page.parse({ html: '<img data-segnavia-media="cover">' }))
-  const warned = await expandFramePage(page, undefined, signal, { resolve: async () => undefined }, 'screen', undefined, undefined, PREFLIGHT_PRESETS.default)
+  const warned = await expandFramePage(
+    page,
+    undefined,
+    signal,
+    { resolve: async () => undefined },
+    'screen',
+    undefined,
+    undefined,
+    PREFLIGHT_PRESETS.default,
+  )
   expect(warned.preflight).toEqual([
     { check: 'placement-missing', subject: 'cover', message: 'Placement cover is missing; supply a resolvable placement to clear it.' },
   ])
@@ -104,7 +113,11 @@ test('Book preparation resolves placed media through the book PDF field path', a
 })
 
 test('book preparation passes the established day to placements', async () => {
-  const book = parseBookFixture({ title: 'Placed', mode: 'continuous', chapters: [{ title: 'One', html: '<img data-segnavia-media="cover">' }] })
+  const book = parseBookFixture({
+    title: 'Placed',
+    mode: 'continuous',
+    chapters: [{ title: 'One', html: '<img data-segnavia-media="cover">' }],
+  })
   const day = { date: '2026-11-14', zone: 'UTC', kind: 'fixed' as const }
   let received: unknown
   await expandFrameBook(
@@ -150,7 +163,11 @@ test('book preparation passes the established day to placed sections', async () 
 })
 
 test('book preparation passes the established day to motif data', async () => {
-  const book = parseBookFixture({ title: 'Motif', mode: 'continuous', chapters: [{ title: 'One', html: '<div data-motif="dated"></div>' }] })
+  const book = parseBookFixture({
+    title: 'Motif',
+    mode: 'continuous',
+    chapters: [{ title: 'One', html: '<div data-motif="dated"></div>' }],
+  })
   const day = { date: '2026-11-14', zone: 'UTC', kind: 'fixed' as const }
   let received: unknown
   await expandFrameBook(
@@ -218,33 +235,56 @@ test('placed page entries become designed sections before the book is built', as
 })
 
 test('a live placed entry without placements holds its page with a placeholder', async () => {
-  const book = parseBookFixture({ title: 'Placed', mode: 'continuous', chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }] })
+  const book = parseBookFixture({
+    title: 'Placed',
+    mode: 'continuous',
+    chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }],
+  })
   const expanded = await expandFrameBook(book, undefined, signal)
   expect(bookDocument(expanded.book).html).toContain('data-segnavia-placement="missing"')
 })
 
 test('print refuses the first placed entry when placements are absent', async () => {
-  const book = parseBookFixture({ title: 'Placed', mode: 'continuous', chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }] })
+  const book = parseBookFixture({
+    title: 'Placed',
+    mode: 'continuous',
+    chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }],
+  })
   await expect(expandFrameBook(book, undefined, signal, undefined, 'print')).rejects.toThrow(
     'body.0 is a placed entry; pass placements to resolve placed entries',
   )
 })
 
 test('a placed section is not a chapter', () => {
-  const book = parseBookFixture({ title: 'Placed', mode: 'continuous', chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }] })
+  const book = parseBookFixture({
+    title: 'Placed',
+    mode: 'continuous',
+    chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }],
+  })
   expect(isChapter(book.body[0] as never)).toBe(false)
 })
 
 test('placed media entries use image resolution and missing reporting', async () => {
-  const book = parseBookFixture({ title: 'Placed', mode: 'continuous', chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }] })
+  const book = parseBookFixture({
+    title: 'Placed',
+    mode: 'continuous',
+    chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/missing' } }],
+  })
   const reports: unknown[] = []
-  const expanded = await expandFrameBook(book, undefined, signal, { resolve: async () => undefined, report: (entry) => reports.push(entry) })
+  const expanded = await expandFrameBook(book, undefined, signal, {
+    resolve: async () => undefined,
+    report: (entry) => reports.push(entry),
+  })
   expect(bookDocument(expanded.book).html).toContain('data-segnavia-placement="missing"')
   expect(reports).toEqual([{ address: 'media/missing', page: undefined, reason: 'missing' }])
 })
 
 test('a printed placed PDF entry emits the vector draw marker when a registry is present', async () => {
-  const book = parseBookFixture({ title: 'Placed', mode: 'continuous', chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/source' } }] })
+  const book = parseBookFixture({
+    title: 'Placed',
+    mode: 'continuous',
+    chapters: [{ kind: 'placed', placement: { kind: 'media', address: 'media/source' } }],
+  })
   const registry = new Map()
   const expanded = await expandFrameBook(
     book,
@@ -277,9 +317,16 @@ test('chooses placement widths from print, flowing, fixed, and paginated book vi
   const printed = Page.parse({ html: image, print: { paper: 'a4' } })
   await expandFramePage(resolvePageHtml(printed), undefined, signal, capture)
   await expandFramePage(resolvePageHtml(Page.parse({ html: image })), undefined, signal, capture)
-  await expandFramePage(resolvePageHtml(Page.parse({ html: image, size: { width: 'standard', height: 'auto' } })), undefined, signal, capture, 'screen', {
-    standard: 900,
-  })
+  await expandFramePage(
+    resolvePageHtml(Page.parse({ html: image, size: { width: 'standard', height: 'auto' } })),
+    undefined,
+    signal,
+    capture,
+    'screen',
+    {
+      standard: 900,
+    },
+  )
   await expandFramePage(resolvePageHtml(Page.parse({ html: image, size: { width: 'wide', height: 'auto' } })), undefined, signal, capture)
   await expandFramePage(resolvePageHtml(Page.parse({ html: image, size: { width: 600, height: 'auto' } })), undefined, signal, capture)
   await expandFramePage(resolvePageHtml(Page.parse({ html: image, size: { width: 420, height: 240 } })), undefined, signal, capture)

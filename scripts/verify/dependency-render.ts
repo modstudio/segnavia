@@ -5,8 +5,11 @@ import type { Renderer } from '@segnavia/render'
 import { screenPage } from '../screen-document.ts'
 import { pngPixels } from './browser-pixels.ts'
 
-const nfdCodePointMultiset = (value: string) => [...value.normalize('NFD').replace(/[\s\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '')].sort().join('')
-const redPng = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGO4IyIHRwzEcQDC4xDhSCTDUgAAAABJRU5ErkJggg==', 'base64'))
+const nfdCodePointMultiset = (value: string) =>
+  [...value.normalize('NFD').replace(/[\s\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, '')].sort().join('')
+const redPng = Uint8Array.from(
+  Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR4nGO4IyIHRwzEcQDC4xDhSCTDUgAAAABJRU5ErkJggg==', 'base64'),
+)
 
 export async function verifyDependencyRender(
   renderer: Renderer,
@@ -23,7 +26,10 @@ export async function verifyDependencyRender(
     origins: [{ origin: 'https://cdn.jsdelivr.net', kinds: ['script'] }],
     assets: async (request) =>
       request === url
-        ? { body: new TextEncoder().encode("document.getElementById('result').textContent='cache seam worked';pageReady()"), contentType: 'text/javascript' }
+        ? {
+            body: new TextEncoder().encode("document.getElementById('result').textContent='cache seam worked';pageReady()"),
+            contentType: 'text/javascript',
+          }
         : undefined,
   })
   const file = path.join(work, 'dependency.pdf')
@@ -32,7 +38,9 @@ export async function verifyDependencyRender(
     'an offline render fulfills an approved scripted dependency from the host cache',
     execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' }).includes('cache seam worked'),
   )
-  const missing = await refusal(renderer.pagePdf(page, { origins: [{ origin: 'https://cdn.jsdelivr.net', kinds: ['script'] }], waitForPageReady: false }))
+  const missing = await refusal(
+    renderer.pagePdf(page, { origins: [{ origin: 'https://cdn.jsdelivr.net', kinds: ['script'] }], waitForPageReady: false }),
+  )
   check('an approved dependency without a cache answer is refused by URL', missing.includes(url), missing)
   const lateUrl = 'https://cdn.jsdelivr.net/npm/segnavia-render-stub@1.2.3/late.js'
   const late = await refusal(
@@ -91,9 +99,17 @@ export async function verifyDependencyRender(
     limits: { assets: { each: redPng.byteLength - 1 } },
   }
   const pageCap = await refusal(renderer.pagePdf(imagePage, cappedOptions))
-  check('pagePdf carries a lowered per-asset cap into its inner render', pageCap.includes('limits.assets.each') && pageCap.includes(image), pageCap)
+  check(
+    'pagePdf carries a lowered per-asset cap into its inner render',
+    pageCap.includes('limits.assets.each') && pageCap.includes(image),
+    pageCap,
+  )
   const pagesCap = await refusal(renderer.pagesPdf([imagePage], cappedOptions))
-  check('pagesPdf carries a lowered per-asset cap into its inner render', pagesCap.includes('limits.assets.each') && pagesCap.includes(image), pagesCap)
+  check(
+    'pagesPdf carries a lowered per-asset cap into its inner render',
+    pagesCap.includes('limits.assets.each') && pagesCap.includes(image),
+    pagesCap,
+  )
 
   const secondImage = `${imageOrigin}/second.png`
   const imageBytes = redPng.byteLength
@@ -129,11 +145,17 @@ export async function verifyDependencyRender(
   const fontUrl = 'https://fonts.gstatic.com/s/notoserifhebrew/v1/hebrew.ttf'
   const markedHebrew = 'שָׁלוֹם'
   const hebrew = await renderer.pagePdf(
-    screenPage({ html: `<link rel="stylesheet" href="${fontCssUrl}"><p lang="he">${markedHebrew}</p>` }, { size: { width: 400, height: 200 } }),
+    screenPage(
+      { html: `<link rel="stylesheet" href="${fontCssUrl}"><p lang="he">${markedHebrew}</p>` },
+      { size: { width: 400, height: 200 } },
+    ),
     {
       assets: async (request) => {
         if (request === fontCssUrl) {
-          return { body: new TextEncoder().encode(`@font-face{font-family:Noto;src:url(${fontUrl})}p{font-family:Noto}`), contentType: 'text/css' }
+          return {
+            body: new TextEncoder().encode(`@font-face{font-family:Noto;src:url(${fontUrl})}p{font-family:Noto}`),
+            contentType: 'text/css',
+          }
         }
         if (request === fontUrl) {
           return {
@@ -148,5 +170,9 @@ export async function verifyDependencyRender(
   const hebrewFile = path.join(work, 'google-fonts-hebrew.pdf')
   writeFileSync(hebrewFile, hebrew)
   const extracted = execFileSync('pdftotext', [hebrewFile, '-'], { encoding: 'utf8' })
-  check('an offline Google Fonts render keeps every Hebrew mark', nfdCodePointMultiset(extracted) === nfdCodePointMultiset(markedHebrew), extracted)
+  check(
+    'an offline Google Fonts render keeps every Hebrew mark',
+    nfdCodePointMultiset(extracted) === nfdCodePointMultiset(markedHebrew),
+    extracted,
+  )
 }

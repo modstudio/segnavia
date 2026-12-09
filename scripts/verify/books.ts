@@ -36,7 +36,9 @@ import { readPreflightIssues } from './preflight.ts'
 export async function verifyBooks(h: Harness) {
   const { page, check } = h
   await page.goto(h.url('book.html'))
-  await Promise.all(['#book-en', '#book-he'].map((book) => page.frameLocator(`${book} iframe`).locator('.segnavia-contents-list').waitFor()))
+  await Promise.all(
+    ['#book-en', '#book-he'].map((book) => page.frameLocator(`${book} iframe`).locator('.segnavia-contents-list').waitFor()),
+  )
   const continuousBookStyle = await page
     .frameLocator('#book-en iframe')
     .locator('.book-css-check')
@@ -76,7 +78,11 @@ export async function verifyBooks(h: Harness) {
       .locator('body')
       .evaluate(() => window.location.href)
     const hostScroll = await page.evaluate(() => scrollY)
-    check(`${id} contents scroll the chapter into the frame`, contents && href === 'about:srcdoc' && hostScroll === 0, JSON.stringify({ href, hostScroll }))
+    check(
+      `${id} contents scroll the chapter into the frame`,
+      contents && href === 'about:srcdoc' && hostScroll === 0,
+      JSON.stringify({ href, hostScroll }),
+    )
     await page.locator(frame).screenshot({ path: path.join(EVIDENCE, `${id}-contents.png`) })
     const pageRef = page.frameLocator(`${frame} iframe`).locator('a[data-ref="page"][href="#far-shore"]')
     check(`${id} continuous page reference has no number`, (await pageRef.textContent()) === '')
@@ -120,7 +126,9 @@ async function paginatedFrame(h: Harness, id: string) {
   const frame = await element?.contentFrame()
   if (!frame) throw new Error(`The paginated book frame ${id} did not load.`)
   await frame.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 20_000 },
   )
@@ -133,7 +141,11 @@ async function inspectPaginated(h: Harness, id: string): Promise<PaginatedReport
 
 function checkMarkHeads(h: Harness, id: string, report: PaginatedReport) {
   const { check } = h
-  check(`${id} two-mark heads show each planned value and carry earlier values`, report.markHead.complete && report.markHead.carried, report.markHead.detail)
+  check(
+    `${id} two-mark heads show each planned value and carry earlier values`,
+    report.markHead.complete && report.markHead.carried,
+    report.markHead.detail,
+  )
   const pdfPages = execFileSync('pdftotext', ['-layout', path.join(SITE, `${id}.pdf`), '-'], { encoding: 'utf8' }).split('\f')
   const pdfMarks = report.markHead.values.map((head) => ({
     page: head.page,
@@ -159,7 +171,11 @@ async function checkParentMargins(h: Harness, frame: Awaited<ReturnType<typeof p
     JSON.stringify(report.spine),
   )
   h.check(`${id} every text box stays within its parent margins`, report.text.checked > 0 && report.text.outside === 0, report.text.detail)
-  h.check(`${id} every furniture strip has its parent's text width`, report.furniture.checked > 0 && report.furniture.matches, JSON.stringify(report.furniture))
+  h.check(
+    `${id} every furniture strip has its parent's text width`,
+    report.furniture.checked > 0 && report.furniture.matches,
+    JSON.stringify(report.furniture),
+  )
 }
 async function verifyPaginatedBooks(h: Harness) {
   const { page, check } = h
@@ -173,9 +189,17 @@ async function verifyPaginatedBooks(h: Harness) {
         const style = getComputedStyle(element)
         return { color: style.color, size: style.fontSize }
       })
-    check(`${id} book CSS styles paginated text color and size`, bookStyle.color === 'rgb(91, 42, 123)' && bookStyle.size === '23px', JSON.stringify(bookStyle))
+    check(
+      `${id} book CSS styles paginated text color and size`,
+      bookStyle.color === 'rgb(91, 42, 123)' && bookStyle.size === '23px',
+      JSON.stringify(bookStyle),
+    )
     const report = await inspectPaginated(h, id)
-    check(`${id} starts with direction-independent recto and verso faces`, report.faces.join(',') === 'recto,verso', JSON.stringify(report.faces))
+    check(
+      `${id} starts with direction-independent recto and verso faces`,
+      report.faces.join(',') === 'recto,verso',
+      JSON.stringify(report.faces),
+    )
     check(`${id} composed without a planner refusal`, !report.failure && report.pages > 1, report.failure ?? `${report.pages} pages`)
     check(
       `${id} every galley line is on exactly one window`,
@@ -198,13 +222,21 @@ async function verifyPaginatedBooks(h: Harness) {
       JSON.stringify(report.notes),
     )
     const noteInk = await frame.evaluate(inspectNoteViewGeometry)
-    check(`${id} every page note's text ink lies in its view`, noteInk.views > 0 && noteInk.outside === 0 && noteInk.empty === 0, noteInk.detail)
+    check(
+      `${id} every page note's text ink lies in its view`,
+      noteInk.views > 0 && noteInk.outside === 0 && noteInk.empty === 0,
+      noteInk.detail,
+    )
     check(
       `${id} column windows keep the galley's lines, balanced to one line`,
       report.columns.lost === 0 && report.columns.repeated === 0 && report.columns.balanced,
       JSON.stringify(report.columns),
     )
-    check(`${id} padded column blocks stay inside every window`, report.columnFit.checked > 0 && report.columnFit.outside === 0, report.columnFit.detail)
+    check(
+      `${id} padded column blocks stay inside every window`,
+      report.columnFit.checked > 0 && report.columnFit.outside === 0,
+      report.columnFit.detail,
+    )
     check(
       `${id} blanks have no furniture and openers have no running head`,
       report.furniture.blanksHaveNone && report.furniture.openersHaveNoHead && report.furniture.bodyHasFolio,
@@ -221,7 +253,9 @@ async function verifyPaginatedBooks(h: Harness) {
     }
     checkMarkHeads(h, id, report)
 
-    await frame.locator('[data-segnavia-pages] a[href="#segnavia-chapter-1"]:not([data-ref])').evaluate((element: HTMLAnchorElement) => element.click())
+    await frame
+      .locator('[data-segnavia-pages] a[href="#segnavia-chapter-1"]:not([data-ref])')
+      .evaluate((element: HTMLAnchorElement) => element.click())
     const landed = await frame.evaluate(() => {
       const target = document.getElementById('segnavia-chapter-1')
       if (!target) return false
@@ -242,15 +276,23 @@ async function verifyPaginatedBooks(h: Harness) {
       JSON.stringify({ spreadHasNoFurniture: designed.spreadHasNoFurniture, leafHasFurniture: designed.leafHasFurniture }),
     )
     await verifyPaginatedBlocks(h, frame, id)
-    check(`${id} contents page numbers equal the designed section's first page and its headings' pages`, designed.contents.matches, designed.contents.detail)
-    await frame.locator('[data-segnavia-pages] a[href="#spread-open"]:not([data-ref])').evaluate((element: HTMLAnchorElement) => element.click())
+    check(
+      `${id} contents page numbers equal the designed section's first page and its headings' pages`,
+      designed.contents.matches,
+      designed.contents.detail,
+    )
+    await frame
+      .locator('[data-segnavia-pages] a[href="#spread-open"]:not([data-ref])')
+      .evaluate((element: HTMLAnchorElement) => element.click())
     const spreadLanded = await frame.evaluate(() => {
       const target = document.getElementById('spread-open')
       if (!target) return false
       const box = target.getBoundingClientRect()
       return box.bottom > 0 && box.top < innerHeight
     })
-    await frame.locator('[data-segnavia-pages] a[href="#spread-recto"]:not([data-ref])').evaluate((element: HTMLAnchorElement) => element.click())
+    await frame
+      .locator('[data-segnavia-pages] a[href="#spread-recto"]:not([data-ref])')
+      .evaluate((element: HTMLAnchorElement) => element.click())
     const rectoLanded = await frame.evaluate(() => {
       const target = document.getElementById('spread-recto')
       if (!target) return false
@@ -294,7 +336,9 @@ async function checkOversizeBooks(h: Harness) {
   for (const id of ['book-paginated-oversize-en', 'book-paginated-oversize-he'] as const) {
     await page.goto(h.url(`${id}.html`))
     await page.waitForFunction(
-      () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+      () =>
+        document.documentElement.hasAttribute('data-segnavia-composed') ||
+        document.documentElement.hasAttribute('data-segnavia-compose-failure'),
       undefined,
       { timeout: 20_000 },
     )
@@ -323,7 +367,9 @@ async function verifyWorkbooks(h: Harness) {
       const pages = Array.from(document.querySelectorAll(`[data-segnavia-book-page][data-segnavia-flow="${flowId}"]`))
       const templates = pages.map((paper) => paper.querySelector('[data-template]')?.getAttribute('data-template') ?? '')
       const school = document.body.textContent ?? ''
-      const tableDir = Array.from(document.querySelectorAll('[data-segnavia-book-page] [data-region="table"]')).map((node) => getComputedStyle(node).direction)
+      const tableDir = Array.from(document.querySelectorAll('[data-segnavia-book-page] [data-region="table"]')).map(
+        (node) => getComputedStyle(node).direction,
+      )
       const contents = Array.from(document.querySelectorAll('.segnavia-contents-page[href^="#"]')).map((node) => {
         const target = (node.getAttribute('href') ?? '').slice(1)
         const paper = document.getElementById(target)?.closest('[data-segnavia-book-page]')
@@ -360,7 +406,11 @@ async function verifyWorkbooks(h: Harness) {
     )
     const expectedSchool = id === 'book-workbook-he' ? 'בית ספר הירדן' : 'Jordan School'
     check(`${id} host school name shows on the copyright page`, report.school.includes(expectedSchool), expectedSchool)
-    check(`${id} table regions are right to left`, report.tableDir.length > 0 && report.tableDir.every((dir) => dir === 'rtl'), report.tableDir.join(','))
+    check(
+      `${id} table regions are right to left`,
+      report.tableDir.length > 0 && report.tableDir.every((dir) => dir === 'rtl'),
+      report.tableDir.join(','),
+    )
     const fit = await frame.evaluate(() => {
       const el = document.querySelector('[data-segnavia-book-page] [data-region="lesson-text"] [data-fit]')
       if (!el) return { size: 0, overset: true, elements: -1 }
@@ -379,7 +429,9 @@ async function verifyWorkbooks(h: Harness) {
         fit.size < maxPx - 0.5,
       JSON.stringify(fit),
     )
-    await frame.locator('[data-segnavia-pages] a[href="#lesson-1"]:not([data-ref])').evaluate((element: HTMLAnchorElement) => element.click())
+    await frame
+      .locator('[data-segnavia-pages] a[href="#lesson-1"]:not([data-ref])')
+      .evaluate((element: HTMLAnchorElement) => element.click())
     const landed = await frame.evaluate(() => {
       const target = document.getElementById('lesson-1')
       if (!target) return false

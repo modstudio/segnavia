@@ -9,7 +9,12 @@ export class BoardMounts {
   private readonly mounted: (node: HTMLElement, id: string) => void
   private readonly removed: (id: string) => void
 
-  constructor(surface: HTMLElement, titles: BoardItemTitles, mounted: (node: HTMLElement, id: string) => void, removed: (id: string) => void) {
+  constructor(
+    surface: HTMLElement,
+    titles: BoardItemTitles,
+    mounted: (node: HTMLElement, id: string) => void,
+    removed: (id: string) => void,
+  ) {
     this.surface = surface
     this.titles = titles
     this.mounted = mounted

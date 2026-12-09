@@ -1,4 +1,6 @@
-export type StylePropertyMapping = { kind: 'css'; css: string } | { kind: 'direction' | 'language' | 'font' | 'columns' | 'composition' | 'non-formatting' }
+export type StylePropertyMapping =
+  | { kind: 'css'; css: string }
+  | { kind: 'direction' | 'language' | 'font' | 'columns' | 'composition' | 'non-formatting' }
 
 const css = (name: string): StylePropertyMapping => ({ kind: 'css', css: name })
 const nonFormatting: StylePropertyMapping = { kind: 'non-formatting' }

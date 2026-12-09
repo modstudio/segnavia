@@ -1,4 +1,12 @@
-import { bunSource, entryRuntime, entrySpecifier, PACKAGES, type PackageRule, SOURCE_CONDITION, type SourceExport } from '../../architecture.ts'
+import {
+  bunSource,
+  entryRuntime,
+  entrySpecifier,
+  PACKAGES,
+  type PackageRule,
+  SOURCE_CONDITION,
+  type SourceExport,
+} from '../../architecture.ts'
 
 export interface EntryRow {
   entry: string
@@ -30,8 +38,14 @@ function dataOnlyEntry(name: string, subpath: string, rule: PackageRule): boolea
   return rule.reads?.includes(specifier) === true || Object.values(PACKAGES).some((candidate) => candidate.reads?.includes(specifier))
 }
 
-export function missingSourceCondition(exports: PackageExports, name = '', rule: PackageRule = { runtime: 'universal', imports: [] }): string | undefined {
-  return Object.entries(exports).find(([subpath, conditions]) => conditions[SOURCE_CONDITION] === undefined && !dataOnlyEntry(name, subpath, rule))?.[0]
+export function missingSourceCondition(
+  exports: PackageExports,
+  name = '',
+  rule: PackageRule = { runtime: 'universal', imports: [] },
+): string | undefined {
+  return Object.entries(exports).find(
+    ([subpath, conditions]) => conditions[SOURCE_CONDITION] === undefined && !dataOnlyEntry(name, subpath, rule),
+  )?.[0]
 }
 
 export function sourceConditionRefusal(name: string, subpath: string): string {
@@ -73,7 +87,9 @@ export function firstDifferingEntry(actual: string, expected: EntryRow[]): strin
   const unexpected = actualLines.find((line) => !expectedLines.includes(line))
   if (unexpected !== undefined) return JSON.stringify(unexpected.trim())
   const index = actualLines.findIndex((line, lineIndex) => line !== expectedLines[lineIndex])
-  return index >= 2 ? (expected[index - 2]?.entry ?? JSON.stringify((actualLines[index] ?? '').trim())) : JSON.stringify((actualLines[index] ?? '').trim())
+  return index >= 2
+    ? (expected[index - 2]?.entry ?? JSON.stringify((actualLines[index] ?? '').trim()))
+    : JSON.stringify((actualLines[index] ?? '').trim())
 }
 
 export function withEntryTable(readme: string, table: string): string | undefined {

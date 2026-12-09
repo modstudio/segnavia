@@ -13,7 +13,11 @@ export function deckLoadOptions(input: string | DeckLoadOptions | undefined): De
   return { base: input.base, watched: input.watched === undefined ? undefined : validateWatchedSeed(input.watched) }
 }
 
-export function reportedDeckLoadOptions(target: EventTarget, input: string | DeckLoadOptions | undefined, subject?: string): DeckLoadOptions {
+export function reportedDeckLoadOptions(
+  target: EventTarget,
+  input: string | DeckLoadOptions | undefined,
+  subject?: string,
+): DeckLoadOptions {
   try {
     return deckLoadOptions(input)
   } catch (error) {

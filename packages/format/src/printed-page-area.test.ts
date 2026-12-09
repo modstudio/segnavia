@@ -20,12 +20,16 @@ test('a flowing section refuses parent pages with different text widths', () => 
         { name: 'opening', margin: { blockStart: 30, blockEnd: 10, inlineStart: 20, inlineEnd: 10 } },
         { name: 'body', margin: { blockStart: 10, blockEnd: 10, inlineStart: 25, inlineEnd: 10 } },
       ],
-      chapters: [{ title: 'One', html: '<p>Text</p>', parentRules: [{ when: { position: 'sectionFirst' }, parent: 'opening' }, { parent: 'body' }] }],
+      chapters: [
+        { title: 'One', html: '<p>Text</p>', parentRules: [{ when: { position: 'sectionFirst' }, parent: 'opening' }, { parent: 'body' }] },
+      ],
     }),
   )
   expect(result.success).toBe(false)
   if (!result.success)
-    expect(result.error.issues[0]?.message).toContain('the One flow uses parent pages "opening" (118mm) and "body" (113mm) with different text widths')
+    expect(result.error.issues[0]?.message).toContain(
+      'the One flow uses parent pages "opening" (118mm) and "body" (113mm) with different text widths',
+    )
 })
 
 test('every resolved parent page must leave a positive text area', () => {

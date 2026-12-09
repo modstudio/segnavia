@@ -83,7 +83,8 @@ function requireTargets(part: PrintedPart, expected: string[]): void {
   }
 }
 
-const sectionsFor = (sections: BookSectionInfo[], part: 'front' | 'body') => sections.filter((section) => bookPrintPart(section.division) === part)
+const sectionsFor = (sections: BookSectionInfo[], part: 'front' | 'body') =>
+  sections.filter((section) => bookPrintPart(section.division) === part)
 const openingSectionsFor = (sections: BookSectionInfo[], part: 'front' | 'body') =>
   sectionsFor(sections, part).filter((section) => section.opens !== 'continue')
 
@@ -105,7 +106,12 @@ function planBlanks(sections: BookSectionInfo[], destinations: Map<string, BookD
   return { ids, predicted }
 }
 
-function verifyStarts(label: string, sections: BookSectionInfo[], expected: Map<string, number>, actual: Map<string, BookDestination>): void {
+function verifyStarts(
+  label: string,
+  sections: BookSectionInfo[],
+  expected: Map<string, number>,
+  actual: Map<string, BookDestination>,
+): void {
   for (const section of sections) {
     const predicted = expected.get(section.id)
     const found = actual.get(section.id)?.page
@@ -129,7 +135,9 @@ async function printBody(book: Book, slots: PreparedSlots, options: ParsedBookPd
   let document = firstDocument
   let part = await inspect(await adapter.print(firstDocument.html, book, slots, options, 'body'))
   requireTargets(part, hashTargets(firstDocument))
-  const plan = book.rectoOpenings ? planBlanks(firstDocument.sections, part.destinations) : { ids: [], predicted: new Map<string, number>() }
+  const plan = book.rectoOpenings
+    ? planBlanks(firstDocument.sections, part.destinations)
+    : { ids: [], predicted: new Map<string, number>() }
   if (book.rectoOpenings) {
     const finalDocument = bookDocument(book, { part: 'body', targets: true, blankBefore: plan.ids })
     document = finalDocument
@@ -154,15 +162,25 @@ async function convergeBody(
   let finalDocument = source.document
   let expected = finalNumbers(ids, [numberSource(book, front.destinations, 'frontMatter'), numberSource(book, part.destinations, 'body')])
   for (let reprints = 1; reprints <= 3; reprints += 1) {
-    const document = bookDocument(book, { part: 'body', targets: true, crossLinks: true, blankBefore: source.blankBefore, pageNumbers: expected })
+    const document = bookDocument(book, {
+      part: 'body',
+      targets: true,
+      crossLinks: true,
+      blankBefore: source.blankBefore,
+      pageNumbers: expected,
+    })
     const printed = await inspect(await adapter.print(document.html, book, slots, options, 'body'))
     requireTargets(printed, hashTargets(document))
-    const actual = finalNumbers(ids, [numberSource(book, front.destinations, 'frontMatter'), numberSource(book, printed.destinations, 'body')])
+    const actual = finalNumbers(ids, [
+      numberSource(book, front.destinations, 'frontMatter'),
+      numberSource(book, printed.destinations, 'body'),
+    ])
     part = printed
     finalDocument = document
     const status = pageReferencePrintStatus(expected, actual, reprints)
     if (status.status === 'stable') {
-      if (book.rectoOpenings) verifyStarts('body', openingSectionsFor(source.document.sections, 'body'), source.predicted, part.destinations)
+      if (book.rectoOpenings)
+        verifyStarts('body', openingSectionsFor(source.document.sections, 'body'), source.predicted, part.destinations)
       return { part, document }
     }
     if (status.status === 'refused') throw new RenderRefusedError(status.message)
@@ -171,7 +189,14 @@ async function convergeBody(
   return { part, document: finalDocument }
 }
 
-async function printFront(book: Book, slots: PreparedSlots, source: BookDocument, body: PrintedPart, options: ParsedBookPdfOptions, adapter: BookPdfAdapter) {
+async function printFront(
+  book: Book,
+  slots: PreparedSlots,
+  source: BookDocument,
+  body: PrintedPart,
+  options: ParsedBookPdfOptions,
+  adapter: BookPdfAdapter,
+) {
   const sections = sectionsFor(source.sections, 'front')
   const headingIds = new Set(source.headings.map((heading) => heading.id))
   const pageReferences = new Set(source.pageReferenceTargets)
@@ -275,7 +300,12 @@ async function renderPaginatedBookPdf(
   return output
 }
 
-export async function renderBookPdf(input: Book, options: ParsedBookPdfOptions, adapter: BookPdfAdapter, day: AsOfDay): Promise<Uint8Array> {
+export async function renderBookPdf(
+  input: Book,
+  options: ParsedBookPdfOptions,
+  adapter: BookPdfAdapter,
+  day: AsOfDay,
+): Promise<Uint8Array> {
   const { value: book, slots } = await fillBookForDay(input, day, options.slots)
   const date = outputDate([day])
   const frames = bookSlotFrames(book)
@@ -301,7 +331,8 @@ export async function renderBookPdf(input: Book, options: ParsedBookPdfOptions, 
   const bodySetPoints = await continuousContentSetPoints(finalBody.document, finalBody.part, book.variables, adapter.textBaselines)
   const frontVariablePages = marginVariablePagesFor(frontSections, front.destinations, front.pages, frontBlankPages)
   const bodyVariablePages = marginVariablePagesFor(bodySections, finalBody.part.destinations, finalBody.part.pages, bodyBlankPages)
-  if (printedFront.trailingBlank && bodyVariablePages[0]) frontVariablePages[frontVariablePages.length - 1] = { ...bodyVariablePages[0], blank: true }
+  if (printedFront.trailingBlank && bodyVariablePages[0])
+    frontVariablePages[frontVariablePages.length - 1] = { ...bodyVariablePages[0], blank: true }
   const documentPages = [...frontVariablePages, ...bodyVariablePages]
   const contentValues = continuousMarginVariableValues(documentPages, book.variables, [
     ...frontSetPoints,
@@ -345,7 +376,14 @@ export async function renderBookPdf(input: Book, options: ParsedBookPdfOptions, 
   const direction = resolveDirection(book.dir, book.lang, book.title)
   const plan = planBookPages(marginFacts, direction)
   const parents = bookParents(book.page.margin, book.parentPages)
-  const margin = await adapter.print(marginDocument(book, plan, parents), book, slotsForDocument(slots, []), options, 'margin', marginCss(book, plan, parents))
+  const margin = await adapter.print(
+    marginDocument(book, plan, parents),
+    book,
+    slotsForDocument(slots, []),
+    options,
+    'margin',
+    marginCss(book, plan, parents),
+  )
   const joined = await joinBookPdf(book, bookDocument(book), front, finalBody.part, margin.bytes, date)
   const watermarked = adapter.watermark ? await adapter.watermark(joined, bookWatermarkPageFacts(book, [front, finalBody.part])) : joined
   const output = await finishBookPdf(book, watermarked, options, adapter)

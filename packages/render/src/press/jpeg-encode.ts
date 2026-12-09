@@ -1,5 +1,14 @@
 import { forwardDct, quantizeZigzag } from './jpeg-dct.ts'
-import { AC_LUM_BITS, AC_LUM_VALUES, DC_LUM_BITS, DC_LUM_VALUES, type HuffmanCode, huffmanCodes, scaleLuminanceQuant, ZIGZAG } from './jpeg-tables.ts'
+import {
+  AC_LUM_BITS,
+  AC_LUM_VALUES,
+  DC_LUM_BITS,
+  DC_LUM_VALUES,
+  type HuffmanCode,
+  huffmanCodes,
+  scaleLuminanceQuant,
+  ZIGZAG,
+} from './jpeg-tables.ts'
 
 interface Scan {
   bytes: Uint8Array
@@ -173,7 +182,15 @@ function writeHeaders(bytes: Scan, width: number, height: number, table: Uint8Ar
   writeByte(bytes, 0)
 }
 
-function encodeScan(scan: Scan, width: number, height: number, samples: Uint8Array, table: Uint8Array, dcTable: HuffmanCode[], acTable: HuffmanCode[]): void {
+function encodeScan(
+  scan: Scan,
+  width: number,
+  height: number,
+  samples: Uint8Array,
+  table: Uint8Array,
+  dcTable: HuffmanCode[],
+  acTable: HuffmanCode[],
+): void {
   const spatial = new Float64Array(64)
   const frequency = new Float64Array(64)
   const previousDc = [0, 0, 0, 0]

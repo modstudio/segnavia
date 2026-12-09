@@ -51,10 +51,18 @@ export const Cover = CoverShape.transform((cover) => ({
     ctx.addIssue({ code: 'custom', path: ['page', 'print', 'bleed'], message: 'page.print.bleed must be 0; remove bleed from the cover' })
   }
   if (print.safe !== 0) {
-    ctx.addIssue({ code: 'custom', path: ['page', 'print', 'safe'], message: 'page.print.safe must be 0; remove the safe area from the cover' })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['page', 'print', 'safe'],
+      message: 'page.print.safe must be 0; remove the safe area from the cover',
+    })
   }
   if (print.marks) {
-    ctx.addIssue({ code: 'custom', path: ['page', 'print', 'marks'], message: 'page.print.marks must be false; remove marks from the cover' })
+    ctx.addIssue({
+      code: 'custom',
+      path: ['page', 'print', 'marks'],
+      message: 'page.print.marks must be false; remove marks from the cover',
+    })
   }
   if (cover.page.scripts !== 'refuse') {
     ctx.addIssue({ code: 'custom', path: ['page', 'scripts'], message: "page.scripts must be 'refuse'; refuse scripts on the cover" })
@@ -99,14 +107,19 @@ function canonicalJson(value: unknown): string {
 
 function orderedMotifs(motifs: readonly Motif[]): Motif[] {
   return [...motifs].sort(
-    (left, right) => compareText(left.key, right.key) || compareText(left.revision, right.revision) || compareText(canonicalJson(left), canonicalJson(right)),
+    (left, right) =>
+      compareText(left.key, right.key) ||
+      compareText(left.revision, right.revision) ||
+      compareText(canonicalJson(left), canonicalJson(right)),
   )
 }
 
 export async function digestCoverMaterial(material: CoverDigestMaterial): Promise<string> {
   const subtle = globalThis.crypto?.subtle
   if (!subtle) {
-    throw new Error('SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.')
+    throw new Error(
+      'SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.',
+    )
   }
   const { id: _pageId, ...page } = material.page
   const canonical = canonicalJson({

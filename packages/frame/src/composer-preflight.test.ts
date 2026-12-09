@@ -14,8 +14,8 @@ import { embeddedSurfacePreflight, slotMarkCoverage } from './embedded-preflight
 function hjPage(
   overrides: Partial<{
     flow: string
-    windows: Array<{ flow: string; start: number; end: number }>
-    notes: Array<{ id: string; start: number; end: number }>
+    windows: { flow: string; start: number; end: number }[]
+    notes: { id: string; start: number; end: number }[]
   }> = {},
 ) {
   return {
@@ -61,14 +61,14 @@ test('waits for slot fit before publishing its one report', () => {
   expect(posted).toEqual([])
   expect(done).toBe(false)
   fitted?.({ name: 'overflowed' })
-  expect((posted[0] as { report: { issues: Array<{ check: string; subject: string }> } }).report.issues).toContainEqual(
+  expect((posted[0] as { report: { issues: { check: string; subject: string }[] } }).report.issues).toContainEqual(
     expect.objectContaining({ check: 'slot-overset', subject: 'name' }),
   )
   expect(done).toBe(true)
 })
 
 test('strict preflight refuses an unmeasured refuse slot', () => {
-  const posted: Array<{ report?: import('@segnavia/format').PreflightReport }> = []
+  const posted: { report?: import('@segnavia/format').PreflightReport }[] = []
   const failures: string[] = []
   const complete = new Function(
     'config',
@@ -102,7 +102,7 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
 })
 
 test('measures slot coverage without reporting slot overset when that check is off', () => {
-  const posted: Array<{ report?: import('@segnavia/format').PreflightReport }> = []
+  const posted: { report?: import('@segnavia/format').PreflightReport }[] = []
   const failures: string[] = []
   const profile = { ...PREFLIGHT_PRESETS.default, 'slot-overset': 'off', 'coverage-incomplete': 'error' } as const
   const complete = new Function(
@@ -137,7 +137,9 @@ test('measures slot coverage without reporting slot overset when that check is o
     coverage: { slots: { measured: 0, total: 1 } },
     issues: [{ check: 'coverage-incomplete', subject: 'slots', severity: 'error' }],
   })
-  expect(failures).toEqual(['Preflight measured 0 of 1 marked slot; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.'])
+  expect(failures).toEqual([
+    'Preflight measured 0 of 1 marked slot; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.',
+  ])
 })
 
 test('slot preflight coverage counts distinct marked keys and only measured states', () => {
@@ -153,7 +155,7 @@ test('slot mark coverage ignores inherited slot-fit properties', () => {
 })
 
 test('embedded surface preflight reports an unmeasured refuse mark under strict', () => {
-  const posted: Array<{ report: import('@segnavia/format').PreflightReport }> = []
+  const posted: { report: import('@segnavia/format').PreflightReport }[] = []
   const publish = new Function(
     'post',
     'document',
@@ -235,7 +237,9 @@ test('reports one composed paragraph at the folio showing its worst line', () =>
 
   const entries: PreflightEntry[] = []
   appendHjViolationEntries(
-    new Map([[paragraph, { spacing: { minimum: 80, desired: 100, maximum: 133 }, violation: { line: 1, ratio: 1.5, wordSpacingPercent: 149.5 } }]]),
+    new Map([
+      [paragraph, { spacing: { minimum: 80, desired: 100, maximum: 133 }, violation: { line: 1, ratio: 1.5, wordSpacingPercent: 149.5 } }],
+    ]),
     pages,
     ['10', '11'],
     entries,
@@ -290,7 +294,10 @@ test('names nested flow paragraphs by their block and position', () => {
     }) as unknown as Element
   const paragraphs = [paragraph(), paragraph()]
   flow.children.push(block as unknown as Element)
-  expect(paragraphs.map((held, index) => hjViolationSubject(held, index + 1))).toEqual(['body p block 1 paragraph 1', 'body p block 1 paragraph 2'])
+  expect(paragraphs.map((held, index) => hjViolationSubject(held, index + 1))).toEqual([
+    'body p block 1 paragraph 1',
+    'body p block 1 paragraph 2',
+  ])
 })
 
 test('does not collect H&J entries when the profile turns the check off', () => {

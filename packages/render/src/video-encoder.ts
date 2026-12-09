@@ -14,7 +14,9 @@ function processFailure(stderr: string): RenderRefusedError {
 }
 
 function startFailure(ffmpegPath: string, error: unknown): RenderRefusedError {
-  return new RenderRefusedError(`ffmpeg at ${ffmpegPath} could not start: ${(error as Error).message}; pass a working ffmpegPath to clear this refusal.`)
+  return new RenderRefusedError(
+    `ffmpeg at ${ffmpegPath} could not start: ${(error as Error).message}; pass a working ffmpegPath to clear this refusal.`,
+  )
 }
 
 async function closeCode(child: ChildProcessWithoutNullStreams, ffmpegPath: string): Promise<number | null> {
@@ -47,7 +49,9 @@ export function probeVideoEncoder(ffmpegPath: string, spawn: VideoSpawn = nodeSp
       const result = await outputOf(child, ffmpegPath)
       if (result.code !== 0) throw processFailure(result.output)
       if (!/\blibx264\b/.test(result.output)) {
-        throw new RenderRefusedError(`ffmpeg at ${ffmpegPath} has no libx264 encoder; install an ffmpeg build with libx264 to clear this refusal.`)
+        throw new RenderRefusedError(
+          `ffmpeg at ${ffmpegPath} has no libx264 encoder; install an ffmpeg build with libx264 to clear this refusal.`,
+        )
       }
     })()
     probes.set(ffmpegPath, probe)
@@ -96,7 +100,8 @@ export async function encodeVideo(
     })
     child.stdin.end()
     const code = await closed
-    if (signal?.aborted) throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
+    if (signal?.aborted)
+      throw new RenderRefusedError('deckVideo was aborted; retry with a signal that remains active to clear this refusal.')
     if (code !== 0) throw processFailure(stderr)
   } catch (error) {
     if (!hasClosed) child.kill('SIGKILL')

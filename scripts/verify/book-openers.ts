@@ -17,8 +17,14 @@ const parentRules = [
 ] as const
 const furniture = {
   regions: {
-    head: { edge: 'blockStart' as const, html: '<div>HEAD[<span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span>]</div>' },
-    foot: { edge: 'blockEnd' as const, html: '<div>FOLIO[<span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span>]</div>' },
+    head: {
+      edge: 'blockStart' as const,
+      html: '<div>HEAD[<span data-motif="segnavia:head-template" data-motif-name="segnavia:running-head"></span>]</div>',
+    },
+    foot: {
+      edge: 'blockEnd' as const,
+      html: '<div>FOLIO[<span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span>]</div>',
+    },
   },
 }
 
@@ -60,7 +66,12 @@ function fixture(hebrew: boolean, opens: 'any' | 'continue'): DocumentInput {
             id: 'opening-two',
             title: titles[1],
             opens,
-            children: [{ type: 'flow', html: `<h2 data-segnavia-listed="outline">TWO_HEADING</h2>${`<p>${'two '.repeat(45)}</p>`.repeat(9)}<p>TWO_END</p>` }],
+            children: [
+              {
+                type: 'flow',
+                html: `<h2 data-segnavia-listed="outline">TWO_HEADING</h2>${`<p>${'two '.repeat(45)}</p>`.repeat(9)}<p>TWO_END</p>`,
+              },
+            ],
           },
           {
             type: 'section',
@@ -93,7 +104,12 @@ async function render(renderer: Renderer, input: DocumentInput, css: string, key
   const work = mkdtempSync(path.join(tmpdir(), `segnavia-${key}-`))
   const file = path.join(work, 'book.pdf')
   writeFileSync(file, bytes)
-  return { plan, document: await PDFDocument.load(bytes), pages: pagesText(file), close: () => rmSync(work, { recursive: true, force: true }) }
+  return {
+    plan,
+    document: await PDFDocument.load(bytes),
+    pages: pagesText(file),
+    close: () => rmSync(work, { recursive: true, force: true }),
+  }
 }
 
 function blankDetail(plan: Plan, index: number): string {
@@ -123,7 +139,7 @@ function rectoContinueFixture(hebrew: boolean): DocumentInput {
   const input = fixture(hebrew, 'continue')
   input.rectoOpenings = true
   input.children.splice(0, 1)
-  const body = (input.children[0] as { children: Array<Record<string, unknown>> }).children
+  const body = (input.children[0] as { children: Record<string, unknown>[] }).children
   body.splice(2)
   body[0] = {
     ...body[0],
@@ -150,7 +166,9 @@ async function verifyContinuation(renderer: Renderer, check: Check, hebrew: bool
     const text = joined.pages[shared - 1] ?? ''
     const laterText = joined.pages[later - 1] ?? ''
     const folio = joined.plan.folios[shared - 1] ?? ''
-    const contentsShowsFolio = joined.pages.some((page) => page.split('\n').some((line) => containsText(line, title) && compact(line).includes(compact(folio))))
+    const contentsShowsFolio = joined.pages.some((page) =>
+      page.split('\n').some((line) => containsText(line, title) && compact(line).includes(compact(folio))),
+    )
     check(
       `${key} continue joins chapter two to chapter one's last PDF page and reduces the PDF page count`,
       shared === end && joined.document.getPageCount() < separate.document.getPageCount(),
@@ -191,7 +209,7 @@ async function verifyRecto(renderer: Renderer, check: Check, hebrew: boolean, cs
   const key = hebrew ? 'hebrew' : 'english'
   const rectoInput = fixture(hebrew, 'any')
   rectoInput.children.splice(0, 1)
-  const body = (rectoInput.children[0] as { children: Array<Record<string, unknown>> }).children
+  const body = (rectoInput.children[0] as { children: Record<string, unknown>[] }).children
   body[0] = { ...body[0], children: [{ type: 'flow', html: '<p>ODD_PAGE_SECTION</p>' }] }
   body[1] = { ...body[1], opens: 'recto', parentRules, children: [{ type: 'flow', html: '<p>RECTO_SECTION</p>' }] }
   const recto = await render(renderer, rectoInput, css, `recto-${key}`)

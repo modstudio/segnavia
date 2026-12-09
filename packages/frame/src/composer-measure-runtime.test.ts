@@ -15,7 +15,10 @@ test('the embedded table measurement includes every helper it calls', () => {
     getBoundingClientRect: () => ({ top: 10, bottom: 30 }),
     querySelectorAll: (selector: string) => (selector === 'tr' ? [row] : []),
   }
-  const rebuilt = new Function(`${embeddedComposerMeasureFunctions()}; return measureTableLines;`)() as (element: Element, origin: number) => unknown
+  const rebuilt = new Function(`${embeddedComposerMeasureFunctions()}; return measureTableLines;`)() as (
+    element: Element,
+    origin: number,
+  ) => unknown
   const originalStyle = globalThis.getComputedStyle
   const originalFilter = globalThis.NodeFilter
   globalThis.NodeFilter = { SHOW_TEXT: 4 } as typeof NodeFilter

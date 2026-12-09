@@ -8,11 +8,23 @@ import {
 } from '@tiptap/core'
 import { meaningfulAttributes } from './markdown-rich-source-attrs.ts'
 
-type Token = { raw?: string; type?: string; depth?: number; lang?: string; text?: string; tokens?: Token[]; items?: Token[] }
+interface Token {
+  raw?: string
+  type?: string
+  depth?: number
+  lang?: string
+  text?: string
+  tokens?: Token[]
+  items?: Token[]
+}
 type FormAttrs = Record<string, unknown>
-type AttributeContext = { parent?: () => Record<string, unknown> }
-type ParseContext = { parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown }
-type MarkdownRenderContext = {
+interface AttributeContext {
+  parent?: () => Record<string, unknown>
+}
+interface ParseContext {
+  parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown
+}
+interface MarkdownRenderContext {
   parent?: (node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) => string
 }
 
@@ -93,7 +105,7 @@ function safeFallbackFence(content: string, recorded: string): string {
 const stable = (value: unknown) => meaningfulAttributes(value, { keepEmptyArrays: true, omitDefaultTableSpans: true })
 const rowSignature = (row: JSONContent) => JSON.stringify(stable(row))
 
-function rowCells(line: string): Array<{ start: number; end: number }> {
+function rowCells(line: string): { start: number; end: number }[] {
   const pipes: number[] = []
   for (let index = 0; index < line.length; index++) {
     if (line[index] !== '|') continue
@@ -252,7 +264,8 @@ function orderedMarker(attrs: FormAttrs | undefined, index: number): string {
   const orderedDelimiter = attrs?.sourceOrderedDelimiter === ')' ? ')' : '.'
   const written = attrs?.sourceNumber
   const start = typeof attrs?.start === 'number' ? attrs.start : 1
-  const number = attrs?.sourceKeepWrittenNumbers && typeof written === 'string' && /^\d{1,9}$/.test(written) ? written : String(start + index)
+  const number =
+    attrs?.sourceKeepWrittenNumbers && typeof written === 'string' && /^\d{1,9}$/.test(written) ? written : String(start + index)
   return `${number}${orderedDelimiter} `
 }
 
@@ -272,7 +285,8 @@ function extendListItem(extension: AnyExtension): AnyExtension {
         helpers,
         () => {
           if (context.parentType === 'bulletList') return `${context.meta?.parentAttrs?.sourceBulletMarker ?? '-'} `
-          if (context.parentType === 'orderedList') return orderedMarker({ ...context.meta?.parentAttrs, ...node.attrs }, context.index ?? 0)
+          if (context.parentType === 'orderedList')
+            return orderedMarker({ ...context.meta?.parentAttrs, ...node.attrs }, context.index ?? 0)
           return '- '
         },
         context,
@@ -342,13 +356,17 @@ export function tableSourceExtension(extension: AnyExtension): AnyExtension {
       const rows = node.content ?? []
       const bodyLines = [lines[0] ?? '', ...lines.slice(2)]
       for (const [index, row] of rows.entries()) {
-        if (typeof row.attrs?.sourceRow === 'string' && row.attrs.sourceSignature === rowSignature(row)) bodyLines[index] = row.attrs.sourceRow
+        if (typeof row.attrs?.sourceRow === 'string' && row.attrs.sourceSignature === rowSignature(row))
+          bodyLines[index] = row.attrs.sourceRow
         else if (typeof row.attrs?.sourceRow === 'string' && typeof row.attrs.sourceSignature === 'string') {
           bodyLines[index] = changedRow(row.attrs.sourceRow, bodyLines[index] ?? '', row.attrs.sourceSignature, row)
         }
       }
       const columns = rows[0]?.content?.length ?? 0
-      const delimiter = node.attrs?.sourceColumns === columns && typeof node.attrs.sourceDelimiter === 'string' ? node.attrs.sourceDelimiter : (lines[1] ?? '')
+      const delimiter =
+        node.attrs?.sourceColumns === columns && typeof node.attrs.sourceDelimiter === 'string'
+          ? node.attrs.sourceDelimiter
+          : (lines[1] ?? '')
       return [bodyLines[0] ?? '', delimiter, ...bodyLines.slice(1)].join('\n')
     },
   })

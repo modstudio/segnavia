@@ -158,11 +158,15 @@ describe('idmlModel', () => {
       idmlModel([
         {
           name: 'designmap.xml',
-          bytes: bytes('<Document Self="doc"><DocumentPreference PageWidth="100" PageHeight="100"/><idPkg:Spread src="Spreads/s.xml"/></Document>'),
+          bytes: bytes(
+            '<Document Self="doc"><DocumentPreference PageWidth="100" PageHeight="100"/><idPkg:Spread src="Spreads/s.xml"/></Document>',
+          ),
         },
         {
           name: 'Spreads/s.xml',
-          bytes: bytes('<Spread Self="s"><Page Self="p"/><TextFrame ParentStory="story"><TextFramePreference TextColumnCount="many"/></TextFrame></Spread>'),
+          bytes: bytes(
+            '<Spread Self="s"><Page Self="p"/><TextFrame ParentStory="story"><TextFramePreference TextColumnCount="many"/></TextFrame></Spread>',
+          ),
         },
       ]),
     ).toThrow('TextColumnCount')

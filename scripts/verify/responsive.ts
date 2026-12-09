@@ -44,7 +44,9 @@ async function waitForFrameText(h: Harness, text: string) {
 }
 
 const playerHeightFacts = (player: HTMLElement & { shadowRoot: ShadowRoot }, measuredBarHeightSrc: string) => {
-  const measuredBarHeight = new Function(measuredBarHeightSrc)() as typeof import('../../packages/frame/src/player-layout.ts').measuredBarHeight
+  const measuredBarHeight = new Function(
+    measuredBarHeightSrc,
+  )() as typeof import('../../packages/frame/src/player-layout.ts').measuredBarHeight
   const root = player.shadowRoot
   const stage = root.querySelector('segnavia-stage') as HTMLElement
   const controls = (root.querySelector<HTMLElement>('segnavia-caption')?.offsetHeight ?? 0) + measuredBarHeight(root)
@@ -52,7 +54,9 @@ const playerHeightFacts = (player: HTMLElement & { shadowRoot: ShadowRoot }, mea
 }
 
 function compactChromeFits(measuredBarHeightSrc: string) {
-  const measuredBarHeight = new Function(measuredBarHeightSrc)() as typeof import('../../packages/frame/src/player-layout.ts').measuredBarHeight
+  const measuredBarHeight = new Function(
+    measuredBarHeightSrc,
+  )() as typeof import('../../packages/frame/src/player-layout.ts').measuredBarHeight
   const player = document.querySelector<HTMLElement>('segnavia-player')
   const root = player?.shadowRoot
   const stage = root?.querySelector<HTMLElement>('segnavia-stage')
@@ -87,11 +91,18 @@ export async function verifyResponsive(h: Harness) {
   frame = await frameFacts(h)
   h.check(
     'resizing a responsive stage reflows its frame and applies narrow CSS',
-    frameSettled && canvas.width === 360 && canvas.height === 640 && frame.width === 360 && frame.text === '360x640' && frame.background === 'rgb(220, 80, 60)',
+    frameSettled &&
+      canvas.width === 360 &&
+      canvas.height === 640 &&
+      frame.width === 360 &&
+      frame.text === '360x640' &&
+      frame.background === 'rgb(220, 80, 60)',
     JSON.stringify({ canvas, frame }),
   )
 
-  await h.page.locator('segnavia-stage').evaluate((stage: HTMLElement & { controller?: { go(index: number): Promise<void> } }) => stage.controller?.go(1))
+  await h.page
+    .locator('segnavia-stage')
+    .evaluate((stage: HTMLElement & { controller?: { go(index: number): Promise<void> } }) => stage.controller?.go(1))
   await h.page.waitForFunction(() => Boolean(document.querySelector('.segnavia-stage__canvas[data-active] .segnavia-stage__media')))
   canvas = await h.page.locator('segnavia-stage').evaluate(canvasFacts)
   const placement = fitImage({ width: 360, height: 640 }, { width: 1280, height: 400 }, 'contain')
@@ -113,9 +124,13 @@ export async function verifyResponsive(h: Harness) {
 
   await h.page.goto(h.url('responsive-thumbnail.html'))
   await h.page
-    .waitForFunction(() => Boolean(document.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('.segnavia-stage__canvas')), undefined, {
-      timeout: BOUNDED_WAIT_MS,
-    })
+    .waitForFunction(
+      () => Boolean(document.querySelector('segnavia-thumbnail')?.shadowRoot?.querySelector('.segnavia-stage__canvas')),
+      undefined,
+      {
+        timeout: BOUNDED_WAIT_MS,
+      },
+    )
     .catch(() => {})
   const thumbnail = await h.page.locator('segnavia-thumbnail').evaluate((element) => {
     const canvas = element.shadowRoot?.querySelector<HTMLElement>('.segnavia-stage__canvas')
@@ -169,7 +184,9 @@ export async function verifyResponsive(h: Harness) {
 
   await h.page.setViewportSize({ width: 720, height: 520 })
   await h.page.goto(h.url('responsive-player-height.html'))
-  await h.page.locator('segnavia-player').evaluate((player: HTMLElement & { controller?: { go(index: number): Promise<void> } }) => player.controller?.go(0))
+  await h.page
+    .locator('segnavia-player')
+    .evaluate((player: HTMLElement & { controller?: { go(index: number): Promise<void> } }) => player.controller?.go(0))
   await h.page.locator('iframe').waitFor()
   await h.page.waitForFunction(compactChromeFits, MEASURED_BAR_HEIGHT_SRC)
   const wideHeight = await h.page.locator('segnavia-player').evaluate(playerHeightFacts, MEASURED_BAR_HEIGHT_SRC)
@@ -200,7 +217,9 @@ export async function verifyResponsive(h: Harness) {
     host.style.inlineSize = '360px'
     host.style.blockSize = '640px'
   })
-  await h.page.waitForFunction(() => document.querySelector('segnavia-player')?.shadowRoot?.querySelector('.segnavia-stage__canvas')?.clientWidth === 360)
+  await h.page.waitForFunction(
+    () => document.querySelector('segnavia-player')?.shadowRoot?.querySelector('.segnavia-stage__canvas')?.clientWidth === 360,
+  )
   await h.page.waitForFunction(compactChromeFits, MEASURED_BAR_HEIGHT_SRC)
   const narrowHeight = await h.page.locator('segnavia-player').evaluate(playerHeightFacts, MEASURED_BAR_HEIGHT_SRC)
   h.check(

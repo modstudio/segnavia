@@ -45,7 +45,17 @@ export const ELEMENT_PROPERTIES = {
       'profile',
       'serveFrame',
     ],
-    ['asof', 'segnavia-controller', 'segnavia-fit', 'segnavia-frame-mount', 'segnavia-frame-release', 'preflight', 'fontfailure', 'error', 'refusalchange'],
+    [
+      'asof',
+      'segnavia-controller',
+      'segnavia-fit',
+      'segnavia-frame-mount',
+      'segnavia-frame-release',
+      'preflight',
+      'fontfailure',
+      'error',
+      'refusalchange',
+    ],
   ),
   thumbnail: descriptor(
     HEADLESS_ELEMENTS.thumbnail,
@@ -115,8 +125,16 @@ export const ELEMENT_PROPERTIES = {
       'segnavia-board-view',
     ],
   ),
-  boardList: descriptor(HEADLESS_ELEMENTS.boardList, ['target', 'searchItems', 'labels'], ['segnavia-board-search-error', 'segnavia-board-select']),
-  boardToolbar: descriptor(HEADLESS_ELEMENTS.boardToolbar, ['target', 'list', 'shareable', 'labels'], ['segnavia-board-list-toggle', 'segnavia-board-share']),
+  boardList: descriptor(
+    HEADLESS_ELEMENTS.boardList,
+    ['target', 'searchItems', 'labels'],
+    ['segnavia-board-search-error', 'segnavia-board-select'],
+  ),
+  boardToolbar: descriptor(
+    HEADLESS_ELEMENTS.boardToolbar,
+    ['target', 'list', 'shareable', 'labels'],
+    ['segnavia-board-list-toggle', 'segnavia-board-share'],
+  ),
   page: descriptor(
     HEADLESS_ELEMENTS.page,
     [
@@ -285,7 +303,11 @@ function report(error: unknown): void {
 function setterNames(element: object): string[] {
   const names = new Set<string>()
   const nativePrototype = globalThis.HTMLElement?.prototype ?? Object.prototype
-  for (let prototype = Object.getPrototypeOf(element); prototype && prototype !== nativePrototype; prototype = Object.getPrototypeOf(prototype)) {
+  for (
+    let prototype = Object.getPrototypeOf(element);
+    prototype && prototype !== nativePrototype;
+    prototype = Object.getPrototypeOf(prototype)
+  ) {
     for (const name of Object.getOwnPropertyNames(prototype)) if (Object.getOwnPropertyDescriptor(prototype, name)?.set) names.add(name)
   }
   return [...names]

@@ -3,7 +3,9 @@ import { type BoardShapes, itemHeight } from './board-geometry.ts'
 import { SECTION_GAP, SECTION_MIN_SIZE, SECTION_PADDING, SECTION_TITLE_ROOM } from './board-section-constants.ts'
 import type { Box, Point } from './deck.ts'
 
-export type GridDropTarget = { anchor: string; side: 'before' | 'after'; axis: 'row' | 'column' } | { row: number; column: number; axis: 'cell' }
+export type GridDropTarget =
+  | { anchor: string; side: 'before' | 'after'; axis: 'row' | 'column' }
+  | { row: number; column: number; axis: 'cell' }
 
 export function cellsInOrder(ids: readonly string[], columns: number): GridCell[] {
   return ids.map((id, index) => ({ id, row: Math.floor(index / columns), column: index % columns }))
@@ -127,14 +129,19 @@ export function layoutSection(board: Board, shapes: BoardShapes, id: string): Bo
   if (section.items.length === 0)
     return {
       ...board,
-      sections: board.sections.map((entry) => (entry.id === id ? { ...entry, cells: [], rectangle: { ...entry.rectangle, ...SECTION_MIN_SIZE } } : entry)),
+      sections: board.sections.map((entry) =>
+        entry.id === id ? { ...entry, cells: [], rectangle: { ...entry.rectangle, ...SECTION_MIN_SIZE } } : entry,
+      ),
     }
   const grid = sectionGrid(board, shapes, section)
   const { cells } = grid
   const positions = new Map<string, Point>()
   for (const cell of cells) {
     const width = dimensions(board, shapes, cell.id).width
-    positions.set(cell.id, { x: physicalX(board, grid, grid.columnStarts[cell.column] ?? 0, width), y: grid.innerY + (grid.rowStarts[cell.row] ?? 0) })
+    positions.set(cell.id, {
+      x: physicalX(board, grid, grid.columnStarts[cell.column] ?? 0, width),
+      y: grid.innerY + (grid.rowStarts[cell.row] ?? 0),
+    })
   }
   return {
     ...board,
@@ -148,7 +155,11 @@ export function layoutSection(board: Board, shapes: BoardShapes, id: string): Bo
             ...entry,
             cells,
             items: cells.map((cell) => cell.id),
-            rectangle: { ...entry.rectangle, width: grid.width + SECTION_PADDING * 2, height: grid.height + SECTION_PADDING * 2 + SECTION_TITLE_ROOM },
+            rectangle: {
+              ...entry.rectangle,
+              width: grid.width + SECTION_PADDING * 2,
+              height: grid.height + SECTION_PADDING * 2 + SECTION_TITLE_ROOM,
+            },
           }
         : entry,
     ),
@@ -248,7 +259,10 @@ export function removeFromGrid(board: Board, shapes: BoardShapes, ids: readonly 
       const removedCells = cells.filter((cell) => removed.has(cell.id))
       const kept = cells
         .filter((cell) => !removed.has(cell.id))
-        .map((cell) => ({ ...cell, column: cell.column - removedCells.filter((gone) => gone.row === cell.row && gone.column < cell.column).length }))
+        .map((cell) => ({
+          ...cell,
+          column: cell.column - removedCells.filter((gone) => gone.row === cell.row && gone.column < cell.column).length,
+        }))
       return updateSection(section, kept)
     }),
   }
@@ -280,5 +294,8 @@ export function insertIntoGrid(board: Board, shapes: BoardShapes, id: string, id
         return cell
       })
     : cells
-  return { ...removed, sections: removed.sections.map((entry) => (entry.id === id ? updateSection(entry, [...shifted, ...inserted]) : entry)) }
+  return {
+    ...removed,
+    sections: removed.sections.map((entry) => (entry.id === id ? updateSection(entry, [...shifted, ...inserted]) : entry)),
+  }
 }

@@ -46,7 +46,11 @@ describe('bytesToBase64', () => {
 describe('fontCss', () => {
   test('writes an approved URL face without embedding bytes', () => {
     const url = 'https://assets.example/fonts/body.woff2'
-    expect(fontFaceCss({ family: 'Remote Face', url, format: 'woff2' }, [{ origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' }])).toBe(
+    expect(
+      fontFaceCss({ family: 'Remote Face', url, format: 'woff2' }, [
+        { origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' },
+      ]),
+    ).toBe(
       '@font-face{font-family:"Remote Face";src:url("https://assets.example/fonts/body.woff2") format("woff2");font-weight:normal;font-style:normal;font-display:block}',
     )
   })
@@ -60,9 +64,10 @@ describe('fontCss', () => {
   })
 
   test('canonicalizes an approved URL before writing it into style text', () => {
-    const css = fontFaceCss({ family: 'Remote Face', url: 'https://assets.example/fonts/body.woff2?</style><script>alert(1)</script>', format: 'woff2' }, [
-      { origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' },
-    ])
+    const css = fontFaceCss(
+      { family: 'Remote Face', url: 'https://assets.example/fonts/body.woff2?</style><script>alert(1)</script>', format: 'woff2' },
+      [{ origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' }],
+    )
     expect(css).not.toContain('</style')
     expect(css).not.toContain('<script')
     expect(css).toContain('%3C/style%3E%3Cscript%3Ealert(1)%3C/script%3E')
@@ -71,7 +76,14 @@ describe('fontCss', () => {
   test('extracts a named collection face before writing CSS', () => {
     const css = fontCss({
       app: new Map(),
-      local: [{ family: 'Collection Face', data: oneFaceCollection('CollectionFace-Regular'), format: 'collection', postscriptName: 'CollectionFace-Regular' }],
+      local: [
+        {
+          family: 'Collection Face',
+          data: oneFaceCollection('CollectionFace-Regular'),
+          format: 'collection',
+          postscriptName: 'CollectionFace-Regular',
+        },
+      ],
     })
     expect(css).toContain('data:font/ttf;base64,')
     expect(css).toContain('format("truetype")')
@@ -79,7 +91,8 @@ describe('fontCss', () => {
   })
 
   test('translates collection resolution refusals to the HTML refusal type', () => {
-    const work = () => fontCss({ app: new Map(), local: [face({ family: 'Collection Face', format: 'collection', postscriptName: 'Missing' })] })
+    const work = () =>
+      fontCss({ app: new Map(), local: [face({ family: 'Collection Face', format: 'collection', postscriptName: 'Missing' })] })
     expect(work).toThrow(FontCssRefusedError)
     expect(work).toThrow('font declared as a collection does not contain a font collection')
     try {
@@ -91,7 +104,8 @@ describe('fontCss', () => {
         {
           code: 'font-face',
           subject: undefined,
-          message: 'font declared as a collection does not contain a font collection; send bytes with a ttcf signature to clear this refusal.',
+          message:
+            'font declared as a collection does not contain a font collection; send bytes with a ttcf signature to clear this refusal.',
         },
       ])
     }
@@ -230,13 +244,16 @@ describe('fontCss', () => {
       expect(malformed).toThrow(weightMessage)
     }
     for (const invalid of [null, {}, ['100 900'], [100, 900]]) {
-      const malformed = () => fontCss({ app: new Map(), local: [face({ family: 'Face', weight: invalid as unknown as FontFace['weight'] })] })
+      const malformed = () =>
+        fontCss({ app: new Map(), local: [face({ family: 'Face', weight: invalid as unknown as FontFace['weight'] })] })
       expect(malformed).toThrow(FontCssRefusedError)
       expect(malformed).toThrow(weightMessage)
     }
     const style = () => fontCss({ app: new Map(), local: [face({ family: 'Face', style: 'italic;}body{' as FontFace['style'] })] })
     expect(style).toThrow(FontCssRefusedError)
-    expect(style).toThrow("The face \"Face\" could not establish a font-style of 'normal' or 'italic'; supply 'normal' or 'italic' to clear this refusal.")
+    expect(style).toThrow(
+      "The face \"Face\" could not establish a font-style of 'normal' or 'italic'; supply 'normal' or 'italic' to clear this refusal.",
+    )
     const format = () => fontCss({ app: new Map(), local: [face({ family: 'Face', format: 'woff2;}body{' as FontFace['format'] })] })
     expect(format).toThrow(FontCssRefusedError)
     expect(format).toThrow(

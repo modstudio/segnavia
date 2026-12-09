@@ -34,7 +34,8 @@ if (!('part' in windowValue.Element.prototype)) {
     configurable: true,
     get(this: Element) {
       return {
-        add: (...tokens: string[]) => this.setAttribute('part', [...new Set([...(this.getAttribute('part')?.split(/\s+/) ?? []), ...tokens])].join(' ')),
+        add: (...tokens: string[]) =>
+          this.setAttribute('part', [...new Set([...(this.getAttribute('part')?.split(/\s+/) ?? []), ...tokens])].join(' ')),
       }
     },
   })

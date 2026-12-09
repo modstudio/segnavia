@@ -19,7 +19,11 @@ export interface Harness {
   state(selector: string): Promise<Record<string, string | undefined>>
   // The test runs in the page, so it can use only its own arguments: pass
   // anything it needs as `arg`.
-  waitFor<A = undefined>(selector: string, test: (data: DOMStringMap, arg: A) => boolean, options?: { arg?: A; timeout?: number }): Promise<void>
+  waitFor<A = undefined>(
+    selector: string,
+    test: (data: DOMStringMap, arg: A) => boolean,
+    options?: { arg?: A; timeout?: number },
+  ): Promise<void>
   // A real click at the center of a frame, as a presenter makes. Playwright's
   // element click misplaces a target inside a scaled, sandboxed frame.
   clickFrame(selector: string): Promise<void>
@@ -113,7 +117,7 @@ export async function openHarness(): Promise<Harness> {
       await page
         .waitForFunction(
           ([css, body, arg]) => {
-            const element = document.querySelector(css as string) as HTMLElement | null
+            const element = document.querySelector(css) as HTMLElement | null
             // The test arrives as source, since a function cannot cross into the page.
             return element ? new Function('data', 'arg', `return (${body})(data, arg)`)(element.dataset, arg) : false
           },

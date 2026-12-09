@@ -32,12 +32,16 @@ const SlotDeclarationShape = {
   minSize: z.number().positive().finite().optional(),
 } as const
 
-function validateOverflow(slot: { type: SlotType; overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number }, ctx: z.RefinementCtx) {
+function validateOverflow(
+  slot: { type: SlotType; overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number },
+  ctx: z.RefinementCtx,
+) {
   if ((slot.type === 'qr' || slot.type === 'image') && slot.overflow !== 'wrap') {
     ctx.addIssue({ code: 'custom', path: ['overflow'], message: `overflow cannot be declared for ${slot.type} slots` })
   }
   if (slot.type === 'qr' || slot.type === 'image') {
-    if (slot.minSize !== undefined) ctx.addIssue({ code: 'custom', path: ['minSize'], message: `minSize cannot be declared for ${slot.type} slots` })
+    if (slot.minSize !== undefined)
+      ctx.addIssue({ code: 'custom', path: ['minSize'], message: `minSize cannot be declared for ${slot.type} slots` })
   } else if (slot.overflow !== 'shrink' && slot.minSize !== undefined) {
     ctx.addIssue({ code: 'custom', path: ['minSize'], message: 'minSize can be declared only when overflow is shrink' })
   }
@@ -117,7 +121,7 @@ export interface SlotsOptions {
   report?: (report: SlotReport) => void
 }
 
-export function mergeSlotDeclarations(...groups: ReadonlyArray<readonly SlotDeclaration[]>): SlotDeclaration[] {
+export function mergeSlotDeclarations(...groups: readonly (readonly SlotDeclaration[])[]): SlotDeclaration[] {
   const merged = new Map<string, SlotDeclaration>()
   for (const slot of groups.flat()) {
     const previous = merged.get(slot.key)

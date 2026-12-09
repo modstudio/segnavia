@@ -19,7 +19,9 @@ test('document paints its sheets immediately, then resolves and reports one shar
   let slotCalls = 0
   let paints = 0
   const events: unknown[] = []
-  const pages = Array.from({ length: 3 }, (_, index) => Page.parse({ id: String(index), html: '<p>Page</p>', asOf: { kind: 'anchor', anchor: 'week' } }))
+  const pages = Array.from({ length: 3 }, (_, index) =>
+    Page.parse({ id: String(index), html: '<p>Page</p>', asOf: { kind: 'anchor', anchor: 'week' } }),
+  )
   const documentViewer = {
     isConnected: true,
     sourceValues: pages,
@@ -108,5 +110,5 @@ test('a document collection pass writes the page day before applying host slots'
   const filled = documentViewer.filledHtml?.[0]
   expect(filled).toContain('Avi')
   expect(filled).toContain('2026-11-14')
-  expect((documentViewer.pageDayContexts as Array<{ slots: SlotsOptions }>)[0]?.slots).toEqual({})
+  expect((documentViewer.pageDayContexts as { slots: SlotsOptions }[])[0]?.slots).toEqual({})
 })

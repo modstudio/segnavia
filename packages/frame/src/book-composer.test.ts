@@ -29,7 +29,12 @@ test('embedded region geometry includes its physical-margin dependency', () => {
   ) => { top: number; left: number; width: number; height: number }
 
   expect(
-    embedded('blockStart', { blockStart: 10, blockEnd: 10, inlineStart: 30, inlineEnd: 40 }, { width: 100, height: 200 }, { direction: 'rtl', face: 'recto' }),
+    embedded(
+      'blockStart',
+      { blockStart: 10, blockEnd: 10, inlineStart: 30, inlineEnd: 40 },
+      { width: 100, height: 200 },
+      { direction: 'rtl', face: 'recto' },
+    ),
   ).toEqual({ top: 0, left: 40, width: 100, height: 10 })
 })
 
@@ -169,8 +174,8 @@ test('composer reads the section numbering attributes written by the book docume
     ],
   })
   const html = bookDocument(book).html
-  const cover = html.match(/<section[^>]*id="cover"(?:\s[^>]*)?>/)?.[0]
-  const text = html.match(/<section[^>]*id="text"(?:\s[^>]*)?>/)?.[0]
+  const cover = /<section[^>]*id="cover"(?:\s[^>]*)?>/.exec(html)?.[0]
+  const text = /<section[^>]*id="text"(?:\s[^>]*)?>/.exec(html)?.[0]
   expect(cover).toBeDefined()
   expect(text).toBeDefined()
   expect(flowSectionNumbering(startTagElement(cover ?? ''))).toEqual({ counted: false, restart: undefined })
@@ -185,21 +190,30 @@ describe('decideBookMeasurement', () => {
 
   test('retries deferred line measurement and page planning within the bound', () => {
     expect(
-      decideBookMeasurement({ ...facts, flows: [{ id: 'chapter-1', sourceBlocks: 1, contentBlocks: 1, measuredLines: 0 }], visibleElapsedMs: 999 }, 1_000),
+      decideBookMeasurement(
+        { ...facts, flows: [{ id: 'chapter-1', sourceBlocks: 1, contentBlocks: 1, measuredLines: 0 }], visibleElapsedMs: 999 },
+        1_000,
+      ),
     ).toBe('retry')
     expect(decideBookMeasurement({ ...facts, plannedPages: 0, visibleElapsedMs: 999 }, 1_000)).toBe('retry')
   })
 
   test('composes measured or empty source content', () => {
     expect(decideBookMeasurement(facts, 1_000)).toBe('compose')
-    expect(decideBookMeasurement({ ...facts, flows: [{ id: 'cover', sourceBlocks: 0, contentBlocks: 0, measuredLines: 0 }], plannedPages: 0 }, 1_000)).toBe(
-      'compose',
-    )
+    expect(
+      decideBookMeasurement(
+        { ...facts, flows: [{ id: 'cover', sourceBlocks: 0, contentBlocks: 0, measuredLines: 0 }], plannedPages: 0 },
+        1_000,
+      ),
+    ).toBe('compose')
   })
 
   test('refuses deferred line measurement or page planning at the bound', () => {
     expect(
-      decideBookMeasurement({ ...facts, flows: [{ id: 'chapter-1', sourceBlocks: 1, contentBlocks: 1, measuredLines: 0 }], visibleElapsedMs: 1_000 }, 1_000),
+      decideBookMeasurement(
+        { ...facts, flows: [{ id: 'chapter-1', sourceBlocks: 1, contentBlocks: 1, measuredLines: 0 }], visibleElapsedMs: 1_000 },
+        1_000,
+      ),
     ).toBe('refuse')
     expect(decideBookMeasurement({ ...facts, plannedPages: 0, visibleElapsedMs: 1_000 }, 1_000)).toBe('refuse')
   })
@@ -243,7 +257,7 @@ describe('block keeps', () => {
   test('a previous keep becomes a next keep on the preceding block of its flow', () => {
     const first = {}
     const held = { keepWithPrevious: true }
-    const blocks: Array<{ keepWithNext?: boolean; keepWithPrevious?: boolean }> = [first]
+    const blocks: { keepWithNext?: boolean; keepWithPrevious?: boolean }[] = [first]
     appendMeasuredBlock(blocks, held)
     expect(blocks).toEqual([{ keepWithNext: true }, {}])
   })
@@ -311,7 +325,10 @@ describe('block keeps', () => {
     const script = composerScript('{"fontLoads":[{"font":"body","sample":"A"}]}')
     const loaded = script.indexOf('var loaded=')
     const fontLoads = script.indexOf('var fontLoads=loaded.then', loaded)
-    const fontsReady = script.indexOf('var fontsReady=fontLoads.then(function(){return document.fonts?document.fonts.ready:undefined;})', fontLoads)
+    const fontsReady = script.indexOf(
+      'var fontsReady=fontLoads.then(function(){return document.fonts?document.fonts.ready:undefined;})',
+      fontLoads,
+    )
     const wait = script.indexOf('Promise.all([loaded,', fontsReady)
     const compose = script.indexOf('var composeWhenMeasurable=async function()', wait)
     expect(script).toContain('loadDeclaredFonts')

@@ -51,7 +51,11 @@ describe('impositionBoxes', () => {
       margin: { top: 10, right: 0, bottom: 10, left: 0 },
     })
     const [front] = impositionBoxes(imposition, { bleed: 2 })
-    expect(front).toEqual({ side: 'front', trim: { x: 0, y: 10, width: 300, height: 100 }, bleedBox: { x: 0, y: 8, width: 300, height: 104 } })
+    expect(front).toEqual({
+      side: 'front',
+      trim: { x: 0, y: 10, width: 300, height: 100 },
+      bleedBox: { x: 0, y: 8, width: 300, height: 104 },
+    })
   })
 
   test('outer crop marks lie outside the imposed bleed box', () => {

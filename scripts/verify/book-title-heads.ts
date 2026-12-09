@@ -17,7 +17,9 @@ export async function verifyBookTitleHeads(h: Harness): Promise<void> {
       }
     })
     const expected =
-      language === 'he' ? { title: 'ספר ההפלגה', section: 'התחלה', dir: 'rtl' } : { title: 'The Book of Tides', section: 'Beginning', dir: 'ltr' }
+      language === 'he'
+        ? { title: 'ספר ההפלגה', section: 'התחלה', dir: 'rtl' }
+        : { title: 'The Book of Tides', section: 'Beginning', dir: 'ltr' }
     h.check(
       `${id} shows the book title and section title in opposite heads with resolved directions`,
       report.book.text === expected.title &&

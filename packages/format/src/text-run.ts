@@ -18,7 +18,9 @@ interface RunTextFieldOptions {
 
 export const runTextField = (field: string, options: RunTextFieldOptions) =>
   z.union([
-    options.emptyString === 'allowed' ? z.string() : z.string().min(1, `${field} cannot be empty; omit ${field} or give it text to clear this refusal`),
+    options.emptyString === 'allowed'
+      ? z.string()
+      : z.string().min(1, `${field} cannot be empty; omit ${field} or give it text to clear this refusal`),
     z.array(textRun(field)).min(1, `${field} cannot be an empty run list; omit ${field} or add a text run to clear this refusal`),
   ])
 

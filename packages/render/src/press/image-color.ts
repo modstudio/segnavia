@@ -33,7 +33,8 @@ const refuse = (found: string, supported: string): never => {
 
 export function grayTable(profile: Profile): Uint8Array {
   const table = new Uint8Array(256)
-  for (let value = 0; value < 256; value++) table[value] = Math.round(destinationColor(profile, [value / 255, value / 255, value / 255], 0)[0] * 255)
+  for (let value = 0; value < 256; value++)
+    table[value] = Math.round(destinationColor(profile, [value / 255, value / 255, value / 255], 0)[0] * 255)
   return table
 }
 
@@ -61,13 +62,28 @@ export function buildGrayImageLookup(profile: Profile, size = 33): GrayLookup {
       gf = g - g0,
       bf = b - b0
     const mix = (first: number, second: number, amount: number) => first + (second - first) * amount
-    const low = mix(mix(table[at(r0, g0, b0)] ?? 0, table[at(r1, g0, b0)] ?? 0, rf), mix(table[at(r0, g1, b0)] ?? 0, table[at(r1, g1, b0)] ?? 0, rf), gf)
-    const high = mix(mix(table[at(r0, g0, b1)] ?? 0, table[at(r1, g0, b1)] ?? 0, rf), mix(table[at(r0, g1, b1)] ?? 0, table[at(r1, g1, b1)] ?? 0, rf), gf)
+    const low = mix(
+      mix(table[at(r0, g0, b0)] ?? 0, table[at(r1, g0, b0)] ?? 0, rf),
+      mix(table[at(r0, g1, b0)] ?? 0, table[at(r1, g1, b0)] ?? 0, rf),
+      gf,
+    )
+    const high = mix(
+      mix(table[at(r0, g0, b1)] ?? 0, table[at(r1, g0, b1)] ?? 0, rf),
+      mix(table[at(r0, g1, b1)] ?? 0, table[at(r1, g1, b1)] ?? 0, rf),
+      gf,
+    )
     return Math.round(mix(low, high, bf))
   }
 }
 
-function writeProfilePixel(state: ImageColorState, output: Uint8Array, pixel: number, rgb: [number, number, number], gray: boolean, mask: MaskContext): void {
+function writeProfilePixel(
+  state: ImageColorState,
+  output: Uint8Array,
+  pixel: number,
+  rgb: [number, number, number],
+  gray: boolean,
+  mask: MaskContext,
+): void {
   const [red, green, blue] = rgb
   if (mask !== 'none') {
     output[pixel] = Math.round(pdfMaskLuminosity([red / 255, green / 255, blue / 255])[0] * 255)
@@ -78,7 +94,8 @@ function writeProfilePixel(state: ImageColorState, output: Uint8Array, pixel: nu
     return
   }
   const converted = state.convert([red / 255, green / 255, blue / 255])
-  for (let channel = 0; channel < 4; channel++) output[pixel * 4 + channel] = Math.round(Math.max(0, Math.min(1, converted[channel] ?? 0)) * 255)
+  for (let channel = 0; channel < 4; channel++)
+    output[pixel * 4 + channel] = Math.round(Math.max(0, Math.min(1, converted[channel] ?? 0)) * 255)
 }
 
 export function profileRgb(state: ImageColorState, source: Uint8Array, space: BaseSpace, mask: MaskContext, pixels: number): Uint8Array {

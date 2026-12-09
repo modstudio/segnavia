@@ -24,14 +24,25 @@ export async function verifyHebrewFaceGoldens(renderer: Renderer, work: string, 
         name === 'hebrew'
           ? {
               family: face.family,
-              faces: [{ family: face.family, data: readFileSync(path.join(fonts, face.file)), format: 'truetype', unicodeRange: HEBREW_UNICODE_RANGE }],
+              faces: [
+                {
+                  family: face.family,
+                  data: readFileSync(path.join(fonts, face.file)),
+                  format: 'truetype',
+                  unicodeRange: HEBREW_UNICODE_RANGE,
+                },
+              ],
               generic: 'serif',
             }
           : undefined,
     }
     const page = screenPage(
       { html },
-      { size: { width: 816, height: 1056 }, settings: { lang: 'he', dir: 'rtl' }, style: { fonts: { hebrew: { faces: [{ script: 'hebrew' }] } } } },
+      {
+        size: { width: 816, height: 1056 },
+        settings: { lang: 'he', dir: 'rtl' },
+        style: { fonts: { hebrew: { faces: [{ script: 'hebrew' }] } } },
+      },
     )
     const pdf = await renderer.pagePdf(page, { fontSource: source })
     const file = path.join(work, `hebrew-face-${face.id}.pdf`)

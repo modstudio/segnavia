@@ -38,7 +38,9 @@ describe('Board', () => {
   })
 
   test('refuses invalid auto-section cells', () => {
-    expect(refusal({ ...valid, sections: [{ ...valid.sections[0], cells: [{ id: 'other', row: 0, column: 0 }] }] })).toContain('cell "other" is not a member')
+    expect(refusal({ ...valid, sections: [{ ...valid.sections[0], cells: [{ id: 'other', row: 0, column: 0 }] }] })).toContain(
+      'cell "other" is not a member',
+    )
     expect(refusal({ ...valid, sections: [{ ...valid.sections[0], cells: [] }] })).toContain('member "deck" has no cell')
     expect(
       refusal({
@@ -69,7 +71,9 @@ describe('Board', () => {
         ],
       }),
     ).toContain('shares position (0, 0)')
-    expect(refusal({ ...valid, sections: [{ ...valid.sections[0], cells: [{ id: 'deck', row: -1, column: 0.5 }] }] })).toContain('invalid track index')
+    expect(refusal({ ...valid, sections: [{ ...valid.sections[0], cells: [{ id: 'deck', row: -1, column: 0.5 }] }] })).toContain(
+      'invalid track index',
+    )
   })
 
   test('refuses an id duplicated across lists and says what clears it', () => {

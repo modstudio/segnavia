@@ -5,7 +5,11 @@ export function controllerDevice(options: ControllerOptions): Device {
   return options.device ?? 'desktop'
 }
 
-export function changeControllerDevice(options: ControllerOptions, value: Device, prefetched: Map<string, Promise<ResolvedContent>>): boolean {
+export function changeControllerDevice(
+  options: ControllerOptions,
+  value: Device,
+  prefetched: Map<string, Promise<ResolvedContent>>,
+): boolean {
   if (value === controllerDevice(options)) return false
   options.device = value
   prefetched.clear()

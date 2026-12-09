@@ -26,7 +26,9 @@ describe('HTML editor extensions', () => {
       selectable: true,
       draggable: false,
     })
-    expect(htmlEditorExtensions(HtmlProfile.parse({ blocks: { p: true }, marks: [] }), atomOptions).some(({ name }) => name === 'atom')).toBe(false)
+    expect(
+      htmlEditorExtensions(HtmlProfile.parse({ blocks: { p: true }, marks: [] }), atomOptions).some(({ name }) => name === 'atom'),
+    ).toBe(false)
   })
 
   test('keeps an absent direction absent and writes an explicit direction', () => {

@@ -7,7 +7,7 @@ if (!sourcePath) throw new Error('Pass the path to a hyph-*.tex file.')
 const source = readFileSync(sourcePath, 'utf8')
 
 function block(command: string): string {
-  const match = source.match(new RegExp(`\\\\${command}\\s*\\{([\\s\\S]*?)\\n\\}`))
+  const match = new RegExp(`\\\\${command}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(source)
   if (!match?.[1]) throw new Error(`${sourcePath} has no \\${command} block.`)
   return match[1]
 }
@@ -17,8 +17,8 @@ function entries(command: string): string[] {
 }
 
 function notice(): string {
-  const copyright = source.match(/^% copyright: (.+)$/m)?.[1]
-  const lines = source.match(/^% licence:\n% {5}text: >\n((?:% {9}.*\n)+)/m)?.[1]
+  const copyright = /^% copyright: (.+)$/m.exec(source)?.[1]
+  const lines = /^% licence:\n% {5}text: >\n((?:% {9}.*\n)+)/m.exec(source)?.[1]
   if (!copyright || !lines) throw new Error(`${sourcePath} has no copyright notice.`)
   return [
     copyright,

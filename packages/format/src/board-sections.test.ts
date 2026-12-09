@@ -13,7 +13,10 @@ import {
   settleBoard,
 } from './index.ts'
 
-const shapes = { items: { one: { width: 100, height: 50 }, two: { width: 100, height: 100 }, three: { width: 100, height: 100 } }, labels: {} }
+const shapes = {
+  items: { one: { width: 100, height: 50 }, two: { width: 100, height: 100 }, three: { width: 100, height: 100 } },
+  labels: {},
+}
 const board = (direction: Board['direction'] = 'ltr'): Board => ({
   title: 'Board',
   direction,
@@ -50,7 +53,10 @@ describe('section fitting and membership', () => {
     const moved = assignMembership(joined, shapes, ['one'], { x: 520, y: 100 })
     expect(moved.sections.map((section) => section.items)).toEqual([['two', 'three'], ['one']])
     expect(assignMembership(moved, shapes, ['one'], { x: 900, y: 900 }).sections[1]?.items).toEqual([])
-    const stacked = { ...board(), sections: board().sections.map((section) => ({ ...section, rectangle: { x: 0, y: 0, width: 600, height: 300 } })) }
+    const stacked = {
+      ...board(),
+      sections: board().sections.map((section) => ({ ...section, rectangle: { x: 0, y: 0, width: 600, height: 300 } })),
+    }
     expect(assignMembership(stacked, shapes, ['one'], { x: 520, y: 100 }).sections[1]?.items).toEqual(['three', 'one'])
   })
 
@@ -94,7 +100,9 @@ describe('section room', () => {
     const value = {
       ...board(),
       items: board().items.map((item) => (item.id === 'three' ? { ...item, x: 380 } : item)),
-      sections: board().sections.map((section, index) => (index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 330 } } : section)),
+      sections: board().sections.map((section, index) =>
+        index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 330 } } : section,
+      ),
     }
     const settled = makeRoom(value, shapes, ['first'])
     expect(settled.sections[0]).toEqual(value.sections[0])
@@ -116,7 +124,9 @@ describe('section room', () => {
   test('moves a section with its members', () => {
     const value = {
       ...board(),
-      sections: board().sections.map((section, index) => (index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 300 } } : section)),
+      sections: board().sections.map((section, index) =>
+        index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 300 } } : section,
+      ),
     }
     const settled = makeRoom(value, shapes, ['first'])
     const beforeX = value.sections[1]?.rectangle.x

@@ -53,7 +53,10 @@ function recordBindings(document: HtmlDocument): Map<string, HtmlElement[]> {
   return bindings
 }
 
-function refuseUnboundSlots(template: NonNullable<RecordValueSection['recordTemplate']>, bindings: ReadonlyMap<string, HtmlElement[]>): void {
+function refuseUnboundSlots(
+  template: NonNullable<RecordValueSection['recordTemplate']>,
+  bindings: ReadonlyMap<string, HtmlElement[]>,
+): void {
   for (const slot of template.slots) {
     if (!bindings.has(slot.key)) {
       throw new RangeError(
@@ -91,5 +94,5 @@ export function bindRecordValues<T extends RecordValueSection>(section: T): Boun
     if (direction !== null) bodyPoint.attribs.dir = direction
   }
   const { recordBody: _recordBody, recordTemplate: _recordTemplate, values: _values, ...bound } = section
-  return { ...bound, html: serialize(document) } as BoundRecordSection<T>
+  return { ...bound, html: serialize(document) }
 }

@@ -184,7 +184,12 @@ function mergeNested(data: Record<string, unknown>, host: Record<string, unknown
 
 function validateHostCallbacks(call: RenderOptionSchemaCall, value: Record<string, unknown>, host: Record<string, unknown>): void {
   const preflight = host.preflight
-  if (isRecord(preflight) && Object.hasOwn(preflight, 'report') && preflight.report !== undefined && typeof preflight.report !== 'function') {
+  if (
+    isRecord(preflight) &&
+    Object.hasOwn(preflight, 'report') &&
+    preflight.report !== undefined &&
+    typeof preflight.report !== 'function'
+  ) {
     throw new RenderRefusedError(
       'The preflight option needs a report function; pass preflight: { profile, report(report) {} }, or omit report to clear this refusal.',
     )
@@ -198,7 +203,11 @@ function validateHostCallbacks(call: RenderOptionSchemaCall, value: Record<strin
   }
 }
 
-function checkHostValues(call: RenderOptionSchemaCall, value: RenderSchemaOptions, limits: RenderOptions['limits']): Partial<RenderOptions> {
+function checkHostValues(
+  call: RenderOptionSchemaCall,
+  value: RenderSchemaOptions,
+  limits: RenderOptions['limits'],
+): Partial<RenderOptions> {
   const hostValue = value as RenderOptions & { fonts?: unknown }
   if (typeof hostValue.localFonts === 'object' && hostValue.localFonts !== null && 'limits' in hostValue.localFonts) {
     parseLimits({ localFonts: { limits: hostValue.localFonts.limits } }, 'host')
@@ -215,7 +224,9 @@ function checkHostValues(call: RenderOptionSchemaCall, value: RenderSchemaOption
   }
   const placements = hostValue.placements ? checkedPlacements(hostValue.placements, limits, DRAW_PLACED_PDFS[call]) : undefined
   return {
-    ...(HOST_PATHS[call].some(([key]) => key === 'assetBudget') && hostValue.assetBudget === undefined ? { assetBudget: { bytes: 0 } } : {}),
+    ...(HOST_PATHS[call].some(([key]) => key === 'assetBudget') && hostValue.assetBudget === undefined
+      ? { assetBudget: { bytes: 0 } }
+      : {}),
     progress: checkRenderProgress(hostValue.progress),
     ...(placements === undefined ? {} : { placements }),
   }
@@ -276,7 +287,9 @@ export function parseRenderCallOptions(
   return {
     ...merged,
     ...(call === 'pdfPageImage' && merged.page === undefined ? { page: 1 } : {}),
-    ...(call === 'deckVideo' || merged.preflight === undefined ? {} : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
+    ...(call === 'deckVideo' || merged.preflight === undefined
+      ? {}
+      : { preflight: resolveRenderPreflight(merged.preflight as RenderPreflightOptions, call) }),
     ...checkHostValues(call, value, (result.data as { limits?: RenderOptions['limits'] }).limits),
   }
 }

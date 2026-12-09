@@ -34,7 +34,9 @@ function corner(values: Record<string, string>, name: 'TopLeft' | 'TopRight' | '
 function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFrame | undefined {
   const story = node.attributes.ParentStory
   if (!story) return undefined
-  const setting = node.children.find((child) => child.name === 'Properties')?.children.find((child) => child.name === 'AnchoredObjectSetting')
+  const setting = node.children
+    .find((child) => child.name === 'Properties')
+    ?.children.find((child) => child.name === 'AnchoredObjectSetting')
   const style = flattenedStyle(styles, node.attributes.AppliedObjectStyle, 'object')
   const values = { ...style, ...node.attributes }
   const strokeWeight = finite(values.StrokeWeight)
@@ -62,7 +64,9 @@ function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFra
 
 export function parseAnchoredFrames(stories: IdmlStory[], styles: IdmlStyle[]): IdmlAnchoredFrame[] {
   return stories.flatMap((story) =>
-    story.root ? descendants(story.root).flatMap((node) => (node.name === 'TextFrame' ? [anchoredFrame(node, styles)].filter(Boolean) : [])) : [],
+    story.root
+      ? descendants(story.root).flatMap((node) => (node.name === 'TextFrame' ? [anchoredFrame(node, styles)].filter(Boolean) : []))
+      : [],
   ) as IdmlAnchoredFrame[]
 }
 
@@ -74,7 +78,11 @@ function cornerDeclarations(frame: IdmlAnchoredFrame, direction: TextDirection):
   )
 }
 
-export function anchoredFrameStyle(frame: IdmlAnchoredFrame, resolveColor: (color: string) => string | undefined, direction: TextDirection): string {
+export function anchoredFrameStyle(
+  frame: IdmlAnchoredFrame,
+  resolveColor: (color: string) => string | undefined,
+  direction: TextDirection,
+): string {
   const output = [`display:inline-block`, `inline-size:${formatRoundedNumber(frame.width ?? 0)}pt`, `vertical-align:baseline`]
   const fill = frame.fill ? resolveColor(frame.fill) : undefined
   if (fill && fill !== 'none') output.push(`background:${fill}`)

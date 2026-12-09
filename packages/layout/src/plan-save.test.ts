@@ -80,7 +80,11 @@ describe('saved book plans', () => {
   test('refuses the page whose saved variable value changed', () => {
     const measurements = input({
       variables: [{ name: 'topic', kind: 'text', from: 'content', pick: 'first' }],
-      flows: [flow('chapter', 'chapter', [block('text', 'p', 1, 1, 12, 0, { id: 'paragraph', variables: [{ name: 'topic', value: 'Before', line: 6 }] })])],
+      flows: [
+        flow('chapter', 'chapter', [
+          block('text', 'p', 1, 1, 12, 0, { id: 'paragraph', variables: [{ name: 'topic', value: 'Before', line: 6 }] }),
+        ]),
+      ],
     })
     const saved = savePlan(measurements, planned(measurements), numbering)
     const changed = structuredClone(measurements)
@@ -147,7 +151,13 @@ describe('saved book plans', () => {
     const measurements = input({
       geometry: { textHeight: 50, notesGap: 10 },
       flows: [flow('chapter', 'chapter', [block('text', 'p', 1, 1, 2, 0, { footnoteRefs: [{ note: 'note-1', line: 1 }] })])],
-      notes: [{ id: 'note-1', series: 'footnote', lines: Array.from({ length: 6 }, (_, index) => ({ top: index * 10, bottom: (index + 1) * 10 })) }],
+      notes: [
+        {
+          id: 'note-1',
+          series: 'footnote',
+          lines: Array.from({ length: 6 }, (_, index) => ({ top: index * 10, bottom: (index + 1) * 10 })),
+        },
+      ],
     })
     const saved = savePlan(measurements, planned(measurements), numbering)
     const changed = structuredClone(measurements)
@@ -211,7 +221,10 @@ describe('saved book plans', () => {
 
   test('names the first page whose section geometry changed', () => {
     const measurements = input({
-      flows: [flow('one', 'chapter', [block('text', 'p', 1, 1, 2, 0)]), { ...flow('two', 'chapter', [block('text', 'p', 2, 1, 2, 0)]), pageGeometry: 'wide' }],
+      flows: [
+        flow('one', 'chapter', [block('text', 'p', 1, 1, 2, 0)]),
+        { ...flow('two', 'chapter', [block('text', 'p', 2, 1, 2, 0)]), pageGeometry: 'wide' },
+      ],
       pageGeometries: { wide: { width: 800, height: 600 } },
     })
     const saved = savePlan(measurements, planned(measurements), numbering)
@@ -276,7 +289,10 @@ describe('saved book plans', () => {
   test('records forced break ids and preserves their saved pages', () => {
     const measurements = input({
       flows: [
-        flow('chapter', 'chapter', [block('text', 'p', 1, 1, 2, 0, { id: 'before' }), block('text', 'p', 1, 2, 2, 20, { id: 'forced', breakBefore: true })]),
+        flow('chapter', 'chapter', [
+          block('text', 'p', 1, 1, 2, 0, { id: 'before' }),
+          block('text', 'p', 1, 2, 2, 20, { id: 'forced', breakBefore: true }),
+        ]),
       ],
     })
     const plan = planned(measurements)

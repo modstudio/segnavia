@@ -49,6 +49,10 @@ export async function prepareShownPage(
   return { ...expanded, resolved }
 }
 
-export function slotsForShownPage(page: Pick<HtmlPage, 'html'>, slots: SlotsOptions | undefined, day: AsOfDay | undefined): SlotsOptions | undefined {
+export function slotsForShownPage(
+  page: Pick<HtmlPage, 'html'>,
+  slots: SlotsOptions | undefined,
+  day: AsOfDay | undefined,
+): SlotsOptions | undefined {
   return day ? slotsWithDay(slots, day, slots?.source, hasAsOfBinding(page.html)) : slots
 }

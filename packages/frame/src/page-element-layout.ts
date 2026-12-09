@@ -22,7 +22,13 @@ export function clearPageFrame(element: HTMLElement, height: PageFrameHeightStat
   delete element.dataset.measured
 }
 
-export function mountPageFrame(element: HTMLElement, page: Page, widths: PageWidths | undefined, label: string, forms?: FormsOption): HTMLIFrameElement {
+export function mountPageFrame(
+  element: HTMLElement,
+  page: Page,
+  widths: PageWidths | undefined,
+  label: string,
+  forms?: FormsOption,
+): HTMLIFrameElement {
   element.toggleAttribute('data-composed-papers', Boolean(page.printedPages))
   const sheet = document.createElement('div')
   sheet.className = 'segnavia-page__sheet'

@@ -11,7 +11,11 @@ export async function verifyPaperPicker(h: Harness) {
   await page.keyboard.press('Tab')
   const named = JSON.parse(await pickerValue()) as { paper: string }
   const selected = await paper.inputValue()
-  check('the paper picker selects and emits a named paper from the keyboard', named.paper === selected && selected !== 'a4', JSON.stringify(named))
+  check(
+    'the paper picker selects and emits a named paper from the keyboard',
+    named.paper === selected && selected !== 'a4',
+    JSON.stringify(named),
+  )
 
   await paper.selectOption('custom')
   await picker.locator('input[name="width"]').fill('100')
@@ -19,7 +23,11 @@ export async function verifyPaperPicker(h: Harness) {
   await picker.locator('input[name="height"]').fill('150')
   await picker.locator('input[name="height"]').press('Tab')
   const custom = JSON.parse(await pickerValue()) as { paper: unknown }
-  check('the paper picker emits a custom size', JSON.stringify(custom.paper) === '{"width":100,"height":150,"unit":"mm"}', JSON.stringify(custom))
+  check(
+    'the paper picker emits a custom size',
+    JSON.stringify(custom.paper) === '{"width":100,"height":150,"unit":"mm"}',
+    JSON.stringify(custom),
+  )
 
   const landscape = picker.locator('button[value="landscape"]')
   await landscape.focus()
@@ -43,7 +51,7 @@ export async function verifyPaperPicker(h: Harness) {
     const unit = pickerElement.shadowRoot?.querySelector<HTMLSelectElement>('select[name="unit"]')
     if (!unit) return []
     const millimetersPerUnit = { mm: 1, in: 25.4, pt: 25.4 / 72 }
-    const results: Array<{ bound: number; unit: string; millimeters: number }> = []
+    const results: { bound: number; unit: string; millimeters: number }[] = []
     for (const bound of [10, 2000]) {
       for (const nextUnit of ['mm', 'in', 'pt'] as const) {
         pickerElement.value = { paper: { width: bound, height: bound, unit: 'mm' }, orientation: 'portrait' }
@@ -63,5 +71,8 @@ export async function verifyPaperPicker(h: Harness) {
     JSON.stringify(boundaries),
   )
 
-  check('the paper picker follows its right-to-left host', (await picker.evaluate((element) => getComputedStyle(element).direction)) === 'rtl')
+  check(
+    'the paper picker follows its right-to-left host',
+    (await picker.evaluate((element) => getComputedStyle(element).direction)) === 'rtl',
+  )
 }

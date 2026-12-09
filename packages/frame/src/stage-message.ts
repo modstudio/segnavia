@@ -30,7 +30,10 @@ export function handleStageMessage(
     pool.markReady(event.source)
     if (slideId) ready(slideId)
   }
-  const failedFrame = message?.type === MESSAGE.composeFailure && message.text ? pool.frames().find((frame) => frame.contentWindow === event.source) : undefined
+  const failedFrame =
+    message?.type === MESSAGE.composeFailure && message.text
+      ? pool.frames().find((frame) => frame.contentWindow === event.source)
+      : undefined
   if (failedFrame?.hasAttribute(LAYOUT_FRAME_ATTRIBUTE)) {
     const slideId = pool.slideIdFor(event.source)
     if (slideId) refuse(slideId, new Error(message?.text ?? ''))

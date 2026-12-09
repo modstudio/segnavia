@@ -25,7 +25,11 @@ export function deckPressContext(settings: ReturnType<typeof deckPressSettings>)
   }
 }
 
-export function deckPrintableViewport(size: Deck['size'], notes: ReturnType<typeof notesLayoutGeometry> | undefined, press: DeckPressContext) {
+export function deckPrintableViewport(
+  size: Deck['size'],
+  notes: ReturnType<typeof notesLayoutGeometry> | undefined,
+  press: DeckPressContext,
+) {
   if (notes) return { width: Math.round(notes.sheet.width), height: Math.round(notes.sheet.height) }
   if (press.sheet) {
     return { width: Math.round(press.sheet.width), height: Math.round(press.sheet.height) }

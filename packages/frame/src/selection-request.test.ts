@@ -15,7 +15,7 @@ Object.assign(globalThis, {
 })
 
 function harness(timeoutMs = 20) {
-  const posts: Array<{ type: string; id: number }> = []
+  const posts: { type: string; id: number }[] = []
   const contentWindow = { postMessage: (message: { type: string; id: number }) => posts.push(message) }
   const frame = { contentWindow } as unknown as HTMLIFrameElement
   const request = requestSelection(

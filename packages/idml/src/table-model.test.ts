@@ -61,7 +61,9 @@ test('keeps row spans as one anchor', () => {
 
 describe('malformed grids', () => {
   test('refuses a Name outside the grid', () => {
-    expect(() => tableGrid(table([child('Cell', { Name: '2:0' })]))).toThrow('table at Stories/Story.xml#table has cell 2:0 outside the grid')
+    expect(() => tableGrid(table([child('Cell', { Name: '2:0' })]))).toThrow(
+      'table at Stories/Story.xml#table has cell 2:0 outside the grid',
+    )
   })
   test('refuses overlapping spans and names both cells', () => {
     expect(() => tableGrid(table([child('Cell', { Name: '0:0', ColumnSpan: '2' }), child('Cell', { Name: '1:0' })]))).toThrow(
@@ -84,7 +86,9 @@ describe('malformed grids', () => {
   test('refuses a table without columns by its cause', () => {
     const malformed = table([])
     malformed.children = malformed.children.filter((node) => node.name !== 'Column')
-    expect(() => tableGrid(malformed)).toThrow('has no columns; export at least one Column or declare a positive ColumnCount to clear this refusal')
+    expect(() => tableGrid(malformed)).toThrow(
+      'has no columns; export at least one Column or declare a positive ColumnCount to clear this refusal',
+    )
   })
   test('refuses declared row counts that do not match Row elements', () => {
     expect(() => tableGrid(table([], { BodyRowCount: '2' }))).toThrow(

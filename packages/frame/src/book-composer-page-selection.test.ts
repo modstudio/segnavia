@@ -28,7 +28,7 @@ test('keeps the selected page folio and refuses a selection beyond the composed 
   const plan = { pages: ['first', 'second', 'third'], folios: ['1', '2', '3'] }
   const failures: string[] = []
   const prepared = preparePlan(2, failures)(plan)
-  const selected: Array<{ page: string; folio: string }> = []
+  const selected: { page: string; folio: string }[] = []
   await dressPlanPagesImplementation(
     prepared ?? { pages: [] },
     2,
@@ -47,5 +47,7 @@ test('keeps the selected page folio and refuses a selection beyond the composed 
 })
 
 test.each([0, -1, 1.5])('refuses invalid selected page %p within the composed plan bound', (only) => {
-  expect(selectedPageRefusal(only, 3)).toBe(`page ${only} is outside the composed run's 3 pages; pass a page from 1 through 3 to clear this refusal`)
+  expect(selectedPageRefusal(only, 3)).toBe(
+    `page ${only} is outside the composed run's 3 pages; pass a page from 1 through 3 to clear this refusal`,
+  )
 })

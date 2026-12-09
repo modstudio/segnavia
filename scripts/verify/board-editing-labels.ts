@@ -39,7 +39,9 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
       const state = window as unknown as DemoWindow
       const next = structuredClone(source)
       next.direction = 'rtl'
-      next.items = next.items.map((item, index) => (item.id === 'page' ? { ...item, x: 700, y: 0, width: 180 } : { ...item, x: 1_200 + index * 400, y: 0 }))
+      next.items = next.items.map((item, index) =>
+        item.id === 'page' ? { ...item, x: 700, y: 0, width: 180 } : { ...item, x: 1_200 + index * 400, y: 0 },
+      )
       next.labels = [
         { id: 'label', text: 'Latin label', x: 150, y: 260, width: 110 },
         { id: 'label-he', text: 'אוסף מקומי ארוך עם מילים רבות שנשברות לשורות', x: 430, y: 260, width: 140 },
@@ -84,14 +86,22 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   await waitChanges(h.page, 1)
   const resized = await board.evaluate((element) => {
     const state = window as unknown as DemoWindow
-    return { label: state.boardValue(element as BoardElement).labels.find((label) => label.id === 'label-he') as DemoLabel, changes: state.boardChanges.length }
+    return {
+      label: state.boardValue(element as BoardElement).labels.find((label) => label.id === 'label-he') as DemoLabel,
+      changes: state.boardChanges.length,
+    }
   })
   const resizedBox = await hebrew.boundingBox()
   h.check(
     'resizing an RTL label narrows and wraps it while keeping its right edge fixed in one change',
     resized.label.width === 80 &&
       resized.changes === 1 &&
-      Boolean(beforeBox && resizedBox && Math.abs(beforeBox.x + beforeBox.width - resizedBox.x - resizedBox.width) < 1 && resizedBox.height > beforeBox.height),
+      Boolean(
+        beforeBox &&
+          resizedBox &&
+          Math.abs(beforeBox.x + beforeBox.width - resizedBox.x - resizedBox.width) < 1 &&
+          resizedBox.height > beforeBox.height,
+      ),
     JSON.stringify({ beforeBox, resizedBox, resized }),
   )
   await handle.evaluate((element) => element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, composed: true })))
@@ -103,7 +113,8 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   const clearedBox = await hebrew.boundingBox()
   h.check(
     'double-clicking an RTL label handle clears its width and keeps its right edge fixed',
-    cleared.width === undefined && Boolean(resizedBox && clearedBox && Math.abs(resizedBox.x + resizedBox.width - clearedBox.x - clearedBox.width) < 1),
+    cleared.width === undefined &&
+      Boolean(resizedBox && clearedBox && Math.abs(resizedBox.x + resizedBox.width - clearedBox.x - clearedBox.width) < 1),
     JSON.stringify({ resizedBox, clearedBox, cleared }),
   )
 
@@ -181,7 +192,10 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   const page = board.locator('[data-board-item="page"]')
   const mixedBefore = await board.evaluate((element) => {
     const value = (window as unknown as DemoWindow).boardValue(element as BoardElement)
-    return { item: value.items.find((item) => item.id === 'page') as DemoItem, label: value.labels.find((label) => label.id === 'label-he') as DemoLabel }
+    return {
+      item: value.items.find((item) => item.id === 'page') as DemoItem,
+      label: value.labels.find((label) => label.id === 'label-he') as DemoLabel,
+    }
   })
   await drag(h.page, await center(page), 30, 20)
   await waitChanges(h.page, 1)
@@ -207,7 +221,10 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   await waitChanges(h.page, 2)
   const undone = await board.evaluate((element) => {
     const value = (window as unknown as DemoWindow).boardValue(element as BoardElement)
-    return { item: value.items.find((item) => item.id === 'page'), label: value.labels.find((label) => label.id === 'label-he') as DemoLabel }
+    return {
+      item: value.items.find((item) => item.id === 'page'),
+      label: value.labels.find((label) => label.id === 'label-he') as DemoLabel,
+    }
   })
   h.check(
     'one undo restores both nodes from a mixed drag',
@@ -313,9 +330,16 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   await h.page.keyboard.press('Escape')
   const escaped = await board.evaluate((element) => {
     const state = window as unknown as DemoWindow
-    return { label: state.boardValue(element as BoardElement).labels.find((entry) => entry.id === 'label-he') as DemoLabel, changes: state.boardChanges.length }
+    return {
+      label: state.boardValue(element as BoardElement).labels.find((entry) => entry.id === 'label-he') as DemoLabel,
+      changes: state.boardChanges.length,
+    }
   })
-  h.check('Escape cancels label text editing without a change', escaped.changes === 0 && escaped.label.text === oldHebrewText, JSON.stringify(escaped))
+  h.check(
+    'Escape cancels label text editing without a change',
+    escaped.changes === 0 && escaped.label.text === oldHebrewText,
+    JSON.stringify(escaped),
+  )
 
   await reset()
   await hebrew.dblclick()
@@ -352,7 +376,10 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   })
   h.check(
     'ArrowRight and Delete in the editor do not move or remove the label',
-    shortcutAfter.changes === 0 && shortcutAfter.label?.x === shortcutBefore.x && shortcutAfter.label.y === shortcutBefore.y && (await editor.count()) === 1,
+    shortcutAfter.changes === 0 &&
+      shortcutAfter.label?.x === shortcutBefore.x &&
+      shortcutAfter.label.y === shortcutBefore.y &&
+      (await editor.count()) === 1,
     JSON.stringify({ shortcutBefore, shortcutAfter }),
   )
   await h.page.keyboard.press('Escape')
@@ -362,7 +389,10 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   await editor.waitFor({ state: 'visible' })
   const labelBox = await hebrew.boundingBox()
   const editorBox = await editor.boundingBox()
-  const editorDirection = await editor.evaluate((element) => ({ attribute: element.getAttribute('dir'), computed: getComputedStyle(element).direction }))
+  const editorDirection = await editor.evaluate((element) => ({
+    attribute: element.getAttribute('dir'),
+    computed: getComputedStyle(element).direction,
+  }))
   h.check(
     'the Hebrew label editor resolves RTL and sits over the label box',
     editorDirection.attribute === 'auto' && editorDirection.computed === 'rtl' && boxesMatch(labelBox, editorBox),
@@ -380,7 +410,9 @@ export async function checkBoardEditingLabels(h: Harness, board: Locator, origin
   await h.page.mouse.move(labelCenter.x, labelCenter.y)
   await h.page.mouse.down()
   await h.page.mouse.move(labelCenter.x + 40, labelCenter.y + 20, { steps: 4 })
-  await board.evaluate((element) => element.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true, composed: true })))
+  await board.evaluate((element) =>
+    element.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true, composed: true })),
+  )
   await h.page.mouse.up()
   const cancelAfter = await board.evaluate((element) => {
     const state = window as unknown as DemoWindow

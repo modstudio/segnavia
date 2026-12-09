@@ -11,7 +11,7 @@ if (previousHTMLElement) Object.defineProperty(globalThis, 'HTMLElement', previo
 else Reflect.deleteProperty(globalThis, 'HTMLElement')
 
 test('the player gives watched to the next src load and then clears it', async () => {
-  const loads: Array<{ src: string; options: DeckLoadOptions | undefined }> = []
+  const loads: { src: string; options: DeckLoadOptions | undefined }[] = []
   const player = Object.create(SegnaviaPlayer.prototype) as InstanceType<typeof SegnaviaPlayer>
   Reflect.set(player, 'controller', {
     setPlayerOptions() {},
@@ -36,7 +36,7 @@ test('the player gives watched to the next src load and then clears it', async (
 })
 
 test('watched set after src in the same task applies to that load', async () => {
-  const loads: Array<DeckLoadOptions | undefined> = []
+  const loads: (DeckLoadOptions | undefined)[] = []
   const player = Object.create(SegnaviaPlayer.prototype) as InstanceType<typeof SegnaviaPlayer>
   Reflect.set(player, 'controller', {
     setPlayerOptions() {},
@@ -56,7 +56,7 @@ test('watched set after src in the same task applies to that load', async () => 
 })
 
 test('watched set after a src load starts is held for the next load', async () => {
-  const loads: Array<DeckLoadOptions | undefined> = []
+  const loads: (DeckLoadOptions | undefined)[] = []
   const player = Object.create(SegnaviaPlayer.prototype) as InstanceType<typeof SegnaviaPlayer>
   Reflect.set(player, 'controller', {
     setPlayerOptions() {},

@@ -20,14 +20,23 @@ describe('brand logo', () => {
     })
   })
 
-  test.each(['logo.svg', 'javascript:alert(1)', 'http://assets.example/logo.svg', 'data:text/html,logo'])('refuses unsafe source %s', (src) => {
-    expect(() => StyleSheet.parse({ logo: { src, alt: 'House' } })).toThrow(/logo src must be a safe data:image\/ or an absolute https URL/)
-  })
+  test.each(['logo.svg', 'javascript:alert(1)', 'http://assets.example/logo.svg', 'data:text/html,logo'])(
+    'refuses unsafe source %s',
+    (src) => {
+      expect(() => StyleSheet.parse({ logo: { src, alt: 'House' } })).toThrow(
+        /logo src must be a safe data:image\/ or an absolute https URL/,
+      )
+    },
+  )
 
   test('refuses an invalid version name', () => {
     expect(() =>
       StyleSheet.parse({
-        logo: { src: 'https://assets.example/logo.svg', alt: 'House', versions: { 'Mark Mono': { src: 'https://assets.example/mono.svg' } } },
+        logo: {
+          src: 'https://assets.example/logo.svg',
+          alt: 'House',
+          versions: { 'Mark Mono': { src: 'https://assets.example/mono.svg' } },
+        },
       }),
     ).toThrow(/names must start with a lowercase letter/)
   })

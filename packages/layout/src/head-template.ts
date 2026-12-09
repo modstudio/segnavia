@@ -23,7 +23,9 @@ export function resolveHeadTemplate(
   }
   const templateDirection = resolveDirection(template.dir ?? direction, lang, template.separator)
   const separator = `<span dir="${templateDirection}">${escapeHeadTemplateHtml(template.separator)}</span>`
-  return kept.map((value) => `<bdi dir="${resolveDirection(undefined, lang, value)}">${escapeHeadTemplateHtml(value)}</bdi>`).join(separator)
+  return kept
+    .map((value) => `<bdi dir="${resolveDirection(undefined, lang, value)}">${escapeHeadTemplateHtml(value)}</bdi>`)
+    .join(separator)
 }
 
 // The frame script carries resolveHeadTemplate with everything it calls. Each function is

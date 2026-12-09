@@ -40,11 +40,18 @@ export function slotsOptionsRefusal(options: SlotsOptions | undefined): Error | 
   }
   const key = collision(options)
   return key
-    ? new RangeError(`The host slot ${JSON.stringify(key)} claims the reserved asOf context; remove asOf from the slots options to clear this refusal.`)
+    ? new RangeError(
+        `The host slot ${JSON.stringify(key)} claims the reserved asOf context; remove asOf from the slots options to clear this refusal.`,
+      )
     : undefined
 }
 
-export function slotsWithDay(options: SlotsOptions | undefined, day: AsOfDay, source: SlotsOptions['source'], bindDay = false): SlotsOptions {
+export function slotsWithDay(
+  options: SlotsOptions | undefined,
+  day: AsOfDay,
+  source: SlotsOptions['source'],
+  bindDay = false,
+): SlotsOptions {
   const refusal = slotsOptionsRefusal(options)
   if (refusal) throw refusal
   const values = asOfValues(day)
@@ -61,7 +68,12 @@ export function slotsWithDay(options: SlotsOptions | undefined, day: AsOfDay, so
   }
 }
 
-export async function slotsForDay(options: SlotsOptions | undefined, day: AsOfDay, signal: AbortSignal, bindDay = false): Promise<SlotsOptions> {
+export async function slotsForDay(
+  options: SlotsOptions | undefined,
+  day: AsOfDay,
+  signal: AbortSignal,
+  bindDay = false,
+): Promise<SlotsOptions> {
   const refusal = slotsOptionsRefusal(options)
   if (refusal) throw refusal
   const resolved = options?.resolve ? await options.resolve({ day, signal }) : options?.source

@@ -95,27 +95,42 @@ function identifiedField(
   }
   if (shape === 'record')
     return Object.fromEntries(
-      Object.entries(value).map(([key, html]) => [key, typeof html === 'string' ? identify(html, { insideNamedRegion: key, flowing }) : html]),
+      Object.entries(value).map(([key, html]) => [
+        key,
+        typeof html === 'string' ? identify(html, { insideNamedRegion: key, flowing }) : html,
+      ]),
     )
   if (shape === 'regionRecord') {
     return Object.fromEntries(
       Object.entries(value).map(([key, region]) => {
         if (!region || typeof region !== 'object') return [key, region]
         const held = region as Record<string, unknown>
-        return [key, typeof held.html === 'string' ? { ...held, html: identify(held.html, { insideNamedRegion: key, parentRegion: true }) } : held]
+        return [
+          key,
+          typeof held.html === 'string' ? { ...held, html: identify(held.html, { insideNamedRegion: key, parentRegion: true }) } : held,
+        ]
       }),
     )
   }
   return value
 }
 
-function identifyContent(node: Record<string, unknown>, context: DocumentCommandContext, usedBlocks: Map<string, BlockIdLocation>, added: string[]): void {
+function identifyContent(
+  node: Record<string, unknown>,
+  context: DocumentCommandContext,
+  usedBlocks: Map<string, BlockIdLocation>,
+  added: string[],
+): void {
   const shapes = CONTENT_FIELD_SHAPES[node.type as keyof typeof CONTENT_FIELD_SHAPES] ?? {}
   const label = `${String(node.type)} node "${String(node.id)}"`
-  for (const [field, shape] of Object.entries(shapes)) node[field] = identifiedField(node[field], shape, context, usedBlocks, added, String(node.type), label)
+  for (const [field, shape] of Object.entries(shapes))
+    node[field] = identifiedField(node[field], shape, context, usedBlocks, added, String(node.type), label)
 }
 
-export function identifyAddedNode(context: DocumentCommandContext, input: Record<string, unknown>): { node: OperationNode; added: string[] } {
+export function identifyAddedNode(
+  context: DocumentCommandContext,
+  input: Record<string, unknown>,
+): { node: OperationNode; added: string[] } {
   const nodeIds = new Set(documentEntries(context.document as unknown as OperationDocument).map(({ node }) => node.id))
   const blocks = blockLocations(context.document)
   const added: string[] = []
@@ -135,18 +150,33 @@ export function applyCommandOps(context: DocumentCommandContext, ops: DocumentOp
   return { document: applyOps(context.document, batch), ops, added }
 }
 
-export function contentAddress(context: DocumentCommandContext, address: CommandContentAddress): { node: OperationNode; field: string; key?: string } {
+export function contentAddress(
+  context: DocumentCommandContext,
+  address: CommandContentAddress,
+): { node: OperationNode; field: string; key?: string } {
   const node = resolveNode(context.document, address.node).node
   const model = DOCUMENT_NODE_MODEL[node.type as keyof typeof DOCUMENT_NODE_MODEL]
   if (!model?.content.has(address.field)) {
-    throw new DocumentCommandRefusal(`field "${address.field}" is not content on node type "${node.type}"`, 'use a content field from the document model')
+    throw new DocumentCommandRefusal(
+      `field "${address.field}" is not content on node type "${node.type}"`,
+      'use a content field from the document model',
+    )
   }
   return { node, field: address.field, ...(address.key === undefined ? {} : { key: address.key }) }
 }
 
-export function commandLocation(context: DocumentCommandContext, location: DocumentCommandLocation, moving?: ReturnType<typeof resolveNode>) {
+export function commandLocation(
+  context: DocumentCommandContext,
+  location: DocumentCommandLocation,
+  moving?: ReturnType<typeof resolveNode>,
+) {
   const target = resolveLocation(context.document, location)
-  if (moving && moving.parent.kind === target.parent.kind && JSON.stringify(moving.parent) === JSON.stringify(target.parent) && moving.index < target.index) {
+  if (
+    moving &&
+    moving.parent.kind === target.parent.kind &&
+    JSON.stringify(moving.parent) === JSON.stringify(target.parent) &&
+    moving.index < target.index
+  ) {
     return { ...target, index: target.index - 1 }
   }
   return target
@@ -168,13 +198,19 @@ export function htmlWithIds(
   const node = replacing ? resolveNode(context.document, { id: replacing.node }).node : undefined
   const shape = node && replacing ? contentFieldShape(node.type as keyof typeof CONTENT_FIELD_SHAPES, replacing.field) : undefined
   const region = replacing?.key
-  return identifyHtmlBlocks(html, node ? `${node.type} node "${node.id}"` : 'supplied content', context.options.newId ?? defaultNewId, used, {
-    ...(region && (shape === 'record' || shape === 'regionRecord') ? { insideNamedRegion: region } : {}),
-    ...(shape === 'regionRecord' ? { parentRegion: true } : {}),
-    flowing: node && shape ? contentFieldFlows(context.document.kind, node.type as keyof typeof CONTENT_FIELD_SHAPES, shape) : false,
-    lineNumbers: lineNumbersState(context.document),
-    sideNotes: sideNotesState(context.document),
-  })
+  return identifyHtmlBlocks(
+    html,
+    node ? `${node.type} node "${node.id}"` : 'supplied content',
+    context.options.newId ?? defaultNewId,
+    used,
+    {
+      ...(region && (shape === 'record' || shape === 'regionRecord') ? { insideNamedRegion: region } : {}),
+      ...(shape === 'regionRecord' ? { parentRegion: true } : {}),
+      flowing: node && shape ? contentFieldFlows(context.document.kind, node.type as keyof typeof CONTENT_FIELD_SHAPES, shape) : false,
+      lineNumbers: lineNumbersState(context.document),
+      sideNotes: sideNotesState(context.document),
+    },
+  )
 }
 
 export function identifiedContentValue(
@@ -188,7 +224,11 @@ export function identifiedContentValue(
     value,
     shape,
     context,
-    blockLocations(context.document, { node: address.node.id, field: address.field, ...(address.key === undefined ? {} : { key: address.key }) }),
+    blockLocations(context.document, {
+      node: address.node.id,
+      field: address.field,
+      ...(address.key === undefined ? {} : { key: address.key }),
+    }),
     added,
     address.node.type,
     `${address.node.type} node "${address.node.id}"`,

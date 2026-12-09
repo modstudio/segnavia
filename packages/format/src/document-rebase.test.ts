@@ -47,7 +47,9 @@ describe('rebaseOps', () => {
     const document = board()
     const item = document.children.find((node) => node.id === 'a')
     if (!item) throw new Error('fixture item is missing')
-    const removed = rebaseOps(document, [{ type: 'remove', id: 'a', prior: item, parent: { kind: 'node', id: 'board' }, index: 0 }]).document
+    const removed = rebaseOps(document, [
+      { type: 'remove', id: 'a', prior: item, parent: { kind: 'node', id: 'board' }, index: 0 },
+    ]).document
     const op: DocumentOp = { type: 'setFields', id: 'a', fields: { x: 8 }, unset: [], prior: { x: 0 }, priorAbsent: [] }
     expect(rebaseOps(removed, [op]).conflicts).toEqual([op])
   })

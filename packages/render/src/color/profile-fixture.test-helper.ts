@@ -78,7 +78,7 @@ function lut(encoding: Encoding, inputs: number, outputs: number, points: number
   return bytes
 }
 
-function profile(tags: Array<[string, Uint8Array]>, colorSpace = 'CMYK', pcs = 'Lab ', major: 2 | 4 = 2): Uint8Array {
+function profile(tags: [string, Uint8Array][], colorSpace = 'CMYK', pcs = 'Lab ', major: 2 | 4 = 2): Uint8Array {
   const tableEnd = 132 + tags.length * 12
   let cursor = align4(tableEnd)
   const offsets = tags.map(([, data]) => {
@@ -161,8 +161,9 @@ function mbaGray(pcs: 'Lab ' | 'XYZ '): Uint8Array {
 }
 
 export function buildGrayProfile(encoding: GrayEncoding, pcs: 'Lab ' | 'XYZ ' = 'XYZ ', floor = 0): Uint8Array {
-  const curveKind = encoding === 'trc-sampled' ? 'sampled' : encoding === 'trc-descending' ? 'descending' : encoding === 'trc-para' ? 'para' : 'gamma'
-  const tags: Array<[string, Uint8Array]> = [['kTRC', curveTag(curveKind, floor)]]
+  const curveKind =
+    encoding === 'trc-sampled' ? 'sampled' : encoding === 'trc-descending' ? 'descending' : encoding === 'trc-para' ? 'para' : 'gamma'
+  const tags: [string, Uint8Array][] = [['kTRC', curveTag(curveKind, floor)]]
   if (encoding === 'mft1' || encoding === 'mft2') tags.push(['B2A1', lut(encoding, 3, 1, 65, (input) => [grayFromPcs(input, pcs)])])
   if (encoding === 'mBA ') tags.push(['B2A1', mbaGray(pcs)])
   tags.push(['wtpt', xyzTag()])

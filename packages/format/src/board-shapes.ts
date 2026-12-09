@@ -55,7 +55,8 @@ function itemShape(item: BoardItem, facts: Readonly<Record<string, BoardItemFact
 }
 
 function estimatedLabelShape(label: BoardLabel): MeasuredSize {
-  if (label.width === undefined) return { width: Math.max(1, label.text.length * BOARD_LABEL_ESTIMATE.widthPerCharacter), height: BOARD_LABEL_ESTIMATE.height }
+  if (label.width === undefined)
+    return { width: Math.max(1, label.text.length * BOARD_LABEL_ESTIMATE.widthPerCharacter), height: BOARD_LABEL_ESTIMATE.height }
   const charactersPerLine = Math.max(1, Math.floor(label.width / BOARD_LABEL_ESTIMATE.widthPerCharacter))
   // This is deliberately a simple fallback estimate; the browser measurement remains authoritative.
   const lines = label.text.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / charactersPerLine)), 0)
@@ -70,7 +71,11 @@ export function labelShape(label: BoardLabel, measureLabel?: BoardShapesOptions[
     : { shape: estimatedLabelShape(label), source: 'estimated' }
 }
 
-export function boardShapes(board: Board, facts: Readonly<Record<string, BoardItemFact>>, options: BoardShapesOptions = {}): ComputedBoardShapes {
+export function boardShapes(
+  board: Board,
+  facts: Readonly<Record<string, BoardItemFact>>,
+  options: BoardShapesOptions = {},
+): ComputedBoardShapes {
   const provisional: string[] = []
   const estimated: string[] = []
   const items = Object.fromEntries(board.items.map((item) => [item.id, itemShape(item, facts, provisional)]))

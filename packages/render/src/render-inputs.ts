@@ -25,7 +25,7 @@ export async function settleRenderInputs<Input, Value>(
   inputs: readonly Input[],
   work: (input: Input, index: number) => Promise<Value>,
   indexOf: (input: Input, position: number) => number = (_input, position) => position,
-): Promise<{ accepted: Array<SettledRenderInput<Value>>; refused: InputRefusal[] }> {
+): Promise<{ accepted: SettledRenderInput<Value>[]; refused: InputRefusal[] }> {
   const settled = await Promise.all(
     inputs.map(async (input, position) => {
       const index = indexOf(input, position)
@@ -38,10 +38,10 @@ export async function settleRenderInputs<Input, Value>(
       }
     }),
   )
-  const accepted: Array<SettledRenderInput<Value>> = []
+  const accepted: SettledRenderInput<Value>[] = []
   const refused: InputRefusal[] = []
   for (const entry of settled) {
-    if ('value' in entry) accepted.push({ index: entry.index, ...(entry.id === undefined ? {} : { id: entry.id }), value: entry.value as Value })
+    if ('value' in entry) accepted.push({ index: entry.index, ...(entry.id === undefined ? {} : { id: entry.id }), value: entry.value })
     else refused.push(entry.refusal)
   }
   return { accepted, refused }

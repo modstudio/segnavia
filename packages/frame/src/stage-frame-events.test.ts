@@ -5,7 +5,7 @@ test('stage frame events carry the exact resolved content', () => {
   const stage = new EventTarget()
   const frames = stageFrameEvents(stage)
   const content = { kind: 'url' as const, src: 'resolved.html' }
-  const received: Array<{ name: string; detail: StageFrameDetail; bubbles: boolean }> = []
+  const received: { name: string; detail: StageFrameDetail; bubbles: boolean }[] = []
   for (const name of ['segnavia-frame-mount', 'segnavia-frame-release']) {
     stage.addEventListener(name, (event) => {
       const frameEvent = event as CustomEvent<StageFrameDetail>

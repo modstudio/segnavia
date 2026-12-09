@@ -93,7 +93,10 @@ export class DocumentAuthoringController extends EventTarget {
   }
 
   private syncItemSettings() {
-    this.rail.setItemSettings(this.options.itemSettings ? ENGLISH_LABELS.itemSettings : null, this.options.itemSettings ? this.openItemSettings : null)
+    this.rail.setItemSettings(
+      this.options.itemSettings ? ENGLISH_LABELS.itemSettings : null,
+      this.options.itemSettings ? this.openItemSettings : null,
+    )
   }
 
   private openItemSettings = () => {

@@ -22,7 +22,9 @@ export function surfacePreflightProfile(input: PreflightProfileInput): Preflight
     Object.fromEntries(
       Object.entries(resolved).map(([check, severity]) => [
         check,
-        check === 'slot-overset' || check === 'font-missing' || check === 'coverage-incomplete' || check === 'device-shot' ? severity : 'off',
+        check === 'slot-overset' || check === 'font-missing' || check === 'coverage-incomplete' || check === 'device-shot'
+          ? severity
+          : 'off',
       ]),
     ) as unknown as PreflightProfile,
   )
@@ -56,7 +58,12 @@ export function mergeSurfacePreflightReports<Key extends SurfacePreflightKey>(
   }
   const total = surface.length
   return boundPreflightReport(
-    { entries, omitted, facts: { pageCount: total, pages, fits }, coverage: { measured, total, slots: { measured: measuredSlots, total: totalSlots } } },
+    {
+      entries,
+      omitted,
+      facts: { pageCount: total, pages, fits },
+      coverage: { measured, total, slots: { measured: measuredSlots, total: totalSlots } },
+    },
     profile,
     { unit },
   )

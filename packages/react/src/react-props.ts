@@ -30,7 +30,7 @@ export function syncElementProps(
   props: Record<string, unknown>,
   previous: Record<string, unknown>,
 ): () => void {
-  const cleanups: Array<() => void> = []
+  const cleanups: (() => void)[] = []
   const properties = new Set(descriptor.properties)
   for (const name of new Set([...Object.keys(previous), ...Object.keys(props)])) {
     if (name === 'children' || name === 'ref' || name === 'key') continue

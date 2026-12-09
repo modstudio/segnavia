@@ -27,7 +27,12 @@ const INPUT_LIMITS = [
 ] as const
 
 const FONT_SOURCE_LIMITS = [
-  { measure: 'bytes', subject: 'font family', unit: 'bytes', clearing: "raise the font source's limits.bytes option, or use a smaller font family" },
+  {
+    measure: 'bytes',
+    subject: 'font family',
+    unit: 'bytes',
+    clearing: "raise the font source's limits.bytes option, or use a smaller font family",
+  },
   { measure: 'each', subject: 'font face', unit: 'bytes', clearing: "raise the font source's limits.each option, or use a smaller font" },
 ] as const
 
@@ -117,7 +122,10 @@ function documentLimits(value: unknown, ctx: z.RefinementCtx): unknown {
   }
 }
 
-export const DocumentLimitsValue = z.preprocess(documentLimits, closedObject({ pages: z.number().optional(), descriptionTextChars: z.number().optional() }))
+export const DocumentLimitsValue = z.preprocess(
+  documentLimits,
+  closedObject({ pages: z.number().optional(), descriptionTextChars: z.number().optional() }),
+)
 
 export function resolveLimits(document: DocumentLimits | undefined, host: Limits | undefined): ResolvedLimits {
   const documentPages = document?.pages ?? DEFAULT_LIMITS.pages
@@ -193,7 +201,10 @@ function limitsSchema(subject: string) {
         .optional(),
       input: z
         .strictObject(
-          { bytes: limitInteger(subject, 'limits.input.bytes').optional(), streamBytes: limitInteger(subject, 'limits.input.streamBytes').optional() },
+          {
+            bytes: limitInteger(subject, 'limits.input.bytes').optional(),
+            streamBytes: limitInteger(subject, 'limits.input.streamBytes').optional(),
+          },
           { error: (issue) => nestedLimitsError(issue, subject, 'input') },
         )
         .optional(),
@@ -292,7 +303,9 @@ export class LimitExceededError extends RangeError {
     options: LimitRefusalOptions = {},
   ) {
     const entries =
-      typeof measureOrExceeded === 'string' ? [limitExceeded(measureOrExceeded, actualOrMessage as number, limit as number, options)] : measureOrExceeded
+      typeof measureOrExceeded === 'string'
+        ? [limitExceeded(measureOrExceeded, actualOrMessage as number, limit as number, options)]
+        : measureOrExceeded
     super(typeof actualOrMessage === 'string' ? actualOrMessage : entries.map(({ message }) => message).join('; '))
     this.exceeded = entries
   }
@@ -326,7 +339,10 @@ export interface LocalFontLimitFace {
   bytes: number
 }
 
-export function localFontLimitExceeded(faces: readonly LocalFontLimitFace[], limits: ResolvedLimits['localFonts']): LimitExceeded | undefined {
+export function localFontLimitExceeded(
+  faces: readonly LocalFontLimitFace[],
+  limits: ResolvedLimits['localFonts'],
+): LimitExceeded | undefined {
   if (faces.length > limits.count) {
     const options = { where: JSON.stringify(faces[limits.count]?.family ?? 'unknown family') }
     return limitExceeded('localFonts.count', faces.length, limits.count, options)

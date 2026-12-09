@@ -59,7 +59,12 @@ export interface DisplayedPdfPage {
 export function displayedPdfPage(bounds: PlacedPdfPage['bounds'], rotate = 0, userUnit = 1): DisplayedPdfPage {
   const rotation = ((rotate % 360) + 360) % 360
   const { x, y, width, height } = bounds
-  if (rotation === 90) return { width: height * userUnit, height: width * userUnit, matrix: [0, -userUnit, userUnit, 0, -y * userUnit, (x + width) * userUnit] }
+  if (rotation === 90)
+    return {
+      width: height * userUnit,
+      height: width * userUnit,
+      matrix: [0, -userUnit, userUnit, 0, -y * userUnit, (x + width) * userUnit],
+    }
   if (rotation === 180)
     return {
       width: width * userUnit,
@@ -67,6 +72,10 @@ export function displayedPdfPage(bounds: PlacedPdfPage['bounds'], rotate = 0, us
       matrix: [-userUnit, 0, 0, -userUnit, (x + width) * userUnit, (y + height) * userUnit],
     }
   if (rotation === 270)
-    return { width: height * userUnit, height: width * userUnit, matrix: [0, userUnit, -userUnit, 0, (y + height) * userUnit, -x * userUnit] }
+    return {
+      width: height * userUnit,
+      height: width * userUnit,
+      matrix: [0, userUnit, -userUnit, 0, (y + height) * userUnit, -x * userUnit],
+    }
   return { width: width * userUnit, height: height * userUnit, matrix: [userUnit, 0, 0, userUnit, -x * userUnit, -y * userUnit] }
 }

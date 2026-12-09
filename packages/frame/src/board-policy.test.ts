@@ -57,7 +57,9 @@ describe('board policy', () => {
     expect(unbounded.view.zoom).toBeGreaterThan(1)
 
     const large = { kind: 'section' as const, bounds: { x: 0, y: 0, width: 1000, height: 500 } }
-    expect(revealRequest(large, { width: 500, height: 300 }, 1).view).toEqual(revealRequest(large, { width: 500, height: 300 }, effectiveRevealMaxZoom()).view)
+    expect(revealRequest(large, { width: 500, height: 300 }, 1).view).toEqual(
+      revealRequest(large, { width: 500, height: 300 }, effectiveRevealMaxZoom()).view,
+    )
   })
 
   test('prefers a per-call reveal bound, then the board bound, then the existing maximum', () => {
@@ -104,7 +106,10 @@ describe('board policy', () => {
     const fact = (value: unknown) => boardItemFact({ status: 'resolved', value: value as Resolved })
     expect(fact({ kind: 'image', width: 640, height: 480 })).toEqual({ kind: 'media', size: { width: 640, height: 480 } })
     expect(fact({ kind: 'shot', width: 1280, height: 720 })).toEqual({ kind: 'shot', size: { width: 1280, height: 720 } })
-    expect(fact({ kind: 'deck', deck: { size: { width: 16, height: 9 } } })).toEqual({ kind: 'deck', deck: { size: { width: 16, height: 9 } } })
+    expect(fact({ kind: 'deck', deck: { size: { width: 16, height: 9 } } })).toEqual({
+      kind: 'deck',
+      deck: { size: { width: 16, height: 9 } },
+    })
     for (const kind of ['page', 'paper', 'book'] as const)
       expect(fact({ kind, size: { width: 8, height: 11 } })).toEqual({ kind, size: { width: 8, height: 11 } })
   })
@@ -114,7 +119,9 @@ describe('board policy', () => {
     const shared = { id: 'shared', kind: 'media' as const, address: 'asset', x: 0, y: 0, width: 100 }
     const items = [shared, { ...shared, id: 'also-shared' }, { ...shared, id: 'missing', address: 'missing' }]
     const facts = boardShapeFacts(items, (address) =>
-      address === 'asset' ? { status: 'resolved', value: { kind: 'image', src: 'image.png', width: 640, height: 480 } as Resolved } : { status: 'pending' },
+      address === 'asset'
+        ? { status: 'resolved', value: { kind: 'image', src: 'image.png', width: 640, height: 480 } as Resolved }
+        : { status: 'pending' },
     )
     expect(facts).toEqual({ asset: { kind: 'media', size: { width: 640, height: 480 } } })
   })
@@ -128,7 +135,12 @@ describe('board policy', () => {
   test('accepts a sound face and still refuses the wrong answer kind', () => {
     const soundItem: BoardItem = { id: 'sound', kind: 'sound', address: 'sound', x: 0, y: 0, width: 100 }
     const sound = { format: 'mp3' as const, durationMs: 1_000, title: { text: 'Theme' } }
-    expect(checkResolved(soundItem, { kind: 'sound', sound, src: 'theme.mp3' })).toEqual({ kind: 'sound', sound, src: 'theme.mp3', designedCover: undefined })
+    expect(checkResolved(soundItem, { kind: 'sound', sound, src: 'theme.mp3' })).toEqual({
+      kind: 'sound',
+      sound,
+      src: 'theme.mp3',
+      designedCover: undefined,
+    })
     expect(() => checkResolved(soundItem, { kind: 'image', src: 'cover.png', width: 4, height: 3 })).toThrow(
       'The resolved item kind is image, not sound; return a resolved sound.',
     )
@@ -141,9 +153,9 @@ describe('board policy', () => {
     expect(() => checkResolved(paperItem, { kind: 'paper', pages: [], imposition, size: { width: 10, height: -1 } })).toThrow(
       'The resolved paper size has a height of -1; return a positive height.',
     )
-    expect(() => checkResolved(paperItem, { kind: 'paper', pages: [], imposition, size: { width: Number.POSITIVE_INFINITY, height: 10 } })).toThrow(
-      'The resolved paper size has a width of Infinity; return a positive width.',
-    )
+    expect(() =>
+      checkResolved(paperItem, { kind: 'paper', pages: [], imposition, size: { width: Number.POSITIVE_INFINITY, height: 10 } }),
+    ).toThrow('The resolved paper size has a width of Infinity; return a positive width.')
   })
 
   test('accepts a valid resolved value', () => {
@@ -167,7 +179,9 @@ describe('board policy', () => {
   })
 
   test('refuses unavailable values with a mismatched kind or invalid size', () => {
-    expect(() => checkUnavailable(paperItem, { kind: 'image', state: 'gone' })).toThrow('The resolved item kind is image, not paper; return a resolved paper.')
+    expect(() => checkUnavailable(paperItem, { kind: 'image', state: 'gone' })).toThrow(
+      'The resolved item kind is image, not paper; return a resolved paper.',
+    )
     for (const width of [0, Number.NaN]) {
       expect(() => checkUnavailable(paperItem, { kind: 'paper', state: 'withheld', size: { width, height: 10 } })).toThrow(
         `The resolved paper size has a width of ${width}; return a positive width.`,
@@ -188,7 +202,8 @@ describe('board policy', () => {
     const signal = new AbortController().signal
     const boardBrand = await source.brand('board')
     const itemBrand = await source.brand('item')
-    const resolveItemBrand = async (document?: Document) => (document ? ((await resolveBrand(document, source, signal)) ?? boardBrand) : boardBrand)
+    const resolveItemBrand = async (document?: Document) =>
+      document ? ((await resolveBrand(document, source, signal)) ?? boardBrand) : boardBrand
     const item = (kind: BoardItem['kind']): BoardItem => ({ id: kind, kind, address: kind, x: 0, y: 0, width: 100 })
     const page = (brand?: string) => ({
       type: 'document' as const,
@@ -198,12 +213,24 @@ describe('board policy', () => {
     })
 
     const inheritedDeck = await checkResolved(item('deck'), { kind: 'deck', deck: documentInputForBoard() }, resolveItemBrand)
-    const overriddenDeck = await checkResolved(item('deck'), { kind: 'deck', deck: { ...documentInputForBoard(), brand: 'item' } }, resolveItemBrand)
+    const overriddenDeck = await checkResolved(
+      item('deck'),
+      { kind: 'deck', deck: { ...documentInputForBoard(), brand: 'item' } },
+      resolveItemBrand,
+    )
     expect(inheritedDeck.kind === 'deck' ? inheritedDeck.deck.brand : undefined).toEqual(boardBrand)
     expect(overriddenDeck.kind === 'deck' ? overriddenDeck.deck.brand : undefined).toEqual(itemBrand)
 
-    const inheritedPage = await checkResolved(item('page'), { kind: 'page', page: page(), size: { width: 10, height: 20 } }, resolveItemBrand)
-    const overriddenPage = await checkResolved(item('page'), { kind: 'page', page: page('item'), size: { width: 10, height: 20 } }, resolveItemBrand)
+    const inheritedPage = await checkResolved(
+      item('page'),
+      { kind: 'page', page: page(), size: { width: 10, height: 20 } },
+      resolveItemBrand,
+    )
+    const overriddenPage = await checkResolved(
+      item('page'),
+      { kind: 'page', page: page('item'), size: { width: 10, height: 20 } },
+      resolveItemBrand,
+    )
     expect(inheritedPage.kind === 'page' ? inheritedPage.page.brand : undefined).toEqual(boardBrand)
     expect(overriddenPage.kind === 'page' ? overriddenPage.page.brand : undefined).toEqual(itemBrand)
 
@@ -220,7 +247,11 @@ describe('board policy', () => {
     expect(inheritedPaper.kind === 'paper' ? inheritedPaper.pages.map((value) => value.brand) : []).toEqual([boardBrand, boardBrand])
     expect(overriddenPaper.kind === 'paper' ? overriddenPaper.pages[0]?.brand : undefined).toEqual(itemBrand)
 
-    const inheritedBook = await checkResolved(item('book'), { kind: 'book', view: { html: '' }, size: { width: 10, height: 20 } }, resolveItemBrand)
+    const inheritedBook = await checkResolved(
+      item('book'),
+      { kind: 'book', view: { html: '' }, size: { width: 10, height: 20 } },
+      resolveItemBrand,
+    )
     const overriddenBook = await checkResolved(
       item('book'),
       { kind: 'book', view: { html: '', brand: itemBrand }, size: { width: 10, height: 20 } },

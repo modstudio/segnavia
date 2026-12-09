@@ -26,7 +26,7 @@ export function hostOptionKeys<const Paths extends readonly HostPath[]>(paths: P
 }
 
 interface UnionIssue {
-  errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
+  errors?: { code: string; message: string; path: PropertyKey[] }[][]
 }
 
 export function authoredSharedSchema<T extends z.ZodType>(call: SchemaCall, root: string, schema: T) {
@@ -42,11 +42,15 @@ export function authoredSharedSchema<T extends z.ZodType>(call: SchemaCall, root
 }
 
 export function stringOption(call: SchemaCall, path: string) {
-  return z.string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` }).optional()
+  return z
+    .string({ error: `${call} options.${path} needs to be a string; pass a string or omit ${path} to clear this refusal.` })
+    .optional()
 }
 
 export function booleanOption(call: SchemaCall, path: string) {
-  return z.boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` }).optional()
+  return z
+    .boolean({ error: `${call} options.${path} needs to be a boolean; pass true, false or omit ${path} to clear this refusal.` })
+    .optional()
 }
 
 export function effectsSchema(call: SchemaCall) {
@@ -55,10 +59,14 @@ export function effectsSchema(call: SchemaCall) {
     ['effects', 'raster'],
     {
       dpi: z
-        .number({ error: `${call} options.effects.raster.dpi needs to be a number; pass a number or omit effects.raster.dpi to clear this refusal.` })
+        .number({
+          error: `${call} options.effects.raster.dpi needs to be a number; pass a number or omit effects.raster.dpi to clear this refusal.`,
+        })
         .optional(),
       quality: z
-        .number({ error: `${call} options.effects.raster.quality needs to be a number; pass a number or omit effects.raster.quality to clear this refusal.` })
+        .number({
+          error: `${call} options.effects.raster.quality needs to be a number; pass a number or omit effects.raster.quality to clear this refusal.`,
+        })
         .optional(),
     },
     `${call} options.effects.raster needs to be an object; pass an object or omit effects.raster to clear this refusal.`,
@@ -86,7 +94,9 @@ export function serializableRenderShape(call: SchemaCall) {
       .optional(),
     css: stringOption(call, 'css'),
     limits: Limits.optional(),
-    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
+    boundMs: z
+      .number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` })
+      .optional(),
     waitForPageReady: booleanOption(call, 'waitForPageReady'),
     preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
     pageWidths: PageWidths.optional(),

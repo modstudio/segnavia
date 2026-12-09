@@ -17,7 +17,9 @@ export async function verifyGoldenPdfs(repositoryRoot: string, outputRoot: strin
       const actualLevels = pdfStructureHeadingLevels(document)
       const expectedLevels = expected.outline.map((entry) => entry.depth + 1)
       if (JSON.stringify(actualLevels) !== JSON.stringify(expectedLevels)) {
-        throw new Error(`${fixture.id}: structure heading levels ${JSON.stringify(actualLevels)} differ from outline levels ${JSON.stringify(expectedLevels)}`)
+        throw new Error(
+          `${fixture.id}: structure heading levels ${JSON.stringify(actualLevels)} differ from outline levels ${JSON.stringify(expectedLevels)}`,
+        )
       }
     }
   }

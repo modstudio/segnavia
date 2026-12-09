@@ -19,7 +19,10 @@ export function targetLinksForIdsHtml(ids: readonly string[]): string {
 }
 
 export function targetLinks(sections: BuiltSection[]): ReturnType<typeof element> {
-  const ids = sections.flatMap((section) => [section.info.id, ...elements(section.node.children).flatMap((node) => (node.attribs.id ? [node.attribs.id] : []))])
+  const ids = sections.flatMap((section) => [
+    section.info.id,
+    ...elements(section.node.children).flatMap((node) => (node.attribs.id ? [node.attribs.id] : [])),
+  ])
   return targetLinksForIds(ids)
 }
 
@@ -38,7 +41,9 @@ function variableElements(nodes: ChildNode[]): Element[] {
 export function variableSetPoints(sections: BuiltSection[], enabled: boolean): Map<BuiltSection, BookVariableSetPoint[]> {
   const output = new Map<BuiltSection, BookVariableSetPoint[]>()
   if (!enabled) return output
-  const authoredIds = new Set(sections.flatMap((section) => elements([section.node]).flatMap((node) => (node.attribs.id ? [node.attribs.id] : []))))
+  const authoredIds = new Set(
+    sections.flatMap((section) => elements([section.node]).flatMap((node) => (node.attribs.id ? [node.attribs.id] : []))),
+  )
   let generated = 0
   for (const section of sections) {
     if (section.info.kind === 'designed' || section.info.kind === 'templated') continue

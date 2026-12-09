@@ -31,9 +31,13 @@ export async function checkFarBoardPan(h: Harness) {
   const box = await board.boundingBox()
   if (box) await h.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await h.page.mouse.wheel(120, 0)
-  await h.page.waitForFunction((x) => (document.querySelector('segnavia-board') as FarPanBoard | null)?.view.pan.x !== x, before.view.pan.x, {
-    timeout: BOUNDED_WAIT_MS,
-  })
+  await h.page.waitForFunction(
+    (x) => (document.querySelector('segnavia-board') as FarPanBoard | null)?.view.pan.x !== x,
+    before.view.pan.x,
+    {
+      timeout: BOUNDED_WAIT_MS,
+    },
+  )
   const wheeled = await readFacts()
   h.check(
     'a wheel to the right pans the board left',
@@ -47,7 +51,9 @@ export async function checkFarBoardPan(h: Harness) {
         const board = document.querySelector('segnavia-board')
         return Boolean(
           board &&
-            (window as typeof window & { boardValue(target: Element): { items: BoardItem[] } }).boardValue(board).items.some((item) => item.id === 'deck-far'),
+            (window as typeof window & { boardValue(target: Element): { items: BoardItem[] } })
+              .boardValue(board)
+              .items.some((item) => item.id === 'deck-far'),
         )
       },
       undefined,
@@ -65,9 +71,13 @@ export async function checkFarBoardPan(h: Harness) {
     }, shift)
   }
   const mounted = await h.page
-    .waitForFunction(() => Boolean(document.querySelector('segnavia-board')?.shadowRoot?.querySelector('[data-board-item="deck-far"]')), undefined, {
-      timeout: BOUNDED_WAIT_MS,
-    })
+    .waitForFunction(
+      () => Boolean(document.querySelector('segnavia-board')?.shadowRoot?.querySelector('[data-board-item="deck-far"]')),
+      undefined,
+      {
+        timeout: BOUNDED_WAIT_MS,
+      },
+    )
     .then(() => true)
     .catch(() => false)
   const facts = await readFacts()
@@ -81,7 +91,7 @@ function boardHistory(h: Harness) {
       boardChanges?: DemoChange[]
       boardEditErrors?: unknown[]
       hostBoard?: DemoDocument
-      boardValue(target: Element | { board: DemoDocument }): { items: Array<{ id: string }> }
+      boardValue(target: Element | { board: DemoDocument }): { items: { id: string }[] }
     }
     const board = document.querySelector('segnavia-board') as FarPanBoard | null
     return {

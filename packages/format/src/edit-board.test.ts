@@ -31,7 +31,8 @@ function success(value: ReturnType<typeof editBoard>) {
 function expectChangedCoverage(before: Board, after: Board, changed: ReadonlySet<string>): void {
   for (const item of after.items) {
     const previous = before.items.find((entry) => entry.id === item.id)
-    if (previous && (previous.x !== item.x || previous.y !== item.y || previous.width !== item.width)) expect(changed.has(item.id)).toBe(true)
+    if (previous && (previous.x !== item.x || previous.y !== item.y || previous.width !== item.width))
+      expect(changed.has(item.id)).toBe(true)
   }
   for (const section of after.sections) {
     const previous = before.sections.find((entry) => entry.id === section.id)
@@ -118,9 +119,14 @@ describe('editBoard item commands', () => {
       const before = board(direction)
       before.items = [item('a')]
       const result = success(
-        editBoard(before, [{ type: 'item-add', id: 'new', kind: 'page', address: 'new', width: 40, target: { beside: { id: 'a' }, side: 'start' } }], shapes, {
-          facts: { new: { kind: 'page', size: { width: 1, height: 1 } } },
-        }),
+        editBoard(
+          before,
+          [{ type: 'item-add', id: 'new', kind: 'page', address: 'new', width: 40, target: { beside: { id: 'a' }, side: 'start' } }],
+          shapes,
+          {
+            facts: { new: { kind: 'page', size: { width: 1, height: 1 } } },
+          },
+        ),
       )
       const added = result.board.items.find((entry) => entry.id === 'new')
       const reference = result.board.items.find((entry) => entry.id === 'a')
@@ -131,7 +137,9 @@ describe('editBoard item commands', () => {
     test(`moves an item to the logical end side in ${direction}`, () => {
       const before = board(direction)
       before.items = [item('a'), item('c', 'c', 400)]
-      const result = success(editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'c' }, side: 'end' } }], shapes))
+      const result = success(
+        editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'c' }, side: 'end' } }], shapes),
+      )
       const moved = result.board.items.find((entry) => entry.id === 'a')
       const reference = result.board.items.find((entry) => entry.id === 'c')
       if (!moved || !reference) throw new Error('moved item and reference must exist')
@@ -158,7 +166,9 @@ describe('editBoard item commands', () => {
     })
 
     test(`maps an explicit logical resize anchor in ${direction}`, () => {
-      const result = success(editBoard(board(direction), [{ type: 'item-resize', item: { id: 'a' }, width: 120, anchor: 'top-end' }], shapes))
+      const result = success(
+        editBoard(board(direction), [{ type: 'item-resize', item: { id: 'a' }, width: 120, anchor: 'top-end' }], shapes),
+      )
       expect(result.board.items[0]?.x).toBe(direction === 'ltr' ? -20 : 0)
     })
   }
@@ -168,7 +178,9 @@ describe('editBoard item commands', () => {
     const third = before.items.find((entry) => entry.id === 'c')
     if (!third) throw new Error('test board has no third item')
     before.items = before.items.map((entry) => (entry.id === 'c' ? { ...entry, x: 332 } : entry))
-    const result = success(editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'b' }, side: 'end' } }], shapes))
+    const result = success(
+      editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'b' }, side: 'end' } }], shapes),
+    )
     const moved = result.board.items.find((entry) => entry.id === 'a')
     const obstacle = result.board.items.find((entry) => entry.id === 'c')
     expect((moved?.x ?? 0) >= (obstacle?.x ?? 0) + (obstacle?.width ?? 0)).toBe(true)
@@ -187,7 +199,9 @@ describe('editBoard item commands', () => {
       shapes: { ...shapes.shapes, labels: { used: { width: 40, height: 20 }, unused: { width: 40, height: 20 } } },
       estimated: ['used', 'unused'],
     }
-    const result = success(editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'used' }, side: 'above' } }], withLabels))
+    const result = success(
+      editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'used' }, side: 'above' } }], withLabels),
+    )
     expect(result.adjustments.filter((entry) => entry.kind === 'estimated-shape').map((entry) => entry.id)).toEqual(['used'])
   })
 
@@ -215,9 +229,14 @@ describe('editBoard item commands', () => {
       estimated: [],
     }
     const result = success(
-      editBoard(before, [{ type: 'item-add', id: 'new', kind: 'page', address: 'shared', width: 80, target: { free: true } }], existingShapes, {
-        detail: 'full',
-      }),
+      editBoard(
+        before,
+        [{ type: 'item-add', id: 'new', kind: 'page', address: 'shared', width: 80, target: { free: true } }],
+        existingShapes,
+        {
+          detail: 'full',
+        },
+      ),
     )
     expect(result.board.items.find((entry) => entry.id === 'new')).toMatchObject({ width: 80 })
     expect(result.changed.find((entry) => entry.id === 'new')?.box).toMatchObject({ width: 80, height: 60 })
@@ -237,7 +256,7 @@ describe('editBoard item commands', () => {
   })
 
   test('refusals name the index, remedy, and atomic outcome', () => {
-    const cases: Array<[unknown, RegExp]> = [
+    const cases: [unknown, RegExp][] = [
       [{ type: 'item-move', items: [{ id: 'missing' }], target: { free: true } }, /pass the id or unique address/],
       [{ type: 'item-remove', items: [{ address: 'shared' }] }, /matches a, b.*address that names exactly one item/],
       [{ type: 'item-add', id: 'new', kind: 'page', address: 'missing', target: { free: true } }, /pass its resolved fact/],
@@ -302,7 +321,13 @@ describe('editBoard item commands', () => {
           command = { type: 'item-move', items: [{ id }], target: { at: { x: random() * 300, y: random() * 150 } } }
           break
         case 1:
-          command = { type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }, { id: 'b' }], layout: index % 2 ? 'manual' : 'auto' }
+          command = {
+            type: 'section-add',
+            id: 'new',
+            title: 'New',
+            items: [{ id: 'a' }, { id: 'b' }],
+            layout: index % 2 ? 'manual' : 'auto',
+          }
           break
         case 2:
           command = { type: 'label-add', id: 'label', text: `Label ${index}`, target: { at: { x: random() * 300, y: random() * 150 } } }

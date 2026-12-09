@@ -10,7 +10,15 @@ import {
   type Slide,
 } from '@segnavia/format'
 import { expandLogoMotifs, MotifRefusedError } from '@segnavia/html'
-import { type BuiltFrameDocument, buildFrameDocument, type FormsOption, frameSandbox, frameStyleSheets, newNonce, StyleSheetRefusedError } from './bridge.ts'
+import {
+  type BuiltFrameDocument,
+  buildFrameDocument,
+  type FormsOption,
+  frameSandbox,
+  frameStyleSheets,
+  newNonce,
+  StyleSheetRefusedError,
+} from './bridge.ts'
 import type { DeckController, ResolvedContent } from './controller.ts'
 import { frameBrandLogo } from './frame-style-sheets.ts'
 import type { FrameTitle } from './frame-title.ts'
@@ -138,7 +146,10 @@ function stageCanvasContent(
     const iframe = document.createElement('iframe')
     iframe.className = 'segnavia-stage__frame'
     // A URL slide's host-served document is outside the frame policy that blocks form submission.
-    iframe.setAttribute('sandbox', options.bridge === false ? '' : frameSandbox(content.kind === 'url' ? 'refuse' : deck.scripts, options.forms))
+    iframe.setAttribute(
+      'sandbox',
+      options.bridge === false ? '' : frameSandbox(content.kind === 'url' ? 'refuse' : deck.scripts, options.forms),
+    )
     iframe.title = options.frameTitle(deck.title, options.folio.number)
     if (content.kind === 'html') {
       if (!writeHtmlFrame(iframe, deck, content.html, options)) {
@@ -160,7 +171,9 @@ function stageCanvasContent(
     image.className = 'segnavia-stage__image'
     image.alt = content.kind === 'image' ? content.alt : content.shot.title
     image.dir = firstStrongDirection(image.alt) ?? 'auto'
-    image.addEventListener('error', () => options.failed?.(new Error(`The image for slide "${slide.id}" could not be loaded.`)), { once: true })
+    image.addEventListener('error', () => options.failed?.(new Error(`The image for slide "${slide.id}" could not be loaded.`)), {
+      once: true,
+    })
     image.style.display = 'block'
     let imageSize: PixelSize | undefined = content.kind === 'image' ? undefined : content.shot.size
     let slideSize: PixelSize = size
@@ -211,7 +224,13 @@ function stageCanvasContent(
   return canvas
 }
 
-export function stageCanvas(controller: DeckController, deck: Deck, slide: Slide, content: ResolvedContent, options: StageCanvasOptions): HTMLElement {
+export function stageCanvas(
+  controller: DeckController,
+  deck: Deck,
+  slide: Slide,
+  content: ResolvedContent,
+  options: StageCanvasOptions,
+): HTMLElement {
   const shown = content.kind === 'shot' ? shotContentForDevice(content, options.device ?? 'desktop') : content
   return stageCanvasContent(controller, deck, slide, shown, { ...options, size: options.size ?? deck.size })
 }

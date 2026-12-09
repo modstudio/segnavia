@@ -32,7 +32,10 @@ function formNamed(document: PDFDocument, name: string): PDFRawStream {
 }
 
 function frostFormOf(output: PDFDocument): PDFRawStream {
-  const frostObject = formNamed(output, 'Glass').dict.lookup(PDFName.of('Resources'), PDFDict).lookup(PDFName.of('XObject'), PDFDict).get(PDFName.of('Frost'))
+  const frostObject = formNamed(output, 'Glass')
+    .dict.lookup(PDFName.of('Resources'), PDFDict)
+    .lookup(PDFName.of('XObject'), PDFDict)
+    .get(PDFName.of('Frost'))
   const frostForm = frostObject ? output.context.lookup(frostObject) : undefined
   if (!(frostForm instanceof PDFRawStream)) throw new Error('Expected the nested form')
   return frostForm
@@ -117,7 +120,9 @@ test.each([
 })
 
 test('hoists Chromium frost frame with color operators beside the tagged image', async () => {
-  const { document, glass } = await capturedBlendDocument('q 1093.75 0 0 -875 .25 875.625 cm 0 0 0 RG 0 0 0 rg /G4 gs /Raster Do Q q /Blend gs /Text Do Q')
+  const { document, glass } = await capturedBlendDocument(
+    'q 1093.75 0 0 -875 .25 875.625 cm 0 0 0 RG 0 0 0 rg /G4 gs /Raster Do Q q /Blend gs /Text Do Q',
+  )
   glass.dict
     .lookup(PDFName.of('Resources'), PDFDict)
     .lookup(PDFName.of('ExtGState'), PDFDict)
@@ -309,7 +314,10 @@ test('rewritten glass-shaped pages stay Page dictionaries', async () => {
 })
 
 test.each([
-  ['a direct Contents stream', (document: PDFDocument, stream: PDFRawStream) => document.getPage(0).node.set(PDFName.of('Contents'), stream)],
+  [
+    'a direct Contents stream',
+    (document: PDFDocument, stream: PDFRawStream) => document.getPage(0).node.set(PDFName.of('Contents'), stream),
+  ],
   [
     'a Contents array with a direct stream',
     (document: PDFDocument, stream: PDFRawStream) => document.getPage(0).node.set(PDFName.of('Contents'), document.context.obj([stream])),

@@ -2,7 +2,7 @@ import { bookVariablePageNumbers, formatNumber } from '@segnavia/format'
 import type { BookPlanNumbering, BookPlanPage, BookPlanSection } from './book-plan-folios.ts'
 
 export interface BookPlanDocumentNumbers {
-  documentFolios: Array<string | null>
+  documentFolios: (string | null)[]
   documentTotal: string
   recordTotals: Record<string, string>
   records: Record<string, { index: string; count: string }>
@@ -25,7 +25,10 @@ export function bookPlanDocumentNumbers(
     numbering.body,
   )
   const records = Object.fromEntries(
-    [...recordFlows].map(([flow, record]) => [flow, { index: formatNumber(record.index, numbering.body), count: formatNumber(record.count, numbering.body) }]),
+    [...recordFlows].map(([flow, record]) => [
+      flow,
+      { index: formatNumber(record.index, numbering.body), count: formatNumber(record.count, numbering.body) },
+    ]),
   )
   return { documentFolios: numbers.documentFolios, documentTotal: numbers.documentTotal, recordTotals: numbers.recordTotals, records }
 }

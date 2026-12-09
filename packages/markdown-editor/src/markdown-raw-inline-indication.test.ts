@@ -2,8 +2,18 @@ import './prosemirror-environment.test-helper.ts'
 import { expect, test } from 'bun:test'
 import { NodeSelection } from '@tiptap/pm/state'
 import { ENGLISH_MARKDOWN_EDITOR_LABELS } from './markdown-editor-labels.ts'
-import { labelRawInline, type RawInlineIndicationDetail, RawInlineIndicator, selectedRawInlineAtom } from './markdown-raw-inline-indication.ts'
-import { RAW_INLINE_ATTRIBUTE, RAW_INLINE_DISPLAY_ATTRIBUTE, RAW_INLINE_NAME, RAW_INLINE_SOURCE_ATTRIBUTE } from './markdown-rich-raw-inline.ts'
+import {
+  labelRawInline,
+  type RawInlineIndicationDetail,
+  RawInlineIndicator,
+  selectedRawInlineAtom,
+} from './markdown-raw-inline-indication.ts'
+import {
+  RAW_INLINE_ATTRIBUTE,
+  RAW_INLINE_DISPLAY_ATTRIBUTE,
+  RAW_INLINE_NAME,
+  RAW_INLINE_SOURCE_ATTRIBUTE,
+} from './markdown-rich-raw-inline.ts'
 
 function atom(source = '[מוצג][מקור]', display = 'מוצג', parentElement: Element | null = null) {
   const attributes = new Map<string, string>([
@@ -41,7 +51,7 @@ test('a neutral source uses the inherited RTL direction in its accessible name',
 })
 
 test('pointer indication enters, suppresses an identical state, and leaves', () => {
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   const element = atom()
   indicator.pointerEnter(element)
@@ -59,7 +69,7 @@ test('a raw-inline node selection is found and leaving it clears', () => {
   })
   const editor = { state: { selection }, view: { nodeDOM: () => element } }
   expect(selectedRawInlineAtom(editor)).toBe(element)
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   indicator.selectionSelect(selectedRawInlineAtom(editor))
   indicator.selectionSelect(null)
@@ -67,7 +77,7 @@ test('a raw-inline node selection is found and leaving it clears', () => {
 })
 
 test('selection indication wins while pointer indication continues to hold', () => {
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   const pointer = atom('pointer', 'Pointer')
   const selection = atom('selection', 'Selection')
@@ -80,7 +90,7 @@ test('selection indication wins while pointer indication continues to hold', () 
 })
 
 test('destroying a hovered node view ends its pointer indication', () => {
-  const events: Array<RawInlineIndicationDetail | null> = []
+  const events: (RawInlineIndicationDetail | null)[] = []
   const indicator = new RawInlineIndicator((detail) => events.push(detail))
   const element = atom()
   indicator.pointerEnter(element)

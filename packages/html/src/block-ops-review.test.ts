@@ -7,7 +7,10 @@ import { parse, serialize } from './sanitize.ts'
 
 function page(html: string): Document {
   let next = 0
-  return parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', id: 'page', body: { html } }] }, { newId: () => `node-${++next}` })
+  return parseDocument(
+    { type: 'document', kind: 'page', children: [{ type: 'page', id: 'page', body: { html } }] },
+    { newId: () => `node-${++next}` },
+  )
 }
 
 function apply(document: Document, ops: ReturnType<typeof setBlock>): Document {
@@ -46,8 +49,12 @@ test('a block edit clears the markdown source and its inverse restores it', () =
 test('setBlock html identifies block descendants exactly once with and without supplied ids', () => {
   const document = page('<figure data-segnavia-id="one">Old</figure>')
   let next = 0
-  expect(() => setBlock(document, 'one', { html: '<ul><li><div><p>inner</p></div></li></ul>' }, { newId: () => `new-${++next}` })).not.toThrow()
-  expect(() => setBlock(document, 'one', { html: '<ul><li data-segnavia-id="li"><div><p data-segnavia-id="p">inner</p></div></li></ul>' })).not.toThrow()
+  expect(() =>
+    setBlock(document, 'one', { html: '<ul><li><div><p>inner</p></div></li></ul>' }, { newId: () => `new-${++next}` }),
+  ).not.toThrow()
+  expect(() =>
+    setBlock(document, 'one', { html: '<ul><li data-segnavia-id="li"><div><p data-segnavia-id="p">inner</p></div></li></ul>' }),
+  ).not.toThrow()
 })
 
 test('setBlock newId makes nested block minting reproducible', () => {
@@ -71,7 +78,11 @@ test('setBlock kind changes the serialized tag and block view only for the targe
 
 test('in positions insert at a fragment start and move to its end', () => {
   const document = page('<p data-segnavia-id="one">One</p><p data-segnavia-id="two">Two</p>')
-  const inserted = insertBlock(document, { html: '<p>Zero</p>', position: { in: { node: 'page', field: 'body' }, at: 'start' } }, { newId: () => 'zero' })
+  const inserted = insertBlock(
+    document,
+    { html: '<p>Zero</p>', position: { in: { node: 'page', field: 'body' }, at: 'start' } },
+    { newId: () => 'zero' },
+  )
   const afterInsert = apply(document, inserted.ops)
   expect(blockView(afterInsert).map(({ id }) => id)).toEqual(['zero', 'one', 'two'])
   const afterMove = apply(afterInsert, moveBlock(afterInsert, 'zero', { in: { node: 'page', field: 'body' }, at: 'end' }))
@@ -90,7 +101,9 @@ test('a move between region keys compiles to one invertible field op', () => {
         type: 'section',
         id: 'section',
         template: 'template',
-        children: [{ type: 'page', id: 'page', regions: { main: '<p data-segnavia-id="moving">M</p>', side: '<p data-segnavia-id="side">S</p>' } }],
+        children: [
+          { type: 'page', id: 'page', regions: { main: '<p data-segnavia-id="moving">M</p>', side: '<p data-segnavia-id="side">S</p>' } },
+        ],
       },
     ],
     templates: [{ type: 'template', id: 'template', name: 'template', html: '<div></div>' }],
@@ -109,7 +122,11 @@ test('a move between region keys compiles to one invertible field op', () => {
 
 test('an empty supplied block id is treated as absent and minted', () => {
   const document = page('<p data-segnavia-id="known">Known</p>')
-  const inserted = insertBlock(document, { html: '<p data-segnavia-id="">New</p>', position: { before: 'known' } }, { newId: () => 'minted' })
+  const inserted = insertBlock(
+    document,
+    { html: '<p data-segnavia-id="">New</p>', position: { before: 'known' } },
+    { newId: () => 'minted' },
+  )
   expect(inserted.id).toBe('minted')
   expect(blockView(apply(document, inserted.ops)).map(({ id }) => id)).toEqual(['minted', 'known'])
 })

@@ -6,7 +6,9 @@ import { pageDocument } from './page-document.test-helper.ts'
 
 const definitions = new Map<string, CustomElementConstructor>()
 const previousGlobals = new Map(
-  ['HTMLElement', 'customElements', 'document', 'ResizeObserver'].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const),
+  ['HTMLElement', 'customElements', 'document', 'ResizeObserver'].map(
+    (name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+  ),
 )
 
 afterAll(() => {
@@ -88,7 +90,8 @@ function installGlobals() {
       },
     },
   }
-  for (const [name, value] of Object.entries(globals)) Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
+  for (const [name, value] of Object.entries(globals))
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value })
 }
 
 test('the deck entry defines only deck elements and thumbnails define pages on demand', async () => {

@@ -205,7 +205,8 @@ test('drops a cached entry when an address changes kind', async () => {
 
 test('keeps resolved entries when board content changes without changing its brand configuration', async () => {
   const source = { brand: async () => undefined }
-  const board = (direction: 'ltr' | 'rtl') => Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: direction }, children: [] })
+  const board = (direction: 'ltr' | 'rtl') =>
+    Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: direction }, children: [] })
   const resolutions = new BoardResolutions()
   resolutions.configure(board('ltr'), { source })
   let calls = 0
@@ -236,9 +237,12 @@ test('keeps resolved entries when board content changes without changing its bra
 test('settles and reports a refused board brand once when items carry their own brands', async () => {
   const failures: unknown[] = []
   const resolutions = new BoardResolutions((error) => failures.push(error))
-  resolutions.configure(Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'ltr' }, brand: 'board', children: [] }), {
-    source: { brand: async (name) => (name === 'item' ? { css: '.item{color:red}' } : undefined) },
-  })
+  resolutions.configure(
+    Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'ltr' }, brand: 'board', children: [] }),
+    {
+      source: { brand: async (name) => (name === 'item' ? { css: '.item{color:red}' } : undefined) },
+    },
+  )
   const deck = item('deck', 'deck', 'deck')
   resolutions.resolver = async () => ({
     kind: 'deck',
@@ -292,9 +296,12 @@ test('routes an item brand refusal through request failure', async () => {
 test('routes a refused board brand through an unbranded item request', async () => {
   const reported: unknown[] = []
   const resolutions = new BoardResolutions((error) => reported.push(error))
-  resolutions.configure(Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'ltr' }, brand: 'missing', children: [] }), {
-    source: { brand: async () => undefined },
-  })
+  resolutions.configure(
+    Document.parse({ type: 'document', kind: 'board', title: 'Board', settings: { dir: 'ltr' }, brand: 'missing', children: [] }),
+    {
+      source: { brand: async () => undefined },
+    },
+  )
   const deck = item('deck-with-fallback', 'deck-with-fallback', 'deck')
   resolutions.resolver = async () => ({
     kind: 'deck',

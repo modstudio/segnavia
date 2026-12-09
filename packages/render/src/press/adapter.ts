@@ -5,12 +5,25 @@ import type { Color, Color3, Profile } from '../color/types.ts'
 import { GENERATED_EFFECT_IMAGE_KEY } from '../effects/types.ts'
 import { colorProfileRefusal, RenderColorProfileError, RenderRefusedError } from '../errors.ts'
 import { rewritePdf } from '../pdf-load.ts'
-import { cachedPressColor, DEFAULT_NEUTRAL_TOLERANCE, destinationColor, newlySnapsToNeutral, pdfMaskLuminosity, pressDestination } from './color-policy.ts'
+import {
+  cachedPressColor,
+  DEFAULT_NEUTRAL_TOLERANCE,
+  destinationColor,
+  newlySnapsToNeutral,
+  pdfMaskLuminosity,
+  pressDestination,
+} from './color-policy.ts'
 import { type ContentColorSpaces, emptyContentColorSpaces, rewriteContent } from './content.ts'
 import { convertGeneratedRasterImages, convertSuppliedImages, streamDictionary } from './document-images.ts'
 import type { JpegDecoder } from './image.ts'
 import { DEFAULT_IMAGE_ENCODING, DEFAULT_IMAGE_QUALITY, type PressImageEncoding } from './image-options.ts'
-import { createPaintedBoundsTracker, type PaintedBounds, type PaintedBoundsTracker, type PatternPaint, recordPatternPaintedBounds } from './pattern-bounds.ts'
+import {
+  createPaintedBoundsTracker,
+  type PaintedBounds,
+  type PaintedBoundsTracker,
+  type PatternPaint,
+  recordPatternPaintedBounds,
+} from './pattern-bounds.ts'
 import {
   arrayNumbers,
   type ContentBudget,
@@ -27,7 +40,13 @@ import {
 } from './pdf-objects.ts'
 import { type FunctionDecision, groupAction, shadingAction } from './policy.ts'
 import { inspectPressPdf } from './report.ts'
-import { replaceType1Function, sampleDomainForUses, shadingDeviceMatrix, shadingDomainOf, shadingSampleGridForUses } from './sample-shading.ts'
+import {
+  replaceType1Function,
+  sampleDomainForUses,
+  shadingDeviceMatrix,
+  shadingDomainOf,
+  shadingSampleGridForUses,
+} from './sample-shading.ts'
 import type { PressDestination, PressReport } from './types.ts'
 import { type MaskContext, walkPressGraph } from './visitor.ts'
 
@@ -68,7 +87,8 @@ const refuse = (found: string, supported: string): never => {
 const resolved = (state: RewriteState, object: PDFObject | undefined): PDFObject | undefined =>
   object instanceof PDFRef ? state.document.context.lookup(object) : object
 const isGrayMask = (state: RewriteState, mask: MaskContext): boolean => state.destination === 'gray' && mask !== 'none'
-const converterFor = (state: RewriteState, mask: MaskContext): ((rgb: Color3) => Color) => (isGrayMask(state, mask) ? pdfMaskLuminosity : state.convert)
+const converterFor = (state: RewriteState, mask: MaskContext): ((rgb: Color3) => Color) =>
+  isGrayMask(state, mask) ? pdfMaskLuminosity : state.convert
 
 function convertFunction(state: RewriteState, fn: PDFDict | undefined, policy: FunctionDecision, mask: MaskContext): void {
   if (policy.action === 'refuse') refuse(policy.found, policy.supported)
@@ -100,10 +120,10 @@ function shadingUses(
   state: RewriteState,
   shading: PDFDict,
   pattern?: PDFDict,
-): Array<{ matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }> {
+): { matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }[] {
   const patterns = [...(state.shadingPatterns.get(shading) ?? [])]
   if (pattern && !patterns.includes(pattern)) patterns.push(pattern)
-  const uses: Array<{ matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }> = patterns.map((found) => ({
+  const uses: { matrix: number[]; painted: PatternPaint | undefined; pattern?: PDFDict }[] = patterns.map((found) => ({
     matrix: shadingDeviceMatrix(shading, found),
     painted: state.painted.get(found),
     pattern: found,
@@ -145,7 +165,8 @@ function convertShading(state: RewriteState, shading: PDFDict, pattern: PDFDict 
     refuse(`ShadingType ${type ?? 'missing'} color space ${space.label}`, policy.supported)
   }
   if (policy.action === 'keep') return false
-  if (shading.has(key('Background'))) replaceArray(shading, 'Background', converterFor(state, mask)(arrayNumbers(shading, 'Background', 3) as Color3))
+  if (shading.has(key('Background')))
+    replaceArray(shading, 'Background', converterFor(state, mask)(arrayNumbers(shading, 'Background', 3) as Color3))
   shading.set(key('ColorSpace'), key(destination === 'gray' ? 'DeviceGray' : 'DeviceCMYK'))
   if (type === 1) {
     convertType1Shading(state, shading, pattern, mask)
@@ -182,7 +203,8 @@ function convertRuleCImage(
   const converted = new Uint8Array(width * height * channels)
   for (let pixel = 0; pixel < width * height; pixel++) {
     const color = convert([(source[pixel * 3] ?? 0) / 255, (source[pixel * 3 + 1] ?? 0) / 255, (source[pixel * 3 + 2] ?? 0) / 255])
-    for (let channel = 0; channel < channels; channel++) converted[pixel * channels + channel] = Math.round(Math.max(0, Math.min(1, color[channel] ?? 0)) * 255)
+    for (let channel = 0; channel < channels; channel++)
+      converted[pixel * channels + channel] = Math.round(Math.max(0, Math.min(1, color[channel] ?? 0)) * 255)
   }
   dictionary.ColorSpace = key(state.destination === 'gray' ? 'DeviceGray' : 'DeviceCMYK')
   const replacement = state.document.context.stream(deflateSync(converted), dictionary)
@@ -191,7 +213,10 @@ function convertRuleCImage(
 }
 
 function convertEffectImage(state: RewriteState, image: PDFRawStream, mask: MaskContext): void {
-  if (!image.dict.has(key(GENERATED_EFFECT_IMAGE_KEY)) || resolvedColorSpace(state.document, resolved(state, image.dict.get(key('ColorSpace')))).kind !== 'rgb')
+  if (
+    !image.dict.has(key(GENERATED_EFFECT_IMAGE_KEY)) ||
+    resolvedColorSpace(state.document, resolved(state, image.dict.get(key('ColorSpace')))).kind !== 'rgb'
+  )
     return
   const width = numberOf(image.dict, 'Width') ?? refuse('effect image Width missing', 'a positive Width number')
   const height = numberOf(image.dict, 'Height') ?? refuse('effect image Height missing', 'a positive Height number')
@@ -318,7 +343,11 @@ export function rewritePressDocument(
     },
     contentContext: (stream, resources) => {
       const name = registrationNameConflict(state.document, state.sharedRegistration, stream, resources)
-      if (name) refuse(`a content stream shared by pages whose resources disagree on /${name}`, 'give each page its own stream or the same resources')
+      if (name)
+        refuse(
+          `a content stream shared by pages whose resources disagree on /${name}`,
+          'give each page its own stream or the same resources',
+        )
     },
     endContentsSequence: () => {
       state.sequence = undefined
@@ -355,7 +384,12 @@ export function rewritePressDocument(
 function addOutputIntent(document: PDFDocument, profile: Uint8Array, channels: 1 | 4): void {
   const profileRef = document.context.register(document.context.stream(profile, { N: channels }))
   const intentRef = document.context.register(
-    document.context.obj({ Type: 'OutputIntent', S: 'GTS_PDFX', OutputConditionIdentifier: PDFString.of('Custom'), DestOutputProfile: profileRef }),
+    document.context.obj({
+      Type: 'OutputIntent',
+      S: 'GTS_PDFX',
+      OutputConditionIdentifier: PDFString.of('Custom'),
+      DestOutputProfile: profileRef,
+    }),
   )
   document.catalog.set(key('OutputIntents'), document.context.obj([intentRef]))
 }

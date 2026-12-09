@@ -15,7 +15,12 @@ describe('BoardCommand', () => {
   })
 
   test('parses all four target forms and refuses two ordering anchors', () => {
-    const targets = [{ section: { id: 's' }, after: { id: 'a' } }, { beside: { title: 'Pages' }, side: 'start' }, { free: true }, { at: { x: 1, y: 2 } }]
+    const targets = [
+      { section: { id: 's' }, after: { id: 'a' } },
+      { beside: { title: 'Pages' }, side: 'start' },
+      { free: true },
+      { at: { x: 1, y: 2 } },
+    ]
     for (const target of targets) expect(BoardTarget.safeParse(target).success).toBe(true)
     expect(BoardTarget.safeParse({ section: { id: 's' }, after: { id: 'a' }, before: { id: 'b' } }).success).toBe(false)
   })
@@ -33,7 +38,9 @@ describe('BoardCommand', () => {
       { type: 'board-set', direction: 'rtl' },
     ]
     for (const command of commands) expect(BoardCommand.safeParse(command).success).toBe(true)
-    expect((BoardCommand.parse({ type: 'label-set', label: { id: 'note' }, text: 'Changed', width: 120 }) as BoardCommandOf<'label-set'>).width).toBe(120)
+    expect(
+      (BoardCommand.parse({ type: 'label-set', label: { id: 'note' }, text: 'Changed', width: 120 }) as BoardCommandOf<'label-set'>).width,
+    ).toBe(120)
     expect(PlacementTarget.safeParse({ section: { id: 's' } }).success).toBe(false)
   })
 })

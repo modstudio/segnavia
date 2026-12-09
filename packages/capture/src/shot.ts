@@ -23,7 +23,7 @@ export interface ShotSpec {
   title: string
   description?: string
   tags?: string[]
-  annotate?: Array<AnnotationSpec & { target: Target }>
+  annotate?: (AnnotationSpec & { target: Target })[]
   // Extra wait before capture, for a screen with a slow transition.
   settleMs?: number
   meta?: Record<string, unknown>
@@ -41,7 +41,8 @@ export interface ImageOutput {
 
 export function describeTarget(target: Target): string {
   const scope = target.within ? `${describeTarget(target.within)}.` : ''
-  if ('role' in target) return `${scope}getByRole(${JSON.stringify(target.role)}${target.name === undefined ? '' : `, { name: ${String(target.name)} }`})`
+  if ('role' in target)
+    return `${scope}getByRole(${JSON.stringify(target.role)}${target.name === undefined ? '' : `, { name: ${String(target.name)} }`})`
   if ('label' in target) return `${scope}getByLabel(${String(target.label)})`
   if ('text' in target) return `${scope}getByText(${String(target.text)})`
   return `${scope}locator(${JSON.stringify(target.css)})`
@@ -89,7 +90,9 @@ async function measure(page: Page, spec: ShotSpec, step: string, direction: Text
     const box = await locator.boundingBox()
     const inside = box && box.x >= -1 && box.y >= -1 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1
     if (!box || !inside)
-      throw new Error(`Step "${step}": ${describeTarget(annotation.target)} is not fully inside the ${viewport.width}x${viewport.height} viewport.`)
+      throw new Error(
+        `Step "${step}": ${describeTarget(annotation.target)} is not fully inside the ${viewport.width}x${viewport.height} viewport.`,
+      )
     try {
       annotations.push(layoutAnnotation(box, annotation, viewport, direction))
     } catch (error) {
@@ -114,18 +117,29 @@ function removeOverlay(id: string) {
   document.getElementById(id)?.remove()
 }
 
-export async function takeShot(page: Page, spec: ShotSpec, options: { step: string; directory: string; scale: number; output: ImageOutput }): Promise<Shot> {
+export async function takeShot(
+  page: Page,
+  spec: ShotSpec,
+  options: { step: string; directory: string; scale: number; output: ImageOutput },
+): Promise<Shot> {
   if (!SHOT_KEY.test(spec.key)) throw new Error(`Shot key "${spec.key}" must be lowercase words joined by dots or dashes.`)
   if (!spec.title) throw new Error(`Shot ${spec.key} needs a title.`)
   await settle(page, spec.settleMs)
-  const direction: TextDirection = await page.evaluate(() => (getComputedStyle(document.documentElement).direction === 'rtl' ? 'rtl' : 'ltr'))
+  const direction: TextDirection = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).direction === 'rtl' ? 'rtl' : 'ltr',
+  )
   const annotations = await measure(page, spec, options.step, direction)
   const viewport = page.viewportSize() as { width: number; height: number }
   const extension = options.output.format === 'jpeg' ? 'jpg' : options.output.format
   const encode = () =>
     captureImage(
       page,
-      { format: options.output.format, quality: options.output.quality, limits: { bytes: options.output.maxBytes }, limitSetting: 'output.maxBytes' },
+      {
+        format: options.output.format,
+        quality: options.output.quality,
+        limits: { bytes: options.output.maxBytes },
+        limitSetting: 'output.maxBytes',
+      },
       false,
     )
   const file = `${spec.key}.${extension}`

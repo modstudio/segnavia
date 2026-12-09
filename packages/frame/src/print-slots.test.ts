@@ -23,7 +23,12 @@ function pageDocument(html: string, slots?: SlotDeclarationInput[], size?: { wid
 
 test('browser print refuses a fill for a scripted deck before reporting', async () => {
   let reports = 0
-  const deck = deckDocument('Private fill', '<p data-slot-value="name">Authored</p>', [{ key: 'name', label: 'Name', type: 'text' }], 'sandboxed')
+  const deck = deckDocument(
+    'Private fill',
+    '<p data-slot-value="name">Authored</p>',
+    [{ key: 'name', label: 'Name', type: 'text' }],
+    'sandboxed',
+  )
   await expect(
     printDeck(deck, {
       slots: {
@@ -127,7 +132,9 @@ test('printPages resolves placements before building the browser print document'
     expect(written).toContain('2026-11-09')
     expect(written).not.toContain('data-segnavia-media')
     expect({ anchorCalls, slotCalls }).toEqual({ anchorCalls: 1, slotCalls: 1 })
-    expect(reports).toEqual([[{ date: '2026-11-09', zone: 'UTC', kind: 'anchor', anchor: 'week', moment: Date.parse('2026-11-14T12:00:00Z') }]])
+    expect(reports).toEqual([
+      [{ date: '2026-11-09', zone: 'UTC', kind: 'anchor', anchor: 'week', moment: Date.parse('2026-11-14T12:00:00Z') }],
+    ])
   } finally {
     if (previous) Object.defineProperty(globalThis, 'document', previous)
     else Reflect.deleteProperty(globalThis, 'document')
@@ -160,7 +167,10 @@ test('printDeck fills and reports the deck day before opening the browser print 
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'document')
   Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: () => host, body: { append() {} } } })
   try {
-    const deck = { ...deckDocument('Day', '<time data-slot-value="asOf.date">placeholder</time>'), asOf: { kind: 'fixed' as const, date: '2026-11-09' } }
+    const deck = {
+      ...deckDocument('Day', '<time data-slot-value="asOf.date">placeholder</time>'),
+      asOf: { kind: 'fixed' as const, date: '2026-11-09' },
+    }
     await printDeck(deck, { asOf: { report: (days) => reports.push(days) }, print: () => {} })
     expect(written).toContain('2026-11-09')
     expect(written).not.toContain('placeholder')
@@ -184,7 +194,10 @@ test('browser print lists every refused fill before creating output', async () =
     fills: [{ fill: { id: 'missing', values: {} } }, { source: { id: 'staff', values: {} } }],
   }
   const deck = deckDocument('Required', '<p>Design</p>', declarations)
-  const printings = [() => printDeck(deck, { slots }), () => printPages([pageDocument('<p>Design</p>', declarations)], imposition, { slots })]
+  const printings = [
+    () => printDeck(deck, { slots }),
+    () => printPages([pageDocument('<p>Design</p>', declarations)], imposition, { slots }),
+  ]
   for (const print of printings) {
     const printing = print()
     await expect(printing).rejects.toBeInstanceOf(SlotFillsRefusedError)
@@ -220,10 +233,14 @@ test('printPages refuses an overflowed slot when its fit report arrives after th
   }
   let listening = false
   const add = printWindow.addEventListener.bind(printWindow)
-  printWindow.addEventListener = ((type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+  printWindow.addEventListener = (
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ) => {
     if (type === 'message') listening = true
     add(type, listener, options)
-  }) as EventTarget['addEventListener']
+  }
   printWindow.document = {
     open() {},
     write() {},

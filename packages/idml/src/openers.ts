@@ -70,7 +70,12 @@ function selectedFlows(stories: IdmlStory[], first: Map<string, PageUse>, frameP
   return selected
 }
 
-function resolvedAsset(uri: string, asset: IdmlAssetMap | undefined, cache: Map<string, string | undefined>, report: ReportCollector): string | undefined {
+function resolvedAsset(
+  uri: string,
+  asset: IdmlAssetMap | undefined,
+  cache: Map<string, string | undefined>,
+  report: ReportCollector,
+): string | undefined {
   if (cache.has(uri)) return cache.get(uri)
   const markup = asset?.(uri)
   if (markup !== undefined) for (const finding of findActiveContent(markup)) report.strippedAsset(uri, finding)
@@ -157,7 +162,8 @@ function claimHeaders(
   for (const frame of page.bodyFrames ?? []) {
     if (frame.story === flow.story.id || claimed.has(frame.story) || framePages.get(frame.story)?.size !== 1) continue
     const header = byId.get(frame.story)
-    if (!header || textLength(header.story.root) > flowLength || headers.some((candidate) => candidate.frame.story === frame.story)) continue
+    if (!header || textLength(header.story.root) > flowLength || headers.some((candidate) => candidate.frame.story === frame.story))
+      continue
     claimed.add(header.story.id)
     headers.push({ frame, html: header.mapped.html })
   }

@@ -3,7 +3,8 @@ import { sanitizeBookCss } from './book-css.ts'
 
 describe('book CSS', () => {
   test('sanitizes book CSS', () => {
-    const book = '@import "https://example.test/book.css";.lead{color:purple;background:url(https://example.test/ink.png)}.plain{font-size:21px}'
+    const book =
+      '@import "https://example.test/book.css";.lead{color:purple;background:url(https://example.test/ink.png)}.plain{font-size:21px}'
     expect(sanitizeBookCss(book).css).toBe('.lead{color:purple;}.plain{font-size:21px}')
     expect(sanitizeBookCss(book).removed).toEqual(['@import', 'url()'])
   })

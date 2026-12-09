@@ -154,7 +154,11 @@ function checkedPlacements(
       const address = args[0].address
       let validation = checked.get(address)
       if (!validation) {
-        validation = loadPdf(answer.bytes, { source: 'received', operation: 'placements.resolve', limits: resolveLimits(undefined, limits) })
+        validation = loadPdf(answer.bytes, {
+          source: 'received',
+          operation: 'placements.resolve',
+          limits: resolveLimits(undefined, limits),
+        })
         checked.set(address, validation)
       }
       try {
@@ -185,7 +189,8 @@ function checkedPlacements(
 export function checkRenderProgress(value: unknown): RenderProgressOptions | undefined {
   if (value === undefined) return undefined
   const result = RenderProgress.safeParse(value)
-  if (!result.success) throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The progress option is invalid; omit progress to clear this refusal.')
+  if (!result.success)
+    throw new RenderRefusedError(result.error.issues[0]?.message ?? 'The progress option is invalid; omit progress to clear this refusal.')
   return { report: result.data.report }
 }
 

@@ -66,7 +66,7 @@ test('page keeps its pending fill when replacement input is refused', async () =
 })
 
 test('page ignores slot fit from a filled frame after loading an unfilled sandboxed page', async () => {
-  const reports: Array<{ slots: Record<string, string> }> = []
+  const reports: { slots: Record<string, string> }[] = []
   let iframe = { srcdoc: '', contentWindow: {}, addEventListener() {} }
   const page = new SegnaviaPage() as unknown as {
     load(input: unknown): void
@@ -77,7 +77,7 @@ test('page ignores slot fit from a filled frame after loading an unfilled sandbo
     slotOptions: {
       fill: { id: 'x', values: { name: 'A very long name' } },
       report: (report: { slots: Record<string, string> }) => reports.push(structuredClone(report)),
-    } as SlotsOptions | undefined,
+    },
     cancelSlotPreparation: (SegnaviaPage.prototype as unknown as { cancelSlotPreparation(): void }).cancelSlotPreparation,
     releaseFrame: (SegnaviaPage.prototype as unknown as { releaseFrame(): number }).releaseFrame,
     mount() {
@@ -90,7 +90,11 @@ test('page ignores slot fit from a filled frame after loading an unfilled sandbo
       return true
     },
   })
-  page.load(pageDocument('<p data-slot-value="name">Name</p>', 'refuse', [{ key: 'name', label: 'Name', type: 'text', required: false, overflow: 'refuse' }]))
+  page.load(
+    pageDocument('<p data-slot-value="name">Name</p>', 'refuse', [
+      { key: 'name', label: 'Name', type: 'text', required: false, overflow: 'refuse' },
+    ]),
+  )
   await new Promise((resolve) => setTimeout(resolve, 0))
   page.slots = undefined
   page.load(pageDocument('<p>Unfilled</p>', 'sandboxed'))
@@ -176,7 +180,15 @@ test('stage renders the current slide when slot resolution finishes after naviga
     slots: assetSlot,
     slides: [],
   }
-  const first = { deck, content: { kind: 'html', html: '<p>First</p>' }, index: 0, playing: false, word: null, shown: null, direction: 'ltr' }
+  const first = {
+    deck,
+    content: { kind: 'html', html: '<p>First</p>' },
+    index: 0,
+    playing: false,
+    word: null,
+    shown: null,
+    direction: 'ltr',
+  }
   const current = { ...first, content: { kind: 'html', html: '<p>Current</p>' }, index: 1 }
   const rendered: unknown[] = []
   let rebuildStage = () => {}
@@ -314,7 +326,7 @@ test('document reports invalid bindings prepared before a page is mounted', asyn
 })
 
 test("document's report receives fit from a frame it owns", async () => {
-  const reports: Array<{ slots: Record<string, string> }> = []
+  const reports: { slots: Record<string, string> }[] = []
   const resolved = await prepareSlots([{ key: 'name', label: 'Name', type: 'text', required: false, overflow: 'shrink', minSize: 6 }], {
     fill: { id: 'x', values: { name: 'A very long name' } },
     report: (report) => reports.push(structuredClone(report)),

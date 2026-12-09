@@ -55,7 +55,7 @@ test('PNG capture forwards omitBackground only when requested', async () => {
 })
 
 test('WebP capture clears its transparent background override after success', async () => {
-  const calls: Array<{ method: string; parameters: unknown }> = []
+  const calls: { method: string; parameters: unknown }[] = []
   const session = {
     send: async (method: string, parameters: unknown) => {
       calls.push({ method, parameters })
@@ -95,14 +95,19 @@ test('WebP capture clears its transparent background override when capture throw
   } as unknown as Tab
 
   await expect(captureImage(tab, { format: 'webp', omitBackground: true, quality: [90] }, false)).rejects.toThrow('capture failed')
-  expect(methods).toEqual(['Emulation.setDefaultBackgroundColorOverride', 'Page.captureScreenshot', 'Emulation.setDefaultBackgroundColorOverride'])
+  expect(methods).toEqual([
+    'Emulation.setDefaultBackgroundColorOverride',
+    'Page.captureScreenshot',
+    'Emulation.setDefaultBackgroundColorOverride',
+  ])
 })
 
 test('WebP background cleanup does not mask a capture failure', async () => {
   const session = {
     send: async (method: string, parameters?: unknown) => {
       if (method === 'Page.captureScreenshot') throw new Error('capture failed')
-      if (method === 'Emulation.setDefaultBackgroundColorOverride' && parameters && Object.keys(parameters).length === 0) throw new Error('cleanup failed')
+      if (method === 'Emulation.setDefaultBackgroundColorOverride' && parameters && Object.keys(parameters).length === 0)
+        throw new Error('cleanup failed')
       return {}
     },
     detach: async () => {},
@@ -116,7 +121,7 @@ test('WebP background cleanup does not mask a capture failure', async () => {
 })
 
 test('WebP capture leaves the default background untouched when omitBackground is absent', async () => {
-  const calls: Array<{ method: string; parameters: unknown }> = []
+  const calls: { method: string; parameters: unknown }[] = []
   const session = {
     send: async (method: string, parameters: unknown) => {
       calls.push({ method, parameters })

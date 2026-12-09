@@ -118,7 +118,9 @@ test('binds record headings and gives each printed destination a unique id', () 
     print: { paper: 'a4' },
     parentPages: [{ type: 'parentPage', name: 'body', geometry: {} }],
     parentRules: [{ parent: 'body' }],
-    templates: [{ type: 'template', name: 'row', slots: [{ key: 'name', label: 'Name', type: 'text' }], html: '<h1 data-slot-value="name"></h1>' }],
+    templates: [
+      { type: 'template', name: 'row', slots: [{ key: 'name', label: 'Name', type: 'text' }], html: '<h1 data-slot-value="name"></h1>' },
+    ],
     children: [
       { type: 'record', id: 'one', template: 'row', values: { name: 'First' } },
       { type: 'record', id: 'two', template: 'row', values: { name: 'Second' } },

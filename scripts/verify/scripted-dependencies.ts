@@ -10,10 +10,19 @@ export async function verifyScriptedDependencies(h: Harness) {
   const fixtures = new Map<string, { body: Buffer; contentType: string }>([
     [
       SCRIPTED_CHART_URL,
-      { body: readFileSync(path.join(import.meta.dir, '../../fixtures/scripted-dependencies/chart-stub.js')), contentType: 'text/javascript' },
+      {
+        body: readFileSync(path.join(import.meta.dir, '../../fixtures/scripted-dependencies/chart-stub.js')),
+        contentType: 'text/javascript',
+      },
     ],
-    [SCRIPTED_FONT_CSS_URL, { body: readFileSync(path.join(import.meta.dir, '../../fixtures/scripted-dependencies/font.css')), contentType: 'text/css' }],
-    [SCRIPTED_FONT_URL, { body: readFileSync(path.join(import.meta.dir, '../../fixtures/hebrew-notice/Alef-Regular.ttf')), contentType: 'font/ttf' }],
+    [
+      SCRIPTED_FONT_CSS_URL,
+      { body: readFileSync(path.join(import.meta.dir, '../../fixtures/scripted-dependencies/font.css')), contentType: 'text/css' },
+    ],
+    [
+      SCRIPTED_FONT_URL,
+      { body: readFileSync(path.join(import.meta.dir, '../../fixtures/hebrew-notice/Alef-Regular.ttf')), contentType: 'font/ttf' },
+    ],
   ])
   await page.route(/^https:\/\//, async (route) => {
     const url = route.request().url()
@@ -39,7 +48,9 @@ export async function verifyScriptedDependencies(h: Harness) {
     .waitFor({ timeout: 3000 })
     .catch(() => {})
   await page
-    .waitForFunction(() => (window as unknown as { __messages: string[] }).__messages.includes('segnavia:ready'), undefined, { timeout: BOUNDED_WAIT_MS })
+    .waitForFunction(() => (window as unknown as { __messages: string[] }).__messages.includes('segnavia:ready'), undefined, {
+      timeout: BOUNDED_WAIT_MS,
+    })
     .catch(() => {})
   const messages = await page.evaluate(() => (window as unknown as { __messages: string[] }).__messages)
   check('the scripted page frame reports ready after the storage shim runs', messages.includes('segnavia:ready'), messages.join(','))
@@ -48,13 +59,24 @@ export async function verifyScriptedDependencies(h: Harness) {
   await frame.locator('#name').fill('Noah')
   await frame.locator('#choices button[type="submit"]').click()
   const clicked = await frame.locator('#submitted').textContent()
-  check('clicking the real submit button runs the scripted form handler', formsAllowed && clicked === 'Math for Noah', JSON.stringify({ clicked, sandbox }))
+  check(
+    'clicking the real submit button runs the scripted form handler',
+    formsAllowed && clicked === 'Math for Noah',
+    JSON.stringify({ clicked, sandbox }),
+  )
   await frame.locator('#topic').selectOption({ label: 'Reading' })
   await frame.locator('#name').fill('Mina')
   await frame.locator('#name').press('Enter')
   const entered = await frame.locator('#submitted').textContent()
-  check('pressing Enter in the input runs the scripted form handler', formsAllowed && entered === 'Reading for Mina', JSON.stringify({ entered, sandbox }))
-  check('local and session storage round trip in the opaque-origin frame', (await frame.locator('#storage').textContent()) === 'local-ok / session-ok')
+  check(
+    'pressing Enter in the input runs the scripted form handler',
+    formsAllowed && entered === 'Reading for Mina',
+    JSON.stringify({ entered, sandbox }),
+  )
+  check(
+    'local and session storage round trip in the opaque-origin frame',
+    (await frame.locator('#storage').textContent()) === 'local-ok / session-ok',
+  )
   await frame.locator('#fetch[data-rejected="true"]').waitFor()
   const fetchResult = await frame
     .locator('#fetch')
@@ -72,10 +94,14 @@ export async function verifyScriptedDependencies(h: Harness) {
     .locator('#form-blocked[data-directive="form-action"]')
     .waitFor({ timeout: 3000 })
     .catch(() => {})
-  const formResult = await frame.locator('#form-blocked').evaluate((element) => ({ text: element.textContent, directive: element.dataset.directive }))
+  const formResult = await frame
+    .locator('#form-blocked')
+    .evaluate((element) => ({ text: element.textContent, directive: element.dataset.directive }))
   check(
     'an unhandled form submission is refused by form-action and leaves the frame document in place',
-    formResult.text === 'Form refused by form-action' && formResult.directive === 'form-action' && (await frame.locator('#chart-rendered').isVisible()),
+    formResult.text === 'Form refused by form-action' &&
+      formResult.directive === 'form-action' &&
+      (await frame.locator('#chart-rendered').isVisible()),
     JSON.stringify(formResult),
   )
   await frame

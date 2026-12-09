@@ -31,7 +31,9 @@ function checkMode(h: Harness, mode: (typeof modes)[number], boxes: FitBoxes): v
   } else if (mode === 'width') {
     h.check(
       'width places the image top at the canvas top',
-      near(boxes.image.left, boxes.canvas.left) && near(boxes.image.top, boxes.canvas.top) && near(boxes.image.width, boxes.canvas.right - boxes.canvas.left),
+      near(boxes.image.left, boxes.canvas.left) &&
+        near(boxes.image.top, boxes.canvas.top) &&
+        near(boxes.image.width, boxes.canvas.right - boxes.canvas.left),
     )
   } else {
     const ringInside =
@@ -98,10 +100,16 @@ export async function verifyImageFit(h: Harness): Promise<void> {
     await Promise.all([
       h.page
         .locator('#player')
-        .evaluate((player, next) => (player as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(next), index),
+        .evaluate(
+          (player, next) => (player as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(next),
+          index,
+        ),
       h.page
         .locator('#unstyled')
-        .evaluate((stage, next) => (stage as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(next), index),
+        .evaluate(
+          (stage, next) => (stage as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(next),
+          index,
+        ),
     ])
     await h.waitFor('#player', (data, slide) => data.slide === slide, { arg: String(index + 1) })
     await h.waitFor('#unstyled', (data, slide) => data.slide === slide, { arg: String(index + 1) })
@@ -109,8 +117,12 @@ export async function verifyImageFit(h: Harness): Promise<void> {
     await h.evidence(`fit-${mode}.png`)
   }
   await Promise.all([
-    h.page.locator('#player').evaluate((player) => (player as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(4)),
-    h.page.locator('#unstyled').evaluate((stage) => (stage as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(4)),
+    h.page
+      .locator('#player')
+      .evaluate((player) => (player as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(4)),
+    h.page
+      .locator('#unstyled')
+      .evaluate((stage) => (stage as HTMLElement & { controller: { go(index: number): Promise<void> } }).controller.go(4)),
   ])
   await h.waitFor('#player', (data) => data.slide === '5')
   await h.waitFor('#unstyled', (data) => data.slide === '5')
@@ -131,9 +143,13 @@ export async function verifyImageFit(h: Harness): Promise<void> {
   h.check('the framed image has a nonzero computed border radius', Number.parseFloat(framed.radius) > 0, framed.radius)
   h.check("the host's canvas background reaches the player stage", framed.background === 'rgb(255, 255, 255)', framed.background)
   await h.page.locator('#player').evaluate((player) => player.style.setProperty('--segnavia-shot-backdrop', 'rgb(0, 0, 0)'))
-  const black = await h.page.locator('#player segnavia-stage .segnavia-stage__canvas').evaluate((canvas) => getComputedStyle(canvas).backgroundColor)
+  const black = await h.page
+    .locator('#player segnavia-stage .segnavia-stage__canvas')
+    .evaluate((canvas) => getComputedStyle(canvas).backgroundColor)
   h.check('the player canvas background follows --segnavia-shot-backdrop', black === 'rgb(0, 0, 0)', black)
-  const transparent = await h.page.locator('#unstyled .segnavia-stage__canvas').evaluate((canvas) => getComputedStyle(canvas).backgroundColor)
+  const transparent = await h.page
+    .locator('#unstyled .segnavia-stage__canvas')
+    .evaluate((canvas) => getComputedStyle(canvas).backgroundColor)
   h.check('the unstyled headless stage canvas stays transparent', transparent === 'rgba(0, 0, 0, 0)', transparent)
   await h.evidence('framed-player.png')
 }

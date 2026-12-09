@@ -39,5 +39,9 @@ export async function verifyBookWindowPlacement(renderer: Renderer, work: string
   writeFileSync(file, bytes)
   const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
   const missing = later.filter((marker) => !text.includes(marker))
-  check('a wrapper with a collapsing child margin keeps every later paragraph in its window', missing.length === 0, JSON.stringify({ missing, text }))
+  check(
+    'a wrapper with a collapsing child margin keeps every later paragraph in its window',
+    missing.length === 0,
+    JSON.stringify({ missing, text }),
+  )
 }

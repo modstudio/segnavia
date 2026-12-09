@@ -180,7 +180,7 @@ test('a tick invoked after pause emits no change and does not reschedule', async
 
 test('play restarts an ended deck in either playback mode', async () => {
   for (const playback of ['segmented', 'continuous'] as const) {
-    const clocks: Array<{ elapsed: number; ended: boolean }> = []
+    const clocks: { elapsed: number; ended: boolean }[] = []
     let pending: (() => void) | null = null
     const controller = new DeckController({
       hash: null,
@@ -217,7 +217,14 @@ test('play restarts an ended deck in either playback mode', async () => {
         {
           id: 'a',
           content: { kind: 'html', html: '' },
-          narration: { text: 'hello', words: [{ text: 'hello', startMs: 0, endMs: 80 }], durationMs: 1000, audio: null, live: false, cues: [] },
+          narration: {
+            text: 'hello',
+            words: [{ text: 'hello', startMs: 0, endMs: 80 }],
+            durationMs: 1000,
+            audio: null,
+            live: false,
+            cues: [],
+          },
         },
       ],
     })
@@ -272,7 +279,14 @@ test('play restarts from an untimed last slide without ending again', async () =
       {
         id: 'a',
         content: { kind: 'html', html: '' },
-        narration: { text: 'hello', words: [{ text: 'hello', startMs: 0, endMs: 80 }], durationMs: 1000, audio: null, live: false, cues: [] },
+        narration: {
+          text: 'hello',
+          words: [{ text: 'hello', startMs: 0, endMs: 80 }],
+          durationMs: 1000,
+          audio: null,
+          live: false,
+          cues: [],
+        },
       },
       { id: 'b', content: { kind: 'html', html: '' } },
     ],

@@ -9,20 +9,30 @@ test('font failure messages trust their frame and reject malformed reports whole
     type: MESSAGE.fontFailures,
     failures: [valid],
   })
-  expect(messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: [{ ...valid, weight: [100, 900] }] } } as MessageEvent, frame)?.failures).toEqual([
-    { ...valid, weight: [100, 900] },
-  ])
+  expect(
+    messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: [{ ...valid, weight: [100, 900] }] } } as MessageEvent, frame)
+      ?.failures,
+  ).toEqual([{ ...valid, weight: [100, 900] }])
   for (const weight of [
     [100, 400, 900],
     [100.5, 900],
     [0, 900],
   ])
-    expect(messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: [{ ...valid, weight }] } } as MessageEvent, frame)).toBeNull()
-  expect(messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: [valid, { ...valid, reason: 'other' }] } } as MessageEvent, frame)).toBeNull()
-  expect(messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: Array.from({ length: 65 }, () => valid) } } as MessageEvent, frame)).toBeNull()
+    expect(
+      messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: [{ ...valid, weight }] } } as MessageEvent, frame),
+    ).toBeNull()
+  expect(
+    messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: [valid, { ...valid, reason: 'other' }] } } as MessageEvent, frame),
+  ).toBeNull()
+  expect(
+    messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: Array.from({ length: 65 }, () => valid) } } as MessageEvent, frame),
+  ).toBeNull()
   expect(messageFrom({ source: {} as Window, data: { type: MESSAGE.fontFailures, failures: [valid] } } as MessageEvent, frame)).toBeNull()
 
-  const merged = [...Array.from({ length: 40 }, () => ({ ...valid, reason: 'unsupplied' as const })), ...Array.from({ length: 40 }, () => valid)].slice(0, 64)
+  const merged = [
+    ...Array.from({ length: 40 }, () => ({ ...valid, reason: 'unsupplied' as const })),
+    ...Array.from({ length: 40 }, () => valid),
+  ].slice(0, 64)
   expect(messageFrom({ source, data: { type: MESSAGE.fontFailures, failures: merged } } as MessageEvent, frame)?.failures).toHaveLength(64)
   expect(bridgeForHost({ fontFailures: merged.slice(0, 40) })).toContain('initialFontFailures.concat(failures).slice(0,64)')
 })
@@ -41,7 +51,9 @@ test('carries declared face loads and the shared failure bounds into the embedde
 
 test('a composed frame reports the composer failures without loading faces again', () => {
   const script = bridgeForHost({ fonts: { body: { faces: [{}] } }, readyAfterAttribute: 'data-segnavia-composed' })
-  expect(script).toContain("composerFontFailures=function(){try{var value=JSON.parse(document.documentElement.getAttribute('data-segnavia-font-failures')")
+  expect(script).toContain(
+    "composerFontFailures=function(){try{var value=JSON.parse(document.documentElement.getAttribute('data-segnavia-font-failures')",
+  )
   expect(script).toContain('then(function(){reportFontFailures(composerFontFailures());')
   expect(script).not.toContain('loadDeclaredFonts')
 })

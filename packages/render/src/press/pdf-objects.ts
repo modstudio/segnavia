@@ -1,7 +1,14 @@
 import { inflateSync } from 'node:zlib'
 import { PDFArray, PDFDict, type PDFDocument, PDFName, PDFNumber, type PDFObject, PDFRawStream, PDFRef, PDFStream } from 'pdf-lib'
 import { RenderRefusedError } from '../errors.ts'
-import { type ColorSpaceKind, type ColorSpaceValue, colorSpaceKind, colorSpaceLabel, contentFilter, isRegistrationColorant } from './policy.ts'
+import {
+  type ColorSpaceKind,
+  type ColorSpaceValue,
+  colorSpaceKind,
+  colorSpaceLabel,
+  contentFilter,
+  isRegistrationColorant,
+} from './policy.ts'
 
 // This bounds each inflated author-influenced content stream before tokenization.
 export const MAX_CONTENT_BYTES = 32 * 1024 * 1024
@@ -16,7 +23,8 @@ export interface ContentBudget {
   shadingSamples?: number
 }
 
-export const nameOf = (object: PDFObject | undefined): string | undefined => (object instanceof PDFName ? object.toString().slice(1) : undefined)
+export const nameOf = (object: PDFObject | undefined): string | undefined =>
+  object instanceof PDFName ? object.toString().slice(1) : undefined
 
 export function dictionaryOf(object: PDFObject | undefined): PDFDict | undefined {
   if (object instanceof PDFDict) return object
@@ -30,7 +38,8 @@ export function numberOf(dictionary: PDFDict, key: string): number | undefined {
 
 export function arrayNumbers(dictionary: PDFDict, key: string, count: number): number[] {
   const array = dictionary.lookupMaybe(PDFName.of(key), PDFArray)
-  if (!array || array.size() !== count) throw new Error(`PDF ${key} has unsupported length ${array?.size() ?? 'missing'}; supported: ${count} numbers`)
+  if (!array || array.size() !== count)
+    throw new Error(`PDF ${key} has unsupported length ${array?.size() ?? 'missing'}; supported: ${count} numbers`)
   return Array.from({ length: count }, (_, index) => {
     const value = array.lookupMaybe(index, PDFNumber)?.asNumber()
     if (value === undefined) throw new Error(`PDF ${key} has unsupported non-number at index ${index}; supported: ${count} numbers`)
@@ -135,7 +144,8 @@ function filterNames(filter: PDFObject | undefined): string[] | undefined {
 export function decodeContent(stream: PDFRawStream, budget?: ContentBudget): Uint8Array {
   const filter = stream.dict.get(PDFName.of('Filter'))
   const decision = contentFilter(filterNames(filter))
-  if (decision.action === 'refuse') throw new RenderRefusedError(`The PDF has unsupported content stream filter other; supported: ${decision.supported}.`)
+  if (decision.action === 'refuse')
+    throw new RenderRefusedError(`The PDF has unsupported content stream filter other; supported: ${decision.supported}.`)
   let decoded: Uint8Array
   try {
     decoded = decision.encoding === 'compressed' ? inflateSync(stream.contents, { maxOutputLength: MAX_CONTENT_BYTES }) : stream.contents
@@ -145,15 +155,21 @@ export function decodeContent(stream: PDFRawStream, budget?: ContentBudget): Uin
       throw new RenderRefusedError(
         `The PDF has unsupported decoded content stream longer than ${MAX_CONTENT_BYTES} bytes; supported: at most ${MAX_CONTENT_BYTES} bytes.`,
       )
-    throw new RenderRefusedError(`The PDF has unsupported content stream decode failure; supported: a valid ${'Fl' + 'ateDecode'} or unfiltered stream.`)
+    throw new RenderRefusedError(
+      `The PDF has unsupported content stream decode failure; supported: a valid ${'Fl' + 'ateDecode'} or unfiltered stream.`,
+    )
   }
   if (decoded.byteLength > MAX_CONTENT_BYTES)
-    throw new RenderRefusedError(`The PDF has unsupported decoded content stream length ${decoded.byteLength}; supported: at most ${MAX_CONTENT_BYTES} bytes.`)
+    throw new RenderRefusedError(
+      `The PDF has unsupported decoded content stream length ${decoded.byteLength}; supported: at most ${MAX_CONTENT_BYTES} bytes.`,
+    )
   if (budget) {
     budget.decodedBytes += decoded.byteLength
     const ceiling = budget.decodedByteCeiling ?? MAX_DOCUMENT_CONTENT_BYTES
     if (budget.decodedBytes > ceiling)
-      throw new RenderRefusedError(`The PDF has unsupported total decoded content length ${budget.decodedBytes}; supported: at most ${ceiling} bytes.`)
+      throw new RenderRefusedError(
+        `The PDF has unsupported total decoded content length ${budget.decodedBytes}; supported: at most ${ceiling} bytes.`,
+      )
   }
   return decoded
 }

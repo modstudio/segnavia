@@ -1,6 +1,9 @@
 import { type BookItem, bookSections, isBookContents, isPart, MAX_PART_DEPTH } from './book-section.ts'
 
-export type BookStructureIssue = { path: (string | number)[]; message: string }
+export interface BookStructureIssue {
+  path: (string | number)[]
+  message: string
+}
 
 function partSectionIssues(items: BookItem[], path: (string | number)[]): BookStructureIssue[] {
   return items.flatMap((entry, index) => {
@@ -9,7 +12,9 @@ function partSectionIssues(items: BookItem[], path: (string | number)[]): BookSt
     const hasSection =
       entry.html !== undefined ||
       entry.opens === 'continue' ||
-      bookSections({ frontMatter: [], body: entry.children, endMatter: [] }).some(({ entry: child }) => !isPart(child) || child.html !== undefined)
+      bookSections({ frontMatter: [], body: entry.children, endMatter: [] }).some(
+        ({ entry: child }) => !isPart(child) || child.html !== undefined,
+      )
     const own = !hasSection
       ? [{ path: partPath, message: `part ${partPath.join('.')} has no section; add html or a section inside it to clear this refusal` }]
       : []
@@ -57,7 +62,7 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
     ['chapters', input.chapters],
     ['endMatter', input.endMatter],
   ] as const
-  const stack: Array<{ value: unknown; path: (string | number)[]; depth: number }> = []
+  const stack: { value: unknown; path: (string | number)[]; depth: number }[] = []
   for (const [key, entries] of roots) {
     if (!Array.isArray(entries)) continue
     entries.forEach((entry, index) => {

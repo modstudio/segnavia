@@ -14,7 +14,13 @@ import { ensureBaseStyle } from './base-style.ts'
 import type { BoardItemAction, BoardItemKind } from './board-actions.ts'
 import { BoardChrome } from './board-chrome.ts'
 import { BoardDecorations } from './board-decorations.ts'
-import { type BoardEditingBridge, type BoardEditingHostValue, type BoardPointerDelegate, boardEditing, createBoardEditingBridge } from './board-editing-seam.ts'
+import {
+  type BoardEditingBridge,
+  type BoardEditingHostValue,
+  type BoardPointerDelegate,
+  boardEditing,
+  createBoardEditingBridge,
+} from './board-editing-seam.ts'
 import { BoardViewEventDispatcher, boardEvent } from './board-events.ts'
 import { BoardFocusAdapter } from './board-focus.ts'
 import { BoardFrameInputsElement } from './board-frame-inputs.ts'
@@ -95,13 +101,18 @@ export class SegnaviaBoard extends BoardFrameInputsElement {
   )
   private readonly input = new BoardPointerInput(this, this.gestures, {
     item: (id) => (id ? this.items.get(id) : undefined),
-    itemAt: (event) => (this.value ? itemAt(this.value, this.shapeCache.value.shapes, screenToBoard(this.currentView, this.gestures.local(event))) : undefined),
+    itemAt: (event) =>
+      this.value
+        ? itemAt(this.value, this.shapeCache.value.shapes, screenToBoard(this.currentView, this.gestures.local(event)))
+        : undefined,
     select: (id, toggle) => {
       if (!id) this.selectionState.selection = []
       else this.selectionState.selection = selectBoardNode(this.selectionState.selection, id, toggle)
     },
     selectAll: () => {
-      this.selectionState.selection = this.value ? [...this.value.items, ...this.value.labels, ...this.value.sections].map((node) => node.id) : []
+      this.selectionState.selection = this.value
+        ? [...this.value.items, ...this.value.labels, ...this.value.sections].map((node) => node.id)
+        : []
     },
     open: (item) => this.dispatchEvent(boardEvent('segnavia-board-open', { item })),
     boardKey: (event) =>
@@ -334,14 +345,20 @@ export class SegnaviaBoard extends BoardFrameInputsElement {
     this.decorations.render(board, this.currentView)
     this.shapeCache.update(board, (address) => this.resolutions.outcome(address), this.currentView.zoom)
     const half = new Set(
-      visibleItems(board, this.shapeCache.value.shapes, this.currentView, Math.max(this.currentView.viewport.width, this.currentView.viewport.height) / 2).map(
-        (item) => item.id,
-      ),
+      visibleItems(
+        board,
+        this.shapeCache.value.shapes,
+        this.currentView,
+        Math.max(this.currentView.viewport.width, this.currentView.viewport.height) / 2,
+      ).map((item) => item.id),
     )
     const full = new Set(
-      visibleItems(board, this.shapeCache.value.shapes, this.currentView, Math.max(this.currentView.viewport.width, this.currentView.viewport.height)).map(
-        (item) => item.id,
-      ),
+      visibleItems(
+        board,
+        this.shapeCache.value.shapes,
+        this.currentView,
+        Math.max(this.currentView.viewport.width, this.currentView.viewport.height),
+      ).map((item) => item.id),
     )
     const soundHandles = new Map(board.items.filter((item) => item.kind === 'sound').map((item, index) => [item.id, String(index)]))
     for (const item of board.items) {
@@ -388,7 +405,8 @@ export class SegnaviaBoard extends BoardFrameInputsElement {
       if (this.value) this.shapeCache.update(this.value, (address) => this.resolutions.outcome(address), this.currentView.zoom)
       this.revealItem(resolvedId, false, maxZoom)
     } else this.render()
-    if (outcome.status === 'unavailable' || (outcome.status === 'resolved' && outcome.value.title)) this.dispatchEvent(boardEvent('segnavia-board-names'))
+    if (outcome.status === 'unavailable' || (outcome.status === 'resolved' && outcome.value.title))
+      this.dispatchEvent(boardEvent('segnavia-board-names'))
   }
   private fail(item: BoardItem, error: unknown) {
     if (!this.resolutions.fail(item)) return

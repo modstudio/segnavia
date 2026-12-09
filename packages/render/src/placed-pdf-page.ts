@@ -105,7 +105,9 @@ export async function measurePlacedPdfPages(tab: Tab, scale = 1): Promise<Placed
         clip: relative(visible),
       }
     }
-    return [...document.querySelectorAll<HTMLElement>('[data-segnavia-placed-pdf]')].map(measure).filter((placement) => placement !== undefined)
+    return [...document.querySelectorAll<HTMLElement>('[data-segnavia-placed-pdf]')]
+      .map(measure)
+      .filter((placement) => placement !== undefined)
   })
   if (scale === 1) return measured
   const scaled = (box: PlacedPdfMeasurement['draw']) => ({
@@ -191,7 +193,9 @@ export function placedPdfCrop(
     height: bounds.height - edges.top - edges.bottom,
   }
   if (cropped.width <= 0 || cropped.height <= 0) {
-    throw new RenderRefusedError(`Cannot place PDF at ${address}; its crop leaves no area of the page. Use a smaller crop to clear this refusal.`)
+    throw new RenderRefusedError(
+      `Cannot place PDF at ${address}; its crop leaves no area of the page. Use a smaller crop to clear this refusal.`,
+    )
   }
   return cropped
 }

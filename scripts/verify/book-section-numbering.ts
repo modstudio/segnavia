@@ -27,7 +27,8 @@ function longChapter(marker: string): string {
 }
 
 function fixture(): DocumentInput {
-  const foot = '<div class="numbering-folio">FOLIO[<span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span>]</div>'
+  const foot =
+    '<div class="numbering-folio">FOLIO[<span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span>]</div>'
   const parentPages = (['opener', 'recto', 'verso', 'blank'] as const).map((role) => ({
     type: 'parentPage' as const,
     name: `folio-${role}`,
@@ -105,7 +106,7 @@ function fixture(): DocumentInput {
   }
 }
 
-function expectedFolios(plan: Plan): Array<string | null> {
+function expectedFolios(plan: Plan): (string | null)[] {
   const next = { front: 0, body: 0 }
   let thirdStarted = false
   return plan.pages.map((page) => {
@@ -124,8 +125,8 @@ function firstPage(plan: Plan, predicate: (page: Plan['pages'][number]) => boole
   return plan.pages.findIndex(predicate)
 }
 
-function footerFolios(pages: string[]): Array<string | undefined> {
-  return pages.map((page) => compact(page).match(/FOLIO\[([^\]]*)\]/)?.[1])
+function footerFolios(pages: string[]): (string | undefined)[] {
+  return pages.map((page) => /FOLIO\[([^\]]*)\]/.exec(compact(page))?.[1])
 }
 
 function contentsNumberMismatches(plan: Plan, pages: string[], labels: string[], document: PDFDocument): string[] {
@@ -137,7 +138,9 @@ function contentsNumberMismatches(plan: Plan, pages: string[], labels: string[],
   return pdfOutlineItems(document).flatMap((item) => {
     const label = labels[item.page - 1] ?? ''
     const title = compact(item.title)
-    return lines.some((line) => line.includes(title) && line.endsWith(compact(label))) ? [] : [`${item.title}:contents!=page${item.page}:${label}`]
+    return lines.some((line) => line.includes(title) && line.endsWith(compact(label)))
+      ? []
+      : [`${item.title}:contents!=page${item.page}:${label}`]
   })
 }
 
@@ -161,7 +164,11 @@ export async function verifySectionNumbering(renderer: Renderer, check: Check): 
     const labelMismatches = labels.flatMap((label, index) =>
       label === (plan.folios[index] ?? '') ? [] : [`${index + 1}:${label}!=${plan.folios[index] ?? ''}`],
     )
-    check('section-numbering PDF labels match every plan folio', labelMismatches.length === 0, `mismatches=${labelMismatches.join(',') || 'none'}`)
+    check(
+      'section-numbering PDF labels match every plan folio',
+      labelMismatches.length === 0,
+      `mismatches=${labelMismatches.join(',') || 'none'}`,
+    )
 
     const coverPages = plan.pages.flatMap((page, index) => (page.flow === 'numbering-cover' ? [index] : []))
     const insidePages = plan.pages.flatMap((page, index) => (page.flow === 'numbering-inside-cover' ? [index] : []))
@@ -202,7 +209,9 @@ export async function verifySectionNumbering(renderer: Renderer, check: Check): 
     )
 
     const feet = footerFolios(pages)
-    const footMismatches = labels.flatMap((label, index) => (feet[index] === label ? [] : [`${index + 1}:${feet[index] ?? '<missing>'}!=${label}`]))
+    const footMismatches = labels.flatMap((label, index) =>
+      feet[index] === label ? [] : [`${index + 1}:${feet[index] ?? '<missing>'}!=${label}`],
+    )
     check(
       'section-numbering running-foot folios match every PDF page label and omit uncounted folios',
       footMismatches.length === 0,

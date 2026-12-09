@@ -45,7 +45,11 @@ export function paginatedViewDocument(view: BookView, pagination: BookViewPagina
   return buildPaginatedViewDocument(view, pagination, options).html
 }
 
-export function buildPaginatedViewDocument(view: BookView, pagination: BookViewPagination, options: PaginatedDocumentOptions): BuiltFrameDocument {
+export function buildPaginatedViewDocument(
+  view: BookView,
+  pagination: BookViewPagination,
+  options: PaginatedDocumentOptions,
+): BuiltFrameDocument {
   const progress = options.progress !== false
   const fonts = view.style?.fonts
   const limits = resolveLimits(view.limits, options.limits)
@@ -131,7 +135,10 @@ export function buildPaginatedViewDocument(view: BookView, pagination: BookViewP
   })
 }
 
-export function flowViewDocument(view: BookView, options: Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts'>): string {
+export function flowViewDocument(
+  view: BookView,
+  options: Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts'>,
+): string {
   return buildFlowViewDocument(view, options).html
 }
 

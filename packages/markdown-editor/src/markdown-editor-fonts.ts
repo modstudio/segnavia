@@ -1,5 +1,12 @@
 import { type AppFont, type FontFace as FontFaceData, type FontReference, fontManifestWithReferences } from '@segnavia/format'
-import { appNames, FontRefusedError, type FontsOptions, refuseMissingFontSource, requireAppFontName, uniqueFontReferences } from '@segnavia/frame/fonts'
+import {
+  appNames,
+  FontRefusedError,
+  type FontsOptions,
+  refuseMissingFontSource,
+  requireAppFontName,
+  uniqueFontReferences,
+} from '@segnavia/frame/fonts'
 
 function nativeFace(face: FontFaceData): FontFace {
   const descriptors: FontFaceDescriptors = {}

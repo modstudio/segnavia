@@ -32,7 +32,11 @@ export async function verifyHtmlEditor(h: Harness): Promise<void> {
     result.html.replaceAll('&nbsp;', ' ').replaceAll('\u00a0', ' ') === '<p><strong>Welcome {{first_name}} friend</strong></p>',
     result.html,
   )
-  check('HTML editor emits its changed profile HTML', result.lastChangedHtml !== undefined && result.lastChangedHtml === result.html, JSON.stringify(result))
+  check(
+    'HTML editor emits its changed profile HTML',
+    result.lastChangedHtml !== undefined && result.lastChangedHtml === result.html,
+    JSON.stringify(result),
+  )
   check(
     'HTML editor keeps one atom whole',
     result.atomCount === 1 && result.atomName === 'first_name' && result.atomEditable === 'false',

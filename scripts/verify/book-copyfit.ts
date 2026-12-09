@@ -12,16 +12,20 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
         if (!byId.has(id)) byId.set(id, Number.parseFloat(getComputedStyle(element).fontSize))
       }
       const report = JSON.parse(document.documentElement.getAttribute(attribute) ?? 'null') as {
-        facts?: { fits?: Array<{ subject: string; group?: string; values: Record<string, string> }> }
+        facts?: { fits?: { subject: string; group?: string; values: Record<string, string> }[] }
       } | null
       return { cards: [...byId], facts: report?.facts?.fits?.filter((fit) => fit.group === group) ?? [] }
     },
     { attribute: PREFLIGHT_ATTRIBUTE, group: COPYFIT_GROUP },
   )
   const screenSizes = new Set(group.cards.map(([, size]) => size))
-  h.check('sixteen grouped flashcards share one computed font size on screen', group.cards.length === 16 && screenSizes.size === 1, JSON.stringify(group.cards))
+  h.check(
+    'sixteen grouped flashcards share one computed font size on screen',
+    group.cards.length === 16 && screenSizes.size === 1,
+    JSON.stringify(group.cards),
+  )
   const server = (await h.page.evaluate(async () => (await fetch('book-copyfit-group-preflight.json')).json())) as {
-    facts?: { fits?: Array<{ subject: string; group?: string; values: Record<string, string> }> }
+    facts?: { fits?: { subject: string; group?: string; values: Record<string, string> }[] }
   }
   const serverFacts = server.facts?.fits?.filter((fit) => fit.group === COPYFIT_GROUP) ?? []
   const screenValues = group.facts.map((fit) => [fit.subject, fit.values.size]).sort()
@@ -37,7 +41,9 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
   const [fittedCount, authoredCount, fittedSize] = await Promise.all([
     fitted.locator('[data-segnavia-book-page]').count(),
     authored.locator('[data-segnavia-book-page]').count(),
-    fitted.locator('[data-segnavia-galley-source] .page-count-copyfit').evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize)),
+    fitted
+      .locator('[data-segnavia-galley-source] .page-count-copyfit')
+      .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize)),
   ])
   h.check(
     'a fitted chapter has the page count of the same chapter with its fitted size authored',
@@ -50,7 +56,7 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
   const readResult = (frame: typeof defaultFrame) =>
     frame.evaluate((attribute) => {
       const report = JSON.parse(document.documentElement.getAttribute(attribute) ?? 'null') as {
-        issues?: Array<{ check: string; subject: string; severity: string; message: string }>
+        issues?: { check: string; subject: string; severity: string; message: string }[]
       } | null
       return {
         composed: document.documentElement.hasAttribute('data-segnavia-composed'),
@@ -68,7 +74,10 @@ export async function verifyBookCopyfit(h: Harness): Promise<void> {
   )
   h.check(
     'strict copyfit refuses with the fit-limit text',
-    !strictResult.composed && strictResult.issue?.severity === 'error' && describesLimit(strictResult) && strictResult.failure === strictResult.issue.message,
+    !strictResult.composed &&
+      strictResult.issue?.severity === 'error' &&
+      describesLimit(strictResult) &&
+      strictResult.failure === strictResult.issue.message,
     JSON.stringify(strictResult),
   )
 }

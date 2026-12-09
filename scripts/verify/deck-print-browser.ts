@@ -88,7 +88,9 @@ export async function verifyDeckPrintBrowser(h: Harness) {
             owned: noteSheets.every((sheet) => sheet.dataset.slideIndex === '0'),
             notesOnly: continuation.every((sheet) => !sheet.querySelector('iframe')),
             letter: printHtml.includes('@page{size:215.9mm 279.4mm'),
-            scaled: Math.abs((slide?.getBoundingClientRect().width ?? 0) - 722) < 1 && Math.abs((slide?.getBoundingClientRect().height ?? 0) - 407) < 1,
+            scaled:
+              Math.abs((slide?.getBoundingClientRect().width ?? 0) - 722) < 1 &&
+              Math.abs((slide?.getBoundingClientRect().height ?? 0) - 407) < 1,
             sandboxed: frame?.sandbox.value === 'allow-scripts',
             exact: frame?.srcdoc.includes('print-color-adjust:exact') ?? false,
             unclipped: noteSheets.every((sheet) => {
@@ -182,7 +184,9 @@ export async function verifyDeckPrintBrowser(h: Harness) {
       { deadlineMs: 20, print: () => (stalledPrinted = true) },
     )
     const stalledMs = performance.now() - stalledStarted
-    const stalledRemoved = ![...document.querySelectorAll<HTMLIFrameElement>('body > iframe')].some((frame) => frame.style.left === '-20000px')
+    const stalledRemoved = ![...document.querySelectorAll<HTMLIFrameElement>('body > iframe')].some(
+      (frame) => frame.style.left === '-20000px',
+    )
     return {
       sheets,
       frames,
@@ -234,7 +238,11 @@ export async function verifyDeckPrintBrowser(h: Harness) {
     Object.values(printed.portraitFacts).every(Boolean),
     JSON.stringify(printed.portraitFacts),
   )
-  check('emoji notes split without lone surrogate halves', Object.values(printed.emojiFacts).every(Boolean), JSON.stringify(printed.emojiFacts))
+  check(
+    'emoji notes split without lone surrogate halves',
+    Object.values(printed.emojiFacts).every(Boolean),
+    JSON.stringify(printed.emojiFacts),
+  )
   check(
     'browser deck printing keeps the slide sandbox, injects exact color, and removes the hook host synchronously',
     printed.notesFacts.sandboxed && printed.notesFacts.exact && printed.removed,
@@ -311,7 +319,8 @@ window.cspPrint=printDeck({type:'document',kind:'deck',title:'CSP print',size:{w
   await page.goto(h.url('deck-print-csp.html'))
   const csp = await page.evaluate(async () => {
     await (window as Window & { cspPrint?: Promise<void> }).cspPrint
-    return (window as Window & { cspFacts?: { continuations: number; lastLine: boolean; unclipped: boolean; imagePlaced: boolean } }).cspFacts
+    return (window as Window & { cspFacts?: { continuations: number; lastLine: boolean; unclipped: boolean; imagePlaced: boolean } })
+      .cspFacts
   })
   check(
     'browser deck printing paginates notes and places images under a nonce-only host CSP',
@@ -336,7 +345,9 @@ window.cspPrint=printDeck({type:'document',kind:'deck',title:'CSP print',size:{w
         kind: 'deck',
         title: 'Late image print',
         size: { width: 1280, height: 720 },
-        children: [{ type: 'slide', id: 'late-image', content: { kind: 'image', src: '/late-print-image.svg', alt: 'Late image', fit: 'contain' } }],
+        children: [
+          { type: 'slide', id: 'late-image', content: { kind: 'image', src: '/late-print-image.svg', alt: 'Late image', fit: 'contain' } },
+        ],
       },
       {
         deadlineMs: 20,

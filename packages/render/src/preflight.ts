@@ -49,7 +49,7 @@ function capturedSlotStates(slotFits: readonly Record<string, string>[]): Record
 
 export function surfacePreflight(preflight: ComposedPreflight | undefined, total: number): SurfacePreflight | undefined {
   if (!preflight || !preflightEnabled(preflight.profile)) return undefined
-  const captures: Array<SurfacePreflightCapture & { order: number; location?: { readonly folio?: string } }> = []
+  const captures: (SurfacePreflightCapture & { order: number; location?: { readonly folio?: string } })[] = []
   return {
     capture: (position) => (capture) =>
       captures.push({
@@ -63,7 +63,8 @@ export function surfacePreflight(preflight: ComposedPreflight | undefined, total
       let totalSlots = 0
       captures.sort((left, right) => left.order - right.order)
       for (const capture of captures) {
-        for (const slots of capture.slotFits) appendSlotOversetEntries(slots, entries, { location: capture.location, refuseKeys: capture.refuseKeys })
+        for (const slots of capture.slotFits)
+          appendSlotOversetEntries(slots, entries, { location: capture.location, refuseKeys: capture.refuseKeys })
         const states = capturedSlotStates(capture.slotFits)
         const coverage = slotFitCoverage(states, capture.slotKeys ?? Object.keys(states))
         totalSlots += coverage.total
@@ -98,7 +99,10 @@ export function renderPreflightSchema(call: RenderCall) {
 
 export const RenderPreflight = renderPreflightSchema('pagePdf')
 
-export function resolveRenderPreflight(preflight: RenderPreflightOptions | undefined, call: RenderCall = 'pagePdf'): ComposedPreflight | undefined {
+export function resolveRenderPreflight(
+  preflight: RenderPreflightOptions | undefined,
+  call: RenderCall = 'pagePdf',
+): ComposedPreflight | undefined {
   if (preflight === undefined) return undefined
   if (preflight.report !== undefined && typeof preflight.report !== 'function') {
     throw new RenderRefusedError(
@@ -107,14 +111,25 @@ export function resolveRenderPreflight(preflight: RenderPreflightOptions | undef
   }
   const result = renderPreflightSchema(call).safeParse({ ...(preflight.profile === undefined ? {} : { profile: preflight.profile }) })
   if (!result.success) throw renderOptionRefusal(result.error)
-  return { profile: resolvePreflightProfile(result.data.profile), seed: [], ...(preflight.report === undefined ? {} : { report: preflight.report }) }
+  return {
+    profile: resolvePreflightProfile(result.data.profile),
+    seed: [],
+    ...(preflight.report === undefined ? {} : { report: preflight.report }),
+  }
 }
 
-export function withPreflightSeed(preflight: ComposedPreflight | undefined, seed: PreflightEntry[] | undefined): ComposedPreflight | undefined {
+export function withPreflightSeed(
+  preflight: ComposedPreflight | undefined,
+  seed: PreflightEntry[] | undefined,
+): ComposedPreflight | undefined {
   return preflight === undefined ? undefined : { ...preflight, seed: seed ?? [] }
 }
 
-export function handlePreflightAttribute(attribute: string | null, profile: PreflightProfile, report?: (report: PreflightReport) => void): void {
+export function handlePreflightAttribute(
+  attribute: string | null,
+  profile: PreflightProfile,
+  report?: (report: PreflightReport) => void,
+): void {
   if (attribute === null) return
   let held: { issues?: unknown; facts?: unknown; omitted?: unknown; coverage?: unknown } | null
   try {
@@ -122,7 +137,10 @@ export function handlePreflightAttribute(attribute: string | null, profile: Pref
   } catch {
     throw new RenderRefusedError('The composed preflight report could not be read; compose the document again to clear this refusal.')
   }
-  const bounded = boundPreflightReport({ entries: held?.issues, facts: held?.facts, omitted: held?.omitted, coverage: held?.coverage }, profile)
+  const bounded = boundPreflightReport(
+    { entries: held?.issues, facts: held?.facts, omitted: held?.omitted, coverage: held?.coverage },
+    profile,
+  )
   report?.(bounded)
   const refusal = preflightRefusal(bounded)
   if (refusal) throw new RenderRefusedError(refusal)

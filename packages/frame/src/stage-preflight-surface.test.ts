@@ -57,7 +57,9 @@ test('device shot entries cover each missing inline and resolved device only', (
 test('stage device shot entries dispatch with folios only under an enabled profile', () => {
   const strictTarget = new EventTarget()
   const strictReports: import('@segnavia/format').PreflightReport[] = []
-  strictTarget.addEventListener('preflight', (event) => strictReports.push((event as CustomEvent<import('@segnavia/format').PreflightReport>).detail))
+  strictTarget.addEventListener('preflight', (event) =>
+    strictReports.push((event as CustomEvent<import('@segnavia/format').PreflightReport>).detail),
+  )
   surfacePreflightFor(strictTarget).profile = 'strict'
 
   setStagePreflightSurface(strictTarget, deck, deck.slides[2] ?? null, published)

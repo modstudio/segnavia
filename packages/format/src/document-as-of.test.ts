@@ -18,7 +18,11 @@ describe('Document as-of', () => {
       anchor: 'coming-shabbos',
     })
     expect(
-      DeckShape.parse({ title: 'Deck', asOf: { kind: 'current', zone: 'UTC' }, slides: [{ id: 'one', content: { kind: 'html', html: '' } }] }).asOf,
+      DeckShape.parse({
+        title: 'Deck',
+        asOf: { kind: 'current', zone: 'UTC' },
+        slides: [{ id: 'one', content: { kind: 'html', html: '' } }],
+      }).asOf,
     ).toEqual({ kind: 'current', zone: 'UTC' })
   })
 
@@ -36,7 +40,10 @@ describe('Document as-of', () => {
       },
     ],
     ['book', { type: 'document', kind: 'book', title: 'Book', mode: 'continuous', children: [{ type: 'flow', title: 'Body', html: '' }] }],
-    ['deck', { type: 'document', kind: 'deck', title: 'Deck', children: [{ type: 'slide', content: { kind: 'html', html: '<p>Slide</p>' } }] }],
+    [
+      'deck',
+      { type: 'document', kind: 'deck', title: 'Deck', children: [{ type: 'slide', content: { kind: 'html', html: '<p>Slide</p>' } }] },
+    ],
   ] as const)('keeps and JSON round-trips asOf on a %s document', (_kind, input) => {
     const asOf = { kind: 'fixed' as const, date: '2026-11-14' as const, zone: 'America/New_York' as const }
     const document = Document.parse({ ...input, asOf })

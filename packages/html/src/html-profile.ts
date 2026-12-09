@@ -76,7 +76,8 @@ const mark = z.enum(HTML_PROFILE_MARKS, {
   error: (issue) => `unknown HTML profile mark ${refusedValue(issue.input)}; use ${HTML_PROFILE_MARKS.join(', ')} to clear this refusal`,
 })
 const linkScheme = z.enum(HTML_PROFILE_LINK_SCHEMES, {
-  error: (issue) => `unknown HTML profile link scheme ${refusedValue(issue.input)}; use ${HTML_PROFILE_LINK_SCHEMES.join(', ')} to clear this refusal`,
+  error: (issue) =>
+    `unknown HTML profile link scheme ${refusedValue(issue.input)}; use ${HTML_PROFILE_LINK_SCHEMES.join(', ')} to clear this refusal`,
 })
 
 const schema = closedObject(

@@ -50,7 +50,11 @@ function bottomMarkerComparison(
 const clipMarginHtml = (width: number) =>
   `<style>html{overflow:clip;overflow-clip-margin:100px}body{margin:0}.overflow{position:absolute;left:350px;width:${width}px;height:100px;background:black}</style><div id="clip-margin-overflow" class="overflow"></div>`
 
-async function verifyClipMargin(renderer: Renderer, executablePath: string, check: (what: string, ok: boolean, detail?: string) => void): Promise<void> {
+async function verifyClipMargin(
+  renderer: Renderer,
+  executablePath: string,
+  check: (what: string, ok: boolean, detail?: string) => void,
+): Promise<void> {
   let report: OverflowReport | undefined
   await renderer.pagePdf(
     {
@@ -89,7 +93,11 @@ async function verifyClipMargin(renderer: Renderer, executablePath: string, chec
   }
 }
 
-async function verifyExactBottomAnchor(renderer: Renderer, work: string, check: (what: string, ok: boolean, detail?: string) => void): Promise<void> {
+async function verifyExactBottomAnchor(
+  renderer: Renderer,
+  work: string,
+  check: (what: string, ok: boolean, detail?: string) => void,
+): Promise<void> {
   const fixture = Document.parse({
     type: 'document',
     kind: 'page',
@@ -186,10 +194,7 @@ export async function verifyClippedBleed(
   const bottomRaster = path.join(work, 'clipped-bleed-bottom')
   execFileSync('pdftoppm', ['-f', '1', '-singlefile', '-r', '384', file, bottomRaster])
   const actualBox = (name: string) =>
-    info
-      .match(new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`))
-      ?.slice(1)
-      .map(Number)
+    new RegExp(`${name}:\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)\\s+([\\d.-]+)`).exec(info)?.slice(1).map(Number)
   const boxes = printBoxes(page.print)
   const expectedBox = (box: { x: number; y: number; width: number; height: number }) =>
     [box.x, boxes.media.height - box.y - box.height, box.x + box.width, boxes.media.height - box.y].map((mm) => mm / MM_PER_PT)
@@ -211,8 +216,16 @@ export async function verifyClippedBleed(
       ? {
           horizontal: close(actualText[0] ?? Number.NaN, expectedText[0] ?? Number.NaN, 0.5),
           vertical: close(actualText[1] ?? Number.NaN, expectedText[1] ?? Number.NaN, 0.5),
-          width: close((actualText[2] ?? Number.NaN) - (actualText[0] ?? Number.NaN), (expectedText[2] ?? Number.NaN) - (expectedText[0] ?? Number.NaN), 0.5),
-          height: close((actualText[3] ?? Number.NaN) - (actualText[1] ?? Number.NaN), (expectedText[3] ?? Number.NaN) - (expectedText[1] ?? Number.NaN), 0.5),
+          width: close(
+            (actualText[2] ?? Number.NaN) - (actualText[0] ?? Number.NaN),
+            (expectedText[2] ?? Number.NaN) - (expectedText[0] ?? Number.NaN),
+            0.5,
+          ),
+          height: close(
+            (actualText[3] ?? Number.NaN) - (actualText[1] ?? Number.NaN),
+            (expectedText[3] ?? Number.NaN) - (expectedText[1] ?? Number.NaN),
+            0.5,
+          ),
           verticalOffset: (actualText[1] ?? Number.NaN) - (expectedText[1] ?? Number.NaN),
         }
       : undefined

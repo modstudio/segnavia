@@ -45,7 +45,11 @@ export interface WatermarkPageFacts extends PageFontFacts {
   lang?: string
 }
 
-export function watermarkPartFromFacts(bytes: Uint8Array, pageFacts: readonly WatermarkPageFacts[], physicalPages?: readonly number[]): WatermarkPart {
+export function watermarkPartFromFacts(
+  bytes: Uint8Array,
+  pageFacts: readonly WatermarkPageFacts[],
+  physicalPages?: readonly number[],
+): WatermarkPart {
   return { bytes, pageFacts, ...(physicalPages ? { physicalPages } : {}) }
 }
 
@@ -135,7 +139,11 @@ function stampEmbeddedPage(
   page.pushOperators(...(placement.matrix ? [popGraphicsState()] : []), endMarkedContent())
 }
 
-export async function stampReceivedWatermark(output: PDFDocument, layer: Uint8Array, placements: readonly ReceivedWatermarkPlacement[]): Promise<Uint8Array> {
+export async function stampReceivedWatermark(
+  output: PDFDocument,
+  layer: Uint8Array,
+  placements: readonly ReceivedWatermarkPlacement[],
+): Promise<Uint8Array> {
   const source = await loadPdf(layer)
   if (source.getPageCount() !== placements.length) {
     throw new RenderRefusedError(
@@ -144,12 +152,20 @@ export async function stampReceivedWatermark(output: PDFDocument, layer: Uint8Ar
   }
   for (const { layerPage, outputPage, facts } of placements) {
     if (outputPage < 1 || outputPage > output.getPageCount() || layerPage < 0 || layerPage >= source.getPageCount()) {
-      throw new RenderRefusedError(`The watermark layer could not be matched to output page ${outputPage}; rebuild the output to clear this refusal.`)
+      throw new RenderRefusedError(
+        `The watermark layer could not be matched to output page ${outputPage}; rebuild the output to clear this refusal.`,
+      )
     }
     const page = output.getPage(outputPage - 1)
     const embedded = await output.embedPage(source.getPage(layerPage))
     const { frame, matrix } = facts
-    stampEmbeddedPage(output, page, embedded, frame, { x: 0, y: 0, width: facts.viewed.media.width, height: facts.viewed.media.height, matrix })
+    stampEmbeddedPage(output, page, embedded, frame, {
+      x: 0,
+      y: 0,
+      width: facts.viewed.media.width,
+      height: facts.viewed.media.height,
+      matrix,
+    })
   }
   return output.save()
 }
@@ -160,7 +176,9 @@ async function stampWatermarkMapped(pdf: Uint8Array, layer: Uint8Array, placemen
   const source = await loadPdf(layer)
   for (const { layerPage: layerIndex, outputPage } of placements) {
     if (outputPage < 1 || outputPage > output.getPageCount() || layerIndex < 0 || layerIndex >= source.getPageCount()) {
-      throw new RenderRefusedError(`The watermark layer could not be matched to output page ${outputPage}; rebuild the output to clear this refusal.`)
+      throw new RenderRefusedError(
+        `The watermark layer could not be matched to output page ${outputPage}; rebuild the output to clear this refusal.`,
+      )
     }
     const page = output.getPage(outputPage - 1)
     const media = page.getMediaBox()
@@ -193,7 +211,7 @@ export async function stampWatermarkParts(
       `The watermark layer has ${layerDocument.getPageCount()} pages for ${selected.length} selected output pages; rebuild the watermark layer to clear this refusal.`,
     )
   }
-  const byPart = new Map<number, Array<{ page: number; layer: number }>>()
+  const byPart = new Map<number, { page: number; layer: number }[]>()
   for (const [layerIndex, selection] of selected.entries()) {
     const entries = byPart.get(selection.part) ?? []
     entries.push({ page: selection.page, layer: layerIndex })

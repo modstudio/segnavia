@@ -180,7 +180,14 @@ function collectShape(result: SpreadPlacements, element: Element, name: string, 
   } else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}) })
 }
 
-function collectTerminal(result: SpreadPlacements, element: Element, name: string, matrix: Transform, location: string, group?: string): boolean {
+function collectTerminal(
+  result: SpreadPlacements,
+  element: Element,
+  name: string,
+  matrix: Transform,
+  location: string,
+  group?: string,
+): boolean {
   if (name === 'TextFrame') {
     const frame = framePlacement(element, matrix, location)
     if (frame) result.frames.push(frame)
@@ -202,11 +209,14 @@ export function spreadPlacements(spread: Element, location: string): SpreadPlace
     if (!current || !isTag(current.node)) continue
     const name = localName(current.node.name)
     if (name === 'Page' || name === 'Spread' || name === 'MasterSpread') continue
-    const matrix = ['Group', 'TextFrame', ...SHAPE_ELEMENTS].includes(name) ? compose(current.matrix, transform(current.node)) : current.matrix
+    const matrix = ['Group', 'TextFrame', ...SHAPE_ELEMENTS].includes(name)
+      ? compose(current.matrix, transform(current.node))
+      : current.matrix
     const itemLocation = `${location}#${name}[${++sequence}]`
     const group = name === 'Group' ? (current.group ?? attribute(current.node, 'Self') ?? itemLocation) : current.group
     if (collectTerminal(result, current.node, name, matrix, itemLocation, group)) continue
-    for (let index = current.node.children.length - 1; index >= 0; index -= 1) pending.push({ node: current.node.children[index] as AnyNode, matrix, group })
+    for (let index = current.node.children.length - 1; index >= 0; index -= 1)
+      pending.push({ node: current.node.children[index] as AnyNode, matrix, group })
   }
   return result
 }
@@ -229,17 +239,30 @@ function relativePolygon(polygon: IdmlPolygon, area: IdmlBounds): IdmlPolygon {
   }
 }
 
-function placeFrames(frames: FramePlacement[], pageIndex: (center?: Point) => number, areas: (IdmlBounds | undefined)[], pages: IdmlPage[]): void {
+function placeFrames(
+  frames: FramePlacement[],
+  pageIndex: (center?: Point) => number,
+  areas: (IdmlBounds | undefined)[],
+  pages: IdmlPage[],
+): void {
   for (const frame of frames) {
     const index = pageIndex(frame.center)
     const area = areas[index]
     const page = pages[index]
     if (!area || !page || !frame.bounds) continue
-    page.bodyFrames = [...(page.bodyFrames ?? []), { story: frame.story, bounds: relativeBounds(frame.bounds, area), location: frame.location }]
+    page.bodyFrames = [
+      ...(page.bodyFrames ?? []),
+      { story: frame.story, bounds: relativeBounds(frame.bounds, area), location: frame.location },
+    ]
   }
 }
 
-function placeArt(polygons: PolygonPlacement[], pageIndex: (center?: Point) => number, areas: (IdmlBounds | undefined)[], pages: IdmlPage[]): void {
+function placeArt(
+  polygons: PolygonPlacement[],
+  pageIndex: (center?: Point) => number,
+  areas: (IdmlBounds | undefined)[],
+  pages: IdmlPage[],
+): void {
   const groups = new Map<string, { index: number; polygons: IdmlPolygon[]; boxes: IdmlBounds[]; location: string }>()
   for (const item of polygons) {
     const index = pageIndex(item.center)
@@ -266,7 +289,8 @@ function placeArt(polygons: PolygonPlacement[], pageIndex: (center?: Point) => n
 export function attachPlacements(placements: SpreadPlacements, pageElements: Element[], pages: IdmlPage[], report: ReportCollector): void {
   const pageAreas = pageElements.map(pageArea)
   const areas = pageAreas.map((points) => (points ? placementBounds(points) : undefined))
-  const pageIndex = (center: Point | undefined) => (center ? pageAreas.findIndex((area) => area !== undefined && contains(area, center)) : -1)
+  const pageIndex = (center: Point | undefined) =>
+    center ? pageAreas.findIndex((area) => area !== undefined && contains(area, center)) : -1
   placeFrames(placements.frames, pageIndex, areas, pages)
   placeArt(placements.polygons, pageIndex, areas, pages)
   for (const link of placements.links) {

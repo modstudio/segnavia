@@ -34,7 +34,8 @@ function pdfWords(file: string): PdfWord[][] {
 }
 
 const furnitureWord = (word: string) => ['LETTERHEAD', 'Page', 'of', 'כותרת', 'עמוד', 'מתוך', 'א', 'ב', 'ג'].includes(word)
-const closeWord = (left: PdfWord, right: PdfWord) => left.text === right.text && Math.abs(left.x - right.x) <= 0.5 && Math.abs(left.y - right.y) <= 0.5
+const closeWord = (left: PdfWord, right: PdfWord) =>
+  left.text === right.text && Math.abs(left.x - right.x) <= 0.5 && Math.abs(left.y - right.y) <= 0.5
 export async function verifyPrintedParentPages(page: Page, url: string, check: Harness['check']) {
   const work = mkdtempSync(path.join(tmpdir(), 'segnavia-browser-pages-'))
   try {
@@ -55,7 +56,9 @@ export async function verifyPrintedParentPages(page: Page, url: string, check: H
       await page.setContent(html as string, { waitUntil: 'load' })
       const frames = page.frames().slice(1)
       await Promise.all(
-        frames.map((frame) => frame.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'), undefined, { polling: 100 })),
+        frames.map((frame) =>
+          frame.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'), undefined, { polling: 100 }),
+        ),
       )
       const linePages = [[], [], []] as number[][]
       for (const [pageIndex, frame] of frames.entries()) {
@@ -83,7 +86,9 @@ export async function verifyPrintedParentPages(page: Page, url: string, check: H
       await page.setContent(html as string, { waitUntil: 'load' })
       const frames = page.frames().slice(1)
       await Promise.all(
-        frames.map((frame) => frame.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'), undefined, { polling: 100 })),
+        frames.map((frame) =>
+          frame.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'), undefined, { polling: 100 }),
+        ),
       )
       const markerPages: Record<string, number[]> = {}
       for (const [pageIndex, frame] of frames.entries()) {
@@ -281,9 +286,9 @@ export async function verifyPrintedParentPages(page: Page, url: string, check: H
     }
 
     const fixtures = (await page.evaluate(() => fetch('/parent-pages-print.json').then((response) => response.json()))) as {
-      cases: Array<{ name: string; page: unknown }>
+      cases: { name: string; page: unknown }[]
       inlineOverflow: unknown
-      motifs: Array<{ key: string }>
+      motifs: { key: string }[]
       sectioned: unknown
     }
     await verifyPrintedPageInlineOverflow(page, fixtures.inlineOverflow, fixtures.motifs, check)
@@ -322,7 +327,9 @@ export async function verifyPrintedParentPages(page: Page, url: string, check: H
         page
           .frames()
           .slice(1)
-          .map((frame) => frame.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'), undefined, { polling: 100 })),
+          .map((frame) =>
+            frame.waitForFunction(() => document.documentElement.hasAttribute('data-segnavia-composed'), undefined, { polling: 100 }),
+          ),
       )
       const browserFile = path.join(work, `${fixture.name}.pdf`)
       writeFileSync(browserFile, await page.pdf({ printBackground: true, preferCSSPageSize: true }))

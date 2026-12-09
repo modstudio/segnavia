@@ -11,7 +11,7 @@ const deck = {
 
 describe('controller content refresh', () => {
   test('changing device re-resolves at its width without resetting playback state', async () => {
-    const widths: Array<number | undefined> = []
+    const widths: (number | undefined)[] = []
     let elapsed = 0
     const controller = new DeckController({
       hash: null,
@@ -43,7 +43,14 @@ describe('controller content refresh', () => {
         {
           id: 'placed',
           content: { media: { kind: 'media', address: 'hero' } },
-          narration: { text: 'Placed', words: [{ text: 'Placed', startMs: 0, endMs: 100 }], durationMs: 100, audio: null, live: false, cues: [] },
+          narration: {
+            text: 'Placed',
+            words: [{ text: 'Placed', startMs: 0, endMs: 100 }],
+            durationMs: 100,
+            audio: null,
+            live: false,
+            cues: [],
+          },
         },
       ],
     })
@@ -54,7 +61,12 @@ describe('controller content refresh', () => {
     controller.device = 'phone'
     await changed
     expect(widths.at(-1)).toBe(390)
-    expect(controller.state).toMatchObject({ index: before.index, elapsedMs: before.elapsedMs, slideElapsedMs: before.slideElapsedMs, playing: true })
+    expect(controller.state).toMatchObject({
+      index: before.index,
+      elapsedMs: before.elapsedMs,
+      slideElapsedMs: before.slideElapsedMs,
+      playing: true,
+    })
     controller.destroy()
   })
 

@@ -248,7 +248,15 @@ test('classifies collapsible, non-breaking and zero-width spaces for line planni
       held,
       new Map(),
       doc,
-      () => ({ font: '', fontKerning: '', fontFeatureSettings: '', fontVariationSettings: '', letterSpacing: '', textTransform: '' }) as CSSStyleDeclaration,
+      () =>
+        ({
+          font: '',
+          fontKerning: '',
+          fontFeatureSettings: '',
+          fontVariationSettings: '',
+          letterSpacing: '',
+          textTransform: '',
+        }) as CSSStyleDeclaration,
       'horizontal-tb',
     )
     return held
@@ -316,7 +324,14 @@ test('separates horizontal and sideways token widths in the measurement cache', 
     createRange: () => ({ setStart: () => undefined, setEnd: () => undefined, getBoundingClientRect: () => ({ width: 3, height: 7 }) }),
   } as unknown as Document
   const styleFor = () =>
-    ({ font: '', fontKerning: '', fontFeatureSettings: '', fontVariationSettings: '', letterSpacing: '', textTransform: '' }) as CSSStyleDeclaration
+    ({
+      font: '',
+      fontKerning: '',
+      fontFeatureSettings: '',
+      fontVariationSettings: '',
+      letterSpacing: '',
+      textTransform: '',
+    }) as CSSStyleDeclaration
   const horizontal: ParagraphToken[] = []
   const sideways: ParagraphToken[] = []
   appendTextTokens(node, horizontal, cache, doc, styleFor, 'horizontal-tb')

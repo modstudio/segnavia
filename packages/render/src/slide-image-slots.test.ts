@@ -81,7 +81,9 @@ test("slideImage measures only the selected slide's refuse-overflow slots", asyn
       ],
     }
 
-    await expect(renderer.slideImage(deck, 0, { slots: { fill: { id: 'host', values: { name: 'Ada' } } } })).resolves.toEqual(new Uint8Array([1, 2, 3]))
+    await expect(renderer.slideImage(deck, 0, { slots: { fill: { id: 'host', values: { name: 'Ada' } } } })).resolves.toEqual(
+      new Uint8Array([1, 2, 3]),
+    )
   } finally {
     await renderer.close()
   }
@@ -212,7 +214,7 @@ test.each([
   slotFit = { type: 'segnavia:slot-fit', slots: { name: 'overflowed' } }
   const { openRenderer } = await import('./index.ts')
   const renderer = await openRenderer({ executablePath: '/fake/chromium' })
-  const reports: Array<{ status: string; issues: readonly { location?: { folio?: string } }[] }> = []
+  const reports: { status: string; issues: readonly { location?: { folio?: string } }[] }[] = []
   try {
     const deck = {
       type: 'document' as const,

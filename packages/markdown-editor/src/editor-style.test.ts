@@ -46,7 +46,7 @@ class RecordingElement {
   }
 
   matches(selector: string): boolean {
-    const simple = selector.match(/^([a-z]+)(?:\[([a-z-]+)(?:="([^"]+)")?\])$/)
+    const simple = /^([a-z]+)(?:\[([a-z-]+)(?:="([^"]+)")?\])$/.exec(selector)
     if (!simple) return false
     const [, tag, attribute, expected] = simple
     const actual = attribute ? this.getAttribute(attribute) : null
@@ -97,14 +97,16 @@ describe('markdown editor styles', () => {
     try {
       const { TaskItem } = await import('@tiptap/extension-list')
       const taskItem = TaskItem.configure({ nested: true })
-      const addNodeView = taskItem.config.addNodeView as unknown as (() => (properties: Record<string, unknown>) => { dom: unknown }) | undefined
+      const addNodeView = taskItem.config.addNodeView as unknown as
+        | (() => (properties: Record<string, unknown>) => { dom: unknown })
+        | undefined
       if (!addNodeView) throw new Error('expected TaskItem to provide a node view')
       const nodeView = addNodeView.call(taskItem)({
         node: { attrs: { checked: false }, textContent: 'Pending' },
         HTMLAttributes: { dir: 'auto' },
         editor: {},
       })
-      const item = nodeView.dom as unknown as RecordingElement
+      const item = nodeView.dom as RecordingElement
       expect(item.localName).toBe('li')
       expect(item.getAttribute('data-checked')).toBe('false')
       expect(item.getAttribute('data-type')).toBeNull()
@@ -112,7 +114,7 @@ describe('markdown editor styles', () => {
 
       const list = new RecordingElement('ul')
       list.append(item)
-      const listSelector = taskSelector('list-style:none').match(/^([a-z]+):has\(> (.+)\)$/)
+      const listSelector = /^([a-z]+):has\(> (.+)\)$/.exec(taskSelector('list-style:none'))
       if (!listSelector) throw new Error('expected the task-list rule to select a list by its direct task-item child')
       const listName = listSelector[1]
       const childSelector = listSelector[2]

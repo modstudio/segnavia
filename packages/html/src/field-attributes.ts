@@ -20,7 +20,8 @@ const accepted = (attribute: string, value: string, values: string): string =>
 
 function fieldKindIssues(where: string, kind: string, element: string): string[] {
   const issues: string[] = []
-  if (!(FIELD_KINDS as readonly string[]).includes(kind)) issues.push(accepted('data-segnavia-field', kind, `one of ${FIELD_KINDS.join(', ')}`))
+  if (!(FIELD_KINDS as readonly string[]).includes(kind))
+    issues.push(accepted('data-segnavia-field', kind, `one of ${FIELD_KINDS.join(', ')}`))
   if ((kind === 'checkbox' || kind === 'line') && element !== 'span')
     issues.push(`${where} data-segnavia-field ${kind} needs a span; use a span to clear this refusal`)
   if (kind === 'box' && element !== 'div') issues.push(`${where} data-segnavia-field box needs a div; use a div to clear this refusal`)
@@ -38,7 +39,9 @@ function lengthIssue(where: string, kind: string, value: string | undefined): st
 function linesIssue(where: string, kind: string, value: string | undefined): string | undefined {
   if (value === undefined) return undefined
   if (kind !== 'box') return `${where} data-segnavia-field-lines belongs only to a box field; remove it to clear this refusal`
-  return fieldLines(value) === undefined ? accepted('data-segnavia-field-lines', value, 'a whole number from 1 to 99 without leading zeros') : undefined
+  return fieldLines(value) === undefined
+    ? accepted('data-segnavia-field-lines', value, 'a whole number from 1 to 99 without leading zeros')
+    : undefined
 }
 
 function ruleIssue(where: string, kind: string, value: string | undefined): string | undefined {
@@ -50,7 +53,9 @@ function ruleIssue(where: string, kind: string, value: string | undefined): stri
 function checkedIssues(where: string, kind: string, value: string | undefined): string[] {
   if (value === undefined) return []
   return [
-    ...(kind === 'checkbox' ? [] : [`${where} data-segnavia-field-checked belongs only to a checkbox field; remove it to clear this refusal`]),
+    ...(kind === 'checkbox'
+      ? []
+      : [`${where} data-segnavia-field-checked belongs only to a checkbox field; remove it to clear this refusal`]),
     ...(value === '' ? [] : [`${where} data-segnavia-field-checked is a presence attribute; remove its value to clear this refusal`]),
   ]
 }
@@ -58,9 +63,12 @@ function checkedIssues(where: string, kind: string, value: string | undefined): 
 export function fieldAttributeIssues(where: string, attribs: Record<string, string>, element: string): string[] {
   const kind = attribs['data-segnavia-field']
   if (kind === undefined) {
-    const option = ['data-segnavia-field-length', 'data-segnavia-field-lines', 'data-segnavia-field-rule', 'data-segnavia-field-checked'].some(
-      (attribute) => attribs[attribute] !== undefined,
-    )
+    const option = [
+      'data-segnavia-field-length',
+      'data-segnavia-field-lines',
+      'data-segnavia-field-rule',
+      'data-segnavia-field-checked',
+    ].some((attribute) => attribs[attribute] !== undefined)
     return option ? [`${where} field options have no field; add data-segnavia-field or remove its options to clear this refusal`] : []
   }
   const optionalIssues = [
@@ -68,7 +76,11 @@ export function fieldAttributeIssues(where: string, attribs: Record<string, stri
     linesIssue(where, kind, attribs['data-segnavia-field-lines']),
     ruleIssue(where, kind, attribs['data-segnavia-field-rule']),
   ].filter((issue): issue is string => issue !== undefined)
-  const issues = [...fieldKindIssues(where, kind, element), ...optionalIssues, ...checkedIssues(where, kind, attribs['data-segnavia-field-checked'])]
+  const issues = [
+    ...fieldKindIssues(where, kind, element),
+    ...optionalIssues,
+    ...checkedIssues(where, kind, attribs['data-segnavia-field-checked']),
+  ]
   return issues.map((issue) => (issue.startsWith(where) ? issue : `${where} ${issue}`))
 }
 

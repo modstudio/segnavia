@@ -48,7 +48,7 @@ function readAttributeValue(html: string, from: number): { next: number; value: 
 }
 
 interface HtmlTag {
-  attributes: Array<{ name: string; value?: string }>
+  attributes: { name: string; value?: string }[]
   name: string
   next: number
 }
@@ -57,7 +57,7 @@ function tagAttributes(html: string, start: number): HtmlTag {
   let index = start + 1
   while (/[\w:.-]/.test(html[index] ?? '')) index += 1
   const name = html.slice(start + 1, index)
-  const attributes: Array<{ name: string; value?: string }> = []
+  const attributes: { name: string; value?: string }[] = []
   while (index < html.length) {
     index = skipSpace(html, index)
     if (html[index] === '>') return { attributes, name, next: index + 1 }
@@ -137,10 +137,12 @@ function slotPaths(html: string): string[] {
 }
 
 const RETIRED_SLOT_PATHS = new Map(
-  ['printedPage.number', 'printedPage.total', 'printedPage.documentNumber', 'printedPage.documentTotal', 'printedPage.runningHead'].map((path) => [
-    path,
-    'printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal',
-  ]),
+  ['printedPage.number', 'printedPage.total', 'printedPage.documentNumber', 'printedPage.documentTotal', 'printedPage.runningHead'].map(
+    (path) => [
+      path,
+      'printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal',
+    ],
+  ),
 )
 const AS_OF_SLOT_PATHS: ReadonlySet<string> = new Set(AS_OF_SLOT_KEYS)
 
@@ -190,7 +192,11 @@ function refineHtmlReferences(
   }
 }
 
-function refineHeadTemplatePlacements(locations: Array<{ html: string; path: PropertyKey[] }>, heads: ReadonlySet<string>, ctx: z.RefinementCtx): void {
+function refineHeadTemplatePlacements(
+  locations: { html: string; path: PropertyKey[] }[],
+  heads: ReadonlySet<string>,
+  ctx: z.RefinementCtx,
+): void {
   for (const location of locations) {
     const renderedPath = renderIssuePath(location.path)
     for (const placement of headTemplatePlacements(location.html)) {
@@ -220,12 +226,12 @@ function refineHeadTemplatePlacements(locations: Array<{ html: string; path: Pro
 
 export function refineDocumentVariables(
   document: {
-    variables: Array<Variable | VariableNode>
-    headTemplates: Array<Omit<HeadTemplateNode, 'type'> | HeadTemplateNode>
-    parentPages: Array<{ regions: Record<string, { html: string }> }>
+    variables: (Variable | VariableNode)[]
+    headTemplates: (Omit<HeadTemplateNode, 'type'> | HeadTemplateNode)[]
+    parentPages: { regions: Record<string, { html: string }> }[]
     children?: DocumentNode[]
     partNames?: string[]
-    templates?: Array<Omit<TemplateNode, 'type'> | TemplateNode>
+    templates?: (Omit<TemplateNode, 'type'> | TemplateNode)[]
     recordSlotNames?: string[]
     metadata?: { extra?: Record<string, string> }
     kind?: DocumentKind
@@ -244,7 +250,7 @@ export function refineDocumentVariables(
       message: `document language tag ${JSON.stringify(document.lang)} is not accepted by Intl; set a valid BCP 47 lang to clear this refusal`,
     })
   document.variables.forEach((variable, index) => {
-    const textVariable = variable.kind === 'text' ? (variable as Extract<Variable, { kind: 'text' }>) : undefined
+    const textVariable = variable.kind === 'text' ? variable : undefined
     if (
       (textVariable?.from === 'part-title' || textVariable?.from === 'part-number') &&
       (document.children !== undefined || document.partNames !== undefined) &&
@@ -279,14 +285,23 @@ export function refineDocumentVariables(
   })
   const templates = document.templates ?? []
   const regionHtml = document.parentPages.flatMap((parent, parentIndex) =>
-    Object.entries(parent.regions).map(([name, region]) => ({ html: region.html, path: ['parentPages', parentIndex, 'regions', name], region: true })),
+    Object.entries(parent.regions).map(([name, region]) => ({
+      html: region.html,
+      path: ['parentPages', parentIndex, 'regions', name],
+      region: true,
+    })),
   )
   const html = [
     ...contentHtml(document.children ?? []),
-    ...templates.flatMap((template, index) => htmlValues({ ...template, type: 'template' }).map((value) => ({ html: value, path: ['templates', index] }))),
+    ...templates.flatMap((template, index) =>
+      htmlValues({ ...template, type: 'template' }).map((value) => ({ html: value, path: ['templates', index] })),
+    ),
     ...regionHtml,
   ]
-  const slots = new Set([...templates.flatMap((template) => template.slots?.map((slot) => slot.key) ?? []), ...(document.recordSlotNames ?? [])])
+  const slots = new Set([
+    ...templates.flatMap((template) => template.slots?.map((slot) => slot.key) ?? []),
+    ...(document.recordSlotNames ?? []),
+  ])
   for (const location of html) refineHtmlReferences(location, declared, slots, ctx)
   const heads = new Set(withLibraryEntries(LIBRARY_HEAD_TEMPLATES, document.headTemplates).map((template) => template.name))
   document.headTemplates.forEach((template, index) => {

@@ -15,11 +15,16 @@ export async function neighborTurnFacts(h: Harness) {
     await stage.controller.go(1)
   })
   await h.waitFor('#deck', (data) => data.slide === '2', { timeout: BOUNDED_WAIT_MS })
-  await page.waitForFunction(() => document.querySelectorAll('#deck iframe').length === 3, undefined, { timeout: BOUNDED_WAIT_MS }).catch(() => {})
+  await page
+    .waitForFunction(() => document.querySelectorAll('#deck iframe').length === 3, undefined, { timeout: BOUNDED_WAIT_MS })
+    .catch(() => {})
   return next.evaluate(
     (frame: HTMLIFrameElement, originalSrcdoc) => ({
       count: document.querySelectorAll('#deck iframe').length,
-      same: document.querySelector('#deck [data-active] iframe') === frame && frame.dataset.identity === 'kept' && frame.srcdoc === originalSrcdoc,
+      same:
+        document.querySelector('#deck [data-active] iframe') === frame &&
+        frame.dataset.identity === 'kept' &&
+        frame.srcdoc === originalSrcdoc,
     }),
     srcdoc,
   )

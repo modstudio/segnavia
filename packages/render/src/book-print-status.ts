@@ -13,7 +13,12 @@ export function folioCountedTextAt(folios: readonly Folio[], page: number): stri
   return folios[page - 1]?.text ?? '0'
 }
 
-function destinationOwner(id: string, destination: BookDestination, sections: BookSectionInfo[], destinations: Map<string, BookDestination>): string {
+function destinationOwner(
+  id: string,
+  destination: BookDestination,
+  sections: BookSectionInfo[],
+  destinations: Map<string, BookDestination>,
+): string {
   const owner = sections
     .flatMap((section) => {
       const start = destinations.get(section.id)
@@ -36,7 +41,10 @@ export function frontPrintStatus(prints: Map<string, BookDestination>[], ids: st
     if (!before || !after || before.page === after.page) continue
     if (prints.length < 3) return { status: 'more' }
     const owner = destinationOwner(id, before, sections, expected)
-    return { status: 'refused', message: `Front destination ${id} in ${owner} moved from page ${before.page} to page ${after.page} after three prints.` }
+    return {
+      status: 'refused',
+      message: `Front destination ${id} in ${owner} moved from page ${before.page} to page ${after.page} after three prints.`,
+    }
   }
   return { status: 'stable' }
 }
@@ -64,7 +72,12 @@ function numberFromSource(
   return folio.printed ? folio.text : ''
 }
 
-export function finalNumbers(ids: string[], sources: NumberSource[], headings = new Set<string>(), pageReferences = new Set<string>()): Record<string, string> {
+export function finalNumbers(
+  ids: string[],
+  sources: NumberSource[],
+  headings = new Set<string>(),
+  pageReferences = new Set<string>(),
+): Record<string, string> {
   const numberedSources = sources.map((source) => {
     const pages = Math.max(0, ...[...source.destinations.values()].map((destination) => destination.page))
     return { ...source, folios: sequenceFolios(pages, source.system, source.printed) }
@@ -76,7 +89,9 @@ export function finalNumbers(ids: string[], sources: NumberSource[], headings = 
         if (number !== undefined) return [id, number]
       }
       const role = headings.has(id) ? 'heading' : 'page reference target'
-      throw new RenderRefusedError(`The ${role} ${id} has no printed destination; keep its destination in the printed book to clear this refusal.`)
+      throw new RenderRefusedError(
+        `The ${role} ${id} has no printed destination; keep its destination in the printed book to clear this refusal.`,
+      )
     }),
   )
 }
@@ -87,7 +102,11 @@ function sameNumbers(left: Record<string, string>, right: Record<string, string>
 
 export type PageReferencePrintStatus = { status: 'stable' } | { status: 'more' } | { status: 'refused'; message: string }
 
-export function pageReferencePrintStatus(expected: Record<string, string>, actual: Record<string, string>, reprints: number): PageReferencePrintStatus {
+export function pageReferencePrintStatus(
+  expected: Record<string, string>,
+  actual: Record<string, string>,
+  reprints: number,
+): PageReferencePrintStatus {
   if (sameNumbers(expected, actual)) return { status: 'stable' }
   if (reprints < 3) return { status: 'more' }
   const moved = Object.keys(actual).filter((id) => expected[id] !== actual[id])
@@ -99,7 +118,11 @@ export function pageReferencePrintStatus(expected: Record<string, string>, actua
 
 export type BookPartsPrintStatus = { status: 'stable' } | { status: 'more' } | { status: 'refused'; message: string }
 
-export function bookPartsPrintStatus(expected: Record<string, string>, actual: Record<string, string>, alternations: number): BookPartsPrintStatus {
+export function bookPartsPrintStatus(
+  expected: Record<string, string>,
+  actual: Record<string, string>,
+  alternations: number,
+): BookPartsPrintStatus {
   if (sameNumbers(expected, actual)) return { status: 'stable' }
   if (alternations < 3) return { status: 'more' }
   const moved = Object.keys(actual).filter((id) => expected[id] !== actual[id])

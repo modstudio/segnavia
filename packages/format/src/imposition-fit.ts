@@ -1,13 +1,15 @@
 import { roundMillimeters } from './paper.ts'
 
-export type IssueCtx = { addIssue: (issue: { code: 'custom'; path: (string | number)[]; message: string }) => void }
+export interface IssueCtx {
+  addIssue: (issue: { code: 'custom'; path: (string | number)[]; message: string }) => void
+}
 
 export const PAPER_FIT_TOLERANCE_MM = 0.01
 
 const GRID_WIDTH_REMEDY = 'reduce the horizontal margins, columns, cell width or column gap'
 const GRID_HEIGHT_REMEDY = 'reduce the vertical margins, rows, cell height or row gap'
 
-export type OverflowAxis = {
+export interface OverflowAxis {
   path?: (string | number)[]
   subject?: string
   remedy?: string

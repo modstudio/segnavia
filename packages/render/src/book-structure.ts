@@ -84,7 +84,7 @@ export function writeDocumentStructure(
 
 export function writeDocumentOutlines(
   document: PDFDocument,
-  inputs: ReadonlyArray<{ source: OutlineSource; destinations: Map<string, BookDestination> }>,
+  inputs: readonly { source: OutlineSource; destinations: Map<string, BookDestination> }[],
 ): void {
   writeOutlineNodes(
     document,

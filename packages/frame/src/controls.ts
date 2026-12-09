@@ -41,7 +41,9 @@ export class SegnaviaTime extends SegnaviaControl {
   protected render(state: PlaybackState) {
     const values = state.playable ? { elapsedMs: state.elapsedMs, totalMs: state.totalMs } : null
     this.hidden = values === null
-    ;(this.root.querySelector('span') as HTMLElement).textContent = values ? this.labels.time(formatTime(values.elapsedMs), formatTime(values.totalMs)) : ''
+    ;(this.root.querySelector('span') as HTMLElement).textContent = values
+      ? this.labels.time(formatTime(values.elapsedMs), formatTime(values.totalMs))
+      : ''
   }
 }
 
@@ -187,7 +189,13 @@ export class SegnaviaFullscreen extends SegnaviaDeckControl {
     icon(this.root, 'exitPresentation').hidden = !full
     button.setAttribute(
       'aria-label',
-      windowMode ? (full ? this.labels.exitPresentation : this.labels.enterPresentation) : full ? this.labels.exitFullscreen : this.labels.enterFullscreen,
+      windowMode
+        ? full
+          ? this.labels.exitPresentation
+          : this.labels.enterPresentation
+        : full
+          ? this.labels.exitFullscreen
+          : this.labels.enterFullscreen,
     )
   }
   protected override clicked() {
@@ -322,7 +330,8 @@ export class SegnaviaTrack extends SegnaviaControl {
       const index = Number(item.dataset.go)
       const segment = item.querySelector<HTMLElement>('.segment')
       if (!segment) continue
-      const segmentState = index >= state.lockedFrom ? 'locked' : index < state.index ? 'done' : index === state.index ? 'current' : 'upcoming'
+      const segmentState =
+        index >= state.lockedFrom ? 'locked' : index < state.index ? 'done' : index === state.index ? 'current' : 'upcoming'
       segment.dataset.state = segmentState
       this.syncSegmentStateParts(segment, segmentState, true)
       segment.style.setProperty('--progress', String(state.progress))
@@ -351,7 +360,9 @@ export class SegnaviaTrack extends SegnaviaControl {
     const state = playback.state
     const target = trackTargetAt(event.clientX - rect.left, rect.width, state.timeline, state.direction)
     const action =
-      target.localMs === null ? this.deckController?.go(target.index) : playback.seek((state.timeline.slides[target.index]?.startMs ?? 0) + target.localMs)
+      target.localMs === null
+        ? this.deckController?.go(target.index)
+        : playback.seek((state.timeline.slides[target.index]?.startMs ?? 0) + target.localMs)
     if (!action) return
     void action.catch(() => {})
   }

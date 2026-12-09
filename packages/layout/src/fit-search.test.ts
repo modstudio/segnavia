@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { fitSearch, reduceFitGroups } from './fit-search.ts'
 
 test('searches strategies in author order and starts the next only at the prior bound', () => {
-  const probes: Array<{ leading: number; size: number }> = []
+  const probes: { leading: number; size: number }[] = []
   const result = fitSearch(
     [
       { strategy: 'leading', authored: 1.5, min: 1, step: 0.1 },

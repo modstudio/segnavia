@@ -4,7 +4,10 @@ import { BoardDecorations } from './board-decorations.ts'
 import { committedText, labelDoubleClickTarget, labelResizeHandlePoint, withoutLabelWidth } from './board-label-editing.ts'
 
 const view: BoardView = { zoom: 2, pan: { x: 10, y: 20 }, viewport: { width: 800, height: 600 } }
-const shapes: BoardShapes = { items: { item: { width: 4, height: 3 } }, labels: { latin: { width: 80, height: 20 }, hebrew: { width: 70, height: 38 } } }
+const shapes: BoardShapes = {
+  items: { item: { width: 4, height: 3 } },
+  labels: { latin: { width: 80, height: 20 }, hebrew: { width: 70, height: 38 } },
+}
 
 function fixture(): Board {
   return {
@@ -22,8 +25,14 @@ function fixture(): Board {
 describe('label resize', () => {
   test("puts each label handle on the label's own inline-end edge", () => {
     const board = fixture()
-    expect(labelResizeHandlePoint(board.labels[0] as BoardLabel, view, shapes.labels.latin as { width: number; height: number })).toEqual({ x: 370, y: 120 })
-    expect(labelResizeHandlePoint(board.labels[1] as BoardLabel, view, shapes.labels.hebrew as { width: number; height: number })).toEqual({ x: 410, y: 218 })
+    expect(labelResizeHandlePoint(board.labels[0] as BoardLabel, view, shapes.labels.latin as { width: number; height: number })).toEqual({
+      x: 370,
+      y: 120,
+    })
+    expect(labelResizeHandlePoint(board.labels[1] as BoardLabel, view, shapes.labels.hebrew as { width: number; height: number })).toEqual({
+      x: 410,
+      y: 218,
+    })
   })
 })
 

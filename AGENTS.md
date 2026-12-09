@@ -77,8 +77,9 @@ another tool's API.
   them under the strict compiler flags. Configure a rule in its owner's
   config; never suppress one inline (`checkTypeScriptSuppressions`).
   Cognitive complexity is capped in both.
-- A source file stops at `FILE_CEILING_LINES` (`architecture.ts`). Split out
-  a concern rather than raising the ceiling.
+- A source file stops at ESLint's `max-lines` cap of 300 code lines. A file
+  over the cap may shrink but never grow: split out a concern rather than
+  add to it, and never raise the cap.
 
 ## Headless first
 

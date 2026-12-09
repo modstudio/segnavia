@@ -67,7 +67,13 @@ function consumedLines(measurements: Measurements, page: Pick<PlanPage, 'windows
 function consumedNotes(measurements: Measurements, page: Pick<PlanPage, 'notes'>) {
   return page.notes.map((fragment) => {
     const note = measurements.notes.find((candidate) => candidate.id === fragment.id)
-    return { id: fragment.id, series: fragment.series, start: fragment.start, end: fragment.end, lines: note?.lines.slice(fragment.start, fragment.end) ?? [] }
+    return {
+      id: fragment.id,
+      series: fragment.series,
+      start: fragment.start,
+      end: fragment.end,
+      lines: note?.lines.slice(fragment.start, fragment.end) ?? [],
+    }
   })
 }
 
@@ -92,7 +98,9 @@ function noteRemainders(measurements: Measurements, pages: Pick<PlanPage, 'notes
     const last = pages.reduce((found, page, index) => (page.notes.some((fragment) => fragment.id === note.id) ? index : found), -1)
     if (last !== pageIndex) return []
     const lines = note.lines.flatMap((line, lineIndex) =>
-      pages.every((page) => page.notes.every((fragment) => fragment.id !== note.id || lineIndex < fragment.start || lineIndex >= fragment.end))
+      pages.every((page) =>
+        page.notes.every((fragment) => fragment.id !== note.id || lineIndex < fragment.start || lineIndex >= fragment.end),
+      )
         ? [{ line: lineIndex, box: line }]
         : [],
     )
@@ -145,7 +153,12 @@ function savedPage(measurements: Measurements, pages: BookPlan['pages'], page: B
   return { ...page, ...(start === undefined ? {} : { start }), fingerprint: pageFingerprint(measurements, page, pages, pageIndex) }
 }
 
-function savePlanWithVersion(measurements: Measurements, plan: BookPlan, numbering: BookPlanNumbering, version: typeof PLAN_VERSION): SavedPlan {
+function savePlanWithVersion(
+  measurements: Measurements,
+  plan: BookPlan,
+  numbering: BookPlanNumbering,
+  version: typeof PLAN_VERSION,
+): SavedPlan {
   return {
     version,
     fingerprint: inputFingerprint(measurements, numbering),
@@ -209,16 +222,19 @@ function firstDifferingVariable(saved: Record<string, string>, actual: Record<st
 
 // The composer selects a page's content by its flow, so a saved page may name only a measured flow.
 function validateFlow(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
-  if (!measurements.flows.some((flow) => flow.id === page.flow)) return fieldRefusal(pageNumber, 'flow', `names missing flow ${JSON.stringify(page.flow)}`)
+  if (!measurements.flows.some((flow) => flow.id === page.flow))
+    return fieldRefusal(pageNumber, 'flow', `names missing flow ${JSON.stringify(page.flow)}`)
   return undefined
 }
 
 function validateStart(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
   const first = page.windows[0]
-  if (!first) return page.start === undefined ? undefined : fieldRefusal(pageNumber, 'start', 'must be absent when the page has no flowing window')
+  if (!first)
+    return page.start === undefined ? undefined : fieldRefusal(pageNumber, 'start', 'must be absent when the page has no flowing window')
   const flow = measurements.flows.find((candidate) => candidate.id === page.start?.flow)
   if (!page.start) return fieldRefusal(pageNumber, 'start', 'could not establish the page beginning')
-  if (!flow || flow.kind === 'fixed') return fieldRefusal(pageNumber, 'start.flow', `names missing or non-flowing flow ${JSON.stringify(page.start.flow)}`)
+  if (!flow || flow.kind === 'fixed')
+    return fieldRefusal(pageNumber, 'start.flow', `names missing or non-flowing flow ${JSON.stringify(page.start.flow)}`)
   const block = flow.blocks[page.start.block]
   if (!block) return fieldRefusal(pageNumber, 'start.block', `is outside flow ${JSON.stringify(flow.id)}`)
   if (!block.lines[page.start.line])
@@ -226,7 +242,13 @@ function validateStart(measurements: Measurements, page: PlanPage, pageNumber: n
   if (page.start.id !== block.id)
     return fieldRefusal(pageNumber, 'start.id', `does not match block ${JSON.stringify(block.id ?? `${flow.id}:${page.start.block}`)}`)
   const actual = startOf(measurements, page)
-  if (!actual || actual.flow !== page.start.flow || actual.block !== page.start.block || actual.line !== page.start.line || actual.id !== page.start.id) {
+  if (
+    !actual ||
+    actual.flow !== page.start.flow ||
+    actual.block !== page.start.block ||
+    actual.line !== page.start.line ||
+    actual.id !== page.start.id
+  ) {
     return pageRefusal(pageNumber, blockName(measurements, page.start))
   }
   return undefined
@@ -253,7 +275,13 @@ function validateNotes(measurements: Measurements, page: PlanPage, pageNumber: n
   return undefined
 }
 
-function fingerprintRefusal(measurements: Measurements, saved: SavedPlan, page: PlanPage, pageNumber: number, pageIndex: number): ReplayPlanResult {
+function fingerprintRefusal(
+  measurements: Measurements,
+  saved: SavedPlan,
+  page: PlanPage,
+  pageNumber: number,
+  pageIndex: number,
+): ReplayPlanResult {
   const note = noteRemainders(measurements, saved.pages, pageIndex).find((remainder) => remainder.lines.length > 0)
   if (note) return noteRefusal(pageNumber, note.id)
   const remainder = flowRemainders(measurements, saved.pages, pageIndex).flatMap((flow) =>
@@ -274,14 +302,15 @@ function pageUnits(measurements: Measurements, page: PlanPage): PaginateUnit[] {
     if (!flow) continue
     for (const block of flow.blocks) {
       block.lines.forEach((line, lineIndex) => {
-        if (lineInWindow(line, window)) placed.push({ flowId: flow.id, block, index: lineIndex, top: line.top, bottom: line.bottom, refs: [] })
+        if (lineInWindow(line, window))
+          placed.push({ flowId: flow.id, block, index: lineIndex, top: line.top, bottom: line.bottom, refs: [] })
       })
     }
   }
   return placed
 }
 
-function textVariablesForReplay(measurements: Measurements, pages: PlanPage[]): Array<Record<string, string>> {
+function textVariablesForReplay(measurements: Measurements, pages: PlanPage[]): Record<string, string>[] {
   const declarations = measurements.variables.filter((variable) => variable.kind === 'text')
   const textVariables = resolveVariablesAcrossPages(pages, (page) => pageUnits(measurements, page), declarations)
   return pages.map((page, index) => {
@@ -295,8 +324,16 @@ function textVariablesForReplay(measurements: Measurements, pages: PlanPage[]): 
   })
 }
 
-function replayPlanWithVersion(measurements: Measurements, saved: SavedPlan, numbering: BookPlanNumbering, version: typeof PLAN_VERSION): ReplayPlanResult {
-  if (saved.fingerprint !== inputFingerprint(measurements, numbering) || fingerprintValue(saved.breaks) !== fingerprintValue(breaksOf(measurements))) {
+function replayPlanWithVersion(
+  measurements: Measurements,
+  saved: SavedPlan,
+  numbering: BookPlanNumbering,
+  version: typeof PLAN_VERSION,
+): ReplayPlanResult {
+  if (
+    saved.fingerprint !== inputFingerprint(measurements, numbering) ||
+    fingerprintValue(saved.breaks) !== fingerprintValue(breaksOf(measurements))
+  ) {
     return {
       ok: false,
       page: 1,
@@ -316,7 +353,8 @@ function replayPlanWithVersion(measurements: Measurements, saved: SavedPlan, num
     const actual = actualVariables[index] ?? {}
     if (page.fingerprint !== pageFingerprint(measurements, { ...page, variables: actual }, saved.pages, index)) {
       const variable = firstDifferingVariable(page.variables, actual)
-      if (variable && page.fingerprint === pageFingerprint(measurements, page, saved.pages, index)) return variableRefusal(pageNumber, variable)
+      if (variable && page.fingerprint === pageFingerprint(measurements, page, saved.pages, index))
+        return variableRefusal(pageNumber, variable)
       return fingerprintRefusal(measurements, saved, page, pageNumber, index)
     }
   }

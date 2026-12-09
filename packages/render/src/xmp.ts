@@ -14,7 +14,8 @@ function documentFields(metadata: DocumentMetadata): string {
     metadata.subject === undefined
       ? ''
       : `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(metadata.subject)}</rdf:li></rdf:Alt></dc:description>`
-  const language = metadata.lang === undefined ? '' : `<dc:language><rdf:Bag><rdf:li>${escapeXml(metadata.lang)}</rdf:li></rdf:Bag></dc:language>`
+  const language =
+    metadata.lang === undefined ? '' : `<dc:language><rdf:Bag><rdf:li>${escapeXml(metadata.lang)}</rdf:li></rdf:Bag></dc:language>`
   const extra = Object.entries(metadata.extra ?? {})
     .map(([name, value]) => `<pdfx:${name}>${escapeXml(value)}</pdfx:${name}>`)
     .join('')

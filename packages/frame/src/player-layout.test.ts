@@ -67,9 +67,15 @@ test('measured bar height prefers the bar box and otherwise sums the flattened r
 })
 
 test('player chrome height includes caption, bar, below and a stacked rail', () => {
-  expect(playerChromeHeight({ overlay: false, captionHeight: 40, barHeight: 90, belowHeight: 120, stackedRailHeight: 80, screenPadding: 8 })).toBe(338)
-  expect(playerChromeHeight({ overlay: true, captionHeight: 40, barHeight: 90, belowHeight: 120, stackedRailHeight: 80, screenPadding: 0 })).toBe(200)
-  expect(playerChromeHeight({ overlay: false, captionHeight: 40, barHeight: 90, belowHeight: 0, stackedRailHeight: 0, screenPadding: 8 })).toBe(138)
+  expect(
+    playerChromeHeight({ overlay: false, captionHeight: 40, barHeight: 90, belowHeight: 120, stackedRailHeight: 80, screenPadding: 8 }),
+  ).toBe(338)
+  expect(
+    playerChromeHeight({ overlay: true, captionHeight: 40, barHeight: 90, belowHeight: 120, stackedRailHeight: 80, screenPadding: 0 }),
+  ).toBe(200)
+  expect(
+    playerChromeHeight({ overlay: false, captionHeight: 40, barHeight: 90, belowHeight: 0, stackedRailHeight: 0, screenPadding: 8 }),
+  ).toBe(138)
 })
 
 test('contain sizing respects width, available height and its height floor', () => {
@@ -119,7 +125,11 @@ test('playback ticks do not invalidate player measurement', async () => {
   controller.addEventListener('change', (event) => {
     if (changes.update((event as CustomEvent).detail)) measures++
   })
-  await controller.loadDeckValue({ title: 'T', size: { width: 1280, height: 720 }, slides: [{ id: 'a', content: { kind: 'html', html: '' }, holdMs: 1000 }] })
+  await controller.loadDeckValue({
+    title: 'T',
+    size: { width: 1280, height: 720 },
+    slides: [{ id: 'a', content: { kind: 'html', html: '' }, holdMs: 1000 }],
+  })
   await controller.play()
   const initialMeasures = measures
   for (let index = 0; index < 50; index++) {

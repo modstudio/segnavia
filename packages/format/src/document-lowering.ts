@@ -26,12 +26,11 @@ function settings(document: DocumentShapeValue) {
   return document.settings ?? {}
 }
 
-function pageAndDeckSettings(document: DocumentShapeValue): Pick<NonNullable<DocumentShapeValue['settings']>, (typeof PAGE_AND_DECK_SETTINGS)[number]> {
+function pageAndDeckSettings(
+  document: DocumentShapeValue,
+): Pick<NonNullable<DocumentShapeValue['settings']>, (typeof PAGE_AND_DECK_SETTINGS)[number]> {
   const source = settings(document)
-  return Object.fromEntries(PAGE_AND_DECK_SETTINGS.flatMap((key) => (source[key] === undefined ? [] : [[key, source[key]]]))) as Pick<
-    NonNullable<DocumentValue['settings']>,
-    (typeof PAGE_AND_DECK_SETTINGS)[number]
-  >
+  return Object.fromEntries(PAGE_AND_DECK_SETTINGS.flatMap((key) => (source[key] === undefined ? [] : [[key, source[key]]])))
 }
 
 function data(document: DocumentShapeValue) {
@@ -217,12 +216,15 @@ export function printedSectionEntries(document: DocumentShapeValue): PrintedSect
 
 export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: Brand) {
   const printed = document.kind === 'printed'
-  const singlePrintedPage = printed && document.children.length === 1 && document.children[0]?.type === 'page' ? document.children[0] : undefined
+  const singlePrintedPage =
+    printed && document.children.length === 1 && document.children[0]?.type === 'page' ? document.children[0] : undefined
   const child =
-    singlePrintedPage ?? (!printed ? document.children.find((node): node is Extract<ShapeNode, { type: 'page' }> => node.type === 'page') : undefined)
+    singlePrintedPage ??
+    (!printed ? document.children.find((node): node is Extract<ShapeNode, { type: 'page' }> => node.type === 'page') : undefined)
   const sectionEntries = printed && !singlePrintedPage ? printedSectionEntries(document) : []
   const sections = sectionEntries.map((entry) => entry.value)
-  if (!child?.body && sections.length === 0) throw new Error('the document needs a page body; provide body on its page node to clear this refusal')
+  if (!child?.body && sections.length === 0)
+    throw new Error('the document needs a page body; provide body on its page node to clear this refusal')
   const printedPages = printed
     ? {
         outline: document.outline,
@@ -274,7 +276,9 @@ export type PageOrPrintedInput = import('./document.ts').DocumentInput
 export function pageOrPrintedFromDocument(document: DocumentValue, brand?: Brand): PageValue {
   if (document.kind === 'page') return pageFromDocument(document, brand)
   if (document.kind === 'printed') return printedFromDocument(document, brand)
-  throw new Error(`document kind ${document.kind} is not accepted here; use kind ${PAGE_OR_PRINTED_KINDS.join(' or ')} to clear this refusal`)
+  throw new Error(
+    `document kind ${document.kind} is not accepted here; use kind ${PAGE_OR_PRINTED_KINDS.join(' or ')} to clear this refusal`,
+  )
 }
 
 export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckValue {
@@ -307,7 +311,9 @@ export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckVa
 
 export function boardFromDocument(document: DocumentValue): BoardValue {
   requireKind(document, 'board')
-  const items = document.children.filter((node): node is Extract<ParsedNode, { type: 'item' }> => node.type === 'item').map(({ type: _type, ...item }) => item)
+  const items = document.children
+    .filter((node): node is Extract<ParsedNode, { type: 'item' }> => node.type === 'item')
+    .map(({ type: _type, ...item }) => item)
   const labels = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'label' }> => node.type === 'label')
     .map(({ type: _type, ...label }) => label)
@@ -325,6 +331,8 @@ export function documentFromBoard(board: BoardValue, source: DocumentValue): Doc
     ...board.sections.map(({ id, ...section }) => ({ type: 'boardSection' as const, id, ...section })),
   ]
   const titledSource =
-    source.metadata?.title === undefined ? { ...source, title: board.title } : { ...source, metadata: { ...source.metadata, title: board.title } }
+    source.metadata?.title === undefined
+      ? { ...source, title: board.title }
+      : { ...source, metadata: { ...source.metadata, title: board.title } }
   return Document.parse({ ...titledSource, settings: { ...source.settings, dir: board.direction }, children })
 }

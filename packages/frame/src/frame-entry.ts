@@ -58,7 +58,10 @@ export class FrameEntry {
 
   markReady() {
     this.ready = 'ready'
-    if (this.failure instanceof BridgeReadyTimeoutError || (this.failure instanceof SlideFrameError && this.failure.cause instanceof BridgeReadyTimeoutError))
+    if (
+      this.failure instanceof BridgeReadyTimeoutError ||
+      (this.failure instanceof SlideFrameError && this.failure.cause instanceof BridgeReadyTimeoutError)
+    )
       this.failure = null
     this.cancelReadyTimeout()
     this.releaseSelectionWaiters()

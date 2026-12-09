@@ -29,7 +29,8 @@ export const DOCUMENT_PROFILES = {
       'template',
     ],
     sectionFieldRemedies: {
-      orientation: 'section field orientation is not allowed in a book; name a pageGeometry declared in style.pageGeometries to clear this refusal',
+      orientation:
+        'section field orientation is not allowed in a book; name a pageGeometry declared in style.pageGeometries to clear this refusal',
     },
     sectionChildren: null,
     partFields: ['title', 'contentsLabel', 'html', 'contents', 'opens', 'numbering', 'number', 'parentRules'],
@@ -85,10 +86,13 @@ export const DOCUMENT_PROFILES = {
       contents: 'section field contents is not allowed in a printed document; remove it to clear this refusal',
       contentsLabel:
         'section field contentsLabel is not allowed in a printed document; remove it because a printed document has no contents to clear this refusal',
-      subtitle: 'section field subtitle is not allowed in a printed document; remove it because a printed document has no contents to clear this refusal',
+      subtitle:
+        'section field subtitle is not allowed in a printed document; remove it because a printed document has no contents to clear this refusal',
       template: 'section field template is not allowed in a printed document; remove it to clear this refusal',
-      number: 'section field number is not allowed in a printed document; remove it because a printed document has no chapters to clear this refusal',
-      orientation: 'section field orientation is not allowed in a printed document; name a pageGeometry declared in style.pageGeometries to clear this refusal',
+      number:
+        'section field number is not allowed in a printed document; remove it because a printed document has no chapters to clear this refusal',
+      orientation:
+        'section field orientation is not allowed in a printed document; name a pageGeometry declared in style.pageGeometries to clear this refusal',
     },
     sectionChildren: {
       forms: [
@@ -100,7 +104,21 @@ export const DOCUMENT_PROFILES = {
     partFields: [],
     numbering: 'printed',
     canonicalChildren: null,
-    fields: ['brand', 'settings', 'style', 'data', 'size', 'asOf', 'print', 'numbering', 'fragmentation', 'parentRules', 'outline', 'limits', 'defaultEdition'],
+    fields: [
+      'brand',
+      'settings',
+      'style',
+      'data',
+      'size',
+      'asOf',
+      'print',
+      'numbering',
+      'fragmentation',
+      'parentRules',
+      'outline',
+      'limits',
+      'defaultEdition',
+    ],
   },
   deck: {
     printShape: 'press',

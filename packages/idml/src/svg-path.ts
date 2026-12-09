@@ -3,7 +3,8 @@ import type { ReportCollector } from './report.ts'
 import { resolveSwatchColor } from './swatch-color.ts'
 import type { IdmlArtPlacement, IdmlPoint, IdmlSwatch } from './types.ts'
 
-const escapeAttribute = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const escapeAttribute = (value: string): string =>
+  value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 function point(value: IdmlPoint, origin: IdmlPoint): string {
   return `${formatRoundedNumber(value[0] - origin[0])} ${formatRoundedNumber(value[1] - origin[1])}`
@@ -16,10 +17,12 @@ function pathData(path: IdmlArtPlacement['polygons'][number]['paths'][number], o
   for (let index = 1; index < path.points.length; index += 1) {
     const previous = path.points[index - 1]
     const current = path.points[index]
-    if (previous && current) output.push(`C${point(previous.right, origin)} ${point(current.left, origin)} ${point(current.anchor, origin)}`)
+    if (previous && current)
+      output.push(`C${point(previous.right, origin)} ${point(current.left, origin)} ${point(current.anchor, origin)}`)
   }
   const last = path.points.at(-1)
-  if (!path.open && last && path.points.length > 1) output.push(`C${point(last.right, origin)} ${point(first.left, origin)} ${point(first.anchor, origin)}Z`)
+  if (!path.open && last && path.points.length > 1)
+    output.push(`C${point(last.right, origin)} ${point(first.left, origin)} ${point(first.anchor, origin)}Z`)
   return output.join('')
 }
 

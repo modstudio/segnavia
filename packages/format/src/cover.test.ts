@@ -55,13 +55,18 @@ const motif = (key: string, revision = '1'): Motif => ({
 
 describe('Cover', () => {
   test('publishes drawing versions for cover, page and slide pictures', async () => {
-    const drawingInputRecord = (await Bun.file(new URL('../../../drawing-inputs.json', import.meta.url)).json()) as { image: number; cover: number }
+    const drawingInputRecord = (await Bun.file(new URL('../../../drawing-inputs.json', import.meta.url)).json()) as {
+      image: number
+      cover: number
+    }
     expect(COVER_DRAWING_VERSION).toBe(drawingInputRecord.cover)
     expect(IMAGE_DRAWING_VERSION).toBe(drawingInputRecord.image)
   })
 
   test('refuses a named page brand with the cover-specific remedy', () => {
-    expect(() => Cover.parse({ page: pageDocument({ brand: 'house' }) })).toThrow(/cover page brand.*house.*remove the brand from the cover page/)
+    expect(() => Cover.parse({ page: pageDocument({ brand: 'house' }) })).toThrow(
+      /cover page brand.*house.*remove the brand from the cover page/,
+    )
   })
 
   test('fills the cover sheet and print defaults when print is absent', () => {
@@ -194,7 +199,7 @@ describe('cover digest', () => {
     const newer = { ...motif('a', '2'), label: 'a' }
     const digest = await coverDigest(input, { stamp: 'renderer', motifs: [newer, older] })
     expect(digest).toBe(await coverDigest(input, { stamp: 'renderer', motifs: [older, newer] }))
-    expect(digest).toBe('b48da220fb3fd0cf4e49a4effad604ac6cd903a0457edd8a63b8c485c796d35a')
+    expect(digest).toBe('13216eb92272c6d6a07c222f853f16fde0c6e69119fb65149ac23c1339678504')
   })
 
   test('is stable across canonical motif order', async () => {

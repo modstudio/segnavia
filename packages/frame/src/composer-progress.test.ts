@@ -45,20 +45,21 @@ describe('compose progress policy', () => {
     ],
   ] as const)('resets the held mark safely when a repair has %s pages', (_name, first, second, expected) => {
     let highWater: { pages: number; total: number } | undefined
-    const reports = [...first.map((pages) => ({ pages, total: first.length })), ...second.map((pages) => ({ pages, total: second.length }))].flatMap(
-      (progress) => {
-        const report = reduceProgressHighWater(highWater, progress)
-        if (report) highWater = report
-        return report ? [report] : []
-      },
-    )
+    const reports = [
+      ...first.map((pages) => ({ pages, total: first.length })),
+      ...second.map((pages) => ({ pages, total: second.length })),
+    ].flatMap((progress) => {
+      const report = reduceProgressHighWater(highWater, progress)
+      if (report) highWater = report
+      return report ? [report] : []
+    })
     expect(reports).toEqual([...expected])
     expect(reports.at(-1)).toEqual({ pages: second.length, total: second.length })
   })
 
   test('reports rising progress through a multi-page dress', async () => {
     const placed: number[] = []
-    const reports: Array<{ pages: number; total: number }> = []
+    const reports: { pages: number; total: number }[] = []
     const reportsAtYield: number[] = []
     let time = 0
     const step = Math.ceil(COMPOSE_PROGRESS_YIELD_MS / 2)
@@ -90,7 +91,7 @@ describe('compose progress policy', () => {
     { name: 'an out-of-range selection', pages: ['a', 'b'], only: 3, placed: [], final: { pages: 0, total: 0 } },
   ])('ends at the count actually dressed for $name', async ({ pages, only, placed: expectedPlaced, final }) => {
     const placed: number[] = []
-    const reports: Array<{ pages: number; total: number }> = []
+    const reports: { pages: number; total: number }[] = []
     await dressPlanPagesImplementation(
       { pages },
       only,
@@ -154,8 +155,8 @@ describe('compose progress policy', () => {
   })
 
   test('catches an off-by-one only filter by placing the third page as index 2', async () => {
-    const placed: Array<{ page: string; index: number }> = []
-    const reports: Array<{ pages: number; total: number }> = []
+    const placed: { page: string; index: number }[] = []
+    const reports: { pages: number; total: number }[] = []
     await dressPlanPagesImplementation(
       { pages: ['a', 'b', 'c', 'd'] },
       3,

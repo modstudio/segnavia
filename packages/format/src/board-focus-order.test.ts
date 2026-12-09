@@ -39,10 +39,34 @@ function fixture(direction: Board['direction']): Board {
 
 describe('boardFocusOrder', () => {
   test('places section titles, members and contained labels before loose entries', () => {
-    expect(boardFocusOrder(fixture('ltr'), shapes)).toEqual(['section', 'b', 'a', 'inside', 'empty', 'hebrew', 'left', 'right', 'below', 'c', 'outside'])
+    expect(boardFocusOrder(fixture('ltr'), shapes)).toEqual([
+      'section',
+      'b',
+      'a',
+      'inside',
+      'empty',
+      'hebrew',
+      'left',
+      'right',
+      'below',
+      'c',
+      'outside',
+    ])
   })
 
   test('orders Hebrew labels from the inline start on an rtl board', () => {
-    expect(boardFocusOrder(fixture('rtl'), shapes)).toEqual(['section', 'b', 'a', 'inside', 'empty', 'hebrew', 'right', 'left', 'below', 'c', 'outside'])
+    expect(boardFocusOrder(fixture('rtl'), shapes)).toEqual([
+      'section',
+      'b',
+      'a',
+      'inside',
+      'empty',
+      'hebrew',
+      'right',
+      'left',
+      'below',
+      'c',
+      'outside',
+    ])
   })
 })

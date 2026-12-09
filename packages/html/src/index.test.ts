@@ -7,7 +7,9 @@ const advice = (text: string, adviceFor: 'author' | 'host') => ({ advice: text, 
 describe('sanitize', () => {
   test('asset preflight names unapproved markup and CSS image origins', () => {
     const url = 'https://outside.example/image.png'
-    const findings = assetOriginRefusals(`<img src="${url}"><p style="background-image:url(${url})">x</p><style>p{mask:url(${url})}</style>`)
+    const findings = assetOriginRefusals(
+      `<img src="${url}"><p style="background-image:url(${url})">x</p><style>p{mask:url(${url})}</style>`,
+    )
     expect(findings).toHaveLength(3)
     expect(findings.every((finding) => finding.message === `${url} at origin https://outside.example is not approved for image`)).toBe(true)
     expect(findings[0]).toEqual({
@@ -40,7 +42,9 @@ describe('sanitize', () => {
       origins: [{ origin: 'https://cdn.jsdelivr.net', kinds: ['style', 'font', 'image'] as const, pathname: '/fontsource' }],
     }
     const html = `<style>@font-face{src:url(${allowed})}@import "${refused}";</style>`
-    expect(assetOriginRefusals(html, options)).toEqual([expect.objectContaining({ url: refused, kind: 'style', reason: 'outside-approved-path' })])
+    expect(assetOriginRefusals(html, options)).toEqual([
+      expect.objectContaining({ url: refused, kind: 'style', reason: 'outside-approved-path' }),
+    ])
     expect(sanitize(html, options)).toBe(`<style>@font-face{src:url(${allowed})}</style>`)
     expect(safeMarkdownUrl('src', 'https://cdn.jsdelivr.net/fontsource/image.png', options.origins)).toBe(true)
     expect(safeMarkdownUrl('src', 'https://cdn.jsdelivr.net/npm/image.png', options.origins)).toBe(false)
@@ -132,7 +136,9 @@ describe('sanitize', () => {
     const html =
       '<a href="mailto:editor@example.com">mail</a><a href="https://ok.example/p">ok</a><a href="https://other.example/p">other</a><a href="#top">top</a>'
     const links = { protocols: ['https:', 'mailto:'], origins: ['https://ok.example'], fragments: false }
-    expect(sanitize(html, { links })).toBe('<a href="mailto:editor@example.com">mail</a><a href="https://ok.example/p">ok</a><a>other</a><a>top</a>')
+    expect(sanitize(html, { links })).toBe(
+      '<a href="mailto:editor@example.com">mail</a><a href="https://ok.example/p">ok</a><a>other</a><a>top</a>',
+    )
   })
 
   test('links overrides the legacy linkOrigins option', () => {
@@ -140,7 +146,12 @@ describe('sanitize', () => {
     const links = { protocols: ['https:'], origins: ['https://new.example'] }
     expect(sanitize(html, { links, linkOrigins: ['https://old.example'] })).toBe('<a href="https://new.example/p">new</a><a>old</a>')
     expect(
-      fill('<a data-demo-href="link">new</a>', { prefix, links, linkOrigins: ['https://old.example'], data: { link: 'https://new.example/p' } }).html,
+      fill('<a data-demo-href="link">new</a>', {
+        prefix,
+        links,
+        linkOrigins: ['https://old.example'],
+        data: { link: 'https://new.example/p' },
+      }).html,
     ).toBe('<a href="https://new.example/p">new</a>')
   })
 
@@ -148,7 +159,9 @@ describe('sanitize', () => {
     const converterPolicy = {
       urls: { linkProtocols: ['https:'], linkFragments: true, dataImages: false },
     }
-    expect(sanitize('<a href="mailto:a@b.c">m</a>', { links: { protocols: ['https:', 'mailto:'] }, converterPolicy })).toBe('<a href="mailto:a@b.c">m</a>')
+    expect(sanitize('<a href="mailto:a@b.c">m</a>', { links: { protocols: ['https:', 'mailto:'] }, converterPolicy })).toBe(
+      '<a href="mailto:a@b.c">m</a>',
+    )
   })
 
   test('active-content findings follow the host link policy', () => {
@@ -158,7 +171,9 @@ describe('sanitize', () => {
   })
 
   test('an image may only be inline data, in src and in style alike', () => {
-    expect(sanitize('<img src="https://x.example/a.png"><div style="background:url(https://x.example/b.png)"></div>')).toBe('<img><div></div>')
+    expect(sanitize('<img src="https://x.example/a.png"><div style="background:url(https://x.example/b.png)"></div>')).toBe(
+      '<img><div></div>',
+    )
     expect(sanitize('<img src="data:image/png;base64,AA==">')).toBe('<img src="data:image/png;base64,AA==">')
   })
 
@@ -261,7 +276,15 @@ describe('sanitize', () => {
   test('scripted pages keep controls but never form destinations', () => {
     const controls =
       '<form action="/send"><input><button formaction="/other">Send</button><select><option>One</option></select><textarea>Text</textarea></form>'
-    expect(findActiveContent(controls)).toEqual(['<form>', 'form[action]', '<input>', '<button>', 'button[formaction]', '<select>', '<textarea>'])
+    expect(findActiveContent(controls)).toEqual([
+      '<form>',
+      'form[action]',
+      '<input>',
+      '<button>',
+      'button[formaction]',
+      '<select>',
+      '<textarea>',
+    ])
     expect(sanitize(controls)).toBe('')
     expect(findActiveContent(controls, { keepScripts: true })).toEqual(['form[action]', 'button[formaction]'])
     expect(sanitize(controls, { keepScripts: true })).toBe(
@@ -345,16 +368,23 @@ describe('bindings', () => {
 
   test('a bound link or image obeys the same rule as a written one', () => {
     const html = '<a data-demo-href="link">x</a><img data-demo-src="pic">'
-    const filled = fill(html, { prefix, data: { link: 'https://evil.example/', pic: 'https://x.example/a.png' }, linkOrigins: ['https://ok.example'] })
+    const filled = fill(html, {
+      prefix,
+      data: { link: 'https://evil.example/', pic: 'https://x.example/a.png' },
+      linkOrigins: ['https://ok.example'],
+    })
     expect(filled.html).toBe('<a>x</a><img>')
     expect(filled.unavailable.sort()).toEqual(['link', 'pic'])
   })
 
   test('one host link policy judges authored and bound hrefs alike', () => {
     const links = { protocols: ['mailto:'], fragments: true }
-    const html = '<a href="mailto:author@example.com">author</a><a data-demo-href="bound">bound</a><a data-demo-href="fragment">fragment</a>'
+    const html =
+      '<a href="mailto:author@example.com">author</a><a data-demo-href="bound">bound</a><a data-demo-href="fragment">fragment</a>'
     const filled = fill(html, { prefix, links, data: { bound: 'mailto:bound@example.com', fragment: '#details' } })
-    expect(filled.html).toBe('<a href="mailto:author@example.com">author</a><a href="mailto:bound@example.com">bound</a><a href="#details">fragment</a>')
+    expect(filled.html).toBe(
+      '<a href="mailto:author@example.com">author</a><a href="mailto:bound@example.com">bound</a><a href="#details">fragment</a>',
+    )
     expect(filled.unavailable).toEqual([])
   })
 

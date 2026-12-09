@@ -1,4 +1,13 @@
-import { applyOps, type Document, type DocumentBatch, type DocumentOp, diffDocuments, fingerprintDocument, invertOps, rebaseOps } from '@segnavia/format'
+import {
+  applyOps,
+  type Document,
+  type DocumentBatch,
+  type DocumentOp,
+  diffDocuments,
+  fingerprintDocument,
+  invertOps,
+  rebaseOps,
+} from '@segnavia/format'
 import type { BoardEdit } from './board-editing-types.ts'
 import {
   appendBoardHistory,
@@ -84,7 +93,12 @@ function enqueue(
   const next = { ...state, value: after, jobs: [...state.jobs, job], ...history, nextId: state.nextId + 1 }
   return {
     state: next,
-    effects: { show: after, run: state.jobs.length === 0 ? job : undefined, abort: [], historyChanged: availability(state) !== availability(next) },
+    effects: {
+      show: after,
+      run: state.jobs.length === 0 ? job : undefined,
+      abort: [],
+      historyChanged: availability(state) !== availability(next),
+    },
   }
 }
 
@@ -104,14 +118,20 @@ export function applyBoardEdit(
 export function undoBoardEdit(state: BoardEditQueueState): BoardEditTransition {
   const result = undoBoardHistory(state.value, state)
   if (!result.entry)
-    return { state: { ...state, ...result.history }, effects: { abort: [], historyChanged: availability(state) !== availability(result.history) } }
+    return {
+      state: { ...state, ...result.history },
+      effects: { abort: [], historyChanged: availability(state) !== availability(result.history) },
+    }
   return enqueue(state, result.document, result.entry.inverse, { kind: 'undo', edit: result.entry.edit }, result.history)
 }
 
 export function redoBoardEdit(state: BoardEditQueueState): BoardEditTransition {
   const result = redoBoardHistory(state.value, state)
   if (!result.entry)
-    return { state: { ...state, ...result.history }, effects: { abort: [], historyChanged: availability(state) !== availability(result.history) } }
+    return {
+      state: { ...state, ...result.history },
+      effects: { abort: [], historyChanged: availability(state) !== availability(result.history) },
+    }
   return enqueue(state, result.document, result.entry.ops, { kind: 'redo', edit: result.entry.edit }, result.history)
 }
 
@@ -153,7 +173,8 @@ export function adoptHostBoard(state: BoardEditQueueState, value: Document): Boa
 }
 
 export function resolveBoardEdit(state: BoardEditQueueState, id: number): BoardEditTransition {
-  if (state.invalidated?.id === id) return { state: { ...state, invalidated: null }, effects: { abort: [], run: state.jobs[0], historyChanged: false } }
+  if (state.invalidated?.id === id)
+    return { state: { ...state, invalidated: null }, effects: { abort: [], run: state.jobs[0], historyChanged: false } }
   const job = state.jobs[0]
   if (!job || job.id !== id) return unchanged(state)
   const jobs = state.jobs.slice(1)

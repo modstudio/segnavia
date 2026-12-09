@@ -13,7 +13,13 @@ export function labelEditRefusal(board: Board | null, id: string, enabled: boole
   return enabled ? undefined : 'label text editing is switched off; set editors.labelText to true'
 }
 
-export function labelTextTarget(label: Board['labels'][number], node: HTMLElement, focusNode: HTMLElement, ariaLabel: string, limit?: number): BoardTextTarget {
+export function labelTextTarget(
+  label: Board['labels'][number],
+  node: HTMLElement,
+  focusNode: HTMLElement,
+  ariaLabel: string,
+  limit?: number,
+): BoardTextTarget {
   return {
     id: label.id,
     node,

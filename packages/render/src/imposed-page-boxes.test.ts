@@ -21,7 +21,10 @@ async function cssPiece(pixels: number): Promise<Uint8Array> {
   return onePage(pt(pixels / PX_PER_MM), pt(pixels / PX_PER_MM))
 }
 
-function expectBox(actual: { x: number; y: number; width: number; height: number }, expected: { x: number; y: number; width: number; height: number }): void {
+function expectBox(
+  actual: { x: number; y: number; width: number; height: number },
+  expected: { x: number; y: number; width: number; height: number },
+): void {
   for (const field of ['x', 'y', 'width', 'height'] as const) expect(actual[field]).toBeCloseTo(expected[field], 10)
 }
 
@@ -70,7 +73,11 @@ test('an imposed deck keeps both sides grid trim and bleed boxes through final o
       { id: 'back', content: { kind: 'html', html: '<p>Back</p>' } },
     ],
   })
-  const bytes = await renderDeckPdf(deck, { imposition: input }, { renderPdf: async () => onePage(400, 200), fontFaces: () => '', finish: finishPdf })
+  const bytes = await renderDeckPdf(
+    deck,
+    { imposition: input },
+    { renderPdf: async () => onePage(400, 200), fontFaces: () => '', finish: finishPdf },
+  )
   const output = await PDFDocument.load(bytes)
   const parsed = Imposition.parse(input)
   const boxes = impositionBoxes(parsed, press)

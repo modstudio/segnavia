@@ -1,4 +1,12 @@
-import { type Board, type BoardItemFact, type BoardView, boardShapes, type ComputedBoardShapes, labelShape, resolveDirection } from '@segnavia/format'
+import {
+  type Board,
+  type BoardItemFact,
+  type BoardView,
+  boardShapes,
+  type ComputedBoardShapes,
+  labelShape,
+  resolveDirection,
+} from '@segnavia/format'
 import { sizeMeasuredLabels } from './board-label-sizing.ts'
 import { placeBoardNode } from './board-placement.ts'
 
@@ -109,7 +117,9 @@ export class BoardDecorations {
     Object.assign(content.style, previous)
     node.style.inlineSize = previousNodeInlineSize
     node.style.fontSize = previousFontSize
-    return rectangle.width > 0 && rectangle.height > 0 ? { width: rectangle.width / viewZoom, height: rectangle.height / viewZoom } : undefined
+    return rectangle.width > 0 && rectangle.height > 0
+      ? { width: rectangle.width / viewZoom, height: rectangle.height / viewZoom }
+      : undefined
   }
 
   labelShape(label: Board['labels'][number], zoom: number) {
@@ -117,7 +127,9 @@ export class BoardDecorations {
   }
 
   measureMissingLabels(labels: Board['labels'], zoom: number): Record<string, { width: number; height: number }> {
-    const sized = sizeMeasuredLabels(labels, (label) => labelShape(label, (text, direction, width) => this.measureLabel(text, direction, width, zoom)))
+    const sized = sizeMeasuredLabels(labels, (label) =>
+      labelShape(label, (text, direction, width) => this.measureLabel(text, direction, width, zoom)),
+    )
     return Object.fromEntries(sized.flatMap((label, index) => (label === labels[index] || !label.size ? [] : [[label.id, label.size]])))
   }
 

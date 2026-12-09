@@ -31,7 +31,12 @@ export function addPoint(path: PathState, x: number, y: number): Point {
 }
 
 export function deviceBox(box: UserRect, ctm: readonly number[]): UserRect | undefined {
-  const corners = [applyAffine(ctm, box.x0, box.y0), applyAffine(ctm, box.x1, box.y0), applyAffine(ctm, box.x0, box.y1), applyAffine(ctm, box.x1, box.y1)]
+  const corners = [
+    applyAffine(ctm, box.x0, box.y0),
+    applyAffine(ctm, box.x1, box.y0),
+    applyAffine(ctm, box.x0, box.y1),
+    applyAffine(ctm, box.x1, box.y1),
+  ]
   const xs = corners.map((point) => point.x)
   const ys = corners.map((point) => point.y)
   const x0 = Math.min(...xs)

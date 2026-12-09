@@ -8,7 +8,10 @@ import { processRgbResidues } from './gray-residue.ts'
 import type { Raster } from './pdf-raster.ts'
 
 type Check = (what: string, ok: boolean, detail?: string) => void
-type Stats = { max: number; mean: number }
+interface Stats {
+  max: number
+  mean: number
+}
 
 const renderRequire = createRequire(new URL('../../packages/render/package.json', import.meta.url))
 const { PDFDocument, PDFName, PDFRawStream } = renderRequire('pdf-lib')
@@ -69,7 +72,13 @@ function cmykGradient(width: number, height: number): Uint8Array {
   return samples
 }
 
-async function cmykImagePdf(width: number, height: number, encoded: Uint8Array, filter: string, decodeParms?: Record<string, number>): Promise<Uint8Array> {
+async function cmykImagePdf(
+  width: number,
+  height: number,
+  encoded: Uint8Array,
+  filter: string,
+  decodeParms?: Record<string, number>,
+): Promise<Uint8Array> {
   const document = await PDFDocument.create()
   const dictionary: Record<string, unknown> = {
     Type: 'XObject',
@@ -81,9 +90,9 @@ async function cmykImagePdf(width: number, height: number, encoded: Uint8Array, 
     Filter: filter,
   }
   if (decodeParms) dictionary.DecodeParms = decodeParms
-  const image = document.context.register(document.context.stream(encoded, dictionary as never))
+  const image = document.context.register(document.context.stream(encoded, dictionary))
   const page = document.addPage([width, height])
-  page.node.set(PDFName.of('Resources'), document.context.obj({ XObject: { I: image } } as never))
+  page.node.set(PDFName.of('Resources'), document.context.obj({ XObject: { I: image } }))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream(`q ${width} 0 0 ${height} 0 0 cm /I Do Q`)))
   return document.save({ useObjectStreams: false })
 }
@@ -158,7 +167,9 @@ export async function verifyConvertedPressImages(
   const wrong = rasterStats(losslessTile, invertedTile, { x0: 0, x1: width, y0: 0, y1: height })
   check(
     'CMYK JPEG polarity matches lossless DeviceCMYK and inverted samples fail that bound',
-    native.mean <= jpegTileBounds.mean && native.max <= jpegTileBounds.max && (wrong.mean > jpegTileBounds.mean || wrong.max > jpegTileBounds.max),
+    native.mean <= jpegTileBounds.mean &&
+      native.max <= jpegTileBounds.max &&
+      (wrong.mean > jpegTileBounds.mean || wrong.max > jpegTileBounds.max),
     `native mean=${native.mean.toFixed(2)} max=${native.max}; inverted mean=${wrong.mean.toFixed(2)} max=${wrong.max}`,
   )
 }

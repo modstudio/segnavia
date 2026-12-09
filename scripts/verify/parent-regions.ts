@@ -66,7 +66,11 @@ export function parentRegionPrintedFixture(hebrew: boolean): DocumentInput {
       { type: 'parentPage', name: names.left, geometry: { margin }, regions: regions('LEFT') },
       { type: 'parentPage', name: names.right, geometry: { margin }, regions: regions('RIGHT') },
     ],
-    parentRules: [{ when: { position: 'documentFirst' }, parent: names.first }, { when: { face: 'verso' }, parent: names.left }, { parent: names.right }],
+    parentRules: [
+      { when: { position: 'documentFirst' }, parent: names.first },
+      { when: { face: 'verso' }, parent: names.left },
+      { parent: names.right },
+    ],
     children: [{ type: 'page', body: { html: `<p>${'printed words '.repeat(900)}</p>` } }],
   }
 }
@@ -122,11 +126,17 @@ export async function verifyParentRegions(renderer: Renderer, work: string, chec
     writeFileSync(file, bytes)
     const pages = pageWords(file)
     const markers = pages.flatMap((page, index) =>
-      page.words.filter((word) => word.text.startsWith('OUTER_')).map((word) => ({ page: index, x: word.x, width: page.width, text: word.text })),
+      page.words
+        .filter((word) => word.text.startsWith('OUTER_'))
+        .map((word) => ({ page: index, x: word.x, width: page.width, text: word.text })),
     )
     const mirrored = markers.every((marker) => (hebrew ? marker.page % 2 === 1 : marker.page % 2 === 0) === marker.x > marker.width / 2)
     const text = pages.flatMap((page) => page.words.map((word) => word.text)).join(' ')
-    check(`${label} parent regions occupy the outer edge on recto and verso`, markers.length === pages.length && mirrored, JSON.stringify(markers))
+    check(
+      `${label} parent regions occupy the outer edge on recto and verso`,
+      markers.length === pages.length && mirrored,
+      JSON.stringify(markers),
+    )
     check(
       `${label} first, left, right and blank parents carry their marker text`,
       ['FIRST', 'LEFT', 'RIGHT', 'BLANK'].every((marker) => text.includes(`OUTER_${marker}`)) && text.includes('HOST_HEAD'),
@@ -142,9 +152,13 @@ export async function verifyParentRegions(renderer: Renderer, work: string, chec
     writeFileSync(printedFile, printedBytes)
     const printedPages = pageWords(printedFile)
     const printedMarkers = printedPages.flatMap((page, index) =>
-      page.words.filter((word) => word.text.startsWith('OUTER_')).map((word) => ({ page: index, x: word.x, width: page.width, text: word.text })),
+      page.words
+        .filter((word) => word.text.startsWith('OUTER_'))
+        .map((word) => ({ page: index, x: word.x, width: page.width, text: word.text })),
     )
-    const printedMirrored = printedMarkers.every((marker) => (hebrew ? marker.page % 2 === 1 : marker.page % 2 === 0) === marker.x > marker.width / 2)
+    const printedMirrored = printedMarkers.every(
+      (marker) => (hebrew ? marker.page % 2 === 1 : marker.page % 2 === 0) === marker.x > marker.width / 2,
+    )
     const printedText = printedPages.flatMap((page) => page.words.map((word) => word.text)).join(' ')
     check(
       `${label} printed parent regions occupy the outer edge on recto and verso`,
@@ -169,7 +183,9 @@ export async function verifyParentRegions(renderer: Renderer, work: string, chec
   const hebrewHeads = hebrewHeadPages.flatMap((page, index) =>
     page.words.filter((word) => /[כך]/.test(word.text)).map((word) => ({ page: index, x: word.x, xMax: word.xMax, width: page.width })),
   )
-  const physicallyOuter = hebrewHeads.every((head) => (head.page % 2 === 0 ? head.x < head.width - head.xMax : head.width - head.xMax < head.x))
+  const physicallyOuter = hebrewHeads.every((head) =>
+    head.page % 2 === 0 ? head.x < head.width - head.xMax : head.width - head.xMax < head.x,
+  )
   check(
     'bare Hebrew running heads stay at the physical outer edge on left and right pages',
     hebrewHeads.length === hebrewHeadPages.length && hebrewHeads.length >= 2 && physicallyOuter,

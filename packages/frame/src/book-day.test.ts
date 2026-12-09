@@ -8,7 +8,10 @@ test('book emits its fixed day and fills parent-page furniture', () => {
   book.addEventListener('asof', (event) => days.push((event as CustomEvent<{ date: string }>).detail.date))
   const view = switchableBookView()
   view.asOf = { kind: 'fixed', date: '2026-11-14' }
-  view.pagination?.parents.push({ name: 'dated', regions: { head: { edge: 'blockStart', html: '<time data-slot-value="asOf.date"></time>' } } })
+  view.pagination?.parents.push({
+    name: 'dated',
+    regions: { head: { edge: 'blockStart', html: '<time data-slot-value="asOf.date"></time>' } },
+  })
   book.view = view
   const prepared = (book as unknown as { preparedView: BookView }).preparedView
   expect(days).toEqual(['2026-11-14'])
@@ -27,7 +30,7 @@ test('book reloads a current view from the host moment', () => {
 test('book reports a refused as-of binding in parent furniture without throwing', () => {
   const { book } = reflectedBookElement()
   const errors: ErrorEvent[] = []
-  book.addEventListener('error', (event) => errors.push(event as ErrorEvent))
+  book.addEventListener('error', (event) => errors.push(event))
   const view = switchableBookView()
   view.asOf = { kind: 'fixed', date: '2026-11-14' }
   view.pagination?.parents.push({ name: 'dated', regions: { head: { edge: 'blockStart', html: '<img data-slot-value="asOf.date">' } } })

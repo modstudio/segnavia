@@ -65,7 +65,10 @@ function centralEntries(view: DataView, limits: IdmlLimits): CentralEntry[] {
     throw refusal('ZIP64 is not supported', 'export an ordinary ZIP package within the named IDML limits')
   }
   if (entries > limits.entries) {
-    throw refusal(`the ZIP entry count ${entries} exceeds the ${limits.entries} entry limit`, `reduce the package to ${limits.entries} entries or fewer`)
+    throw refusal(
+      `the ZIP entry count ${entries} exceeds the ${limits.entries} entry limit`,
+      `reduce the package to ${limits.entries} entries or fewer`,
+    )
   }
   range(view, centralOffset, centralSize, 'central directory')
   const decoder = new TextDecoder()
@@ -104,7 +107,10 @@ async function inflatedStream(bytes: Uint8Array, entry: CentralEntry): Promise<R
   const source = new Blob([bytes.slice().buffer]).stream() as ReadableStream<Uint8Array>
   if (entry.method === 0) return source
   if (typeof DecompressionStream === 'undefined') {
-    throw refusal('DecompressionStream is unavailable at run time', 'use a runtime with DecompressionStream deflate-raw support or store every ZIP entry')
+    throw refusal(
+      'DecompressionStream is unavailable at run time',
+      'use a runtime with DecompressionStream deflate-raw support or store every ZIP entry',
+    )
   }
   try {
     const decompressor = new DecompressionStream('deflate-raw') as unknown as TransformStream<Uint8Array, Uint8Array>
@@ -154,7 +160,10 @@ async function inflate(bytes: Uint8Array, entry: CentralEntry, limits: IdmlLimit
     chunks.push(next.value)
   }
   if (size !== entry.inflatedSize) {
-    throw refusal(`ZIP entry ${entry.name} declared ${entry.inflatedSize} inflated bytes but produced ${size}`, 'export a complete IDML package')
+    throw refusal(
+      `ZIP entry ${entry.name} declared ${entry.inflatedSize} inflated bytes but produced ${size}`,
+      'export a complete IDML package',
+    )
   }
   const result = new Uint8Array(size)
   let offset = 0
@@ -173,7 +182,8 @@ function compressedBytes(bytes: Uint8Array, view: DataView, entry: CentralEntry)
   const localFlags = view.getUint16(entry.localOffset + 6, true)
   const localMethod = view.getUint16(entry.localOffset + 8, true)
   if ((localFlags & 0x41) !== 0) throw refusal(`ZIP entry ${entry.name} is encrypted`, 'export the IDML without ZIP encryption')
-  if (localMethod !== entry.method) throw refusal(`ZIP entry ${entry.name} has conflicting compression methods`, 'export a complete IDML package')
+  if (localMethod !== entry.method)
+    throw refusal(`ZIP entry ${entry.name} has conflicting compression methods`, 'export a complete IDML package')
   const nameLength = view.getUint16(entry.localOffset + 26, true)
   const extraLength = view.getUint16(entry.localOffset + 28, true)
   const start = entry.localOffset + 30 + nameLength + extraLength

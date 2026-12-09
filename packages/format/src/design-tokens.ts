@@ -20,7 +20,8 @@ function colorValue(hex: string): JsonObject {
 }
 
 function dimensionEntry(name: string, dimension: NonNullable<DesignTokens['dimensions']>[string]): JsonObject {
-  if (dimension.unit === 'em') throw new Error(`Dimension token ${JSON.stringify(name)} uses em; use rem or an absolute unit to clear this refusal`)
+  if (dimension.unit === 'em')
+    throw new Error(`Dimension token ${JSON.stringify(name)} uses em; use rem or an absolute unit to clear this refusal`)
   if (dimension.unit === 'px' || dimension.unit === 'rem') return { $value: { value: dimension.value, unit: dimension.unit } }
   const factor = unitPx[dimension.unit]
   return {
@@ -60,7 +61,10 @@ export function exportDesignTokens(tokens: DesignTokens, options: { logo?: Brand
     ...Object.fromEntries(
       Object.entries(GROUPS).map(([name, group]) => [
         name,
-        { $type: group.$type, ...Object.fromEntries(Object.entries(group.values(tokens) ?? {}).map(([key, value]) => [key, group.encode(key, value)])) },
+        {
+          $type: group.$type,
+          ...Object.fromEntries(Object.entries(group.values(tokens) ?? {}).map(([key, value]) => [key, group.encode(key, value)])),
+        },
       ]),
     ),
     ...(options.logo === undefined ? {} : { $extensions: { [SEGNAVIA_EXTENSION]: { logo: BrandLogo.parse(options.logo) } } }),
@@ -94,7 +98,9 @@ function collect(value: JsonObject, path: string[] = [], inheritedType?: string,
   if ('$ref' in value) throw new Error(`Token ${path.join('.')} uses unsupported $ref; use a {group.token} alias to clear this refusal`)
   const type = typeof value.$type === 'string' ? value.$type : inheritedType
   if (type !== undefined && !GROUP_TYPES.has(type)) {
-    throw new Error(`Token ${path.join('.')} has unknown $type ${JSON.stringify(type)}; use color, dimension or fontFamily to clear this refusal`)
+    throw new Error(
+      `Token ${path.join('.')} has unknown $type ${JSON.stringify(type)}; use color, dimension or fontFamily to clear this refusal`,
+    )
   }
   for (const [key, child] of Object.entries(value)) {
     if (key.startsWith('$')) continue
@@ -133,9 +139,14 @@ function resolveAliases(tokens: HeldToken[]): HeldToken[] {
 
 function importColor(token: HeldToken): string {
   const value = objectAt(token.value, token.path)
-  if (value.colorSpace !== 'srgb') throw new Error(`Token ${token.path} uses color space ${JSON.stringify(value.colorSpace)}; use srgb to clear this refusal`)
+  if (value.colorSpace !== 'srgb')
+    throw new Error(`Token ${token.path} uses color space ${JSON.stringify(value.colorSpace)}; use srgb to clear this refusal`)
   const components = value.components
-  if (!Array.isArray(components) || components.length !== 3 || components.some((part) => typeof part !== 'number' || part < 0 || part > 1)) {
+  if (
+    !Array.isArray(components) ||
+    components.length !== 3 ||
+    components.some((part) => typeof part !== 'number' || part < 0 || part > 1)
+  ) {
     throw new Error(`Token ${token.path} has invalid srgb components`)
   }
   const alpha = value.alpha === undefined ? 1 : value.alpha
@@ -149,7 +160,10 @@ function importColor(token: HeldToken): string {
 
 function importDimension(token: HeldToken): NonNullable<DesignTokens['dimensions']>[string] {
   const value = objectAt(token.value, token.path)
-  const extension = typeof token.extensions === 'object' && token.extensions !== null ? objectAt(token.extensions, token.path)[SEGNAVIA_EXTENSION] : undefined
+  const extension =
+    typeof token.extensions === 'object' && token.extensions !== null
+      ? objectAt(token.extensions, token.path)[SEGNAVIA_EXTENSION]
+      : undefined
   const preferred = extension === undefined ? value : objectAt(extension, token.path)
   if (typeof preferred.value !== 'number' || !['pt', 'px', 'mm', 'cm', 'in', 'em', 'rem'].includes(String(preferred.unit))) {
     throw new Error(`Token ${token.path} has an invalid dimension`)
@@ -166,7 +180,11 @@ export function importDesignTokens(json: unknown): DesignTokens {
     if (token.type === 'dimension') dimensions[token.name] = importDimension(token)
     if (token.type === 'fontFamily') {
       const families = typeof token.value === 'string' ? [token.value] : token.value
-      if (!Array.isArray(families) || families.length === 0 || families.some((family) => typeof family !== 'string' || family.length === 0)) {
+      if (
+        !Array.isArray(families) ||
+        families.length === 0 ||
+        families.some((family) => typeof family !== 'string' || family.length === 0)
+      ) {
         throw new Error(`Token ${token.path} has an invalid font family`)
       }
       fontFamilies[token.name] = families

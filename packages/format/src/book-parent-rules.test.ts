@@ -3,11 +3,14 @@ import { Book } from './book.ts'
 import { identifiedBookInput } from './book-test-helper.ts'
 
 const page = { paper: 'a5' as const, margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } }
-const input = (overrides: Record<string, unknown>) => identifiedBookInput({ title: 'Book', mode: 'paginated', page, chapters: undefined, ...overrides })
+const input = (overrides: Record<string, unknown>) =>
+  identifiedBookInput({ title: 'Book', mode: 'paginated', page, chapters: undefined, ...overrides })
 
 test('an untitled nested section uses its full path in a parent refusal', () => {
   const result = Book.safeParse(
-    input({ body: [{ name: 'part', children: [{ kind: 'designed', parentRules: [{ parent: 'missing' }], pages: [{ html: '<p>Art</p>' }] }] }] }),
+    input({
+      body: [{ name: 'part', children: [{ kind: 'designed', parentRules: [{ parent: 'missing' }], pages: [{ html: '<p>Art</p>' }] }] }],
+    }),
   )
   expect(result.error?.issues[0]?.message).toContain('section body.0.children.0')
 })
@@ -15,7 +18,9 @@ test('an untitled nested section uses its full path in a parent refusal', () => 
 test('a nested flow-width refusal reports the section full tree path', () => {
   const result = Book.safeParse(
     input({
-      parentPages: [{ name: 'narrow', basedOn: 'segnavia:recto', margin: { blockStart: 10, blockEnd: 10, inlineStart: 30, inlineEnd: 10 } }],
+      parentPages: [
+        { name: 'narrow', basedOn: 'segnavia:recto', margin: { blockStart: 10, blockEnd: 10, inlineStart: 30, inlineEnd: 10 } },
+      ],
       body: [
         {
           name: 'part',
@@ -37,7 +42,9 @@ test('a blank-only parent may have a different text width', () => {
   expect(() =>
     Book.parse(
       input({
-        parentPages: [{ name: 'blank-wide', basedOn: 'segnavia:blank', margin: { blockStart: 10, blockEnd: 10, inlineStart: 5, inlineEnd: 5 } }],
+        parentPages: [
+          { name: 'blank-wide', basedOn: 'segnavia:blank', margin: { blockStart: 10, blockEnd: 10, inlineStart: 5, inlineEnd: 5 } },
+        ],
         body: [
           {
             title: 'One',

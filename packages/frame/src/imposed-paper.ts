@@ -10,12 +10,20 @@ export interface PrintablePaperBody {
   side: 'front' | 'back'
 }
 
-export function imposedPaperDocument(paper: Imposed['paper'], rootAttributes: string, bodies: readonly PrintablePaperBody[], extraHead = ''): string {
+export function imposedPaperDocument(
+  paper: Imposed['paper'],
+  rootAttributes: string,
+  bodies: readonly PrintablePaperBody[],
+  extraHead = '',
+): string {
   const papers = bodies.map(({ body, side }) => `<section class="paper" data-side="${side}">${body}</section>`).join('')
   return `<!doctype html><html${rootAttributes}><head><meta charset="utf-8">${extraHead}<style>@page{size:${mm(paper.width)} ${mm(paper.height)};margin:0}html,body{margin:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.paper{width:${mm(paper.width)};height:${mm(paper.height)};position:relative;overflow:hidden;break-after:page}</style></head><body>${papers}</body></html>`
 }
 
-export function imposedPaperBodies(imposed: Imposed, placementBody: (paper: number, side: 'front' | 'back') => string): PrintablePaperBody[] {
+export function imposedPaperBodies(
+  imposed: Imposed,
+  placementBody: (paper: number, side: 'front' | 'back') => string,
+): PrintablePaperBody[] {
   return Array.from({ length: imposed.papers }, (_, paper) =>
     (['front', 'back'] as const).slice(0, imposed.sides).map((side) => ({ body: placementBody(paper, side), side })),
   ).flat()

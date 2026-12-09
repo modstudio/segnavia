@@ -30,14 +30,19 @@ export async function renderPreparedPageImage(
   const pageWithDay = fillPageAsOfBindings(prepared.page, prepared.established.day)
   const { value: page, slots } = await filledPage(pageWithDay, prepared.established.slots, deadline.signal)
   if (!page.printedPages && opts.page !== undefined && opts.page > 1) {
-    throw new RenderRefusedError(`pageImage page ${opts.page} is beyond this page's 1 page; pass page 1 or omit page to clear this refusal.`)
+    throw new RenderRefusedError(
+      `pageImage page ${opts.page} is beyond this page's 1 page; pass page 1 or omit page to clear this refusal.`,
+    )
   }
   const plainPagePreflight = page.printedPages ? undefined : surfacePreflight
   const pageHtml = printedPageAuthorHtml(page)
   const resolvedLayoutScripts = await resolveRenderLayoutScripts(pageHtml)
   const { grows, ...viewport } = pageViewport(page, opts.width, opts.pageWidths)
   const imagePage = opts.page ?? 1
-  const progress = renderProgressReporter(opts.progress, renderProgressStages({ compose: Boolean(page.printedPages), set: true, finish: true }))
+  const progress = renderProgressReporter(
+    opts.progress,
+    renderProgressStages({ compose: Boolean(page.printedPages), set: true, finish: true }),
+  )
   const output = await withTab(
     {
       viewport,

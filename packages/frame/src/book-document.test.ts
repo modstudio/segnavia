@@ -12,13 +12,27 @@ import {
   resolveDirection,
   StyleSheet,
 } from '@segnavia/format'
-import { bookView, heldPageNumber, openerPageIndex, pageIndexForTarget, parseBookFixture, selectParent, windowPageIndex } from '@segnavia/html'
+import {
+  bookView,
+  heldPageNumber,
+  openerPageIndex,
+  pageIndexForTarget,
+  parseBookFixture,
+  selectParent,
+  windowPageIndex,
+} from '@segnavia/html'
 import { FLOWING_PARENT_RULES, layoutScript, type pageBlockRange } from '@segnavia/layout'
 import { bookValueDocument as bookDocument, bookViewDocument, COMPOSER_SCRIPT, PaginatedBookRefusedError } from './book-document.ts'
 import { pageScale, spreadSlots } from './book-presentation.ts'
 import { flowViewDocument } from './book-view-document.ts'
 import { MESSAGE } from './bridge.ts'
-import { COMPOSE_FAILURE_ATTRIBUTE as BOOK_FAILURE_ATTRIBUTE, decideBookMeasurement, flowTextArea, pixelPhaseOffset, type unmeasuredFlows } from './composer.ts'
+import {
+  COMPOSE_FAILURE_ATTRIBUTE as BOOK_FAILURE_ATTRIBUTE,
+  decideBookMeasurement,
+  flowTextArea,
+  pixelPhaseOffset,
+  type unmeasuredFlows,
+} from './composer.ts'
 import type { preflightPageFacts } from './composer-dress.ts'
 import type { forcedPageBreak } from './composer-measure.ts'
 
@@ -80,7 +94,9 @@ describe('bookDocument', () => {
   })
 
   test('carries declared app faces into the paginated book composer', () => {
-    const html = bookDocument(parseBookFixture({ ...book, style: { fonts: { body: { faces: [{ script: 'hebrew' }] } } } }), { nonce: 'held' })
+    const html = bookDocument(parseBookFixture({ ...book, style: { fonts: { body: { faces: [{ script: 'hebrew' }] } } } }), {
+      nonce: 'held',
+    })
     expect(html).toContain('"fontLoads":[{"font":"body","unicodeRange":"U+0590-05FF,U+FB1D-FB4F"')
     expect(html.match(/"font":"body"/g)).toHaveLength(1)
   })
@@ -186,7 +202,9 @@ describe('bookDocument', () => {
     const measuredFlows = [{ id: 'chapter', kind: 'chapter', blocks: [{ id: 'held', lines: [{ top: 0, bottom: 10 }] }] }]
     const pages = [{ flow: 'chapter', windows: [{ flow: 'chapter', start: 0, end: 10 }] }]
     expect(embedded.pageBlockRange(measuredFlows as never, pages[0] as never).first?.id).toBe('held')
-    expect(embedded.preflightPageFacts(pages as never, ['1'], measuredFlows as never)).toEqual([{ folio: '1', first: 'held', last: 'held' }])
+    expect(embedded.preflightPageFacts(pages as never, ['1'], measuredFlows as never)).toEqual([
+      { folio: '1', first: 'held', last: 'held' },
+    ])
     const report = embedded.boundPreflightReport(
       { entries: [{ check: 'region-overset', subject: 'held', message: 'shorten it' }], facts: { pageCount: 1, pages: [], fits: [] } },
       PREFLIGHT_PRESETS.strict,
@@ -199,7 +217,13 @@ describe('bookDocument', () => {
     const root = { innerHTML: '', querySelectorAll: () => [] }
     embedded.fillFurniture(root, parent?.regions.head?.html ?? '', { 'segnavia:running-head': '<bdi>Chapter</bdi>' }, {})
     expect(root.innerHTML).toBe('<div class="segnavia-running-head"><bdi>Chapter</bdi></div>')
-    const template = { name: 'head', parts: [{ variable: 'parasha' }, { variable: 'siman' }], separator: ' · ', dropEmpty: true, collapseEqual: false }
+    const template = {
+      name: 'head',
+      parts: [{ variable: 'parasha' }, { variable: 'siman' }],
+      separator: ' · ',
+      dropEmpty: true,
+      collapseEqual: false,
+    }
     expect(embedded.resolveRegionHeads([template], { parasha: 'בראשית', siman: 'Mark B' }, {}, 'rtl', 'he')).toEqual({
       head: '<bdi dir="rtl">בראשית</bdi><span dir="rtl"> · </span><bdi dir="rtl">Mark B</bdi>',
     })
@@ -240,7 +264,7 @@ describe('bookDocument', () => {
   })
 
   test('moves a placed window onto its galley source pixel phase', () => {
-    const phases: Array<[number, number]> = [
+    const phases: [number, number][] = [
       [1099.765625, 7993.25],
       [6222.125, 17557.78125],
       [-8.2, 3.7],
@@ -260,7 +284,10 @@ describe('bookDocument', () => {
       [BOOK_PARENT_NAMES.verso]: { width: 100, height: 170 },
     }
 
-    expect(flowTextArea([{ when: { position: 'sectionFirst' }, parent: 'tall' }, { parent: 'short' }], areas)).toEqual({ width: 120, height: 150 })
+    expect(flowTextArea([{ when: { position: 'sectionFirst' }, parent: 'tall' }, { parent: 'short' }], areas)).toEqual({
+      width: 120,
+      height: 150,
+    })
     expect(flowTextArea(FLOWING_PARENT_RULES, areas)).toEqual({ width: 100, height: 160 })
     expect(flowTextArea(undefined, areas)).toEqual({ width: 100, height: 160 })
   })

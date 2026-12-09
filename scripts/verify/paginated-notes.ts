@@ -9,7 +9,12 @@ export interface NoteViewGeometry {
 
 export function inspectNoteViewGeometry(): NoteViewGeometry {
   function containsRect(outer: DOMRect, inner: DOMRect, slack: number) {
-    return inner.left >= outer.left - slack && inner.right <= outer.right + slack && inner.top >= outer.top - slack && inner.bottom <= outer.bottom + slack
+    return (
+      inner.left >= outer.left - slack &&
+      inner.right <= outer.right + slack &&
+      inner.top >= outer.top - slack &&
+      inner.bottom <= outer.bottom + slack
+    )
   }
 
   function intersectsRect(outer: DOMRect, inner: DOMRect) {
@@ -34,7 +39,7 @@ export function inspectNoteViewGeometry(): NoteViewGeometry {
   }
 
   function textLineBoxes(element: Element, origin: number) {
-    const groups: Array<{ top: number; bottom: number }> = []
+    const groups: { top: number; bottom: number }[] = []
     for (const rect of textInkRects(element)) {
       const top = rect.top - origin
       const bottom = rect.bottom - origin

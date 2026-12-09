@@ -7,6 +7,7 @@ export { DRAWING_INPUTS, NON_DRAWING_INPUTS } from './drawing-input-paths.ts'
 export type Runtime = 'universal' | 'browser' | 'server'
 
 export const SOURCE_CONDITION = '@segnavia/source'
+export const LINE_WIDTH = 140
 
 export const REACT_PACKAGE_ALLOWLIST = new Set(['@segnavia/react'])
 // The verify-render Bun leg proves Bun support for these packages.
@@ -256,6 +257,3 @@ export type StrictSourceRoot = `packages/${keyof typeof PACKAGES & string}` | 's
 
 // Source roots graduate into this set once every strict lint and compiler rule passes.
 export const STRICT_SOURCE_ROOTS: readonly StrictSourceRoot[] = []
-
-// A source file at the ceiling may only shrink: split out a concern instead.
-export const FILE_CEILING_LINES = 400

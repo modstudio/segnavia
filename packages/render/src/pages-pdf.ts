@@ -36,8 +36,21 @@ import type { WatermarkPart } from './watermark-stamp.ts'
 type RenderPagesPdfOptions = ComposedRenderOptions & Pick<ParsedPagesPdfOptions, 'imposition' | 'skipRefused'>
 
 interface PagesPdfServices {
-  pagePdf(page: HtmlPage | PrintedHtmlPage, slots: PreparedSlots, options: ComposedRenderOptions, inputIndex: number, tagged: boolean): Promise<PrintResult>
-  piecePdf(page: HtmlPage, slots: PreparedSlots, geometry: PieceGeometry, css: string, options: ComposedRenderOptions, tagged: boolean): Promise<PrintResult>
+  pagePdf(
+    page: HtmlPage | PrintedHtmlPage,
+    slots: PreparedSlots,
+    options: ComposedRenderOptions,
+    inputIndex: number,
+    tagged: boolean,
+  ): Promise<PrintResult>
+  piecePdf(
+    page: HtmlPage,
+    slots: PreparedSlots,
+    geometry: PieceGeometry,
+    css: string,
+    options: ComposedRenderOptions,
+    tagged: boolean,
+  ): Promise<PrintResult>
   fontFaces(options: ComposedRenderOptions): string
   finish(pdf: Uint8Array, options: Pick<ComposedRenderOptions, 'effects' | 'limits' | 'press'>): Promise<Uint8Array>
   watermark?(parts: readonly WatermarkPart[], pageCount?: number): Promise<Uint8Array[]>
@@ -55,10 +68,10 @@ export interface RenderPagesPdfInput {
 }
 
 export function renderPagesPdfInputs(
-  pages: Array<HtmlPage | PrintedHtmlPage>,
-  frameGroups: ReadonlyArray<readonly number[]> = pages.map((_, index) => [index]),
-  outlineSources: ReadonlyArray<OutlineSource | undefined> = [],
-  refs: ReadonlyArray<RenderInputRef> = pages.map(renderInputRef),
+  pages: (HtmlPage | PrintedHtmlPage)[],
+  frameGroups: readonly (readonly number[])[] = pages.map((_, index) => [index]),
+  outlineSources: readonly (OutlineSource | undefined)[] = [],
+  refs: readonly RenderInputRef[] = pages.map(renderInputRef),
 ): RenderPagesPdfInput[] {
   return pages.map((page, position) => ({
     ref: refs[position] ?? renderInputRef(page, position),
@@ -87,13 +100,18 @@ async function declarePieceTrimBox(pdf: Uint8Array, geometry: PieceGeometry): Pr
     const media = page.getMediaBox()
     const left = pt(geometry.padding.left)
     const bottom = pt(geometry.padding.bottom)
-    page.setTrimBox(media.x + left, media.y + bottom, media.width - left - pt(geometry.padding.right), media.height - bottom - pt(geometry.padding.top))
+    page.setTrimBox(
+      media.x + left,
+      media.y + bottom,
+      media.width - left - pt(geometry.padding.right),
+      media.height - bottom - pt(geometry.padding.top),
+    )
   }
   return document.save()
 }
 
 async function composedPdf(
-  inputs: Array<RenderPagesPdfInput & { page: HtmlPage }>,
+  inputs: (RenderPagesPdfInput & { page: HtmlPage })[],
   slots: PreparedSlots,
   imposition: Imposition,
   opts: RenderPagesPdfOptions,
@@ -226,7 +244,7 @@ async function renderUnimposedPagesPdf(
   return { output, refused }
 }
 
-function parsePagesImposition(pages: Array<HtmlPage | PrintedHtmlPage>, opts: RenderPagesPdfOptions): Imposition {
+function parsePagesImposition(pages: (HtmlPage | PrintedHtmlPage)[], opts: RenderPagesPdfOptions): Imposition {
   const imposition = Imposition.parse(opts.imposition)
   for (const page of pages) {
     if (!isPrintedHtmlPage(page)) continue
@@ -248,7 +266,12 @@ interface RenderedPagesPdf {
   refused: InputRefusal[]
 }
 
-function completed(output: Uint8Array, ledger: ReturnType<typeof inputRefusalLedger>, survivors: number, opts: RenderPagesPdfOptions): RenderedPagesPdf {
+function completed(
+  output: Uint8Array,
+  ledger: ReturnType<typeof inputRefusalLedger>,
+  survivors: number,
+  opts: RenderPagesPdfOptions,
+): RenderedPagesPdf {
   return { output, refused: refuseOrContinue(ledger, survivors, Boolean(opts.skipRefused)) }
 }
 
@@ -271,7 +294,7 @@ async function retryImposition(
 
 // Pages arrive parsed and filled with the slot preparation that measures their overflow.
 export async function renderPagesPdf(
-  pages: Array<HtmlPage | PrintedHtmlPage>,
+  pages: (HtmlPage | PrintedHtmlPage)[],
   slots: PreparedSlots,
   opts: RenderPagesPdfOptions,
   services: PagesPdfServices,
@@ -349,21 +372,25 @@ async function renderPagesPdfPass(
     return completed(output, ledger, inputs.length, opts)
   }
   if (!pages.every((page): page is HtmlPage => !isPrintedHtmlPage(page))) {
-    throw new RenderRefusedError('A sectioned printed page could not be imposed with other pages; print without imposition to clear this refusal.')
+    throw new RenderRefusedError(
+      'A sectioned printed page could not be imposed with other pages; print without imposition to clear this refusal.',
+    )
   }
-  const composed = await composedPdf(inputs as Array<RenderPagesPdfInput & { page: HtmlPage }>, slots, imposition, opts, services)
+  const composed = await composedPdf(inputs as (RenderPagesPdfInput & { page: HtmlPage })[], slots, imposition, opts, services)
   if (!composed.output) return retryImposition(inputs, slots, opts, services, ledger, composed.refused, remainingPasses)
   return completed(await services.finish(composed.output, opts), ledger, inputs.length, opts)
 }
 
-async function joinWithOutlines(parts: Uint8Array[], sources: ReadonlyArray<OutlineSource | undefined>): Promise<Uint8Array> {
-  const inputs: Array<{ source: OutlineSource; destinations: Map<string, BookDestination> }> = []
+async function joinWithOutlines(parts: Uint8Array[], sources: readonly (OutlineSource | undefined)[]): Promise<Uint8Array> {
+  const inputs: { source: OutlineSource; destinations: Map<string, BookDestination> }[] = []
   let offset = 0
   for (const [index, bytes] of parts.entries()) {
     const source = sources[index]
     const document = await loadPdf(bytes)
     if (source) {
-      const destinations = new Map([...namedDestinations(document)].map(([id, destination]) => [id, { ...destination, page: destination.page + offset }]))
+      const destinations = new Map(
+        [...namedDestinations(document)].map(([id, destination]) => [id, { ...destination, page: destination.page + offset }]),
+      )
       inputs.push({ source, destinations })
     }
     offset += document.getPageCount()

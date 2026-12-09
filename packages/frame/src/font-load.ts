@@ -25,7 +25,7 @@ export function declaredFontLoads(fonts: FontManifest | undefined): DeclaredFont
   )
 }
 
-type LoadableFace = {
+interface LoadableFace {
   family: string
   weight: string
   style: string
@@ -51,7 +51,8 @@ export async function loadDeclaredFonts(
     const family = familyValue(declaration.font).slice(0, fieldLimit)
     const wholeGap = JSON.stringify(coverageGaps(declaration, []))
     const intersecting = available.filter(
-      (candidate) => candidate.family.replace(/^['"]|['"]$/g, '') === family && JSON.stringify(coverageGaps(declaration, [candidate])) !== wholeGap,
+      (candidate) =>
+        candidate.family.replace(/^['"]|['"]$/g, '') === family && JSON.stringify(coverageGaps(declaration, [candidate])) !== wholeGap,
     )
     const loaded = await Promise.all(
       intersecting.map(async (face) => {
@@ -149,7 +150,12 @@ export function boundedFontReportMessage(
   types: { composeFailure: string; fontFailures: string },
   composeFailureLimit: number,
 ): { type: string; text?: string; failures?: FontFailure[] } | null {
-  if (data.type === types.composeFailure && typeof data.text === 'string' && data.text.length > 0 && data.text.length <= composeFailureLimit)
+  if (
+    data.type === types.composeFailure &&
+    typeof data.text === 'string' &&
+    data.text.length > 0 &&
+    data.text.length <= composeFailureLimit
+  )
     return { type: types.composeFailure, text: data.text }
   if (data.type !== types.fontFailures) return null
   const failures = fontFailuresData(data.failures)

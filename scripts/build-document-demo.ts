@@ -67,7 +67,12 @@ export async function buildDocumentDemo(root: string, site: string): Promise<voi
       cover.page = brochurePages[0]
     </script><script type="module" src="document-authoring-demo.js"></script></body></html>`,
   )
-  const built = await Bun.build({ entrypoints: [path.join(root, 'fixtures', 'document-authoring-demo.ts')], target: 'browser', format: 'esm', minify: true })
+  const built = await Bun.build({
+    entrypoints: [path.join(root, 'fixtures', 'document-authoring-demo.ts')],
+    target: 'browser',
+    format: 'esm',
+    minify: true,
+  })
   if (!built.success || !built.outputs[0]) throw new Error(`Could not build document authoring demo: ${built.logs.join('\n')}`)
   await Bun.write(path.join(site, 'document-authoring-demo.js'), built.outputs[0])
 }

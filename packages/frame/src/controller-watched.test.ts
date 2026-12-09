@@ -10,7 +10,7 @@ const timedDeck = (count = 1) => ({
 })
 
 function harness(options: { completeAt?: number; seek?: SeekPolicy } = {}) {
-  const clocks: Array<{ elapsed: number; ended: boolean }> = []
+  const clocks: { elapsed: number; ended: boolean }[] = []
   let pending: (() => void) | null = null
   const controller = new DeckController({
     hash: null,
@@ -197,7 +197,7 @@ test('complete fires once for each loaded deck', async () => {
 
 test('a seed sets the first state, opens the furthest reached slide, and drops absent ids', async () => {
   const { controller } = harness({ seek: 'furthest' })
-  const changes: Array<{ index: number; watchedMs: number }> = []
+  const changes: { index: number; watchedMs: number }[] = []
   controller.addEventListener('change', () => changes.push({ index: controller.state.index, watchedMs: controller.state.watched.ms }))
   await controller.loadDeckValue(timedDeck(5), {
     watched: [
@@ -282,9 +282,9 @@ test('load methods keep the string base overload and validate watched options', 
   const { controller } = harness()
   await controller.loadDeckValue(timedDeck(), 'https://example.test/decks/')
   expect(controller.url('audio.mp3')).toBe('https://example.test/decks/audio.mp3')
-  await expect(controller.loadDeckValue(timedDeck(), { watched: [{ slideId: '0', reached: true, watchedThrough: 1 }] as never })).rejects.toThrow(
-    'watched[0].watchedThrough must be a boolean',
-  )
+  await expect(
+    controller.loadDeckValue(timedDeck(), { watched: [{ slideId: '0', reached: true, watchedThrough: 1 }] as never }),
+  ).rejects.toThrow('watched[0].watchedThrough must be a boolean')
 })
 
 test('autoplay observes the final tick before furthest navigation ends', async () => {

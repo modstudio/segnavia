@@ -117,7 +117,13 @@ export class AuthoringController extends EventTarget {
   }
 
   private async replaceSaveHandlers(handlers: AuthoringHandlers, hadNotes: boolean, hadPrintMoment: boolean): Promise<boolean> {
-    if (hadNotes && handlers.saveNotes && handlers.saveNotes !== this.handlers.saveNotes && !(await this.notes?.setSave(handlers.saveNotes))) return false
+    if (
+      hadNotes &&
+      handlers.saveNotes &&
+      handlers.saveNotes !== this.handlers.saveNotes &&
+      !(await this.notes?.setSave(handlers.saveNotes))
+    )
+      return false
     if (hadPrintMoment && handlers.savePrintMoment && handlers.savePrintMoment !== this.handlers.savePrintMoment) {
       return (await this.printMoment?.setSave(handlers.savePrintMoment)) !== false
     }
@@ -366,7 +372,10 @@ export class AuthoringController extends EventTarget {
 }
 
 export function attachAuthoring(player: SegnaviaPlayer, handlers: AuthoringHandlers, options: AuthoringOptions = {}): AuthoringController {
-  return new AuthoringController(player, handlers, { notesMaxLength: options.notesMaxLength ?? 20_000, itemSettings: options.itemSettings ?? false })
+  return new AuthoringController(player, handlers, {
+    notesMaxLength: options.notesMaxLength ?? 20_000,
+    itemSettings: options.itemSettings ?? false,
+  })
 }
 
 export type { AuthoringErrorDetail, AuthoringHandlers, AuthoringOptions, DirtyChangeDetail, SaveNotesInput } from './authoring-types.ts'

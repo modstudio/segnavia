@@ -17,7 +17,10 @@ function isCalendarDate(value: string): boolean {
   return month >= 1 && month <= 12 && day >= 1 && day <= (monthDays[month - 1] ?? 0)
 }
 
-export const CalendarDate = z.string().regex(CALENDAR_DATE, 'must have YYYY-MM-DD form').refine(isCalendarDate, 'must be a real calendar date')
+export const CalendarDate = z
+  .string()
+  .regex(CALENDAR_DATE, 'must have YYYY-MM-DD form')
+  .refine(isCalendarDate, 'must be a real calendar date')
 export type CalendarDate = z.infer<typeof CalendarDate>
 
 function isZone(value: string): boolean {

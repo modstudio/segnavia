@@ -20,8 +20,12 @@ export type FlowingWidth = z.infer<typeof FlowingWidth>
 
 const pageWidth = (name: 'standard' | 'wide') =>
   z
-    .number({ error: `options.pageWidths.${name} needs to be a positive number; change pageWidths.${name} or omit it to clear this refusal.` })
-    .positive({ error: `options.pageWidths.${name} needs to be a positive number; change pageWidths.${name} or omit it to clear this refusal.` })
+    .number({
+      error: `options.pageWidths.${name} needs to be a positive number; change pageWidths.${name} or omit it to clear this refusal.`,
+    })
+    .positive({
+      error: `options.pageWidths.${name} needs to be a positive number; change pageWidths.${name} or omit it to clear this refusal.`,
+    })
     .optional()
 export const PageWidths = closedObject({ standard: pageWidth('standard'), wide: pageWidth('wide') })
 export type PageWidths = z.infer<typeof PageWidths>
@@ -37,7 +41,10 @@ export interface ResolvedPageWidth {
   viewportWidth: number
 }
 
-export const PageBody = z.union([closedObject({ html: z.string(), markdown: z.string().optional() }), closedObject({ markdown: z.string() })])
+export const PageBody = z.union([
+  closedObject({ html: z.string(), markdown: z.string().optional() }),
+  closedObject({ markdown: z.string() }),
+])
 export type PageBody = z.infer<typeof PageBody>
 
 export function resolvePageWidth(size: PageSize, overrides: PageWidths = {}): ResolvedPageWidth {
@@ -91,7 +98,11 @@ const BODY_SHORTHANDS = [
   { field: 'markdown', body: (value: string) => ({ markdown: value }) },
 ] as const
 
-function bodyChoices(page: { body?: PageBody; html?: string; markdown?: string }): Array<{ field: 'body' | 'html' | 'markdown'; body: PageBody }> {
+function bodyChoices(page: {
+  body?: PageBody
+  html?: string
+  markdown?: string
+}): { field: 'body' | 'html' | 'markdown'; body: PageBody }[] {
   return [
     ...(page.body === undefined ? [] : [{ field: 'body' as const, body: page.body }]),
     ...BODY_SHORTHANDS.flatMap(({ field, body }) => (page[field] === undefined ? [] : [{ field, body: body(page[field]) }])),

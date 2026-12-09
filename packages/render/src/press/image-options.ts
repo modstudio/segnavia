@@ -18,7 +18,9 @@ export function assertPressImageOptions(press: PressImageOptionFields): void {
   if (encoding !== undefined && encoding !== 'lossless' && encoding !== 'jpeg')
     throw new RenderRefusedError(`The press image encoding is ${String(encoding)}; supported: lossless or jpeg.`)
   if (encoding !== undefined && images !== 'convert')
-    throw new RenderRefusedError("The press image encoding is set without images: 'convert'; set images: 'convert' to encode converted images.")
+    throw new RenderRefusedError(
+      "The press image encoding is set without images: 'convert'; set images: 'convert' to encode converted images.",
+    )
   if (quality !== undefined && (encoding ?? 'lossless') !== 'jpeg')
     throw new RenderRefusedError("The press image quality is set with lossless encoding; set imageEncoding: 'jpeg' to use imageQuality.")
   if (quality !== undefined && (!Number.isInteger(quality) || quality < 1 || quality > 100))

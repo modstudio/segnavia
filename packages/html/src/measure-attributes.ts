@@ -12,7 +12,9 @@ export function measureAttributeIssues(where: string, attribs: Record<string, st
     issues.push(`${where} data-measure ${JSON.stringify(measure ?? '')} is invalid; use ${MEASURE_KINDS.join(', ')} to clear this refusal`)
   }
   if (name === undefined || !CUSTOM_PROPERTY.test(name)) {
-    issues.push(`${where} data-measure-as ${JSON.stringify(name ?? '')} is invalid; use a CSS custom property name beginning with -- to clear this refusal`)
+    issues.push(
+      `${where} data-measure-as ${JSON.stringify(name ?? '')} is invalid; use a CSS custom property name beginning with -- to clear this refusal`,
+    )
   }
   return issues
 }

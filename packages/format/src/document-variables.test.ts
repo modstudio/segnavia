@@ -39,9 +39,9 @@ test('parses typed variables and refuses invalid names and references with remed
       ],
     }),
   ).toThrow(/variable name.*topic.*is declared more than once; keep one declaration or rename one to clear this refusal/)
-  expect(() => Document.parse({ ...base, variables: [{ type: 'variable', name: 'segnavia:topic', kind: 'text', from: 'content' }] })).toThrow(
-    /variable name.*segnavia:topic.*is reserved for the library; rename it without the segnavia: prefix to clear this refusal/,
-  )
+  expect(() =>
+    Document.parse({ ...base, variables: [{ type: 'variable', name: 'segnavia:topic', kind: 'text', from: 'content' }] }),
+  ).toThrow(/variable name.*segnavia:topic.*is reserved for the library; rename it without the segnavia: prefix to clear this refusal/)
 })
 
 test('names the document node holding an undeclared data-variable', () => {
@@ -63,7 +63,7 @@ test('names the document node holding an undeclared data-variable', () => {
   })
   expect(result.success).toBe(false)
   if (result.success) return
-  const error = result.error as { issues: Array<{ path: PropertyKey[]; message: string }> }
+  const error = result.error as { issues: { path: PropertyKey[]; message: string }[] }
   expect(error.issues).toContainEqual(
     expect.objectContaining({
       path: ['children', 0, 'children', 0],
@@ -92,16 +92,23 @@ test('refuses retired slot paths while leaving host-declared paths for the merge
     mode: 'continuous' as const,
     children: [{ type: 'flow' as const, title: 'Section', html: '<p>Body</p>' }],
   }
-  expect(() => Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="host.path">Body</p>' }] })).not.toThrow()
-  expect(() => Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="printedPage.number">Body</p>' }] })).toThrow(
+  expect(() =>
+    Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="host.path">Body</p>' }] }),
+  ).not.toThrow()
+  expect(() =>
+    Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="printedPage.number">Body</p>' }] }),
+  ).toThrow(
     /retired slot path.*printedPage\.number.*printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal/,
   )
   expect(() =>
-    Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<!-- data-slot-value="printedPage.number" --><p>Body</p>' }] }),
+    Document.parse({
+      ...base,
+      children: [{ type: 'flow', title: 'Section', html: '<!-- data-slot-value="printedPage.number" --><p>Body</p>' }],
+    }),
   ).not.toThrow()
-  expect(() => Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="record.typo">Body</p>' }] })).toThrow(
-    /data-slot-value names undefined slot path.*record\.typo.*declare that slot or remove data-slot-value to clear this refusal/,
-  )
+  expect(() =>
+    Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="record.typo">Body</p>' }] }),
+  ).toThrow(/data-slot-value names undefined slot path.*record\.typo.*declare that slot or remove data-slot-value to clear this refusal/)
   expect(() =>
     Document.parse({
       ...base,
@@ -177,7 +184,7 @@ test('names template html holding an undeclared data-variable', () => {
   })
   expect(result.success).toBe(false)
   if (result.success) return
-  expect((result.error as { issues: Array<{ path: PropertyKey[]; message: string }> }).issues).toContainEqual(
+  expect((result.error as { issues: { path: PropertyKey[]; message: string }[] }).issues).toContainEqual(
     expect.objectContaining({
       path: ['templates', 0],
       message: expect.stringContaining('templates[0]: data-variable names undeclared variable "missing"'),
@@ -283,15 +290,17 @@ test('part-title variables name an existing document part', () => {
       variables: [{ type: 'variable', name: 'part', kind: 'text', from: 'part-title', part: 'missing' }],
     }),
   ).toThrow(/part-title variable.*part.*names unknown part.*missing.*name an existing part or remove the variable to clear this refusal/)
-  expect(() => Document.parse({ ...base, variables: [{ type: 'variable', name: 'part', kind: 'text', from: 'part-title' }] })).toThrow(/part/)
-  expect(() => Document.parse({ ...base, variables: [{ type: 'variable', name: 'part', kind: 'text', from: 'content', part: 'gate' }] })).toThrow(
-    /Invalid input/,
+  expect(() => Document.parse({ ...base, variables: [{ type: 'variable', name: 'part', kind: 'text', from: 'part-title' }] })).toThrow(
+    /part/,
   )
+  expect(() =>
+    Document.parse({ ...base, variables: [{ type: 'variable', name: 'part', kind: 'text', from: 'content', part: 'gate' }] }),
+  ).toThrow(/Invalid input/)
 })
 
 test('content variable node schema excludes part', () => {
   const schema = z.toJSONSchema(VariableNode, { io: 'input' }) as {
-    oneOf?: Array<{ oneOf?: Array<{ properties?: Record<string, unknown> }> }>
+    oneOf?: { oneOf?: { properties?: Record<string, unknown> }[] }[]
   }
   const content = schema.oneOf?.[0]?.oneOf?.find((arm) => (arm.properties?.from as { const?: string } | undefined)?.const === 'content')
   expect(content?.properties?.part).toEqual({ not: {} })
@@ -322,7 +331,9 @@ test('parses declared metadata variables and refuses invalid declarations with r
   )
   for (const field of ['lang', 'Title']) {
     expect(() => Document.parse({ ...base, variables: [{ type: 'variable', name: 'reserved', kind: 'meta', field }] })).toThrow(
-      new RegExp(`unknown metadata field.*${field}.*choose a metadata.extra key accepted by DocumentMetadata, or remove the variable.*clear this refusal`),
+      new RegExp(
+        `unknown metadata field.*${field}.*choose a metadata.extra key accepted by DocumentMetadata, or remove the variable.*clear this refusal`,
+      ),
     )
   }
   expect(() =>

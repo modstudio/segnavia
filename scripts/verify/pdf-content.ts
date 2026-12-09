@@ -5,7 +5,8 @@ export async function pageContentScale(pdf: Uint8Array, page = 0): Promise<numbe
   const contents = document.getPage(page).node.get(PDFName.of('Contents'))
   const resolve = (value: unknown) => (value instanceof PDFRef ? document.context.lookup(value) : value)
   const resolved = resolve(contents)
-  const streams = resolved instanceof PDFArray ? Array.from({ length: resolved.size() }, (_, index) => resolve(resolved.get(index))) : [resolved]
+  const streams =
+    resolved instanceof PDFArray ? Array.from({ length: resolved.size() }, (_, index) => resolve(resolved.get(index))) : [resolved]
   const content = streams
     .map((stream) => {
       if (!(stream instanceof PDFRawStream)) throw new Error('A rendered PDF page has an unsupported content stream.')

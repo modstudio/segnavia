@@ -31,7 +31,7 @@ function context(): ItemSettingsSectionContext {
   }
 }
 
-function actions(changes: Array<[string, SlotValue | undefined]>): FieldsActions {
+function actions(changes: [string, SlotValue | undefined][]): FieldsActions {
   return {
     pickAsset: async () => ({ asset: 'picked' }),
     onSelectFill() {},
@@ -51,7 +51,7 @@ function rendered<View>(element: ItemSettingsTestElement, updates: View[]): Item
 
 test('host renderers replace every control kind and receive working callbacks', async () => {
   const calls: string[] = []
-  const changes: Array<[string, SlotValue | undefined]> = []
+  const changes: [string, SlotValue | undefined][] = []
   let fillCallbacks: FillSwitcherCallbacks | undefined
   let fieldCallbacks: FieldControlCallbacks | undefined
   let assetCallbacks: AssetControlCallbacks | undefined
@@ -194,22 +194,18 @@ test('the default asset control keeps file, chosen asset, picker order across va
   panel.update(first, actions([]))
   const file = descendants(container).find((element) => element.part.has('asset-file'))
   const root = file?.parentNode
-  expect(root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen'))).toEqual([
-    'file',
-    'chosen',
-    'pick',
-  ])
+  expect(
+    root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen')),
+  ).toEqual(['file', 'chosen', 'pick'])
 
   const cleared = context()
   cleared.fills = [{ id: 'mina', values: {} }]
   panel.update(cleared, actions([]))
   panel.update(first, actions([]))
 
-  expect(root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen'))).toEqual([
-    'file',
-    'chosen',
-    'pick',
-  ])
+  expect(
+    root?.children.map((element) => (element.part.has('asset-file') ? 'file' : element.part.has('asset-pick') ? 'pick' : 'chosen')),
+  ).toEqual(['file', 'chosen', 'pick'])
 })
 
 function descendants(element: ItemSettingsTestElement): ItemSettingsTestElement[] {

@@ -19,7 +19,10 @@ export class SoundPrintRefusedError extends Refusal {
   }
 }
 
-export function refuseSoundsForPrint(answers: readonly { placement: string; answer: { kind: string } | undefined }[], purpose: 'screen' | 'print'): void {
+export function refuseSoundsForPrint(
+  answers: readonly { placement: string; answer: { kind: string } | undefined }[],
+  purpose: 'screen' | 'print',
+): void {
   if (purpose !== 'print') return
   const placements = answers.flatMap(({ placement, answer }) => (answer?.kind === 'sound' ? [placement] : []))
   if (placements.length > 0) throw new SoundPrintRefusedError(placements)

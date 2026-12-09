@@ -3,7 +3,7 @@ import { defineElementPropertyAccessors } from './element-property-accessors.ts'
 
 test('a generated property write calls its declared change callback only when its value changes', () => {
   class Element {}
-  const changes: Array<{ element: object; property: string }> = []
+  const changes: { element: object; property: string }[] = []
   defineElementPropertyAccessors(
     Element.prototype,
     () => ({ value: 0 }),

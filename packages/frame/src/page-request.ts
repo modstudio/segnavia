@@ -1,10 +1,15 @@
 import type { Scripts } from '@segnavia/format'
 
-export const PAGE_CHANGED_SELECTION = 'Cannot read the selection because the page changed before it replied. Read the selection from the current page.'
-export const PAGE_CHANGED_HEADING = 'Cannot scroll to the heading because the page changed before it replied. Scroll to a heading in the current page.'
+export const PAGE_CHANGED_SELECTION =
+  'Cannot read the selection because the page changed before it replied. Read the selection from the current page.'
+export const PAGE_CHANGED_HEADING =
+  'Cannot scroll to the heading because the page changed before it replied. Scroll to a heading in the current page.'
 
 export type PageRequestCancellation = (reason: Error) => void
-export type PendingPageRequest = { cancel?: PageRequestCancellation; changed: string }
+export interface PendingPageRequest {
+  cancel?: PageRequestCancellation
+  changed: string
+}
 
 export interface PageRequestState {
   pending: Set<PendingPageRequest>

@@ -17,7 +17,7 @@ function allElements(root: Document): Element[] {
     const node = pending.pop()
     if (!node) continue
     if (isTag(node)) found.push(node)
-    if ('children' in node) for (const child of [...node.children].reverse()) pending.push(child as AnyNode)
+    if ('children' in node) for (const child of [...node.children].reverse()) pending.push(child)
   }
   return found
 }
@@ -28,7 +28,11 @@ function checkDepth(source: string, part: string, limit: number): void {
     {
       onopentag() {
         depth += 1
-        if (depth > limit) throw refusal(`IDML XML part ${part} exceeds the ${limit} level XML depth limit`, `reduce its nesting to ${limit} levels or fewer`)
+        if (depth > limit)
+          throw refusal(
+            `IDML XML part ${part} exceeds the ${limit} level XML depth limit`,
+            `reduce its nesting to ${limit} levels or fewer`,
+          )
       },
       onclosetag() {
         depth -= 1

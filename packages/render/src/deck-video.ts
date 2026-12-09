@@ -15,7 +15,9 @@ import { captureVideoFrames, prepareVideoTab, reportVideoFontFailures, videoTabH
 
 export function assertVideoDuration(totalMs: number): void {
   if (totalMs === 0) {
-    throw new RenderRefusedError('deckVideo has no duration; give a slide a hold, narration or a positive untimedHoldMs to clear this refusal.')
+    throw new RenderRefusedError(
+      'deckVideo has no duration; give a slide a hold, narration or a positive untimedHoldMs to clear this refusal.',
+    )
   }
 }
 
@@ -26,7 +28,8 @@ export async function renderDeckVideo(
   withTab: TabRunner,
   deadline: RenderDeadline,
 ): Promise<DeckVideo> {
-  if (!ffmpegPath) throw new RenderRefusedError('deckVideo needs ffmpegPath; pass a working ffmpeg binary to openRenderer to clear this refusal.')
+  if (!ffmpegPath)
+    throw new RenderRefusedError('deckVideo needs ffmpegPath; pass a working ffmpeg binary to openRenderer to clear this refusal.')
   const signal = options.signal ? AbortSignal.any([options.signal, deadline.signal]) : deadline.signal
   const playerScript = await readPlayerBundle()
   const timeline = videoTimeline(deck, options.untimedHoldMs)

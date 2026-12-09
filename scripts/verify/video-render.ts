@@ -13,16 +13,24 @@ interface ProbeStream {
 }
 
 function probe(ffprobe: string, file: string): ProbeStream[] {
-  const output = execFileSync(ffprobe, ['-v', 'error', '-show_entries', 'stream=codec_name,pix_fmt,width,height,duration', '-of', 'json', file], {
-    encoding: 'utf8',
-  })
+  const output = execFileSync(
+    ffprobe,
+    ['-v', 'error', '-show_entries', 'stream=codec_name,pix_fmt,width,height,duration', '-of', 'json', file],
+    {
+      encoding: 'utf8',
+    },
+  )
   return (JSON.parse(output) as { streams: ProbeStream[] }).streams
 }
 
 function captionBandMd5(ffmpeg: string, file: string): string {
-  return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-ss', '0.125', '-vf', 'crop=iw:ih/3:0:2*ih/3', '-frames:v', '1', '-f', 'md5', '-'], {
-    encoding: 'utf8',
-  }).trim()
+  return execFileSync(
+    ffmpeg,
+    ['-v', 'error', '-i', file, '-ss', '0.125', '-vf', 'crop=iw:ih/3:0:2*ih/3', '-frames:v', '1', '-f', 'md5', '-'],
+    {
+      encoding: 'utf8',
+    },
+  ).trim()
 }
 
 function frameMd5(ffmpeg: string, file: string): string {
@@ -79,11 +87,35 @@ function centerPixel(ffmpeg: string, file: string): string {
 }
 
 function stageBackgroundAt(ffmpeg: string, file: string, x: number, y: number): Buffer {
-  return execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', `format=rgb24,crop=2:2:${x}:${y}`, '-frames:v', '1', '-f', 'rawvideo', '-'])
+  return execFileSync(ffmpeg, [
+    '-v',
+    'error',
+    '-i',
+    file,
+    '-vf',
+    `format=rgb24,crop=2:2:${x}:${y}`,
+    '-frames:v',
+    '1',
+    '-f',
+    'rawvideo',
+    '-',
+  ])
 }
 
 function captionBackgroundCounts(ffmpeg: string, file: string): { green: number; red: number } {
-  const pixels = execFileSync(ffmpeg, ['-v', 'error', '-i', file, '-vf', 'format=rgb24,crop=iw/4:ih-300:3*iw/8:300', '-frames:v', '1', '-f', 'rawvideo', '-'])
+  const pixels = execFileSync(ffmpeg, [
+    '-v',
+    'error',
+    '-i',
+    file,
+    '-vf',
+    'format=rgb24,crop=iw/4:ih-300:3*iw/8:300',
+    '-frames:v',
+    '1',
+    '-f',
+    'rawvideo',
+    '-',
+  ])
   let green = 0
   let red = 0
   for (let offset = 0; offset < pixels.length; offset += 3) {
@@ -98,7 +130,7 @@ function captionBackgroundCounts(ffmpeg: string, file: string): { green: number;
 
 function fillsFrameWithStage(ffmpeg: string, file: string, width: number, height: number): { ok: boolean; detail: string } {
   const expected = [0x11, 0x44, 0x66]
-  const points: Array<[number, number]> = [
+  const points: [number, number][] = [
     [1, 1],
     [width - 2, 1],
     [1, height - 2],
@@ -120,7 +152,14 @@ export async function verifyVideoRender(
   check: (what: string, ok: boolean, detail?: string) => void,
 ): Promise<void> {
   const silentDeck = screenDeck(
-    [{ type: 'slide', id: 'silent', content: { kind: 'html', html: '<style>body{margin:0;background:#146}</style><h1>Video</h1>' }, holdMs: 500 }],
+    [
+      {
+        type: 'slide',
+        id: 'silent',
+        content: { kind: 'html', html: '<style>body{margin:0;background:#146}</style><h1>Video</h1>' },
+        holdMs: 500,
+      },
+    ],
     { title: 'Silent video', layout: 'responsive', fit: 'contain', frame: false, size: { width: 1280, height: 720 } },
   )
   for (const { size, device } of [
@@ -138,20 +177,27 @@ export async function verifyVideoRender(
     const duration = Number(video?.duration)
     check(
       `deckVideo writes ${size.width}x${size.height} H.264 yuv420p with silent AAC`,
-      video?.width === size.width && video.height === size.height && video.pix_fmt === 'yuv420p' && audio !== undefined && Math.abs(duration - 0.5) <= 0.5,
+      video?.width === size.width &&
+        video.height === size.height &&
+        video.pix_fmt === 'yuv420p' &&
+        audio !== undefined &&
+        Math.abs(duration - 0.5) <= 0.5,
       JSON.stringify(streams),
     )
     const stage = fillsFrameWithStage(ffmpeg, file, size.width, size.height)
     check(`deckVideo stage fills the ${size.width}x${size.height} frame`, stage.ok, stage.detail)
   }
 
-  const optionDeck = screenDeck([{ type: 'slide', content: { kind: 'html', html: '<p style="font-size:96px">Host face</p>' }, holdMs: 500 }], {
-    title: 'Video options',
-    layout: 'responsive',
-    fit: 'contain',
-    frame: false,
-    size: { width: 640, height: 360 },
-  })
+  const optionDeck = screenDeck(
+    [{ type: 'slide', content: { kind: 'html', html: '<p style="font-size:96px">Host face</p>' }, holdMs: 500 }],
+    {
+      title: 'Video options',
+      layout: 'responsive',
+      fit: 'contain',
+      frame: false,
+      size: { width: 640, height: 360 },
+    },
+  )
   const optionFiles = {
     plain: path.join(directory, 'options-plain.mp4'),
     repeated: path.join(directory, 'options-repeated.mp4'),
@@ -191,7 +237,11 @@ export async function verifyVideoRender(
     cssPixel,
   )
   check('deckVideo applies a host font face to an HTML slide', frameMd5(ffmpeg, optionFiles.font) !== frameMd5(ffmpeg, optionFiles.plain))
-  check('deckVideo reports no host font failures', JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]), JSON.stringify(fontReports))
+  check(
+    'deckVideo reports no host font failures',
+    JSON.stringify(fontReports) === JSON.stringify([{ failures: [] }]),
+    JSON.stringify(fontReports),
+  )
 
   const resolvedFiles = {
     dayOne: path.join(directory, 'day-one.mp4'),
@@ -205,8 +255,18 @@ export async function verifyVideoRender(
     [{ type: 'slide', content: { kind: 'html', html: '<time style="font-size:96px" data-slot-value="asOf.date"></time>' }, holdMs: 500 }],
     { title: 'Video day', layout: 'responsive', fit: 'contain', frame: false, size: { width: 640, height: 360 } },
   )
-  await renderer.deckVideo(datedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.dayOne, moment: Date.UTC(2025, 0, 1) })
-  await renderer.deckVideo(datedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.dayTwo, moment: Date.UTC(2026, 0, 1) })
+  await renderer.deckVideo(datedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: resolvedFiles.dayOne,
+    moment: Date.UTC(2025, 0, 1),
+  })
+  await renderer.deckVideo(datedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: resolvedFiles.dayTwo,
+    moment: Date.UTC(2026, 0, 1),
+  })
   check('deckVideo applies its as-of day', frameMd5(ffmpeg, resolvedFiles.dayOne) !== frameMd5(ffmpeg, resolvedFiles.dayTwo))
 
   const slottedDeck = screenDeck(
@@ -252,9 +312,22 @@ export async function verifyVideoRender(
       }`,
     }),
   })
-  await renderer.deckVideo(placedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.placementOne, placements: placement('red') })
-  await renderer.deckVideo(placedDeck, { size: { width: 640, height: 360 }, fps: 2, outputPath: resolvedFiles.placementTwo, placements: placement('blue') })
-  check('deckVideo applies resolved placements', frameMd5(ffmpeg, resolvedFiles.placementOne) !== frameMd5(ffmpeg, resolvedFiles.placementTwo))
+  await renderer.deckVideo(placedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: resolvedFiles.placementOne,
+    placements: placement('red'),
+  })
+  await renderer.deckVideo(placedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 2,
+    outputPath: resolvedFiles.placementTwo,
+    placements: placement('blue'),
+  })
+  check(
+    'deckVideo applies resolved placements',
+    frameMd5(ffmpeg, resolvedFiles.placementOne) !== frameMd5(ffmpeg, resolvedFiles.placementTwo),
+  )
 
   const narrationFile = path.join(directory, 'narration.wav')
   execFileSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.5', '-c:a', 'pcm_s16le', '-y', narrationFile])
@@ -292,7 +365,14 @@ export async function verifyVideoRender(
     origins,
     assets,
   })
-  await renderer.deckVideo(voicedDeck, { size: { width: 640, height: 360 }, fps: 4, outputPath: files.off, captions: false, origins, assets })
+  await renderer.deckVideo(voicedDeck, {
+    size: { width: 640, height: 360 },
+    fps: 4,
+    outputPath: files.off,
+    captions: false,
+    origins,
+    assets,
+  })
   const voiced = probe(ffprobe, files.on)
   const videoDuration = Number(voiced.find((stream) => stream.codec_name === 'h264')?.duration)
   const audioDuration = Number(voiced.find((stream) => stream.codec_name === 'aac')?.duration)
@@ -301,7 +381,10 @@ export async function verifyVideoRender(
     Math.abs(videoDuration - audioDuration) <= 0.05,
     `${videoDuration}s video, ${audioDuration}s audio`,
   )
-  check('deckVideo shows caption pixels in the caption band during a spoken word', captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off))
+  check(
+    'deckVideo shows caption pixels in the caption band during a spoken word',
+    captionBandMd5(ffmpeg, files.on) !== captionBandMd5(ffmpeg, files.off),
+  )
 
   const captionFiles = {
     font: path.join(directory, 'captions-player-font.mp4'),
@@ -358,6 +441,9 @@ export async function verifyVideoRender(
   )
   const spokenLuma = spokenWordBrightestLuma(ffmpeg, captionFiles.spoken, path.join(directory, 'captions-light-spoken.png'))
   check('deckVideo keeps spoken caption words legible on the overlay box', spokenLuma > 128, `${spokenLuma} luma`)
-  check('deckVideo fit reserve cannot shift a frame', frameMd5(ffmpeg, captionFiles.reserve) === frameMd5(ffmpeg, captionFiles.reserveReference))
+  check(
+    'deckVideo fit reserve cannot shift a frame',
+    frameMd5(ffmpeg, captionFiles.reserve) === frameMd5(ffmpeg, captionFiles.reserveReference),
+  )
   extractFrame(ffmpeg, captionFiles.background, path.join(directory, 'captions-background.png'))
 }

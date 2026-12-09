@@ -149,16 +149,27 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     async bookPdf(input, opts = {}) {
       const parsedOptions = parseRenderCallOptions('bookPdf', opts)
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
-        const { book, options, fontCss: resolvedFontCss, fontFailures, established, preflight } = await prepareRenderBook(input, parsedOptions, deadline.signal)
+        const {
+          book,
+          options,
+          fontCss: resolvedFontCss,
+          fontFailures,
+          established,
+          preflight,
+        } = await prepareRenderBook(input, parsedOptions, deadline.signal)
         const seededOptions = { ...options, preflight: withPreflightSeed(options.preflight, preflight) }
         const watermarkCopies = watermarkCopyStamper(parsedOptions, resolvedFontCss, deadline, withTab)
-        const progress = renderProgressReporter(parsedOptions.progress, renderProgressStages({ compose: book.mode === 'paginated', set: true, finish: true }))
+        const progress = renderProgressReporter(
+          parsedOptions.progress,
+          renderProgressStages({ compose: book.mode === 'paginated', set: true, finish: true }),
+        )
         const output = await renderBrowserBookPdf(
           book,
           seededOptions,
           resolvedFontCss,
           {
-            render: (setup, pdf, pageWidth, part) => withTab({ ...setup, deadline }, (tab) => printBookPartWithPlacedPdf(tab, pdf, pageWidth, part, options)),
+            render: (setup, pdf, pageWidth, part) =>
+              withTab({ ...setup, deadline }, (tab) => printBookPartWithPlacedPdf(tab, pdf, pageWidth, part, options)),
             withTab: (setup, body) => withTab({ ...setup, deadline }, body),
             fontFaces: (options) => fontFaces(options.fonts, options.origins),
             finish: (pdf, options) => finishWithBrowser(pdf, options, deadline, progress),
@@ -269,14 +280,19 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
         const deck = await resolveRenderDeck(input, options.newId, options.brandSource, deadline.signal, options.edition)
         const established = await resolveRenderDayContext(deck, options, deadline.signal)
         enforceDeckLimits(deck, options.limits)
-        const progress = renderProgressReporter(options.progress, renderProgressStages({ set: true, impose: Boolean(options.imposition), finish: true }))
+        const progress = renderProgressReporter(
+          options.progress,
+          renderProgressStages({ set: true, impose: Boolean(options.imposition), finish: true }),
+        )
         const watermarkCopies = watermarkCopyStamper(options, '', deadline, withTab)
         const copyCount = options.slots?.fills?.length ?? 1
         const bytes = await renderSlotCopyPdfs(options.slots, async (copySlots, copyIndex) => {
           const copyProgress = slotCopyProgress(progress, copyIndex, copyCount)
           const effectiveSlots = effectiveCopySlots(options.slots, copySlots, established.slots)
           const { value: prepared, slots } = await fillDeckForDay(deck, established.day, effectiveSlots, deadline.signal)
-          const htmlSlides = prepared.slides.map((slide) => ('kind' in slide.content && slide.content.kind === 'html' ? slide.content.html : '')).join('')
+          const htmlSlides = prepared.slides
+            .map((slide) => ('kind' in slide.content && slide.content.kind === 'html' ? slide.content.html : ''))
+            .join('')
           const resolvedLayoutScripts = await resolveRenderLayoutScripts(htmlSlides)
           return renderDeckPdf(
             prepared,
@@ -306,7 +322,11 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
           )
         })
         watermarkCopies.validate()
-        const output = await withDocumentMetadata(await finishWithBrowser(bytes, options, deadline, progress), undefined, outputDate([established.day]))
+        const output = await withDocumentMetadata(
+          await finishWithBrowser(bytes, options, deadline, progress),
+          undefined,
+          outputDate([established.day]),
+        )
         return protectPdf(output, options, deadline)
       })
     },
@@ -315,7 +335,13 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       const renderOptions = parseRenderCallOptions('deckVideo', opts)
       return withinRenderPermit(renderOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const signal = renderOptions.signal ? AbortSignal.any([renderOptions.signal, deadline.signal]) : deadline.signal
-        const deck = await resolveRenderDeck(input, deckVideoNewId(input, renderOptions.newId), renderOptions.brandSource, signal, renderOptions.edition)
+        const deck = await resolveRenderDeck(
+          input,
+          deckVideoNewId(input, renderOptions.newId),
+          renderOptions.brandSource,
+          signal,
+          renderOptions.edition,
+        )
         const parsed = prepareDeckVideoOptions(deck, renderOptions)
         enforceDeckLimits(deck, parsed.limits)
         const established = await resolveRenderDayContext(deck, parsed, signal)
@@ -352,12 +378,21 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     async proofImage(input, opts) {
       opts = parseRenderCallOptions('proofImage', opts)
       if (!(opts.profile instanceof Uint8Array)) {
-        throw new RenderRefusedError('proofImage profile needs to be a Uint8Array; pass profile bytes as a Uint8Array to clear this refusal.')
+        throw new RenderRefusedError(
+          'proofImage profile needs to be a Uint8Array; pass profile bytes as a Uint8Array to clear this refusal.',
+        )
       }
       const proofOptions = { ...opts, profile: opts.profile }
       return withinRenderPermit(RENDER_BOUND_MS, acquire, release, (deadline) =>
-        withTab({ viewport: { width: 1, height: 1 }, scripts: true, html: '<!doctype html>', readiness: renderReadiness('refuse', false), deadline }, (tab) =>
-          proofRasterImage(tab, input, proofOptions),
+        withTab(
+          {
+            viewport: { width: 1, height: 1 },
+            scripts: true,
+            html: '<!doctype html>',
+            readiness: renderReadiness('refuse', false),
+            deadline,
+          },
+          (tab) => proofRasterImage(tab, input, proofOptions),
         ),
       )
     },

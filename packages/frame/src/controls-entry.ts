@@ -44,7 +44,7 @@ export { SegnaviaRefusal } from './refusal.ts'
 export { STYLED_ELEMENT_NAMES, STYLED_ELEMENTS } from './styled-elements.ts'
 export { trackMsAt } from './track-mapping.ts'
 
-const COMPONENTS: Array<[string, CustomElementConstructor]> = [
+const COMPONENTS: [string, CustomElementConstructor][] = [
   [STYLED_ELEMENTS.refusal, SegnaviaRefusal],
   [STYLED_ELEMENTS.play, SegnaviaPlay],
   [STYLED_ELEMENTS.step, SegnaviaStep],

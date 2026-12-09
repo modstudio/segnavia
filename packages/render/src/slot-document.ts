@@ -1,7 +1,7 @@
 import type { PreparedSlots } from '@segnavia/html'
 
 /** A live view of shared slot state for the frame groups measured by one rendered document. */
-export function slotsForDocument(slots: PreparedSlots, groups: ReadonlyArray<readonly number[]>): PreparedSlots {
+export function slotsForDocument(slots: PreparedSlots, groups: readonly (readonly number[])[]): PreparedSlots {
   const marked = new Map<string, number>()
   for (const group of groups) {
     const keys = new Set(group.flatMap((index) => [...(slots.frames[index]?.keys() ?? [])]))

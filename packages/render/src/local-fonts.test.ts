@@ -43,7 +43,14 @@ describe('local fonts for a render', () => {
   test('serves the named face from a collection transport', () => {
     const result = localFontsForRender(
       {
-        faces: [{ family: 'Declared Family', format: 'collection', postscriptName: 'CollectionFace-Regular', data: collectionData('CollectionFace-Regular') }],
+        faces: [
+          {
+            family: 'Declared Family',
+            format: 'collection',
+            postscriptName: 'CollectionFace-Regular',
+            data: collectionData('CollectionFace-Regular'),
+          },
+        ],
       },
       references,
     )
@@ -53,7 +60,10 @@ describe('local fonts for a render', () => {
 
   test('translates collection resolution refusals to the render refusal type', () => {
     const work = () =>
-      localFontsForRender({ faces: [{ family: 'Declared Family', format: 'collection', postscriptName: 'Missing', data: truetype }] }, references)
+      localFontsForRender(
+        { faces: [{ family: 'Declared Family', format: 'collection', postscriptName: 'Missing', data: truetype }] },
+        references,
+      )
     expect(work).toThrow(RenderRefusedError)
     expect(work).toThrow('font declared as a collection does not contain a font collection')
   })
@@ -74,12 +84,17 @@ describe('local fonts for a render', () => {
   })
 
   test('an absent face is a reported fallback, not a refusal', () => {
-    expect(localFontsForRender({ faces: [] }, references)).toEqual({ faces: [], report: { fellBack: [{ family: 'Declared Family', fallback: 'serif' }] } })
+    expect(localFontsForRender({ faces: [] }, references)).toEqual({
+      faces: [],
+      report: { fellBack: [{ family: 'Declared Family', fallback: 'serif' }] },
+    })
   })
 
   test('refuses malformed transport without echoing its data', () => {
     const secret = 'this-is-not-base64'
-    expect(() => localFontsForRender({ faces: [{ family: 'Declared Family', format: 'truetype', data: secret }] }, references)).toThrow(RenderRefusedError)
+    expect(() => localFontsForRender({ faces: [{ family: 'Declared Family', format: 'truetype', data: secret }] }, references)).toThrow(
+      RenderRefusedError,
+    )
     try {
       localFontsForRender({ faces: [{ family: 'Declared Family', format: 'truetype', data: secret }] }, references)
     } catch (error) {
@@ -99,7 +114,9 @@ describe('local fonts for a render', () => {
       { family: 'First', format: 'truetype', data: truetype },
       { family: 'Second', format: 'truetype', data: truetype },
     ]
-    expect(() => localFontsForRender({ faces }, [], { count: 1, bytes: DEFAULT_LIMITS.localFonts.bytes })).toThrow('localFonts.count limit of 1')
+    expect(() => localFontsForRender({ faces }, [], { count: 1, bytes: DEFAULT_LIMITS.localFonts.bytes })).toThrow(
+      'localFonts.count limit of 1',
+    )
     expect(() => localFontsForRender({ faces: faces.slice(0, 1) }, [], { count: DEFAULT_LIMITS.localFonts.count, bytes: 3 })).toThrow(
       'localFonts.bytes limit of 3',
     )
@@ -125,8 +142,12 @@ describe('local fonts for a render', () => {
 
   test('accepts 18 faces and shares default overflow refusals with frame packing', () => {
     const face = { family: 'Local Family', format: 'truetype' as const, data: truetype }
-    expect(localFontsForRender({ faces: Array.from({ length: 18 }, () => face) }, [{ local: 'Local Family', fallback: 'serif' }]).faces).toHaveLength(18)
-    expect(() => localFontsForRender({ faces: Array.from({ length: 65 }, () => face) }, [])).toThrow('above the localFonts.count limit of 64')
+    expect(
+      localFontsForRender({ faces: Array.from({ length: 18 }, () => face) }, [{ local: 'Local Family', fallback: 'serif' }]).faces,
+    ).toHaveLength(18)
+    expect(() => localFontsForRender({ faces: Array.from({ length: 65 }, () => face) }, [])).toThrow(
+      'above the localFonts.count limit of 64',
+    )
     expect(() => localFontsForRender({ faces: [face] }, [], { count: DEFAULT_LIMITS.localFonts.count, bytes: 3 })).toThrow(
       'The local fonts for "Local Family" is 4 decoded bytes, above the localFonts.bytes limit of 3',
     )

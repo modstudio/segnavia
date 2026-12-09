@@ -37,7 +37,12 @@ const state = (element: object): AsOfElementState => {
   return held
 }
 
-export function captureAsOfLoad(element: object): { moment: number; hostMoment?: number; hostZone?: Zone; anchors?: AsOfInputs['anchors'] } {
+export function captureAsOfLoad(element: object): {
+  moment: number
+  hostMoment?: number
+  hostZone?: Zone
+  anchors?: AsOfInputs['anchors']
+} {
   const held = state(element)
   return {
     moment: held.momentValue ?? Date.now(),

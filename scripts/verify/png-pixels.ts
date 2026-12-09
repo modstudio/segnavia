@@ -64,7 +64,8 @@ function readHeader(data: Uint8Array): Header {
 }
 
 function readChunks(bytes: Uint8Array): { header: Header; compressed: Uint8Array } {
-  if (!bytesEqual(bytes.subarray(0, SIGNATURE.length), SIGNATURE)) throw new Error('Unsupported PNG signature: found invalid or missing signature.')
+  if (!bytesEqual(bytes.subarray(0, SIGNATURE.length), SIGNATURE))
+    throw new Error('Unsupported PNG signature: found invalid or missing signature.')
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let offset = SIGNATURE.length
@@ -103,7 +104,8 @@ function restoreScanlines(inflated: Uint8Array, header: Header): Uint8Array {
   const { width, height, channels } = header
   const stride = width * channels
   const expectedLength = height * (stride + 1)
-  if (inflated.length !== expectedLength) throw new Error(`Invalid PNG pixels: found ${inflated.length} inflated bytes, expected ${expectedLength}.`)
+  if (inflated.length !== expectedLength)
+    throw new Error(`Invalid PNG pixels: found ${inflated.length} inflated bytes, expected ${expectedLength}.`)
 
   const restored = new Uint8Array(width * height * channels)
   let source = 0

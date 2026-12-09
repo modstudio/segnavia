@@ -30,7 +30,12 @@ interface BoardRemovalHost {
 }
 
 /** Applies a removal before exposing its derived selection to the board. */
-export function removeBoardEntities(board: Board, ids: readonly string[], host: BoardRemovalHost, apply: (removal: BoardRemoval) => boolean): void {
+export function removeBoardEntities(
+  board: Board,
+  ids: readonly string[],
+  host: BoardRemovalHost,
+  apply: (removal: BoardRemoval) => boolean,
+): void {
   const removal = boardRemoval(board, ids, host.selection)
   if (!removal || !apply(removal)) return
   host.selection = removal.selection

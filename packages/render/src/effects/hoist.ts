@@ -170,7 +170,8 @@ function groupBackdropHoistFacts(
   let thenNonNormalBlend = false
   for (const operation of operations) {
     if (operation.operator === 'Do' && operation.operands[0]?.kind === 'name') {
-      if (doPaintsCapturedRaster(document, xobjects.get(key(operation.operands[0].raw.slice(1))), budget, cache)) paintsCapturedRaster = true
+      if (doPaintsCapturedRaster(document, xobjects.get(key(operation.operands[0].raw.slice(1))), budget, cache))
+        paintsCapturedRaster = true
     }
     if (operation.operator !== 'gs' || operation.operands[0]?.kind !== 'name') continue
     const blend = graphicsStateBlend(document, states, operation.operands[0].raw.slice(1))
@@ -179,12 +180,23 @@ function groupBackdropHoistFacts(
   return { maskSource, paintsCapturedRaster, thenNonNormalBlend }
 }
 
-function shouldHoistBackdrop(document: PDFDocument, stream: PDFRawStream, mask: MaskContext, budget: ContentBudget, cache: StreamCache): boolean {
+function shouldHoistBackdrop(
+  document: PDFDocument,
+  stream: PDFRawStream,
+  mask: MaskContext,
+  budget: ContentBudget,
+  cache: StreamCache,
+): boolean {
   const facts = groupBackdropHoistFacts(document, stream, mask, budget, cache)
   return Boolean(facts && backdropHoistAction(facts) === 'hoist')
 }
 
-function groupHasNonNormalBlend(document: PDFDocument, stream: PDFRawStream, budget: ContentBudget, cache: StreamCache): boolean | undefined {
+function groupHasNonNormalBlend(
+  document: PDFDocument,
+  stream: PDFRawStream,
+  budget: ContentBudget,
+  cache: StreamCache,
+): boolean | undefined {
   const states = stream.dict.lookupMaybe(key('Resources'), PDFDict)?.lookupMaybe(key('ExtGState'), PDFDict)
   try {
     for (const operation of cachedOperations(stream, budget, cache)) {
@@ -239,7 +251,7 @@ function insertFrostDos(
   } catch {
     return []
   }
-  const replacements: Array<{ end: number; start: number; text: string }> = []
+  const replacements: { end: number; start: number; text: string }[] = []
   const inserted: string[] = []
   for (const operation of operations) {
     if (operation.operator !== 'Do' || operation.operands[0]?.kind !== 'name') continue

@@ -47,10 +47,18 @@ export async function verifyDeckTransitions(h: Harness) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const reduced = await sampleTransition(h, 'slide', 'refuse')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  check('deck host: reduced motion forces an instant turn', reduced.frames === 0 && reduced.target === 'transition-2', JSON.stringify(reduced))
+  check(
+    'deck host: reduced motion forces an instant turn',
+    reduced.frames === 0 && reduced.target === 'transition-2',
+    JSON.stringify(reduced),
+  )
 
   const none = await noneFacts(h)
-  check('deck host: none keeps the unchanged neighbor turn and adds no transition attributes', none.attributes === 0 && none.same, JSON.stringify(none))
+  check(
+    'deck host: none keeps the unchanged neighbor turn and adds no transition attributes',
+    none.attributes === 0 && none.same,
+    JSON.stringify(none),
+  )
 
   const interrupted = await interruptedFacts(h)
   check(
@@ -119,7 +127,8 @@ async function interruptedFacts(h: Harness) {
     await host.controller.go(2)
     await waitFor(
       () =>
-        document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'transition-3' && !document.querySelector('#deck [data-transition]'),
+        document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'transition-3' &&
+        !document.querySelector('#deck [data-transition]'),
     )
     return {
       target: document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id'),
@@ -140,20 +149,27 @@ async function neighborWindowFacts(h: Harness) {
         poll()
       })
     await host.controller.go(1)
-    await waitFor(() => stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-2' && !stage.querySelector('[data-transition]'))
+    await waitFor(
+      () =>
+        stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-2' && !stage.querySelector('[data-transition]'),
+    )
     await waitFor(() => Boolean(stage.querySelector('[data-slide-id="transition-3"] iframe')))
     const neighbor = stage.querySelector<HTMLIFrameElement>('[data-slide-id="transition-3"] iframe')
     const before = neighbor?.contentWindow
     let addedDuringSecondTurn = 0
     const observer = new MutationObserver((records) => {
       addedDuringSecondTurn += records.reduce(
-        (count, record) => count + [...record.addedNodes].filter((node) => node instanceof Element && node.matches('.segnavia-stage__canvas')).length,
+        (count, record) =>
+          count + [...record.addedNodes].filter((node) => node instanceof Element && node.matches('.segnavia-stage__canvas')).length,
         0,
       )
     })
     observer.observe(stage, { childList: true })
     await host.controller.go(2)
-    await waitFor(() => stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-3' && !stage.querySelector('[data-transition]'))
+    await waitFor(
+      () =>
+        stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-3' && !stage.querySelector('[data-transition]'),
+    )
     observer.disconnect()
     return {
       mounted: Boolean(neighbor),
@@ -189,7 +205,10 @@ async function precommitInterruptionFacts(h: Harness) {
     void host.controller.go(1)
     await incoming
     await host.controller.go(2)
-    await waitFor(() => stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-3' && !stage.querySelector('[data-transition]'))
+    await waitFor(
+      () =>
+        stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-3' && !stage.querySelector('[data-transition]'),
+    )
     return {
       sameWindow: Boolean(before) && reused?.isConnected === true && reused.contentWindow === before,
       target: stage.querySelector('[data-active]')?.getAttribute('data-slide-id') ?? null,
@@ -243,7 +262,9 @@ async function heldNeighborFacts(h: Harness) {
   )
   h.releaseHeldFrames()
   await h.page.waitForFunction(
-    () => document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'held' && !document.querySelector('#deck [data-transition]'),
+    () =>
+      document.querySelector('#deck [data-active]')?.getAttribute('data-slide-id') === 'held' &&
+      !document.querySelector('#deck [data-transition]'),
   )
   const result = await h.page.evaluate((didWait) => {
     const facts = (
@@ -319,8 +340,13 @@ async function sampleTransition(
           recordIncoming()
           if (!hasPaintedCanvas()) facts.emptyFrames++
           const last = values.at(-1)
-          const reachedEnd = facts.observedKind === 'fade' ? Math.abs(1 - (last ?? 0)) < 0.001 : facts.observedKind === 'slide' && Math.abs(last ?? 100) < 0.001
-          const settled = stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-2' && !stage.querySelector('[data-transition]')
+          const reachedEnd =
+            facts.observedKind === 'fade'
+              ? Math.abs(1 - (last ?? 0)) < 0.001
+              : facts.observedKind === 'slide' && Math.abs(last ?? 100) < 0.001
+          const settled =
+            stage.querySelector('[data-active]')?.getAttribute('data-slide-id') === 'transition-2' &&
+            !stage.querySelector('[data-transition]')
           if (reachedEnd || (settled && !facts.observedKind) || performance.now() - started >= boundedWaitMs) resolve()
           else requestAnimationFrame(sample)
         }

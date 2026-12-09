@@ -49,7 +49,9 @@ export function repeatFill(
   if (!source) return []
   const name = region.getAttribute('data-region') ?? region.getAttribute('data-segnavia-region') ?? ''
   if (!Number.isFinite(definiteBlockSize) || definiteBlockSize <= 0)
-    throw new Error(`Region ${name} has no definite block size; give the template or parent-page region a definite block size to clear this refusal.`)
+    throw new Error(
+      `Region ${name} has no definite block size; give the template or parent-page region a definite block size to clear this refusal.`,
+    )
   const limits = fillLimits(source.getAttribute('data-fill-min'), source.getAttribute('data-fill-max'))
   source.setAttribute('data-fill-index', '0')
   let count = 1
@@ -62,11 +64,15 @@ export function repeatFill(
     const nextExtent = extentOf(region)
     if (Math.abs(nextBlockSize - definiteBlockSize) > 0.5) {
       copy.remove()
-      throw new Error(`Region ${name} has an indefinite block size that grows with its fill; give the region a definite block size to clear this refusal.`)
+      throw new Error(
+        `Region ${name} has an indefinite block size that grows with its fill; give the region a definite block size to clear this refusal.`,
+      )
     }
     if (nextExtent <= extent + 0.5) {
       copy.remove()
-      throw new Error(`Region ${name} cannot make block progress while filling; give the repeated child in-flow block ink to clear this refusal.`)
+      throw new Error(
+        `Region ${name} cannot make block progress while filling; give the repeated child in-flow block ink to clear this refusal.`,
+      )
     }
     const excess = excessOf(region).block
     if (excess > 0.5 && count >= limits.min) {
@@ -78,7 +84,9 @@ export function repeatFill(
   }
   const excess = excessOf(region).block
   if (count < limits.min || excess > 0.5)
-    throw new Error(`Region ${name} cannot fit its data-fill minimum of ${limits.min}; lower data-fill-min or enlarge the region to clear this refusal.`)
+    throw new Error(
+      `Region ${name} cannot fit its data-fill minimum of ${limits.min}; lower data-fill-min or enlarge the region to clear this refusal.`,
+    )
   region.setAttribute('data-segnavia-fill-count', String(count))
   return [{ subject: regionSubject(region), fillCount: count }]
 }
@@ -109,7 +117,9 @@ function fillTemplateHolder(
     for (const fact of added) mergeRegionFact(facts, fact)
     if (added.length === 0) continue
     const name = region.getAttribute('data-region')
-    const source = Array.from(holder.querySelectorAll<HTMLElement>('[data-region]')).find((candidate) => candidate.getAttribute('data-region') === name)
+    const source = Array.from(holder.querySelectorAll<HTMLElement>('[data-region]')).find(
+      (candidate) => candidate.getAttribute('data-region') === name,
+    )
     if (source) source.replaceChildren(...Array.from(region.childNodes).map((child) => child.cloneNode(true)))
   }
   clone.remove()
@@ -129,7 +139,8 @@ function fillTemplateSourceRegions(
       (holder) => holder.getAttribute('data-template') === templateName,
     )
     for (const holder of holders) {
-      for (const fact of fillTemplateHolder(root, template, holder, templateName, geometry, defaultDirection, defaultLang)) mergeRegionFact(facts, fact)
+      for (const fact of fillTemplateHolder(root, template, holder, templateName, geometry, defaultDirection, defaultLang))
+        mergeRegionFact(facts, fact)
     }
   }
   return facts
@@ -152,7 +163,7 @@ function truncateLastLine(block: HTMLElement): boolean {
   }
   const value = nodes.map((node) => node.data).join('')
   if (!value || nodes.length === 0) return false
-  const starts: Array<{ node: Text; offset: number; block: number }> = []
+  const starts: { node: Text; offset: number; block: number }[] = []
   const vertical = getComputedStyle(block).writingMode.startsWith('vertical')
   const position = (offset: number): { node: Text; offset: number } => {
     let remaining = offset

@@ -108,7 +108,11 @@ export function planBook(
   measurements: Measurements,
   numbering: BookPlanNumbering,
 ): { ok: true; plan: BookPlan } | { ok: false; refusals: PaginateBookRefusal[] } {
-  return planBookWithVersion({ ...measurements, variables: withLibraryEntries(LIBRARY_VARIABLES, measurements.variables) }, numbering, PLAN_VERSION)
+  return planBookWithVersion(
+    { ...measurements, variables: withLibraryEntries(LIBRARY_VARIABLES, measurements.variables) },
+    numbering,
+    PLAN_VERSION,
+  )
 }
 
 export function planBookScript(): string {

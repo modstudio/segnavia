@@ -57,7 +57,7 @@ describe('authoring detach', () => {
     queue.seed('a', '')
     queue.edit('a', 'draft')
     ;(controller as unknown as { notes: NotesSaveQueue }).notes = queue
-    const errors: Array<{ operation: string; slideId: string; message: string; error: unknown }> = []
+    const errors: { operation: string; slideId: string; message: string; error: unknown }[] = []
     controller.addEventListener('authoring-error', (event) => errors.push((event as CustomEvent).detail))
     await expect(controller.detach()).resolves.toBeUndefined()
     expect(errors).toEqual([{ operation: 'notes', slideId: 'a', message: 'Offline', error: expect.any(Error) }])
@@ -167,7 +167,11 @@ test('a rejected reorder rolls back a frozen deck and reports the move error', a
     controller: deckController,
     authoringRail: () => rail,
   })
-  const authoring = new AuthoringController(player as never, { moveSlide: async () => Promise.reject(new Error('Move refused')) }, { notesMaxLength: 20_000 })
+  const authoring = new AuthoringController(
+    player as never,
+    { moveSlide: async () => Promise.reject(new Error('Move refused')) },
+    { notesMaxLength: 20_000 },
+  )
   const errors: AuthoringErrorDetail[] = []
   authoring.addEventListener('authoring-error', (event) => errors.push((event as CustomEvent).detail))
 
@@ -275,7 +279,10 @@ async function authoringWithHeldNotesSave() {
 test('a load that preserves a draft does not wait for a never-settling save before a move', async () => {
   const { authoring, deckController, field, reachedMove } = await authoringWithHeldNotesSave()
   const moving = (authoring as unknown as { move(fromIndex: number, toIndex: number): Promise<void> }).move(0, 1)
-  const outcome = await Promise.race([moving.then(() => 'moved' as const), new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 80))])
+  const outcome = await Promise.race([
+    moving.then(() => 'moved' as const),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 80)),
+  ])
   expect(outcome).toBe('moved')
   expect(reachedMove()).toBe(true)
   expect(deckController.state.deck?.slides.map((slide) => slide.id)).toEqual(['b', 'a'])
@@ -285,7 +292,10 @@ test('a load that preserves a draft does not wait for a never-settling save befo
 test('slide navigation still waits for a pending notes save', async () => {
   const { deckController } = await authoringWithHeldNotesSave()
   const going = deckController.go(1)
-  const outcome = await Promise.race([going.then(() => 'went' as const), new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 80))])
+  const outcome = await Promise.race([
+    going.then(() => 'went' as const),
+    new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), 80)),
+  ])
   expect(outcome).toBe('timeout')
   expect(deckController.state.index).toBe(0)
 })

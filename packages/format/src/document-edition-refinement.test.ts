@@ -31,7 +31,9 @@ test('validates condition and edition names and references', () => {
   expect(() => Document.parse({ ...valid, conditions: [...valid.conditions, ...valid.conditions] })).toThrow(
     /condition name.*student.*is declared more than once/,
   )
-  expect(() => Document.parse({ ...valid, editions: [...valid.editions, ...valid.editions] })).toThrow(/edition name.*student.*is declared more than once/)
+  expect(() => Document.parse({ ...valid, editions: [...valid.editions, ...valid.editions] })).toThrow(
+    /edition name.*student.*is declared more than once/,
+  )
 })
 
 test.each([
@@ -49,7 +51,7 @@ test.each([
   })
   expect(result.success).toBeFalse()
   if (!result.success) {
-    const error = result.error as { issues: Array<{ message: string }> }
+    const error = result.error as { issues: { message: string }[] }
     expect(error.issues.map((issue) => issue.message)).toContainEqual(expect.stringContaining(message))
   }
 })
@@ -68,7 +70,7 @@ test('reports a duplicate variable name exactly once', () => {
   })
   expect(result.success).toBeFalse()
   if (!result.success) {
-    const error = result.error as { issues: Array<{ message: string }> }
+    const error = result.error as { issues: { message: string }[] }
     expect(error.issues.filter((issue) => issue.message.includes('variable name "v" is declared more than once'))).toHaveLength(1)
   }
 })

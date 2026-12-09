@@ -94,7 +94,7 @@ class TestFrame extends TestElement {
 }
 
 const messageListeners = new Set<(event: MessageEvent) => void>()
-const headingScrolls: Array<{ marker: TestElement; options?: ScrollIntoViewOptions; firstChild: boolean }> = []
+const headingScrolls: { marker: TestElement; options?: ScrollIntoViewOptions; firstChild: boolean }[] = []
 const testDocument = {
   createElement(name: string) {
     return name === 'iframe' ? new TestFrame() : new TestElement()

@@ -3,7 +3,10 @@ import type { Board } from './board.ts'
 import { applyBoardTarget } from './board-command-targets.ts'
 import type { BoardShapes } from './board-geometry.ts'
 
-const shapes: BoardShapes = { items: { a: { width: 100, height: 50 }, b: { width: 100, height: 50 } }, labels: { l: { width: 30, height: 10 } } }
+const shapes: BoardShapes = {
+  items: { a: { width: 100, height: 50 }, b: { width: 100, height: 50 } },
+  labels: { l: { width: 30, height: 10 } },
+}
 const value = (direction: Board['direction']): Board => ({
   title: 'B',
   direction,

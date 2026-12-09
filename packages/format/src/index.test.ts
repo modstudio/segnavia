@@ -32,12 +32,14 @@ const narration = (cues: Narration['cues']): Narration => ({
 
 describe('deck', () => {
   test('accepts media placements from the table and refuses other asset kinds', () => {
-    expect(Deck.parse({ title: 'Placed', slides: [{ id: 'a', content: { media: { kind: 'media', address: 'art/logo' } } }] }).slides[0]?.content).toEqual({
+    expect(
+      Deck.parse({ title: 'Placed', slides: [{ id: 'a', content: { media: { kind: 'media', address: 'art/logo' } } }] }).slides[0]?.content,
+    ).toEqual({
       media: { kind: 'media', address: 'art/logo' },
     })
-    expect(() => Deck.parse({ title: 'Placed', slides: [{ id: 'a', content: { media: { kind: 'page', address: 'pages/one' } } }] })).toThrow(
-      'deck does not accept page',
-    )
+    expect(() =>
+      Deck.parse({ title: 'Placed', slides: [{ id: 'a', content: { media: { kind: 'page', address: 'pages/one' } } }] }),
+    ).toThrow('deck does not accept page')
   })
   test('defaults image fit and frame at the deck and keeps slide overrides', () => {
     const parsed = Deck.parse({
@@ -55,7 +57,10 @@ describe('deck', () => {
     expect(parsed.slides[0]?.content).toEqual({ kind: 'image', src: 'plain.png', alt: 'Plain', frame: false })
     expect(parsed.slides[1]?.content).toEqual({ kind: 'image', src: 'override.png', alt: 'Override', fit: 'width' })
     expect(parsed.slides[2]?.content).toEqual({ kind: 'shot-ref', href: 'shot.json', fit: 'focus', frame: true })
-    const defaults = Deck.parse({ title: 'Default', slides: [{ id: 'shot', content: { kind: 'shot-ref', href: 'shot.json', frame: true } }] })
+    const defaults = Deck.parse({
+      title: 'Default',
+      slides: [{ id: 'shot', content: { kind: 'shot-ref', href: 'shot.json', frame: true } }],
+    })
     expect(defaults.fit).toBe('contain')
     expect(defaults.frame).toBe(false)
   })
@@ -124,12 +129,19 @@ describe('deck', () => {
       narration: narration([{ word: 0, annotation }]),
     })
     expect(Deck.safeParse({ title: 'T', slides: [slide(2)] }).success).toBe(true)
-    expect(Deck.safeParse({ title: 'T', slides: [slide(1)] }).error?.issues[0]?.message).toContain('names annotation 1, but the slide has 1')
-    expect(Deck.safeParse({ title: 'T', slides: [slide()] }).error?.issues[0]?.message).toContain('declare annotationCount on the url slide')
+    expect(Deck.safeParse({ title: 'T', slides: [slide(1)] }).error?.issues[0]?.message).toContain(
+      'names annotation 1, but the slide has 1',
+    )
+    expect(Deck.safeParse({ title: 'T', slides: [slide()] }).error?.issues[0]?.message).toContain(
+      'declare annotationCount on the url slide',
+    )
   })
 
   test('a url slide annotation count is an integer from zero through 256', () => {
-    const deck = (annotationCount: number) => ({ title: 'T', slides: [{ id: 'served', content: { kind: 'url', src: 'served.html', annotationCount } }] })
+    const deck = (annotationCount: number) => ({
+      title: 'T',
+      slides: [{ id: 'served', content: { kind: 'url', src: 'served.html', annotationCount } }],
+    })
     expect(Deck.safeParse(deck(0)).success).toBe(true)
     expect(Deck.safeParse(deck(256)).success).toBe(true)
     for (const annotationCount of [-1, 1.5, 257]) expect(Deck.safeParse(deck(annotationCount)).success).toBe(false)
@@ -166,7 +178,10 @@ describe('deck', () => {
 
   test('a transition defaults its duration and validates the millisecond bounds', () => {
     const input = { title: 'T', slides: [{ id: 's', content: { kind: 'html', html: '' } }] }
-    expect(Deck.parse({ ...input, transition: { kind: 'fade' } }).transition).toEqual({ kind: 'fade', duration: DEFAULT_TRANSITION_DURATION_MS })
+    expect(Deck.parse({ ...input, transition: { kind: 'fade' } }).transition).toEqual({
+      kind: 'fade',
+      duration: DEFAULT_TRANSITION_DURATION_MS,
+    })
     expect(Deck.parse({ ...input, transition: { kind: 'slide', duration: 0 } }).transition).toEqual({ kind: 'slide', duration: 0 })
     expect(Deck.parse({ ...input, transition: { kind: 'slide', duration: MAX_TRANSITION_DURATION_MS } }).transition).toEqual({
       kind: 'slide',
@@ -198,7 +213,8 @@ describe('limits', () => {
         measure: 'slides',
         limit: 1,
         actual: 2,
-        message: "The deck is 2 slides, above the slides limit of 1; raise the host's limits.slides, or reduce the content to clear this refusal.",
+        message:
+          "The deck is 2 slides, above the slides limit of 1; raise the host's limits.slides, or reduce the content to clear this refusal.",
       },
       {
         measure: 'slideBytes',

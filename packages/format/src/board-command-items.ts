@@ -26,7 +26,11 @@ function requirePositiveWidth(width: number): void {
   if (!(width > 0)) throw new BoardCommandRefusal(`width ${width} is not positive`, 'pass a width greater than zero')
 }
 
-function addShape(context: CommandContext, command: BoardCommandOf<'item-add'>, id: string): { shapes: BoardShapes; provisionalId?: string } {
+function addShape(
+  context: CommandContext,
+  command: BoardCommandOf<'item-add'>,
+  id: string,
+): { shapes: BoardShapes; provisionalId?: string } {
   const sameAddress = context.board.items.find((item) => item.address === command.address)
   if (sameAddress && sameAddress.kind !== command.kind)
     throw new BoardCommandRefusal(
@@ -44,7 +48,10 @@ function addShape(context: CommandContext, command: BoardCommandOf<'item-add'>, 
   }
   const shape = sameAddress ? context.shapes.items[sameAddress.id] : undefined
   if (!shape)
-    throw new BoardCommandRefusal(`address "${command.address}" has no resolved shape`, `pass its resolved fact in options.facts["${command.address}"]`)
+    throw new BoardCommandRefusal(
+      `address "${command.address}" has no resolved shape`,
+      `pass its resolved fact in options.facts["${command.address}"]`,
+    )
   return {
     shapes: { ...context.shapes, items: { ...context.shapes.items, [id]: shape } },
     provisionalId: context.provisional.has(sameAddress?.id ?? '') ? id : undefined,
@@ -64,7 +71,12 @@ function itemAdd(context: CommandContext, command: BoardCommandOf<'item-add'>): 
   const adjustments: BoardEditAdjustment[] = []
   if (identity.adjustment) adjustments.push(identity.adjustment)
   if (command.width === undefined)
-    adjustments.push({ command: context.command, kind: 'default-width', id, detail: `Used the default item width ${DEFAULT_BOARD_ITEM_WIDTH}.` })
+    adjustments.push({
+      command: context.command,
+      kind: 'default-width',
+      id,
+      detail: `Used the default item width ${DEFAULT_BOARD_ITEM_WIDTH}.`,
+    })
   if (supplied.provisionalId)
     adjustments.push({
       command: context.command,
@@ -117,7 +129,12 @@ function itemResize(context: CommandContext, command: BoardCommandOf<'item-resiz
   const width = Math.max(MIN_BOARD_ITEM_WIDTH, command.width)
   const adjustments = shapeAdjustments(context, [item.id])
   if (!command.anchor)
-    adjustments.push({ command: context.command, kind: 'default-anchor', id: item.id, detail: `Kept the item's logical start edge and top fixed.` })
+    adjustments.push({
+      command: context.command,
+      kind: 'default-anchor',
+      id: item.id,
+      detail: `Kept the item's logical start edge and top fixed.`,
+    })
   if (width !== command.width)
     adjustments.push({
       command: context.command,
@@ -142,7 +159,12 @@ function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrang
     adjustments.push({ command: context.command, kind: 'default-columns', id: section.id, detail: `Used ${columns} grid columns.` })
   adjustments.push({ command: context.command, kind: 'default-gap', id: section.id, detail: `Used the board section gap ${SECTION_GAP}.` })
   if (section.layout === 'manual')
-    adjustments.push({ command: context.command, kind: 'auto-layout', id: section.id, detail: `Changed section "${section.id}" to auto layout for its grid.` })
+    adjustments.push({
+      command: context.command,
+      kind: 'auto-layout',
+      id: section.id,
+      detail: `Changed section "${section.id}" to auto layout for its grid.`,
+    })
   return settled(context, intended, context.shapes, [section.id, ...section.items], adjustments)
 }
 
@@ -156,7 +178,12 @@ function arrangeBoard(context: CommandContext, command: BoardCommandOf<'arrange'
   })
   const adjustments: BoardEditAdjustment[] = []
   if (command.columns === undefined)
-    adjustments.push({ command: context.command, kind: 'default-columns', id: 'board', detail: "Used the board grid's automatic column count." })
+    adjustments.push({
+      command: context.command,
+      kind: 'default-columns',
+      id: 'board',
+      detail: "Used the board grid's automatic column count.",
+    })
   adjustments.push({ command: context.command, kind: 'default-gap', id: 'board', detail: `Used the board gap ${SECTION_GAP}.` })
   return settled(
     context,

@@ -15,7 +15,10 @@ export function renderOptionError(call: RenderCall, prefix: readonly PropertyKey
     const issuePath = issue.path ?? []
     const path = prefix.every((part, index) => issuePath[index] === part) ? issuePath : [...prefix, ...issuePath]
     return issue.keys
-      .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
+      .map(
+        (key) =>
+          `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`,
+      )
       .join('; ')
   }
 }
@@ -34,7 +37,8 @@ export function unknownFirstRenderObject<const Shape extends z.ZodRawShape>(
   const schema = z.preprocess((value, ctx) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value
     const keys = Object.keys(value).filter((key) => !known.has(key))
-    if (keys.length > 0) ctx.addIssue({ code: 'custom', message: renderOptionError(call, prefix)({ code: 'unrecognized_keys', keys }) ?? invalidType })
+    if (keys.length > 0)
+      ctx.addIssue({ code: 'custom', message: renderOptionError(call, prefix)({ code: 'unrecognized_keys', keys }) ?? invalidType })
     else {
       const message = precheck?.(value as Record<string, unknown>)
       if (message !== undefined) ctx.addIssue({ code: 'custom', message })

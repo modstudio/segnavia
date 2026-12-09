@@ -1,4 +1,11 @@
-import { type Document, type DocumentInput, pageOrPrintedFromDocument, paperViewport, resolveBrand, resolvePreflightProfile } from '@segnavia/format'
+import {
+  type Document,
+  type DocumentInput,
+  pageOrPrintedFromDocument,
+  paperViewport,
+  resolveBrand,
+  resolvePreflightProfile,
+} from '@segnavia/format'
 import { parseDocument, printedPageDirection, resolveEdition } from '@segnavia/html'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { resolvePageDayLoad } from './as-of-slots.ts'
@@ -241,7 +248,9 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   }
 
   private readonly onMessage = (event: MessageEvent) => {
-    const state = [...this.papers.values()].find((item) => item.pending?.contentWindow === event.source || item.shown?.contentWindow === event.source)
+    const state = [...this.papers.values()].find(
+      (item) => item.pending?.contentWindow === event.source || item.shown?.contentWindow === event.source,
+    )
     if (!state) return
     const frame = state.pending?.contentWindow === event.source ? state.pending : state.shown
     if (!frame || Number(frame.dataset.generation) !== this.appliedGeneration) return
@@ -272,7 +281,13 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   private updateWindow(): void {
     if (!this.papers.size) return
     const viewport = this.clientHeight
-    const policy = printedPagesWindow(this.extents(), this.scrollTop, viewport, viewport * this.composeMarginValue, viewport * this.keepMarginValue)
+    const policy = printedPagesWindow(
+      this.extents(),
+      this.scrollTop,
+      viewport,
+      viewport * this.composeMarginValue,
+      viewport * this.keepMarginValue,
+    )
     for (const page of policy.compose) this.composeCurrent?.(page)
     const keep = new Set(policy.keep)
     for (const state of this.papers.values())

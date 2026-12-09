@@ -30,7 +30,7 @@ test('an accepted animation report refreshes an already rendered section', () =>
 })
 
 test('the slider draft changes without saving and Done saves once', async () => {
-  const saves: Array<{ slideId: string; printAtMs: number | null }> = []
+  const saves: { slideId: string; printAtMs: number | null }[] = []
   const queue = new PrintMomentSaveQueue(
     async (input) => {
       saves.push(input)
@@ -47,7 +47,7 @@ test('the slider draft changes without saving and Done saves once', async () => 
 })
 
 test('Reset drafts and sends null', async () => {
-  const saves: Array<number | null> = []
+  const saves: (number | null)[] = []
   const queue = new PrintMomentSaveQueue(
     async ({ printAtMs }) => {
       saves.push(printAtMs)
@@ -108,8 +108,8 @@ test('print moment saves are serialized per slide', async () => {
 })
 
 test('a replacement handler never receives a draft that failed under the old handler', async () => {
-  const oldCalls: Array<number | null> = []
-  const newCalls: Array<number | null> = []
+  const oldCalls: (number | null)[] = []
+  const newCalls: (number | null)[] = []
   const queue = new PrintMomentSaveQueue(
     async ({ printAtMs }) => {
       oldCalls.push(printAtMs)

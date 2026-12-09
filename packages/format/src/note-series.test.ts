@@ -75,7 +75,9 @@ describe('note series', () => {
       notes: [{ name: 'sources', key: 'line' as const, placement: 'page' as const, numbering: 'book' as const }],
     }
     expect(() => Book.parse(base)).toThrow('add lineNumbers to clear this refusal')
-    expect(() => Book.parse({ ...base, lineNumbers: {}, notes: [{ ...base.notes[0], marker: 'symbols' }] })).toThrow('marker must be a number system')
+    expect(() => Book.parse({ ...base, lineNumbers: {}, notes: [{ ...base.notes[0], marker: 'symbols' }] })).toThrow(
+      'marker must be a number system',
+    )
   })
 
   test('refuses line keying outside paginated mode', () => {
@@ -91,7 +93,15 @@ describe('note series', () => {
   })
   test('resolves compatible defaults and id stems', () => {
     expect(resolveNoteSeries(settings())).toMatchObject([
-      { name: 'footnote', placement: 'page', numbering: 'chapter', marker: 'symbols', title: 'Footnotes', idStem: 'fn', idScope: 'chapter' },
+      {
+        name: 'footnote',
+        placement: 'page',
+        numbering: 'chapter',
+        marker: 'symbols',
+        title: 'Footnotes',
+        idStem: 'fn',
+        idScope: 'chapter',
+      },
       { name: 'endnote', placement: 'book', numbering: 'book', marker: 'arabic', title: 'Notes', idStem: 'en', idScope: 'numbering' },
     ])
   })
@@ -104,7 +114,11 @@ describe('note series', () => {
       body: [{ id: 'one', title: 'One', html: '<p>Text</p>' }],
     }
     expect(
-      Book.parse({ ...base, footnotes: { restart: { heading: 2 } }, notes: [{ name: 'sources', placement: 'book', numbering: { heading: 6 } }] }).notes,
+      Book.parse({
+        ...base,
+        footnotes: { restart: { heading: 2 } },
+        notes: [{ name: 'sources', placement: 'book', numbering: { heading: 6 } }],
+      }).notes,
     ).toMatchObject([{ name: 'footnote', numbering: { heading: 2 } }, { name: 'endnote' }, { name: 'sources', numbering: { heading: 6 } }])
     for (const heading of [1, 7]) {
       expect(() => Book.parse({ ...base, notes: [{ name: 'sources', placement: 'book', numbering: { heading } }] })).toThrow(
@@ -125,7 +139,15 @@ describe('note series', () => {
     ).toMatchObject([
       { name: 'footnote', placement: 'page', numbering: 'chapter', marker: 'hebrew', title: 'מקורות', idStem: 'fn', idScope: 'chapter' },
       { name: 'endnote', placement: 'part', numbering: 'part', marker: 'symbols', title: 'ביאור', idStem: 'en', idScope: 'numbering' },
-      { name: 'sources', placement: 'book', numbering: 'book', marker: 'arabic', title: 'sources', idStem: 'note-sources', idScope: 'numbering' },
+      {
+        name: 'sources',
+        placement: 'book',
+        numbering: 'book',
+        marker: 'arabic',
+        title: 'sources',
+        idStem: 'note-sources',
+        idScope: 'numbering',
+      },
     ])
   })
 
@@ -172,7 +194,7 @@ describe('note series', () => {
   })
 
   test('reports every conflicting marker kind and permits disjoint number systems and symbols', () => {
-    const conflicts: Array<[NoteMarker, NoteMarker, string]> = [
+    const conflicts: [NoteMarker, NoteMarker, string][] = [
       ['arabic', 'arabic', 'footnote and endnote markers are both arabic; the two must differ when both kinds are used'],
       [{ mark: '⁂' }, { mark: '⁂' }, 'footnote and endnote markers are both mark ⁂; the two must differ when both kinds are used'],
       [
@@ -185,12 +207,28 @@ describe('note series', () => {
         { symbols: ['†', '§'] },
         'footnote and endnote markers symbols * § and symbols † § share mark §; the two must differ when both kinds are used',
       ],
-      [{ mark: '1' }, 'arabic', 'footnote and endnote markers mark 1 and arabic share mark 1; the two must differ when both kinds are used'],
-      [{ symbols: ['*'] }, { mark: '**' }, 'footnote and endnote markers symbols * and mark ** share mark **; the two must differ when both kinds are used'],
-      [{ mark: 'א' }, 'hebrew', 'footnote and endnote markers mark א and hebrew share mark א; the two must differ when both kinds are used'],
+      [
+        { mark: '1' },
+        'arabic',
+        'footnote and endnote markers mark 1 and arabic share mark 1; the two must differ when both kinds are used',
+      ],
+      [
+        { symbols: ['*'] },
+        { mark: '**' },
+        'footnote and endnote markers symbols * and mark ** share mark **; the two must differ when both kinds are used',
+      ],
+      [
+        { mark: 'א' },
+        'hebrew',
+        'footnote and endnote markers mark א and hebrew share mark א; the two must differ when both kinds are used',
+      ],
     ]
     for (const [footnote, endnote, message] of conflicts) {
-      const series = resolveNoteSeries({ ...settings(), footnotes: { restart: 'chapter', marker: footnote }, endnotes: { placement: 'book', marker: endnote } })
+      const series = resolveNoteSeries({
+        ...settings(),
+        footnotes: { restart: 'chapter', marker: footnote },
+        endnotes: { placement: 'book', marker: endnote },
+      })
       expect(noteMarkerIssues(series, new Set(['footnote', 'endnote']))).toEqual([message])
     }
 

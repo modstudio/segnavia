@@ -192,7 +192,9 @@ export function decodePdfStreamBounded(
       output = decodeStage(output, filter as PdfStreamFilter, object, limit, parameters[index]?.earlyChange ?? 1)
     } catch (error) {
       if (error instanceof RenderRefusedError) throw error
-      throw new RenderRefusedError(`Received PDF stream object ${object} could not be decoded as ${filter}; use a valid PDF stream to clear this refusal.`)
+      throw new RenderRefusedError(
+        `Received PDF stream object ${object} could not be decoded as ${filter}; use a valid PDF stream to clear this refusal.`,
+      )
     }
   }
   return output

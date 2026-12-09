@@ -7,8 +7,11 @@ import type { BookPdfAdapter } from './book-pdf-types.ts'
 import { type RenderProgress, renderProgressReporter } from './progress.ts'
 
 const currentDay = { date: '2026-11-14', zone: 'UTC', kind: 'current' as const }
-const renderBookPdf = (input: Parameters<typeof renderDatedBookPdf>[0], options: Parameters<typeof renderDatedBookPdf>[1], adapter: BookPdfAdapter) =>
-  renderDatedBookPdf(input, options, adapter, currentDay)
+const renderBookPdf = (
+  input: Parameters<typeof renderDatedBookPdf>[0],
+  options: Parameters<typeof renderDatedBookPdf>[1],
+  adapter: BookPdfAdapter,
+) => renderDatedBookPdf(input, options, adapter, currentDay)
 
 const continuousBook = (body: string, front?: string) =>
   parseBookFixture({
@@ -53,7 +56,17 @@ test("continuous margin facts fall back to the book's parent rules", () => {
   })
   const sections = [{ id: 'body-section', kind: 'chapter' as const, division: 'body' as const, title: 'One' }]
   const destinations = new Map([['body-section', { page: 1, x: 0, y: 0 }]])
-  const facts = marginFactsFor(sections, destinations, 1, new Set(), { system: 'arabic', printed: true }, [], undefined, undefined, book.parentRules)
+  const facts = marginFactsFor(
+    sections,
+    destinations,
+    1,
+    new Set(),
+    { system: 'arabic', printed: true },
+    [],
+    undefined,
+    undefined,
+    book.parentRules,
+  )
 
   expect(planBookPages(facts, 'ltr')[0]?.parent).toBe('host')
 })
@@ -73,7 +86,11 @@ test('resolves record-page totals and document folios for the margin plan', () =
       { name: 'document-folio', kind: 'folio', of: 'document' },
     ],
     {
-      pages: [{ flow: 'front', blank: false, counted: true, record: false }, { flow: 'front', blank: false, counted: true, record: false }, ...bodyPages],
+      pages: [
+        { flow: 'front', blank: false, counted: true, record: false },
+        { flow: 'front', blank: false, counted: true, record: false },
+        ...bodyPages,
+      ],
       offset: 2,
       system: 'roman-upper',
     },
@@ -126,7 +143,10 @@ test('resolves metadata variables in the continuous margin plan', () => {
       metadata: { title: 'ספר' },
     },
   )
-  expect(facts.map(({ variables }) => variables)).toEqual([expect.objectContaining({ title: 'ספר' }), expect.objectContaining({ title: 'ספר' })])
+  expect(facts.map(({ variables }) => variables)).toEqual([
+    expect.objectContaining({ title: 'ספר' }),
+    expect.objectContaining({ title: 'ספר' }),
+  ])
 })
 
 test('maps asymmetric book margins to physical right and left pages independent of text direction', () => {
@@ -157,10 +177,10 @@ async function printedPart(html: string, overrides: Record<string, number>, page
 
 function scriptedAdapter(destinationPage: (part: 'front' | 'body', print: number) => number): BookPdfAdapter & {
   html: Record<'front' | 'body', string[]>
-  slotMarks: Array<{ part: 'front' | 'body' | 'margin'; marked: Array<[string, number]> }>
+  slotMarks: { part: 'front' | 'body' | 'margin'; marked: [string, number][] }[]
 } {
   const html = { front: [] as string[], body: [] as string[] }
-  const slotMarks: Array<{ part: 'front' | 'body' | 'margin'; marked: Array<[string, number]> }> = []
+  const slotMarks: { part: 'front' | 'body' | 'margin'; marked: [string, number][] }[] = []
   let frontPages = 0
   let bodyPages = 0
   return {
@@ -246,16 +266,20 @@ test('reprints a growing page reference until its moved target settles', async (
 
 test('refuses body destinations that never settle', async () => {
   const adapter = scriptedAdapter((part, print) => (part === 'body' ? 8 + print : 1))
-  expect(renderBookPdf(continuousBook('<p>See <a href="#body-target" data-ref="page"></a></p><p id="body-target">Target</p>'), {}, adapter)).rejects.toThrow(
-    'Body page references to body-target did not converge after three reprints',
-  )
+  expect(
+    renderBookPdf(continuousBook('<p>See <a href="#body-target" data-ref="page"></a></p><p id="body-target">Target</p>'), {}, adapter),
+  ).rejects.toThrow('Body page references to body-target did not converge after three reprints')
 })
 
 test('prints a continuous body without page references as many times as before page references', async () => {
   const adapter = scriptedAdapter(() => 1)
   const reports: RenderProgress[] = []
   adapter.progress = renderProgressReporter({ report: (report) => reports.push(report) }, ['set'])
-  await renderBookPdf(continuousBook('<p id="body-target">No body references</p>', '<p>Body is <a href="#body-target" data-ref="page"></a></p>'), {}, adapter)
+  await renderBookPdf(
+    continuousBook('<p id="body-target">No body references</p>', '<p>Body is <a href="#body-target" data-ref="page"></a></p>'),
+    {},
+    adapter,
+  )
   expect(adapter.html.body).toHaveLength(1)
   expect(adapter.html.front).toHaveLength(2)
   expect(adapter.html.front.at(-1)).toContain('>1</a>')
@@ -300,7 +324,10 @@ test('prints a paginated book once then finishes', async () => {
     {
       print: async () => {
         prints += 1
-        return { bytes: await printedBook(), overflow: { part: 'body', pageWidth: 419, extent: 419, clippedStart: 0, clippedEnd: 0, scale: 1, elements: [] } }
+        return {
+          bytes: await printedBook(),
+          overflow: { part: 'body', pageWidth: 419, extent: 419, clippedStart: 0, clippedEnd: 0, scale: 1, elements: [] },
+        }
       },
       finish: async (pdf) => {
         finishes += 1

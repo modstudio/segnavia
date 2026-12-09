@@ -1,4 +1,11 @@
-import { type AsOf, dayWithHostMoment, resolveAsOfDay, resolveDocumentDayResult, type SlotDeclaration, type SlotsOptions } from '@segnavia/format'
+import {
+  type AsOf,
+  dayWithHostMoment,
+  resolveAsOfDay,
+  resolveDocumentDayResult,
+  type SlotDeclaration,
+  type SlotsOptions,
+} from '@segnavia/format'
 import { type EstablishedPageDay, fillAsOfBindings, resolveDayContextsFor, slotsForDay } from '@segnavia/html'
 import { asOfContextInputs, type captureAsOfLoad } from './as-of-element.ts'
 import { type PreparedSlots, prepareSlots } from './slot-render.ts'

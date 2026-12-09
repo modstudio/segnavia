@@ -48,7 +48,10 @@ else Reflect.deleteProperty(globalThis, 'HTMLElement')
 function withTestDocument<T>(run: () => T): T {
   Object.defineProperty(globalThis, 'document', {
     configurable: true,
-    value: { createElement: (tag: string) => (tag === 'audio' ? new TestAudio() : Object.assign(new TestElement(), { alt: '', dir: '', lang: '', src: '' })) },
+    value: {
+      createElement: (tag: string) =>
+        tag === 'audio' ? new TestAudio() : Object.assign(new TestElement(), { alt: '', dir: '', lang: '', src: '' }),
+    },
   })
   try {
     return run()

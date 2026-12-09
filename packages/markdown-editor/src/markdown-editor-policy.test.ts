@@ -7,5 +7,7 @@ test('every command has one distinct key', () => {
 })
 
 test('letter shortcuts match event.code when Option changes event.key', () => {
-  expect(markdownEditorKeyAction({ altKey: true, ctrlKey: false, metaKey: true, shiftKey: false, code: 'KeyM', key: 'µ' })).toBe('toggle-mode')
+  expect(markdownEditorKeyAction({ altKey: true, ctrlKey: false, metaKey: true, shiftKey: false, code: 'KeyM', key: 'µ' })).toBe(
+    'toggle-mode',
+  )
 })

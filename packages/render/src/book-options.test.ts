@@ -46,7 +46,11 @@ const refusalRows = [
     'The protection.ownerPassword field needs a non-empty string; pass a non-empty password, or omit protection.ownerPassword to clear this refusal.',
   ],
   ['bookPdf', { plan: { version: 8 } }, 'version: version must be 9; compute a new plan to clear this refusal'],
-  ['bookPdf', { breaks: [1] }, 'bookPdf options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.'],
+  [
+    'bookPdf',
+    { breaks: [1] },
+    'bookPdf options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.',
+  ],
 ] as const
 
 test.each(refusalRows)('characterizes %s option refusal %#', (call, value, message) => {

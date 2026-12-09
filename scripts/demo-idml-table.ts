@@ -97,5 +97,8 @@ export async function buildIdmlTableDemo(site: string): Promise<void> {
   ])
   const { document } = await importIdml(bytes)
   const book = bookFromDocument(document)
-  writeFileSync(path.join(site, 'book-idml-table.html'), bookValueDocument(book, { nonce: newNonce(), css: ':where(table){font:12px/1.2 sans-serif}' }))
+  writeFileSync(
+    path.join(site, 'book-idml-table.html'),
+    bookValueDocument(book, { nonce: newNonce(), css: ':where(table){font:12px/1.2 sans-serif}' }),
+  )
 }

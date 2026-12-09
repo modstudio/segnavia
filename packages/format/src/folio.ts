@@ -47,7 +47,7 @@ export interface Folio {
 }
 
 export interface NumberingRuns {
-  folios: Array<Folio | null>
+  folios: (Folio | null)[]
   runIndexes: number[]
   totals: string[]
 }
@@ -75,7 +75,7 @@ export function computeNumberingRuns(pages: readonly NumberedPage[]): NumberingR
   return { folios, runIndexes, totals }
 }
 
-export function computeFolios(pages: readonly NumberedPage[]): Array<Folio | null> {
+export function computeFolios(pages: readonly NumberedPage[]): (Folio | null)[] {
   return computeNumberingRuns(pages).folios
 }
 

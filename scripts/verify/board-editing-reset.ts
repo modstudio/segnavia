@@ -12,9 +12,9 @@ interface ResetDocument {
 }
 
 interface ResetWindow {
-  boardChanges: Array<{ edit: { kind: string; ids?: string[] } }>
+  boardChanges: { edit: { kind: string; ids?: string[] } }[]
   hostBoard: ResetDocument
-  boardValue(target: { board: ResetDocument | null }): { items: Array<{ id: string }> }
+  boardValue(target: { board: ResetDocument | null }): { items: { id: string }[] }
   boardEditing: { add(input: { kind: string; address: string }): string | undefined }
 }
 
@@ -22,7 +22,9 @@ interface ResetWindow {
 // reloads so the in-flight move is the editing session's first edit, the id a reset queue would hand out again.
 export async function checkBoardEditingReset(h: Harness, page: Page, board: Locator, first: Locator) {
   await page.reload()
-  await page.waitForFunction(() => Boolean((window as unknown as Partial<ResetWindow>).boardEditing), undefined, { timeout: BOUNDED_WAIT_MS })
+  await page.waitForFunction(() => Boolean((window as unknown as Partial<ResetWindow>).boardEditing), undefined, {
+    timeout: BOUNDED_WAIT_MS,
+  })
   await first.waitFor({ state: 'visible', timeout: BOUNDED_WAIT_MS })
   await first.click()
   await drag(page, await center(first), 30, 0)
@@ -35,7 +37,10 @@ export async function checkBoardEditingReset(h: Harness, page: Page, board: Loca
   })
   const sent = await page
     .waitForFunction(
-      (id) => (window as unknown as ResetWindow).boardChanges.some((change) => change.edit.kind === 'add' && change.edit.ids?.includes(id as string)),
+      (id) =>
+        (window as unknown as ResetWindow).boardChanges.some(
+          (change) => change.edit.kind === 'add' && change.edit.ids?.includes(id as string),
+        ),
       added,
       {
         timeout: BOUNDED_WAIT_MS,
@@ -52,5 +57,9 @@ export async function checkBoardEditingReset(h: Harness, page: Page, board: Loca
       stored: (window as unknown as ResetWindow).boardValue({ board: host }).items.some((item) => item.id === id),
     }
   }, added)
-  h.check('an edit after a board reset during a write is still sent to the host', sent && state.onScreen && state.stored, JSON.stringify({ added, ...state }))
+  h.check(
+    'an edit after a board reset during a write is still sent to the host',
+    sent && state.onScreen && state.stored,
+    JSON.stringify({ added, ...state }),
+  )
 }

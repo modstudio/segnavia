@@ -72,14 +72,18 @@ export function unfilledSlots(declarations: Iterable<{ key: string }>): Prepared
   return prepared
 }
 
-export function prepareSlots(item: readonly SlotDeclaration[] | undefined, options: SlotsOptions | undefined, signal?: AbortSignal): Promise<PreparedSlots> {
+export function prepareSlots(
+  item: readonly SlotDeclaration[] | undefined,
+  options: SlotsOptions | undefined,
+  signal?: AbortSignal,
+): Promise<PreparedSlots> {
   return hasSlotWork(item, options)
     ? prepareHtmlSlots(item, options, signal)
     : Promise.resolve(unfilledSlots([...(item ?? []), ...(options?.declarations ?? [])]))
 }
 
 export function prepareSlotCollection(
-  items: ReadonlyArray<readonly SlotDeclaration[] | undefined>,
+  items: readonly (readonly SlotDeclaration[] | undefined)[],
   options: SlotsOptions | undefined,
   signal?: AbortSignal,
 ): Promise<PreparedSlots> {

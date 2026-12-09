@@ -1,6 +1,14 @@
 import { z } from 'zod'
 import { closedObject } from './closed-object.ts'
-import { APP_FONT_NAME, APP_FONT_NAME_MESSAGE, FONT_FORMATS, FONT_GENERICS, FontDeclaration, FontDeclarationWeight, HEBREW_UNICODE_RANGE } from './fonts.ts'
+import {
+  APP_FONT_NAME,
+  APP_FONT_NAME_MESSAGE,
+  FONT_FORMATS,
+  FONT_GENERICS,
+  FontDeclaration,
+  FontDeclarationWeight,
+  HEBREW_UNICODE_RANGE,
+} from './fonts.ts'
 
 const CatalogFontName = z.string().min(1).regex(APP_FONT_NAME, APP_FONT_NAME_MESSAGE)
 
@@ -13,7 +21,10 @@ const CatalogFontFace = closedObject({
   unicodeRange: z
     .string()
     .min(1)
-    .refine((value) => FontDeclaration.safeParse({ unicodeRange: value }).success, 'must be a comma-separated CSS unicode range such as U+0590-05FF')
+    .refine(
+      (value) => FontDeclaration.safeParse({ unicodeRange: value }).success,
+      'must be a comma-separated CSS unicode range such as U+0590-05FF',
+    )
     .optional(),
   script: z.enum(['hebrew']).optional(),
 })

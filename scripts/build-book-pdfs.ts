@@ -35,10 +35,15 @@ export async function buildBookPdfs(site: string, bookPdf: DemoBookPdf, bookPlan
     const paginated = paginatedFixture(hebrew)
     writeFileSync(
       path.join(site, `book-paginated-${hebrew ? 'he' : 'en'}.pdf`),
-      hebrew ? await replayBook(paginated, { css, motifs: bookMotifs }, bookPdf, bookPlan) : await bookPdf(paginated, { css, motifs: bookMotifs }),
+      hebrew
+        ? await replayBook(paginated, { css, motifs: bookMotifs }, bookPdf, bookPlan)
+        : await bookPdf(paginated, { css, motifs: bookMotifs }),
     )
     writeFileSync(path.join(site, `book-keeps-${hebrew ? 'he' : 'en'}.pdf`), await bookPdf(keepBookFixture(hebrew, 'paginated')))
-    writeFileSync(path.join(site, `book-keeps-continuous-${hebrew ? 'he' : 'en'}.pdf`), await bookPdf(keepBookFixture(hebrew, 'continuous')))
+    writeFileSync(
+      path.join(site, `book-keeps-continuous-${hebrew ? 'he' : 'en'}.pdf`),
+      await bookPdf(keepBookFixture(hebrew, 'continuous')),
+    )
     const parts = partsFixture(hebrew)
     writeFileSync(
       path.join(site, `book-parts-${hebrew ? 'he' : 'en'}.pdf`),

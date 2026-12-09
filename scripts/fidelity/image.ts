@@ -1,5 +1,13 @@
 import path from 'node:path'
-import { buildProofTable, fromGray, fromPress, type Profile, type ProofTable, proofPixels, readProfile } from '../../packages/render/src/color/index.ts'
+import {
+  buildProofTable,
+  fromGray,
+  fromPress,
+  type Profile,
+  type ProofTable,
+  proofPixels,
+  readProfile,
+} from '../../packages/render/src/color/index.ts'
 import { DEFAULT_NEUTRAL_TOLERANCE, pressColor, snapsToNeutral } from '../../packages/render/src/press/color-policy.ts'
 import { type Box, type Difference, differencePixels } from '../verify/pixel-difference.ts'
 import {
@@ -59,7 +67,7 @@ export function glyphLineBoxes(file: string, width: number, height: number): Gly
       }
     }
   }
-  const bands: Array<{ top: number; bottom: number }> = []
+  const bands: { top: number; bottom: number }[] = []
   for (let y = 0; y < height; y++) {
     if (!occupied[y]) continue
     const top = y
@@ -97,11 +105,34 @@ export function proofPressPixels(profile: Profile, table: ProofTable, source: Ui
   return proved
 }
 
-export function proofImage(reference: string, destination: string, width: number, height: number, table: ProofTable, profile?: Profile): void {
+export function proofImage(
+  reference: string,
+  destination: string,
+  width: number,
+  height: number,
+  table: ProofTable,
+  profile?: Profile,
+): void {
   const source = rgbPixels(reference, width, height)
   const proved = profile?.colorSpace === 'CMYK' ? proofPressPixels(profile, table, source) : proofPixels(table, source)
   const result = Bun.spawnSync(
-    ['ffmpeg', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${width}x${height}`, '-i', '-', '-frames:v', '1', '-y', destination],
+    [
+      'ffmpeg',
+      '-loglevel',
+      'error',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-s',
+      `${width}x${height}`,
+      '-i',
+      '-',
+      '-frames:v',
+      '1',
+      '-y',
+      destination,
+    ],
     { stdin: proved, stdout: 'pipe', stderr: 'pipe' },
   )
   if (result.exitCode !== 0) throw new Error(`Could not make ${path.basename(destination)}: ${result.stderr.toString().trim()}`)
@@ -109,7 +140,8 @@ export function proofImage(reference: string, destination: string, width: number
 
 export function deviceToSrgb(profile: Profile, source: Uint8Array): Uint8ClampedArray {
   const channels = profile.colorSpace === 'CMYK' ? 4 : profile.colorSpace === 'GRAY' ? 1 : 0
-  if (!channels || source.length % channels !== 0) throw new Error(`Unexpected ${profile.colorSpace.trim()} device pixel byte length ${source.length}.`)
+  if (!channels || source.length % channels !== 0)
+    throw new Error(`Unexpected ${profile.colorSpace.trim()} device pixel byte length ${source.length}.`)
   const result = new Uint8ClampedArray((source.length / channels) * 3)
   for (let sourceOffset = 0, destinationOffset = 0; sourceOffset < source.length; sourceOffset += channels, destinationOffset += 3) {
     const rgb =
@@ -128,13 +160,35 @@ export function deviceToSrgb(profile: Profile, source: Uint8Array): Uint8Clamped
   return result
 }
 
-export async function modelPressRaster(source: string, destination: string, width: number, height: number, profile: Profile): Promise<void> {
+export async function modelPressRaster(
+  source: string,
+  destination: string,
+  width: number,
+  height: number,
+  profile: Profile,
+): Promise<void> {
   const channels = profile.colorSpace === 'CMYK' ? 4 : profile.colorSpace === 'GRAY' ? 1 : undefined
   if (!channels) throw new Error(`Cannot model a ${profile.colorSpace.trim()} press raster.`)
   const bytes = new Uint8Array(await Bun.file(source).arrayBuffer())
   const proved = deviceToSrgb(profile, decodeDeviceTiff(bytes, width, height, channels))
   const result = Bun.spawnSync(
-    ['ffmpeg', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${width}x${height}`, '-i', '-', '-frames:v', '1', '-y', destination],
+    [
+      'ffmpeg',
+      '-loglevel',
+      'error',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-s',
+      `${width}x${height}`,
+      '-i',
+      '-',
+      '-frames:v',
+      '1',
+      '-y',
+      destination,
+    ],
     { stdin: proved, stdout: 'pipe', stderr: 'pipe' },
   )
   if (result.exitCode !== 0) throw new Error(`Could not make ${path.basename(destination)}: ${result.stderr.toString().trim()}`)
@@ -219,7 +273,15 @@ export function alignmentFromPixels(
   }
 }
 
-export function difference(reference: string, actual: string, width: number, height: number, box?: Box, mask?: Uint8Array, selected = true): Difference {
+export function difference(
+  reference: string,
+  actual: string,
+  width: number,
+  height: number,
+  box?: Box,
+  mask?: Uint8Array,
+  selected = true,
+): Difference {
   const left = rgbPixels(reference, width, height)
   const right = rgbPixels(actual, width, height)
   return differencePixels(left, right, width, height, mask, selected, box)
@@ -229,7 +291,23 @@ export function writeMask(mask: Uint8Array, destination: string, width: number, 
   if (mask.length !== width * height) throw new Error('Unexpected mask size.')
   const pixels = Uint8Array.from(mask, (value) => (value ? 255 : 0))
   const result = Bun.spawnSync(
-    ['ffmpeg', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', `${width}x${height}`, '-i', '-', '-frames:v', '1', '-y', destination],
+    [
+      'ffmpeg',
+      '-loglevel',
+      'error',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'gray',
+      '-s',
+      `${width}x${height}`,
+      '-i',
+      '-',
+      '-frames:v',
+      '1',
+      '-y',
+      destination,
+    ],
     { stdin: pixels, stdout: 'pipe', stderr: 'pipe' },
   )
   if (result.exitCode !== 0) throw new Error(`Could not make ${path.basename(destination)}: ${result.stderr.toString().trim()}`)

@@ -8,11 +8,17 @@ import { labelRawInline, type RawInlineIndicator, selectedRawInlineAtom } from '
 import { type RichEditorState, richEditorState, richKeyboard } from './markdown-rich-commands.ts'
 import { richExtensions } from './markdown-rich-extensions.ts'
 import { LOCKED_BLOCK_NAME, LockedBlock } from './markdown-rich-locked.ts'
-import { RAW_INLINE_ATTRIBUTE, RAW_INLINE_DISPLAY_ATTRIBUTE, RAW_INLINE_NAME, RAW_INLINE_SOURCE_ATTRIBUTE, RawInline } from './markdown-rich-raw-inline.ts'
+import {
+  RAW_INLINE_ATTRIBUTE,
+  RAW_INLINE_DISPLAY_ATTRIBUTE,
+  RAW_INLINE_NAME,
+  RAW_INLINE_SOURCE_ATTRIBUTE,
+  RawInline,
+} from './markdown-rich-raw-inline.ts'
 
 if (!customElements.get(HEADLESS_ELEMENTS.page)) customElements.define(HEADLESS_ELEMENTS.page, SegnaviaPage)
 
-type LockedViewOptions = {
+interface LockedViewOptions {
   alertLabels?: Record<string, string>
   css: () => string
   fontReferences: FontReference[]

@@ -59,11 +59,13 @@ test('carries structure numbering fields into book entries', () => {
 test('refuses invalid structure numbering with remedies', () => {
   const root = { type: 'document' as const, kind: 'book' as const, title: 'Book', mode: 'continuous' as const }
   for (const restart of [0, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
-    expect(() => Document.parse({ ...root, children: [{ type: 'part', name: 'one', numbering: { chapters: { restart } }, children: [] }] })).toThrow(
-      'restart must be a positive',
-    )
+    expect(() =>
+      Document.parse({ ...root, children: [{ type: 'part', name: 'one', numbering: { chapters: { restart } }, children: [] }] }),
+    ).toThrow('restart must be a positive')
   }
-  expect(() => Document.parse({ ...root, numbering: { chapters: { style: 'decimal' } }, children: [] })).toThrow('Invalid option: expected one of')
+  expect(() => Document.parse({ ...root, numbering: { chapters: { style: 'decimal' } }, children: [] })).toThrow(
+    'Invalid option: expected one of',
+  )
 })
 
 test('refuses structure numbers outside the effective style range at parse', () => {
@@ -107,6 +109,9 @@ test('refuses structure numbers outside the effective style range at parse', () 
     ],
   })
   expect(issues(restart)).toContainEqual(
-    expect.objectContaining({ path: ['children', 0, 'numbering', 'chapters', 'restart'], message: expect.stringContaining('hebrew maximum 9999') }),
+    expect.objectContaining({
+      path: ['children', 0, 'numbering', 'chapters', 'restart'],
+      message: expect.stringContaining('hebrew maximum 9999'),
+    }),
   )
 })

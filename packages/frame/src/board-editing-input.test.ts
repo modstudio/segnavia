@@ -6,7 +6,7 @@ import type { BoardEditingBridge } from './board-editing-seam.ts'
 import { boardEditorFlags } from './board-editing-types.ts'
 
 class TestElement {
-  dataset: DOMStringMap = {} as DOMStringMap
+  dataset: DOMStringMap = {}
 }
 
 const board: Board = {

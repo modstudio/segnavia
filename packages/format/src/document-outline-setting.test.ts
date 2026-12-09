@@ -35,7 +35,13 @@ test('defaults outline depth for books and printed documents and refuses it for 
   ).toEqual({ depth: 6 })
   for (const input of [
     { type: 'document', kind: 'page', outline: { depth: 2 }, children: [{ type: 'page', body: { html: '<p>Body</p>' } }] },
-    { type: 'document', kind: 'deck', title: 'Deck', outline: { depth: 2 }, children: [{ type: 'slide', content: { kind: 'html', html: '' } }] },
+    {
+      type: 'document',
+      kind: 'deck',
+      title: 'Deck',
+      outline: { depth: 2 },
+      children: [{ type: 'slide', content: { kind: 'html', html: '' } }],
+    },
   ]) {
     expect(() => Document.parse(input)).toThrow(/root field outline is not allowed/)
   }

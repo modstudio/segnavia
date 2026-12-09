@@ -57,7 +57,9 @@ describe('library logo motif', () => {
       signal: new AbortController().signal,
       logoBrand: 'brand "house"',
     }
-    expect(await motifPlacementRefusals('<i data-motif="segnavia:logo"></i>', options)).toEqual([expect.stringContaining('the logo of brand "house"')])
+    expect(await motifPlacementRefusals('<i data-motif="segnavia:logo"></i>', options)).toEqual([
+      expect.stringContaining('the logo of brand "house"'),
+    ])
     expect(await motifPlacementRefusals('<i data-motif="segnavia:logo" data-motif-version="missing"></i>', { ...options, logo })).toEqual([
       expect.stringContaining('logo version "missing" of brand "house"'),
     ])

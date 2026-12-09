@@ -21,7 +21,10 @@ function addIssue(entries: Map<string, PreflightEntry[]>, slide: Slide, device: 
   entries.set(slide.id, [...(entries.get(slide.id) ?? []), issue(slide, device)])
 }
 
-export function deviceShotEntries(deck: NonNullable<DeckState['deck']>, resolved: ReadonlyMap<string, Extract<ResolvedContent, { kind: 'shot' }>>) {
+export function deviceShotEntries(
+  deck: NonNullable<DeckState['deck']>,
+  resolved: ReadonlyMap<string, Extract<ResolvedContent, { kind: 'shot' }>>,
+) {
   const entries = new Map<string, PreflightEntry[]>()
   const fallbacks = deviceShotFallbacks(deck).fallbacks
   for (const device of DEVICE_SHOT_DEVICES) {
@@ -57,6 +60,7 @@ export function setStagePreflightSurface(
     known = { deck, content: new Map() }
     resolvedShots.set(target, known)
   }
-  if (slide && content?.kind === 'shot' && 'kind' in slide.content && slide.content.kind === 'shot-ref') known.content.set(slide.id, content)
+  if (slide && content?.kind === 'shot' && 'kind' in slide.content && slide.content.kind === 'shot-ref')
+    known.content.set(slide.id, content)
   coordinator.setEntries(deviceShotEntries(deck, known.content))
 }

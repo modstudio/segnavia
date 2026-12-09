@@ -97,7 +97,13 @@ const source = (direction: 'ltr' | 'rtl' = 'ltr'): OutlineSource => ({
   headings: [
     { id: 'one', title: direction === 'rtl' ? 'פרק ראשון' : 'One', level: 1, listed, block: 'one' },
     { id: 'three', title: direction === 'rtl' ? 'סעיף שלישי' : 'Three', level: 3, listed, block: 'three' },
-    { id: 'unlisted', title: direction === 'rtl' ? 'לא ברשימה' : 'Unlisted', level: 2, listed: { contents: true, outline: false }, block: 'unlisted' },
+    {
+      id: 'unlisted',
+      title: direction === 'rtl' ? 'לא ברשימה' : 'Unlisted',
+      level: 2,
+      listed: { contents: true, outline: false },
+      block: 'unlisted',
+    },
   ],
 })
 
@@ -114,14 +120,24 @@ function composedFixture(direction: 'ltr' | 'rtl' = 'ltr') {
   unlisted.textContent = direction === 'rtl' ? 'לא ברשימה' : 'Unlisted'
   const unlistedBody = new FixtureElement('p')
   unlistedBody.textContent = direction === 'rtl' ? 'גוף הכותרת שאינה ברשימה' : 'Body after the unlisted heading'
-  const flow = new FixtureElement('section', { id: 'chapter', 'data-segnavia-flow': 'chapter' }).append(one, oneBody, three, threeBody, unlisted, unlistedBody)
+  const flow = new FixtureElement('section', { id: 'chapter', 'data-segnavia-flow': 'chapter' }).append(
+    one,
+    oneBody,
+    three,
+    threeBody,
+    unlisted,
+    unlistedBody,
+  )
   return { document: new FixtureDocument(flow), flow, one, three, unlisted }
 }
 
 describe('composer outline tags', () => {
   test('escapes outline titles at the composer script boundary (mutation: drop the less-than escape)', () => {
     const held = source()
-    const outline = { ...held, headings: held.headings.map((heading, index) => (index === 0 ? { ...heading, title: 'Before </script> after' } : heading)) }
+    const outline = {
+      ...held,
+      headings: held.headings.map((heading, index) => (index === 0 ? { ...heading, title: 'Before </script> after' } : heading)),
+    }
     const script = composerScript(JSON.stringify({ outline }).replace(/</g, '\\u003c'))
     expect(script.toLowerCase()).not.toContain('</script')
     expect(script).toContain('Before \\u003c/script> after')
@@ -187,7 +203,9 @@ describe('composer outline tags', () => {
     const continuation = new FixtureElement('section')
     addMissingComposerHeadings(opening as unknown as Element, fixture.document as unknown as Document, 'chapter', true, entries)
     addMissingComposerHeadings(continuation as unknown as Element, fixture.document as unknown as Document, 'chapter', false, entries)
-    const hidden = [...opening.children, ...continuation.children].filter((node) => node.getAttribute('data-segnavia-outline-heading') !== null)
+    const hidden = [...opening.children, ...continuation.children].filter(
+      (node) => node.getAttribute('data-segnavia-outline-heading') !== null,
+    )
     expect(hidden).toHaveLength(1)
     expect(opening.children).toHaveLength(1)
     expect(continuation.children).toHaveLength(0)
@@ -201,7 +219,13 @@ describe('composer outline tags', () => {
       headings: [{ id: 'chapter', title: 'Designed Part', level: 2, listed, block: 'chapter' }, ...source().headings],
     }
     const designedPage = new FixtureElement('div')
-    addMissingComposerHeadings(designedPage as unknown as Element, fixture.document as unknown as Document, 'chapter', true, composerTagEntries(outline))
+    addMissingComposerHeadings(
+      designedPage as unknown as Element,
+      fixture.document as unknown as Document,
+      'chapter',
+      true,
+      composerTagEntries(outline),
+    )
     const hidden = designedPage.children.filter((node) => node.getAttribute('data-segnavia-outline-heading') !== null)
     expect(hidden).toHaveLength(1)
     expect(hidden[0]?.getAttribute('aria-level')).toBe('1')

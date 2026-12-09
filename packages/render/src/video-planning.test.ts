@@ -36,7 +36,8 @@ const deck = {
   ],
 } as Deck
 
-const parseDeckVideoOptions = (source: Deck, options: DeckVideoOptions) => prepareDeckVideoOptions(source, parseRenderCallOptions('deckVideo', options))
+const parseDeckVideoOptions = (source: Deck, options: DeckVideoOptions) =>
+  prepareDeckVideoOptions(source, parseRenderCallOptions('deckVideo', options))
 
 describe('video options', () => {
   test('resolves defaults including captions and device', () => {
@@ -67,10 +68,13 @@ describe('video options', () => {
 
   test('requires host css when captions are enabled', () => {
     const options = { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4' }
-    const message = "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false."
+    const message =
+      "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false."
     expect(() => parseDeckVideoOptions(deck, options)).toThrow(message)
     expect(() => parseDeckVideoOptions(deck, { ...options, playerCss: '' })).toThrow(message)
-    expect(parseDeckVideoOptions(deck, { ...options, playerCss: 'segnavia-player::part(caption){color:white}' })).toMatchObject({ captions: true })
+    expect(parseDeckVideoOptions(deck, { ...options, playerCss: 'segnavia-player::part(caption){color:white}' })).toMatchObject({
+      captions: true,
+    })
     expect(parseDeckVideoOptions(deck, { ...options, captions: false })).toMatchObject({ captions: false })
   })
 
@@ -79,25 +83,33 @@ describe('video options', () => {
     if (!first?.narration || first.narration.kind === 'text') throw new Error('Expected voiced narration.')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, outputPath: 'x' })).toThrow('pass an even width')
     expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('1 through 60')
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: '' })).toThrow('pass the MP4 output file path')
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('pass an even width')
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x', playerCss: '@import "theme.css"' })).toThrow(
-      'playerCss contains @import',
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: '' })).toThrow(
+      'pass the MP4 output file path',
     )
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 17, height: 1080 }, fps: 61, outputPath: 'x' })).toThrow('pass an even width')
+    expect(() =>
+      parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, fps: 61, outputPath: 'x', playerCss: '@import "theme.css"' }),
+    ).toThrow('playerCss contains @import')
     const controller = new AbortController()
     controller.abort()
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', signal: controller.signal })).toThrow('signal')
+    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', signal: controller.signal })).toThrow(
+      'signal',
+    )
     const live = { ...deck, slides: [{ ...first, narration: { ...first.narration, live: true } }] } as Deck
     expect(() => parseDeckVideoOptions(live, { size: { width: 1920, height: 1080 }, outputPath: 'x' })).toThrow('slide 1')
     expect(() =>
-      parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: null as unknown as Record<string, string> }),
+      parseDeckVideoOptions(deck, {
+        size: { width: 1920, height: 1080 },
+        outputPath: 'x',
+        playerStyle: null as unknown as Record<string, string>,
+      }),
     ).toThrow('needs to be a plain object')
     class PlayerStyleInput {
       '--segnavia-caption-size' = '18px'
     }
-    expect(() => parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: new PlayerStyleInput() })).toThrow(
-      'needs to be a plain object',
-    )
+    expect(() =>
+      parseDeckVideoOptions(deck, { size: { width: 1920, height: 1080 }, outputPath: 'x', playerStyle: new PlayerStyleInput() }),
+    ).toThrow('needs to be a plain object')
     expect(() =>
       parseDeckVideoOptions(deck, {
         size: { width: 1920, height: 1080 },

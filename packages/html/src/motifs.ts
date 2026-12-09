@@ -95,7 +95,11 @@ export function libraryMotifPlacementRefusal(html: string, allowHeadTemplate = f
   })
   if (!placed) return undefined
   if (placed.attribs[MOTIF_ATTRIBUTE] === HEAD_TEMPLATE_MOTIF) {
-    return refusal(placed, 'a head-template placement outside parent head, foot or region HTML', 'move it into a parent head, foot or region')
+    return refusal(
+      placed,
+      'a head-template placement outside parent head, foot or region HTML',
+      'move it into a parent head, foot or region',
+    )
   }
   return refusal(placed, `a host motif key because "${LIBRARY_MOTIF_PREFIX}" is reserved for library motifs`, 'rename the motif key')
 }
@@ -140,7 +144,12 @@ function refuse(state: ExpansionState, element: Element, problem: string, remedy
   return false
 }
 
-function placementValues(element: Element, motif: Motif, inheritedLang: string | undefined, state: ExpansionState): Record<string, string> | undefined {
+function placementValues(
+  element: Element,
+  motif: Motif,
+  inheritedLang: string | undefined,
+  state: ExpansionState,
+): Record<string, string> | undefined {
   const known = new Set(motif.fields.map((field) => motifFieldAttribute(field.key).toLowerCase()))
   known.add(motifFieldAttribute('lang').toLowerCase())
   const unknown = Object.keys(element.attribs).filter((name) => name.startsWith(`${MOTIF_ATTRIBUTE}-`) && !known.has(name))
@@ -160,7 +169,12 @@ function placementValues(element: Element, motif: Motif, inheritedLang: string |
       continue
     }
     if (field.choices && !field.choices.includes(value)) {
-      refuse(state, element, `an allowed value for field "${field.key}"`, `set ${motifFieldAttribute(field.key)} to one of ${field.choices.join(', ')}`)
+      refuse(
+        state,
+        element,
+        `an allowed value for field "${field.key}"`,
+        `set ${motifFieldAttribute(field.key)} to one of ${field.choices.join(', ')}`,
+      )
       return undefined
     }
     values[field.key] = value
@@ -176,7 +190,12 @@ function replaceChildren(element: Element, html: string): void {
   element.children = children
 }
 
-function expandLogoElement(element: Element, logo: BrandLogo | undefined, logoBrand = "the document's brand", state?: ExpansionState): void {
+function expandLogoElement(
+  element: Element,
+  logo: BrandLogo | undefined,
+  logoBrand = "the document's brand",
+  state?: ExpansionState,
+): void {
   const versionName = element.attribs[LOGO_VERSION_ATTRIBUTE]
   if (!logo) {
     const problem = `the logo of ${logoBrand}`
@@ -228,7 +247,9 @@ export function expandLogoMotifs(html: string, logo: BrandLogo | undefined, logo
 function needsHostData(html: string, options: ExpandMotifsOptions): boolean {
   const deferred = new Set(options.deferPaths ?? [])
   const names = new Set(Object.values(bindingNames(options.prefix)))
-  return elements(parse(html).children).some((held) => Object.entries(held.attribs).some(([name, path]) => names.has(name) && !deferred.has(bindingRoot(path))))
+  return elements(parse(html).children).some((held) =>
+    Object.entries(held.attribs).some(([name, path]) => names.has(name) && !deferred.has(bindingRoot(path))),
+  )
 }
 
 async function fillVersion(html: string, placement: MotifPlacement, element: Element, state: ExpansionState): Promise<string | undefined> {
@@ -238,7 +259,12 @@ async function fillVersion(html: string, placement: MotifPlacement, element: Ele
     const deferred = new Set(state.options.deferPaths ?? [])
     for (const context of [RECORD_CONTEXT, AS_OF_CONTEXT]) {
       if (!deferred.has(context) || !Object.hasOwn(data, context)) continue
-      refuse(state, element, `the reserved ${context} context because host data contains that key`, `remove ${context} from MotifSource.data`)
+      refuse(
+        state,
+        element,
+        `the reserved ${context} context because host data contains that key`,
+        `remove ${context} from MotifSource.data`,
+      )
       return undefined
     }
   }
@@ -278,7 +304,12 @@ async function motifFor(element: Element, state: ExpansionState): Promise<Motif 
     return undefined
   }
   if (motif.key.startsWith(LIBRARY_MOTIF_PREFIX)) {
-    refuse(state, element, `a host MotifSource result key because "${LIBRARY_MOTIF_PREFIX}" is reserved for library motifs`, 'rename the motif key')
+    refuse(
+      state,
+      element,
+      `a host MotifSource result key because "${LIBRARY_MOTIF_PREFIX}" is reserved for library motifs`,
+      'rename the motif key',
+    )
     return undefined
   }
   return motif
@@ -298,7 +329,12 @@ async function expandPlacement(element: Element, inheritedLang: string | undefin
   const motif = await motifFor(element, state)
   if (!motif) return
   if (stack.includes(motif.key)) {
-    refuse(state, element, `an acyclic motif path because "${motif.key}" occurs in ${[...stack, motif.key].join(' -> ')}`, 'remove the motif cycle')
+    refuse(
+      state,
+      element,
+      `an acyclic motif path because "${motif.key}" occurs in ${[...stack, motif.key].join(' -> ')}`,
+      'remove the motif cycle',
+    )
     return
   }
   if (stack.length >= MOTIF_DEPTH_LIMIT) {
@@ -350,7 +386,11 @@ async function expandNodes(nodes: ChildNode[], inheritedLang: string | undefined
     if (
       Object.hasOwn(node.attribs, MOTIF_ATTRIBUTE) &&
       node.attribs[MOTIF_ATTRIBUTE] !== HEAD_TEMPLATE_MOTIF &&
-      !(state.options.deferLibrary && node.attribs[MOTIF_ATTRIBUTE] !== LOGO_MOTIF && (node.attribs[MOTIF_ATTRIBUTE] ?? '').startsWith(LIBRARY_MOTIF_PREFIX))
+      !(
+        state.options.deferLibrary &&
+        node.attribs[MOTIF_ATTRIBUTE] !== LOGO_MOTIF &&
+        (node.attribs[MOTIF_ATTRIBUTE] ?? '').startsWith(LIBRARY_MOTIF_PREFIX)
+      )
     )
       await expandPlacement(node, inheritedLang, stack, state)
     else await expandNodes(node.children, inheritedLang, stack, state)
@@ -364,7 +404,11 @@ export function documentLanguage(html: string): string | undefined {
   return lang || undefined
 }
 
-async function run(html: string, options: ExpandMotifsOptions, validateOnly: boolean): Promise<{ document: Document; state: ExpansionState }> {
+async function run(
+  html: string,
+  options: ExpandMotifsOptions,
+  validateOnly: boolean,
+): Promise<{ document: Document; state: ExpansionState }> {
   const document = parse(html)
   const state: ExpansionState = {
     options,

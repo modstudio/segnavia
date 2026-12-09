@@ -44,8 +44,11 @@ describe('fontReferenceRefusals', () => {
   })
 
   test('agreeing local CSS and declared app vars are accepted', () => {
-    const html = '<p style=\'font-family: "Some Local Face", var(--segnavia-font-serif)\'></p><style>h1{font-family:var(--segnavia-font-heading)}</style>'
-    expect(fontReferenceRefusals(html, [{ local: 'Some Local Face', fallback: 'serif' }, { app: 'serif' }, { app: 'heading' }], known)).toEqual([])
+    const html =
+      '<p style=\'font-family: "Some Local Face", var(--segnavia-font-serif)\'></p><style>h1{font-family:var(--segnavia-font-heading)}</style>'
+    expect(
+      fontReferenceRefusals(html, [{ local: 'Some Local Face', fallback: 'serif' }, { app: 'serif' }, { app: 'heading' }], known),
+    ).toEqual([])
   })
 
   test('font shorthand without a fallback is refused like font-family', () => {

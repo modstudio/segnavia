@@ -49,7 +49,9 @@ function html(document: Document): string {
 }
 
 function serializedBlocks(document: Document): Map<string, string> {
-  return new Map(blockElements(parse(html(document)).children).map((element) => [element.attribs['data-segnavia-id'] as string, serialize(element)]))
+  return new Map(
+    blockElements(parse(html(document)).children).map((element) => [element.attribs['data-segnavia-id'] as string, serialize(element)]),
+  )
 }
 
 function related(document: Document, id: string): Set<string> {

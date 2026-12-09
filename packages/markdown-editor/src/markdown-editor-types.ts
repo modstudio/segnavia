@@ -21,5 +21,8 @@ export interface SegnaviaMarkdownEditor extends Omit<HTMLElement, 'title'> {
   alertLabels: Partial<AlertLabels> | undefined
   labels: Partial<MarkdownEditorLabels>
   unstyled: boolean
-  run<C extends MarkdownEditorCommand>(command: C, args?: C extends keyof MarkdownEditorCommandArgs ? MarkdownEditorCommandArgs[C] : never): boolean
+  run<C extends MarkdownEditorCommand>(
+    command: C,
+    args?: C extends keyof MarkdownEditorCommandArgs ? MarkdownEditorCommandArgs[C] : never,
+  ): boolean
 }

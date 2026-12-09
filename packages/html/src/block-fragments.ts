@@ -113,7 +113,9 @@ function addressLabel(address: ContentAddress): string {
 }
 
 function refuseAddress(address: ContentAddress): never {
-  throw new Error(`${addressLabel(address)} is unknown; use a present HTML content field and, for a record field, a present key to clear this refusal`)
+  throw new Error(
+    `${addressLabel(address)} is unknown; use a present HTML content field and, for a record field, a present key to clear this refusal`,
+  )
 }
 
 export function sameAddress(left: ContentAddress, right: ContentAddress): boolean {
@@ -139,7 +141,9 @@ function fieldFragments(node: HeldNode, field: string, shape: Exclude<FragmentSh
   const keys = fragmentShapeTakesKey(shape) ? Object.keys(object(content) ?? {}) : [undefined]
   return keys.flatMap((key) => {
     const html = FRAGMENT_ACCESSORS[shape].read(content, key)
-    return html === undefined ? [] : [{ address: { node: node.id, field, ...(key === undefined ? {} : { key }) }, html, node, content, shape }]
+    return html === undefined
+      ? []
+      : [{ address: { node: node.id, field, ...(key === undefined ? {} : { key }) }, html, node, content, shape }]
   })
 }
 

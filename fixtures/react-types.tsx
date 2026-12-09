@@ -8,8 +8,8 @@ const stage: StageProps = { neighbors: true, fit: 'viewport' }
 const paperPicker: PaperPickerProps = { value: { paper: 'a4', orientation: 'portrait' }, onChange: (event) => event.detail.paper }
 const itemSettings: ItemSettingsProps = { fill: 'mina', onSegnaviaFillSelect: (event) => event.detail }
 
-const playerFromIntrinsic: PlayerProps = {} as React.JSX.IntrinsicElements['segnavia-player']
-const intrinsicFromPlayer: React.JSX.IntrinsicElements['segnavia-player'] = {} as PlayerProps
+const playerFromIntrinsic: PlayerProps = {}
+const intrinsicFromPlayer: React.JSX.IntrinsicElements['segnavia-player'] = {}
 
 const negativePropAssertions: [
   Assert<'to' extends keyof PlayerProps ? false : true>,

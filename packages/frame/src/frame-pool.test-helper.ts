@@ -100,7 +100,7 @@ export class FramePoolTestElement {
   }
 
   closest(selector: string): FramePoolTestElement | null {
-    const slideId = selector.match(/^\[data-slide-id="(.+)"\]$/)?.[1]
+    const slideId = /^\[data-slide-id="(.+)"\]$/.exec(selector)?.[1]
     let candidate: FramePoolTestElement | null = this
     while (candidate) {
       if ((slideId && candidate.dataset.slideId === slideId) || candidate.matches(selector)) return candidate
@@ -139,7 +139,12 @@ export function installFramePoolTestDocument(): () => void {
   return () => Object.assign(globalThis, previous)
 }
 
-export type FrameEvent = { kind: 'mounted' | 'released'; slideId: string; content: ResolvedContent; connected?: boolean }
+export interface FrameEvent {
+  kind: 'mounted' | 'released'
+  slideId: string
+  content: ResolvedContent
+  connected?: boolean
+}
 
 const deck = Deck.parse({
   title: 'Frames',

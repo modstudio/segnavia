@@ -43,7 +43,12 @@ export function fitSection(board: Board, shapes: BoardShapes, sectionId: string)
 }
 
 function contains(rectangle: Box, point: Point): boolean {
-  return point.x >= rectangle.x && point.x <= rectangle.x + rectangle.width && point.y >= rectangle.y && point.y <= rectangle.y + rectangle.height
+  return (
+    point.x >= rectangle.x &&
+    point.x <= rectangle.x + rectangle.width &&
+    point.y >= rectangle.y &&
+    point.y <= rectangle.y + rectangle.height
+  )
 }
 
 export function assignMembership(
@@ -69,7 +74,9 @@ export function assignMembership(
     sections: board.sections.map((section) => {
       const items = section.items.filter((id) => !moved.has(id) || assignments.get(id) === section.id)
       const existing = new Set(items)
-      const appended = ids.filter((id, index) => moved.has(id) && assignments.get(id) === section.id && !existing.has(id) && ids.indexOf(id) === index)
+      const appended = ids.filter(
+        (id, index) => moved.has(id) && assignments.get(id) === section.id && !existing.has(id) && ids.indexOf(id) === index,
+      )
       return { ...section, items: [...items, ...appended] }
     }),
   }
@@ -86,10 +93,15 @@ function clearingDelta(anchor: Box, neighbor: Box): Point {
     { x: 0, y: anchor.y - SECTION_GAP - (neighbor.y + neighbor.height) },
     { x: 0, y: anchor.y + anchor.height + SECTION_GAP - neighbor.y },
   ]
-  return candidates.reduce((best, candidate) => (Math.abs(candidate.x) + Math.abs(candidate.y) < Math.abs(best.x) + Math.abs(best.y) ? candidate : best))
+  return candidates.reduce((best, candidate) =>
+    Math.abs(candidate.x) + Math.abs(candidate.y) < Math.abs(best.x) + Math.abs(best.y) ? candidate : best,
+  )
 }
 
-type Entity = { kind: 'section' | 'item' | 'label'; id: string }
+interface Entity {
+  kind: 'section' | 'item' | 'label'
+  id: string
+}
 
 function entityRectangle(board: Board, shapes: BoardShapes, entity: Entity): Box | undefined {
   if (entity.kind === 'section') return board.sections.find((section) => section.id === entity.id)?.rectangle

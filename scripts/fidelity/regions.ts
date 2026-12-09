@@ -105,7 +105,7 @@ export async function computedStyleFacts(root: Locator): Promise<ComputedStyleFa
   )
 }
 
-export async function fidelityRegions(root: Locator): Promise<Array<{ name: string; box: Box }>> {
+export async function fidelityRegions(root: Locator): Promise<{ name: string; box: Box }[]> {
   return root.locator('[data-fidelity]').evaluateAll((elements) =>
     elements.map((element) => {
       const box = element.getBoundingClientRect()
@@ -129,7 +129,7 @@ export function regionMask(boxes: Box[], width: number, height: number, scale: n
   return mask
 }
 
-export function offsetBoxes(items: Array<{ box: Box }>, x: number, y: number): void {
+export function offsetBoxes(items: { box: Box }[], x: number, y: number): void {
   for (const item of items) {
     item.box.x -= x
     item.box.y -= y

@@ -13,7 +13,9 @@ function refusal(brand: unknown, document: unknown): string {
 describe('mergeStyleSheets', () => {
   test('replaces a brand logo as one value', () => {
     const result = mergeStyleSheets(
-      sheet({ logo: { src: 'https://brand.example/logo.svg', alt: 'Brand', versions: { mono: { src: 'https://brand.example/mono.svg' } } } }),
+      sheet({
+        logo: { src: 'https://brand.example/logo.svg', alt: 'Brand', versions: { mono: { src: 'https://brand.example/mono.svg' } } },
+      }),
       sheet({ logo: { src: 'data:image/png;base64,AAAA', alt: 'Document' } }),
     )
     expect(result).toMatchObject({ ok: true, sheet: { logo: { src: 'data:image/png;base64,AAAA', alt: 'Document' } } })
@@ -51,9 +53,9 @@ describe('mergeStyleSheets', () => {
     expect(refusal({}, { textStyles: { body: { kind: 'paragraph', basedOn: 'missing' } } })).toMatch(
       /textStyles\.body\.basedOn.*unknown.*add that text style or remove basedOn.*clear this refusal/,
     )
-    expect(refusal({ textStyles: { emphasis: { kind: 'character' } } }, { textStyles: { body: { kind: 'paragraph', basedOn: 'emphasis' } } })).toMatch(
-      /textStyles\.body\.basedOn.*character style, not a paragraph style.*same kind.*clear this refusal/,
-    )
+    expect(
+      refusal({ textStyles: { emphasis: { kind: 'character' } } }, { textStyles: { body: { kind: 'paragraph', basedOn: 'emphasis' } } }),
+    ).toMatch(/textStyles\.body\.basedOn.*character style, not a paragraph style.*same kind.*clear this refusal/)
   })
 
   test('refuses cycles and chains deeper than eight', () => {
@@ -69,7 +71,12 @@ describe('mergeStyleSheets', () => {
 
   test('refuses a token missing from the property-specific group', () => {
     expect(
-      refusal({ tokens: { dimensions: { ink: { value: 1, unit: 'pt' } } } }, { textStyles: { body: { kind: 'paragraph', color: { token: 'ink' } } } }),
-    ).toMatch(/textStyles\.body\.color\.token.*unknown in tokens\.colors.*add tokens\.colors\.ink or use a literal value.*clear this refusal/)
+      refusal(
+        { tokens: { dimensions: { ink: { value: 1, unit: 'pt' } } } },
+        { textStyles: { body: { kind: 'paragraph', color: { token: 'ink' } } } },
+      ),
+    ).toMatch(
+      /textStyles\.body\.color\.token.*unknown in tokens\.colors.*add tokens\.colors\.ink or use a literal value.*clear this refusal/,
+    )
   })
 })

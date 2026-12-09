@@ -101,7 +101,13 @@ function groupContents(
   return { image, kind: 'single-image', structure }
 }
 
-function classifyMask(state: EffectsState, graphicsState: PDFDict, mask: PDFDict, source: PDFRawStream, resources: PDFDict | undefined): void {
+function classifyMask(
+  state: EffectsState,
+  graphicsState: PDFDict,
+  mask: PDFDict,
+  source: PDFRawStream,
+  resources: PDFDict | undefined,
+): void {
   state.masks.add(mask)
   const group = source.dict.lookupMaybe(key('Group'), PDFDict)
   const contents = groupContents(state.document, source, resources, state.budget)
@@ -111,7 +117,8 @@ function classifyMask(state: EffectsState, graphicsState: PDFDict, mask: PDFDict
   const structure = rule1Structure(state.document, graphicsState, mask, source, contents.structure, nested)
   const candidate: Rule1Candidate = {
     backdrop: blackBackdrop(mask) ? 'black' : 'other',
-    colorSpace: group && resolvedColorSpace(state.document, resolved(state.document, group.get(key('CS')))).kind === 'gray' ? 'gray' : 'other',
+    colorSpace:
+      group && resolvedColorSpace(state.document, resolved(state.document, group.get(key('CS')))).kind === 'gray' ? 'gray' : 'other',
     contents: contents.kind,
     structure,
     subtype: nameOf(mask.get(key('S'))) === 'Luminosity' ? 'luminosity' : 'other',
@@ -156,7 +163,12 @@ function matchingRectangle(operation: ContentOperation, bbox: number[]): boolean
   const rectangle = numericOperands(operation, 4)
   if (!rectangle) return false
   const [x = 0, y = 0, width = 0, height = 0] = rectangle
-  return close(x, bbox[0] ?? 0) && close(y, bbox[1] ?? 0) && close(width, (bbox[2] ?? 0) - (bbox[0] ?? 0)) && close(height, (bbox[3] ?? 0) - (bbox[1] ?? 0))
+  return (
+    close(x, bbox[0] ?? 0) &&
+    close(y, bbox[1] ?? 0) &&
+    close(width, (bbox[2] ?? 0) - (bbox[0] ?? 0)) &&
+    close(height, (bbox[3] ?? 0) - (bbox[1] ?? 0))
+  )
 }
 
 function colorFrom(operation: ContentOperation): PaintColor | undefined {
@@ -244,7 +256,8 @@ function advanceGraphics(operation: ContentOperation, current: ContentGraphics, 
     return current
   }
   if (operation.operator === 'Q') return stack.pop() ?? { color: undefined, matrix: IDENTITY_MATRIX }
-  if (operation.operator === 'cm') return { ...current, matrix: multiplyAffine(current.matrix, numericOperands(operation, 6) ?? IDENTITY_MATRIX) }
+  if (operation.operator === 'cm')
+    return { ...current, matrix: multiplyAffine(current.matrix, numericOperands(operation, 6) ?? IDENTITY_MATRIX) }
   return { ...current, color: colorFrom(operation) ?? current.color }
 }
 
@@ -306,7 +319,7 @@ function rewriteContent(
   const operations: ContentOperation[] = []
   visitContentOperations(bytes, (operation) => operations.push(operation))
   const graphicsStates = resources.lookupMaybe(key('ExtGState'), PDFDict)
-  const replacements: Array<{ end: number; start: number; text: string }> = []
+  const replacements: { end: number; start: number; text: string }[] = []
   const stack: ContentGraphics[] = []
   let graphics: ContentGraphics = { color: undefined, matrix: IDENTITY_MATRIX }
   for (let index = 0; index < operations.length; index++) {

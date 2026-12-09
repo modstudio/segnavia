@@ -54,7 +54,10 @@ export type Shot = z.infer<typeof Shot>
 const PublishedShotValue = closedObject({ src: z.string(), shot: Shot })
 
 function deviceShotRecord<Value extends z.ZodType>(value: Value, remedies: Readonly<Record<string, string>> = {}) {
-  const shape = Object.fromEntries(DEVICE_SHOT_DEVICES.map((device) => [device, value.optional()])) as Record<DeviceShotDevice, z.ZodOptional<Value>>
+  const shape = Object.fromEntries(DEVICE_SHOT_DEVICES.map((device) => [device, value.optional()])) as Record<
+    DeviceShotDevice,
+    z.ZodOptional<Value>
+  >
   return closedObject(shape, remedies)
 }
 
@@ -110,14 +113,21 @@ const VOICED_ONLY_KEYS = Object.keys(VoicedNarration.shape).filter((key) => !(ke
 
 function issueMessage(issue: z.core.$ZodIssue): string {
   const path = issue.path?.map(String).join('.')
-  if (issue.code === 'invalid_type' && path) return `${path}: expected ${issue.expected}; supply ${path} as ${issue.expected} to clear this refusal`
+  if (issue.code === 'invalid_type' && path)
+    return `${path}: expected ${issue.expected}; supply ${path} as ${issue.expected} to clear this refusal`
   return path ? `${path}: ${issue.message}` : issue.message
 }
 
-function schemaMessage(schema: typeof TextNarration | typeof VoicedNarration, input: unknown, preferredKeys: readonly string[] = []): string {
+function schemaMessage(
+  schema: typeof TextNarration | typeof VoicedNarration,
+  input: unknown,
+  preferredKeys: readonly string[] = [],
+): string {
   const result = schema.safeParse(input)
   if (result.success) return 'the narration does not match its kind; correct its fields to clear this refusal'
-  const preferred = result.error.issues.find((issue) => issue.code === 'unrecognized_keys' && issue.keys.some((key) => preferredKeys.includes(key)))
+  const preferred = result.error.issues.find(
+    (issue) => issue.code === 'unrecognized_keys' && issue.keys.some((key) => preferredKeys.includes(key)),
+  )
   return issueMessage(preferred ?? (result.error.issues[0] as z.core.$ZodIssue))
 }
 
@@ -272,7 +282,8 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
     }
     if (carrierIssue) issues.push({ field: 'cues', message: carrierIssue })
   }
-  if (annotations !== null) issues.push(...annotationCueIssues(narration, annotations).map((message) => ({ field: 'cues' as const, message })))
+  if (annotations !== null)
+    issues.push(...annotationCueIssues(narration, annotations).map((message) => ({ field: 'cues' as const, message })))
   const durationIssue = textDurationIssue(narration, deck, timing?.durationMs)
   if (durationIssue) issues.push(durationIssue)
   return issues
@@ -310,11 +321,19 @@ export const Deck = DeckShape.superRefine((deck, ctx) => {
       try {
         Placement.parse(slide.content.media, 'deck')
       } catch (error) {
-        ctx.addIssue({ code: 'custom', path: ['slides', index, 'content', 'media'], message: error instanceof Error ? error.message : String(error) })
+        ctx.addIssue({
+          code: 'custom',
+          path: ['slides', index, 'content', 'media'],
+          message: error instanceof Error ? error.message : String(error),
+        })
       }
     }
     for (const issue of narrationIssues(slide, deck))
-      ctx.addIssue({ code: 'custom', path: ['slides', index, 'narration', ...(issue.field === undefined ? [] : [issue.field])], message: issue.message })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['slides', index, 'narration', ...(issue.field === undefined ? [] : [issue.field])],
+        message: issue.message,
+      })
     for (const field of slideTimingIssues(slide)) {
       const kind = field === 'holdMs' ? 'without' : 'with'
       ctx.addIssue({ code: 'custom', path: ['slides', index, field], message: `${field} is allowed only ${kind} narration` })
@@ -345,7 +364,12 @@ export function deckLimitsExceeded(deck: Deck, limits: Limits): LimitExceeded[] 
     exceeded.push(limitExceeded('slides', deck.slides.length, limits.slides))
   }
   deck.slides.forEach((slide, index) => {
-    if (limits.slideBytes !== undefined && 'kind' in slide.content && slide.content.kind === 'html' && bytes(slide.content.html) > limits.slideBytes) {
+    if (
+      limits.slideBytes !== undefined &&
+      'kind' in slide.content &&
+      slide.content.kind === 'html' &&
+      bytes(slide.content.html) > limits.slideBytes
+    ) {
       const actual = bytes(slide.content.html)
       const where = `slide ${index + 1}`
       exceeded.push(limitExceeded('slideBytes', actual, limits.slideBytes, { where }))

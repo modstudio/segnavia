@@ -63,7 +63,7 @@ async function checkRtlRightEdge(h: Harness, board: Locator, first: Locator, pag
   await waitChanges(h.page, 1)
   const cells = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section.cells)
   })
@@ -87,7 +87,7 @@ async function checkSameSectionColumnDrop(h: Harness, board: Locator, first: Loc
   await waitChanges(h.page, 1)
   const reordered = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section)
   })
@@ -206,15 +206,20 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   })
   h.check(
     'attaching editing sends one settle change that stores cells and fits the section',
-    attached.changes.filter((kind) => kind === 'settle').length === 1 && attached.section.cells?.length === 2 && attached.section.rectangle.height > 236,
+    attached.changes.filter((kind) => kind === 'settle').length === 1 &&
+      attached.section.cells?.length === 2 &&
+      attached.section.rectangle.height > 236,
     JSON.stringify(attached),
   )
   await reset()
   const reassigned = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
-    return { cells: structuredClone(section.cells), changes: (window as unknown as DemoWindow).boardChanges.map((change) => change.edit.kind) }
+    return {
+      cells: structuredClone(section.cells),
+      changes: (window as unknown as DemoWindow).boardChanges.map((change) => change.edit.kind),
+    }
   })
   h.check(
     'assigning a host board with stored cells does not derive them or settle again',
@@ -272,7 +277,7 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   await waitChanges(h.page, 1)
   const rightEdge = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section)
   })
@@ -292,7 +297,7 @@ export async function checkBoardEditingSections(h: Harness, board: Locator, firs
   await waitChanges(h.page, 1)
   const bottomEdge = await board.evaluate((element) => {
     const section = boardValue(element).sections.find((entry) => entry.id === 'section') as DemoSection & {
-      cells: Array<{ id: string; row: number; column: number }>
+      cells: { id: string; row: number; column: number }[]
     }
     return structuredClone(section)
   })

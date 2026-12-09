@@ -119,7 +119,13 @@ export type PlacedSection = z.infer<typeof PlacedSection>
 
 const flowingFront = BookSection.extend({ kind: z.literal('front').optional() })
 
-export const BookFrontMatterEntry = z.discriminatedUnion('kind', [DesignedSection, TemplatedSection, BookContents, PlacedSection, flowingFront])
+export const BookFrontMatterEntry = z.discriminatedUnion('kind', [
+  DesignedSection,
+  TemplatedSection,
+  BookContents,
+  PlacedSection,
+  flowingFront,
+])
 export type BookFrontMatterEntry = z.infer<typeof BookFrontMatterEntry>
 
 export const Chapter = BookSection.omit({ contents: true }).extend({ title: Title })
@@ -142,13 +148,13 @@ export const BookItem: z.ZodType<BookItem> = z.lazy(() => z.union([Part, BookFro
 export type BookDivision = 'front' | 'body' | 'end'
 
 interface BookSectionLocation {
-  ancestry: Array<{
+  ancestry: {
     name: string
     title?: RunTextValue
     id: string
     number?: z.infer<typeof StructureNumber>
     numbering?: z.infer<typeof PartNumbering>
-  }>
+  }[]
   depth: number
   path: (string | number)[]
 }
@@ -169,7 +175,12 @@ export interface BookDivisions {
 /** The canonical reading order for every feature that consumes a book. */
 export function bookSections(book: BookDivisions): BookSectionEntry[] {
   const sections: BookSectionEntry[] = []
-  const walk = (items: BookItem[], division: BookDivision, parentPath: (string | number)[], ancestry: BookSectionEntry['ancestry']): void => {
+  const walk = (
+    items: BookItem[],
+    division: BookDivision,
+    parentPath: (string | number)[],
+    ancestry: BookSectionEntry['ancestry'],
+  ): void => {
     items.forEach((entry, index) => {
       const path = [...parentPath, index]
       if (!isPart(entry)) {
@@ -240,7 +251,10 @@ interface NamedSection {
   templated?: TemplatedSection
 }
 
-type Issue = { path: (string | number)[]; message: string }
+interface Issue {
+  path: (string | number)[]
+  message: string
+}
 
 function pathLabel(path: (string | number)[]): string {
   return path.join('.')
@@ -257,7 +271,12 @@ function namedSections(book: BookDivisions): NamedSection[] {
         templated: isTemplatedSection(entry) ? entry : undefined,
       }
     }
-    return { label: entry.title === undefined ? pathLabel(path) : plainText(entry.title), path, parentRules: entry.parentRules, legacyParents: entry.parents }
+    return {
+      label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
+      path,
+      parentRules: entry.parentRules,
+      legacyParents: entry.parents,
+    }
   })
 }
 
@@ -331,7 +350,7 @@ export function bookParentIssues(
     parentRules?: ParentRules
     templates: BookTemplate[]
   },
-): Array<{ path: (string | number)[]; message: string }> {
+): { path: (string | number)[]; message: string }[] {
   const issues: Issue[] = []
   if (book.mode === 'continuous' && hasKind(book, isDesignedSection)) {
     issues.push({

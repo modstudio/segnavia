@@ -68,6 +68,17 @@ export function rasterCssPixels(raster: Raster, x: number, y: number): number {
 
 export function rasterPdf(output: string, work: string, file: string, page = 1): Raster {
   const prefix = path.join(work, `${file}-${page}`)
-  execFileSync('pdftoppm', ['-r', '72', '-gray', '-f', String(page), '-l', String(page), '-singlefile', path.join(output, `${file}.pdf`), prefix])
+  execFileSync('pdftoppm', [
+    '-r',
+    '72',
+    '-gray',
+    '-f',
+    String(page),
+    '-l',
+    String(page),
+    '-singlefile',
+    path.join(output, `${file}.pdf`),
+    prefix,
+  ])
   return readPgm(`${prefix}.pgm`)
 }

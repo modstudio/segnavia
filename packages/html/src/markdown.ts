@@ -1,4 +1,12 @@
-import { type Direction, type OriginApproval, type Page, type PageBody, pageDirection, resolveDirection, type TextDirection } from '@segnavia/format'
+import {
+  type Direction,
+  type OriginApproval,
+  type Page,
+  type PageBody,
+  pageDirection,
+  resolveDirection,
+  type TextDirection,
+} from '@segnavia/format'
 import rehypeStringify from 'rehype-stringify'
 import remarkDirective from 'remark-directive'
 import remarkFrontmatter from 'remark-frontmatter'
@@ -11,7 +19,11 @@ import { MARKDOWN_CONVERTER_POLICY } from './markdown-policy.ts'
 import { printedSectionBodies } from './printed-section-flows.ts'
 import { sanitize } from './sanitize.ts'
 
-export type MarkdownHeading = { id: string; level: number; title: string }
+export interface MarkdownHeading {
+  id: string
+  level: number
+  title: string
+}
 export type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution'
 export type AlertLabels = Record<AlertKind, string>
 
@@ -47,7 +59,7 @@ export interface BodyHtmlOptions {
   origins?: Iterable<OriginApproval>
 }
 
-type Node = {
+interface Node {
   type: string
   value?: string
   depth?: number
@@ -59,7 +71,7 @@ type Node = {
   position?: { start: { offset?: number } }
 }
 
-type HastNode = {
+interface HastNode {
   type: 'element' | 'text'
   tagName?: string
   properties?: Record<string, unknown>
@@ -70,7 +82,10 @@ type HastNode = {
 const GEOMETRY_STYLE =
   '<style>:where([data-segnavia-overflow]){max-inline-size:100%;overflow-x:auto}:where([data-segnavia-overflow]>table){inline-size:max-content;min-inline-size:100%}@media print{:where([data-segnavia-overflow]){overflow-x:visible}:where([data-segnavia-overflow]>table){inline-size:100%;max-inline-size:100%;min-inline-size:0}:where([data-segnavia-overflow]>pre){white-space:pre-wrap}}</style>'
 
-type MarkdownResult = { html: string; outline: MarkdownHeading[] }
+interface MarkdownResult {
+  html: string
+  outline: MarkdownHeading[]
+}
 
 const memo = new WeakMap<object, Map<string, MarkdownResult>>()
 
@@ -179,7 +194,10 @@ function applyAlert(node: Node, labels: AlertLabels): void {
   const { kind } = marker
   first.value = (first.value ?? '').slice(marker.length)
   node.data = { hName: 'div', hProperties: { dataSegnaviaAlert: kind } }
-  node.children = [{ type: 'paragraph', children: [{ type: 'text', value: labels[kind] }], data: { hName: 'bdi' } }, ...(node.children ?? [])]
+  node.children = [
+    { type: 'paragraph', children: [{ type: 'text', value: labels[kind] }], data: { hName: 'bdi' } },
+    ...(node.children ?? []),
+  ]
 }
 
 function literalDirectives(node: Node, source: string): void {
@@ -267,7 +285,10 @@ function convert(markdown: string, options: BodyHtmlOptions): MarkdownResult {
     .use(hastPlugin)
     .use(rehypeStringify)
     .processSync(markdown)
-  return { html: `${GEOMETRY_STYLE}${sanitize(String(result), { converterPolicy: MARKDOWN_CONVERTER_POLICY, origins: options.origins })}`, outline }
+  return {
+    html: `${GEOMETRY_STYLE}${sanitize(String(result), { converterPolicy: MARKDOWN_CONVERTER_POLICY, origins: options.origins })}`,
+    outline,
+  }
 }
 
 function optionKey(options: BodyHtmlOptions): string {
@@ -313,7 +334,7 @@ export type HtmlPage = Omit<Page, 'body'> & { html: string }
 type PrintedSection = NonNullable<NonNullable<Page['printedPages']>['sections']>[number]
 export type PrintedHtmlPage = Omit<Page, 'body' | 'printedPages'> & {
   printedPages: Omit<NonNullable<Page['printedPages']>, 'sections'> & {
-    sections: Array<PrintedSection & { implicit?: true }>
+    sections: (PrintedSection & { implicit?: true })[]
   }
 }
 

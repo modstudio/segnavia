@@ -18,7 +18,9 @@ test('joins a continuing section to its predecessor flow with a titled boundary'
   expect(result.issues).toEqual([])
   expect(result.sections.map((section) => section.id)).toEqual(['section-1', 'section-2'])
   expect(result.html.match(/data-segnavia-flow=/g)).toHaveLength(1)
-  expect(result.html).toContain(`<div class="${SECTION_BOUNDARY_CLASS}" data-segnavia-section-title="Two" data-segnavia-chapter="2" id="section-2">Two</div>`)
+  expect(result.html).toContain(
+    `<div class="${SECTION_BOUNDARY_CLASS}" data-segnavia-section-title="Two" data-segnavia-chapter="2" id="section-2">Two</div>`,
+  )
   expect(result.html).toContain(`First</p><div class="${SECTION_BOUNDARY_CLASS}"`)
   expect(result.html).toContain('id="section-2">Two</div><p')
 })

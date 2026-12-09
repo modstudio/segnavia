@@ -24,7 +24,10 @@ describe('planBook', () => {
     },
   ])('combines the existing pagination and folio plans for $name books', ({ direction, frontMatter, body, expectedFolios }) => {
     const measurements = input({
-      flows: [flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'), flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body')],
+      flows: [
+        flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'),
+        flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body'),
+      ],
       settings: { ...settings, direction },
     })
     const paginated = paginateBook(measurements)
@@ -144,7 +147,9 @@ describe('planBook', () => {
         { name: 'section-title', kind: 'text', from: 'section-title', pick: 'first' },
       ],
       flows: [
-        flow('chapter', 'chapter', [block('heading', 'h1', 1, 1, 1, 0, { variables: [{ name: 'section-title', value: section, line: 0, scope: 'flow' }] })]),
+        flow('chapter', 'chapter', [
+          block('heading', 'h1', 1, 1, 1, 0, { variables: [{ name: 'section-title', value: section, line: 0, scope: 'flow' }] }),
+        ]),
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })

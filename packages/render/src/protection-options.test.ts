@@ -48,7 +48,9 @@ describe('PDF protection options', () => {
 
   test('refuses unknown nested options with the render call path', () => {
     expect(() => protectionThroughCall({ extra: true })).toThrow(RenderRefusedError)
-    expect(() => protectionThroughCall({ extra: true })).toThrow('bookPdf options.protection.extra: unknown option "extra"; remove it to clear this refusal')
+    expect(() => protectionThroughCall({ extra: true })).toThrow(
+      'bookPdf options.protection.extra: unknown option "extra"; remove it to clear this refusal',
+    )
     expect(() => protectionThroughCall({ permissions: { extra: true } })).toThrow(
       'bookPdf options.protection.permissions.extra: unknown option "extra"; remove it to clear this refusal',
     )

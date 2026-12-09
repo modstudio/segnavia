@@ -46,10 +46,16 @@ async function minimalMask(
       },
     }),
   )
-  const transfer = options.transfer === 'invert' ? document.context.stream('{1 exch sub}', { FunctionType: 4, Domain: [0, 1], Range: [0, 1] }) : undefined
-  const mask = document.context.register(document.context.obj({ Type: 'Mask', S: 'Luminosity', G: form, ...(transfer ? { TR: transfer } : {}) }))
+  const transfer =
+    options.transfer === 'invert' ? document.context.stream('{1 exch sub}', { FunctionType: 4, Domain: [0, 1], Range: [0, 1] }) : undefined
+  const mask = document.context.register(
+    document.context.obj({ Type: 'Mask', S: 'Luminosity', G: form, ...(transfer ? { TR: transfer } : {}) }),
+  )
   const page = document.addPage([30, 30])
-  page.node.set(PDFName.of('Resources'), document.context.obj({ ExtGState: { Mask: { ...options.graphicsState, SMask: mask }, None: { SMask: 'None' } } }))
+  page.node.set(
+    PDFName.of('Resources'),
+    document.context.obj({ ExtGState: { Mask: { ...options.graphicsState, SMask: mask }, None: { SMask: 'None' } } }),
+  )
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('1 0 0 rg /Mask gs 10 20 2 2 re f /None gs')))
   return document.save()
 }
@@ -82,7 +88,9 @@ test('rewrites a grayscale-image luminosity mask as a direct image soft mask', a
   const images = output.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image')
+    .filter(
+      (object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image',
+    )
   const effect = images.find((image) => image.dict.has(PDFName.of('SegnaviaGeneratedEffect')))
   expect(effect?.dict.has(PDFName.of('SMask'))).toBe(true)
   expect(effect?.dict.get(PDFName.of('ColorSpace'))?.toString()).toContain('/Indexed /DeviceRGB')
@@ -225,7 +233,10 @@ async function minimalOneAxisComposite(
   const page = document.addPage([10, 10])
   page.node.set(
     PDFName.of('Resources'),
-    document.context.obj({ ExtGState: { Opacity: { ca: 0.55, BM: 'Normal', ...options.outerGraphicsState } }, XObject: { Composite: composite } }),
+    document.context.obj({
+      ExtGState: { Opacity: { ca: 0.55, BM: 'Normal', ...options.outerGraphicsState } },
+      XObject: { Composite: composite },
+    }),
   )
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Opacity gs /Composite Do')))
   return document.save()
@@ -239,7 +250,9 @@ test('rewrites a nested one-axis shading composite as an interpolated image pair
   const images = output.context
     .enumerateIndirectObjects()
     .map(([, object]) => object)
-    .filter((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image')
+    .filter(
+      (object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.get(PDFName.of('Subtype'))?.toString() === '/Image',
+    )
   const effect = images.find((image) => image.dict.has(PDFName.of('SegnaviaGeneratedEffect')))
   expect(effect?.dict.get(PDFName.of('Width'))?.toString()).toBe('1')
   expect(effect?.dict.has(PDFName.of('SMask'))).toBe(true)

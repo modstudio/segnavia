@@ -38,15 +38,17 @@ export function groupedWindowIndexes<T extends SequentialWindow>(windows: T[], k
     const key = keyFor(view)
     groups.set(key, [...(groups.get(key) ?? []), index])
   }
-  return [...groups.values()].map((indexes) => [...indexes].sort((left, right) => (windows[left]?.start ?? 0) - (windows[right]?.start ?? 0)))
+  return [...groups.values()].map((indexes) =>
+    [...indexes].sort((left, right) => (windows[left]?.start ?? 0) - (windows[right]?.start ?? 0)),
+  )
 }
 
 export function intersectsScaledExtent(edge: OffsetRange, scaled: OffsetRange[]): boolean {
   return scaled.some((extent) => edge.end > extent.start && edge.start < extent.end)
 }
 
-export function sequentialPairs<T extends SequentialWindow>(windows: T[]): Array<SequentialPair<T>> {
-  const pairs: Array<SequentialPair<T>> = []
+export function sequentialPairs<T extends SequentialWindow>(windows: T[]): SequentialPair<T>[] {
+  const pairs: SequentialPair<T>[] = []
   for (const ordered of groupedWindowIndexes(windows, runColumnGroupKey)) {
     for (let index = 0; index + 1 < ordered.length; index += 1) {
       const previousIndex = ordered[index] ?? 0

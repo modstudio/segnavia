@@ -62,7 +62,8 @@ function pageHarness() {
       sheet = next
       frame = next?.frame
     },
-    querySelector: (selector: string) => (selector === 'iframe' ? (frame ?? null) : selector === '.segnavia-page__sheet' ? (sheet ?? null) : null),
+    querySelector: (selector: string) =>
+      selector === 'iframe' ? (frame ?? null) : selector === '.segnavia-page__sheet' ? (sheet ?? null) : null,
   })
   Object.assign(globalThis, {
     document: {
@@ -128,7 +129,7 @@ test('a label names the mounted page frame', () => {
 test('changing a mounted page edition re-resolves its document and reports an unknown edition', () => {
   const page = pageHarness()
   const errors: ErrorEvent[] = []
-  page.addEventListener('error', (event) => errors.push(event as ErrorEvent))
+  page.addEventListener('error', (event) => errors.push(event))
   page.load(editionPage)
   expect(page.querySelector<HTMLIFrameElement>('iframe')?.srcdoc).not.toContain('Answer')
 

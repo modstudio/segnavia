@@ -6,7 +6,9 @@ const sections = VERIFY_DEMO_SECTIONS_BY_DURATION
 describe('demo verification shards', () => {
   test('every section belongs to exactly one shard for any shard count', () => {
     for (let count = 1; count <= sections.length; count++) {
-      const assigned = Array.from({ length: count }, (_, index) => Array.from(sectionsForShard(sections, { index: index + 1, count }))).flat()
+      const assigned = Array.from({ length: count }, (_, index) =>
+        Array.from(sectionsForShard(sections, { index: index + 1, count })),
+      ).flat()
       expect(assigned.sort()).toEqual([...sections].sort())
     }
   })
@@ -23,7 +25,10 @@ describe('demo verification shards', () => {
   })
 
   test('a section left off the duration list, or a listed name with no section, is reported', () => {
-    expect(unlistedSections(['verifyPlayer', 'verifyNew'], ['verifyPlayer', 'verifyOld'])).toEqual({ unlisted: ['verifyNew'], stale: ['verifyOld'] })
+    expect(unlistedSections(['verifyPlayer', 'verifyNew'], ['verifyPlayer', 'verifyOld'])).toEqual({
+      unlisted: ['verifyNew'],
+      stale: ['verifyOld'],
+    })
     expect(unlistedSections(['verifyPlayer'], ['verifyPlayer'])).toEqual({ unlisted: [], stale: [] })
   })
 })

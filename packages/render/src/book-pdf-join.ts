@@ -31,6 +31,10 @@ export async function joinBookPdf(
     if (embedded) output.getPage(index).drawPage(embedded, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() })
   }
   rewriteBookLinks(output, front.pages, front.destinations, body.destinations)
-  writeDocumentStructure(output, { metadata: book, source: bookOutlineSource(book, built), destinations: joinedDestinations(front, body) }, date)
+  writeDocumentStructure(
+    output,
+    { metadata: book, source: bookOutlineSource(book, built), destinations: joinedDestinations(front, body) },
+    date,
+  )
   return output.save()
 }

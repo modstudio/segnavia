@@ -11,7 +11,9 @@ const receivedLimits = (input?: { bytes?: number; streamBytes?: number }) => res
 function objectStream(contents: Uint8Array, filter = '/Filter /FlateDecode'): Uint8Array {
   const compressed = deflateSync(contents)
   const indirect = filter.includes('2 0 R') ? '2 0 obj\n/FlateDecode\nendobj\n' : ''
-  const prefix = Buffer.from(`%PDF-1.7\n${indirect}1 0 obj\n<</Type /ObjStm /N 1 /First 4 ${filter} /Length ${compressed.length}>>\nstream\n`)
+  const prefix = Buffer.from(
+    `%PDF-1.7\n${indirect}1 0 obj\n<</Type /ObjStm /N 1 /First 4 ${filter} /Length ${compressed.length}>>\nstream\n`,
+  )
   const suffix = Buffer.from('\nendstream\nendobj\n%%EOF')
   return Buffer.concat([prefix, compressed, suffix])
 }
@@ -36,7 +38,9 @@ function lzwEarlyChangeZero(contents: Uint8Array): Uint8Array {
     }
   }
   return Uint8Array.from(
-    Array.from({ length: Math.ceil(bits.length / 8) }, (_, index) => Number.parseInt(bits.slice(index * 8, index * 8 + 8).padEnd(8, '0'), 2)),
+    Array.from({ length: Math.ceil(bits.length / 8) }, (_, index) =>
+      Number.parseInt(bits.slice(index * 8, index * 8 + 8).padEnd(8, '0'), 2),
+    ),
   )
 }
 
@@ -96,9 +100,9 @@ test('preserves a stream-bounds refusal while reading a PDF for rewrite', async 
 })
 
 test('received input is refused above its byte limit before parsing', async () => {
-  await expect(loadPdf(Uint8Array.of(1, 2), { source: 'received', operation: 'stampPdf', limits: receivedLimits({ bytes: 1 }) })).rejects.toThrow(
-    'above the limits.input.bytes limit of 1',
-  )
+  await expect(
+    loadPdf(Uint8Array.of(1, 2), { source: 'received', operation: 'stampPdf', limits: receivedLimits({ bytes: 1 }) }),
+  ).rejects.toThrow('above the limits.input.bytes limit of 1')
 })
 
 test.each(['/Filter /FlateDecode', '/Filter[/FlateDecode]', '/Filter 2 0 R'])('received stream cap follows %s', async (filter) => {

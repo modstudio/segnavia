@@ -24,7 +24,10 @@ export type MarkdownEditorCommand =
   | 'redo'
   | 'toggle-mode'
   | 'edit-in-source'
-export type MarkdownEditorCommandArgs = { heading: { level: 1 | 2 | 3 | 4 | 5 | 6 }; link: { href: string } }
+export interface MarkdownEditorCommandArgs {
+  heading: { level: 1 | 2 | 3 | 4 | 5 | 6 }
+  link: { href: string }
+}
 export type MarkdownEditorKeyAction = 'save' | 'toggle-mode'
 
 export const MARKDOWN_EDITOR_COMMANDS = [

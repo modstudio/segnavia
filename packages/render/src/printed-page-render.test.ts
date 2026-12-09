@@ -30,7 +30,7 @@ test('printed-page composition reports the bounded preflight once before refusin
     awaitPrintedPageComposition(tab, composed, { profile: PREFLIGHT_PRESETS.strict, seed: [], report: (report) => reports.push(report) }),
   ).rejects.toThrow(message)
   expect(reports).toHaveLength(1)
-  expect((reports[0] as { issues: Array<{ subject: string }> }).issues[0]?.subject).toHaveLength(256)
+  expect((reports[0] as { issues: { subject: string }[] }).issues[0]?.subject).toHaveLength(256)
 })
 
 test('turns a composer failure including its page bound into a render refusal', async () => {

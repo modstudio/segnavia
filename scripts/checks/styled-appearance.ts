@@ -52,12 +52,20 @@ function internalTokenDefinitions(sources: readonly StyledAppearanceSource[]): S
   )
 }
 
-function tokenReadFindings(source: StyledAppearanceSource, internalDefinitions: Set<string>, allowedPublicProperties: Set<string>): Finding[] {
+function tokenReadFindings(
+  source: StyledAppearanceSource,
+  internalDefinitions: Set<string>,
+  allowedPublicProperties: Set<string>,
+): Finding[] {
   const findings: Finding[] = []
   for (const match of source.text.matchAll(/var\((--(?:_|segnavia-)[a-z][a-z-]*)/g)) {
     const property = match[1] ?? ''
     if (property.startsWith('--_') ? internalDefinitions.has(property) : allowedPublicProperties.has(property)) continue
-    findings.push({ rule: 'styled-appearance', path: source.path, message: `${property} is read but is not defined or an allowed public geometry property.` })
+    findings.push({
+      rule: 'styled-appearance',
+      path: source.path,
+      message: `${property} is read but is not defined or an allowed public geometry property.`,
+    })
   }
   return findings
 }
@@ -73,7 +81,11 @@ export function checkStyledAppearance(sources: readonly StyledAppearanceSource[]
       if (!appearance) continue
       const value = (match[2] ?? '').trim().replace(/['"`]$/, '')
       if (APPEARANCE_EXCEPTIONS.some((exception) => exception.property === property && exception.value === value)) continue
-      findings.push({ rule: 'styled-appearance', path: source.path, message: `${property}:${value} declares library appearance; move it to host CSS.` })
+      findings.push({
+        rule: 'styled-appearance',
+        path: source.path,
+        message: `${property}:${value} declares library appearance; move it to host CSS.`,
+      })
     }
     findings.push(...tokenReadFindings(source, internalDefinitions, allowedPublicProperties))
   }

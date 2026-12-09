@@ -34,7 +34,10 @@ describe('imposed PDF pieces', () => {
     expect(left?.layout.piece).toEqual(right?.layout.piece)
     expect(left?.placement.bleed).not.toEqual(right?.placement.bleed)
     expect(groups).toHaveLength(2)
-    expect(groups.map((group) => group.placements[0] && pieceGeometry(group.placements[0]).padding)).toEqual([left?.placement.bleed, right?.placement.bleed])
+    expect(groups.map((group) => group.placements[0] && pieceGeometry(group.placements[0]).padding)).toEqual([
+      left?.placement.bleed,
+      right?.placement.bleed,
+    ])
   })
 
   test('groups a named page by its rendered piece geometry and carries an override', () => {

@@ -8,17 +8,17 @@ export interface BookVariableNumberPage {
 }
 
 export interface BookVariablePageNumbers {
-  documentFolios: Array<string | null>
+  documentFolios: (string | null)[]
   documentTotal: string
-  recordFolios: Array<string | null>
+  recordFolios: (string | null)[]
   recordTotals: Record<string, string>
 }
 
 export function bookVariablePageNumbers(pages: readonly BookVariableNumberPage[], system: NumberSystem): BookVariablePageNumbers {
   let documentIndex = 0
   const recordIndexes = new Map<string, number>()
-  const documentFolios: Array<string | null> = []
-  const recordFolios: Array<string | null> = []
+  const documentFolios: (string | null)[] = []
+  const recordFolios: (string | null)[] = []
   for (const page of pages) {
     if (page.counted) documentIndex += 1
     documentFolios.push(page.blank || !page.counted ? null : formatNumber(documentIndex, system))

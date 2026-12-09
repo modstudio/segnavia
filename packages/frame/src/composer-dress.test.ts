@@ -1,9 +1,19 @@
 import { expect, test } from 'bun:test'
-import { fillFurniture, fillRegion, markFurnitureOverflow, markRegionOverflow, preflightPageFacts, resolveRegionHeads } from './composer-dress.ts'
+import {
+  fillFurniture,
+  fillRegion,
+  markFurnitureOverflow,
+  markRegionOverflow,
+  preflightPageFacts,
+  resolveRegionHeads,
+} from './composer-dress.ts'
 
 test('fills named head templates and removes an empty placement', () => {
-  const html = '<div data-motif="segnavia:head-template" data-motif-name="head"></div><i data-motif="segnavia:head-template" data-motif-name="empty"></i>'
-  expect(fillRegion(html, { heads: { head: '<bdi dir="rtl">פרשה</bdi>', empty: '' } }, 'rtl', 'he')).toBe('<div><bdi dir="rtl">פרשה</bdi></div>')
+  const html =
+    '<div data-motif="segnavia:head-template" data-motif-name="head"></div><i data-motif="segnavia:head-template" data-motif-name="empty"></i>'
+  expect(fillRegion(html, { heads: { head: '<bdi dir="rtl">פרשה</bdi>', empty: '' } }, 'rtl', 'he')).toBe(
+    '<div><bdi dir="rtl">פרשה</bdi></div>',
+  )
 })
 
 test('fills balanced and self-closing head-template placements', () => {
@@ -12,19 +22,22 @@ test('fills balanced and self-closing head-template placements', () => {
       heads: { head: '<bdi>New</bdi>' },
     }),
   ).toBe('<div><bdi>New</bdi></div>')
-  expect(fillRegion('<span class="folio" data-motif="segnavia:head-template" data-motif-name="head"/>', { heads: { head: '<bdi>7</bdi>' } })).toBe(
-    '<span class="folio"><bdi>7</bdi></span>',
-  )
+  expect(
+    fillRegion('<span class="folio" data-motif="segnavia:head-template" data-motif-name="head"/>', { heads: { head: '<bdi>7</bdi>' } }),
+  ).toBe('<span class="folio"><bdi>7</bdi></span>')
 })
 
 test('fills only the outer placement when head-template placements are nested', () => {
-  const html = '<div data-motif="segnavia:head-template" data-motif-name="outer"><div data-motif="segnavia:head-template" data-motif-name="inner"></div></div>'
+  const html =
+    '<div data-motif="segnavia:head-template" data-motif-name="outer"><div data-motif="segnavia:head-template" data-motif-name="inner"></div></div>'
   expect(fillRegion(html, { heads: { outer: '<bdi>Outer</bdi>', inner: '<bdi>Inner</bdi>' } })).toBe('<div><bdi>Outer</bdi></div>')
 })
 
 test('removes inherited and unbounded head-template placements', () => {
   expect(fillRegion('<div data-motif="segnavia:head-template" data-motif-name="constructor"></div>', { heads: {} })).toBe('')
-  expect(fillRegion('<div data-motif="segnavia:head-template" data-motif-name="head">Text', { heads: { head: '<bdi>Head</bdi>' } })).toBe('Text')
+  expect(fillRegion('<div data-motif="segnavia:head-template" data-motif-name="head">Text', { heads: { head: '<bdi>Head</bdi>' } })).toBe(
+    'Text',
+  )
 })
 
 test('fills printed-page furniture from a text variable and record slot', () => {
@@ -107,7 +120,10 @@ test('collects furniture and template-region overset as separate preflight entri
   const region = {
     getAttribute: (name: string) => (name === 'data-region' ? 'sidebar' : null),
   } as unknown as HTMLElement
-  const root = { querySelectorAll: () => [region], getAttribute: (name: string) => (name === 'data-template' ? 'lesson' : null) } as unknown as Element
+  const root = {
+    querySelectorAll: () => [region],
+    getAttribute: (name: string) => (name === 'data-template' ? 'lesson' : null),
+  } as unknown as Element
   markRegionOverflow(root, 'iv', () => ({ block: 11, inline: 0 }), entries)
   expect(entries[1]).toMatchObject({ check: 'region-overset', subject: 'lesson:sidebar', location: { folio: 'iv' } })
   expect(entries[1]?.message).toEndWith('to clear it.')

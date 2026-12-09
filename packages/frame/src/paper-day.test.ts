@@ -86,7 +86,10 @@ test('paper resolves a URL face under the element approved font origin', async (
       fonts: {
         origins: [{ origin: 'https://assets.example', kinds: ['font'], pathname: '/fonts' }],
         source: {
-          font: async () => ({ family: 'Body', faces: [{ family: 'Body', url: 'https://assets.example/fonts/body.woff2', format: 'woff2' }] }),
+          font: async () => ({
+            family: 'Body',
+            faces: [{ family: 'Body', url: 'https://assets.example/fonts/body.woff2', format: 'woff2' }],
+          }),
         },
       },
       signal: new AbortController().signal,

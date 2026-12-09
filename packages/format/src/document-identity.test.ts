@@ -34,13 +34,17 @@ test('builds distinct version 4 UUIDs with getRandomValues outside a secure cont
 test('parses missing document ids without randomUUID', async () => {
   const original = globalThis.crypto
   const crypto = { getRandomValues: original.getRandomValues.bind(original) } as Crypto
-  const parsed = await withCrypto(crypto, () => Document.parse({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '<p>Body</p>' } }] }))
+  const parsed = await withCrypto(crypto, () =>
+    Document.parse({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '<p>Body</p>' } }] }),
+  )
   expect(parsed.id).toMatch(UUID_V4)
   expect(parsed.children[0]?.id).toMatch(UUID_V4)
 })
 
 test('names the newId remedy when no cryptographic id source exists', async () => {
-  await expect(withCrypto(undefined, defaultNewId)).rejects.toThrow(/crypto\.randomUUID.*crypto\.getRandomValues.*pass newId to clear this refusal/)
+  await expect(withCrypto(undefined, defaultNewId)).rejects.toThrow(
+    /crypto\.randomUUID.*crypto\.getRandomValues.*pass newId to clear this refusal/,
+  )
 })
 
 function caught(work: () => unknown): unknown {
@@ -69,7 +73,9 @@ test('duplicate and unminted ids are structured refusals', () => {
   expect(duplicate).toBeInstanceOf(DocumentIdRefusedError)
   expect(duplicate).toMatchObject({ code: 'duplicate-id', subject: 'same' })
 
-  const unminted = caught(() => Document.parse({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '' } }] }, { newId: () => '' }))
+  const unminted = caught(() =>
+    Document.parse({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '' } }] }, { newId: () => '' }),
+  )
   expect(unminted).toBeInstanceOf(DocumentIdRefusedError)
   expect(unminted).toMatchObject({ code: 'unminted-id', subject: 'document at document' })
 })

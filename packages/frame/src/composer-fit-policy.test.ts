@@ -57,7 +57,9 @@ test('runs the copyfit stage once and reuses its facts on a retry', () => {
 })
 
 test('normalizes absolute leading against fitted size and never applies below 1.0', () => {
-  expect(fitBounds(['leading'], ['12px'], ['48px'], [], authored, { px: 1 })?.bounds).toEqual([{ strategy: 'leading', authored: 1.4, min: 1, max: 1.5 }])
+  expect(fitBounds(['leading'], ['12px'], ['48px'], [], authored, { px: 1 })?.bounds).toEqual([
+    { strategy: 'leading', authored: 1.4, min: 1, max: 1.5 },
+  ])
 })
 
 test('fit-limit names the block, exhausted strategy, bound and excess in its refusal text', () => {

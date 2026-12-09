@@ -42,7 +42,7 @@ export function continuousMarginVariableValues(
   pages: readonly BookVariableNumberPage[],
   variables: Book['variables'],
   contentSetPoints: readonly MarginContentSetPoint[],
-): Array<Record<string, string>> {
+): Record<string, string>[] {
   const contentDeclarations = variables.filter(isContentTextVariable)
   return continuousPageVariables(
     pages.map((page, index) => ({
@@ -62,7 +62,7 @@ function marginPageOwners(
   destinations: Map<string, BookDestination>,
   pages: number,
   blanks: Set<number>,
-): Array<MarginPageOwner | undefined> {
+): (MarginPageOwner | undefined)[] {
   const starts = sections
     .flatMap((section) => {
       const page = destinations.get(section.id)?.page
@@ -98,7 +98,11 @@ export function marginFactsFor(
   blanks: Set<number>,
   numbering: MarginNumbering,
   variables: Book['variables'],
-  document: MarginDocumentContext = { pages: marginVariablePagesFor(sections, destinations, pages, blanks), offset: 0, system: numbering.system },
+  document: MarginDocumentContext = {
+    pages: marginVariablePagesFor(sections, destinations, pages, blanks),
+    offset: 0,
+    system: numbering.system,
+  },
   documentFacts: VariableDocumentFacts = {},
   bookRules?: ParentRules,
   contentValues: readonly Record<string, string>[] = [],

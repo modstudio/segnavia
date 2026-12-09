@@ -14,7 +14,10 @@ const shot = (key: string, annotations = 1) => ({
 
 describe('deck device shots', () => {
   test('remain absent when omitted', () => {
-    const parsed = Deck.parse({ title: 'No variants', slides: [{ id: 'shot', content: { kind: 'shot', src: 'one.png', shot: shot('one') } }] })
+    const parsed = Deck.parse({
+      title: 'No variants',
+      slides: [{ id: 'shot', content: { kind: 'shot', src: 'one.png', shot: shot('one') } }],
+    })
     expect(parsed.slides[0]?.content).not.toHaveProperty('deviceShots')
   })
 
@@ -48,7 +51,10 @@ describe('deck device shots', () => {
     const result = Deck.safeParse({
       title: 'Wrong key',
       slides: [
-        { id: 'hero', content: { kind: 'shot', src: 'one.png', shot: shot('one'), deviceShots: { desktop: { src: 'other.png', shot: shot('other') } } } },
+        {
+          id: 'hero',
+          content: { kind: 'shot', src: 'one.png', shot: shot('one'), deviceShots: { desktop: { src: 'other.png', shot: shot('other') } } },
+        },
       ],
     })
     expect(result.success).toBe(false)
@@ -61,7 +67,15 @@ describe('deck device shots', () => {
     const result = Deck.safeParse({
       title: 'Wrong annotations',
       slides: [
-        { id: 'hero', content: { kind: 'shot', src: 'one.png', shot: shot('one', 2), deviceShots: { phone: { src: 'phone.png', shot: shot('phone', 1) } } } },
+        {
+          id: 'hero',
+          content: {
+            kind: 'shot',
+            src: 'one.png',
+            shot: shot('one', 2),
+            deviceShots: { phone: { src: 'phone.png', shot: shot('phone', 1) } },
+          },
+        },
       ],
     })
     expect(result.success).toBe(false)
@@ -74,16 +88,28 @@ describe('deck device shots', () => {
 describe('published and manifest device shots', () => {
   test('published shots carry optional tablet and phone values', () => {
     expect(PublishedShot.parse({ src: 'one.png', shot: shot('one') })).not.toHaveProperty('deviceShots')
-    const published = PublishedShot.parse({ src: 'one.png', shot: shot('one'), deviceShots: { phone: { src: 'phone.png', shot: shot('phone') } } })
+    const published = PublishedShot.parse({
+      src: 'one.png',
+      shot: shot('one'),
+      deviceShots: { phone: { src: 'phone.png', shot: shot('phone') } },
+    })
     expect(published.deviceShots?.phone?.src).toBe('phone.png')
     expect(
-      PublishedShot.safeParse({ src: 'one.png', shot: shot('one'), deviceShots: { desktop: { src: 'desktop.png', shot: shot('desktop') } } }).success,
+      PublishedShot.safeParse({
+        src: 'one.png',
+        shot: shot('one'),
+        deviceShots: { desktop: { src: 'desktop.png', shot: shot('desktop') } },
+      }).success,
     ).toBe(false)
   })
 
   test('capture manifests group non-desktop shots by device and shot key', () => {
     expect(Manifest.parse({ shots: { one: shot('one') }, updatedAt: 'now' })).not.toHaveProperty('deviceShots')
-    const manifest = Manifest.parse({ shots: {}, deviceShots: { tablet: { one: shot('one-tablet') }, phone: { one: shot('one-phone') } }, updatedAt: 'now' })
+    const manifest = Manifest.parse({
+      shots: {},
+      deviceShots: { tablet: { one: shot('one-tablet') }, phone: { one: shot('one-phone') } },
+      updatedAt: 'now',
+    })
     expect(manifest.deviceShots?.tablet?.one?.key).toBe('one-tablet')
   })
 

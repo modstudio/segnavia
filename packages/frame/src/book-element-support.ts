@@ -27,7 +27,7 @@ export function bookLayoutFrame(frames: Iterable<HTMLIFrameElement>, layout: Boo
   return Array.from(frames).find((frame) => frame.dataset.segnaviaBookLayout === layout) ?? null
 }
 
-export function clearBookCollections(...collections: Array<{ clear: () => void }>) {
+export function clearBookCollections(...collections: { clear: () => void }[]) {
   for (const collection of collections) collection.clear()
 }
 
@@ -40,7 +40,12 @@ export function restoreBookLayoutAttribute(element: HTMLElement, previous: strin
   else element.setAttribute('layout', previous)
 }
 
-export function handleBookFontFailures(target: EventTarget, message: FrameMessage, generation: string | undefined, currentGeneration: string): boolean {
+export function handleBookFontFailures(
+  target: EventTarget,
+  message: FrameMessage,
+  generation: string | undefined,
+  currentGeneration: string,
+): boolean {
   if (message.type !== MESSAGE.fontFailures) return false
   if (generation === currentGeneration) dispatchFontFailures(target, message)
   return true
@@ -75,7 +80,11 @@ export function decideBookComposeFailure(
   return { action: 'fail', text: message.text, fallback, cancelHandoff: handoffTo === layout }
 }
 
-export function handleBookComposeFailure(message: { type: string; text?: string }, layout: BookLayout | undefined, state: BookComposeFailureState): boolean {
+export function handleBookComposeFailure(
+  message: { type: string; text?: string },
+  layout: BookLayout | undefined,
+  state: BookComposeFailureState,
+): boolean {
   const decision = decideBookComposeFailure(
     message,
     layout,

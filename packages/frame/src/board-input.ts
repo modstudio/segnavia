@@ -123,7 +123,8 @@ export class BoardPointerInput {
     if (this.delegate?.keyDown(event)) return
     const item = this.callbacks.item(id)
     if (event.key === 'Enter' && item) this.callbacks.open(item)
-    else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a' && (event.target === this.host || id)) this.callbacks.selectAll()
+    else if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a' && (event.target === this.host || id))
+      this.callbacks.selectAll()
     else {
       if (event.target === this.host) this.callbacks.boardKey(event)
       return
@@ -147,7 +148,9 @@ export class BoardPointerInput {
   }
 
   private actionButton(event: Event): HTMLButtonElement | undefined {
-    return event.composedPath().find((target): target is HTMLButtonElement => target instanceof HTMLButtonElement && Boolean(target.dataset.boardItemAction))
+    return event
+      .composedPath()
+      .find((target): target is HTMLButtonElement => target instanceof HTMLButtonElement && Boolean(target.dataset.boardItemAction))
   }
 
   private focusStop(event: Event): BoardFocusStop | undefined {

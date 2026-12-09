@@ -18,7 +18,12 @@ function pressPages(bytes: Uint8Array, trim: { width: number; height: number }) 
     ok: pdf.getPages().every((page) => {
       const actual = page.getTrimBox()
       const bleed = page.getBleedBox()
-      return close(actual.width, trim.width) && close(actual.height, trim.height) && close(bleed.x, actual.x - 8.5) && close(bleed.y, actual.y - 8.5)
+      return (
+        close(actual.width, trim.width) &&
+        close(actual.height, trim.height) &&
+        close(bleed.x, actual.x - 8.5) &&
+        close(bleed.y, actual.y - 8.5)
+      )
     }),
   }))
 }

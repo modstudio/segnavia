@@ -11,7 +11,7 @@ export interface StagedSource {
 export interface SourceGeometry {
   paperWidth: number
   paperHeight: number
-  parents: Array<{ name: string; textArea: { width: number; height: number } }>
+  parents: { name: string; textArea: { width: number; height: number } }[]
 }
 
 export function parentsOf(element: Element | null | undefined): ParentRules | null {
@@ -64,5 +64,9 @@ export function stagedSourceExcluded(element: HTMLElement): boolean {
 }
 
 export function blockSubject(element: HTMLElement, fallback = ''): string {
-  return element.getAttribute('data-segnavia-id') ?? element.closest<HTMLElement>('[data-segnavia-id]')?.getAttribute('data-segnavia-id') ?? fallback
+  return (
+    element.getAttribute('data-segnavia-id') ??
+    element.closest<HTMLElement>('[data-segnavia-id]')?.getAttribute('data-segnavia-id') ??
+    fallback
+  )
 }

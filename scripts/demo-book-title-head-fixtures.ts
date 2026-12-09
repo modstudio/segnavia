@@ -5,7 +5,8 @@ import { bookValueDocument } from '@segnavia/frame/book-document'
 import { newNonce } from '@segnavia/frame/bridge'
 import { parseDocument } from '@segnavia/html'
 
-const placement = (name: string) => `<div class="segnavia-running-head title-head-${name}" data-motif="segnavia:head-template" data-motif-name="${name}"></div>`
+const placement = (name: string) =>
+  `<div class="segnavia-running-head title-head-${name}" data-motif="segnavia:head-template" data-motif-name="${name}"></div>`
 
 export function titleHeadFixture(hebrew: boolean): DocumentInput {
   const bookTitle = hebrew ? 'ספר ההפלגה' : 'The Book of Tides'
@@ -27,7 +28,12 @@ export function titleHeadFixture(hebrew: boolean): DocumentInput {
       { type: 'headTemplate', name: 'section-title', parts: [{ variable: 'section-title' }] },
     ],
     parentPages: [
-      { type: 'parentPage', name: 'title-recto', basedOn: BOOK_PARENT_NAMES.recto, regions: { head: { edge: 'blockStart', html: placement('book-title') } } },
+      {
+        type: 'parentPage',
+        name: 'title-recto',
+        basedOn: BOOK_PARENT_NAMES.recto,
+        regions: { head: { edge: 'blockStart', html: placement('book-title') } },
+      },
       {
         type: 'parentPage',
         name: 'title-verso',
@@ -35,7 +41,11 @@ export function titleHeadFixture(hebrew: boolean): DocumentInput {
         regions: { head: { edge: 'blockStart', html: placement('section-title') } },
       },
     ],
-    parentRules: [{ when: { blank: true }, parent: BOOK_PARENT_NAMES.blank }, { when: { face: 'verso' }, parent: 'title-verso' }, { parent: 'title-recto' }],
+    parentRules: [
+      { when: { blank: true }, parent: BOOK_PARENT_NAMES.blank },
+      { when: { face: 'verso' }, parent: 'title-verso' },
+      { parent: 'title-recto' },
+    ],
     children: [
       {
         type: 'section',

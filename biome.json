@@ -11,7 +11,7 @@
       "!packages/render/test-fixtures/lcms/LICENSE-LittleCMS.txt"
     ]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 140 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "trailingCommas": "all" } },
   "linter": {
     "enabled": true,
@@ -22,8 +22,5 @@
       "complexity": { "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } } }
     }
   },
-  "overrides": [
-    { "includes": [], "formatter": { "lineWidth": 140 } },
-    { "includes": ["scripts/**", "fixtures/**"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } }
-  ]
+  "overrides": [{ "includes": ["scripts/**", "fixtures/**"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } }]
 }

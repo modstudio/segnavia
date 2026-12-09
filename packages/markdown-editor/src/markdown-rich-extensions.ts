@@ -35,7 +35,7 @@ const listAttributes = {
 }
 const listSeparator = (node: JSONContent) => (node.attrs?.loose ? '\n\n' : '\n')
 const listItemPattern = /^(\s*)([-+*]|\d+[.)])(\s+)(?:\[[ xX]\]\s+)?/
-type ListState = {
+interface ListState {
   baseIndent: number
   contentIndent: number
   fence?: { marker: string; length: number; indent: number }
@@ -124,7 +124,12 @@ const LooseOrderedList = OrderedList.extend({
     if (token.type !== 'list' || !token.ordered) return []
     return {
       type: 'orderedList',
-      attrs: { start: token.start || 1, type: token.typeMarker ?? null, loose: listIsLoose(token.raw ?? ''), ...sourceListAttrs(token.raw ?? '', true) },
+      attrs: {
+        start: token.start || 1,
+        type: token.typeMarker ?? null,
+        loose: listIsLoose(token.raw ?? ''),
+        ...sourceListAttrs(token.raw ?? '', true),
+      },
       content: helpers.parseChildren(token.items ?? []),
     }
   },
@@ -132,7 +137,9 @@ const LooseOrderedList = OrderedList.extend({
     if (!node.content) return ''
     const recorded = node.attrs?.sourceOrderedNumbers
     const keepsWrittenNumbers =
-      Array.isArray(recorded) && recorded.length === node.content.length && node.content.every((item, index) => item.attrs?.sourceNumber === recorded[index])
+      Array.isArray(recorded) &&
+      recorded.length === node.content.length &&
+      node.content.every((item, index) => item.attrs?.sourceNumber === recorded[index])
     const content = node.content.map((item) => ({
       ...item,
       attrs: { ...item.attrs, sourceKeepWrittenNumbers: keepsWrittenNumbers },
@@ -185,7 +192,19 @@ const directionalBlocks = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'listItem', 'taskItem', 'blockquote', 'codeBlock', 'tableCell', 'tableHeader'],
+        types: [
+          'paragraph',
+          'heading',
+          'bulletList',
+          'orderedList',
+          'taskList',
+          'listItem',
+          'taskItem',
+          'blockquote',
+          'codeBlock',
+          'tableCell',
+          'tableHeader',
+        ],
         attributes: { dir: { default: 'auto', renderHTML: () => ({ dir: 'auto' }) } },
       },
     ]
@@ -194,9 +213,11 @@ const directionalBlocks = Extension.create({
 
 export function richExtensions(definitionLabels: ReadonlySet<string> = new Set()): AnyExtension[] {
   const starter = StarterKit.configure({ trailingNode: false, link: { openOnClick: false }, bulletList: false, orderedList: false })
-  const starterChildren = getExtensionField(starter, 'addExtensions', { name: starter.name, options: starter.options, storage: starter.storage })?.() ?? []
+  const starterChildren =
+    getExtensionField(starter, 'addExtensions', { name: starter.name, options: starter.options, storage: starter.storage })?.() ?? []
   const tables = TableKit.configure()
-  const tableChildren = getExtensionField(tables, 'addExtensions', { name: tables.name, options: tables.options, storage: tables.storage })?.() ?? []
+  const tableChildren =
+    getExtensionField(tables, 'addExtensions', { name: tables.name, options: tables.options, storage: tables.storage })?.() ?? []
   return [
     ...sourceFormStarterExtensions(starterChildren),
     LooseBulletList,

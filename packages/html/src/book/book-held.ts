@@ -31,7 +31,10 @@ export interface BuiltSection {
 }
 
 export function authoredSection(
-  section: Pick<BookSection, 'html' | 'title' | 'contentsLabel' | 'subtitle' | 'opens' | 'parentRules' | 'numbering' | 'pageGeometry' | 'lang' | 'dir'>,
+  section: Pick<
+    BookSection,
+    'html' | 'title' | 'contentsLabel' | 'subtitle' | 'opens' | 'parentRules' | 'numbering' | 'pageGeometry' | 'lang' | 'dir'
+  >,
   id: string,
   build: BookBuild,
 ): BuiltSection {
@@ -78,7 +81,12 @@ export function languageAttribs(section: { numbering?: SectionNumbering; lang?: 
   }
 }
 
-export function flowAttribs(opens?: string, rules?: ParentRules, extra: Record<string, string> = {}, pageGeometry?: string): Record<string, string> {
+export function flowAttribs(
+  opens?: string,
+  rules?: ParentRules,
+  extra: Record<string, string> = {},
+  pageGeometry?: string,
+): Record<string, string> {
   const attribs = { ...extra }
   if (opens) attribs['data-opens'] = opens
   if (pageGeometry) attribs['data-page-geometry'] = pageGeometry
@@ -131,9 +139,11 @@ export function partSection(
 
 function flowPage(page: number, kind: 'designed' | 'templated', children: ChildNode[], geometry: BookFlowPageGeometry, recto: boolean) {
   const paper = element('div', { 'data-segnavia-flow-paper': '' }, children)
-  return element('figure', { [`data-segnavia-${kind}-page`]: String(page), 'data-segnavia-flow-page': '', style: flowPageStyle(geometry, recto) }, [
-    element('div', { 'data-segnavia-flow-page-size': '' }, [paper]),
-  ])
+  return element(
+    'figure',
+    { [`data-segnavia-${kind}-page`]: String(page), 'data-segnavia-flow-page': '', style: flowPageStyle(geometry, recto) },
+    [element('div', { 'data-segnavia-flow-page-size': '' }, [paper])],
+  )
 }
 
 export function collectHeadings(children: ChildNode[], sectionId: string, depth: number, firstLevel: number): BookHeading[] {
@@ -156,7 +166,7 @@ export function collectHeadings(children: ChildNode[], sectionId: string, depth:
     return [
       {
         id,
-        block: heading.attribs['data-segnavia-id'] as string,
+        block: heading.attribs['data-segnavia-id'],
         level,
         text: plainHeadingText(heading),
         sectionId,
@@ -167,7 +177,11 @@ export function collectHeadings(children: ChildNode[], sectionId: string, depth:
   })
 }
 
-export function sectionHeading(entry: { title: RunText; contentsLabel?: RunText; subtitle?: RunText }, id: string, number?: string): BookHeading {
+export function sectionHeading(
+  entry: { title: RunText; contentsLabel?: RunText; subtitle?: RunText },
+  id: string,
+  number?: string,
+): BookHeading {
   return {
     id,
     block: id,
@@ -256,7 +270,9 @@ export function templateRegionIssues(templates: BookTemplate[]): string[] {
     return [
       ...templateRegionNameIssues(template.name, regions),
       ...regions.flatMap((region) =>
-        sourceAttributeIssues([region], `template "${template.name}"`, [FIT_ATTRIBUTE_FAMILY, MEASURE_ATTRIBUTE_FAMILY], { requireAuthoredId: true }),
+        sourceAttributeIssues([region], `template "${template.name}"`, [FIT_ATTRIBUTE_FAMILY, MEASURE_ATTRIBUTE_FAMILY], {
+          requireAuthoredId: true,
+        }),
       ),
       ...fillAttributeIssues(parse(template.html).children, `template "${template.name}"`),
     ]
@@ -270,7 +286,9 @@ function templatedPageRegionAttributeIssues(entry: TemplatedSection, id: string)
       const where = `section ${label} page ${index + 1} region "${name}"`
       const regions = templateRegionElements(html)
       return [
-        ...regions.flatMap((region) => sourceAttributeIssues([region], where, [FIT_ATTRIBUTE_FAMILY, MEASURE_ATTRIBUTE_FAMILY], { requireAuthoredId: true })),
+        ...regions.flatMap((region) =>
+          sourceAttributeIssues([region], where, [FIT_ATTRIBUTE_FAMILY, MEASURE_ATTRIBUTE_FAMILY], { requireAuthoredId: true }),
+        ),
         ...fillAttributeIssues(parse(html).children, where, name),
       ]
     }),
@@ -383,6 +401,10 @@ export function templatedSection(
 
 export function templateHolders(templates: BookTemplate[]): ReturnType<typeof element>[] {
   return templates.map((template) =>
-    element('div', { 'data-segnavia-template': template.name, hidden: '', ...flowAttribs(undefined, template.parentRules) }, parse(template.html).children),
+    element(
+      'div',
+      { 'data-segnavia-template': template.name, hidden: '', ...flowAttribs(undefined, template.parentRules) },
+      parse(template.html).children,
+    ),
   )
 }

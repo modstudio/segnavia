@@ -35,7 +35,7 @@ export function inspectPaginatedBook(): PaginatedReport {
   function lineBoxes(element: Element, origin: number) {
     const range = document.createRange()
     range.selectNodeContents(element)
-    const groups: Array<{ top: number; bottom: number }> = []
+    const groups: { top: number; bottom: number }[] = []
     for (const rect of Array.from(range.getClientRects())) {
       const top = rect.top - origin
       const bottom = rect.bottom - origin
@@ -82,7 +82,9 @@ export function inspectPaginatedBook(): PaginatedReport {
         note.getAttribute('data-segnavia-note'),
       ),
     )
-    return Array.from(document.querySelectorAll('[data-segnavia-book-page] .segnavia-note-ref:not([data-segnavia-note-repeat]) > a[href^="#"]'))
+    return Array.from(
+      document.querySelectorAll('[data-segnavia-book-page] .segnavia-note-ref:not([data-segnavia-note-repeat]) > a[href^="#"]'),
+    )
       .filter((ref) => pageNotes.has(ref.getAttribute('href')?.slice(1) ?? ''))
       .map((ref) => {
         const href = ref.getAttribute('href') ?? ''
@@ -90,7 +92,9 @@ export function inspectPaginatedBook(): PaginatedReport {
         const page = ref.closest('[data-segnavia-book-page]')
         const index = Number(page?.getAttribute('data-segnavia-book-page'))
         const later = pages.some(
-          (candidate) => Number(candidate.getAttribute('data-segnavia-book-page')) >= index && candidate.querySelector(`[data-segnavia-page-note="${note}"]`),
+          (candidate) =>
+            Number(candidate.getAttribute('data-segnavia-book-page')) >= index &&
+            candidate.querySelector(`[data-segnavia-page-note="${note}"]`),
         )
         return { id: note, ok: Boolean(page?.querySelector(`[data-segnavia-page-note="${note}"]`)) || later }
       })
@@ -154,7 +158,11 @@ export function inspectPaginatedBook(): PaginatedReport {
       const blockBox = block.getBoundingClientRect()
       const style = getComputedStyle(block)
       const margins = (Number.parseFloat(style.marginInlineStart) || 0) + (Number.parseFloat(style.marginInlineEnd) || 0)
-      if (blockBox.left < windowBox.left - 0.5 || blockBox.right > windowBox.right + 0.5 || Math.abs(blockBox.width + margins - windowBox.width) > 0.5)
+      if (
+        blockBox.left < windowBox.left - 0.5 ||
+        blockBox.right > windowBox.right + 0.5 ||
+        Math.abs(blockBox.width + margins - windowBox.width) > 0.5
+      )
         outside += 1
       details.push(`${view.getAttribute('data-column')}:${(blockBox.width + margins - windowBox.width).toFixed(2)}`)
     }
@@ -165,9 +173,13 @@ export function inspectPaginatedBook(): PaginatedReport {
     const pages = Array.from(document.querySelectorAll('[data-segnavia-book-page]'))
     const role = (page: Element, name: string) => page.getAttribute('data-segnavia-role') === name
     return {
-      blanksHaveNone: pages.filter((page) => role(page, 'blank')).every((page) => !page.querySelector('.segnavia-running-head, .segnavia-folio')),
+      blanksHaveNone: pages
+        .filter((page) => role(page, 'blank'))
+        .every((page) => !page.querySelector('.segnavia-running-head, .segnavia-folio')),
       openersHaveNoHead: pages.filter((page) => role(page, 'opener')).every((page) => !page.querySelector('.segnavia-running-head')),
-      bodyHasFolio: pages.filter((page) => role(page, 'body')).every((page) => Boolean(page.querySelector('.segnavia-folio')?.textContent?.trim())),
+      bodyHasFolio: pages
+        .filter((page) => role(page, 'body'))
+        .every((page) => Boolean(page.querySelector('.segnavia-folio')?.textContent?.trim())),
     }
   }
 
@@ -182,7 +194,9 @@ export function inspectPaginatedBook(): PaginatedReport {
       text: node.textContent?.trim() ?? '',
     }))
     return {
-      matches: entries.filter((entry) => entry.id.startsWith('segnavia-chapter-')).every((entry) => entry.text === opener(entry.id) && entry.text !== ''),
+      matches: entries
+        .filter((entry) => entry.id.startsWith('segnavia-chapter-'))
+        .every((entry) => entry.text === opener(entry.id) && entry.text !== ''),
       detail: entries.map((entry) => `${entry.id}:${entry.text}:${opener(entry.id)}`).join('|'),
     }
   }
@@ -191,7 +205,7 @@ export function inspectPaginatedBook(): PaginatedReport {
     const flow = document.querySelector(`[data-segnavia-galley-source] [data-segnavia-flow="${flowId}"]`)
     if (!flow) return []
     const origin = originTop(flow)
-    const lines: Array<{ top: number; bottom: number }> = []
+    const lines: { top: number; bottom: number }[] = []
     for (const child of Array.from(flow.children)) {
       if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT') continue
       lines.push(...lineBoxes(child, origin))
@@ -206,7 +220,9 @@ export function inspectPaginatedBook(): PaginatedReport {
       const lines = flowLines(view.getAttribute('data-flow') ?? '')
       const onBottom = lines.some((line) => Math.abs(line.bottom - start) < 0.5)
       const onTop = lines.some((line) => Math.abs(line.top - start) < 0.5)
-      const between = lines.some((line, index) => line.bottom < start - 0.25 && lines[index + 1] !== undefined && (lines[index + 1]?.top ?? 0) > start + 0.25)
+      const between = lines.some(
+        (line, index) => line.bottom < start - 0.25 && lines[index + 1] !== undefined && (lines[index + 1]?.top ?? 0) > start + 0.25,
+      )
       if (onBottom && !onTop && !between) midpoint = false
     }
     return { midpoint }
@@ -221,7 +237,12 @@ export function inspectPaginatedBook(): PaginatedReport {
     return { top: lines[0]?.top ?? 0, bottom: lines[lines.length - 1]?.bottom ?? 0 }
   }
 
-  function tallyBlock(view: Element, extent: { top: number; bottom: number }, index: number, counts: { extra: number; missing: number; shown: number }) {
+  function tallyBlock(
+    view: Element,
+    extent: { top: number; bottom: number },
+    index: number,
+    counts: { extra: number; missing: number; shown: number },
+  ) {
     const start = Number(view.getAttribute('data-start'))
     const end = Number(view.getAttribute('data-end'))
     const intersects = extent.bottom > start && extent.top < end
@@ -252,7 +273,7 @@ export function inspectPaginatedBook(): PaginatedReport {
     const clone = view.firstElementChild
     if (!clone) return []
     const origin = originTop(view)
-    const placed: Array<{ top: number; bottom: number }> = []
+    const placed: { top: number; bottom: number }[] = []
     for (const child of Array.from(clone.children)) {
       if (child.hasAttribute('data-segnavia-window-spacer')) continue
       placed.push(...lineBoxes(child, origin))
@@ -338,7 +359,9 @@ export function inspectPaginatedBook(): PaginatedReport {
       const paper = target?.closest('[data-segnavia-book-page]')
       if (paper?.getAttribute('data-segnavia-role') !== 'fixed' && !id.startsWith('segnavia-designed-')) return []
       const folio =
-        (id.startsWith('segnavia-designed-') ? designedPages(id)[0]?.getAttribute('data-segnavia-folio') : paper?.getAttribute('data-segnavia-folio')) ?? ''
+        (id.startsWith('segnavia-designed-')
+          ? designedPages(id)[0]?.getAttribute('data-segnavia-folio')
+          : paper?.getAttribute('data-segnavia-folio')) ?? ''
       const text = node.textContent?.trim() ?? ''
       return [{ id, text, folio }]
     })
@@ -360,7 +383,8 @@ export function inspectPaginatedBook(): PaginatedReport {
       spreadFaces: Boolean(first && second && secondIndex === firstIndex + 1 && secondIndex % 2 === 1),
       spreadHasNoFurniture: spread.length === 2 && spread.every((page) => !hasFurniture(page)),
       leafHasFurniture:
-        leaf.length === 1 && leaf.every((page) => Boolean(page.querySelector('[data-segnavia-parent="ornament-foot"] .segnavia-folio')?.textContent?.trim())),
+        leaf.length === 1 &&
+        leaf.every((page) => Boolean(page.querySelector('[data-segnavia-parent="ornament-foot"] .segnavia-folio')?.textContent?.trim())),
       contents: designedContents(),
     }
   }

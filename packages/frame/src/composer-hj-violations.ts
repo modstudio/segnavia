@@ -27,7 +27,9 @@ export function hjLineRatio(ratio: number, forced: boolean, final: boolean): num
 }
 
 export function wordSpacingForRatio(ratio: number, spacing: HjSpacing): number {
-  return ratio < 0 ? spacing.desired + ratio * (spacing.desired - spacing.minimum) : spacing.desired + ratio * (spacing.maximum - spacing.desired)
+  return ratio < 0
+    ? spacing.desired + ratio * (spacing.desired - spacing.minimum)
+    : spacing.desired + ratio * (spacing.maximum - spacing.desired)
 }
 
 export function worstViolation(lines: readonly HjLine[], spacing: HjSpacing): HjViolation | undefined {

@@ -44,12 +44,17 @@ test('splits paragraphs at nested Br nodes, preserves line separators, and escap
   const root = node('Story', [
     node(
       'ParagraphStyleRange',
-      [node('CharacterStyleRange', [node('Content', [], {}, '<script>one\u2028line'), node('Br'), node('Content', [], {}, 'two')]), node('Br')],
+      [
+        node('CharacterStyleRange', [node('Content', [], {}, '<script>one\u2028line'), node('Br'), node('Content', [], {}, 'two')]),
+        node('Br'),
+      ],
       { AppliedParagraphStyle: 'p' },
     ),
   ])
   const result = storyHtml({ id: 'story', root, frame: { columns: 2, gutter: 12 } }, styles, report, 'rtl', 'he')
-  expect(result.html).toBe('<p class="idml-p-body" data-columns="2">&lt;script&gt;one<br>line</p><p class="idml-p-body" data-columns="2">two</p>')
+  expect(result.html).toBe(
+    '<p class="idml-p-body" data-columns="2">&lt;script&gt;one<br>line</p><p class="idml-p-body" data-columns="2">two</p>',
+  )
   expect(findActiveContent(result.html)).toEqual([])
   expect(sanitize(result.html)).toBe(result.html)
 })
@@ -88,7 +93,13 @@ test('splits a paragraph around a table and preserves reported cell paragraph bo
     name: 'English',
     properties: { ParagraphDirection: 'LeftToRightDirection', AppliedLanguage: '$ID/English: USA' },
   }
-  const character: IdmlStyle = { id: 'strong', name: 'Strong', kind: 'character', properties: { PointSize: '11' }, location: 'Styles#strong' }
+  const character: IdmlStyle = {
+    id: 'strong',
+    name: 'Strong',
+    kind: 'character',
+    properties: { PointSize: '11' },
+    location: 'Styles#strong',
+  }
   const tableStyle: IdmlStyle = { id: 'table', name: 'Ledger', kind: 'table', properties: {}, location: 'Styles#table' }
   const allStyles = [paragraphStyle, english, character, tableStyle]
   const styles = new StyleMapper(allStyles, [], report, 'rtl')
@@ -152,9 +163,13 @@ test('maps a character style and a local character override onto one span', () =
   }
   const styles = new StyleMapper([paragraphStyle, characterStyle], [], report, 'rtl')
   const root = node('Story', [
-    node('ParagraphStyleRange', [node('CharacterStyleRange', [node('Content', [], {}, 'מודגש')], { AppliedCharacterStyle: 'strong', PointSize: '13' })], {
-      AppliedParagraphStyle: 'p',
-    }),
+    node(
+      'ParagraphStyleRange',
+      [node('CharacterStyleRange', [node('Content', [], {}, 'מודגש')], { AppliedCharacterStyle: 'strong', PointSize: '13' })],
+      {
+        AppliedParagraphStyle: 'p',
+      },
+    ),
   ])
   const result = storyHtml({ id: 'story', root }, styles, report, 'rtl', 'he')
   expect(result.html).toContain('<span class="idml-c-strong idml-o-1">מודגש</span>')
@@ -167,7 +182,9 @@ test('uses story direction before content and content direction when the story h
   const root = node('Story', [node('ParagraphStyleRange', [node('Content', [], {}, 'עברית')], { AppliedParagraphStyle: 'plain' })])
 
   const storyStyles = new StyleMapper([plainStyle], [], new ReportCollector(), 'rtl')
-  expect(storyHtml({ id: 'story', root, direction: 'ltr' }, storyStyles, new ReportCollector(), 'rtl', undefined).html).toContain('dir="ltr"')
+  expect(storyHtml({ id: 'story', root, direction: 'ltr' }, storyStyles, new ReportCollector(), 'rtl', undefined).html).toContain(
+    'dir="ltr"',
+  )
 
   const contentStyles = new StyleMapper([plainStyle], [], new ReportCollector(), 'rtl')
   expect(storyHtml({ id: 'story', root }, contentStyles, new ReportCollector(), 'rtl', undefined).html).not.toContain('dir=')
@@ -190,7 +207,9 @@ test('walks a tagged story wrapper and defaults an unset span to one frame colum
   const report = new ReportCollector()
   const plainStyle: IdmlStyle = { ...paragraphStyle, properties: {}, id: 'plain', name: 'Plain' }
   const styles = new StyleMapper([plainStyle], [], report, 'ltr')
-  const root = node('Story', [node('XMLElement', [node('ParagraphStyleRange', [node('Content', [], {}, 'Tagged')], { AppliedParagraphStyle: 'plain' })])])
+  const root = node('Story', [
+    node('XMLElement', [node('ParagraphStyleRange', [node('Content', [], {}, 'Tagged')], { AppliedParagraphStyle: 'plain' })]),
+  ])
   const result = storyHtml({ id: 'tagged', root, frame: { columns: 2, gutter: 8 } }, styles, report, 'ltr', undefined)
   expect(result.html).toBe('<p class="idml-p-plain" data-columns="2">Tagged</p>')
 })

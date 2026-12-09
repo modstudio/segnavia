@@ -35,16 +35,18 @@ export async function verifySlots(h: Harness) {
     })
     document.body.append(probe)
   })
-  await page.waitForFunction(() => (window as typeof window & { authoredOverflowMarkerReady?: boolean }).authoredOverflowMarkerReady === true)
+  await page.waitForFunction(
+    () => (window as typeof window & { authoredOverflowMarkerReady?: boolean }).authoredOverflowMarkerReady === true,
+  )
   const facts = await page.evaluate(() => {
     const logo = document.querySelector<HTMLIFrameElement>('#mina iframe')?.getAttribute('srcdoc')
     const exposed = window as unknown as {
       slotFacts: {
-        reports: Array<{ fill: string | null; slots: Record<string, string> }>
+        reports: { fill: string | null; slots: Record<string, string> }[]
         refuseError?: string
         inlineRefuseElapsed: number
         failedAsset?: { slots: Record<string, string> }
-        stagePreflight?: { issues: Array<{ check: string; subject: string; location?: { folio?: string } }> }
+        stagePreflight?: { issues: { check: string; subject: string; location?: { folio?: string } }[] }
         stageScale?: number
       }
       slotPrintFacts: string
@@ -55,7 +57,8 @@ export async function verifySlots(h: Harness) {
   const frameText = async (selector: string) => {
     const frames = page.locator(selector)
     const text: string[] = []
-    for (let index = 0; index < (await frames.count()); index++) text.push(await frames.nth(index).contentFrame().locator('body').innerText())
+    for (let index = 0; index < (await frames.count()); index++)
+      text.push(await frames.nth(index).contentFrame().locator('body').innerText())
     return text
   }
   await page.locator('#filled-deck-thumbnail iframe').first().contentFrame().locator('body').getByText('<em>Mina Patel</em>').waitFor()
@@ -64,7 +67,10 @@ export async function verifySlots(h: Harness) {
   const mina = await frameText('#mina iframe')
   const noah = await frameText('#noah iframe')
   const deckThumbnail = await frameText('#filled-deck-thumbnail iframe')
-  check('two fills render different text on the same two-sided card', mina.join(' ').includes('<em>Mina Patel</em>') && noah.join(' ').includes('Noah Kim'))
+  check(
+    'two fills render different text on the same two-sided card',
+    mina.join(' ').includes('<em>Mina Patel</em>') && noah.join(' ').includes('Noah Kim'),
+  )
   check(
     'an asset reference resolves to a data URL and a failed reference reports unavailable',
     facts.logo?.includes('data:image/svg+xml') === true && facts.failedAsset?.slots.logo === 'unavailable',
@@ -75,16 +81,25 @@ export async function verifySlots(h: Harness) {
   check(
     'a long shrinking business-card name reports shrunk',
     facts.reports.some((report) => report.fill === 'long-print' && report.slots.name === 'shrunk'),
-    JSON.stringify({ reports: facts.reports.filter((report) => report.fill === 'long-print'), marked: facts.shrink?.includes('data-slot-overflow') }),
+    JSON.stringify({
+      reports: facts.reports.filter((report) => report.fill === 'long-print'),
+      marked: facts.shrink?.includes('data-slot-overflow'),
+    }),
   )
   check('an overflowed refuse slot blocks printPages with the named error', facts.refuseError?.includes('"name" (overflowed)') === true)
   check(
     'a stage frame detects slot overflow at a non-unit canvas scale',
     facts.stageScale === 0.5 &&
-      facts.stagePreflight?.issues.some((issue) => issue.check === 'slot-overset' && issue.subject === 'name' && issue.location?.folio === '1') === true,
+      facts.stagePreflight?.issues.some(
+        (issue) => issue.check === 'slot-overset' && issue.subject === 'name' && issue.location?.folio === '1',
+      ) === true,
     JSON.stringify({ scale: facts.stageScale, report: facts.stagePreflight }),
   )
-  check('an inline refuse slot reports and prints without waiting for the deadline', facts.inlineRefuseElapsed < 1800, `${facts.inlineRefuseElapsed}ms`)
+  check(
+    'an inline refuse slot reports and prints without waiting for the deadline',
+    facts.inlineRefuseElapsed < 1800,
+    `${facts.inlineRefuseElapsed}ms`,
+  )
   check('an invalid authored shrink marker cannot prevent page readiness', true)
 
   await page.waitForFunction(() => document.querySelector('#card-settings')?.shadowRoot?.querySelector('[part~="fill-select"]'))
@@ -94,14 +109,20 @@ export async function verifySlots(h: Harness) {
   const nameInput = settings.locator('[data-key="name"] input')
   check(
     'a source value is read-only with an override control',
-    (await nameInput.evaluate((input: HTMLInputElement) => input.readOnly)) === true && (await settings.locator('[data-action="override"]').count()) === 1,
+    (await nameInput.evaluate((input: HTMLInputElement) => input.readOnly)) === true &&
+      (await settings.locator('[data-action="override"]').count()) === 1,
   )
   await settings.locator('[data-action="override"]').click()
-  check('overriding a source value makes the field editable', (await nameInput.evaluate((input: HTMLInputElement) => input.readOnly)) === false)
+  check(
+    'overriding a source value makes the field editable',
+    (await nameInput.evaluate((input: HTMLInputElement) => input.readOnly)) === false,
+  )
   await nameInput.fill('Hand Name')
   await page.evaluate(() => (window as unknown as { itemSettingsAuthoring: { flush(): Promise<void> } }).itemSettingsAuthoring.flush())
   const saved = await page.evaluate(
-    () => (window as unknown as { itemSettingsFacts: { saves: Array<{ values: Record<string, string> }> } }).itemSettingsFacts.saves.at(-1)?.values.name,
+    () =>
+      (window as unknown as { itemSettingsFacts: { saves: { values: Record<string, string> }[] } }).itemSettingsFacts.saves.at(-1)?.values
+        .name,
   )
   check('editing a value saves through the host handler', saved === 'Hand Name', String(saved))
 

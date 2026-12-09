@@ -53,7 +53,9 @@ test('gs applies /LW from the ExtGState to a stroke', async () => {
   const { bounds, pattern, resolve } = await setup()
   const document = await PDFDocument.create()
   const graphicsState = document.context.obj({ Type: 'ExtGState', LW: 4 }) as PDFDict
-  recordPatternPaintedBounds(bytes('/GS1 gs /Pattern CS /P1 SCN 0 0 10 10 re S'), resolve, bounds, (name) => (name === 'GS1' ? graphicsState : undefined))
+  recordPatternPaintedBounds(bytes('/GS1 gs /Pattern CS /P1 SCN 0 0 10 10 re S'), resolve, bounds, (name) =>
+    name === 'GS1' ? graphicsState : undefined,
+  )
   expect(bounds.get(pattern)).toEqual({ x0: -20, y0: -20, x1: 30, y1: 30 })
 })
 

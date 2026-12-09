@@ -18,9 +18,9 @@ export interface MeasuredDecorationBox {
 export function backgroundPaints(color: string, image: string): boolean {
   if (image !== 'none') return true
   if (color === 'transparent') return false
-  const slashAlpha = color.match(/\/\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))%?\s*\)$/)
+  const slashAlpha = /\/\s*([+-]?(?:\d+(?:\.\d+)?|\.\d+))%?\s*\)$/.exec(color)
   if (slashAlpha && Number(slashAlpha[1]) === 0) return false
-  const rgba = color.match(/^rgba?\(([^)]+)\)$/)
+  const rgba = /^rgba?\(([^)]+)\)$/.exec(color)
   if (!rgba) return color !== ''
   const parts = rgba[1]?.split(/[\s,/]+/).filter(Boolean) ?? []
   return parts.length < 4 || Number(parts[3]) !== 0

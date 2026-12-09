@@ -10,7 +10,7 @@ const declarations = [
   { name: 'last', kind: 'text' as const, from: 'content' as const, pick: 'last' as const },
 ]
 
-function unit(index: number, variables: Array<{ name: string; value: string }> = []): PaginateUnit {
+function unit(index: number, variables: { name: string; value: string }[] = []): PaginateUnit {
   return {
     flowId: 'flow',
     index,
@@ -63,7 +63,9 @@ describe('paginateVariables', () => {
             0,
             opening.map(({ name, value }) => ({ name, value })),
           ),
-          ...page.setPoints.filter((point) => !point.atStart).map((point, index) => unit(index + 1, [{ name: point.name, value: point.value }])),
+          ...page.setPoints
+            .filter((point) => !point.atStart)
+            .map((point, index) => unit(index + 1, [{ name: point.name, value: point.value }])),
         ]
       },
       declarations,
@@ -128,7 +130,9 @@ describe('paginateVariables', () => {
       input({
         variables: [{ name: 'title', kind: 'text', from: 'section-title', pick: 'first' }],
         flows: [
-          flow('one', 'chapter', [block('text', 'p', 1, 1, 6, 0, { variables: [{ name: 'title', value: 'One', line: 0, scope: 'flow' }] })]),
+          flow('one', 'chapter', [
+            block('text', 'p', 1, 1, 6, 0, { variables: [{ name: 'title', value: 'One', line: 0, scope: 'flow' }] }),
+          ]),
           flow('two', 'chapter', [block('text', 'p', 2, 1, 1, 0)]),
         ],
       }),

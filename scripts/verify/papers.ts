@@ -32,7 +32,8 @@ async function verifyPagePrintBackgrounds(h: Harness) {
     })
     const boundedResources = Array.from(
       { length: 64 },
-      (_, index) => `<i style="position:fixed;left:${index}px;top:0;width:1px;height:1px;background:url(${image(`hsl(${index} 50% 50%)`)})"></i>`,
+      (_, index) =>
+        `<i style="position:fixed;left:${index}px;top:0;width:1px;height:1px;background:url(${image(`hsl(${index} 50% 50%)`)})"></i>`,
     ).join('')
     const advanced = `<!doctype html><script>const NativeImage=Image;window.Image=class extends NativeImage{set src(value){parent.postMessage({type:'background-image-request',url:String(value)},'*');super.src=value}get src(){return super.src}}</script><style>
       html,body{margin:0;width:100%;height:100%}.sample{position:fixed;width:50%;height:50%}
@@ -56,7 +57,9 @@ async function verifyPagePrintBackgrounds(h: Harness) {
     return { html, backgroundRequests }
   })
   const printHtml = printed.html
-  const unexpectedBackgroundRequests = printed.backgroundRequests.filter((url) => /\/(?:hidden-background|past-background-cap)\.png$/.test(url))
+  const unexpectedBackgroundRequests = printed.backgroundRequests.filter((url) =>
+    /\/(?:hidden-background|past-background-cap)\.png$/.test(url),
+  )
   const work = mkdtempSync(path.join(tmpdir(), 'segnavia-browser-pages-'))
   try {
     const render = async (printBackground: boolean) => {
@@ -143,7 +146,11 @@ export async function verifyPapers(h: Harness) {
     }
     return Object.keys(expected).every((key) => Math.abs(frame[key as keyof typeof frame] - expected[key as keyof typeof expected]) <= 1)
   })
-  check('a paper places its first, third and last frames at their imposed bleed boxes', geometry.frames.length === 3 && matches, JSON.stringify(geometry))
+  check(
+    'a paper places its first, third and last frames at their imposed bleed boxes',
+    geometry.frames.length === 3 && matches,
+    JSON.stringify(geometry),
+  )
 
   const markPixel = await verifyPaperMarks(page, labelPages[0] as NonNullable<(typeof labelPages)[number]>)
   check(
@@ -208,7 +215,8 @@ export async function verifyPapers(h: Harness) {
   )
   check(
     'declarative and property back sides requested before load fall back to front on a one-sided load',
-    oneSidedBack.length === 2 && oneSidedBack.every((shown) => shown.side === 'front' && shown.reflected === 'front' && shown.sides === '1'),
+    oneSidedBack.length === 2 &&
+      oneSidedBack.every((shown) => shown.side === 'front' && shown.reflected === 'front' && shown.sides === '1'),
     JSON.stringify(oneSidedBack),
   )
 
@@ -238,13 +246,19 @@ export async function verifyPapers(h: Harness) {
     () => page.screenshot({ clip: { x: frameBox.x + frameBox.width / 2, y: frameBox.y + frameBox.height / 2, width: 1, height: 1 } }),
     [254, 243, 199],
   )
-  check('a screenshot sample inside the first label shows its background shade', pixel[0] === 254 && pixel[1] === 243 && pixel[2] === 199, pixel.join(','))
+  check(
+    'a screenshot sample inside the first label shows its background shade',
+    pixel[0] === 254 && pixel[1] === 243 && pixel[2] === 199,
+    pixel.join(','),
+  )
 
   const before = { scale: geometry.scale, frame: geometry.frames[0] as (typeof geometry.frames)[number] }
   await page.locator('#first-container').evaluate((container: HTMLElement) => {
     container.style.width = '408px'
   })
-  await page.waitForFunction(() => (document.querySelector('#first .segnavia-paper__paper') as HTMLElement).getBoundingClientRect().width < 500)
+  await page.waitForFunction(
+    () => (document.querySelector('#first .segnavia-paper__paper') as HTMLElement).getBoundingClientRect().width < 500,
+  )
   const after = await page.locator('#first').evaluate((paper) => {
     const box = paper.querySelector('.segnavia-paper__paper') as HTMLElement
     const frame = paper.querySelector('iframe') as HTMLIFrameElement
@@ -277,7 +291,9 @@ export async function verifyPapers(h: Harness) {
     bare.display === 'inline' && bare.position === 'static' && bare.overflow === 'visible' && bare.aspect === 'auto',
     JSON.stringify(bare),
   )
-  const sandboxes = await page.locator('segnavia-paper iframe').evaluateAll((frames) => frames.map((frame) => frame.getAttribute('sandbox')))
+  const sandboxes = await page
+    .locator('segnavia-paper iframe')
+    .evaluateAll((frames) => frames.map((frame) => frame.getAttribute('sandbox')))
   check(
     'every paper frame is sandboxed with scripts and without same-origin',
     sandboxes.length > 0 && sandboxes.every((sandbox) => sandbox === 'allow-scripts'),
@@ -295,11 +311,17 @@ export async function verifyPapers(h: Harness) {
         load: (pages: unknown[], imposition: unknown) => void
       }
       document.body.append(paper)
-      paper.load([{ type: 'document', kind: 'page', settings: { lang, scripts: 'sandboxed' }, children: [{ type: 'page', body: { html } }] }], imposition)
+      paper.load(
+        [{ type: 'document', kind: 'page', settings: { lang, scripts: 'sandboxed' }, children: [{ type: 'page', body: { html } }] }],
+        imposition,
+      )
       await new Promise((resolve) => setTimeout(resolve, 100))
       let dirRefused = false
       try {
-        paper.load([{ type: 'document', kind: 'page', settings: { dir: lang }, children: [{ type: 'page', body: { html: '<p>refused</p>' } }] }], imposition)
+        paper.load(
+          [{ type: 'document', kind: 'page', settings: { dir: lang }, children: [{ type: 'page', body: { html: '<p>refused</p>' } }] }],
+          imposition,
+        )
       } catch {
         dirRefused = true
       }
@@ -373,7 +395,10 @@ export async function verifyPapers(h: Harness) {
   )
   check(
     'printPages keeps hostile page HTML and language inside its one sandboxed frame',
-    hostilePrinted.frames === 1 && hostilePrinted.sandbox === 'allow-scripts allow-forms' && hostilePrinted.hostNodes === 0 && !hostilePrinted.hostMarker,
+    hostilePrinted.frames === 1 &&
+      hostilePrinted.sandbox === 'allow-scripts allow-forms' &&
+      hostilePrinted.hostNodes === 0 &&
+      !hostilePrinted.hostMarker,
     JSON.stringify(hostilePrinted),
   )
   await h.evidence('10-papers.png')

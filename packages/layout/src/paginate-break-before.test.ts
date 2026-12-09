@@ -5,7 +5,9 @@ import { paginateBook } from './paginate-book.ts'
 test('starts a new page before a forced-break block', () => {
   const result = paginateBook(
     input({
-      flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 2, 0), block('text', 'p', 1, 2, 2, 30, { id: 'second', breakBefore: true })])],
+      flows: [
+        flow('c1', 'chapter', [block('text', 'p', 1, 1, 2, 0), block('text', 'p', 1, 2, 2, 30, { id: 'second', breakBefore: true })]),
+      ],
     }),
   )
   expect(result.refusals).toEqual([])

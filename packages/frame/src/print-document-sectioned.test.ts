@@ -17,5 +17,7 @@ test('imposition refuses sectioned printed pages with section-aware alternatives
     rows: 1,
     cell: { width: 100, height: 100 },
   })
-  expect(() => printablePageValuesDocument([sectioned], imposition)).toThrow('show it with <segnavia-page> or print it with pagePdf to clear this refusal')
+  expect(() => printablePageValuesDocument([sectioned], imposition)).toThrow(
+    'show it with <segnavia-page> or print it with pagePdf to clear this refusal',
+  )
 })

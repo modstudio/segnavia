@@ -29,7 +29,9 @@ const input: StyledPartsInput = {
     },
     'segnavia-player': {
       path: 'player.ts',
-      text: `const DEVICE_EXPORT_PARTS = ['device-option', 'device-option-checked', ...DEVICES.map((device) => \`device-\${device}\`)].join(',')
+      text: `const DEVICE_EXPORT_PARTS = ['device-option', 'device-option-checked', ...DEVICES.map((device) => \`device-\${device}\`)].join(
+          ',',
+        )
         <div part="body"><x exportparts="button:play-button"></x><x exportparts="\${DEVICE_EXPORT_PARTS}"></x>`,
     },
   },
@@ -71,7 +73,9 @@ describe('styled parts', () => {
     const player = input.sources['segnavia-player']
     if (!player) throw new Error('missing player fixture')
     const sources = { ...input.sources, 'segnavia-player': { ...player, text: `${player.text}<div part='extra'></div>` } }
-    expect(checkStyledParts({ ...input, sources }).map((finding) => finding.message)).toContain('segnavia-player parts differ from its source: add extra.')
+    expect(checkStyledParts({ ...input, sources }).map((finding) => finding.message)).toContain(
+      'segnavia-player parts differ from its source: add extra.',
+    )
   })
 
   test('refuses part property assignments and dynamic exportparts', () => {

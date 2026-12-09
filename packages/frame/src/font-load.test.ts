@@ -80,7 +80,9 @@ describe('font load', () => {
         document: { fonts: unknown[]; documentElement: { setAttribute(): void } },
         getComputedStyle: () => { getPropertyValue(): string },
       ) => Promise<unknown>
-    expect(await compile('[]')({ fonts: [], documentElement: { setAttribute: () => {} } }, () => ({ getPropertyValue: () => '' }))).toEqual([])
+    expect(await compile('[]')({ fonts: [], documentElement: { setAttribute: () => {} } }, () => ({ getPropertyValue: () => '' }))).toEqual(
+      [],
+    )
     const declarations = JSON.stringify([{ font: 'body', weight: [300, 700], sample: 'A' }])
     const failures = await compile(declarations)(
       {
@@ -94,7 +96,9 @@ describe('font load', () => {
     const rangeDeclarations = JSON.stringify([{ font: 'body', unicodeRange: 'U+0590-05FF', sample: 'א' }])
     const rangeFailures = await compile(rangeDeclarations)(
       {
-        fonts: [{ family: 'Body', weight: 'normal', style: 'normal', unicodeRange: 'U+0000-007F', status: 'loaded', load: async () => undefined }],
+        fonts: [
+          { family: 'Body', weight: 'normal', style: 'normal', unicodeRange: 'U+0000-007F', status: 'loaded', load: async () => undefined },
+        ],
         documentElement: { setAttribute: () => {} },
       },
       () => ({ getPropertyValue: () => 'Body' }),
@@ -203,7 +207,9 @@ describe('font load', () => {
       FONT_FAILURE_FIELD_LIMIT,
     )
     expect(loads).toBe(0)
-    expect(failures).toEqual([{ font: 'hebrew', family: 'Hebrew', weight: 400, unicodeRange: 'U+0590-05FF,U+FB1D-FB4F', reason: 'unloaded' }])
+    expect(failures).toEqual([
+      { font: 'hebrew', family: 'Hebrew', weight: 400, unicodeRange: 'U+0590-05FF,U+FB1D-FB4F', reason: 'unloaded' },
+    ])
   })
 
   test('uses the same coverage table as the resolver and opens a failed face gap', async () => {

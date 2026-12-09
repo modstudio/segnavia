@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import type { Motif, MotifPlacement, MotifSource } from '@segnavia/format'
-import { expandMotifs, libraryMotifPlacementRefusal, MOTIF_DEPTH_LIMIT, MOTIF_PLACEMENT_LIMIT, MotifRefusedError, motifPlacementRefusals } from './motifs.ts'
+import {
+  expandMotifs,
+  libraryMotifPlacementRefusal,
+  MOTIF_DEPTH_LIMIT,
+  MOTIF_PLACEMENT_LIMIT,
+  MotifRefusedError,
+  motifPlacementRefusals,
+} from './motifs.ts'
 
 const signal = new AbortController().signal
 
@@ -81,23 +88,27 @@ describe('expandMotifs', () => {
     expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
   })
 
-  test.each(['<html><body><div data-motif="bilingual"></div></body></html>', '<html lang="  "><body><div data-motif="bilingual"></div></body></html>'])(
-    'still refuses a multi-language motif when the page language is absent in %s',
-    async (html) => {
-      const motifOptions = options({ bilingual })
-      await expect(expandMotifs(html, motifOptions)).rejects.toThrow('no language was supplied and the motif has more than one language')
-      expect(await motifPlacementRefusals(html, motifOptions)).toEqual([
-        expect.stringContaining('no language was supplied and the motif has more than one language'),
-      ])
-    },
-  )
+  test.each([
+    '<html><body><div data-motif="bilingual"></div></body></html>',
+    '<html lang="  "><body><div data-motif="bilingual"></div></body></html>',
+  ])('still refuses a multi-language motif when the page language is absent in %s', async (html) => {
+    const motifOptions = options({ bilingual })
+    await expect(expandMotifs(html, motifOptions)).rejects.toThrow('no language was supplied and the motif has more than one language')
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([
+      expect.stringContaining('no language was supplied and the motif has more than one language'),
+    ])
+  })
 
   test('keeps an author data font in a version only when opted in', async () => {
     const font = '@font-face{font-family:x;src:url(data:font/woff2;base64,AA==)}'
     const styled: Motif = { ...letterhead, versions: [{ lang: 'en', html: `<style>${font}</style><b data-live-value="name"></b>` }] }
     const withData = { source: source({ styled }, async () => ({ name: 'held' })) }
-    expect((await expandMotifs('<div data-motif="styled"></div>', { ...options({ styled }), ...withData })).html).not.toContain('@font-face')
-    expect((await expandMotifs('<div data-motif="styled"></div>', { ...options({ styled }), ...withData, dataFonts: true })).html).toContain('@font-face')
+    expect((await expandMotifs('<div data-motif="styled"></div>', { ...options({ styled }), ...withData })).html).not.toContain(
+      '@font-face',
+    )
+    expect(
+      (await expandMotifs('<div data-motif="styled"></div>', { ...options({ styled }), ...withData, dataFonts: true })).html,
+    ).toContain('@font-face')
   })
 
   test('expands in place, sanitizes content, and sets language direction', async () => {
@@ -144,7 +155,7 @@ describe('expandMotifs', () => {
   })
 
   test('passes pins only when supplied and deduplicates the font union', async () => {
-    const requests: Array<{ key: string; revision?: string }> = []
+    const requests: { key: string; revision?: string }[] = []
     const shared = { app: 'Body' } as const
     const second: Motif = { ...letterhead, key: 'second', fonts: [shared, { local: 'Arial', fallback: 'Body' }] }
     const motifSource: MotifSource = {
@@ -160,7 +171,7 @@ describe('expandMotifs', () => {
   })
 
   test('reads pins as own properties and caches motif lookups', async () => {
-    const requests: Array<{ key: string; revision?: string }> = []
+    const requests: { key: string; revision?: string }[] = []
     const motifSource: MotifSource = {
       motif: async (key, request) => {
         requests.push({ key, ...(request.revision === undefined ? {} : { revision: request.revision }) })
@@ -193,7 +204,9 @@ describe('expandMotifs', () => {
     )
 
     const nested = { ...letterhead, versions: [{ lang: 'he', html: '<span data-motif="segnavia:running-head"></span>' }] }
-    await expect(expandMotifs('<div data-motif="letterhead"></div>', options({ letterhead: nested }))).rejects.toThrow('reserved for library motifs')
+    await expect(expandMotifs('<div data-motif="letterhead"></div>', options({ letterhead: nested }))).rejects.toThrow(
+      'reserved for library motifs',
+    )
   })
 
   test('matches camelCase field keys through case-insensitive HTML attributes', async () => {
@@ -255,7 +268,9 @@ describe('expandMotifs', () => {
         fonts: [],
       }
     }
-    await expect(expandMotifs('<div data-motif="level0"></div>', options(motifs))).rejects.toThrow(`nesting depth within ${MOTIF_DEPTH_LIMIT}`)
+    await expect(expandMotifs('<div data-motif="level0"></div>', options(motifs))).rejects.toThrow(
+      `nesting depth within ${MOTIF_DEPTH_LIMIT}`,
+    )
   })
 
   test('refuses live data on scripted pages but expands data-free motifs', async () => {
@@ -263,7 +278,9 @@ describe('expandMotifs', () => {
     const scripted = { ...options({ live }), source: source({ live }, async () => ({ name: 'held' })), scripts: 'sandboxed' as const }
     await expect(expandMotifs('<div data-motif="live"></div>', scripted)).rejects.toThrow('data-free motif version')
     expect(await motifPlacementRefusals('<div data-motif="live"></div>', scripted)).toHaveLength(1)
-    expect((await expandMotifs('<div data-motif="letterhead"></div>', { ...options({ letterhead }), scripts: 'sandboxed' })).html).toContain('<p>שלום</p>')
+    expect(
+      (await expandMotifs('<div data-motif="letterhead"></div>', { ...options({ letterhead }), scripts: 'sandboxed' })).html,
+    ).toContain('<p>שלום</p>')
   })
 
   test('bounds total placements and observes an aborted signal', async () => {
@@ -277,9 +294,9 @@ describe('expandMotifs', () => {
         return letterhead
       },
     }
-    await expect(expandMotifs('<div data-motif="letterhead"></div>', { ...options({}), source: abortingSource, signal: controller.signal })).rejects.toThrow(
-      'stopped',
-    )
+    await expect(
+      expandMotifs('<div data-motif="letterhead"></div>', { ...options({}), source: abortingSource, signal: controller.signal }),
+    ).rejects.toThrow('stopped')
   })
 })
 

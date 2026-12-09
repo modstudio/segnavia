@@ -14,7 +14,7 @@ test('carries section numbering as galley measurement facts', () => {
     ],
   })
   const html = bookDocument(book).html
-  expect(html.match(/<section[^>]*id="contents"(?:\s[^>]*)?>/)?.[0]).toContain('data-numbering-restart="2"')
-  expect(html.match(/<section[^>]*id="section-1"(?:\s[^>]*)?>/)?.[0]).toContain('data-numbering-counted="false"')
-  expect(html.match(/<section[^>]*id="section-2"(?:\s[^>]*)?>/)?.[0]).toContain('data-numbering-restart="4"')
+  expect(/<section[^>]*id="contents"(?:\s[^>]*)?>/.exec(html)?.[0]).toContain('data-numbering-restart="2"')
+  expect(/<section[^>]*id="section-1"(?:\s[^>]*)?>/.exec(html)?.[0]).toContain('data-numbering-counted="false"')
+  expect(/<section[^>]*id="section-2"(?:\s[^>]*)?>/.exec(html)?.[0]).toContain('data-numbering-restart="4"')
 })

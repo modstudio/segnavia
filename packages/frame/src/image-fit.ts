@@ -58,7 +58,12 @@ export function fitImage(slide: PixelSize, image: PixelSize, fit: ImageFit, focu
   const cover = Math.max(slide.width / image.width, slide.height / image.height)
   let placement: ImagePlacement
   if (fit === 'contain') {
-    placement = { scale: contain, x: (slide.width - image.width * contain) / 2, y: (slide.height - image.height * contain) / 2, framed: false }
+    placement = {
+      scale: contain,
+      x: (slide.width - image.width * contain) / 2,
+      y: (slide.height - image.height * contain) / 2,
+      framed: false,
+    }
   } else if (fit === 'width') {
     const scale = slide.width / image.width
     placement = { scale, x: 0, y: image.height * scale < slide.height ? (slide.height - image.height * scale) / 2 : 0, framed: false }
@@ -106,7 +111,12 @@ function annotationBoxes(annotation: Annotation): Box[] {
   if (annotation.badge) boxes.push({ x: annotation.badge.center.x - 15, y: annotation.badge.center.y - 15, width: 30, height: 30 })
   if (annotation.arrow) {
     const { head, tail } = annotation.arrow
-    boxes.push({ x: Math.min(head.x, tail.x), y: Math.min(head.y, tail.y), width: Math.abs(head.x - tail.x), height: Math.abs(head.y - tail.y) })
+    boxes.push({
+      x: Math.min(head.x, tail.x),
+      y: Math.min(head.y, tail.y),
+      width: Math.abs(head.x - tail.x),
+      height: Math.abs(head.y - tail.y),
+    })
     if (annotation.arrow.label) {
       const width = annotation.arrow.label.length * ARROW_LABEL_CHARACTER_WIDTH + ARROW_LABEL_WIDTH_PADDING
       boxes.push({ x: tail.x - width / 2, y: tail.y - ARROW_LABEL_TOP_OFFSET, width, height: ARROW_LABEL_HEIGHT })

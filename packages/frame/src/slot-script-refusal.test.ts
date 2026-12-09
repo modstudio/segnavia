@@ -19,7 +19,8 @@ const { SegnaviaPaper } = await import('./paper.ts')
 const { installThumbnailSlotTestGlobals, thumbnailHarness } = await import('./thumbnail-slot.test-helper.ts')
 const restoreThumbnailSlotTestGlobals = installThumbnailSlotTestGlobals()
 afterAll(restoreThumbnailSlotTestGlobals)
-const writeDocument = (SegnaviaPage.prototype as unknown as { writeDocument(iframe: HTMLIFrameElement, srcdoc: string): void }).writeDocument
+const writeDocument = (SegnaviaPage.prototype as unknown as { writeDocument(iframe: HTMLIFrameElement, srcdoc: string): void })
+  .writeDocument
 const resetDocumentReadiness = (SegnaviaPage.prototype as unknown as { resetDocumentReadiness(): void }).resetDocumentReadiness
 const loadPageValue = (SegnaviaPage.prototype as unknown as { loadValue(page: Page): void }).loadValue
 
@@ -79,7 +80,10 @@ test('page reports a style compile refusal without writing a partial frame', () 
       return true
     },
   }
-  loadPageValue.call(pageElement, Page.parse({ html: '<p>Body</p>', style: { textStyles: { body: { kind: 'paragraph', basedOn: 'missing' } } } }))
+  loadPageValue.call(
+    pageElement,
+    Page.parse({ html: '<p>Body</p>', style: { textStyles: { body: { kind: 'paragraph', basedOn: 'missing' } } } }),
+  )
   expect(iframe.srcdoc).toBe('')
   expect(errors).toHaveLength(1)
   expect(errors[0]?.message).toContain('textStyles.body.basedOn')
@@ -136,7 +140,14 @@ test('page expands a data-free motif before refusing a scripted page fill withou
     slotOptions: { fill: { id: 'x', values: { name: 'Filled' } } } as SlotsOptions,
     motifOptions: {
       source: {
-        motif: async () => ({ key: 'held', revision: '1', label: 'Held', fields: [], versions: [{ lang: 'en', html: '<b>Motif</b>' }], fonts: [] }),
+        motif: async () => ({
+          key: 'held',
+          revision: '1',
+          label: 'Held',
+          fields: [],
+          versions: [{ lang: 'en', html: '<b>Motif</b>' }],
+          fonts: [],
+        }),
       },
     },
     cancelSelectionRequests() {},
@@ -176,7 +187,14 @@ test('page assigns a motif-expanded document once expansion succeeds', async () 
     slotPreparation: undefined,
     motifOptions: {
       source: {
-        motif: async () => ({ key: 'held', revision: '1', label: 'Held', fields: [], versions: [{ lang: 'en', html: '<b>Motif</b>' }], fonts: [] }),
+        motif: async () => ({
+          key: 'held',
+          revision: '1',
+          label: 'Held',
+          fields: [],
+          versions: [{ lang: 'en', html: '<b>Motif</b>' }],
+          fonts: [],
+        }),
       },
     },
     cancelSelectionRequests() {},
@@ -230,7 +248,14 @@ test('paper expands data-free motifs before refusing scripted fills and keeps on
     slotOptions: { fill: { id: 'x', values: { name: 'Filled' } } } as SlotsOptions,
     motifOptions: {
       source: {
-        motif: async () => ({ key: 'held', revision: '1', label: 'Held', fields: [], versions: [{ lang: 'en', html: '<b>Motif</b>' }], fonts: [] }),
+        motif: async () => ({
+          key: 'held',
+          revision: '1',
+          label: 'Held',
+          fields: [],
+          versions: [{ lang: 'en', html: '<b>Motif</b>' }],
+          fonts: [],
+        }),
       },
     },
     cancelSlotPreparation: (SegnaviaPaper.prototype as unknown as { cancelSlotPreparation(): void }).cancelSlotPreparation,
@@ -266,7 +291,7 @@ test('deck thumbnail keeps authored content and reports a refused fill for a scr
 test('stage renders authored content and reports a refused fill for a scripted deck', () => {
   const deck = scriptedDeck()
   const state = { deck, content: deck.slides[0]?.content, index: 0, playing: false, word: null, shown: null, direction: 'ltr' }
-  const rendered: Array<{ content: { html: string } }> = []
+  const rendered: { content: { html: string } }[] = []
   const errors: Error[] = []
   const stage = {
     isConnected: true,

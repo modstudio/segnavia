@@ -1,10 +1,17 @@
-import { type Measurements, type Plan, type PreflightEntry, type ResolvedLineNumbers, resolveDirection, type SideNotes } from '@segnavia/format'
+import {
+  type Measurements,
+  type Plan,
+  type PreflightEntry,
+  type ResolvedLineNumbers,
+  resolveDirection,
+  type SideNotes,
+} from '@segnavia/format'
 import { type NumberedLine, numberLines, type PageLineNumbers, type PageSideNotes, placeSideNotes, stackDownward } from '@segnavia/layout'
 
 interface DrawConfig {
   area: 'text' | 'margin'
   direction: 'ltr' | 'rtl'
-  geometries: ReadonlyArray<{ name?: string; columnGap: number }>
+  geometries: readonly { name?: string; columnGap: number }[]
   pageMarker: string
   lineNumbers?: ResolvedLineNumbers
   sideNotes?: SideNotes
@@ -23,12 +30,20 @@ export function physicalColumn(line: Pick<NumberedLine, 'column' | 'columns'>, d
   return direction === 'ltr' ? line.column : line.columns - line.column - 1
 }
 
-export function lineNumberEdge(line: Pick<NumberedLine, 'column' | 'columns' | 'side'>, direction: DrawConfig['direction']): 'outer' | 'interior' {
+export function lineNumberEdge(
+  line: Pick<NumberedLine, 'column' | 'columns' | 'side'>,
+  direction: DrawConfig['direction'],
+): 'outer' | 'interior' {
   const column = physicalColumn(line, direction)
   return line.side === 'left' ? (column === 0 ? 'outer' : 'interior') : column === line.columns - 1 ? 'outer' : 'interior'
 }
 
-export function drawLineNumbers(numbered: ReturnType<typeof numberLines>, config: DrawConfig, entries: PreflightEntry[], doc: Document): void {
+export function drawLineNumbers(
+  numbered: ReturnType<typeof numberLines>,
+  config: DrawConfig,
+  entries: PreflightEntry[],
+  doc: Document,
+): void {
   const pages = doc.querySelectorAll(`[${config.pageMarker}]`)
   for (const page of pages) {
     const index = Number(page.getAttribute(config.pageMarker)) - 1
@@ -36,7 +51,14 @@ export function drawLineNumbers(numbered: ReturnType<typeof numberLines>, config
   }
 }
 
-export function createLineNumber(line: NumberedLine, config: DrawConfig, textRect: DOMRect, pageRect: DOMRect, gap: number, doc: Document): HTMLElement {
+export function createLineNumber(
+  line: NumberedLine,
+  config: DrawConfig,
+  textRect: DOMRect,
+  pageRect: DOMRect,
+  gap: number,
+  doc: Document,
+): HTMLElement {
   const number = doc.createElement('bdi')
   number.setAttribute('data-segnavia-line-number', String(line.value))
   number.setAttribute('data-segnavia-side', line.side)
@@ -70,7 +92,8 @@ export function crossedLimit(
 }
 
 export function crossedPageOrFurniture(rect: DOMRect, pageRect: DOMRect, furniture: NodeListOf<Element>): string {
-  if (rect.left < pageRect.left || rect.right > pageRect.right || rect.top < pageRect.top || rect.bottom > pageRect.bottom) return 'the page edge'
+  if (rect.left < pageRect.left || rect.right > pageRect.right || rect.top < pageRect.top || rect.bottom > pageRect.bottom)
+    return 'the page edge'
   for (const held of furniture) {
     if (intersects(rect, held.getBoundingClientRect())) return `region ${held.getAttribute('data-segnavia-region') || 'furniture'}`
   }
@@ -138,7 +161,8 @@ export function prepareSideNote(
   entries: PreflightEntry[],
   folio: string,
 ): DrawnSideNote {
-  if (!note.hasAttribute('dir')) note.setAttribute('dir', resolveDirection(undefined, note.getAttribute('lang') ?? undefined, note.textContent ?? ''))
+  if (!note.hasAttribute('dir'))
+    note.setAttribute('dir', resolveDirection(undefined, note.getAttribute('lang') ?? undefined, note.textContent ?? ''))
   note.setAttribute('data-segnavia-side', placement.side)
   note.style.top = `${placement.top}px`
   const numberEdge = lineNumberInnerEdge(page, placement.side)
@@ -257,8 +281,15 @@ export function drawSideNotes(placed: readonly PageSideNotes[], config: DrawConf
   }
 }
 
-export function drawMarginContent(measurements: Measurements, plan: Plan, config: DrawConfig, entries: PreflightEntry[], doc: Document): void {
-  if (config.lineNumbers) drawLineNumbers(numberLines(measurements, plan, config.lineNumbers), { ...config, area: config.lineNumbers.area }, entries, doc)
+export function drawMarginContent(
+  measurements: Measurements,
+  plan: Plan,
+  config: DrawConfig,
+  entries: PreflightEntry[],
+  doc: Document,
+): void {
+  if (config.lineNumbers)
+    drawLineNumbers(numberLines(measurements, plan, config.lineNumbers), { ...config, area: config.lineNumbers.area }, entries, doc)
   if (config.sideNotes) drawSideNotes(placeSideNotes(measurements, plan, config.sideNotes), config, entries, doc)
 }
 

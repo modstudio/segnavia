@@ -12,7 +12,10 @@ function papers(output: string, file: string): string[] {
 export function verifyRecordsRender(output: string, check: Check): void {
   const table = papers(output, 'records-table.pdf')
   check('records table has 204 papers', table.length === 204, `papers=${table.length}`)
-  check('records table first paper has record and page totals', Boolean(table[0]?.includes('Record 1 of 200') && table[0]?.includes('Page 1 of 1')))
+  check(
+    'records table first paper has record and page totals',
+    Boolean(table[0]?.includes('Record 1 of 200') && table[0]?.includes('Page 1 of 1')),
+  )
   check(
     'records table first paper has bound record values',
     Boolean(table[0]?.includes('Record name 1') && table[0]?.includes('$1.00') && table[0]?.includes('Short note 1.')),
@@ -27,7 +30,10 @@ export function verifyRecordsRender(output: string, check: Check): void {
   const hebrew = papers(output, 'records-hebrew.pdf')
   const expected = ['עמוד א', 'עמוד ב', 'עמוד א', 'עמוד א', 'עמוד ב', 'עמוד ג']
   check('Hebrew records have a bound Hebrew value', Boolean(hebrew[0]?.includes('מילה')))
-  check('Hebrew records restart per record', hebrew.length === 6 && hebrew.every((paper, index) => paper.includes(expected[index] ?? 'missing')))
+  check(
+    'Hebrew records restart per record',
+    hebrew.length === 6 && hebrew.every((paper, index) => paper.includes(expected[index] ?? 'missing')),
+  )
   check(
     'Hebrew document numbers run from א to ו',
     hebrew.every((paper, index) => paper.includes(`מסמך ${['א', 'ב', 'ג', 'ד', 'ה', 'ו'][index]}`)),

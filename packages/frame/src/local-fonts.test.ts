@@ -5,7 +5,11 @@ import { FontRefusedError, resolvePageFonts } from './page-fonts.ts'
 
 const signal = new AbortController().signal
 const truetype = new Uint8Array([0, 1, 0, 0])
-const serif: AppFont = { family: 'Body Serif', faces: [{ family: 'Body Serif', data: new Uint8Array([0]), format: 'truetype' }], generic: 'serif' }
+const serif: AppFont = {
+  family: 'Body Serif',
+  faces: [{ family: 'Body Serif', data: new Uint8Array([0]), format: 'truetype' }],
+  generic: 'serif',
+}
 const source: FontSource = { font: async (name) => (name === 'serif' ? serif : undefined) }
 
 interface StubFont {
@@ -17,13 +21,13 @@ interface StubFont {
 }
 
 type QueryLocalFonts = () => Promise<
-  Array<{
+  {
     family: string
     fullName: string
     postscriptName: string
     style: string
     blob(): Promise<Blob>
-  }>
+  }[]
 >
 
 const host = globalThis as { queryLocalFonts?: QueryLocalFonts }
@@ -90,9 +94,12 @@ describe('readLocalFonts', () => {
   })
 
   test('reports unsupported with each declared fallback when the API is absent', async () => {
-    const result = await readLocalFonts([{ app: 'serif' }, { local: 'Some Local Face', fallback: 'serif' }, { local: 'Other Face', fallback: 'heading' }], {
-      signal,
-    })
+    const result = await readLocalFonts(
+      [{ app: 'serif' }, { local: 'Some Local Face', fallback: 'serif' }, { local: 'Other Face', fallback: 'heading' }],
+      {
+        signal,
+      },
+    )
     expect(result.faces).toEqual([])
     expect(result.unavailable).toEqual([
       { family: 'Some Local Face', fallback: 'serif', reason: 'unsupported' },
@@ -122,7 +129,9 @@ describe('readLocalFonts', () => {
     host.queryLocalFonts = installed([{ family: 'Alef', fullName: 'Alef Regular', postscriptName: 'Alef-Regular', style: 'Regular' }])
     const result = await readLocalFonts([{ local: 'alef', fallback: 'serif' }], { signal })
     expect(result.unavailable).toEqual([])
-    expect(result.faces).toEqual([{ family: 'alef', data: namedTruetype('Alef-Regular'), format: 'truetype', weight: 400, style: 'normal' }])
+    expect(result.faces).toEqual([
+      { family: 'alef', data: namedTruetype('Alef-Regular'), format: 'truetype', weight: 400, style: 'normal' },
+    ])
   })
 
   test('reports unreadable when a cut cannot be read', async () => {
@@ -203,7 +212,9 @@ describe('readLocalFonts', () => {
   })
 
   test('passing returned faces as fonts.local writes a local @font-face on the page path', async () => {
-    host.queryLocalFonts = installed([{ family: 'Local Face', fullName: 'Local Face Regular', postscriptName: 'LocalFace-Regular', style: 'Regular' }])
+    host.queryLocalFonts = installed([
+      { family: 'Local Face', fullName: 'Local Face Regular', postscriptName: 'LocalFace-Regular', style: 'Regular' },
+    ])
     const result = await readLocalFonts([{ local: 'Local Face', fallback: 'serif' }], { signal })
     const page = Page.parse({
       html: '<p style="font-family: \'Local Face\', var(--segnavia-font-serif)"></p>',
@@ -227,7 +238,9 @@ describe('packLocalFaces', () => {
   })
 
   test.each([Number.NaN, Number.POSITIVE_INFINITY, -1, 1.5])('refuses invalid host limits %p at the packing edge', (bytes) => {
-    expect(() => packLocalFaces([], [], { localFonts: { bytes } })).toThrow('limits.localFonts.bytes limit must be a non-negative safe integer')
+    expect(() => packLocalFaces([], [], { localFonts: { bytes } })).toThrow(
+      'limits.localFonts.bytes limit must be a non-negative safe integer',
+    )
   })
 
   test('keeps only named local families, using the declared case and round-trippable bytes', async () => {

@@ -121,7 +121,7 @@ test('cover image rendering keeps composer preflight for a printed cover without
     ],
     facts: { pageCount: 1, pages: [{ folio: '1' }], fits: [] },
   })
-  const reports: Array<{ issues: readonly { check: string }[] }> = []
+  const reports: { issues: readonly { check: string }[] }[] = []
   try {
     const preflight = resolveRenderPreflight({ profile: 'default', report: (report) => reports.push(report) })
     const page = resolvePageHtml(
@@ -191,7 +191,7 @@ test.each([
   slotFit = { type: 'segnavia:slot-fit', slots: { title: 'overflowed' } }
   const { openRenderer } = await import('./index.ts')
   const renderer = await openRenderer({ executablePath: '/fake/chromium' })
-  const reports: Array<{ status: string; issues: readonly { location?: unknown }[] }> = []
+  const reports: { status: string; issues: readonly { location?: unknown }[] }[] = []
   try {
     const input = {
       page: {

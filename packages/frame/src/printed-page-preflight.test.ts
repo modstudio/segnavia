@@ -48,7 +48,9 @@ test('carries a missing placement seed into strict printed-page composition', as
     preflightSeed: expanded.preflight,
   })
   expect(html).toContain('"preflightSeed":[{"check":"placement-missing","subject":"cover"')
-  expect(preflightRefusal(boundPreflightReport({ entries: expanded.preflight, facts: { pageCount: 0, pages: [], fits: [] } }, PREFLIGHT_PRESETS.strict))).toBe(
-    'Placement cover is missing; supply a resolvable placement to clear it.',
-  )
+  expect(
+    preflightRefusal(
+      boundPreflightReport({ entries: expanded.preflight, facts: { pageCount: 0, pages: [], fits: [] } }, PREFLIGHT_PRESETS.strict),
+    ),
+  ).toBe('Placement cover is missing; supply a resolvable placement to clear it.')
 })

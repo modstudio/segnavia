@@ -54,14 +54,18 @@ test.each([
   'BI /W 1 /H 1 /BPC 8 /CS /CalRGB ID x EI',
   'BI /W 1 /H 1 /BPC 8 /CS /CS0 ID x EI',
   'BI /W 1 /H 1 /BPC 8 /CS [/Indexed /DeviceRGB 1 <00>] ID x EI',
-])('refuses every unsupported inline image space: %s', (source) => expect(() => rewriteContent(bytes(source), convert)).toThrow(/BI operator with color space/))
+])('refuses every unsupported inline image space: %s', (source) =>
+  expect(() => rewriteContent(bytes(source), convert)).toThrow(/BI operator with color space/),
+)
 
 test.each([
   'BI /W 1 /H 1 /BPC 8 /IM true ID x EI',
   'BI /W 1 /H 1 /BPC 8 /ImageMask true ID x EI',
   'BI /W 1 /H 1 /BPC 8 /CS/G ID x EI',
   'BI /W 1 /H 1 /BPC 8 /CS/DeviceCMYK ID xxxx EI',
-])('accepts an inline mask, gray image, or CMYK image: %s', (source) => expect(text(rewriteContent(bytes(source), convert).bytes)).toBe(source))
+])('accepts an inline mask, gray image, or CMYK image: %s', (source) =>
+  expect(text(rewriteContent(bytes(source), convert).bytes)).toBe(source),
+)
 
 test('the read-back operator policy refuses gray as well as RGB', () => {
   expect(() => inspectContent(bytes('0.5 g'))).toThrow(/gray color operator g/)
@@ -112,7 +116,9 @@ test('gray conversion carries All selection across adjacent streams', () => {
 })
 
 test('refuses q nesting past the content nesting ceiling', () => {
-  expect(() => rewriteContent(bytes(`${'q '.repeat(MAX_CONTENT_NESTING + 1)}0 g`), convert)).toThrow(`q operator nesting over ${MAX_CONTENT_NESTING}`)
+  expect(() => rewriteContent(bytes(`${'q '.repeat(MAX_CONTENT_NESTING + 1)}0 g`), convert)).toThrow(
+    `q operator nesting over ${MAX_CONTENT_NESTING}`,
+  )
 })
 
 test('refuses an operator whose live operand list passes the ceiling', () => {

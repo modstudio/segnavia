@@ -52,7 +52,9 @@ export async function withVideoAudioAssets<T>(
         throw new RenderRefusedError('deckVideo was aborted while loading narration; retry with an active signal to clear this refusal.')
       const exceeded = assetLimitRefusal(placement.url, answer.body.byteLength, budget.bytes, limits)
       if (exceeded)
-        throw new RenderRefusedError(`${exceeded.message}; raise the matching limits.assets setting or use a smaller narration file to clear this refusal.`)
+        throw new RenderRefusedError(
+          `${exceeded.message}; raise the matching limits.assets setting or use a smaller narration file to clear this refusal.`,
+        )
       budget.bytes += answer.body.byteLength
       const file = path.join(directory, `narration-${index}`)
       await writeFile(file, answer.body)

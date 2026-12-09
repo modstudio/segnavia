@@ -365,7 +365,10 @@ describe('printed pages in SegnaviaPage', () => {
         return true
       },
     })
-    const failure = { source: frame.contentWindow, data: { type: MESSAGE.composeFailure, text: 'parent geometry was refused' } } as MessageEvent
+    const failure = {
+      source: frame.contentWindow,
+      data: { type: MESSAGE.composeFailure, text: 'parent geometry was refused' },
+    } as MessageEvent
 
     page.onMessage(failure)
     expect(errors).toEqual([])

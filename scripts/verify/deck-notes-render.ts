@@ -41,8 +41,12 @@ export async function verifyLongDeckNotes(renderer: Renderer, work: string, chec
   const thumbnails = text.match(/Thumbnail only once/g)?.length ?? 0
   check(
     'deckPdf flows 60 note lines onto continuation pages and owns the thumbnail only on the first',
-    /Pages:\s+[23]\b/.test(info) && text.includes('Line 60: rendered notes continue.') && compactText.includes(longToken) && thumbnails === 1 && notesFit,
-    `${info.match(/Pages:\s+\d+/)?.[0] ?? 'page count absent'}, last=${text.includes('Line 60: rendered notes continue.')}, token=${compactText.includes(longToken)}, thumbnail=${thumbnails}, fit=${notesFit}`,
+    /Pages:\s+[23]\b/.test(info) &&
+      text.includes('Line 60: rendered notes continue.') &&
+      compactText.includes(longToken) &&
+      thumbnails === 1 &&
+      notesFit,
+    `${(/Pages:\s+\d+/.exec(info))?.[0] ?? 'page count absent'}, last=${text.includes('Line 60: rendered notes continue.')}, token=${compactText.includes(longToken)}, thumbnail=${thumbnails}, fit=${notesFit}`,
   )
 
   const portraitNotes = 'Portrait notes stay entirely visible.'
@@ -53,7 +57,9 @@ export async function verifyLongDeckNotes(renderer: Renderer, work: string, chec
       portraitFacts = await tab.locator('.notes').evaluateAll(
         (elements, source) => ({
           exact: elements.map((element) => element.textContent).join('') === source,
-          visible: elements.every((element) => element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1),
+          visible: elements.every(
+            (element) => element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1,
+          ),
         }),
         portraitNotes,
       )
@@ -75,7 +81,9 @@ export async function verifyLongDeckNotes(renderer: Renderer, work: string, chec
             const last = text.charCodeAt(text.length - 1)
             return !(first >= 0xdc00 && first <= 0xdfff) && !(last >= 0xd800 && last <= 0xdbff)
           }),
-          visible: elements.every((element) => element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1),
+          visible: elements.every(
+            (element) => element.scrollHeight <= element.clientHeight + 1 && element.scrollWidth <= element.clientWidth + 1,
+          ),
         }
       }, emojiNotes)
     },

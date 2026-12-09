@@ -15,7 +15,14 @@ import {
 import { resizeAnchors } from './board-editing-command.ts'
 import { labelResizeHandlePoint } from './board-label-editing.ts'
 
-export function resizedAtPointer(board: Board, id: string, corner: string, point: Point, view: BoardView, shape: { width: number; height: number }): Board {
+export function resizedAtPointer(
+  board: Board,
+  id: string,
+  corner: string,
+  point: Point,
+  view: BoardView,
+  shape: { width: number; height: number },
+): Board {
   const item = board.items.find((entry) => entry.id === id)
   const anchor = resizeAnchors[corner]
   if (!item || !anchor) return board
@@ -48,11 +55,21 @@ export function renderDropMarker(
   const point = boardToScreen(view, box)
   const marker = document.createElement('div')
   marker.part.add('drop-marker')
-  Object.assign(marker.style, { left: `${point.x}px`, top: `${point.y}px`, width: `${box.width * view.zoom}px`, height: `${box.height * view.zoom}px` })
+  Object.assign(marker.style, {
+    left: `${point.x}px`,
+    top: `${point.y}px`,
+    width: `${box.width * view.zoom}px`,
+    height: `${box.height * view.zoom}px`,
+  })
   overlay.append(marker)
 }
 
-export function renderResizeHandles(overlay: HTMLElement, item: BoardItem | undefined, view: BoardView, shape: { width: number; height: number } | undefined) {
+export function renderResizeHandles(
+  overlay: HTMLElement,
+  item: BoardItem | undefined,
+  view: BoardView,
+  shape: { width: number; height: number } | undefined,
+) {
   for (const node of overlay.querySelectorAll('[part~="resize-handle"]')) node.remove()
   if (!item || !shape) return
   const point = boardToScreen(view, item)

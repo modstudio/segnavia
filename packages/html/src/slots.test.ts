@@ -65,7 +65,10 @@ test('slot work includes every reason preparation must run', () => {
 test('slot filling resolves assets, preserves designs, escapes markup and reports every state', async () => {
   let report: SlotReport | undefined
   const prepared = await prepareSlots(declarations, {
-    fill: { id: 'ada', values: { name: '<b>Ada</b>', email: 'not-an-email', site: 'https://example.com/ada', logo: { asset: 'logos/ada' } } },
+    fill: {
+      id: 'ada',
+      values: { name: '<b>Ada</b>', email: 'not-an-email', site: 'https://example.com/ada', logo: { asset: 'logos/ada' } },
+    },
     resolveAsset: async () => 'data:image/png;base64,AAAA',
     report: (value) => {
       report = value
@@ -135,7 +138,9 @@ test('a source alone fills slots and identifies itself in the report', async () 
 test('slot application changes only bound elements and keeps authored active and remote content', async () => {
   const source =
     '<!doctype html>\n<script>window.authored = true</script>\n<link rel="stylesheet" href="https://styles.example/site.css">\n<img src="https://images.example/photo.jpg">\n<a href="https://other.example/original">Original</a>\n<p data-slot-value="name">Design</p>'
-  const prepared = await prepareSlots([declarations[0] as SlotDeclaration], { fill: { id: 'x', values: { name: '<img src=x onerror=evil()>' } } })
+  const prepared = await prepareSlots([declarations[0] as SlotDeclaration], {
+    fill: { id: 'x', values: { name: '<img src=x onerror=evil()>' } },
+  })
   const html = prepared.apply(source)
   expect(html).toStartWith(source.slice(0, source.indexOf('<p')))
   expect(html).toContain('&lt;img src=x onerror=evil()&gt;')
@@ -179,7 +184,12 @@ test('asset resolution is deduplicated and limited to four concurrent calls', as
   let active = 0
   let peak = 0
   let calls = 0
-  const assets = Array.from({ length: 8 }, (_, index) => ({ key: `image${index}`, label: `Image ${index}`, type: 'image' as const, required: false }))
+  const assets = Array.from({ length: 8 }, (_, index) => ({
+    key: `image${index}`,
+    label: `Image ${index}`,
+    type: 'image' as const,
+    required: false,
+  }))
   await prepareSlots(assets, {
     fill: { id: 'x', values: Object.fromEntries(assets.map((slot, index) => [slot.key, { asset: `asset-${Math.floor(index / 2)}` }])) },
     resolveAsset: async () => {
@@ -207,7 +217,9 @@ test('collections merge host and item declarations once and cap each item', asyn
     type: 'text' as const,
     required: false,
   }))
-  expect(prepareSlotCollection([tooMany], {})).rejects.toThrow(`declares ${MAX_SLOT_DECLARATIONS + 1} slots; the limit is ${MAX_SLOT_DECLARATIONS}`)
+  expect(prepareSlotCollection([tooMany], {})).rejects.toThrow(
+    `declares ${MAX_SLOT_DECLARATIONS + 1} slots; the limit is ${MAX_SLOT_DECLARATIONS}`,
+  )
 })
 
 test('items without slot declarations pass through byte for byte', async () => {
@@ -228,7 +240,10 @@ test('QR values render the level M module matrix with a four-module quiet zone a
   expect(html).toContain(`<svg viewBox="0 0 ${modules + 8} ${modules + 8}" shape-rendering="crispEdges" role="img"`)
   expect(html).toContain('aria-label="https://example.com/path?a=1&amp;b=&quot;two&quot;"')
   expect(html).not.toContain('Authored fallback')
-  const rectangles = [...html.matchAll(/<rect x="(\d+)" y="(\d+)" width="1" height="1" fill="currentColor"\/>/g)].map(([, x, y]) => [Number(x), Number(y)])
+  const rectangles = [...html.matchAll(/<rect x="(\d+)" y="(\d+)" width="1" height="1" fill="currentColor"\/>/g)].map(([, x, y]) => [
+    Number(x),
+    Number(y),
+  ])
   const expectedDark: number[][] = []
   for (let row = 0; row < modules; row++) {
     for (let column = 0; column < modules; column++) if (expected.isDark(row, column)) expectedDark.push([column + 4, row + 4])
@@ -279,12 +294,18 @@ test('required-slot policy lists every unfilled key and state', () => {
   expect(refusal).toBeInstanceOf(RequiredSlotsRefusedError)
   expect(refusal?.message).toContain('"name" (placeholder), "role" (unavailable), "email" (invalid)')
   expect(refusal?.message).toContain('Fill required slots')
-  expect(requiredSlotRefusal(required, { fill: 'x', slots: { name: 'filled', role: 'filled', email: 'filled' }, origins: {} })).toBeUndefined()
+  expect(
+    requiredSlotRefusal(required, { fill: 'x', slots: { name: 'filled', role: 'filled', email: 'filled' }, origins: {} }),
+  ).toBeUndefined()
 })
 
 test('fit results merge only declared keys and overflowed refuse slots block output', () => {
   const declared = [{ key: 'name', label: 'Name', type: 'text', required: false, overflow: 'refuse' }] as const
-  const report = mergeSlotFitResults(declared, { fill: 'x', slots: { name: 'filled' }, origins: { name: 'hand' } }, { name: 'overflowed', injected: 'fit' })
+  const report = mergeSlotFitResults(
+    declared,
+    { fill: 'x', slots: { name: 'filled' }, origins: { name: 'hand' } },
+    { name: 'overflowed', injected: 'fit' },
+  )
   expect(report).toEqual({ fill: 'x', slots: { name: 'overflowed' }, origins: { name: 'hand' } })
   expect(requiredSlotRefusal(declared, report)).toBeInstanceOf(RequiredSlotsRefusedError)
   expect(requiredSlotRefusal(declared, report)?.message).toContain("shorten its value or change the slot's overflow")
@@ -375,7 +396,9 @@ test('a shrink slot refuses any authored copyfit attribute on its element', asyn
   const prepared = await prepareSlots([{ key: 'name', label: 'Name', type: 'text', required: false, overflow: 'shrink', minSize: 8 }], {
     fill: { id: 'x', values: { name: 'Alexandria' } },
   })
-  expect(() => prepared.apply('<p data-slot-value="name" data-fit-max="24px">Name</p>')).toThrow('slot "name" has both overflow shrink and authored data-fit')
+  expect(() => prepared.apply('<p data-slot-value="name" data-fit-max="24px">Name</p>')).toThrow(
+    'slot "name" has both overflow shrink and authored data-fit',
+  )
 })
 
 test('slot application removes authored overflow markers before writing its own', async () => {
@@ -392,5 +415,7 @@ test('slot application leaves authored copyfit on elements it does not lower', a
   const prepared = await prepareSlots([{ key: 'name', label: 'Name', type: 'text', required: false, overflow: 'wrap' }], {
     fill: { id: 'x', values: { name: 'Ada' } },
   })
-  expect(prepared.apply('<div><p data-fit="size" data-fit-min="12px">Heading</p><p data-slot-value="name">Name</p></div>')).toContain('data-fit-min="12px"')
+  expect(prepared.apply('<div><p data-fit="size" data-fit-min="12px">Heading</p><p data-slot-value="name">Name</p></div>')).toContain(
+    'data-fit-min="12px"',
+  )
 })

@@ -30,7 +30,11 @@ export function pdfText(value: PDFObject | undefined): string | undefined {
   return undefined
 }
 
-export function pdfDestination(document: PDFDocument, value: PDFObject | undefined, names?: ReadonlyMap<string, BookDestination>): BookDestination | undefined {
+export function pdfDestination(
+  document: PDFDocument,
+  value: PDFObject | undefined,
+  names?: ReadonlyMap<string, BookDestination>,
+): BookDestination | undefined {
   let found = resolve(document, value)
   if (found instanceof PDFDict) found = resolve(document, found.get(key('D')))
   if (!(found instanceof PDFArray)) {
@@ -63,7 +67,13 @@ function countEntry(state: NameTreeState): void {
   }
 }
 
-function nameTree(document: PDFDocument, value: PDFObject | undefined, output: Map<string, BookDestination>, state: NameTreeState, depth: number): void {
+function nameTree(
+  document: PDFDocument,
+  value: PDFObject | undefined,
+  output: Map<string, BookDestination>,
+  state: NameTreeState,
+  depth: number,
+): void {
   if (!value) return
   if (depth > 64) throw new RenderRefusedError('A PDF destination name tree is deeper than the limit of 64 levels.')
   if (state.visited.has(value)) throw new RenderRefusedError('A PDF destination name tree contains a cycle.')
@@ -85,7 +95,11 @@ function nameTree(document: PDFDocument, value: PDFObject | undefined, output: M
   }
 }
 
-function translateDestination(document: PDFDocument, value: PDFObject | undefined, translations: ReadonlyMap<string, { x: number; y: number }>): void {
+function translateDestination(
+  document: PDFDocument,
+  value: PDFObject | undefined,
+  translations: ReadonlyMap<string, { x: number; y: number }>,
+): void {
   let found = resolve(document, value)
   if (found instanceof PDFDict) found = resolve(document, found.get(key('D')))
   if (!(found instanceof PDFArray)) return
@@ -99,7 +113,11 @@ function translateDestination(document: PDFDocument, value: PDFObject | undefine
   }
 }
 
-function translateNameTree(document: PDFDocument, value: PDFObject | undefined, translations: ReadonlyMap<string, { x: number; y: number }>): void {
+function translateNameTree(
+  document: PDFDocument,
+  value: PDFObject | undefined,
+  translations: ReadonlyMap<string, { x: number; y: number }>,
+): void {
   const dictionary = resolve(document, value)
   if (!(dictionary instanceof PDFDict)) return
   const names = resolve(document, dictionary.get(key('Names')))
@@ -138,12 +156,16 @@ function remapDestination(
   }
 }
 
-export function remapNamedDestinationPages(document: PDFDocument, replacements: ReadonlyMap<string, { page: PDFRef; x: number; y: number }>): void {
+export function remapNamedDestinationPages(
+  document: PDFDocument,
+  replacements: ReadonlyMap<string, { page: PDFRef; x: number; y: number }>,
+): void {
   const visit = (value: PDFObject | undefined): void => {
     const dictionary = resolve(document, value)
     if (!(dictionary instanceof PDFDict)) return
     const names = resolve(document, dictionary.get(key('Names')))
-    if (names instanceof PDFArray) for (let index = 1; index < names.size(); index += 2) remapDestination(document, names.get(index), replacements)
+    if (names instanceof PDFArray)
+      for (let index = 1; index < names.size(); index += 2) remapDestination(document, names.get(index), replacements)
     const kids = resolve(document, dictionary.get(key('Kids')))
     if (kids instanceof PDFArray) for (let index = 0; index < kids.size(); index += 1) visit(kids.get(index))
   }
@@ -176,7 +198,7 @@ function hiddenAnnotation(document: PDFDocument, annotation: PDFDict): boolean {
   if (!(rectangle instanceof PDFArray) || rectangle.size() !== 4) return false
   const values = Array.from({ length: 4 }, (_, index) => resolve(document, rectangle.get(index)))
   if (!values.every((value) => value instanceof PDFNumber)) return false
-  const [left = 0, bottom = 0, right = 0, top = 0] = values.map((value) => (value as PDFNumber).asNumber())
+  const [left = 0, bottom = 0, right = 0, top = 0] = values.map((value) => value.asNumber())
   return Math.abs(right - left) <= 1 && Math.abs(top - bottom) <= 1
 }
 
@@ -215,10 +237,21 @@ export function pdfAnnotationDestination(
   const found = resolve(document, raw)
   const name = pdfText(found)
   const destination = pdfDestination(document, found, names)
-  return { annotation, present: true, ...(name ? { name } : {}), ...(destination ? { destination } : {}), ...(action instanceof PDFDict ? { action } : {}) }
+  return {
+    annotation,
+    present: true,
+    ...(name ? { name } : {}),
+    ...(destination ? { destination } : {}),
+    ...(action instanceof PDFDict ? { action } : {}),
+  }
 }
 
-export function rewriteBookLinks(document: PDFDocument, frontPages: number, front: Map<string, BookDestination>, body: Map<string, BookDestination>): void {
+export function rewriteBookLinks(
+  document: PDFDocument,
+  frontPages: number,
+  front: Map<string, BookDestination>,
+  body: Map<string, BookDestination>,
+): void {
   for (const [pageIndex, page] of document.getPages().entries()) {
     const annotations = resolve(document, page.node.get(key('Annots')))
     if (!(annotations instanceof PDFArray)) continue
@@ -247,7 +280,13 @@ function rewriteAnnotation(
   const action = resolved.action
   const uri = action ? pdfText(resolve(document, action.get(key('URI')))) : undefined
   const cross = customTarget(uri)
-  const target = cross ? (front.get(cross) ?? body.get(cross)) : named ? (pageIndex < frontPages ? front.get(named) : body.get(named)) : undefined
+  const target = cross
+    ? (front.get(cross) ?? body.get(cross))
+    : named
+      ? pageIndex < frontPages
+        ? front.get(named)
+        : body.get(named)
+      : undefined
   if (cross && !target) throw new RenderRefusedError(`The segnavia link to ${cross} has no printed destination.`)
   if (target) {
     const offset = front.has(cross ?? '') || (!cross && pageIndex < frontPages) ? 0 : frontPages

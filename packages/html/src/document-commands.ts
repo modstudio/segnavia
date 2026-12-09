@@ -67,5 +67,5 @@ export const DocumentCommand: z.ZodType<DocumentCommand> = z.discriminatedUnion(
 
 /** JSON Schema for commands accepted by editDocument. */
 export function documentCommandJsonSchema(): Record<string, unknown> {
-  return z.toJSONSchema(DocumentCommand, { io: 'input' }) as Record<string, unknown>
+  return z.toJSONSchema(DocumentCommand, { io: 'input' })
 }

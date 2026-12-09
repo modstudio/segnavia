@@ -14,17 +14,25 @@ export async function checkBoardToolbar(h: Harness) {
   })
   await toolbar.locator('[slot="icon-zoom-in"]').click()
   await h.page.waitForFunction(
-    () => document.querySelector('segnavia-board-toolbar')?.shadowRoot?.querySelector('[part~="zoom-level"]')?.textContent?.trim() === '125%',
+    () =>
+      document.querySelector('segnavia-board-toolbar')?.shadowRoot?.querySelector('[part~="zoom-level"]')?.textContent?.trim() === '125%',
     undefined,
     { timeout: BOUNDED_WAIT_MS },
   )
   const zoomed = await board.evaluate((element) => (element as HTMLElement & { view: BoardView }).view.zoom)
   const level = await toolbar.locator('[part~="zoom-level"]').textContent()
-  h.check('the board toolbar zoom-in button changes the board and level text', zoomed === 1.25 && level?.trim() === '125%', JSON.stringify({ zoomed, level }))
+  h.check(
+    'the board toolbar zoom-in button changes the board and level text',
+    zoomed === 1.25 && level?.trim() === '125%',
+    JSON.stringify({ zoomed, level }),
+  )
   const sameButtons = await toolbar.evaluate((element) => {
     const value = element as HTMLElement & { buttonsBeforeViewChange?: HTMLButtonElement[] }
     const current = [...(element.shadowRoot?.querySelectorAll('button') ?? [])]
-    return current.length === value.buttonsBeforeViewChange?.length && current.every((button, index) => button === value.buttonsBeforeViewChange?.[index])
+    return (
+      current.length === value.buttonsBeforeViewChange?.length &&
+      current.every((button, index) => button === value.buttonsBeforeViewChange?.[index])
+    )
   })
   h.check('the board toolbar keeps its button nodes across view changes', sameButtons, String(sameButtons))
 
@@ -49,7 +57,11 @@ export async function checkBoardToolbar(h: Harness) {
   })
   await toolbar.locator('[slot="icon-fit"]').click()
   const fitted = await board.evaluate((element) => (element as HTMLElement & { view: BoardView }).view)
-  h.check('the board toolbar fit button matches fitAll()', JSON.stringify(fitted) === JSON.stringify(expected), JSON.stringify({ fitted, expected }))
+  h.check(
+    'the board toolbar fit button matches fitAll()',
+    JSON.stringify(fitted) === JSON.stringify(expected),
+    JSON.stringify({ fitted, expected }),
+  )
 
   const shares = await toolbar.evaluate((element) => {
     let count = 0

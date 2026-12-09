@@ -6,7 +6,9 @@ const name = { key: 'person.name', label: 'Name', type: 'text' as const }
 describe('slot declarations', () => {
   test('pages and decks read optional declarations without changing old items', () => {
     expect(Page.parse({ html: '<p>Original</p>' }).slots).toBeUndefined()
-    expect(Deck.parse({ title: 'Cards', slides: [{ id: 'one', content: { kind: 'html', html: '<p>Original</p>' } }] }).slots).toBeUndefined()
+    expect(
+      Deck.parse({ title: 'Cards', slides: [{ id: 'one', content: { kind: 'html', html: '<p>Original</p>' } }] }).slots,
+    ).toBeUndefined()
     expect(Page.parse({ html: '', slots: [name] }).slots).toEqual([{ ...name, required: false, overflow: 'wrap' }])
   })
 
@@ -57,7 +59,9 @@ describe('slot declarations', () => {
       overflow: 'shrink',
       minSize: 9,
     })
-    expect(() => SlotDeclaration.parse({ key: 'code', label: 'Code', type: 'qr', overflow: 'truncate' })).toThrow('overflow cannot be declared for qr slots')
+    expect(() => SlotDeclaration.parse({ key: 'code', label: 'Code', type: 'qr', overflow: 'truncate' })).toThrow(
+      'overflow cannot be declared for qr slots',
+    )
     expect(() => SlotDeclaration.parse({ key: 'photo', label: 'Photo', type: 'image', overflow: 'refuse' })).toThrow(
       'overflow cannot be declared for image slots',
     )

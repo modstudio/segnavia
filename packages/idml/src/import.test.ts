@@ -51,14 +51,20 @@ describe('importIdml', () => {
           '<Section Self="section" PageStart="p1" AlternateLayout="Letter V"/><idPkg:Styles src="Resources/Styles.xml"/></Document>',
         ),
       },
-      { name: 'Spreads/Spread_s.xml', content: `<Spread Self="s"><Page Self="p1" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>` },
+      {
+        name: 'Spreads/Spread_s.xml',
+        content: `<Spread Self="s"><Page Self="p1" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>`,
+      },
       { name: 'MasterSpreads/MasterSpread_m.xml', content: '<MasterSpread Self="m"/>' },
       {
         name: 'Resources/Styles.xml',
         content:
           '<idPkg:Styles><RootParagraphStyleGroup><ParagraphStyle Self="root" Name="$ID/[No paragraph style]" Composer="HL Composer Optyca"/></RootParagraphStyleGroup><RootObjectStyleGroup><ObjectStyle Self="object" Name="Text frame"/></RootObjectStyleGroup></idPkg:Styles>',
       },
-      { name: 'Stories/Story_story.xml', content: '<Story Self="story"><ParagraphStyleRange><Content>Words</Content></ParagraphStyleRange></Story>' },
+      {
+        name: 'Stories/Story_story.xml',
+        content: '<Story Self="story"><ParagraphStyleRange><Content>Words</Content></ParagraphStyleRange></Story>',
+      },
     ])
 
     const result = await importIdml(bytes)
@@ -77,14 +83,20 @@ describe('importIdml', () => {
         name: 'designmap.xml',
         content: designmap.replace('</Document>', '<idPkg:Styles src="Resources/Styles.xml"/></Document>'),
       },
-      { name: 'Spreads/Spread_s.xml', content: `<Spread Self="s"><Page Self="p1" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>` },
+      {
+        name: 'Spreads/Spread_s.xml',
+        content: `<Spread Self="s"><Page Self="p1" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>`,
+      },
       { name: 'MasterSpreads/MasterSpread_m.xml', content: '<MasterSpread Self="m"/>' },
       {
         name: 'Resources/Styles.xml',
         content:
           '<idPkg:Styles><RootParagraphStyleGroup><ParagraphStyle Self="root" Name="$ID/[No paragraph style]" Composer="$ID/Adobe Paragraph Composer"/></RootParagraphStyleGroup></idPkg:Styles>',
       },
-      { name: 'Stories/Story_story.xml', content: '<Story Self="story"><ParagraphStyleRange><Content>Words</Content></ParagraphStyleRange></Story>' },
+      {
+        name: 'Stories/Story_story.xml',
+        content: '<Story Self="story"><ParagraphStyleRange><Content>Words</Content></ParagraphStyleRange></Story>',
+      },
     ])
 
     const result = await importIdml(bytes)
@@ -106,7 +118,10 @@ describe('importIdml', () => {
   })
 
   test('imports styled story HTML, columns, CSS, fonts, and detailed unsupported findings', async () => {
-    const styledMap = designmap.replace('</Document>', '<idPkg:Styles src="Resources/Styles.xml"/><idPkg:Graphic src="Resources/Graphic.xml"/></Document>')
+    const styledMap = designmap.replace(
+      '</Document>',
+      '<idPkg:Styles src="Resources/Styles.xml"/><idPkg:Graphic src="Resources/Graphic.xml"/></Document>',
+    )
     const bytes = await testZip([
       { name: 'mimetype', content: mimetype },
       { name: 'designmap.xml', content: styledMap },
@@ -149,11 +164,17 @@ describe('importIdml', () => {
   })
 
   test('maps local and app fonts into Book references and style and override CSS once per face', async () => {
-    const styledMap = designmap.replace('</Document>', '<idPkg:Styles src="Resources/Styles.xml"/><idPkg:Fonts src="Resources/Fonts.xml"/></Document>')
+    const styledMap = designmap.replace(
+      '</Document>',
+      '<idPkg:Styles src="Resources/Styles.xml"/><idPkg:Fonts src="Resources/Fonts.xml"/></Document>',
+    )
     const bytes = await testZip([
       { name: 'mimetype', content: mimetype },
       { name: 'designmap.xml', content: styledMap },
-      { name: 'Spreads/Spread_s.xml', content: `<Spread Self="s"><Page Self="p" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>` },
+      {
+        name: 'Spreads/Spread_s.xml',
+        content: `<Spread Self="s"><Page Self="p" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>`,
+      },
       { name: 'MasterSpreads/MasterSpread_m.xml', content: '<MasterSpread Self="m"/>' },
       {
         name: 'Resources/Styles.xml',
@@ -182,7 +203,10 @@ describe('importIdml', () => {
       { family: 'Book Face', style: 'Semi Bold', postscriptName: 'BookFace-SemiBold' },
       { family: 'Display Face', style: 'Bold Italic', postscriptName: 'Display-BoldItalic' },
     ])
-    expect(bookFromDocument(result.document).style?.fonts).toEqual({ body: { faces: [{}] }, 'local-0': { local: 'Installed Display', fallback: 'body' } })
+    expect(bookFromDocument(result.document).style?.fonts).toEqual({
+      body: { faces: [{}] },
+      'local-0': { local: 'Installed Display', fallback: 'body' },
+    })
     expect(bookFromDocument(result.document).style?.css).toContain('font-family:var(--segnavia-font-body);font-weight:600')
     expect(bookFromDocument(result.document).style?.css).toContain(
       'font-family:"Installed Display", var(--segnavia-font-body);font-weight:700;font-style:italic',
@@ -201,7 +225,10 @@ describe('importIdml', () => {
     const bytes = await testZip([
       { name: 'mimetype', content: mimetype },
       { name: 'designmap.xml', content: styledMap },
-      { name: 'Spreads/Spread_s.xml', content: `<Spread Self="s"><Page Self="p" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>` },
+      {
+        name: 'Spreads/Spread_s.xml',
+        content: `<Spread Self="s"><Page Self="p" GeometricBounds="0 0 100 100"/>${frame('story', 0)}</Spread>`,
+      },
       { name: 'MasterSpreads/MasterSpread_m.xml', content: '<MasterSpread Self="m"/>' },
       {
         name: 'Resources/Styles.xml',
@@ -209,10 +236,11 @@ describe('importIdml', () => {
       },
       {
         name: 'Stories/Story_story.xml',
-        content: '<Story Self="story"><ParagraphStyleRange AppliedParagraphStyle="body"><Content>Words</Content></ParagraphStyleRange></Story>',
+        content:
+          '<Story Self="story"><ParagraphStyleRange AppliedParagraphStyle="body"><Content>Words</Content></ParagraphStyleRange></Story>',
       },
     ])
-    await expect(importIdml(bytes, { font: () => ({ local: 'Book Face', fallback: 'Not Valid' }) as never })).rejects.toThrow(
+    await expect(importIdml(bytes, { font: () => ({ local: 'Book Face', fallback: 'Not Valid' }) })).rejects.toThrow(
       'host font mapping for "Book Face" style "Regular" is invalid',
     )
   })
@@ -266,7 +294,8 @@ describe('importIdml', () => {
       },
       {
         name: 'Resources/Styles.xml',
-        content: '<idPkg:Styles><RootCharacterStyleGroup><CharacterStyle Self="mark" Name="Mark"/></RootCharacterStyleGroup></idPkg:Styles>',
+        content:
+          '<idPkg:Styles><RootCharacterStyleGroup><CharacterStyle Self="mark" Name="Mark"/></RootCharacterStyleGroup></idPkg:Styles>',
       },
       {
         name: 'Stories/body.xml',
@@ -305,11 +334,26 @@ describe('importIdml', () => {
         content: `<Spread Self="s"><Page Self="p1" GeometricBounds="0 0 100 100"/><Page Self="p2" GeometricBounds="0 0 100 100" ItemTransform="1 0 0 1 100 0"/>${frame('header-1', 0)}<TextFrame ParentStory="body-1"><Properties><TextFramePreference TextColumnCount="2"/></Properties><PathGeometry><PathPointType Anchor="10 10"/><PathPointType Anchor="90 90"/></PathGeometry></TextFrame>${polygon(0)}${linked(0)}<Rectangle><PathGeometry><PathPointType Anchor="70 20"/><PathPointType Anchor="80 30"/></PathGeometry></Rectangle><Oval><PathGeometry><PathPointType Anchor="80 20"/><PathPointType Anchor="90 30"/></PathGeometry></Oval>${frame('header-2', 100)}<TextFrame ParentStory="body-2" ItemTransform="1 0 0 1 100 0"><Properties><TextFramePreference TextColumnCount="2"/></Properties><PathGeometry><PathPointType Anchor="10 10"/><PathPointType Anchor="90 90"/></PathGeometry></TextFrame>${polygon(100)}${linked(100)}</Spread>`,
       },
       { name: 'MasterSpreads/MasterSpread_m.xml', content: '<MasterSpread Self="m"/>' },
-      { name: 'Resources/Graphic.xml', content: '<idPkg:Graphic><Color Self="Color/Red" Name="Red" Space="RGB" ColorValue="255 0 0"/></idPkg:Graphic>' },
-      { name: 'Stories/body-1.xml', content: '<Story Self="body-1"><ParagraphStyleRange><Content>Body one is longer</Content></ParagraphStyleRange></Story>' },
-      { name: 'Stories/header-1.xml', content: '<Story Self="header-1"><ParagraphStyleRange><Content>Header one</Content></ParagraphStyleRange></Story>' },
-      { name: 'Stories/body-2.xml', content: '<Story Self="body-2"><ParagraphStyleRange><Content>Body two is longer</Content></ParagraphStyleRange></Story>' },
-      { name: 'Stories/header-2.xml', content: '<Story Self="header-2"><ParagraphStyleRange><Content>Header two</Content></ParagraphStyleRange></Story>' },
+      {
+        name: 'Resources/Graphic.xml',
+        content: '<idPkg:Graphic><Color Self="Color/Red" Name="Red" Space="RGB" ColorValue="255 0 0"/></idPkg:Graphic>',
+      },
+      {
+        name: 'Stories/body-1.xml',
+        content: '<Story Self="body-1"><ParagraphStyleRange><Content>Body one is longer</Content></ParagraphStyleRange></Story>',
+      },
+      {
+        name: 'Stories/header-1.xml',
+        content: '<Story Self="header-1"><ParagraphStyleRange><Content>Header one</Content></ParagraphStyleRange></Story>',
+      },
+      {
+        name: 'Stories/body-2.xml',
+        content: '<Story Self="body-2"><ParagraphStyleRange><Content>Body two is longer</Content></ParagraphStyleRange></Story>',
+      },
+      {
+        name: 'Stories/header-2.xml',
+        content: '<Story Self="header-2"><ParagraphStyleRange><Content>Header two</Content></ParagraphStyleRange></Story>',
+      },
     ])
     const calls: string[] = []
     const result = await importIdml(bytes, {
@@ -362,7 +406,10 @@ describe('importIdml', () => {
         content:
           '<MasterSpread Self="m"><Page Self="mp" GeometricBounds="0 0 100 100"><MarginPreference Top="10" Bottom="10" Left="25" Right="15"/></Page></MasterSpread>',
       },
-      { name: 'Stories/body.xml', content: '<Story Self="body"><ParagraphStyleRange><Content>Body</Content></ParagraphStyleRange></Story>' },
+      {
+        name: 'Stories/body.xml',
+        content: '<Story Self="body"><ParagraphStyleRange><Content>Body</Content></ParagraphStyleRange></Story>',
+      },
     ])
     const result = await importIdml(bytes)
     const chapter = bookFromDocument(result.document).body[0]

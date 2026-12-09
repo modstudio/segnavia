@@ -21,8 +21,14 @@ async function headerFixture(headerFirst: boolean, headerText = 'Head', bodyText
     { name: 'designmap.xml', content: map },
     { name: 'Spreads/s.xml', content: `<Spread Self="s">${page}${headerFirst ? header + body : body + header}${polygon}</Spread>` },
     { name: 'MasterSpreads/m.xml', content: '<MasterSpread Self="m"/>' },
-    { name: 'Stories/header.xml', content: `<Story Self="header"><ParagraphStyleRange><Content>${headerText}</Content></ParagraphStyleRange></Story>` },
-    { name: 'Stories/body.xml', content: `<Story Self="body"><ParagraphStyleRange><Content>${bodyText}</Content></ParagraphStyleRange></Story>` },
+    {
+      name: 'Stories/header.xml',
+      content: `<Story Self="header"><ParagraphStyleRange><Content>${headerText}</Content></ParagraphStyleRange></Story>`,
+    },
+    {
+      name: 'Stories/body.xml',
+      content: `<Story Self="body"><ParagraphStyleRange><Content>${bodyText}</Content></ParagraphStyleRange></Story>`,
+    },
   ])
 }
 
@@ -56,7 +62,10 @@ describe('opener selection and placement reporting', () => {
         name: 'MasterSpreads/m.xml',
         content: `<MasterSpread Self="m"><Page Self="mp" GeometricBounds="0 0 100 100"/><Rectangle>${path}</Rectangle><Group><Polygon FillColor="Swatch/Black">${path}</Polygon></Group></MasterSpread>`,
       },
-      { name: 'Stories/body.xml', content: '<Story Self="body"><ParagraphStyleRange><Content>Body continues</Content></ParagraphStyleRange></Story>' },
+      {
+        name: 'Stories/body.xml',
+        content: '<Story Self="body"><ParagraphStyleRange><Content>Body continues</Content></ParagraphStyleRange></Story>',
+      },
     ])
     const result = await importIdml(bytes)
     const chapter = bookFromDocument(result.document).body[0]

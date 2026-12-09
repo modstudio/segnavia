@@ -68,7 +68,7 @@ test('expands and refuses motifs throughout a part subtree', async () => {
   })
   const expected = framePageMotifRefusal(resolvePageHtml(Page.parse({ html: '<span data-motif="segnavia:folio"></span>' })))?.message
   expect(bookMotifRefusal(reserved)?.message).toBe(expected)
-  await expect(expandFrameBook(reserved, undefined, signal)).rejects.toThrow(expected as string)
+  await expect(expandFrameBook(reserved, undefined, signal)).rejects.toThrow(expected)
 })
 
 test('matches page missing-source behavior for body and parent-page placements', async () => {
@@ -80,15 +80,26 @@ test('matches page missing-source behavior for body and parent-page placements',
   const bodyPage = Page.parse({ html: '<p data-motif="held"></p>' })
   expect(bookMotifRefusal(bodyBook)).toBeUndefined()
   expect(framePageMotifRefusal(resolvePageHtml(bodyPage))).toBeUndefined()
-  expect((await expandFrameBook(bodyBook, undefined, signal)).book.body[0]).toMatchObject({ html: expect.stringContaining('<p data-motif="held"') })
+  expect((await expandFrameBook(bodyBook, undefined, signal)).book.body[0]).toMatchObject({
+    html: expect.stringContaining('<p data-motif="held"'),
+  })
 
   const parent = {
     name: 'held',
     regions: { head: { edge: 'blockStart' as const, html: '<header data-motif="running"></header>' } },
     margin: { blockStart: 1, blockEnd: 1, inlineStart: 1, inlineEnd: 1 },
   }
-  const parentBook = parseBookFixture({ title: 'Parent', mode: 'continuous', parentPages: [parent], chapters: [{ title: 'One', html: '<p></p>' }] })
-  const parentPage = Page.parse({ html: '<p></p>', print: { paper: 'a4' }, printedPages: { parents: [parent], parentRules: [{ parent: 'held' }] } })
+  const parentBook = parseBookFixture({
+    title: 'Parent',
+    mode: 'continuous',
+    parentPages: [parent],
+    chapters: [{ title: 'One', html: '<p></p>' }],
+  })
+  const parentPage = Page.parse({
+    html: '<p></p>',
+    print: { paper: 'a4' },
+    printedPages: { parents: [parent], parentRules: [{ parent: 'held' }] },
+  })
   expect(bookMotifRefusal(parentBook)?.message).toBe(framePageMotifRefusal(resolvePageHtml(parentPage))?.message)
   expect(bookMotifRefusal(parentBook)?.message).toBe(
     'A parent-page motif placement could not establish its motif source; provide motifs.source to clear this refusal.',
@@ -122,7 +133,9 @@ test('preserves library furniture motifs while expanding host motifs around them
     parentPages: [
       {
         ...book.parentPages[0],
-        regions: { head: { edge: 'blockStart', html: '<span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span>' } },
+        regions: {
+          head: { edge: 'blockStart', html: '<span data-motif="segnavia:head-template" data-motif-name="segnavia:folio"></span>' },
+        },
       },
     ],
   })
@@ -190,12 +203,14 @@ test('refuses library motifs in chapter and designed-page bodies without a sourc
     const book = parseBookFixture({
       title: 'Reserved',
       mode: chapter.kind === 'designed' ? 'paginated' : 'continuous',
-      ...(chapter.kind === 'designed' ? { page: { paper: 'a5', margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } } } : {}),
+      ...(chapter.kind === 'designed'
+        ? { page: { paper: 'a5', margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } } }
+        : {}),
       chapters: [chapter],
     })
     const expected = framePageMotifRefusal(resolvePageHtml(Page.parse({ html })))?.message
     expect(bookMotifRefusal(book)?.message).toBe(expected)
-    await expect(expandFrameBook(book, undefined, signal)).rejects.toThrow(expected as string)
+    await expect(expandFrameBook(book, undefined, signal)).rejects.toThrow(expected)
   }
 })
 

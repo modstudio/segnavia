@@ -4,22 +4,27 @@ import { selectStableLockedAtom } from './locked-atom.ts'
 import { verifyMarkdownEditorRawInline } from './markdown-editor-raw-inline.ts'
 import { sourceDirectionsAtDocumentEnds } from './source-directions.ts'
 
-type EditorEvents = {
+interface EditorEvents {
   markdown: string[]
   title: string[]
   modes: string[]
   states: unknown[]
-  links: Array<string | null>
+  links: (string | null)[]
   original: string
   saves: number
   submits: number
 }
 
 type EditorHandle = Pick<SegnaviaMarkdownEditor, 'markdown' | 'mode' | 'run'>
-type RichSelection = { from: number; to: number; constructor: { name: string } }
+interface RichSelection {
+  from: number
+  to: number
+  constructor: { name: string }
+}
 async function describeRichSelection(page: Harness['page']) {
   return page.evaluate(() => {
-    const selection = (document.getElementById('editor') as unknown as { richView: { state: { selection: RichSelection } } }).richView.state.selection
+    const selection = (document.getElementById('editor') as unknown as { richView: { state: { selection: RichSelection } } }).richView.state
+      .selection
     return `${selection.constructor.name} ${selection.from}-${selection.to}`
   })
 }
@@ -109,14 +114,19 @@ async function verifyKeyMatrix(h: Harness) {
 
   await resetRich(page)
   await selectRichText(page)
-  await page.evaluate(() => (document.getElementById('editor') as unknown as EditorHandle).run('link', { href: 'https://example.com/allowed' }))
+  await page.evaluate(() =>
+    (document.getElementById('editor') as unknown as EditorHandle).run('link', { href: 'https://example.com/allowed' }),
+  )
   await page.keyboard.press('ControlOrMeta+Shift+k')
   check('Mod-Shift-K unlinks', !(await latestState(page)).marks.includes('link'), JSON.stringify(await latestState(page)))
 
   await resetRich(page)
   await selectRichText(page)
   await page.keyboard.press('ControlOrMeta+Alt+Shift+t')
-  check('Mod-Alt-Shift-T inserts a 3 by 3 table with a header', (await rich.locator('tr').count()) === 3 && (await rich.locator('th').count()) === 3)
+  check(
+    'Mod-Alt-Shift-T inserts a 3 by 3 table with a header',
+    (await rich.locator('tr').count()) === 3 && (await rich.locator('th').count()) === 3,
+  )
   await page.keyboard.press('ControlOrMeta+Alt+Shift+r')
   check('Mod-Alt-Shift-R adds a table row', (await rich.locator('tr').count()) === 4)
   await page.keyboard.press('ControlOrMeta+Alt+Shift+Backspace')
@@ -135,7 +145,11 @@ async function verifyKeyMatrix(h: Harness) {
   const undone = await page.evaluate(() => (document.getElementById('editor') as unknown as EditorHandle).markdown)
   await page.keyboard.press('ControlOrMeta+Shift+z')
   const redone = await page.evaluate(() => (document.getElementById('editor') as unknown as EditorHandle).markdown)
-  check('TipTap Mod-Z and Mod-Shift-Z undo and redo', undone === 'Keyboard target.' && redone.includes('Changed'), JSON.stringify({ undone, redone }))
+  check(
+    'TipTap Mod-Z and Mod-Shift-Z undo and redo',
+    undone === 'Keyboard target.' && redone.includes('Changed'),
+    JSON.stringify({ undone, redone }),
+  )
 }
 
 export async function verifyMarkdownEditor(h: Harness) {
@@ -146,7 +160,11 @@ export async function verifyMarkdownEditor(h: Harness) {
   await rich.waitFor()
 
   const initial = await page.evaluate(() => {
-    const element = document.getElementById('editor') as unknown as { markdown: string; mode: string; run(command: string, args?: unknown): boolean }
+    const element = document.getElementById('editor') as unknown as {
+      markdown: string
+      mode: string
+      run(command: string, args?: unknown): boolean
+    }
     const events = (globalThis as unknown as { editorEvents: EditorEvents }).editorEvents
     const before = events.markdown.length
     element.run('toggle-mode')
@@ -183,7 +201,11 @@ export async function verifyMarkdownEditor(h: Harness) {
   const nested = nestedPage.locator('iframe')
   await nested.waitFor()
   const sandbox = await nested.getAttribute('sandbox')
-  check('locked content uses a nested page without same-origin authority', Boolean(sandbox) && !sandbox?.includes('allow-same-origin'), String(sandbox))
+  check(
+    'locked content uses a nested page without same-origin authority',
+    Boolean(sandbox) && !sandbox?.includes('allow-same-origin'),
+    String(sandbox),
+  )
   const lockedDocuments = await locked.locator('iframe').evaluateAll((frames) => frames.map((frame) => (frame as HTMLIFrameElement).srcdoc))
   check(
     'locked nested pages refuse author scripts',
@@ -195,7 +217,8 @@ export async function verifyMarkdownEditor(h: Harness) {
     ;(document.getElementById('editor') as unknown as { css: string }).css = css
   }, lockedCss)
   await page.waitForFunction(
-    (css) => (document.getElementById('editor')?.shadowRoot?.querySelector('segnavia-page') as unknown as { css?: string } | null)?.css === css,
+    (css) =>
+      (document.getElementById('editor')?.shadowRoot?.querySelector('segnavia-page') as unknown as { css?: string } | null)?.css === css,
     lockedCss,
   )
   const nestedCss = await nestedPage.evaluate((page) => (page as unknown as { css: string }).css)
@@ -206,7 +229,11 @@ export async function verifyMarkdownEditor(h: Harness) {
   await page.keyboard.press('ArrowRight')
   await page.keyboard.insertText(' Added')
   const afterEdit = await page.evaluate(() => (document.getElementById('editor') as unknown as { markdown: string }).markdown)
-  check('typing in rich mode changes only that block byte-for-byte', afterEdit === `${beforeEdit.replace('English line.', 'English line. Added')}\n`, afterEdit)
+  check(
+    'typing in rich mode changes only that block byte-for-byte',
+    afterEdit === `${beforeEdit.replace('English line.', 'English line. Added')}\n`,
+    afterEdit,
+  )
   await page.evaluate(() => (document.getElementById('editor') as unknown as EditorHandle).run('toggle-mode'))
   const sourceAfterRich = await page.evaluate(() => (document.getElementById('editor') as unknown as EditorHandle).markdown)
   await page.evaluate(() => {
@@ -296,12 +323,22 @@ export async function verifyMarkdownEditor(h: Harness) {
   await resetRich(page, 'Before.\n\n```articles\n```\n\nBetween.\n\n```articles\n```\n')
   const lockedTwins = editor.locator('[data-locked-label]')
   const twinSelection = await selectStableLockedAtom(page, lockedTwins.nth(1), () => describeRichSelection(page))
-  check('a clicked locked block becomes selected', twinSelection.selected, JSON.stringify({ attempts: twinSelection.attempts, detail: twinSelection.detail }))
+  check(
+    'a clicked locked block becomes selected',
+    twinSelection.selected,
+    JSON.stringify({ attempts: twinSelection.attempts, detail: twinSelection.detail }),
+  )
   if (twinSelection.selected) {
     await page.keyboard.press('Enter')
     const secondLocked = await page.evaluate(() => {
-      const element = document.getElementById('editor') as unknown as EditorHandle & { sourceView: { state: { selection: { main: { head: number } } } } }
-      return { mode: element.mode, actual: element.sourceView.state.selection.main.head, expected: element.markdown.lastIndexOf('```articles') }
+      const element = document.getElementById('editor') as unknown as EditorHandle & {
+        sourceView: { state: { selection: { main: { head: number } } } }
+      }
+      return {
+        mode: element.mode,
+        actual: element.sourceView.state.selection.main.head,
+        expected: element.markdown.lastIndexOf('```articles'),
+      }
     })
     check(
       'editing the second identical locked block selects its own source',
@@ -319,7 +356,11 @@ export async function verifyMarkdownEditor(h: Harness) {
     element.markdown = 'Body without heading'
     return element.title
   })
-  check('leading-heading mode keeps its title outside rich content', noHeading === '' && (await rich.locator('h1').count()) === 0, String(noHeading))
+  check(
+    'leading-heading mode keeps its title outside rich content',
+    noHeading === '' && (await rich.locator('h1').count()) === 0,
+    String(noHeading),
+  )
 
   const savesBefore = await page.evaluate(() => (globalThis as unknown as { editorEvents: EditorEvents }).editorEvents.saves)
   await rich.click()
@@ -366,10 +407,14 @@ export async function verifyMarkdownEditor(h: Harness) {
   }
   await pasteOrigin('https://first.example', 'https://first.example/kept', 'kept')
   await pasteOrigin('https://second.example', 'https://first.example/refused', 'refused')
-  const pastedLinks = await rich.locator('a').evaluateAll((links) => links.map((link) => ({ href: link.getAttribute('href'), text: link.textContent })))
+  const pastedLinks = await rich
+    .locator('a')
+    .evaluateAll((links) => links.map((link) => ({ href: link.getAttribute('href'), text: link.textContent })))
   check(
     'paste reads the current linkOrigins after mount',
-    pastedLinks.length === 1 && pastedLinks[0]?.href === 'https://first.example/kept' && (await rich.textContent())?.includes('refused') === true,
+    pastedLinks.length === 1 &&
+      pastedLinks[0]?.href === 'https://first.example/kept' &&
+      (await rich.textContent())?.includes('refused') === true,
     JSON.stringify(pastedLinks),
   )
   await page.evaluate(() => {

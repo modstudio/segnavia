@@ -146,7 +146,9 @@ test('retries loading qpdf after a load failure', async () => {
       return qpdf
     },
   })
-  await expect(retrying(await fixture(), { ownerPassword: 'owner-retry' })).rejects.toThrow('qpdf could not be loaded; the next render retries')
+  await expect(retrying(await fixture(), { ownerPassword: 'owner-retry' })).rejects.toThrow(
+    'qpdf could not be loaded; the next render retries',
+  )
   expect((await retrying(await fixture(), { ownerPassword: 'owner-retry' })).byteLength).toBeGreaterThan(0)
   expect(attempts).toBe(2)
 })

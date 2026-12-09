@@ -37,15 +37,25 @@ function placeCell(
   const rowSpan = Math.max(1, integer(cell.attributes.RowSpan, 1))
   const columnSpan = Math.max(1, integer(cell.attributes.ColumnSpan, 1))
   if (row < 0 || column < 0 || row + rowSpan > rowCount || column + columnSpan > columnCount) {
-    throw refusal(`table at ${table.location} has cell ${cellLabel(cell)} outside the grid`, 'give every Cell a Name inside the declared rows and columns')
+    throw refusal(
+      `table at ${table.location} has cell ${cellLabel(cell)} outside the grid`,
+      'give every Cell a Name inside the declared rows and columns',
+    )
   }
   for (let y = row; y < row + rowSpan; y += 1) {
     const rowCells = occupied[y]
-    if (!rowCells) throw refusal(`table at ${table.location} has cell ${cellLabel(cell)} outside the grid`, 'give every Cell a Name inside the declared rows')
+    if (!rowCells)
+      throw refusal(
+        `table at ${table.location} has cell ${cellLabel(cell)} outside the grid`,
+        'give every Cell a Name inside the declared rows',
+      )
     for (let x = column; x < column + columnSpan; x += 1) {
       const found = rowCells[x]
       if (found) {
-        throw refusal(`table at ${table.location} has overlapping cells ${cellLabel(found)} and ${cellLabel(cell)}`, 'remove the overlapping cell spans')
+        throw refusal(
+          `table at ${table.location} has overlapping cells ${cellLabel(found)} and ${cellLabel(cell)}`,
+          'remove the overlapping cell spans',
+        )
       }
       rowCells[x] = cell
     }
@@ -56,7 +66,8 @@ function placeCell(
 function requireAnchors(table: IdmlTextNode, occupied: (IdmlTextNode | undefined)[][]): void {
   for (const [row, columns] of occupied.entries()) {
     for (const [column, cell] of columns.entries()) {
-      if (!cell) throw refusal(`table at ${table.location} has a missing anchor at ${column}:${row}`, 'add a Cell that covers that grid position')
+      if (!cell)
+        throw refusal(`table at ${table.location} has a missing anchor at ${column}:${row}`, 'add a Cell that covers that grid position')
     }
   }
 }
@@ -79,7 +90,8 @@ export function tableGrid(node: IdmlTextNode): TableGrid {
   const widthCount = columns.length || integer(node.attributes.ColumnCount, 0)
   if (columns.some((width) => !Number.isFinite(width)))
     throw refusal(`table at ${node.location} has a column without a finite width`, 'give every Column a numeric SingleColumnWidth or Width')
-  if (widthCount === 0) throw refusal(`table at ${node.location} has no columns`, 'export at least one Column or declare a positive ColumnCount')
+  if (widthCount === 0)
+    throw refusal(`table at ${node.location} has no columns`, 'export at least one Column or declare a positive ColumnCount')
   if (rowCount !== rows.length)
     throw refusal(
       `table at ${node.location} declares ${rowCount} rows but contains ${rows.length} Row elements`,

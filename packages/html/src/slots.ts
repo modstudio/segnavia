@@ -53,7 +53,13 @@ import { mergeSlotFitResults } from './slot-policy.ts'
 /** Whether an item needs slot preparation for declarations, filling, asset resolution or reporting. */
 export function hasSlotWork(declarations: readonly SlotDeclaration[] | undefined, options: SlotsOptions | undefined): boolean {
   return Boolean(
-    declarations?.length || options?.declarations?.length || options?.overrides || options?.fill || options?.source || options?.resolveAsset || options?.report,
+    declarations?.length ||
+      options?.declarations?.length ||
+      options?.overrides ||
+      options?.fill ||
+      options?.source ||
+      options?.resolveAsset ||
+      options?.report,
   )
 }
 
@@ -83,7 +89,18 @@ interface ResolvedSlots {
   frames: Map<string, number>[]
 }
 
-const UNENCODED_TEXT_ELEMENTS = new Set(['style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'plaintext', 'noscript', 'textarea', 'title'])
+const UNENCODED_TEXT_ELEMENTS = new Set([
+  'style',
+  'script',
+  'xmp',
+  'iframe',
+  'noembed',
+  'noframes',
+  'plaintext',
+  'noscript',
+  'textarea',
+  'title',
+])
 
 // Void elements have no content to fill: a value bound to one would serialize after it.
 const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
@@ -104,7 +121,7 @@ function parsedHostDeclarations(options: SlotsOptions): SlotDeclaration[] {
   return declarations
 }
 
-function mergedDeclarations(groups: ReadonlyArray<readonly SlotDeclaration[]>, options: SlotsOptions): SlotDeclaration[] {
+function mergedDeclarations(groups: readonly (readonly SlotDeclaration[])[], options: SlotsOptions): SlotDeclaration[] {
   groups.forEach((group, index) => {
     assertDeclarationLimit(group, groups.length === 1 ? 'The item' : `Item ${index + 1}`)
   })
@@ -223,7 +240,7 @@ function validString(type: SlotDeclaration['type'], value: string): boolean {
 
 function assetResolver(options: SlotsOptions, signal: AbortSignal): (ref: string) => Promise<string | undefined> {
   const cached = new Map<string, Promise<string | undefined>>()
-  const waiting: Array<() => void> = []
+  const waiting: (() => void)[] = []
   let running = 0
   const acquire = () => {
     if (running < ASSET_RESOLUTION_CONCURRENCY) {
@@ -321,7 +338,8 @@ function applySlots(html: string, resolved: ResolvedSlots, scope?: { recordSlots
   refuseUndefinedSlotPaths(html, [...resolved.declarations.keys(), ...AS_OF_SLOT_KEYS, ...(scope?.recordSlots ?? [])])
   const document = parse(html)
   const bound = elements(document.children).filter(
-    (element) => element.attribs['data-slot-overflow'] !== undefined || Object.values(names).some((name) => element.attribs[name] !== undefined),
+    (element) =>
+      element.attribs['data-slot-overflow'] !== undefined || Object.values(names).some((name) => element.attribs[name] !== undefined),
   )
   const roots = bound.filter((element) => {
     for (let parent = element.parent; parent; parent = parent.parent) if (isTag(parent) && bound.includes(parent)) return false
@@ -375,7 +393,7 @@ export async function prepareSlots(
 
 /** Prepares one shared fill for a collection, merging each item's declarations exactly once. */
 export async function prepareSlotCollection(
-  groups: ReadonlyArray<readonly SlotDeclaration[] | undefined>,
+  groups: readonly (readonly SlotDeclaration[] | undefined)[],
   options: SlotsOptions = {},
   signal: AbortSignal = new AbortController().signal,
 ): Promise<PreparedSlots> {

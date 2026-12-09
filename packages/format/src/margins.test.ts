@@ -17,7 +17,10 @@ describe('physicalMargins', () => {
 })
 
 test('content margins require every logical edge and refuse legacy margin names', () => {
-  const book = identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [{ title: 'Chapter', html: '<p>Text</p>' }] }) as Record<string, unknown>
+  const book = identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [{ title: 'Chapter', html: '<p>Text</p>' }] }) as Record<
+    string,
+    unknown
+  >
   expect(() => Book.parse({ ...book, page: { paper: 'a5', margin: { inlineStart: 15 } } })).toThrow('blockStart')
   expect(() => Book.parse({ ...book, page: { paper: 'a5', margin: { top: 12, bottom: 12, inner: 15, outer: 10 } } })).toThrow(
     'use blockStart, blockEnd, inlineStart and inlineEnd to clear this refusal',

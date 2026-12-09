@@ -50,7 +50,11 @@ async function loadProgressDeck(h: Harness, seek: SeekPolicy) {
   await h.page.locator(PLAYER).evaluate(
     async (
       player: HTMLElement & {
-        controller: { go(index: number): Promise<void>; load(deck: unknown): Promise<void>; setPlayerOptions(options: { seek: SeekPolicy }): void }
+        controller: {
+          go(index: number): Promise<void>
+          load(deck: unknown): Promise<void>
+          setPlayerOptions(options: { seek: SeekPolicy }): void
+        }
       },
       policy,
     ) => {
@@ -104,10 +108,12 @@ export async function verifyProgress(h: Harness) {
   await installFacts(h)
 
   await loadProgressDeck(h, 'free')
-  await page.locator(PLAYER).evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; next(): Promise<void> } }) => {
-    await player.controller.go(2)
-    await player.controller.next()
-  })
+  await page
+    .locator(PLAYER)
+    .evaluate(async (player: HTMLElement & { controller: { go(index: number): Promise<void>; next(): Promise<void> } }) => {
+      await player.controller.go(2)
+      await player.controller.next()
+    })
   let facts = await page.evaluate(() => (window as unknown as { progressFacts: ProgressFacts }).progressFacts)
   check('a free skip to the end emits end without complete', facts.end === 1 && facts.complete === 0, JSON.stringify(facts))
 
@@ -154,7 +160,10 @@ export async function verifyProgress(h: Harness) {
   const currentSlide = async () => (await h.state(PLAYER)).slide
   const pausedReachIndex = await page
     .locator(PLAYER)
-    .evaluate((player: HTMLElement & { controller: { state: { watched: { reach: { index: number } } } } }) => player.controller.state.watched.reach.index)
+    .evaluate(
+      (player: HTMLElement & { controller: { state: { watched: { reach: { index: number } } } } }) =>
+        player.controller.state.watched.reach.index,
+    )
   check(
     'furthest mode pauses on the first slide before testing the limit',
     (await currentSlide()) === '1' && pausedReachIndex === 0,
@@ -193,12 +202,20 @@ export async function verifyProgress(h: Harness) {
   const locked = await page
     .locator(`${PLAYER} .bar segnavia-track [data-go]`)
     .evaluateAll((segments) => segments.slice(1).map((segment) => segment.getAttribute('data-state')))
-  check('furthest mode marks every later track segment locked', locked.length === 2 && locked.every((state) => state === 'locked'), locked.join(','))
+  check(
+    'furthest mode marks every later track segment locked',
+    locked.length === 2 && locked.every((state) => state === 'locked'),
+    locked.join(','),
+  )
   await page.evaluate(() => {
     location.hash = '#slide-3'
   })
   await page.waitForFunction(() => location.hash === '#slide-1')
-  check('furthest mode refuses a later hash and restores the current slide hash', (await currentSlide()) === '1' && page.url().endsWith('#slide-1'), page.url())
+  check(
+    'furthest mode refuses a later hash and restores the current slide hash',
+    (await currentSlide()) === '1' && page.url().endsWith('#slide-1'),
+    page.url(),
+  )
 
   await verifyStrictCsp(h)
 }
@@ -213,14 +230,18 @@ async function verifyStrictCsp(h: Harness) {
     .catch(() => null)
   await page.goto(h.url('strict-csp.html'))
   await h.waitFor('#strict-player', (data) => data.slide === '1')
-  await page.waitForFunction(() => document.querySelector<HTMLElement>('#strict-page')?.dataset.measured !== undefined, undefined, { timeout: BOUNDED_WAIT_MS })
+  await page.waitForFunction(() => document.querySelector<HTMLElement>('#strict-page')?.dataset.measured !== undefined, undefined, {
+    timeout: BOUNDED_WAIT_MS,
+  })
   const slideRendered = (await page.frameLocator('#strict-player iframe').locator('#progress-one').textContent()) === 'progress-one'
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   const sandbox = await page.locator('#strict-player iframe').getAttribute('sandbox')
   const audioResponse = page
     .waitForResponse((response) => response.url().endsWith('/audio/progress.wav?strict'), { timeout: BOUNDED_WAIT_MS })
     .catch(() => null)
-  await page.locator('#strict-player').evaluate((player: HTMLElement & { controller: { play(): Promise<void> } }) => player.controller.play())
+  await page
+    .locator('#strict-player')
+    .evaluate((player: HTMLElement & { controller: { play(): Promise<void> } }) => player.controller.play())
   const audioLoaded = (await audioResponse)?.ok() === true
   const violationText = (await violation)?.text() ?? ''
   const ready = await page.evaluate(() => (window as unknown as { __messages: string[] }).__messages.includes('segnavia:ready'))

@@ -22,7 +22,8 @@ function refusal(path: string, requirement: string, fix: string): RangeError {
 
 function parseSpan(input: unknown, entryIndex: number, spanIndex: number): WatchedSeedSpan {
   const path = `watched[${entryIndex}].spans[${spanIndex}]`
-  if (typeof input !== 'object' || input === null || Array.isArray(input)) throw refusal(path, 'must be an object', `pass { startMs, endMs } for ${path}`)
+  if (typeof input !== 'object' || input === null || Array.isArray(input))
+    throw refusal(path, 'must be an object', `pass { startMs, endMs } for ${path}`)
   const span = input as Record<string, unknown>
   for (const field of ['startMs', 'endMs'] as const) {
     const value = span[field]
@@ -41,14 +42,23 @@ function parseEntry(input: unknown, index: number): WatchedSeedEntry {
     throw refusal(path, 'must be an object', `pass { slideId, reached, watchedThrough } for ${path}`)
   const entry = input as Record<string, unknown>
   if (typeof entry.slideId !== 'string' || entry.slideId.length < 1 || entry.slideId.length > SLIDE_ID_LIMIT)
-    throw refusal(`${path}.slideId`, `must be a string from 1 to ${SLIDE_ID_LIMIT} characters`, `pass a stored slide id for ${path}.slideId`)
+    throw refusal(
+      `${path}.slideId`,
+      `must be a string from 1 to ${SLIDE_ID_LIMIT} characters`,
+      `pass a stored slide id for ${path}.slideId`,
+    )
   for (const field of ['reached', 'watchedThrough'] as const) {
     if (typeof entry[field] !== 'boolean') throw refusal(`${path}.${field}`, 'must be a boolean', `pass true or false for ${path}.${field}`)
   }
-  if (entry.spans === undefined) return { slideId: entry.slideId, reached: entry.reached as boolean, watchedThrough: entry.watchedThrough as boolean }
+  if (entry.spans === undefined)
+    return { slideId: entry.slideId, reached: entry.reached as boolean, watchedThrough: entry.watchedThrough as boolean }
   if (!Array.isArray(entry.spans)) throw refusal(`${path}.spans`, 'must be an array', `pass at most ${SPAN_LIMIT} spans for ${path}.spans`)
   if (entry.spans.length > SPAN_LIMIT)
-    throw refusal(`${path}.spans`, `has ${entry.spans.length} entries, more than the ${SPAN_LIMIT} allowed`, `pass at most ${SPAN_LIMIT} spans`)
+    throw refusal(
+      `${path}.spans`,
+      `has ${entry.spans.length} entries, more than the ${SPAN_LIMIT} allowed`,
+      `pass at most ${SPAN_LIMIT} spans`,
+    )
   return {
     slideId: entry.slideId,
     reached: entry.reached as boolean,
@@ -66,7 +76,11 @@ export function validateWatchedSeed(input: unknown): WatchedSeed {
     const entry = parseEntry(candidate, index)
     const previous = seen.get(entry.slideId)
     if (previous !== undefined)
-      throw refusal(`watched[${index}].slideId`, `repeats watched[${previous}].slideId ${JSON.stringify(entry.slideId)}`, 'pass each slide id only once')
+      throw refusal(
+        `watched[${index}].slideId`,
+        `repeats watched[${previous}].slideId ${JSON.stringify(entry.slideId)}`,
+        'pass each slide id only once',
+      )
     seen.set(entry.slideId, index)
     return entry
   })

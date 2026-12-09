@@ -84,7 +84,9 @@ export async function writeSummary(run: FidelityRun, directory: string): Promise
   const readerHeader = readerNames.map(([, engine]) => engine).join(' | ')
   const readerDivider = readerNames.map(() => '---:').join('|')
   const profiles = readerNames.map(([name, engine]) => {
-    const results = run.documents.map((document) => document.readers.find((reader) => reader.reader === name)).filter((reader) => reader?.worked)
+    const results = run.documents
+      .map((document) => document.readers.find((reader) => reader.reader === name))
+      .filter((reader) => reader?.worked)
     const values = [...new Set(results.map((reader) => reader?.colorProfile ?? 'not checked'))]
     return `- ${engine}: ${values.join(', ') || 'not rendered'}`
   })
@@ -100,7 +102,12 @@ export async function writeSummary(run: FidelityRun, directory: string): Promise
   const worst = run.documents
     .flatMap((document) =>
       document.readers.flatMap((reader) =>
-        (reader.regions ?? []).map((region) => ({ document: documentTitle(document), reader: reader.engine, region, score: region.mean + region.p99 / 255 })),
+        (reader.regions ?? []).map((region) => ({
+          document: documentTitle(document),
+          reader: reader.engine,
+          region,
+          score: region.mean + region.p99 / 255,
+        })),
       ),
     )
     .sort((left, right) => right.score - left.score)
@@ -110,7 +117,10 @@ export async function writeSummary(run: FidelityRun, directory: string): Promise
   const rasters = run.documents.flatMap((document) =>
     document.analysis.images
       .filter((image) => image.type === 'image' && Math.abs(image.xDpi - 300) <= 1 && Math.abs(image.yDpi - 300) <= 1)
-      .map((image) => `- ${documentTitle(document)}: ${image.width}×${image.height}, ${image.xDpi}×${image.yDpi} dpi, ${image.bytes.toLocaleString()} bytes`),
+      .map(
+        (image) =>
+          `- ${documentTitle(document)}: ${image.width}×${image.height}, ${image.xDpi}×${image.yDpi} dpi, ${image.bytes.toLocaleString()} bytes`,
+      ),
   )
   const worstLines = worst.slice(0, 12).map(({ document, reader, region }) => {
     const image = region.sideBySide ? ` — [screen | reader](${relative(directory, region.sideBySide)})` : ''
@@ -120,7 +130,8 @@ export async function writeSummary(run: FidelityRun, directory: string): Promise
   const posterEvidence = run.posterEvidence
   const posterLines = posterEvidence?.variants.flatMap((variant) =>
     variant.lines.map(
-      (line) => `| ${variant.variant} | ${line.line} | ${line.displacementX} | ${line.displacementY} | ${line.widthChange} | ${line.heightChange} |`,
+      (line) =>
+        `| ${variant.variant} | ${line.line} | ${line.displacementX} | ${line.displacementY} | ${line.widthChange} | ${line.heightChange} |`,
     ),
   )
   const posterCrops = posterEvidence?.variants.map(

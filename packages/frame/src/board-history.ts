@@ -49,7 +49,11 @@ export function redoBoardHistory<Edit>(document: Document, history: BoardHistory
   }
 }
 
-function compatibleEntries<Edit>(document: Document, entries: readonly BoardHistoryEntry<Edit>[], direction: 'inverse' | 'ops'): BoardHistoryEntry<Edit>[] {
+function compatibleEntries<Edit>(
+  document: Document,
+  entries: readonly BoardHistoryEntry<Edit>[],
+  direction: 'inverse' | 'ops',
+): BoardHistoryEntry<Edit>[] {
   let probe = document
   const kept: BoardHistoryEntry<Edit>[] = []
   for (const entry of [...entries].reverse()) {

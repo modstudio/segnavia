@@ -6,7 +6,9 @@ test('refuses an undefined value binding when there is no slot work', () => {
   expect(() => refuseUndefinedSlotPaths('<p data-slot-value="nope"></p>', [])).toThrow(
     'data-slot-value names undefined slot path "nope"; declare that slot or remove data-slot-value to clear this refusal',
   )
-  expect(refuseUndefinedSlotPaths('<p data-slot-value="record.name"></p><time data-slot-value="asOf.date"></time>', ['asOf.date'])).toContain('record.name')
+  expect(
+    refuseUndefinedSlotPaths('<p data-slot-value="record.name"></p><time data-slot-value="asOf.date"></time>', ['asOf.date']),
+  ).toContain('record.name')
 })
 
 test('checks mixed-case value attribute names', () => {

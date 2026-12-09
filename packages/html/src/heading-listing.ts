@@ -14,5 +14,7 @@ export function headingListing(heading: Pick<Element, 'attribs'>): HeadingListin
   if (value === 'none') return { contents: false, outline: false }
   if (value === 'outline') return { contents: false, outline: true }
   if (value === 'contents') return { contents: true, outline: false }
-  throw new Error(`data-segnavia-listed value ${JSON.stringify(value)} is not accepted; use one of ${VALUES.join(', ')} to clear this refusal.`)
+  throw new Error(
+    `data-segnavia-listed value ${JSON.stringify(value)} is not accepted; use one of ${VALUES.join(', ')} to clear this refusal.`,
+  )
 }

@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test'
 import { Book, Deck, isDesignedSection, isTemplatedSection, Page } from '@segnavia/format'
-import { bookDocument, parseBookFixture, RequiredSlotsRefusedError, resolvePrintedPageHtml, SlotFillRefusedError, SlotFillsConflictError } from '@segnavia/html'
+import {
+  bookDocument,
+  parseBookFixture,
+  RequiredSlotsRefusedError,
+  resolvePrintedPageHtml,
+  SlotFillRefusedError,
+  SlotFillsConflictError,
+} from '@segnavia/html'
 import { renderPagePdf } from './page-render.ts'
 import { filledBook, filledDeck, filledPage, filledPages } from './slot-fill.ts'
 
@@ -188,7 +195,10 @@ test('pagePdf, pageImage, pagesPdf, deckPdf and slideImage preparation honor hos
   const { value: filledPageResult } = await filledPage(page, slots)
   expect(filledPageResult.html).toContain('Filled by host')
 
-  const pages = [Page.parse({ html: '<p data-slot-value="host.name">Front</p>' }), Page.parse({ html: '<p data-slot-value="host.name">Back</p>' })]
+  const pages = [
+    Page.parse({ html: '<p data-slot-value="host.name">Front</p>' }),
+    Page.parse({ html: '<p data-slot-value="host.name">Back</p>' }),
+  ]
   const { value: filledCollection } = await filledPages(pages, slots)
   expect(filledCollection.map((item) => item.html)).toEqual(['<p dir="auto">Filled by host</p>', '<p dir="auto">Filled by host</p>'])
 
@@ -213,7 +223,10 @@ test('sectioned printed pages fill every designed and flowing body and refuse mu
         sections: [
           {
             id: 'one',
-            pages: [{ html: '<p data-slot-value="name">First designed</p>' }, { html: '<p data-slot-value="name">Second designed</p><p>Second marker</p>' }],
+            pages: [
+              { html: '<p data-slot-value="name">First designed</p>' },
+              { html: '<p data-slot-value="name">Second designed</p><p>Second marker</p>' },
+            ],
           },
           { id: 'two', html: '<p data-slot-value="name">Flow</p>' },
         ],
@@ -222,11 +235,9 @@ test('sectioned printed pages fill every designed and flowing body and refuse mu
   )
   const fill = { fill: { id: 'host', values: { name: 'Ada' } } }
   const { value, slots: prepared } = await filledPage(page, fill)
-  expect(value.printedPages.sections.flatMap((section) => ('pages' in section ? section.pages.map((held) => held.html) : [section.html]))).toEqual([
-    '<p dir="auto">Ada</p>',
-    '<p dir="auto">Ada</p><p>Second marker</p>',
-    '<p dir="auto">Ada</p>',
-  ])
+  expect(
+    value.printedPages.sections.flatMap((section) => ('pages' in section ? section.pages.map((held) => held.html) : [section.html])),
+  ).toEqual(['<p dir="auto">Ada</p>', '<p dir="auto">Ada</p><p>Second marker</p>', '<p dir="auto">Ada</p>'])
   expect(prepared.frames).toHaveLength(3)
   const collection = await filledPages([page], fill)
   const collected = collection.value[0]
@@ -366,7 +377,9 @@ test('server render preparation refuses all unfilled required slots and accepts 
   const refused = filledPage(page, { fill: { id: 'x', values: { email: 'invalid', site: 'ftp://example.com' } } })
   await expect(refused).rejects.toBeInstanceOf(RequiredSlotsRefusedError)
   await expect(refused).rejects.toThrow('"name" (placeholder), "email" (invalid), "site" (invalid)')
-  await expect(filledPage(page, { fill: { id: 'x', values: { name: 'Ada', email: 'ada@example.com', site: 'https://example.com' } } })).resolves.toBeDefined()
+  await expect(
+    filledPage(page, { fill: { id: 'x', values: { name: 'Ada', email: 'ada@example.com', site: 'https://example.com' } } }),
+  ).resolves.toBeDefined()
 })
 
 test('a single-copy fill refuses fills together with fill', async () => {

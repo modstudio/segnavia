@@ -1,4 +1,11 @@
-import { BookView, type BookViewInput, type FontFailure, type PreflightEntry, resolvePreflightProfile, type Scripts } from '@segnavia/format'
+import {
+  BookView,
+  type BookViewInput,
+  type FontFailure,
+  type PreflightEntry,
+  resolvePreflightProfile,
+  type Scripts,
+} from '@segnavia/format'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { startBookViewLoad } from './book-day.ts'
@@ -201,7 +208,14 @@ export class SegnaviaBook extends BookSourcesElement {
 
   private dropFrame() {
     this.cancelLayoutHandoff()
-    bookElement.clearBookCollections(this.readyLayouts, this.pendingLayouts, this.failedLayouts, this.places, this.switchPlaces, this.layoutFallbacks)
+    bookElement.clearBookCollections(
+      this.readyLayouts,
+      this.pendingLayouts,
+      this.failedLayouts,
+      this.places,
+      this.switchPlaces,
+      this.layoutFallbacks,
+    )
   }
 
   private showRequestedLayout(view: BookView): BookLayout {
@@ -236,7 +250,10 @@ export class SegnaviaBook extends BookSourcesElement {
     if (this.currentView) this.mount()
   }
 
-  private mountFrame(rendered: { title: string; srcdoc: string; policy: string; scripts: Scripts }, layout: BookLayout | null = null): HTMLIFrameElement {
+  private mountFrame(
+    rendered: { title: string; srcdoc: string; policy: string; scripts: Scripts },
+    layout: BookLayout | null = null,
+  ): HTMLIFrameElement {
     const iframe = document.createElement('iframe')
     iframe.setAttribute('sandbox', frameSandbox(rendered.scripts, this.forms))
     if (layout) iframe.dataset.segnaviaBookLayout = layout
@@ -281,7 +298,9 @@ export class SegnaviaBook extends BookSourcesElement {
     this.preflightSeed = preflight
     if (fontFailures.length > 0) dispatchFontFailures(this, { type: MESSAGE.fontFailures, failures: fontFailures })
     if (!view.pagination) {
-      this.replaceChildren(this.mountFrame(bookFrame(view, { css, layout: 'pages', origins: this.origins, layoutScripts: this.layoutScripts })))
+      this.replaceChildren(
+        this.mountFrame(bookFrame(view, { css, layout: 'pages', origins: this.origins, layoutScripts: this.layoutScripts })),
+      )
       return
     }
     const pages = this.mountFrame(this.renderFrame(view, css, 'pages'), 'pages')

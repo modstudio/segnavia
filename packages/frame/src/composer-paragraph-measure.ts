@@ -24,7 +24,14 @@ export function graphemes(text: string): { text: string; start: number; end: num
 
 export function measurementStyleKey(node: Node, styleFor: typeof getComputedStyle): string {
   const style = styleFor(node.nodeType === 1 ? (node as Element) : (node.parentElement ?? (node.parentNode as Element)))
-  return [style.font, style.fontKerning, style.fontFeatureSettings, style.fontVariationSettings, style.letterSpacing, style.textTransform].join('|')
+  return [
+    style.font,
+    style.fontKerning,
+    style.fontFeatureSettings,
+    style.fontVariationSettings,
+    style.letterSpacing,
+    style.textTransform,
+  ].join('|')
 }
 
 export function appendTextTokens(
@@ -47,7 +54,14 @@ export function appendTextTokens(
       cache.set(key, width)
     }
     const breakable = /^[ \t\n\f\r\u200b]+$/u.test(part.text)
-    tokens.push({ kind: breakable ? 'space' : 'text', text: part.text, width: part.text === '\u200b' ? 0 : width, node, start: part.start, end: part.end })
+    tokens.push({
+      kind: breakable ? 'space' : 'text',
+      text: part.text,
+      width: part.text === '\u200b' ? 0 : width,
+      node,
+      start: part.start,
+      end: part.end,
+    })
   }
 }
 
@@ -74,7 +88,12 @@ export function appendMeasuredTokens(
   }
 }
 
-export function measuredTokens(paragraph: Element, cache: Map<string, number>, doc: Document, styleFor: typeof getComputedStyle): ParagraphToken[] {
+export function measuredTokens(
+  paragraph: Element,
+  cache: Map<string, number>,
+  doc: Document,
+  styleFor: typeof getComputedStyle,
+): ParagraphToken[] {
   const writingMode = styleFor(paragraph).writingMode
   const tokens: ParagraphToken[] = []
   appendMeasuredTokens(paragraph, tokens, cache, doc, styleFor, writingMode)

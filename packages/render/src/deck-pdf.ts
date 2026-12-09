@@ -114,7 +114,9 @@ async function renderHtmlSlides(
   preflight: SurfacePreflight | undefined,
 ): Promise<RenderedDeckPage[]> {
   const slides = deck.slides.flatMap((slide, index) =>
-    'kind' in slide.content && slide.content.kind === 'html' ? [{ index, id: slide.id, html: slide.content.html, printAtMs: slide.printAtMs ?? 0 }] : [],
+    'kind' in slide.content && slide.content.kind === 'html'
+      ? [{ index, id: slide.id, html: slide.content.html, printAtMs: slide.printAtMs ?? 0 }]
+      : [],
   )
   return Promise.all(
     slides.map(async ({ index, id, html, printAtMs }) => {
@@ -141,7 +143,8 @@ async function renderHtmlSlides(
             preflightReport: preflight?.capture({ index, folio: String(index + 1) }),
             beforeOutput: async (tab) => {
               font = await captureDeckFont(tab, Boolean(opts.watermark), {
-                prepare: (page) => waitForPrintReady(page, renderReadiness('refuse', opts.waitForPageReady !== false, slideLayouts.length > 0)),
+                prepare: (page) =>
+                  waitForPrintReady(page, renderReadiness('refuse', opts.waitForPageReady !== false, slideLayouts.length > 0)),
               })
             },
           },
@@ -167,7 +170,7 @@ async function renderHtmlSlides(
 async function composeRegularSlides(
   output: Awaited<ReturnType<typeof loadPdf>>,
   deck: Deck,
-  rendered: Array<{ index: number; bytes: Uint8Array }>,
+  rendered: { index: number; bytes: Uint8Array }[],
   notesGeometry: ReturnType<typeof notesLayoutGeometry> | undefined,
   pageOwners: readonly number[],
   press: DeckPressContext,
@@ -198,7 +201,11 @@ async function regularDeckPdf(
   const notesGeometry = opts.layout === 'notes' ? notesLayoutGeometry(deck.size, pressSettings.notes) : undefined
   const notesSheetFont = notesGeometry
     ? await fontCssForRender(
-        resolveNotesFontCss(opts.notesFont, opts.fontSource ? { source: opts.fontSource } : undefined, services.signal ?? new AbortController().signal),
+        resolveNotesFontCss(
+          opts.notesFont,
+          opts.fontSource ? { source: opts.fontSource } : undefined,
+          services.signal ?? new AbortController().signal,
+        ),
       )
     : undefined
   const fontFailures = deckFontFailures(services.fontFailures ?? [], notesSheetFont)
@@ -223,7 +230,9 @@ async function regularDeckPdf(
               if (sheetsLimit !== undefined && pagination.exceeded) {
                 throw new RenderLimitError('sheets', pagination.sheets, sheetsLimit, { atLeast: true })
               }
-              pageOwners = await tab.locator('.sheet').evaluateAll((sheets) => sheets.map((sheet) => Number((sheet as HTMLElement).dataset.slideIndex)))
+              pageOwners = await tab
+                .locator('.sheet')
+                .evaluateAll((sheets) => sheets.map((sheet) => Number((sheet as HTMLElement).dataset.slideIndex)))
             }
             await opts.beforeOutput?.(tab)
             printableFont = await captureDeckFont(tab, Boolean(opts.watermark), notesGeometry ? { textRootSelector: '.sheet' } : {})
@@ -282,7 +291,10 @@ async function imposedDeckPdf(
                 origins: opts.origins,
                 layoutScripts: slideLayouts,
               })
-            : printableDeckValue({ ...single, print: undefined }, { ...opts, layout: 'slides', imposition: undefined, baseCss, layoutScripts })
+            : printableDeckValue(
+                { ...single, print: undefined },
+                { ...opts, layout: 'slides', imposition: undefined, baseCss, layoutScripts },
+              )
         const bytes = await services.renderPdf(
           {
             viewport: deck.size,
@@ -315,7 +327,7 @@ async function imposedDeckPdf(
       }
     }),
   )
-  const placements = new Map<number, Array<{ placement: (typeof imposed.placements)[number]; layout: ReturnType<typeof pagePlacementLayout> }>>()
+  const placements = new Map<number, { placement: (typeof imposed.placements)[number]; layout: ReturnType<typeof pagePlacementLayout> }[]>()
   for (const placement of imposed.placements) {
     const fit = fitPage({ size: deck.size }, placement, imposition.fit)
     const group = placements.get(placement.page) ?? []
@@ -330,7 +342,9 @@ async function imposedDeckPdf(
     placements: placements.get(item.index) ?? [],
   }))
   return services.finish(
-    await composeImposedPdf(imposed, pieces, sides, imposition.markColor, (done, total) => services.progress?.report('impose', done, total)),
+    await composeImposedPdf(imposed, pieces, sides, imposition.markColor, (done, total) =>
+      services.progress?.report('impose', done, total),
+    ),
     opts,
   )
 }
@@ -353,7 +367,9 @@ export async function renderDeckPdf(
   const resolvedFonts = await resolveDeckFonts(deck, opts, signal)
   const resolvedDeck = await resolveDeckMedia(deck, opts.placements, 'print', signal, day)
   const progress = services.progress
-  const setTotal = opts.imposition ? deck.slides.length : 1 + deck.slides.filter((slide) => 'kind' in slide.content && slide.content.kind === 'html').length
+  const setTotal = opts.imposition
+    ? deck.slides.length
+    : 1 + deck.slides.filter((slide) => 'kind' in slide.content && slide.content.kind === 'html').length
   let setDone = 0
   const resolvedServices = {
     ...services,
@@ -370,7 +386,9 @@ export async function renderDeckPdf(
     return output
   }
   if (opts.layout === 'notes') {
-    throw new RenderRefusedError("layout: 'notes' and imposition cannot be combined. Remove either layout: 'notes' or imposition to clear this refusal.")
+    throw new RenderRefusedError(
+      "layout: 'notes' and imposition cannot be combined. Remove either layout: 'notes' or imposition to clear this refusal.",
+    )
   }
   const output = await imposedDeckPdf(resolvedDeck, Imposition.parse(opts.imposition), opts, resolvedServices, layoutScripts, preflight)
   preflight?.complete()

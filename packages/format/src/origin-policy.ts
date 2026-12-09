@@ -9,10 +9,13 @@ export const OriginApproval = z.strictObject(
     origin: z.string({ error: 'An origin approval needs an origin string; change origins[].origin to clear this refusal.' }),
     kinds: z
       .array(z.enum(FETCH_KINDS), {
-        error: 'An origin approval needs an array of script, style, font, image, or media kinds; change origins[].kinds to clear this refusal.',
+        error:
+          'An origin approval needs an array of script, style, font, image, or media kinds; change origins[].kinds to clear this refusal.',
       })
       .readonly(),
-    pathname: z.string({ error: 'An origin approval pathname needs to be a string; change origins[].pathname to clear this refusal.' }).optional(),
+    pathname: z
+      .string({ error: 'An origin approval pathname needs to be a string; change origins[].pathname to clear this refusal.' })
+      .optional(),
   },
   {
     error: (issue) =>
@@ -23,7 +26,13 @@ export const OriginApproval = z.strictObject(
 )
 export type OriginApproval = z.output<typeof OriginApproval>
 
-export type AssetRefusalReason = 'not-absolute' | 'unapproved-origin' | 'outside-approved-path' | 'unversioned-script' | 'scripts-off' | 'unreadable-srcset'
+export type AssetRefusalReason =
+  | 'not-absolute'
+  | 'unapproved-origin'
+  | 'outside-approved-path'
+  | 'unversioned-script'
+  | 'scripts-off'
+  | 'unreadable-srcset'
 
 export interface AssetRefusal {
   url: string
@@ -180,7 +189,7 @@ function readableRequestPrefix(pathname: string, origin: string): string | undef
 function pathRefusal(value: string, url: URL, origin: string, kind: FetchKind, candidates: OriginApproval[]): AssetRefusal | undefined {
   const prefixes = candidates.map((approval) => approval.pathname).filter((pathname): pathname is string => pathname !== undefined)
   if (prefixes.length !== candidates.length) return undefined
-  const separator = url.pathname.match(ENCODED_SEPARATOR)?.[0]
+  const separator = ENCODED_SEPARATOR.exec(url.pathname)?.[0]
   const matches = prefixes.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))
   if (!separator && matches) return undefined
   const suggestedPathname = readableRequestPrefix(url.pathname, origin)
@@ -234,7 +243,12 @@ function unapprovedOriginRefusal(value: string, url: URL, origin: string | undef
   }
 }
 
-export function originDecision(value: string, kind: FetchKind, approvals: Iterable<OriginApproval> | undefined, scripts: boolean): OriginDecision {
+export function originDecision(
+  value: string,
+  kind: FetchKind,
+  approvals: Iterable<OriginApproval> | undefined,
+  scripts: boolean,
+): OriginDecision {
   let url: URL
   try {
     url = new URL(value)

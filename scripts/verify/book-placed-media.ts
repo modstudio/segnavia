@@ -3,7 +3,9 @@ import type { Harness } from './harness.ts'
 export async function verifyPlacedMediaBook(h: Harness) {
   await h.page.goto(h.url('book-placed-media.html'))
   await h.page.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
     undefined,
     { timeout: 20_000 },
   )
@@ -18,7 +20,9 @@ export async function verifyPlacedMediaBook(h: Harness) {
         !images[0]?.hasAttribute('data-segnavia-placement') &&
         (images[0]
           ?.getAttribute('src')
-          ?.startsWith('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%222400%22') ??
+          ?.startsWith(
+            'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%222400%22',
+          ) ??
           false),
     }
   })

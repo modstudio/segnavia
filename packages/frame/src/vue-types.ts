@@ -1,4 +1,14 @@
-import type { DocumentInput, Fill, FillValues, Print, PrintInput, PrintSetting, SlotDeclaration, SlotReport, TransitionInput } from '@segnavia/format'
+import type {
+  DocumentInput,
+  Fill,
+  FillValues,
+  Print,
+  PrintInput,
+  PrintSetting,
+  SlotDeclaration,
+  SlotReport,
+  TransitionInput,
+} from '@segnavia/format'
 import type { PaperPickerLabelOverrides } from './controls-entry.ts'
 import type { ItemSettingsControls } from './item-settings-controls.ts'
 import type { ItemSettingsLabels } from './item-settings-labels.ts'
@@ -7,7 +17,7 @@ import type { PageOrPrintedInput } from './printed-page-document.ts'
 
 export type Assert<T extends true> = T
 
-export type ElementPropertyWrites = {
+export interface ElementPropertyWrites {
   stage: { transition: TransitionInput | 'none' }
   thumbnail: {
     deck: DocumentInput | null
@@ -44,10 +54,14 @@ export type ElementPropertyWrites = {
   }
 }
 
-export type CamelEvent<S extends string> = S extends `${infer Head}-${infer Tail}` ? `${Capitalize<Head>}${CamelEvent<Tail>}` : Capitalize<S>
+export type CamelEvent<S extends string> = S extends `${infer Head}-${infer Tail}`
+  ? `${Capitalize<Head>}${CamelEvent<Tail>}`
+  : Capitalize<S>
 
 export declare const nativeEvent: unique symbol
-export type NativeEvent<E extends Event> = { readonly [nativeEvent]: E }
+export interface NativeEvent<E extends Event> {
+  readonly [nativeEvent]: E
+}
 export type PlainEvent = NativeEvent<Event>
 
 export type EventProps<Events extends readonly string[], Details extends Record<Events[number], unknown>> = {

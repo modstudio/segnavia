@@ -29,6 +29,11 @@ export async function preparePrintedPage(
     options.profile,
   )
   expanded.page = fillPageAsOfBindings(expanded.page, options.day)
-  const fonts = await pageFontCss(expanded.page, expanded.fonts, options.fonts ? { ...options.fonts, origins: options.origins } : undefined, options.signal)
+  const fonts = await pageFontCss(
+    expanded.page,
+    expanded.fonts,
+    options.fonts ? { ...options.fonts, origins: options.origins } : undefined,
+    options.signal,
+  )
   return { expanded, fonts }
 }

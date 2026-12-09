@@ -85,7 +85,7 @@ try {
     const effectlessPdf = path.join(documentDirectory, `${fixture.id}-effectless.pdf`)
     const comparisonPdf = path.join(documentDirectory, 'comparison.pdf')
     const fullScreen = path.join(documentDirectory, 'screen-full.png')
-    const regions: Array<{ name: string; box: Box }> = []
+    const regions: { name: string; box: Box }[] = []
     let blendedFacts: ComputedStyleFacts[] = []
     const reference = screenReference(fixture.page)
     const screenBytes = await renderer.pageImage(reference.page, {

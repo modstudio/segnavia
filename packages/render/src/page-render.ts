@@ -52,7 +52,8 @@ export async function pageFontFactsFromRoot(target: Tab | Frame, capture: PageFo
     const textRoot = textRootSelector
       ? document.querySelector(textRootSelector)
       : printedPages
-        ? (document.querySelector('[data-segnavia-printed-page] [data-segnavia-text]') ?? document.querySelector('[data-segnavia-printed-page]'))
+        ? (document.querySelector('[data-segnavia-printed-page] [data-segnavia-text]') ??
+          document.querySelector('[data-segnavia-printed-page]'))
         : document.body
     return { fontFamily: getComputedStyle(textRoot ?? document.body).fontFamily, fontFaceCss: rules.join('') }
   }, capture)
@@ -118,7 +119,9 @@ export async function renderPagePdf(
         const print = page.print
         if (perPagePlan) {
           const names = await tab.evaluate(() =>
-            [...document.querySelectorAll('[data-segnavia-printed-page]')].map((paper) => paper.getAttribute('data-segnavia-page-geometry') ?? ''),
+            [...document.querySelectorAll('[data-segnavia-printed-page]')].map(
+              (paper) => paper.getAttribute('data-segnavia-page-geometry') ?? '',
+            ),
           )
           const papers = names.map((name) => {
             const geometry = printedPageGeometryByName(page, name || undefined)
@@ -156,7 +159,10 @@ export async function renderPagePdf(
         const overflow = await measureOverflow(tab, viewport.width, 'page', inputIndex)
         return {
           bytes: await drawPlaced(
-            await tagBackdropRasters(await tab.pdf({ width: `${viewport.width}px`, height: `${height}px`, printBackground: true, tagged }), captures),
+            await tagBackdropRasters(
+              await tab.pdf({ width: `${viewport.width}px`, height: `${height}px`, printBackground: true, tagged }),
+              captures,
+            ),
           ),
           ...font,
           overflow,

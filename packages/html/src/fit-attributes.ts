@@ -2,7 +2,15 @@ import { FIT_STRATEGIES, FitAxis, FitBox, type FitStrategy } from '@segnavia/for
 import type { SourceAttributeFamily } from './source-attributes.ts'
 
 export const ABSOLUTE_UNITS = ['px', 'pt', 'pc', 'in', 'cm', 'mm', 'q'] as const
-export const ABSOLUTE_PX: Readonly<Record<string, number>> = { px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6 }
+export const ABSOLUTE_PX: Readonly<Record<string, number>> = {
+  px: 1,
+  pt: 4 / 3,
+  pc: 16,
+  in: 96,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+  q: 96 / 101.6,
+}
 
 export function parseCssLength(value: string): { value: number; unit: string } | undefined {
   const match = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+))([a-z%]+)?$/i.exec(value.trim())
@@ -19,7 +27,9 @@ export const fitList = (value: string | null | undefined): string[] => (value ==
 
 function strategiesOf(attribs: Record<string, string>): FitStrategy[] | undefined {
   const values = fitList(attribs['data-fit'] ?? 'size')
-  return values.length > 0 && new Set(values).size === values.length && values.every((value) => (FIT_STRATEGIES as readonly string[]).includes(value))
+  return values.length > 0 &&
+    new Set(values).size === values.length &&
+    values.every((value) => (FIT_STRATEGIES as readonly string[]).includes(value))
     ? (values as FitStrategy[])
     : undefined
 }
@@ -33,7 +43,8 @@ function valueIssue(attribute: string, strategy: FitStrategy, value: string): st
     return attribute === 'data-fit-step' || parsed.value >= 1 ? undefined : `${attribute} unitless leading "${value}" is under 1.0`
   }
   if (parsed.unit === '' && strategy === 'tracking') return `${attribute} tracking "${value}" needs an absolute CSS unit`
-  if (!ABSOLUTE_UNITS.includes(parsed.unit as (typeof ABSOLUTE_UNITS)[number])) return `${attribute} value "${value}" is not an absolute CSS length`
+  if (!ABSOLUTE_UNITS.includes(parsed.unit as (typeof ABSOLUTE_UNITS)[number]))
+    return `${attribute} value "${value}" is not an absolute CSS length`
   return undefined
 }
 
@@ -42,7 +53,9 @@ export function fitAttributeIssues(where: string, attribs: Record<string, string
   if (!attributes.some((name) => attribs[name] !== undefined)) return []
   const strategies = strategiesOf(attribs)
   if (!strategies)
-    return [`${where} data-fit "${attribs['data-fit'] ?? ''}" is invalid; use an ordered, non-repeated list of size, leading or tracking to clear this refusal`]
+    return [
+      `${where} data-fit "${attribs['data-fit'] ?? ''}" is invalid; use an ordered, non-repeated list of size, leading or tracking to clear this refusal`,
+    ]
   const issues: string[] = []
   const parsedLists = new Map<string, string[]>()
   for (const attribute of ['data-fit-min', 'data-fit-max', 'data-fit-step']) {
@@ -67,7 +80,9 @@ export function fitAttributeIssues(where: string, attribs: Record<string, string
       const min = parseCssLength(mins[index] ?? '')
       const max = parseCssLength(maxes[index] ?? '')
       if (min && max && min.unit === max.unit && min.value > max.value) {
-        issues.push(`${where} data-fit-min for ${strategy} is greater than data-fit-max; lower the minimum or raise the maximum to clear this refusal`)
+        issues.push(
+          `${where} data-fit-min for ${strategy} is greater than data-fit-max; lower the minimum or raise the maximum to clear this refusal`,
+        )
       }
     })
   }

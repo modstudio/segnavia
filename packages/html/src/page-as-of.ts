@@ -6,7 +6,7 @@ import { fillParentRegions } from './record-as-of.ts'
 
 export function fillPageAsOfBindings<T extends HtmlPage | PrintedHtmlPage>(page: T, day: AsOfDay | undefined): T {
   if (!day) return page
-  if (!isPrintedHtmlPage(page)) return { ...page, html: fillAsOfBindings(page.html, day) } as T
+  if (!isPrintedHtmlPage(page)) return { ...page, html: fillAsOfBindings(page.html, day) }
   return {
     ...page,
     printedPages: {
@@ -22,5 +22,5 @@ export function fillPageAsOfBindings<T extends HtmlPage | PrintedHtmlPage>(page:
         regions: fillParentRegions(parent.regions, day),
       })),
     },
-  } as T
+  }
 }

@@ -18,7 +18,9 @@ test('a book frame leaves forms out when the host refuses them', () => {
   try {
     const book = new SegnaviaBook()
     book.forms = 'refuse'
-    ;(book as unknown as { mountFrame(rendered: { title: string; srcdoc: string; policy: string; scripts: 'sandboxed' }): void }).mountFrame({
+    ;(
+      book as unknown as { mountFrame(rendered: { title: string; srcdoc: string; policy: string; scripts: 'sandboxed' }): void }
+    ).mountFrame({
       title: 'Book',
       srcdoc: '<p>Book</p>',
       policy: "form-action 'none'",

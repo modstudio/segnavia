@@ -54,7 +54,13 @@ export function loadPageDocument(
   failed: (error: unknown) => void,
   loadLayouts = loadLayoutScripts,
 ): void {
-  loadLayoutDocument(page.html, (nonce, layoutScripts) => buildFrameDocument(page.html, { ...options, nonce, layoutScripts }), loaded, failed, loadLayouts)
+  loadLayoutDocument(
+    page.html,
+    (nonce, layoutScripts) => buildFrameDocument(page.html, { ...options, nonce, layoutScripts }),
+    loaded,
+    failed,
+    loadLayouts,
+  )
 }
 
 export function loadShownPageDocument(

@@ -51,7 +51,10 @@ export class BoardGestures {
       const zoomed = zoomAt(view, pinch.midpoint, pinch.distance / this.lastPinch.distance)
       this.setView({
         ...zoomed,
-        pan: { x: zoomed.pan.x + pinch.midpoint.x - this.lastPinch.midpoint.x, y: zoomed.pan.y + pinch.midpoint.y - this.lastPinch.midpoint.y },
+        pan: {
+          x: zoomed.pan.x + pinch.midpoint.x - this.lastPinch.midpoint.x,
+          y: zoomed.pan.y + pinch.midpoint.y - this.lastPinch.midpoint.y,
+        },
       })
       this.lastPinch = pinch
     } else if (this.pointers.size === 1) {

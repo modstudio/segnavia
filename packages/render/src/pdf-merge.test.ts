@@ -27,7 +27,9 @@ async function part(
     document.catalog.set(key('Names'), document.context.obj({ Dests: { Names: [PDFHexString.fromText('chapter-1'), destination] } }))
   }
   if (options.namedLink || options.explicitLink || options.goToLink || options.missingNamedLink) {
-    const destination = options.explicitLink ? [page.ref, 'XYZ', 12, 345, null] : PDFString.of(options.missingNamedLink ? 'missing' : 'chapter-1')
+    const destination = options.explicitLink
+      ? [page.ref, 'XYZ', 12, 345, null]
+      : PDFString.of(options.missingNamedLink ? 'missing' : 'chapter-1')
     const annotation = document.context.obj({
       Type: 'Annot',
       Subtype: 'Link',
@@ -97,7 +99,11 @@ test('qualifies reused names and rewrites each link to its own part', async () =
 })
 
 test('rewrites an explicit link to the copied page without retaining a stray page object', async () => {
-  const merged = await mergePdfParts([{ pdf: await part({ title: 'Explicit', explicitLink: true }) }], { metadata: { title: 'Combined' } }, deadline)
+  const merged = await mergePdfParts(
+    [{ pdf: await part({ title: 'Explicit', explicitLink: true }) }],
+    { metadata: { title: 'Combined' } },
+    deadline,
+  )
   const document = await PDFDocument.load(merged.pdf)
   const page = document.getPage(0)
   const annotations = page.node.lookup(key('Annots'), PDFArray)
@@ -110,7 +116,11 @@ test('rewrites an explicit link to the copied page without retaining a stray pag
 })
 
 test('rewrites a GoTo action destination to the copied page', async () => {
-  const merged = await mergePdfParts([{ pdf: await part({ title: 'Action', namedLink: true, goToLink: true }) }], { metadata: { title: 'Combined' } }, deadline)
+  const merged = await mergePdfParts(
+    [{ pdf: await part({ title: 'Action', namedLink: true, goToLink: true }) }],
+    { metadata: { title: 'Combined' } },
+    deadline,
+  )
   const document = await PDFDocument.load(merged.pdf)
   const page = document.getPage(0)
   const annotations = page.node.lookup(key('Annots'), PDFArray)
@@ -121,9 +131,9 @@ test('rewrites a GoTo action destination to the copied page', async () => {
 
 test('collects a missing named link as a part refusal and skips it when requested', async () => {
   const missing = await part({ title: 'Missing', missingNamedLink: true })
-  await expect(mergePdfParts([{ pdf: missing }, { pdf: await part({ title: 'Kept' }) }], { metadata: { title: 'Combined' } }, deadline)).rejects.toBeInstanceOf(
-    PdfPartsRefusedError,
-  )
+  await expect(
+    mergePdfParts([{ pdf: missing }, { pdf: await part({ title: 'Kept' }) }], { metadata: { title: 'Combined' } }, deadline),
+  ).rejects.toBeInstanceOf(PdfPartsRefusedError)
   const partial = await mergePdfParts(
     [{ pdf: missing }, { pdf: await part({ title: 'Kept' }) }],
     { metadata: { title: 'Combined' }, skipRefused: true },
@@ -139,16 +149,18 @@ test('targets each part outline entry at the top of its first page', async () =>
 
 test('collects unreadable parts, skips them only when requested, and still refuses all-refused', async () => {
   const invalid = new TextEncoder().encode('not a pdf')
-  await expect(mergePdfParts([{ pdf: invalid }, { pdf: await part({ title: 'Kept' }) }], { metadata: { title: 'Combined' } }, deadline)).rejects.toBeInstanceOf(
-    PdfPartsRefusedError,
-  )
+  await expect(
+    mergePdfParts([{ pdf: invalid }, { pdf: await part({ title: 'Kept' }) }], { metadata: { title: 'Combined' } }, deadline),
+  ).rejects.toBeInstanceOf(PdfPartsRefusedError)
   const partial = await mergePdfParts(
     [{ pdf: invalid }, { pdf: await part({ title: 'Kept' }) }],
     { metadata: { title: 'Combined' }, skipRefused: true },
     deadline,
   )
   expect(partial.refused.map(({ index }) => index)).toEqual([0])
-  await expect(mergePdfParts([{ pdf: invalid }], { metadata: { title: 'Combined' }, skipRefused: true }, deadline)).rejects.toBeInstanceOf(PdfPartsRefusedError)
+  await expect(mergePdfParts([{ pdf: invalid }], { metadata: { title: 'Combined' }, skipRefused: true }, deadline)).rejects.toBeInstanceOf(
+    PdfPartsRefusedError,
+  )
 })
 
 test('refuses a valid part with neither a label nor a document title', async () => {

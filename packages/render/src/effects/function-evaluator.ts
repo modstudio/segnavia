@@ -47,10 +47,15 @@ function stitchingEvaluator(context: FunctionContext, fn: PDFDict, domain: numbe
   const functions = fn.lookupMaybe(key('Functions'), PDFArray)
   const bounds = numbers(fn, 'Bounds') ?? []
   const encode = numbers(fn, 'Encode') ?? []
-  if (!functions || functions.size() > MAX_EFFECT_FUNCTION_CHILDREN || functions.size() !== bounds.length + 1 || encode.length !== functions.size() * 2)
+  if (
+    !functions ||
+    functions.size() > MAX_EFFECT_FUNCTION_CHILDREN ||
+    functions.size() !== bounds.length + 1 ||
+    encode.length !== functions.size() * 2
+  )
     return undefined
   context.path.add(fn)
-  const children: Array<Evaluator | undefined> = []
+  const children: (Evaluator | undefined)[] = []
   for (let index = 0; index < functions.size(); index++) children.push(buildEvaluator(context, functions.get(index), depth + 1))
   context.path.delete(fn)
   if (children.some((child) => !child)) return undefined
@@ -79,7 +84,12 @@ function buildEvaluator(context: FunctionContext, object: PDFObject | undefined,
   const domain = numbers(fn, 'Domain') ?? [0, 1]
   if (domain.length !== 2 || domain[0] === domain[1]) return undefined
   const type = numberOf(fn, 'FunctionType')
-  const evaluator = type === 2 ? exponentialEvaluator(fn, context.channels, domain) : type === 3 ? stitchingEvaluator(context, fn, domain, depth) : undefined
+  const evaluator =
+    type === 2
+      ? exponentialEvaluator(fn, context.channels, domain)
+      : type === 3
+        ? stitchingEvaluator(context, fn, domain, depth)
+        : undefined
   context.memo.set(fn, evaluator)
   return evaluator
 }

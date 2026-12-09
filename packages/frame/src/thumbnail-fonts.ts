@@ -15,6 +15,11 @@ export function prepareThumbnailFonts(host: object): AbortController {
   return controller
 }
 
-export function resolveThumbnailFonts(deck: Deck, options: FontsOptions | undefined, origins: Iterable<OriginApproval>, signal: AbortSignal) {
+export function resolveThumbnailFonts(
+  deck: Deck,
+  options: FontsOptions | undefined,
+  origins: Iterable<OriginApproval>,
+  signal: AbortSignal,
+) {
   return options ? resolveFonts(deck.style?.fonts, { ...options, origins, signal }) : EMPTY_RESOLVED_FONTS
 }

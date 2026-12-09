@@ -6,7 +6,7 @@ export interface PreparedSlots {
   /** For each slot key, how many measurement groups marked it. Derived from frames for a prepared job. */
   marked: ReadonlyMap<string, number>
   /** The measurement marks owned by each frame, in application order. */
-  frames: ReadonlyArray<ReadonlyMap<string, number>>
+  frames: readonly ReadonlyMap<string, number>[]
   apply(html: string, scope?: { recordSlots?: readonly string[] }): string
   mergeFit(slots: Record<string, SlotFitState>): SlotReport
 }

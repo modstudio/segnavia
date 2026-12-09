@@ -31,7 +31,11 @@ const imposition = {
 }
 
 test('pagesPdf settles and names every refused input by its original position', async () => {
-  const pages = [page({ id: 'good', html: '<p>Good</p>' }), page({ id: 'bad-a', html: '<p>A</p>' }), page({ id: 'bad-b', html: '<p>B</p>' })]
+  const pages = [
+    page({ id: 'good', html: '<p>Good</p>' }),
+    page({ id: 'bad-a', html: '<p>A</p>' }),
+    page({ id: 'bad-b', html: '<p>B</p>' }),
+  ]
   const rendering = renderPagesPdf(
     pages,
     slots,
@@ -54,7 +58,11 @@ test('pagesPdf settles and names every refused input by its original position', 
 })
 
 test('pagesPdf skips refused inputs only with a required report', async () => {
-  const pages = [page({ id: 'one', html: '<p>One</p>' }), page({ id: 'bad', html: '<p>Bad</p>' }), page({ id: 'three', html: '<p>Three</p>' })]
+  const pages = [
+    page({ id: 'one', html: '<p>One</p>' }),
+    page({ id: 'bad', html: '<p>Bad</p>' }),
+    page({ id: 'three', html: '<p>Three</p>' }),
+  ]
   const reports: unknown[] = []
   const output = await renderPagesPdf(
     pages,

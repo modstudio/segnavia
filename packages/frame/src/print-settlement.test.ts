@@ -248,7 +248,9 @@ test('a missing shrink report does not hold printing until the deadline', async 
   const messages = new EventTarget()
   const frame = new EventTarget()
   const deadline = deferred()
-  const wait = printDocumentSettled(messages, [frame], [], deadline.promise, undefined, () => slotFitStillPending(new Map([['name', 1]]), new Map(), new Set()))
+  const wait = printDocumentSettled(messages, [frame], [], deadline.promise, undefined, () =>
+    slotFitStillPending(new Map([['name', 1]]), new Map(), new Set()),
+  )
   const resolved = await resolutionOf(wait)
   reportReady(messages, frame)
   await wait

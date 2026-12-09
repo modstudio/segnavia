@@ -109,7 +109,10 @@ export function unionSampleDomain(left: readonly number[], right: readonly numbe
   ]
 }
 
-export function sampleDomainForUses(domain: readonly number[], uses: Array<{ matrix: readonly number[]; painted: PatternPaint | undefined }>): number[] {
+export function sampleDomainForUses(
+  domain: readonly number[],
+  uses: { matrix: readonly number[]; painted: PatternPaint | undefined }[],
+): number[] {
   const original = [domain[0] ?? 0, domain[1] ?? 0, domain[2] ?? 0, domain[3] ?? 0]
   if (uses.length === 0) return original
   let union: number[] | undefined
@@ -177,7 +180,12 @@ export function domainValue(min: number, max: number, index: number, size: numbe
 
 export function readSampleCmyk(samples: Uint8Array, n: number, i: number, j: number): Color4 {
   const offset = (j * n + i) * SAMPLE_CHANNELS * SAMPLE_BYTES
-  return [(samples[offset] ?? 0) / 255, (samples[offset + 1] ?? 0) / 255, (samples[offset + 2] ?? 0) / 255, (samples[offset + 3] ?? 0) / 255]
+  return [
+    (samples[offset] ?? 0) / 255,
+    (samples[offset + 1] ?? 0) / 255,
+    (samples[offset + 2] ?? 0) / 255,
+    (samples[offset + 3] ?? 0) / 255,
+  ]
 }
 
 export function sampleShadingToCmyk(
@@ -223,7 +231,8 @@ export function chargeShadingSamples(budget: ContentBudget, samples: number, ope
   const bytes = samples * channels * SAMPLE_BYTES
   if (!Number.isFinite(samples) || samples < 0 || !Number.isFinite(bytes) || bytes < 0)
     refuse(`document shading samples ${samples}`, 'a finite non-negative sample count and byte charge')
-  if (!Number.isFinite(operations) || operations < 0) refuse(`document calculator operations ${operations}`, 'a finite non-negative operator count')
+  if (!Number.isFinite(operations) || operations < 0)
+    refuse(`document calculator operations ${operations}`, 'a finite non-negative operator count')
   const totalSamples = (budget.shadingSamples ?? 0) + samples
   const totalBytes = budget.decodedBytes + bytes
   const totalOperations = (budget.calculatorOperations ?? 0) + operations

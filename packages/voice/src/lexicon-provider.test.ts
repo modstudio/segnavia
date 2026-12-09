@@ -118,9 +118,11 @@ describe('lexicon provider', () => {
       },
     })
 
-    const speech = await lexiconProvider(inner, { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] }, { phonemes: true }).synthesize(
-      'Yom Tov sameach',
-    )
+    const speech = await lexiconProvider(
+      inner,
+      { entries: [{ term: 'Yom Tov', say: 'YomTov', ipa: 'jɔm tɔv' }] },
+      { phonemes: true },
+    ).synthesize('Yom Tov sameach')
 
     expect(received).toEqual(['/jɔm tɔv/ sameach'])
     expect(speech.words).toEqual([
@@ -198,14 +200,17 @@ describe('lexicon provider', () => {
     )
   })
 
-  test.each(['bad<term', 'bad>term', 'bad&term', 'bad"term', 'bad\nterm', 'bad\u0000term'])('refuses unsafe phoneme-tag term %j', (term) => {
-    const inner: VoiceProvider = {
-      id: 'voice',
-      inlineIpa: 'phoneme-tag',
-      synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
-    }
-    expect(() => lexiconProvider(inner, { entries: [{ term, say: 'root', ipa: 'ruːt' }] }, { phonemes: true })).toThrow(
-      `cannot write inline IPA for term "${term}" as a phoneme tag because the term contains a control character or one of <, >, &, "; remove that character or use a provider that reads slashes`,
-    )
-  })
+  test.each(['bad<term', 'bad>term', 'bad&term', 'bad"term', 'bad\nterm', 'bad\u0000term'])(
+    'refuses unsafe phoneme-tag term %j',
+    (term) => {
+      const inner: VoiceProvider = {
+        id: 'voice',
+        inlineIpa: 'phoneme-tag',
+        synthesize: async () => ({ words: [], durationMs: 0, audio: null }),
+      }
+      expect(() => lexiconProvider(inner, { entries: [{ term, say: 'root', ipa: 'ruːt' }] }, { phonemes: true })).toThrow(
+        `cannot write inline IPA for term "${term}" as a phoneme tag because the term contains a control character or one of <, >, &, "; remove that character or use a provider that reads slashes`,
+      )
+    },
+  )
 })

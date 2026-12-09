@@ -25,7 +25,9 @@ function printedDocument(html: string): DocumentInput {
     style: { fonts: { hebrew: { faces: [{ script: 'hebrew' }] } } },
     print: { paper: 'a5' },
     parentRules: [{ parent: 'body' }],
-    parentPages: [{ type: 'parentPage', name: 'body', geometry: { margin: { blockStart: 15, blockEnd: 15, inlineStart: 15, inlineEnd: 15 } } }],
+    parentPages: [
+      { type: 'parentPage', name: 'body', geometry: { margin: { blockStart: 15, blockEnd: 15, inlineStart: 15, inlineEnd: 15 } } },
+    ],
     children: [{ type: 'page', body: { html } }],
   }
 }
@@ -53,7 +55,9 @@ export async function verifyPrintedPageFonts(renderer: Renderer, work: string, c
           }
         : undefined,
   }
-  const pdf = await renderer.pagePdf(printedDocument(`<p style="font-family:var(--segnavia-font-hebrew);font-size:24pt">${HEBREW}</p>`), { fontSource })
+  const pdf = await renderer.pagePdf(printedDocument(`<p style="font-family:var(--segnavia-font-hebrew);font-size:24pt">${HEBREW}</p>`), {
+    fontSource,
+  })
   const file = path.join(work, 'printed-page-hebrew-font.pdf')
   writeFileSync(file, pdf)
   const rows = fontRows(execFileSync('pdffonts', [file], { encoding: 'utf8' }))

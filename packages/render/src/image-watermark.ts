@@ -37,7 +37,11 @@ export function printedImageTrim(print: Parameters<typeof sheetMm>[0]): { width:
   return { width: paperPixels(trim.width), height: paperPixels(trim.height) }
 }
 
-export function selectedImageWatermarkMarkup(watermark: Watermark | undefined, pageNumber: number, page: WatermarkPage): string | undefined {
+export function selectedImageWatermarkMarkup(
+  watermark: Watermark | undefined,
+  pageNumber: number,
+  page: WatermarkPage,
+): string | undefined {
   if (!watermark) return undefined
   const selected = new Set(watermarkPageNumbers(watermark, pageNumber, false))
   return selected.has(pageNumber) ? watermarkMarkup(watermark, page) : undefined
@@ -48,7 +52,12 @@ const OVERLAY_STYLE = `
 *,*::before,*::after{box-sizing:border-box}
 `
 
-export async function injectImageWatermark(tab: Tab, markup: string, options: Pick<BrowserTabSetup, 'scripts' | 'origins'>, fontFaceCss = ''): Promise<void> {
+export async function injectImageWatermark(
+  tab: Tab,
+  markup: string,
+  options: Pick<BrowserTabSetup, 'scripts' | 'origins'>,
+  fontFaceCss = '',
+): Promise<void> {
   const assetRefusal = markupAssetRefusal(markup, options)
   if (assetRefusal) {
     throw new RenderRefusedError(assetRefusal.map((refusal) => refusal.message).join('; '), { code: 'asset', refusals: assetRefusal })
@@ -78,7 +87,7 @@ export async function injectImageWatermark(tab: Tab, markup: string, options: Pi
     await tab.evaluate(() => document.fonts.ready)
     await root.evaluate(fitWatermarkText)
     const failedImages = await root.evaluate(async (shadow) => {
-      const images = [...(shadow as ShadowRoot).querySelectorAll('img')]
+      const images = [...shadow.querySelectorAll('img')]
       const results = await Promise.allSettled(images.map((image) => image.decode()))
       return results.flatMap((result, index) => {
         if (result.status === 'fulfilled') return []

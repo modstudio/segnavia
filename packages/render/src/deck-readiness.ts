@@ -9,7 +9,9 @@ import { type RenderReadiness, readinessRefusal, renderReadiness } from './rende
 async function watchForLayoutFailure(tab: Tab, waiting: () => boolean): Promise<string | null> {
   while (waiting()) {
     for (const frame of typeof tab.frames === 'function' ? tab.frames() : []) {
-      const reason = await frame.evaluate((attribute) => document.documentElement.getAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE).catch(() => null)
+      const reason = await frame
+        .evaluate((attribute) => document.documentElement.getAttribute(attribute), COMPOSE_FAILURE_ATTRIBUTE)
+        .catch(() => null)
       if (reason) return reason
     }
     if (waiting()) await new Promise((resolve) => setTimeout(resolve, 20))
@@ -73,7 +75,11 @@ export async function placeRenderedImages(tab: Tab): Promise<void> {
 }
 
 // The step that makes a slide's tab ready to print: an HTML slide waits for its bridge and layout providers; an image slide places its image layers.
-export function slidePrepare(content: Deck['slides'][number]['content'], layouts: boolean, author: boolean): ((tab: Tab) => Promise<void>) | undefined {
+export function slidePrepare(
+  content: Deck['slides'][number]['content'],
+  layouts: boolean,
+  author: boolean,
+): ((tab: Tab) => Promise<void>) | undefined {
   if (!('kind' in content)) return undefined
   if (content.kind === 'html') return (tab) => waitForPrintReady(tab, renderReadiness('refuse', author, layouts))
   if (content.kind === 'image') return placeRenderedImages

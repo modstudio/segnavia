@@ -71,7 +71,13 @@ function removeMissing(working: Doc, targetIds: ReadonlySet<string>, ops: Docume
   for (const candidate of missing) {
     const current = locate(working, candidate.node.id)
     if (!current) continue
-    ops.push({ type: 'remove', id: current.node.id, prior: structuredClone(current.node) as never, parent: current.parent, index: current.index })
+    ops.push({
+      type: 'remove',
+      id: current.node.id,
+      prior: structuredClone(current.node) as never,
+      parent: current.parent,
+      index: current.index,
+    })
     container(working, current.parent).splice(current.index, 1)
   }
 }
@@ -146,7 +152,8 @@ function setChanges(before: Doc, after: Doc, common: ReadonlySet<string>, ops: D
     if (!common.has(node.id)) continue
     const old = beforeById.get(node.id) as Node
     const model = nodeModel(node.type)
-    if (!model || old.type !== node.type) throw new Error(`diffDocuments refused: node "${node.id}" changed type; use a new id to clear this refusal`)
+    if (!model || old.type !== node.type)
+      throw new Error(`diffDocuments refused: node "${node.id}" changed type; use a new id to clear this refusal`)
     appendContentChanges(old, node, model.content, ops)
     if (node.type === 'boardSection') appendBoardSectionChanges(old, node, ops)
     const held = change(old, node, model.settable)
@@ -158,9 +165,13 @@ export function diffDocuments(left: DocumentValue, right: DocumentValue): Docume
   const before = structuredClone(requireParsedDocument(left, 'diffDocuments first document')) as unknown as Doc
   const after = structuredClone(requireParsedDocument(right, 'diffDocuments second document')) as unknown as Doc
   if (before.kind !== after.kind)
-    throw new Error(`diffDocuments refused: document kinds ${before.kind} and ${after.kind} differ; compare documents of one kind to clear this refusal`)
+    throw new Error(
+      `diffDocuments refused: document kinds ${before.kind} and ${after.kind} differ; compare documents of one kind to clear this refusal`,
+    )
   if (before.id !== after.id)
-    throw new Error(`diffDocuments refused: root ids "${before.id}" and "${after.id}" differ; compare documents that share a root id to clear this refusal`)
+    throw new Error(
+      `diffDocuments refused: root ids "${before.id}" and "${after.id}" differ; compare documents that share a root id to clear this refusal`,
+    )
   const beforeIds = new Set(entries(before).map(({ node }) => node.id))
   const afterIds = new Set(entries(after).map(({ node }) => node.id))
   const common = new Set([...beforeIds].filter((id) => afterIds.has(id)))

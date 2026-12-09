@@ -15,7 +15,13 @@ export function walkDocumentNodes(nodes: DocumentNode[], visit: (node: DocumentN
   })
 }
 
-function refinePage(node: Extract<DocumentNode, { type: 'page' }>, path: Path, kind: DocumentKind, profile: DocumentProfile, ctx: z.RefinementCtx): void {
+function refinePage(
+  node: Extract<DocumentNode, { type: 'page' }>,
+  path: Path,
+  kind: DocumentKind,
+  profile: DocumentProfile,
+  ctx: z.RefinementCtx,
+): void {
   for (const field of ['body', 'template', 'regions'] as const) {
     if (node[field] !== undefined && !(profile.pageFields as readonly string[]).includes(field)) {
       ctx.addIssue({ code: 'custom', path: [...path, field], message: profileRefusal(field, kind, profile.pageFields, 'page field') })

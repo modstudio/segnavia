@@ -25,7 +25,8 @@ export function requireLabelShape(shapes: BoardShapes, id: string): BoardShapes[
 
 function one<T extends { id: string }>(matches: T[], description: string, clearing: string): T {
   if (matches.length === 0) throw new BoardCommandRefusal(`${description} does not exist`, clearing)
-  if (matches.length > 1) throw new BoardCommandRefusal(`${description} is ambiguous (matches ${matches.map((entry) => entry.id).join(', ')})`, clearing)
+  if (matches.length > 1)
+    throw new BoardCommandRefusal(`${description} is ambiguous (matches ${matches.map((entry) => entry.id).join(', ')})`, clearing)
   return matches[0] as T
 }
 
@@ -72,7 +73,10 @@ export function resolveLabel(board: Board, ref: { id: string }): BoardLabel {
   )
 }
 
-export type ResolvedBoardEntity = { kind: 'item'; value: BoardItem } | { kind: 'section'; value: BoardSection } | { kind: 'label'; value: BoardLabel }
+export type ResolvedBoardEntity =
+  | { kind: 'item'; value: BoardItem }
+  | { kind: 'section'; value: BoardSection }
+  | { kind: 'label'; value: BoardLabel }
 
 export function resolveEntity(board: Board, ref: BoardEntityRef): ResolvedBoardEntity {
   if ('address' in ref) return { kind: 'item', value: resolveItem(board, ref) }
@@ -82,6 +86,7 @@ export function resolveEntity(board: Board, ref: BoardEntityRef): ResolvedBoardE
     ...board.sections.filter((entry) => entry.id === ref.id).map((value): ResolvedBoardEntity => ({ kind: 'section', value })),
     ...board.labels.filter((entry) => entry.id === ref.id).map((value): ResolvedBoardEntity => ({ kind: 'label', value })),
   ]
-  if (matches.length === 0) throw new BoardCommandRefusal(`entity id "${ref.id}" does not exist`, 'pass the id, address, or title of an existing entity')
+  if (matches.length === 0)
+    throw new BoardCommandRefusal(`entity id "${ref.id}" does not exist`, 'pass the id, address, or title of an existing entity')
   return matches[0] as ResolvedBoardEntity
 }

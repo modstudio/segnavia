@@ -15,7 +15,13 @@ export async function finishPdfWithBrowser(
 ): Promise<Uint8Array> {
   if (!options.press) return finishPdf(pdf, options, undefined, progress)
   return withTab(
-    { viewport: { width: 1, height: 1 }, scripts: true, html: '<!doctype html>', readiness: renderReadiness('refuse', false, false), deadline },
+    {
+      viewport: { width: 1, height: 1 },
+      scripts: true,
+      html: '<!doctype html>',
+      readiness: renderReadiness('refuse', false, false),
+      deadline,
+    },
     (tab) => finishPdf(pdf, options, browserJpegDecoder(tab), progress),
   )
 }

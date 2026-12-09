@@ -8,9 +8,14 @@ import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-ric
 
 type Json = JSONContent
 export type RichDocumentNode = Json | Node
-type Block = { raw: string; sep: string; nodes: Json[]; keys: string[] }
+interface Block {
+  raw: string
+  sep: string
+  nodes: Json[]
+  keys: string[]
+}
 type Split = { editable: string; retained: string } | undefined
-type CachedOriginal = {
+interface CachedOriginal {
   original: string
   fencesKey: string
   bodyTransform: DocumentBodyTransform | undefined
@@ -21,8 +26,14 @@ type CachedOriginal = {
   indicesByFirstKey: Map<string, number[]>
   definitionLabels: Set<string>
 }
-export type DocumentBodyTransform = { split: (source: string) => { editable: string; retained: string }; join: (editable: string, retained: string) => string }
-export type RichDocumentOptions = { bodyTransform?: DocumentBodyTransform; lockedFences?: Record<string, string> }
+export interface DocumentBodyTransform {
+  split: (source: string) => { editable: string; retained: string }
+  join: (editable: string, retained: string) => string
+}
+export interface RichDocumentOptions {
+  bodyTransform?: DocumentBodyTransform
+  lockedFences?: Record<string, string>
+}
 
 let cachedOriginal: CachedOriginal | undefined
 const objectKeys = new WeakMap<object, string>()
@@ -105,7 +116,11 @@ function fencesKey(lockedFences: Record<string, string> | undefined): string {
 
 function originalEntry(original: string, options: RichDocumentOptions): CachedOriginal {
   const nextFencesKey = fencesKey(options.lockedFences)
-  if (cachedOriginal?.original === original && cachedOriginal.fencesKey === nextFencesKey && cachedOriginal.bodyTransform === options.bodyTransform)
+  if (
+    cachedOriginal?.original === original &&
+    cachedOriginal.fencesKey === nextFencesKey &&
+    cachedOriginal.bodyTransform === options.bodyTransform
+  )
     return cachedOriginal
   const split = options.bodyTransform?.split(original)
   const editable = split?.editable ?? original
@@ -194,7 +209,8 @@ export function chooseBracketEscapes(
   const all = markdown.replace(/\\(\[|\])/g, '$1')
   if (readsSame(all)) return { markdown: all, same: true }
   let selective = all
-  for (const offset of dangerousOffsets(all).sort((left, right) => right - left)) selective = `${selective.slice(0, offset)}\\${selective.slice(offset)}`
+  for (const offset of dangerousOffsets(all).sort((left, right) => right - left))
+    selective = `${selective.slice(0, offset)}\\${selective.slice(offset)}`
   if (selective !== all && readsSame(selective)) return { markdown: selective, same: true }
   return { markdown, same: readsSame(markdown) }
 }
@@ -205,8 +221,8 @@ function dangerousBracketOffsets(markdown: string, manager: MarkdownManager): nu
   const pending: unknown[] = [manager.instance.lexer(markdown)]
   while (pending.length) {
     const value = pending.pop()
-    if (!value || typeof value !== 'object' || seen.has(value as object)) continue
-    seen.add(value as object)
+    if (!value || typeof value !== 'object' || seen.has(value)) continue
+    seen.add(value)
     if (Array.isArray(value)) {
       pending.push(...[...value].reverse())
       continue
@@ -245,7 +261,8 @@ function serializeNodes(nodes: readonly RichDocumentNode[], definitionLabels: Re
   const openMarker = `${marker}open`
   const closeMarker = `${marker}close`
   let textMarkerCode = 0xe100
-  while (source.includes(String.fromCodePoint(textMarkerCode)) || source.includes(String.fromCodePoint(textMarkerCode + 1))) textMarkerCode += 2
+  while (source.includes(String.fromCodePoint(textMarkerCode)) || source.includes(String.fromCodePoint(textMarkerCode + 1)))
+    textMarkerCode += 2
   const textOpenMarker = String.fromCodePoint(textMarkerCode)
   const textCloseMarker = String.fromCodePoint(textMarkerCode + 1)
   const restoreProtected = (value: string) => value.replaceAll(openMarker, '\\[').replaceAll(closeMarker, '\\]').replaceAll(marker, '&')

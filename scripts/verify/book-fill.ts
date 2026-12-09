@@ -5,7 +5,9 @@ import type { Harness } from './harness.ts'
 async function settled(h: Harness, name: string) {
   await h.page.goto(h.url(name))
   await h.page.waitForFunction(
-    () => document.documentElement.hasAttribute('data-segnavia-composed') || document.documentElement.hasAttribute('data-segnavia-compose-failure'),
+    () =>
+      document.documentElement.hasAttribute('data-segnavia-composed') ||
+      document.documentElement.hasAttribute('data-segnavia-compose-failure'),
   )
 }
 
@@ -34,11 +36,17 @@ export async function verifyBookFill(h: Harness): Promise<void> {
   )
 
   await settled(h, 'book-fill-truncate.html')
-  const truncated = await h.page.evaluate((attribute) => JSON.parse(document.documentElement.getAttribute(attribute) ?? 'null'), PREFLIGHT_ATTRIBUTE)
+  const truncated = await h.page.evaluate(
+    (attribute) => JSON.parse(document.documentElement.getAttribute(attribute) ?? 'null'),
+    PREFLIGHT_ATTRIBUTE,
+  )
   const truncation = truncated?.facts?.regions?.find((region: { droppedTotal?: number }) => region.droppedTotal !== undefined)
   h.check(
     'truncate reports dropped pages and blocks, at most 50 ids, and the full total',
-    truncation?.droppedPages === 1 && truncation?.droppedBlocks === 52 && truncation?.droppedIds?.length === 50 && truncation?.droppedTotal === 52,
+    truncation?.droppedPages === 1 &&
+      truncation?.droppedBlocks === 52 &&
+      truncation?.droppedIds?.length === 50 &&
+      truncation?.droppedTotal === 52,
     JSON.stringify(truncation),
   )
 
@@ -76,7 +84,8 @@ export async function verifyBookFill(h: Harness): Promise<void> {
       const lastCodePoint = Array.from(kept).at(-1) ?? ''
       const box = region.getBoundingClientRect()
       const inkInside = lineRects(paragraph).every(
-        (rect) => rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5,
+        (rect) =>
+          rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5,
       )
       const fact = report?.facts?.regions?.find((candidate: { droppedIds?: string[] }) => candidate.droppedIds?.includes('pointed-lines'))
       return {

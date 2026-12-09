@@ -87,7 +87,7 @@ test('mixed identity imposition numbers every page in a sectioned printed part',
         watermark: async (parts, count) => {
           expect(count).toBeUndefined()
           let nextPhysicalPage = 1
-          const selected: Array<{ part: number; page: number }> = []
+          const selected: { part: number; page: number }[] = []
           for (const [partIndex, part] of parts.entries()) {
             const pageCount = (await PDFDocument.load(part.bytes)).getPageCount()
             const physicalPages = part.physicalPages ?? Array.from({ length: pageCount }, () => nextPhysicalPage++)
@@ -115,7 +115,7 @@ test('mixed identity imposition numbers every page in a sectioned printed part',
 
 test('imposed watermark parts identify their reader pages even when placements are reversed', async () => {
   const pages = Array.from({ length: 4 }, (_, index) => Page.parse({ html: `<p>${index + 1}</p>`, size: { width: 80, height: 80 } }))
-  let seen: Array<{ source: string; physical: readonly number[] | undefined }> = []
+  let seen: { source: string; physical: readonly number[] | undefined }[] = []
   let pageCount = 0
   await renderPagesPdf(
     pages,
@@ -147,7 +147,7 @@ test('imposed watermark parts identify their reader pages even when placements a
   )
   expect(pageCount).toBe(4)
   expect(seen.map((part) => part.physical?.[0])).not.toEqual([1, 2, 3, 4])
-  for (const part of seen) expect(part.physical).toEqual([Number(part.source.match(/<p>(\d)<\/p>/)?.[1])])
+  for (const part of seen) expect(part.physical).toEqual([Number(/<p>(\d)<\/p>/.exec(part.source)?.[1])])
 })
 
 test('an inset imposed piece declares its trim inside three millimeters of bleed', async () => {

@@ -58,7 +58,11 @@ export async function verifyDeskRailUnmount(h: Harness) {
   }, longDeck())
   check(
     'desk rail keeps mounted thumbnail frames bounded while scrolling first to last',
-    counts.overflowing && counts.atStart > 0 && counts.max < SLIDE_COUNT / 2 && counts.atEnd <= counts.atStart + 3 && counts.back <= counts.atStart + 3,
+    counts.overflowing &&
+      counts.atStart > 0 &&
+      counts.max < SLIDE_COUNT / 2 &&
+      counts.atEnd <= counts.atStart + 3 &&
+      counts.back <= counts.atStart + 3,
     JSON.stringify(counts),
   )
   await verifyPendingRailUnmount(h)
@@ -132,7 +136,12 @@ async function verifyPendingRailUnmount(h: Harness) {
   }, longDeck())
   check(
     'desk rail does not append a thumbnail that left the margin while its content was pending',
-    result.heldIndex !== null && result.emptyWhenHeld && result.emptyWhenLeft && result.far && result.appended === 0 && result.childrenAfter === 0,
+    result.heldIndex !== null &&
+      result.emptyWhenHeld &&
+      result.emptyWhenLeft &&
+      result.far &&
+      result.appended === 0 &&
+      result.childrenAfter === 0,
     JSON.stringify(result),
   )
 }

@@ -7,7 +7,8 @@ const PLAYER = 'segnavia-player'
 const SLIDE_COUNT = 30
 const BELOW_HEIGHT = 120
 const MEASURED_BAR_HEIGHT_SRC = `${compactBarHeight.toString()}; return (${measuredBarHeight.toString()})`
-const DESK_RAIL_AT_COMPACT = '@container (max-width:560px){:host([rail]) segnavia-rail{contain:size;block-size:0;min-block-size:100%;overflow:hidden}}'
+const DESK_RAIL_AT_COMPACT =
+  '@container (max-width:560px){:host([rail]) segnavia-rail{contain:size;block-size:0;min-block-size:100%;overflow:hidden}}'
 const DESK_RAIL_WITHOUT_MIN_BLOCK = ':host([rail]) segnavia-rail{min-block-size:0}'
 
 interface ContainmentFacts {
@@ -167,7 +168,8 @@ function railUsedEqualsContent(boxes: ContainmentFacts) {
 function compactStackEqualsPlayer(boxes: ContainmentFacts) {
   return (
     Math.abs(
-      boxes.playerHeight - (boxes.stageHeight + boxes.captionHeight + boxes.barHeight + boxes.railContentHeight + boxes.belowHeight + boxes.screenPadding),
+      boxes.playerHeight -
+        (boxes.stageHeight + boxes.captionHeight + boxes.barHeight + boxes.railContentHeight + boxes.belowHeight + boxes.screenPadding),
     ) <= 2
   )
 }
@@ -200,7 +202,11 @@ function checkResponsive(h: Harness, boxes: ContainmentFacts) {
 
 function checkCompact(h: Harness, boxes: ContainmentFacts) {
   h.check('compact rail used height equals its content', railUsedEqualsContent(boxes), JSON.stringify(boxes))
-  h.check('compact stage, caption, flattened bar, rail and below add up to the player height', compactStackEqualsPlayer(boxes), JSON.stringify(boxes))
+  h.check(
+    'compact stage, caption, flattened bar, rail and below add up to the player height',
+    compactStackEqualsPlayer(boxes),
+    JSON.stringify(boxes),
+  )
 }
 
 export async function probeContainment(h: Harness) {

@@ -17,8 +17,10 @@ import { fillsSlotValues } from './slot-render.ts'
 
 export const PRINTED_SLOT_REFUSAL =
   'Cannot fill slots while showing composed papers. Remove the slots option or show a page without printedPages to clear this refusal.'
-export const PRINTED_SELECTION_REFUSAL = 'Cannot read the selection from composed papers. Show a page without printedPages to clear this refusal.'
-export const PRINTED_HEADING_REFUSAL = 'Cannot scroll to a heading in composed papers. Show a page without printedPages to clear this refusal.'
+export const PRINTED_SELECTION_REFUSAL =
+  'Cannot read the selection from composed papers. Show a page without printedPages to clear this refusal.'
+export const PRINTED_HEADING_REFUSAL =
+  'Cannot scroll to a heading in composed papers. Show a page without printedPages to clear this refusal.'
 
 export interface PrintedPageFrameOptions {
   motifs?: MotifsOptions

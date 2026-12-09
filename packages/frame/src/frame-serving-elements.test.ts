@@ -14,7 +14,8 @@ afterAll(() => {
   else Reflect.deleteProperty(globalThis, 'HTMLElement')
 })
 
-const html = '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"></head><body>Frame</body></html>'
+const html =
+  '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"></head><body>Frame</body></html>'
 
 test('the page writer passes page documents to its serving seam', async () => {
   const { SegnaviaPage } = await import('./page.ts')
@@ -29,13 +30,11 @@ test('the page writer passes page documents to its serving seam', async () => {
   })
   const frame = new FramePoolTestElement('iframe') as unknown as HTMLIFrameElement
 
-  ;(page as unknown as { writeDocument(frame: HTMLIFrameElement, html: string, provisional: boolean, layouts: boolean, policy: string): void }).writeDocument(
-    frame,
-    html,
-    false,
-    false,
-    "script-src 'none'",
-  )
+  ;(
+    page as unknown as {
+      writeDocument(frame: HTMLIFrameElement, html: string, provisional: boolean, layouts: boolean, policy: string): void
+    }
+  ).writeDocument(frame, html, false, false, "script-src 'none'")
   await Promise.resolve()
 
   expect(received?.kind).toBe('page')
@@ -56,13 +55,11 @@ test('a page reports a serving rejection through its existing error event', asyn
   })
   const frame = new FramePoolTestElement('iframe') as unknown as HTMLIFrameElement
 
-  ;(page as unknown as { writeDocument(frame: HTMLIFrameElement, html: string, provisional: boolean, layouts: boolean, policy: string): void }).writeDocument(
-    frame,
-    html,
-    false,
-    false,
-    "script-src 'none'",
-  )
+  ;(
+    page as unknown as {
+      writeDocument(frame: HTMLIFrameElement, html: string, provisional: boolean, layouts: boolean, policy: string): void
+    }
+  ).writeDocument(frame, html, false, false, "script-src 'none'")
   await Promise.resolve()
   await Promise.resolve()
 

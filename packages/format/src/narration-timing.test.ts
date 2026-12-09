@@ -64,7 +64,11 @@ describe('text narration timing', () => {
     const result = Deck.safeParse({
       title: 'Wrong field',
       slides: [
-        { id: 'one', content, narration: { ...textNarration, [field]: field === 'words' ? [] : field === 'live' ? false : field === 'audio' ? null : 10 } },
+        {
+          id: 'one',
+          content,
+          narration: { ...textNarration, [field]: field === 'words' ? [] : field === 'live' ? false : field === 'audio' ? null : 10 },
+        },
       ],
     })
     expect(result.error?.issues).toHaveLength(1)
@@ -80,7 +84,7 @@ describe('text narration timing', () => {
   ])('gives an actionable refusal for %o', (narration, field) => {
     const result = Deck.safeParse({ title: 'Wrong narration', slides: [{ id: 'one', content, narration }] })
     expect(result.error?.issues).toHaveLength(1)
-    expect(result.error?.issues[0]?.message).toContain(field as string)
+    expect(result.error?.issues[0]?.message).toContain(field)
     expect(result.error?.issues[0]?.message).not.toBe('Invalid input')
   })
 
@@ -100,8 +104,14 @@ describe('text narration timing', () => {
       annotations: [{ ring: null, badge: null, arrow: null }],
     }
     const base = { title: 'Cues', slides: [{ id: 'one', content: { kind: 'shot' as const, src: 'cue.png', shot } }] }
-    expect(Deck.safeParse({ ...base, slides: [{ ...base.slides[0], narration: { ...textNarration, cues: [{ word: 1, annotation: 0 }] } }] }).success).toBe(true)
-    const past = Deck.safeParse({ ...base, slides: [{ ...base.slides[0], narration: { ...textNarration, cues: [{ word: 2, annotation: 0 }] } }] })
+    expect(
+      Deck.safeParse({ ...base, slides: [{ ...base.slides[0], narration: { ...textNarration, cues: [{ word: 1, annotation: 0 }] } }] })
+        .success,
+    ).toBe(true)
+    const past = Deck.safeParse({
+      ...base,
+      slides: [{ ...base.slides[0], narration: { ...textNarration, cues: [{ word: 2, annotation: 0 }] } }],
+    })
     expect(past.error?.issues[0]?.message).toBe('a cue names word 2, but the narration has 2 words')
   })
 

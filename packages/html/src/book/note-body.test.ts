@@ -28,7 +28,9 @@ test('skips whitespace while running the marker into the deepest first text bloc
 
 test('leaves the marker before a first child that does not hold running text', () => {
   const content = [element('ul', [element('li', [text('first')])]), element('p', [text('second')])]
-  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe('<div class="note" id="n-1">1 <ul><li>first</li></ul><p>second</p></div>')
+  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe(
+    '<div class="note" id="n-1">1 <ul><li>first</li></ul><p>second</p></div>',
+  )
 })
 
 test('keeps the marker before a list after leading whitespace', () => {
@@ -44,15 +46,21 @@ test('uses a div for other elements whose start tag closes a paragraph', () => {
 
 test('uses a div when paragraphs are wrapped in a link', () => {
   const content = [element('a', [element('p', [text('One')]), element('p', [text('Two')])])]
-  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe('<div class="note" id="n-1">1 <a><p>One</p><p>Two</p></a></div>')
+  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe(
+    '<div class="note" id="n-1">1 <a><p>One</p><p>Two</p></a></div>',
+  )
 })
 
 test('uses a div when a blockquote is wrapped in emphasis', () => {
   const content = [element('em', [element('blockquote', [element('p', [text('Q')])])])]
-  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe('<div class="note" id="n-1">1 <em><blockquote><p>Q</p></blockquote></em></div>')
+  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe(
+    '<div class="note" id="n-1">1 <em><blockquote><p>Q</p></blockquote></em></div>',
+  )
 })
 
 test('keeps the marker before an empty running-text block', () => {
   const content = [element('div', [], { class: 'rule' }), element('p', [text('Body')])]
-  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe('<div class="note" id="n-1">1 <div class="rule"></div><p>Body</p></div>')
+  expect(render(noteBody('note', 'n-1', [text('1'), text(' ')], content))).toBe(
+    '<div class="note" id="n-1">1 <div class="rule"></div><p>Body</p></div>',
+  )
 })

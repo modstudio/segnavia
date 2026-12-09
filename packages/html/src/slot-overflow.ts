@@ -8,7 +8,15 @@ interface SlotOverflowContext {
   report: SlotReport
 }
 
-const FIT_ATTRIBUTES = ['data-fit', 'data-fit-min', 'data-fit-max', 'data-fit-step', 'data-fit-axis', 'data-fit-box', 'data-fit-group'] as const
+const FIT_ATTRIBUTES = [
+  'data-fit',
+  'data-fit-min',
+  'data-fit-max',
+  'data-fit-step',
+  'data-fit-axis',
+  'data-fit-box',
+  'data-fit-group',
+] as const
 
 export function fittedSlotModes(): readonly ['shrink', 'truncate', 'refuse'] {
   return ['shrink', 'truncate', 'refuse']
@@ -17,7 +25,9 @@ export function fittedSlotModes(): readonly ['shrink', 'truncate', 'refuse'] {
 export const FITTED_SLOT_MODES = fittedSlotModes()
 export type FittedSlotMode = (typeof FITTED_SLOT_MODES)[number]
 
-export function readSlotOverflowMarker(value: string | null): { key: string; mode: FittedSlotMode; minSize: number | undefined } | undefined {
+export function readSlotOverflowMarker(
+  value: string | null,
+): { key: string; mode: FittedSlotMode; minSize: number | undefined } | undefined {
   if (value === null) return undefined
   const parts = value.split(':')
   let key: string
@@ -29,7 +39,11 @@ export function readSlotOverflowMarker(value: string | null): { key: string; mod
   const mode = parts[1]
   if (!key || !fittedSlotModes().includes(mode as FittedSlotMode)) return undefined
   const parsedMinSize = parts[2] === undefined ? undefined : Number.parseFloat(parts[2])
-  return { key, mode: mode as FittedSlotMode, minSize: parsedMinSize !== undefined && Number.isFinite(parsedMinSize) ? parsedMinSize : undefined }
+  return {
+    key,
+    mode: mode as FittedSlotMode,
+    minSize: parsedMinSize !== undefined && Number.isFinite(parsedMinSize) ? parsedMinSize : undefined,
+  }
 }
 
 export function clearSlotOverflow(element: Element): void {
@@ -45,7 +59,9 @@ export function markSlotOverflow(element: Element, names: ReturnType<typeof bind
     const overflow = declaration?.overflow ?? 'wrap'
     if (!declaration || overflow === 'wrap' || context.report.slots[key] !== 'filled') continue
     if (overflow === 'shrink' && FIT_ATTRIBUTES.some((attribute) => element.attribs[attribute] !== undefined)) {
-      throw new RangeError(`slot "${key}" has both overflow shrink and authored data-fit; remove data-fit or use another overflow mode to clear this refusal`)
+      throw new RangeError(
+        `slot "${key}" has both overflow shrink and authored data-fit; remove data-fit or use another overflow mode to clear this refusal`,
+      )
     }
     const minSize = declaration.minSize
     element.attribs['data-slot-overflow'] = `${encodeURIComponent(key)}:${overflow}${overflow === 'shrink' ? `:${minSize}` : ''}`

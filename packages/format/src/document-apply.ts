@@ -41,7 +41,8 @@ function checkNodeLocation(node: HeldNode, location: DocumentLocation, index: nu
   if (location.kind === 'collection' && expectedCollection !== location.name) {
     refuse(index, op, `collection "${location.name}" cannot hold node type "${node.type}"`)
   }
-  if (location.kind === 'node' && expectedCollection) refuse(index, op, `node type "${node.type}" belongs in collection "${expectedCollection}"`)
+  if (location.kind === 'node' && expectedCollection)
+    refuse(index, op, `node type "${node.type}" belongs in collection "${expectedCollection}"`)
 }
 
 function nodeWithDefaults(document: HeldDocument, node: HeldNode): HeldNode {
@@ -107,13 +108,16 @@ function applyRoot(document: HeldDocument, op: Extract<DocumentOp, { id: string 
 }
 
 function applyRemove(document: HeldDocument, op: Extract<DocumentOp, { type: 'remove' }>, found: Found, index: number): void {
-  if (!sameLocation(found.parent, op.parent) || found.index !== op.index) refuse(index, op, `node "${op.id}" is not at its prior parent and index`)
-  if (!sameValue(found.node, nodeWithDefaults(document, op.prior as HeldNode))) refuse(index, op, `node "${op.id}" does not match its prior value`)
+  if (!sameLocation(found.parent, op.parent) || found.index !== op.index)
+    refuse(index, op, `node "${op.id}" is not at its prior parent and index`)
+  if (!sameValue(found.node, nodeWithDefaults(document, op.prior as HeldNode)))
+    refuse(index, op, `node "${op.id}" does not match its prior value`)
   entries(document, found.parent, index, op).splice(found.index, 1)
 }
 
 function applyMove(document: HeldDocument, op: Extract<DocumentOp, { type: 'move' }>, found: Found, index: number): void {
-  if (!sameLocation(found.parent, op.priorParent) || found.index !== op.priorIndex) refuse(index, op, `node "${op.id}" is not at its prior parent and index`)
+  if (!sameLocation(found.parent, op.priorParent) || found.index !== op.priorIndex)
+    refuse(index, op, `node "${op.id}" is not at its prior parent and index`)
   checkNodeLocation(found.node, op.parent, index, op)
   entries(document, found.parent, index, op).splice(found.index, 1)
   const target = entries(document, op.parent, index, op)
@@ -128,7 +132,11 @@ function applyNodeSet(op: Extract<DocumentOp, { type: 'setFields' | 'setContent'
     if (!model.content.has(op.field)) refuse(index, op, `field "${op.field}" is not content on node type "${found.node.type}"`)
     const expected = 'priorAbsent' in op ? undefined : op.prior
     if (!sameValue(found.node[op.field], expected))
-      refuse(index, op, `node "${op.id}" field "${op.field}" expected ${shownValue(expected)} but found ${shownValue(found.node[op.field])}`)
+      refuse(
+        index,
+        op,
+        `node "${op.id}" field "${op.field}" expected ${shownValue(expected)} but found ${shownValue(found.node[op.field])}`,
+      )
     if ('unset' in op) delete found.node[op.field]
     else found.node[op.field] = structuredClone(op.content)
     return
@@ -207,7 +215,8 @@ export function finishDocumentOps(working: OperationDocument): DocumentValue {
     const reason = error instanceof Error ? error.message : String(error)
     throw new Error(`document batch refused: the result is not a valid document (${reason}); ${clearance}`)
   }
-  if (!sameValue(parsed, working)) throw new Error(`document batch refused: parsing the result would mint ids or change fields; ${clearance}`)
+  if (!sameValue(parsed, working))
+    throw new Error(`document batch refused: parsing the result would mint ids or change fields; ${clearance}`)
   return parsed
 }
 
@@ -216,13 +225,19 @@ export function parseDocumentBatch(batch: DocumentBatch): DocumentBatch {
     if (typeof candidate !== 'object' || candidate === null || (candidate as { type?: unknown }).type !== 'setContent') continue
     const op = candidate as Record<string, unknown>
     if ('content' in op && 'unset' in op)
-      throw new Error(`document op ${index} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild the batch`)
+      throw new Error(
+        `document op ${index} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild the batch`,
+      )
     if ('prior' in op && 'priorAbsent' in op)
-      throw new Error(`document op ${index} (setContent) refused: keys "prior" and "priorAbsent" cannot both be present; remove one and rebuild the batch`)
+      throw new Error(
+        `document op ${index} (setContent) refused: keys "prior" and "priorAbsent" cannot both be present; remove one and rebuild the batch`,
+      )
   }
   const result = DocumentBatch.safeParse(batch)
   if (result.success) return result.data
-  throw new Error(`document batch refused: ${result.error.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}; ${clearance}`)
+  throw new Error(
+    `document batch refused: ${result.error.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`).join('; ')}; ${clearance}`,
+  )
 }
 
 function stale(document: HeldDocument, batch: DocumentBatch, actual: string): never {
@@ -236,7 +251,9 @@ function stale(document: HeldDocument, batch: DocumentBatch, actual: string): ne
     }
   })
   if (mismatches.length > 0) throw new Error(`document batch stale: ${mismatches.join('; ')}; ${clearance}`)
-  throw new Error(`document batch stale: document changed outside the batch's targets (expected fingerprint ${batch.base}, found ${actual}); ${clearance}`)
+  throw new Error(
+    `document batch stale: document changed outside the batch's targets (expected fingerprint ${batch.base}, found ${actual}); ${clearance}`,
+  )
 }
 
 export function applyOps(document: DocumentValue, input: DocumentBatch): DocumentValue {

@@ -27,7 +27,12 @@ export interface RegionBox {
   height: number
 }
 
-export function regionBox(edge: RegionEdge, margin: LogicalMargin, textArea: TextArea, side: { direction: TextDirection; face: 'recto' | 'verso' }): RegionBox {
+export function regionBox(
+  edge: RegionEdge,
+  margin: LogicalMargin,
+  textArea: TextArea,
+  side: { direction: TextDirection; face: 'recto' | 'verso' },
+): RegionBox {
   const startOnLeft = (side.direction === 'ltr') === (side.face === 'recto')
   const left = startOnLeft ? margin.inlineStart : margin.inlineEnd
   if (edge === 'blockStart') return { top: 0, left, width: textArea.width, height: margin.blockStart }
@@ -82,7 +87,10 @@ export interface SelectedParentPage {
   sectionLast: boolean
 }
 
-export function finalParentSelections(pages: readonly SelectedParentPage[], textAreas: readonly Readonly<Record<string, TextArea>>[]): string[] {
+export function finalParentSelections(
+  pages: readonly SelectedParentPage[],
+  textAreas: readonly Readonly<Record<string, TextArea>>[],
+): string[] {
   return pages.map((page, index) => {
     const selected = selectParent(page.rules, {
       ...page.facts,
@@ -166,7 +174,9 @@ export function finishedPlanParentResult(
   } catch (error) {
     return {
       refusal: error instanceof Error ? error.message : String(error),
-      ...(typeof error === 'object' && error !== null && 'pageIndex' in error && typeof error.pageIndex === 'number' ? { pageIndex: error.pageIndex } : {}),
+      ...(typeof error === 'object' && error !== null && 'pageIndex' in error && typeof error.pageIndex === 'number'
+        ? { pageIndex: error.pageIndex }
+        : {}),
     }
   }
 }
@@ -176,7 +186,8 @@ export function finishedPaginateResult(front: PaginateBookResult, body: Paginate
   if (body.refusals.length > 0) return { pages, refusals: body.refusals }
   if (front.refusals.length > 0) return { pages, refusals: front.refusals }
   const finished = finishedPlanParentResult(pages, input.flows, input.parents, input.geometryParents)
-  if ('refusal' in finished) return { pages, refusals: [{ flow: pages[finished.pageIndex ?? 0]?.flow ?? 'document', message: finished.refusal }] }
+  if ('refusal' in finished)
+    return { pages, refusals: [{ flow: pages[finished.pageIndex ?? 0]?.flow ?? 'document', message: finished.refusal }] }
   for (const [index, parent] of finished.parents.entries()) if (pages[index]) pages[index].parent = parent
   return { pages, refusals: [] }
 }

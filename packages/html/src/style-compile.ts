@@ -91,9 +91,10 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
     if (entry.origin !== origin) continue
     const style = flattenedStyle(name, sheet.textStyles)
     const declarations: string[] = []
-    for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as Array<
-      [keyof typeof TEXT_STYLE_PROPERTIES, (typeof TEXT_STYLE_PROPERTIES)[keyof typeof TEXT_STYLE_PROPERTIES]]
-    >) {
+    for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as [
+      keyof typeof TEXT_STYLE_PROPERTIES,
+      (typeof TEXT_STYLE_PROPERTIES)[keyof typeof TEXT_STYLE_PROPERTIES],
+    ][]) {
       const value = style[property as keyof TextStyle]
       if (value === undefined) continue
       const compiled = styleValue(property, value)
@@ -142,7 +143,9 @@ export function compileStyleSheet(options: CompileStyleSheetOptions): CompileSty
   const brandTypedCss = `${tokensCss(sheet, 'brand')}${textStylesCss(sheet, 'brand')}`
   const documentCss = `${tokensCss(sheet, 'document')}${textStylesCss(sheet, 'document')}`
   const definitions = options.preflight
-    ? cssCustomPropertyDefinitions(`${options.baseCss ?? DEFAULT_BASE_CSS}${brandTypedCss}${sheet.css.brand ?? ''}${documentCss}${sheet.css.document ?? ''}`)
+    ? cssCustomPropertyDefinitions(
+        `${options.baseCss ?? DEFAULT_BASE_CSS}${brandTypedCss}${sheet.css.brand ?? ''}${documentCss}${sheet.css.document ?? ''}`,
+      )
     : undefined
   const brandCss = balanceBlocks(sanitizeBookCss(sheet.css.brand, options.preflight, definitions).css)
   const authorCss = balanceBlocks(sanitizeBookCss(sheet.css.document, options.preflight, definitions).css)

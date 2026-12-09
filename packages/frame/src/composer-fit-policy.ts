@@ -45,20 +45,32 @@ export function fitBounds(
   const bounds = strategies.flatMap((strategy, index) => {
     const fallback = strategy === 'tracking' ? '0px' : strategy === 'leading' ? '1' : '1px'
     const min = readValue(mins[index] ?? fallback, strategy, absolutePx)
-    const max = maxes[index] ? readValue(maxes[index] as string, strategy, absolutePx) : { value: authored[strategy], unit: units[strategy] }
-    const step = steps[index] ? readValue(steps[index] as string, strategy, absolutePx) : undefined
+    const max = maxes[index] ? readValue(maxes[index], strategy, absolutePx) : { value: authored[strategy], unit: units[strategy] }
+    const step = steps[index] ? readValue(steps[index], strategy, absolutePx) : undefined
     if (!min || !max) return []
     const normalize = (held: { value: number; unit: string }) =>
-      strategy === 'leading' && held.unit === 'px' ? Math.max(1, held.value / authored.size) : strategy === 'leading' ? Math.max(1, held.value) : held.value
+      strategy === 'leading' && held.unit === 'px'
+        ? Math.max(1, held.value / authored.size)
+        : strategy === 'leading'
+          ? Math.max(1, held.value)
+          : held.value
     const normalizedStep = step && strategy === 'leading' && step.unit === 'px' ? step.value / authored.size : step?.value
-    return [{ strategy, authored: authored[strategy], min: normalize(min), max: normalize(max), ...(normalizedStep ? { step: normalizedStep } : {}) }]
+    return [
+      {
+        strategy,
+        authored: authored[strategy],
+        min: normalize(min),
+        max: normalize(max),
+        ...(normalizedStep ? { step: normalizedStep } : {}),
+      },
+    ]
   })
   return bounds.length === strategies.length ? { bounds, units } : undefined
 }
 
 export function fitApplication(decision: FitDecision): FitApplication {
   const styles: FitApplication['styles'] = {}
-  for (const [strategy, value] of Object.entries(decision.values) as Array<[FitStrategy, number]>) {
+  for (const [strategy, value] of Object.entries(decision.values) as [FitStrategy, number][]) {
     if (strategy === 'size') styles.fontSize = `${value}px`
     else if (strategy === 'leading') styles.lineHeight = decision.units.leading === '' ? String(value) : `${value}px`
     else styles.letterSpacing = `${value}px`

@@ -22,5 +22,7 @@ const PARSED_LAYOUT_MARKERS = LIBRARY_LAYOUT_MARKERS.map((marker) => {
 })
 
 export function matchingLayoutMarkers(elements: readonly HtmlElementAttributes[]): readonly LayoutMarker[] {
-  return PARSED_LAYOUT_MARKERS.filter(({ selection }) => elements.some((element) => selectionMatches(selection, element))).map(({ marker }) => marker)
+  return PARSED_LAYOUT_MARKERS.filter(({ selection }) => elements.some((element) => selectionMatches(selection, element))).map(
+    ({ marker }) => marker,
+  )
 }

@@ -1,8 +1,19 @@
 import type { AsOfDay, BookView, FontFailure, PageWidths, PreflightEntry, PreflightProfile } from '@segnavia/format'
-import { bookViewMotifRefusal, expandBookViewLogoMotifs, expandFrameBookView, type MotifsOptions, type PlacementsOptions } from './motif-expansion.ts'
+import {
+  bookViewMotifRefusal,
+  expandBookViewLogoMotifs,
+  expandFrameBookView,
+  type MotifsOptions,
+  type PlacementsOptions,
+} from './motif-expansion.ts'
 import { expandedBookFontCss, type ResolveFontsOptions, refuseMissingFontSource } from './page-fonts.ts'
 
-export function prepareBookViewWithoutSources(view: BookView): { view: BookView; css: string; failures: FontFailure[]; preflight: PreflightEntry[] } {
+export function prepareBookViewWithoutSources(view: BookView): {
+  view: BookView
+  css: string
+  failures: FontFailure[]
+  preflight: PreflightEntry[]
+} {
   view = expandBookViewLogoMotifs(view)
   const refusal = bookViewMotifRefusal(view)
   if (refusal) throw refusal
@@ -28,7 +39,9 @@ export async function prepareBookView(
     if (refusal) throw refusal
   }
   const expanded =
-    motifs || placements ? await expandFrameBookView(view, motifs, signal, placements, pageWidths, day, profile) : { book: view, fonts: [], preflight: [] }
+    motifs || placements
+      ? await expandFrameBookView(view, motifs, signal, placements, pageWidths, day, profile)
+      : { book: view, fonts: [], preflight: [] }
   const { css, failures } = await expandedBookFontCss(expanded, fonts, signal)
   return { view: expanded.book, css, failures, preflight: expanded.preflight ?? [] }
 }

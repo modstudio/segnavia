@@ -150,7 +150,11 @@ export const demoFlows: Flow<DemoExtras>[] = [
     name: 'broken',
     async run(flow) {
       await flow.step('open the class list', () => flow.goto('/'))
-      await flow.shot({ key: 'broken.missing', title: 'Never taken', annotate: [{ target: { role: 'button', name: 'Archive' }, number: 1 }] })
+      await flow.shot({
+        key: 'broken.missing',
+        title: 'Never taken',
+        annotate: [{ target: { role: 'button', name: 'Archive' }, number: 1 }],
+      })
     },
   },
   {
@@ -182,14 +186,22 @@ export const demoFlows: Flow<DemoExtras>[] = [
     async run(flow) {
       await flow.step('open the delayed image', () => flow.goto('/late'))
       await flow.until(() => (document.querySelector('#late-image img') as HTMLImageElement | null)?.complete === true, 'the delayed image')
-      await flow.shot({ key: 'delayed.complete', title: 'Delayed image complete', annotate: [{ target: { css: '#late-target' }, number: 1 }] })
+      await flow.shot({
+        key: 'delayed.complete',
+        title: 'Delayed image complete',
+        annotate: [{ target: { css: '#late-target' }, number: 1 }],
+      })
     },
   },
   {
     name: 'settling',
     async run(flow) {
       await flow.step('open the late image', () => flow.goto('/settling'))
-      await flow.shot({ key: 'settling.complete', title: 'Settled image complete', annotate: [{ target: { css: '#late-target' }, number: 1 }] })
+      await flow.shot({
+        key: 'settling.complete',
+        title: 'Settled image complete',
+        annotate: [{ target: { css: '#late-target' }, number: 1 }],
+      })
     },
   },
   {

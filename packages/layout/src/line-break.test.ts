@@ -5,8 +5,10 @@ import { breakLines, breakLinesScript } from './line-break.ts'
 const box = (width: number): Box => ({ type: 'box', width })
 const glue = (width = 1, stretch = 1, shrink = 1): Glue => ({ type: 'glue', width, stretch, shrink })
 const penalty = (value: number, flagged = false, width = 0): Penalty => ({ type: 'penalty', width, penalty: value, flagged })
-const paragraph = (widths: readonly number[]): Array<Box | Glue | Penalty> => {
-  const items: Array<Box | Glue | Penalty> = widths.flatMap((width, index) => (index === widths.length - 1 ? [box(width)] : [box(width), glue(1, 3, 1)]))
+const paragraph = (widths: readonly number[]): (Box | Glue | Penalty)[] => {
+  const items: (Box | Glue | Penalty)[] = widths.flatMap((width, index) =>
+    index === widths.length - 1 ? [box(width)] : [box(width), glue(1, 3, 1)],
+  )
   items.push(penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY))
   return items
 }
@@ -22,7 +24,9 @@ test('chooses a total-fit optimum for synthetic uneven word widths', () => {
 })
 
 test('uses a forced penalty even when the resulting lines need emergency stretch', () => {
-  const result = breakLines([box(3), penalty(Number.NEGATIVE_INFINITY), box(3), penalty(Number.NEGATIVE_INFINITY)], [10], { emergencyStretch: 10 })
+  const result = breakLines([box(3), penalty(Number.NEGATIVE_INFINITY), box(3), penalty(Number.NEGATIVE_INFINITY)], [10], {
+    emergencyStretch: 10,
+  })
 
   expect(result.breaks).toEqual([1, 3])
   expect(result.ratios).toEqual([Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY])
@@ -55,7 +59,14 @@ test('does not hyphenate when an unhyphenated feasible set exists', () => {
 })
 
 test('uses a flagged hyphen opportunity on the second pass', () => {
-  const items = [box(7), penalty(0, true, 1), box(7), penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY)]
+  const items = [
+    box(7),
+    penalty(0, true, 1),
+    box(7),
+    penalty(Number.POSITIVE_INFINITY),
+    glue(0, 100_000, 0),
+    penalty(Number.NEGATIVE_INFINITY),
+  ]
   const result = breakLines(items, [8])
 
   expect(result.breaks).toEqual([1, 5])
@@ -124,7 +135,7 @@ test('uses the passed maximum ratio when reporting violations', () => {
 })
 
 test('chunks paragraphs above two thousand items at a legal breakpoint', () => {
-  const items: Array<Box | Glue | Penalty> = Array.from({ length: 1_002 }, () => [box(1), glue(1, 10, 1)]).flat()
+  const items: (Box | Glue | Penalty)[] = Array.from({ length: 1_002 }, () => [box(1), glue(1, 10, 1)]).flat()
   items.push(box(1), penalty(Number.NEGATIVE_INFINITY))
   const result = breakLines(items, [100])
 
@@ -133,7 +144,7 @@ test('chunks paragraphs above two thousand items at a legal breakpoint', () => {
 })
 
 test('does not invent a line at the two-thousand-item chunk boundary', () => {
-  const items: Array<Box | Glue | Penalty> = Array.from({ length: 1_000 }, () => [box(1), glue()]).flat()
+  const items: (Box | Glue | Penalty)[] = Array.from({ length: 1_000 }, () => [box(1), glue()]).flat()
   items.push(penalty(Number.NEGATIVE_INFINITY))
 
   const result = breakLines(items, [20])
@@ -150,7 +161,7 @@ test('active-node deactivation preserves frozen generated breaks', () => {
     return state / 0x1_0000_0000
   }
   const generated = Array.from({ length: 80 }, (_, caseIndex) => {
-    const items: Array<Box | Glue | Penalty> = []
+    const items: (Box | Glue | Penalty)[] = []
     const words = 6 + Math.floor(random() * 18)
     for (let index = 0; index < words; index++) {
       const first = 2 + Math.floor(random() * 5)
@@ -165,7 +176,7 @@ test('active-node deactivation preserves frozen generated breaks', () => {
     const widths = caseIndex % 3 === 0 ? [firstMeasure, firstMeasure + 3, firstMeasure - 2] : [firstMeasure]
     return { items, widths }
   })
-  const chunked: Array<Box | Glue | Penalty> = Array.from({ length: 30 }, (_, index) => [box(1 + (index % 3)), glue(1, 8, 1)]).flat()
+  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [box(1 + (index % 3)), glue(1, 8, 1)]).flat()
   chunked.push(box(2), penalty(Number.NEGATIVE_INFINITY))
 
   const frozen = new Map([
@@ -180,7 +191,9 @@ test('active-node deactivation preserves frozen generated breaks', () => {
     expect(result.breaks).toEqual(breaks)
     expect(result.violations).not.toContain(true)
   }
-  const chunkedBreakLines = new Function(`${breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20')};return breakLines`)() as typeof breakLines
+  const chunkedBreakLines = new Function(
+    `${breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20')};return breakLines`,
+  )() as typeof breakLines
   expect(chunkedBreakLines(chunked, [18, 20]).breaks).toEqual([9, 19, 29, 39, 49, 59, 61])
 })
 

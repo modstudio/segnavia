@@ -4,7 +4,14 @@ import { paginateKeeps } from './paginate-keeps.ts'
 import { measuredExtentFits } from './paginate-measure.ts'
 import { paginateNotes } from './paginate-notes.ts'
 import { paginateSequence } from './paginate-sequence.ts'
-import type { PaginateBlock, PaginateBookInput, PaginateBookRefusal, PaginateBookResult, PaginatePageNote, PaginateUnit } from './paginate-types.ts'
+import type {
+  PaginateBlock,
+  PaginateBookInput,
+  PaginateBookRefusal,
+  PaginateBookResult,
+  PaginatePageNote,
+  PaginateUnit,
+} from './paginate-types.ts'
 import { pageSetPoints, paginateVariables, resolveVariablesAcrossPages } from './paginate-variables.ts'
 import {
   DESIGNED_PARENT_RULES,
@@ -55,7 +62,10 @@ function paginateBookWithPageFace(
     return { ...result, pages: result.pages.map((page, index) => ({ ...page, variables: variables[index] ?? {} })) }
   }
   function used(textHeight: number, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
-    return paginateColumns(placed).height + paginateNotes({ op: 'space', notes: input.notes, geometry: { ...input.geometry, textHeight }, fragments })
+    return (
+      paginateColumns(placed).height +
+      paginateNotes({ op: 'space', notes: input.notes, geometry: { ...input.geometry, textHeight }, fragments })
+    )
   }
 
   function withNotes<T extends object>(textHeight: number, extra: T) {
@@ -122,7 +132,9 @@ function paginateBookWithPageFace(
 
   function forcePlace(unit: PaginateUnit, textHeight: number, textArea?: string) {
     if (lineTooTall(unit, textHeight)) return { placed: [], fragments: [], index: 0, pending: [], refusal: refusal(unit.block, textArea) }
-    const allocated = paginateNotes(withNotes(textHeight, { op: 'allocate' as const, placed: [] as PaginateUnit[], fragments: [] as PaginatePageNote[], unit }))
+    const allocated = paginateNotes(
+      withNotes(textHeight, { op: 'allocate' as const, placed: [] as PaginateUnit[], fragments: [] as PaginatePageNote[], unit }),
+    )
     if (!allocated) return { placed: [], fragments: [], index: 0, pending: [], refusal: refusal(unit.block, textArea) }
     return {
       placed: [unit],

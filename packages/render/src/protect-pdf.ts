@@ -119,7 +119,9 @@ export function createPdfProtector(dependencies: { loadQpdf?: QpdfLoader; ownerP
           output,
         ])
       } catch {
-        throw new RenderRefusedError('qpdf could not protect the input PDF because its run threw; render without protection, or report the document.')
+        throw new RenderRefusedError(
+          'qpdf could not protect the input PDF because its run threw; render without protection, or report the document.',
+        )
       }
       if (status !== 0 && status !== 3) {
         throw new RenderRefusedError(

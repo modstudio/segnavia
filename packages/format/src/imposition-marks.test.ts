@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { Imposition, type ImpositionPlacement, impose, impositionMarks, type MarkSegment, mirrorPlacement, type OmittedImpositionMark } from './index.ts'
+import {
+  Imposition,
+  type ImpositionPlacement,
+  impose,
+  impositionMarks,
+  type MarkSegment,
+  mirrorPlacement,
+  type OmittedImpositionMark,
+} from './index.ts'
 
 const markInput = (overrides: Record<string, unknown> = {}) =>
   Imposition.parse({
@@ -64,7 +72,9 @@ const omittedKey = ({ edge, cutPosition }: Pick<OmittedImpositionMark, 'edge' | 
 
 const cutOnTrim = (mark: MarkSegment, trims: ImpositionPlacement['trim'][]) => {
   const vertical = mark.x1 === mark.x2
-  return trims.some((trim) => (vertical ? mark.x1 === trim.x || mark.x1 === trim.x + trim.width : mark.y1 === trim.y || mark.y1 === trim.y + trim.height))
+  return trims.some((trim) =>
+    vertical ? mark.x1 === trim.x || mark.x1 === trim.x + trim.width : mark.y1 === trim.y || mark.y1 === trim.y + trim.height,
+  )
 }
 
 describe('impositionMarks', () => {
@@ -148,7 +158,9 @@ describe('impositionMarks', () => {
     expect(back?.side).toBe('back')
     expect(back?.marks.length).toBeGreaterThan(0)
     expect(back?.omittedMarks.length).toBeGreaterThan(0)
-    expect((back?.marks ?? []).map((mark) => segmentKey(mirrorMark(mark, paper, flip))).sort()).toEqual((front?.marks ?? []).map(segmentKey).sort())
+    expect((back?.marks ?? []).map((mark) => segmentKey(mirrorMark(mark, paper, flip))).sort()).toEqual(
+      (front?.marks ?? []).map(segmentKey).sort(),
+    )
     expect((back?.omittedMarks ?? []).map((mark) => omittedKey(mirrorOmitted(mark, paper, flip))).sort()).toEqual(
       (front?.omittedMarks ?? []).map(omittedKey).sort(),
     )

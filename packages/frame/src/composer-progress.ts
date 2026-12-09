@@ -16,7 +16,12 @@ export function decideProgressYield(facts: ProgressYieldFacts): boolean {
 export function reduceProgressHighWater(highWater: ComposeProgress | undefined, progress: ComposeProgress): ComposeProgress | undefined {
   if (!highWater) return progress
   if (progress.total === highWater.total && progress.pages <= highWater.pages) return undefined
-  if (progress.total !== highWater.total && progress.pages <= Math.min(highWater.pages, progress.total) && progress.pages !== progress.total) return undefined
+  if (
+    progress.total !== highWater.total &&
+    progress.pages <= Math.min(highWater.pages, progress.total) &&
+    progress.pages !== progress.total
+  )
+    return undefined
   return progress
 }
 

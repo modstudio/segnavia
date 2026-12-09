@@ -216,7 +216,11 @@ test('pagesPdf settles invalid documents and preserves their original indices', 
     children: [{ type: 'page', body: { html: '<p>Body</p>' } }],
   }
   try {
-    await renderer.pagesPdf([{ ...good, id: 'bad-one', kind: 'unknown' } as never, good as never, { ...good, id: 'bad-three', kind: 'unknown' } as never])
+    await renderer.pagesPdf([
+      { ...good, id: 'bad-one', kind: 'unknown' } as never,
+      good as never,
+      { ...good, id: 'bad-three', kind: 'unknown' } as never,
+    ])
     throw new Error('expected refused inputs')
   } catch (error) {
     expect(error).toBeInstanceOf(RenderInputsRefusedError)
@@ -290,7 +294,10 @@ test('pagesPdf treats one page slot-fill refusal as an input refusal', async () 
   }
   const reports: unknown[] = []
   const pdf = await renderer.pagesPdf(
-    [{ ...page, id: 'bad', settings: { scripts: 'sandboxed' } } as never, { ...page, id: 'good', settings: { scripts: 'refuse' } } as never],
+    [
+      { ...page, id: 'bad', settings: { scripts: 'sandboxed' } } as never,
+      { ...page, id: 'good', settings: { scripts: 'refuse' } } as never,
+    ],
     {
       slots: { fill: { id: 'host', values: { name: 'Ada' } } },
       skipRefused: { report: (entries) => reports.push(entries) },
@@ -329,7 +336,7 @@ test('pagePdf embeds only named transported local faces and retains no decoded b
   const { openRenderer } = await import('./index.ts')
   const renderer = await openRenderer({ executablePath: '/fake/chromium' })
   const reports: unknown[] = []
-  const decoded: Array<WeakRef<Uint8Array>> = []
+  const decoded: WeakRef<Uint8Array>[] = []
   const NativeUint8Array = Uint8Array
   const host = globalThis as { Uint8Array: typeof Uint8Array }
   host.Uint8Array = new Proxy(NativeUint8Array, {

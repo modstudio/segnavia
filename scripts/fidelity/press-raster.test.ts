@@ -18,7 +18,8 @@ function sampled(pixels: ArrayLike<number>, width: number, x: number, y: number)
 }
 
 function expectClose(actual: number[], expected: ArrayLike<number>, tolerance: number): void {
-  for (let channel = 0; channel < 3; channel++) expect(Math.abs((actual[channel] ?? 0) - (expected[channel] ?? 0))).toBeLessThanOrEqual(tolerance)
+  for (let channel = 0; channel < 3; channel++)
+    expect(Math.abs((actual[channel] ?? 0) - (expected[channel] ?? 0))).toBeLessThanOrEqual(tolerance)
 }
 
 test.skipIf(!ghostscriptAvailable || !existsSync(profilePath))('models an RGB image and CMYK fill through the press profile', async () => {

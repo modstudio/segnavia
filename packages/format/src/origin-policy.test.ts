@@ -59,11 +59,14 @@ describe('origin policy', () => {
     expect(originDecision('https://fonts.googleapis.com/css2?family=Inter', 'style', approvals, true).allowed).toBe(true)
   })
 
-  test.each(['http://localhost:4407', 'http://127.0.0.1:4407', 'http://dev.localhost:4407'])('loopback http origin %s can be approved for fonts', (origin) => {
-    const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
-    expect(originDecision(`${origin}/f.woff2`, 'font', approvals, false).allowed).toBe(true)
-    expect(approvedSources(approvals, 'font', false)).toContain(origin)
-  })
+  test.each(['http://localhost:4407', 'http://127.0.0.1:4407', 'http://dev.localhost:4407'])(
+    'loopback http origin %s can be approved for fonts',
+    (origin) => {
+      const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
+      expect(originDecision(`${origin}/f.woff2`, 'font', approvals, false).allowed).toBe(true)
+      expect(approvedSources(approvals, 'font', false)).toContain(origin)
+    },
+  )
 
   test.each(['http://example.com', 'http://127.example.com', 'http://localhost.example.com', 'http://[::1]:4407'])(
     'http origin %s that cannot be carried by the frame policy remains refused',
@@ -81,7 +84,9 @@ describe('origin policy', () => {
       { origin: 'https://cdn.jsdelivr.net', kinds: ['style', 'font'], pathname: '/fontsource/' },
       { origin: 'https://cdn.jsdelivr.net', kinds: ['style'], pathname: '/npm/approved' },
     ]
-    expect(originDecision('https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.woff2', 'font', approvals, true).allowed).toBe(true)
+    expect(
+      originDecision('https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.woff2', 'font', approvals, true).allowed,
+    ).toBe(true)
     expect(originDecision('https://cdn.jsdelivr.net/fontsourcex/a', 'font', approvals, true).allowed).toBe(false)
     expect(originDecision('https://cdn.jsdelivr.net/fontsource/../npm/a', 'font', approvals, true).allowed).toBe(false)
     expect(originDecision('https://cdn.jsdelivr.net/fontsource/%2e%2e/npm/a', 'font', approvals, true).allowed).toBe(false)
@@ -248,7 +253,10 @@ describe('origin policy', () => {
     const examples: [string, string][] = [
       ['https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.js', 'https://cdn.jsdelivr.net/npm/chart.js/dist/chart.js'],
       ['https://unpkg.com/react@18.2.0/index.js', 'https://unpkg.com/react/index.js'],
-      ['https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jquery/latest/jquery.min.js'],
+      [
+        'https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jquery/latest/jquery.min.js',
+      ],
       ['https://cdn.tailwindcss.com/3.4.1', 'https://cdn.tailwindcss.com'],
       ['https://code.jquery.com/jquery-3.7.1.min.js', 'https://code.jquery.com/jquery-latest.min.js'],
     ]
@@ -289,7 +297,9 @@ describe('origin policy', () => {
         adviceFor: 'host',
       },
     })
-    expect(originDecision('http://outside.example/a.png', 'image', [{ origin: 'http://outside.example', kinds: ['image'] }], false)).toEqual({
+    expect(
+      originDecision('http://outside.example/a.png', 'image', [{ origin: 'http://outside.example', kinds: ['image'] }], false),
+    ).toEqual({
       allowed: false,
       refusal: {
         url: 'http://outside.example/a.png',

@@ -32,7 +32,11 @@ export interface CommandResult {
 
 export type BoardCommandHandler = (context: CommandContext, command: BoardCommand) => CommandResult
 
-export function newEntityId(context: CommandContext, supplied: string | undefined, description: string): { id: string; adjustment?: BoardEditAdjustment } {
+export function newEntityId(
+  context: CommandContext,
+  supplied: string | undefined,
+  description: string,
+): { id: string; adjustment?: BoardEditAdjustment } {
   const id = supplied ?? (context.options.newId ?? defaultNewId)()
   if (!id) throw new BoardCommandRefusal(`the new ${description} has no id`, 'supply an id or return a non-empty id from newId')
   if ([...context.board.items, ...context.board.labels, ...context.board.sections].some((entry) => entry.id === id))
@@ -89,15 +93,32 @@ export function settled(
   const settledIds = new Set<string>()
   for (const entity of [...board.items, ...board.labels, ...board.sections]) {
     const value =
-      'rectangle' in entity ? JSON.stringify(entity.rectangle) : 'width' in entity ? `${entity.x}:${entity.y}:${entity.width}` : `${entity.x}:${entity.y}`
+      'rectangle' in entity
+        ? JSON.stringify(entity.rectangle)
+        : 'width' in entity
+          ? `${entity.x}:${entity.y}:${entity.width}`
+          : `${entity.x}:${entity.y}`
     if (intendedPositions.get(entity.id) !== value) {
-      adjustments.push({ command: context.command, kind: 'settle', id: entity.id, detail: `Settling adjusted "${entity.id}" to preserve board layout.` })
+      adjustments.push({
+        command: context.command,
+        kind: 'settle',
+        id: entity.id,
+        detail: `Settling adjusted "${entity.id}" to preserve board layout.`,
+      })
       settledIds.add(entity.id)
     }
   }
-  const estimatedUsed = new Set([...usedEstimatedLabels, ...[...settledIds].filter((id) => context.board.labels.some((label) => label.id === id))])
+  const estimatedUsed = new Set([
+    ...usedEstimatedLabels,
+    ...[...settledIds].filter((id) => context.board.labels.some((label) => label.id === id)),
+  ])
   for (const id of estimatedUsed)
     if (context.estimated.has(id))
-      adjustments.push({ command: context.command, kind: 'estimated-shape', id, detail: `Used the estimated shape supplied for label "${id}".` })
+      adjustments.push({
+        command: context.command,
+        kind: 'estimated-shape',
+        id,
+        detail: `Used the estimated shape supplied for label "${id}".`,
+      })
   return { board, shapes, adjustments }
 }

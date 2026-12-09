@@ -14,7 +14,11 @@ export async function verifyBookOffline(renderer: Renderer, origin: string): Pro
         type: 'division',
         name: 'body',
         children: [
-          { type: 'section', title: 'Chapter', children: [{ type: 'flow', html: `${external}<p>Text<span data-note="footnote">${external}</span></p>` }] },
+          {
+            type: 'section',
+            title: 'Chapter',
+            children: [{ type: 'flow', html: `${external}<p>Text<span data-note="footnote">${external}</span></p>` }],
+          },
         ],
       },
     ],

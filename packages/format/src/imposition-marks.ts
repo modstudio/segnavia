@@ -43,7 +43,12 @@ function addMark(
   )
 }
 
-function outerMarks(side: ImpositionSideMarks, placements: ImpositionPlacement[], paper: { width: number; height: number }, foldCuts: Set<number>): void {
+function outerMarks(
+  side: ImpositionSideMarks,
+  placements: ImpositionPlacement[],
+  paper: { width: number; height: number },
+  foldCuts: Set<number>,
+): void {
   const verticalCuts = unique(placements.flatMap(({ trim }) => [trim.x, trim.x + trim.width]))
   const horizontalCuts = unique(placements.flatMap(({ trim }) => [trim.y, trim.y + trim.height]))
   const bounds = unionBoxes(placements.map(({ bleedBox }) => bleedBox))
@@ -68,7 +73,8 @@ function outerMarks(side: ImpositionSideMarks, placements: ImpositionPlacement[]
 
 function intersectsBleed(mark: MarkSegment, boxes: ImpositionPlacement['bleedBox'][]): boolean {
   return boxes.some(
-    (box) => Math.max(mark.x1, box.x) <= Math.min(mark.x2, box.x + box.width) && Math.max(mark.y1, box.y) <= Math.min(mark.y2, box.y + box.height),
+    (box) =>
+      Math.max(mark.x1, box.x) <= Math.min(mark.x2, box.x + box.width) && Math.max(mark.y1, box.y) <= Math.min(mark.y2, box.y + box.height),
   )
 }
 
@@ -96,7 +102,7 @@ function cornerMarks(side: ImpositionSideMarks, placements: ImpositionPlacement[
   const right = Math.max(...placements.map(({ trim }) => trim.x + trim.width))
   for (const placement of placements) {
     const { trim, bleedBox, row } = placement
-    const candidates: Array<[ImpositionMarkEdge, number, number, boolean, -1 | 1]> = []
+    const candidates: [ImpositionMarkEdge, number, number, boolean, -1 | 1][] = []
     if (row > 0) {
       candidates.push(['top', trim.x, bleedBox.y - MARK_GAP_MM, false, -1])
       candidates.push(['top', trim.x + trim.width, bleedBox.y - MARK_GAP_MM, false, -1])
@@ -115,7 +121,15 @@ function cornerMarks(side: ImpositionSideMarks, placements: ImpositionPlacement[
     }
     for (const [edge, cut, start, horizontal, direction] of candidates) {
       const before = side.marks.length
-      addMark(side, edge, roundMillimeters(cut), roundMillimeters(start), rayRoom(start, cut, horizontal, direction, boxes), horizontal, direction)
+      addMark(
+        side,
+        edge,
+        roundMillimeters(cut),
+        roundMillimeters(start),
+        rayRoom(start, cut, horizontal, direction, boxes),
+        horizontal,
+        direction,
+      )
       const mark = side.marks.at(-1)
       if (side.marks.length > before && mark && intersectsBleed(mark, boxes)) {
         side.marks.pop()

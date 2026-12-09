@@ -1,5 +1,15 @@
 const DEFINED_FIELDS = new Set(['title', 'authors', 'subject', 'lang'])
-const STANDARD_PDF_INFO_KEYS = new Set(['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped'])
+const STANDARD_PDF_INFO_KEYS = new Set([
+  'Title',
+  'Author',
+  'Subject',
+  'Keywords',
+  'Creator',
+  'Producer',
+  'CreationDate',
+  'ModDate',
+  'Trapped',
+])
 const ASCII_XML_LOCAL_NAME = /^[A-Za-z_][A-Za-z0-9_.-]*$/
 
 export function metadataExtraKeyIssue(key: string): string | undefined {

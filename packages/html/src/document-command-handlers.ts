@@ -39,13 +39,17 @@ const add: Handler<'add'> = (context, command) => {
 
 const remove: Handler<'remove'> = (context, command) => {
   const found = resolveNode(context.document, command.node)
-  if (found.node.id === context.document.id) throw new DocumentCommandRefusal('the document root cannot be removed', 'remove one of its child nodes instead')
-  return applyCommandOps(context, [{ type: 'remove', id: found.node.id, prior: found.node as never, parent: found.parent, index: found.index }])
+  if (found.node.id === context.document.id)
+    throw new DocumentCommandRefusal('the document root cannot be removed', 'remove one of its child nodes instead')
+  return applyCommandOps(context, [
+    { type: 'remove', id: found.node.id, prior: found.node as never, parent: found.parent, index: found.index },
+  ])
 }
 
 const move: Handler<'move'> = (context, command) => {
   const found = resolveNode(context.document, command.node)
-  if (found.node.id === context.document.id) throw new DocumentCommandRefusal('the document root cannot be moved', 'move one of its child nodes instead')
+  if (found.node.id === context.document.id)
+    throw new DocumentCommandRefusal('the document root cannot be moved', 'move one of its child nodes instead')
   const location = commandLocation(context, command.to, found)
   const descendants = new Set<string>([found.node.id])
   const visit = (node: typeof found.node): void => {
@@ -95,10 +99,14 @@ function htmlValue(
   source: string,
   shape: FragmentShape,
 ): { value: unknown; added: string[] } {
-  if (shape === 'text') throw new DocumentCommandRefusal(`content field "${address.field}" holds text, not HTML`, 'use value instead of html')
+  if (shape === 'text')
+    throw new DocumentCommandRefusal(`content field "${address.field}" holds text, not HTML`, 'use value instead of html')
   const prior = address.node[address.field]
   if (shape === 'slideContent' && (typeof prior !== 'object' || prior === null || (prior as { kind?: unknown }).kind !== 'html')) {
-    throw new DocumentCommandRefusal(`content field "${address.field}" does not currently hold HTML`, 'use value to replace its schema-native content')
+    throw new DocumentCommandRefusal(
+      `content field "${address.field}" does not currently hold HTML`,
+      'use value to replace its schema-native content',
+    )
   }
   const identified = htmlWithIds(context, source, {
     node: address.node.id,
@@ -132,7 +140,8 @@ const setContent: Handler<'setContent'> = (context, command) => {
   const address = contentAddress(context, command.content)
   const shape = addressedShape(address)
   const prior = address.node[address.field]
-  const next = command.html === undefined ? nativeValue(context, address, command.value, shape) : htmlValue(context, address, command.html, shape)
+  const next =
+    command.html === undefined ? nativeValue(context, address, command.value, shape) : htmlValue(context, address, command.html, shape)
   const op: DocumentOp = {
     type: 'setContent',
     id: address.node.id,
@@ -148,18 +157,21 @@ const setStyle: Handler<'setStyle'> = (context, command) =>
   applyCommandOps(context, [{ type: 'setStyle', ...setChange(context.document.style ?? {}, command.fields) }])
 
 function resolvedContentAddress(context: DocumentCommandContext, input: unknown): ContentAddress {
-  if (!input || typeof input !== 'object') throw new DocumentCommandRefusal('content address is invalid', 'pass { node: { id } or { name }, field, key? }')
+  if (!input || typeof input !== 'object')
+    throw new DocumentCommandRefusal('content address is invalid', 'pass { node: { id } or { name }, field, key? }')
   const address = input as CommandContentAddress
   const resolved = contentAddress(context, address)
   return { node: resolved.node.id, field: resolved.field, ...(resolved.key === undefined ? {} : { key: resolved.key }) }
 }
 
 function blockPosition(context: DocumentCommandContext, input: unknown): BlockPosition {
-  if (!input || typeof input !== 'object') throw new DocumentCommandRefusal('block position is invalid', 'pass before, after, or in with an address')
+  if (!input || typeof input !== 'object')
+    throw new DocumentCommandRefusal('block position is invalid', 'pass before, after, or in with an address')
   const position = input as Record<string, unknown>
   if (typeof position.before === 'string') return { before: position.before }
   if (typeof position.after === 'string') return { after: position.after }
-  if (position.in && (position.at === 'start' || position.at === 'end')) return { in: resolvedContentAddress(context, position.in), at: position.at }
+  if (position.in && (position.at === 'start' || position.at === 'end'))
+    return { in: resolvedContentAddress(context, position.in), at: position.at }
   throw new DocumentCommandRefusal('block position is invalid', 'pass before, after, or in with start or end')
 }
 
@@ -178,7 +190,8 @@ const setBlockHandler: Handler<'setBlock'> = (context, command) => {
 const moveBlockHandler: Handler<'moveBlock'> = (context, command) =>
   applyCommandOps(context, moveBlock(context.document, command.block, blockPosition(context, command.position), context.options))
 
-const removeBlockHandler: Handler<'removeBlock'> = (context, command) => applyCommandOps(context, removeBlock(context.document, command.block, context.options))
+const removeBlockHandler: Handler<'removeBlock'> = (context, command) =>
+  applyCommandOps(context, removeBlock(context.document, command.block, context.options))
 
 export const DOCUMENT_COMMAND_HANDLERS: { [Type in DocumentCommand['type']]: Handler<Type> } = {
   add,

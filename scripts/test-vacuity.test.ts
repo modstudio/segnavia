@@ -29,7 +29,9 @@ describe('test vacuity guard', () => {
 
     test('two tests with one literal title', () => {
       const source = `test('same', () => expect(true).toBe(true)); test('same', () => assert(true))`
-      expect(testVacuityFindings('x.test.ts', source)).toEqual([expect.objectContaining({ message: expect.stringContaining('duplicate test title') })])
+      expect(testVacuityFindings('x.test.ts', source)).toEqual([
+        expect.objectContaining({ message: expect.stringContaining('duplicate test title') }),
+      ])
     })
   })
 
@@ -40,7 +42,9 @@ describe('test vacuity guard', () => {
 
   test('a bare waiver does not disable the guard', () => {
     const source = `// vacuity-allow:\ntest('helper', () => verifyRoundTrip())`
-    expect(testVacuityFindings('x.test.ts', source)).toEqual([expect.objectContaining({ message: expect.stringContaining('no assertion') })])
+    expect(testVacuityFindings('x.test.ts', source)).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('no assertion') }),
+    ])
   })
 
   test('expect modifier chains ending in a matcher count as assertions', () => {
@@ -51,7 +55,9 @@ describe('test vacuity guard', () => {
   test('the verification helper counts only below scripts/verify', () => {
     const source = `test('verification', () => check('condition', true))`
     expect(testVacuityFindings('scripts/verify/example.test.ts', source)).toEqual([])
-    expect(testVacuityFindings('packages/example.test.ts', source)).toEqual([expect.objectContaining({ message: expect.stringContaining('no assertion') })])
+    expect(testVacuityFindings('packages/example.test.ts', source)).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('no assertion') }),
+    ])
   })
 
   test('the verification helper requires a condition argument', () => {

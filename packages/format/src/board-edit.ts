@@ -46,7 +46,9 @@ export function moveSection(board: Board, sectionId: string, delta: Point): Boar
   return {
     ...moved,
     sections: moved.sections.map((entry) =>
-      entry.id === sectionId ? { ...entry, rectangle: { ...entry.rectangle, x: entry.rectangle.x + delta.x, y: entry.rectangle.y + delta.y } } : entry,
+      entry.id === sectionId
+        ? { ...entry, rectangle: { ...entry.rectangle, x: entry.rectangle.x + delta.x, y: entry.rectangle.y + delta.y } }
+        : entry,
     ),
   }
 }
