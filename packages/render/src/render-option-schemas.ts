@@ -1,4 +1,4 @@
-import { DocumentMetadata, Imposition, Plan } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Limits, PAGE_BOXES, Plan } from '@segnavia/format'
 import { z } from 'zod'
 import { DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
 import { DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
@@ -14,6 +14,7 @@ import {
   type SchemaCall,
   serializableRenderShape,
 } from './render-option-schema-shared.ts'
+import type { RenderCall } from './renderer.ts'
 import { watermarkSchema } from './watermark-options.ts'
 
 export const PAGE_PDF_HOST_PATHS = [
@@ -46,12 +47,20 @@ const IMAGE_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['proof'] as const] as const
 export const PAGE_IMAGE_HOST_PATHS = IMAGE_HOST_PATHS
 export const COVER_IMAGE_HOST_PATHS = PAGE_PDF_HOST_PATHS
 export const SLIDE_IMAGE_HOST_PATHS = [...IMAGE_HOST_PATHS, ['inline'] as const] as const
+export const PROOF_IMAGE_HOST_PATHS = [['profile']] as const satisfies readonly HostPath[]
+export const PDF_PAGE_IMAGE_HOST_PATHS = [] as const satisfies readonly HostPath[]
+export const STAMP_PDF_HOST_PATHS = [['assets'], ['assetBudget'], ['fonts']] as const satisfies readonly HostPath[]
+export const MERGE_PDFS_HOST_PATHS = [] as const satisfies readonly HostPath[]
 export const PAGE_PDF_HOST_OPTION_KEYS = hostOptionKeys(PAGE_PDF_HOST_PATHS)
 export const BOOK_PDF_HOST_OPTION_KEYS = PAGE_PDF_HOST_OPTION_KEYS
 export const BOOK_PLAN_HOST_OPTION_KEYS = hostOptionKeys(BOOK_PLAN_HOST_PATHS)
 export const PAGE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(PAGE_IMAGE_HOST_PATHS)
 export const COVER_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(COVER_IMAGE_HOST_PATHS)
 export const SLIDE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(SLIDE_IMAGE_HOST_PATHS)
+export const PROOF_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(PROOF_IMAGE_HOST_PATHS)
+export const PDF_PAGE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(PDF_PAGE_IMAGE_HOST_PATHS)
+export const STAMP_PDF_HOST_OPTION_KEYS = hostOptionKeys(STAMP_PDF_HOST_PATHS)
+export const MERGE_PDFS_HOST_OPTION_KEYS = hostOptionKeys(MERGE_PDFS_HOST_PATHS)
 
 type ImageCall = Extract<SchemaCall, 'pageImage' | 'coverImage' | 'slideImage'>
 
@@ -207,6 +216,65 @@ export const SlideImageOptionsSchema = unknownFirstRenderObject(
   (value) => imageRefusal(value),
 )
 
+const proofFormatMessage = 'proofImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'
+export const ProofImageOptionsSchema = unknownFirstRenderObject(
+  'proofImage',
+  [],
+  { format: z.enum(['png', 'jpeg', 'webp'], { error: proofFormatMessage }).optional() },
+  'proofImage options need to be an object; pass an options object to clear this refusal.',
+)
+
+const pdfPageMessage = 'pdfPageImage page needs to be a positive integer; pass a 1-based page number to clear this refusal.'
+const pdfPageWidthMessage = 'pdfPageImage width needs to be a positive integer; pass a width in whole CSS pixels to clear this refusal.'
+const pdfPageBoxMessage = 'pdfPageImage box needs to be media, crop, bleed, trim or art; pass a supported PDF page box or omit box to clear this refusal.'
+export const PdfPageImageOptionsSchema = unknownFirstRenderObject(
+  'pdfPageImage',
+  [],
+  {
+    page: z.number({ error: pdfPageMessage }).int({ error: pdfPageMessage }).positive({ error: pdfPageMessage }).optional(),
+    box: z.enum(PAGE_BOXES, { error: pdfPageBoxMessage }).optional(),
+    width: z.number({ error: pdfPageWidthMessage }).int({ error: pdfPageWidthMessage }).positive({ error: pdfPageWidthMessage }),
+    limits: Limits.optional(),
+  },
+  'pdfPageImage options need to be an object; pass an options object to clear this refusal.',
+)
+
+function nonNegativeBound(call: Extract<SchemaCall, 'mergePdfs' | 'stampPdf'>) {
+  const message = `${call} boundMs needs to be a non-negative finite number; pass a valid boundMs to clear this refusal.`
+  return z.number({ error: message }).nonnegative({ error: message }).optional()
+}
+
+const stampSerializable = serializableRenderShape('stampPdf')
+export const StampPdfOptionsSchema = unknownFirstRenderObject(
+  'stampPdf',
+  [],
+  {
+    origins: stampSerializable.origins,
+    watermark: watermarkSchema('stampPdf').optional(),
+    protection: protectionSchema('stampPdf').optional(),
+    limits: Limits.optional(),
+    boundMs: nonNegativeBound('stampPdf'),
+  },
+  'stampPdf options need to be an object; pass an options object to clear this refusal.',
+  (value) =>
+    value.watermark === undefined && value.protection === undefined
+      ? 'stampPdf needs watermark or protection; pass at least one of options.watermark and options.protection to clear this refusal.'
+      : undefined,
+)
+
+export const MergePdfsOptionsSchema = unknownFirstRenderObject(
+  'mergePdfs',
+  [],
+  {
+    metadata: authoredSharedSchema('mergePdfs', 'metadata', DocumentMetadata),
+    limits: Limits.optional(),
+    boundMs: nonNegativeBound('mergePdfs'),
+    skipRefused: z.boolean({ error: 'mergePdfs skipRefused needs to be a boolean; pass true, false, or omit it to clear this refusal.' }).optional(),
+  },
+  'mergePdfs metadata is required; pass options.metadata to clear this refusal.',
+  (value) => (value.metadata === undefined ? 'mergePdfs metadata is required; pass options.metadata to clear this refusal.' : undefined),
+)
+
 export const RENDER_OPTION_SCHEMAS = {
   bookPdf: BookPdfOptionsSchema,
   bookPlan: BookPlanOptionsSchema,
@@ -217,7 +285,11 @@ export const RENDER_OPTION_SCHEMAS = {
   slideImage: SlideImageOptionsSchema,
   deckPdf: DeckPdfOptionsSchema,
   deckVideo: DeckVideoOptionsSchema,
-} as const
+  proofImage: ProofImageOptionsSchema,
+  pdfPageImage: PdfPageImageOptionsSchema,
+  stampPdf: StampPdfOptionsSchema,
+  mergePdfs: MergePdfsOptionsSchema,
+} as const satisfies Record<RenderCall, unknown>
 
 export type RenderOptionSchemaCall = keyof typeof RENDER_OPTION_SCHEMAS
 export type BookPdfDataOptions = z.output<typeof BookPdfOptionsSchema>
@@ -227,6 +299,10 @@ export type PagesPdfDataOptions = z.output<typeof PagesPdfOptionsSchema>
 export type PageImageDataOptions = z.output<typeof PageImageOptionsSchema>
 export type CoverImageDataOptions = z.output<typeof CoverImageOptionsSchema>
 export type SlideImageDataOptions = z.output<typeof SlideImageOptionsSchema>
+export type ProofImageDataOptions = z.output<typeof ProofImageOptionsSchema>
+export type PdfPageImageDataOptions = z.output<typeof PdfPageImageOptionsSchema>
+export type StampPdfDataOptions = z.output<typeof StampPdfOptionsSchema>
+export type MergePdfsDataOptions = z.output<typeof MergePdfsOptionsSchema>
 
 export function renderOptionJsonSchemas() {
   return Object.fromEntries(Object.entries(RENDER_OPTION_SCHEMAS).map(([call, schema]) => [call, z.toJSONSchema(schema, { io: 'input' })]))

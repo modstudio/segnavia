@@ -225,10 +225,29 @@ import { RENDER_OPTION_SCHEMAS, type Renderer } from '@segnavia/render'
 
 type Last<Tuple extends readonly unknown[]> = Required<Tuple> extends readonly [...unknown[], infer Value] ? Value : never
 type AssertAll<Assertions extends Record<keyof typeof RENDER_OPTION_SCHEMAS, true>> = Assertions
+type RenderCall = Exclude<keyof Renderer, 'close'>
+type RendererOptions<Call extends RenderCall> = NonNullable<Last<Parameters<Renderer[Call]>>>
+type RequiredHostFields = {
+  bookPdf: never
+  bookPlan: never
+  pagePdf: never
+  pagesPdf: never
+  pageImage: never
+  coverImage: never
+  deckPdf: never
+  deckVideo: never
+  slideImage: never
+  proofImage: 'profile'
+  pdfPageImage: never
+  stampPdf: never
+  mergePdfs: never
+}
+type RequiredHostFieldsBelongToOptions = AssertAll<{
+  [Call in RenderCall]: RequiredHostFields[Call] extends keyof RendererOptions<Call> ? true : false
+}>
 type SchemaOutputsAssignToRendererOptions = AssertAll<{
-  [Call in keyof typeof RENDER_OPTION_SCHEMAS]: ReturnType<(typeof RENDER_OPTION_SCHEMAS)[Call]['parse']> extends NonNullable<
-    Last<Parameters<Renderer[Call]>>
-  >
+  [Call in keyof typeof RENDER_OPTION_SCHEMAS]: ReturnType<(typeof RENDER_OPTION_SCHEMAS)[Call]['parse']> &
+    Pick<RendererOptions<Call>, RequiredHostFields[Call] & keyof RendererOptions<Call>> extends RendererOptions<Call>
     ? true
     : false
 }>

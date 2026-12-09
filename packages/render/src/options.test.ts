@@ -3,7 +3,7 @@ import { Deck, limitRefusal } from '@segnavia/format'
 import { PLACED_PDF_SOURCES } from '@segnavia/html'
 import { degrees, PDFDocument, PDFName, PDFNumber } from 'pdf-lib'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
-import { copyLimits, enforceDeckLimits, innerLimits, parseComposedRenderOptions, parseRenderOptions, type RenderOptions } from './options.ts'
+import { copyLimits, enforceDeckLimits, innerLimits, type RenderOptions } from './options.ts'
 import { parseRenderCallOptions } from './render-call-options.ts'
 
 test('inner renders keep page, local-font and asset limits', () => {
@@ -61,11 +61,11 @@ test('render deck limits refuse before rendering with every exceeded measure', (
 })
 
 test('removed render local-font limits name its replacement', () => {
-  expect(() => parseRenderOptions({ localFonts: { limits: { count: 1 } } } as never)).toThrow('limits.localFonts')
+  expect(() => parseRenderCallOptions('pageImage', { localFonts: { limits: { count: 1 } } } as never)).toThrow('limits.localFonts')
 })
 
 test('parsed options own one asset budget that copies preserve', () => {
-  const options = parseRenderOptions({} as RenderOptions)
+  const options = parseRenderCallOptions('pageImage', {} as RenderOptions)
   expect(options.assetBudget).toEqual({ bytes: 0 })
 })
 
@@ -73,7 +73,7 @@ test('parsed options materialize one-shot origin approvals', () => {
   function* origins() {
     yield { origin: 'https://images.example', kinds: ['image'] as const }
   }
-  const parsed = parseRenderOptions({ origins: origins() } as RenderOptions)
+  const parsed = parseRenderCallOptions('pageImage', { origins: origins() } as RenderOptions)
   expect([...(parsed.origins ?? [])]).toEqual([{ origin: 'https://images.example', kinds: ['image'] }])
   expect([...(parsed.origins ?? [])]).toEqual([{ origin: 'https://images.example', kinds: ['image'] }])
 })
@@ -102,14 +102,14 @@ test('non-draw operations pass placed PDF answers through without loading their 
     bytes: new TextEncoder().encode('%PDF-1.7\nnot a document\n%%EOF'),
   }
   const resolve = async () => answer
-  const parsed = parseRenderOptions({ placements: { resolve } })
+  const parsed = parseRenderCallOptions('pageImage', { placements: { resolve } })
   expect(parsed.placements?.resolve).toBe(resolve)
   expect(await parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })).toBe(answer)
 })
 
 test('only vector-composing PDF operations create a placed PDF registry', () => {
   const placements = { resolve: async () => undefined }
-  expect(parseRenderOptions({ placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
+  expect(parseRenderCallOptions('pageImage', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
   expect(parseRenderCallOptions('pagePdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
   expect(parseRenderCallOptions('pagesPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
   expect(parseRenderCallOptions('bookPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
@@ -146,19 +146,16 @@ test.each([
   ['encrypted', new TextEncoder().encode('%PDF-1.7\n/Encrypt 1 0 R\n%%EOF')],
   ['unreadable', new TextEncoder().encode('%PDF-1.7\nnot a document\n%%EOF')],
 ] as const)('placed PDF validation carries the %s failure reason as data', async (reason, bytes) => {
-  const parsed = parseRenderOptions(
-    {
-      placements: {
-        resolve: async () => ({
-          kind: 'media' as const,
-          media: { format: 'pdf' as const, size: { width: 10, height: 10 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }] },
-          src: 'data:image/png;base64,AA==',
-          bytes,
-        }),
-      },
+  const parsed = parseRenderCallOptions('pagePdf', {
+    placements: {
+      resolve: async () => ({
+        kind: 'media' as const,
+        media: { format: 'pdf' as const, size: { width: 10, height: 10 }, pages: [{ boxes: { media: { x: 0, y: 0, width: 10, height: 10 } } }] },
+        src: 'data:image/png;base64,AA==',
+        bytes,
+      }),
     },
-    true,
-  )
+  })
   const work = parsed.placements?.resolve({ kind: 'media', address: 'document' }, { purpose: 'print', signal: new AbortController().signal })
   await expect(work).rejects.toEqual(expect.objectContaining({ reason }))
 })
@@ -186,14 +183,14 @@ test('placed PDF validation refuses a selected page beyond the received source p
 
 test('progress is normalized to one report function at the option edge', () => {
   const report = () => {}
-  expect(parseRenderOptions({ progress: { report } }).progress).toEqual({ report })
-  expect(parseRenderOptions({}).progress).toBeUndefined()
-  expect(() => parseRenderOptions({ progress: {} } as never)).toThrow('The progress option needs a report function')
+  expect(parseRenderCallOptions('pageImage', { progress: { report } }).progress).toEqual({ report })
+  expect(parseRenderCallOptions('pageImage', {}).progress).toBeUndefined()
+  expect(() => parseRenderCallOptions('pageImage', { progress: {} } as never)).toThrow('The progress option needs a report function')
 })
 
 test('invalid preflight profiles refuse at the option edge', () => {
-  expect(() => parseComposedRenderOptions({ preflight: { profile: 'unknown' as never } })).toThrow(RenderRefusedError)
-  expect(() => parseComposedRenderOptions({ preflight: { profile: 'unknown' as never } })).toThrow(
+  expect(() => parseRenderCallOptions('pageImage', { preflight: { profile: 'unknown' as never } })).toThrow(RenderRefusedError)
+  expect(() => parseRenderCallOptions('pageImage', { preflight: { profile: 'unknown' as never } })).toThrow(
     'Preflight preset "unknown" is unknown; use "default", "strict", or "off" to clear this refusal.',
   )
 })

@@ -18,7 +18,7 @@ import { type BookDestination, namedDestinations } from './book-destinations.ts'
 import { writeDocumentOutlines } from './book-structure.ts'
 import { type InputRefusal, type RenderInputRef, RenderInputsRefusedError, RenderRefusedError } from './errors.ts'
 import { inputRefusalLedger, refuseOrContinue } from './input-refusal-ledger.ts'
-import { type ComposedRenderOptions, innerLimits, parseRenderOptions } from './options.ts'
+import { type ComposedRenderOptions, innerLimits } from './options.ts'
 import type { PrintResult } from './overflow.ts'
 import { groupPieces, type PieceGeometry, pieceGeometry } from './pages-imposition.ts'
 import { composeImposedPdf } from './pdf-compose.ts'
@@ -278,7 +278,6 @@ export async function renderPagesPdf(
   inputs: RenderPagesPdfInput[] = renderPagesPdfInputs(pages),
   priorRefusals: readonly InputRefusal[] = [],
 ): Promise<Uint8Array> {
-  opts = parseRenderOptions(opts)
   const rendered = await renderPagesPdfPass(inputs, slots, opts, services, inputRefusalLedger(priorRefusals), inputs.length)
   if (rendered.refused.length > 0) opts.skipRefused?.report(rendered.refused)
   if (!rendered.output) throw new RenderInputsRefusedError(rendered.refused)

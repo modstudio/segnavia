@@ -180,6 +180,16 @@ const renderOptionSamples = {
     device: 'desktop',
     outputPath: 'video.mp4',
   },
+  proofImage: { format: 'png' },
+  pdfPageImage: { page: 1, box: 'crop', width: 640, limits: { bytes: 1_000_000 } },
+  stampPdf: {
+    origins: [{ origin: 'https://assets.example', kinds: ['image'] }],
+    watermark: { text: 'Draft' },
+    protection: { ownerPassword: 'owner' },
+    limits: { bytes: 1_000_000 },
+    boundMs: 1_000,
+  },
+  mergePdfs: { metadata: { title: 'Merged' }, limits: { bytes: 1_000_000 }, boundMs: 1_000, skipRefused: false },
 } as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
 
 test('schema output survives render-call parsing for every render option schema', () => {

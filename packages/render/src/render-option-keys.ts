@@ -1,9 +1,7 @@
 import { renderIssuePath } from '@segnavia/format'
 import { DECK_PDF_HOST_OPTION_KEYS, DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
 import { DECK_VIDEO_HOST_OPTION_KEYS, DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
-import { RenderRefusedError } from './errors.ts'
 import type { MergePdfsOptions } from './merge-pdf-options.ts'
-import type { ProofImageOptions } from './options.ts'
 import {
   BOOK_PDF_HOST_OPTION_KEYS,
   BOOK_PLAN_HOST_OPTION_KEYS,
@@ -11,13 +9,21 @@ import {
   BookPlanOptionsSchema,
   COVER_IMAGE_HOST_OPTION_KEYS,
   CoverImageOptionsSchema,
+  MERGE_PDFS_HOST_OPTION_KEYS,
+  MergePdfsOptionsSchema,
   PAGE_IMAGE_HOST_OPTION_KEYS,
   PAGE_PDF_HOST_OPTION_KEYS,
   PageImageOptionsSchema,
   PagePdfOptionsSchema,
   PagesPdfOptionsSchema,
+  PDF_PAGE_IMAGE_HOST_OPTION_KEYS,
+  PdfPageImageOptionsSchema,
+  PROOF_IMAGE_HOST_OPTION_KEYS,
+  ProofImageOptionsSchema,
   SLIDE_IMAGE_HOST_OPTION_KEYS,
   SlideImageOptionsSchema,
+  STAMP_PDF_HOST_OPTION_KEYS,
+  StampPdfOptionsSchema,
 } from './render-option-schemas.ts'
 import type {
   BookPdfOptions,
@@ -28,6 +34,7 @@ import type {
   PagePdfOptions,
   PagesPdfInputOptions,
   PdfPageImageOptions,
+  ProofImageOptions,
   RenderCall,
   SlideImageOptions,
   StampPdfOptions,
@@ -83,33 +90,23 @@ export const SLIDE_IMAGE_OPTION_KEYS = {
 } as const satisfies Record<keyof SlideImageOptions, true>
 
 export const PROOF_IMAGE_OPTION_KEYS = {
-  profile: true,
-  format: true,
+  ...schemaOptionKeys(ProofImageOptionsSchema.shape),
+  ...PROOF_IMAGE_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof ProofImageOptions, true>
 
 export const STAMP_PDF_OPTION_KEYS = {
-  origins: true,
-  assets: true,
-  assetBudget: true,
-  watermark: true,
-  protection: true,
-  limits: true,
-  fonts: true,
-  boundMs: true,
+  ...schemaOptionKeys(StampPdfOptionsSchema.shape),
+  ...STAMP_PDF_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof StampPdfOptions, true>
 
 export const MERGE_PDFS_OPTION_KEYS = {
-  metadata: true,
-  limits: true,
-  boundMs: true,
-  skipRefused: true,
+  ...schemaOptionKeys(MergePdfsOptionsSchema.shape),
+  ...MERGE_PDFS_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof MergePdfsOptions, true>
 
 export const PDF_PAGE_IMAGE_OPTION_KEYS = {
-  page: true,
-  box: true,
-  width: true,
-  limits: true,
+  ...schemaOptionKeys(PdfPageImageOptionsSchema.shape),
+  ...PDF_PAGE_IMAGE_HOST_OPTION_KEYS,
 } as const satisfies Record<keyof PdfPageImageOptions, true>
 
 export type KnownOptionKeys = Readonly<Record<string, true>>
@@ -135,14 +132,4 @@ export function unknownOptionIssues(call: RenderCall, options: unknown, known: K
   return Object.keys(options)
     .filter((key) => !Object.hasOwn(known, key))
     .map((key) => `${call} ${renderIssuePath(['options', ...path, key])}: unknown option ${JSON.stringify(key)}; remove it to clear this refusal`)
-}
-
-export function refuseUnknownOptions(call: Exclude<RenderCall, 'deckPdf' | 'deckVideo'>, options: unknown): void {
-  const issues = unknownOptionIssues(call, options, RENDER_OPTION_KEYS[call])
-  if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
-}
-
-export function refuseUnknownNestedOptions(call: RenderCall, options: unknown, known: KnownOptionKeys, path: readonly PropertyKey[]): void {
-  const issues = unknownOptionIssues(call, options, known, path)
-  if (issues.length > 0) throw new RenderRefusedError(issues.join('; '))
 }

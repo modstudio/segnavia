@@ -88,5 +88,26 @@ test('emits input JSON Schema for render options and host limits', () => {
     },
   })
   expect(schemas.deckPdf?.properties).not.toHaveProperty('nonce')
+  expect(Object.keys(schemas).sort()).toEqual(
+    [
+      'bookPdf',
+      'bookPlan',
+      'coverImage',
+      'deckPdf',
+      'deckVideo',
+      'mergePdfs',
+      'pageImage',
+      'pagePdf',
+      'pagesPdf',
+      'pdfPageImage',
+      'proofImage',
+      'slideImage',
+      'stampPdf',
+    ].sort(),
+  )
+  expect(schemas.proofImage?.properties).not.toHaveProperty('profile')
+  expect(schemas.stampPdf?.properties).not.toHaveProperty('fonts')
+  expect(schemas.stampPdf?.properties).not.toHaveProperty('assets')
+  expect(schemas.stampPdf?.properties).not.toHaveProperty('assetBudget')
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
 })

@@ -8,6 +8,7 @@ import { renderPagesPdf, renderPagesPdfInputs } from './pages-pdf.ts'
 import { pageContent } from './pdf-content.test-helper.ts'
 import { enforce } from './pdf-finish.ts'
 import { pt } from './pdf-geometry.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 import { filledPages } from './slot-fill.ts'
 import { mergeCapturedSlotFit } from './slot-fit.ts'
 
@@ -192,20 +193,21 @@ test('pagesPdf carries a named width override into the imposed piece', async () 
   expect(widths).toEqual([900])
 })
 
-test('pagesPdf refuses an invalid named width at the render options boundary', async () => {
+test('pagesPdf validates once at the edge and keeps its parsed named widths', async () => {
   const page = Page.parse({ html: '<p>Measured</p>', size: { width: 'standard', height: 'auto' } })
-  const render = renderPagesPdf(
-    [page],
-    preparedSlots,
-    { pageWidths: { standard: 0 } },
-    {
-      pagePdf: async () => ({ bytes: new Uint8Array() }),
-      piecePdf: async () => ({ bytes: new Uint8Array() }),
-      fontFaces: () => '',
-      finish: async (pdf) => pdf,
+  expect(() => parseRenderCallOptions('pagesPdf', { pageWidths: { standard: 0 } })).toThrow('standard')
+  const options = parseRenderCallOptions('pagesPdf', { pageWidths: { standard: 900 } })
+  const reached = new Error('reached page renderer')
+  const render = renderPagesPdf([page], preparedSlots, options, {
+    pagePdf: async (_page, _slots, received) => {
+      expect(received.pageWidths).toBe(options.pageWidths)
+      throw reached
     },
-  )
-  await expect(render).rejects.toThrow('standard')
+    piecePdf: async () => ({ bytes: new Uint8Array() }),
+    fontFaces: () => '',
+    finish: async (pdf) => pdf,
+  })
+  await expect(render).rejects.toBe(reached)
 })
 
 test('pagesPdf reports marks omitted from a narrow imposition margin without refusing', async () => {

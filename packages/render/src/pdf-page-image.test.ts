@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { RenderRefusedError } from './errors.ts'
 import { pdfPageImagePlan } from './pdf-page-image.ts'
-import { parsePdfPageImageOptions } from './pdf-page-image-options.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 
 describe('pdfPageImage options', () => {
   test.each([
@@ -12,11 +12,11 @@ describe('pdfPageImage options', () => {
     [{ box: 'bounds', width: 100 }, 'box needs to be media, crop, bleed, trim or art'],
     [{ unknown: true, width: 100 }, 'unknown option "unknown"'],
   ] as const)('refuses %o', (options, message) => {
-    expect(() => parsePdfPageImageOptions(options as never)).toThrow(message)
+    expect(() => parseRenderCallOptions('pdfPageImage', options as never)).toThrow(message)
   })
 
   test('defaults to the first crop page', () => {
-    expect(parsePdfPageImageOptions({ width: 100 })).toMatchObject({ page: 1, width: 100 })
+    expect(parseRenderCallOptions('pdfPageImage', { width: 100 })).toMatchObject({ page: 1, width: 100 })
   })
 })
 

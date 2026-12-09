@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { renderOptionRefusal, unknownFirstRenderObject } from './render-option-errors.ts'
+import { unknownFirstRenderObject } from './render-option-errors.ts'
 import type { RenderCall } from './renderer.ts'
 
 type PdfRenderCall = Extract<RenderCall, 'bookPdf' | 'pagePdf' | 'pagesPdf' | 'deckPdf' | 'stampPdf'>
@@ -112,15 +112,4 @@ export function permissionArguments(permissions: PdfPermissions = {}): string[] 
     const argumentValue = field === 'print' ? (value === 'high' ? 'full' : value) : value ? rule.enabledValue : rule.disabledValue
     return `--${rule.argument}=${argumentValue}`
   })
-}
-
-export function parseProtection(value: unknown, call: PdfRenderCall): Protection | undefined {
-  if (value === undefined) return undefined
-  const result = protectionSchema(call).safeParse(value)
-  if (!result.success) throw renderOptionRefusal(result.error)
-  return result.data
-}
-
-export function parsePdfOptions<T extends PdfOptions>(options: T, call: PdfRenderCall): T {
-  return { ...options, protection: parseProtection(options.protection, call) }
 }

@@ -4,8 +4,9 @@ import { buildProofTable } from './color/proof.ts'
 import { type ProofTable, WELL_FORMED_ICC_PROFILE } from './color/types.ts'
 import { colorProfileRefusal, RenderColorProfileError, RenderRefusedError } from './errors.ts'
 import { imageMime } from './image-format.ts'
-import type { ImageOptions, ProofImageOptions } from './options.ts'
+import type { ImageOptions } from './options.ts'
 import { proofRgba } from './proof-image-transform.ts'
+import type { ProofImageOptions } from './renderer.ts'
 
 export const MAX_PROOF_IMAGE_PIXELS = 50_000_000
 export const MAX_PROOF_IMAGE_BYTES = 200_000_000
@@ -104,7 +105,11 @@ async function encode(
   return output
 }
 
-export async function proofRasterImage(tab: Tab, image: Uint8Array, options: ProofImageOptions & Pick<ImageOptions, 'quality'>): Promise<Uint8Array> {
+export async function proofRasterImage(
+  tab: Tab,
+  image: Uint8Array,
+  options: ProofImageOptions & { profile: Uint8Array } & Pick<ImageOptions, 'quality'>,
+): Promise<Uint8Array> {
   const table = proofTable(options.profile)
   const decoded = await decode(tab, image)
   return encode(tab, decoded.width, decoded.height, proofRgba(table, decoded.rgba), options.format ?? 'png', options.quality)

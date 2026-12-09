@@ -28,6 +28,22 @@ test.each([0, -1, 1.5, '2', Number.NaN])('pageImage refuses invalid page selecto
   )
 })
 
+test('proofImage keeps profile bytes host-only', () => {
+  const profile = Uint8Array.of(1, 2, 3)
+  expect(parseRenderCallOptions('proofImage', { profile, format: 'png' })).toMatchObject({ profile, format: 'png' })
+})
+
+test('proofImage refuses a serialized profile', () => {
+  const result = RENDER_OPTION_SCHEMAS.proofImage.safeParse({ profile: [1, 2, 3] })
+  expect(result.success).toBe(false)
+  if (!result.success) {
+    expect(result.error.issues[0]?.message).toBe('proofImage options.profile: unknown option "profile"; remove it to clear this refusal')
+  }
+  expect(() => parseRenderCallOptions('proofImage', { profile: [1, 2, 3] } as never)).toThrow(
+    'proofImage profile needs to be a Uint8Array; pass profile bytes as a Uint8Array to clear this refusal.',
+  )
+})
+
 test('pageImage accepts an absent or positive-integer page selector', () => {
   expect(parseRenderCallOptions('pageImage', {})).not.toHaveProperty('page')
   expect(parseRenderCallOptions('pageImage', { page: 2 })).toMatchObject({ page: 2 })
@@ -57,6 +73,7 @@ test('image renders refuse a non-boolean omitBackground value', () => {
 })
 
 const newlyValidatedRows = [
+  ['proofImage', { format: 'gif' }, 'proofImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'],
   ['pageImage', { format: 'gif' }, 'pageImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'],
   [
     'pageImage',

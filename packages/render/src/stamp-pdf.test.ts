@@ -4,6 +4,7 @@ import { degrees, PDFDocument, PDFName, PDFString } from 'pdf-lib'
 import type { TabRunner } from './browser-tab.ts'
 import { pageContent } from './pdf-content.test-helper.ts'
 import type { RenderDeadline } from './render-deadline.ts'
+import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
 import type { StampPdfOptions } from './renderer.ts'
 import { stampReceivedPdf } from './stamp-pdf.ts'
 
@@ -28,7 +29,7 @@ const browser = {
 }
 mock.module('playwright-core', () => ({ chromium: { launch: async () => browser } }))
 
-import { parseStampPdfOptions } from './stamp-pdf-options.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
 
 async function receivedFixture(): Promise<Uint8Array> {
   const document = await PDFDocument.create()
@@ -100,14 +101,36 @@ test('stamps a rotated received PDF while preserving catalog and annotation fact
 })
 
 test('stampPdf options require work and use existing watermark and protection parsing', () => {
-  expect(() => parseStampPdfOptions()).toThrow('needs watermark or protection')
-  expect(() => parseStampPdfOptions({})).toThrow('needs watermark or protection')
-  expect(() => parseStampPdfOptions({ watermark: { text: 'Draft', pages: [0] } })).toThrow('integer physical page numbers of 1 or more')
-  expect(() => parseStampPdfOptions({ protection: { openPassword: '' } })).toThrow('needs a non-empty string')
-  expect(parseStampPdfOptions({ watermark: { text: 'Draft' }, limits: { input: { bytes: 10 } } })).toMatchObject({
+  expect(() => parseRenderCallOptions('stampPdf', {})).toThrow('needs watermark or protection')
+  expect(() => parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft', pages: [0] } })).toThrow('integer physical page numbers of 1 or more')
+  expect(() => parseRenderCallOptions('stampPdf', { protection: { openPassword: '' } })).toThrow('needs a non-empty string')
+  expect(parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft' }, limits: { input: { bytes: 10 } } })).toMatchObject({
     watermark: { text: 'Draft' },
     limits: { input: { bytes: 10 } },
   })
+})
+
+test.each([
+  [{ watermark: { text: 'Draft' }, boundMs: -1 }, 'stampPdf boundMs needs to be a non-negative finite number; pass a valid boundMs to clear this refusal.'],
+  [
+    { watermark: { text: 'Draft' }, boundMs: Number.POSITIVE_INFINITY },
+    'stampPdf boundMs needs to be a non-negative finite number; pass a valid boundMs to clear this refusal.',
+  ],
+  [{ watermark: { text: 'Draft' }, fonts: {} }, 'stampPdf fonts needs to be an array; pass an array of font faces or omit fonts to clear this refusal.'],
+  [{ watermark: { text: 'Draft' }, extra: true }, 'stampPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
+] as const)('keeps the stampPdf option refusal for %#', (options, message) => {
+  expect(() => parseRenderCallOptions('stampPdf', options as never)).toThrow(message)
+})
+
+test('stampPdf keeps live font faces host-only', () => {
+  const fonts = [{ family: 'Host Face', data: Uint8Array.of(1), format: 'woff2' as const }]
+  expect(RENDER_OPTION_SCHEMAS.stampPdf.safeParse({ watermark: { text: 'Draft' }, fonts }).success).toBe(false)
+  expect(parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft' }, fonts }).fonts).toBe(fonts)
+})
+
+test('stampPdf preserves a host-supplied asset budget', () => {
+  const assetBudget = { bytes: 5 }
+  expect(parseRenderCallOptions('stampPdf', { watermark: { text: 'Draft' }, assetBudget }).assetBudget).toBe(assetBudget)
 })
 
 test('received watermark selection maps layer pages to physical pages and validates the range', async () => {
