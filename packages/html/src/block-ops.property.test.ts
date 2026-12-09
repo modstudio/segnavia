@@ -22,7 +22,7 @@ function property(name: string, body: (seed: number) => void): void {
 }
 
 function source(seed: number): string {
-  const kind = ORDINARY[seed % ORDINARY.length]
+  const kind = ordinaryKind(seed)
   const ordinary =
     kind === 'figure'
       ? `<figure data-segnavia-id="ordinary-a"><p data-segnavia-id="figure-p">Figure ${seed}</p></figure>`
@@ -32,6 +32,10 @@ function source(seed: number): string {
     `<ul><li data-segnavia-id="li-outer">Outer<ul><li data-segnavia-id="li-a">A ${seed}</li><li data-segnavia-id="li-b">B ${seed}</li></ul></li></ul>` +
     `<table><tbody><tr data-segnavia-id="tr-a"><td>Row A ${seed}</td></tr><tr data-segnavia-id="tr-b"><td>Row B ${seed}</td></tr></tbody></table>`
   )
+}
+
+function ordinaryKind(seed: number): (typeof ORDINARY)[number] {
+  return ORDINARY.at(seed % ORDINARY.length) ?? 'p'
 }
 
 function page(seed: number): Document {
@@ -108,7 +112,7 @@ property('insertBlock preserves every existing block substring outside its conta
   const input =
     choice === 0
       ? {
-          html: `<${ORDINARY[(seed + 1) % ORDINARY.length]}>New ${seed}</${ORDINARY[(seed + 1) % ORDINARY.length]}>`,
+          html: `<${ordinaryKind(seed + 1)}>New ${seed}</${ordinaryKind(seed + 1)}>`,
           position: { after: 'ordinary-a' } as const,
         }
       : choice === 1
