@@ -25,7 +25,7 @@ function appendToLastText(nodes: Content[], suffix = ' EDIT') {
 }
 
 function editedRoundTrip(markdown: string): { nodes: Content[]; saved: string } {
-  const nodes = structuredClone(parseRichDocument(markdown)) as Content[]
+  const nodes = structuredClone(parseRichDocument(markdown))
   appendToLastText(nodes)
   return { nodes, saved: saveRichDocument(markdown, nodes) }
 }
@@ -49,30 +49,33 @@ const inlineCases = [
   ['inline comment', 'Keep <!-- marker --> here.', '<!-- marker -->'],
 ] as const
 
-test('opaque inline constructs keep their exact source when their block is edited', () => {
-  for (const [name, source, expected] of inlineCases) {
-    const { saved } = editedRoundTrip(`${source}\n`)
-    expect(saved, name).toContain(expected)
-  }
+test.each(inlineCases)('keeps the exact source of %s when its block is edited', (_name, source, expected) => {
+  const { saved } = editedRoundTrip(`${source}\n`)
+  expect(saved).toContain(expected)
 })
 
-test('opaque inline families keep exact source beside Hebrew text', () => {
-  const cases = [
-    String.raw`עברית \# סימן.`,
-    'עברית &nbsp; רווח.',
-    'עברית הערה[^א].\n\n[^א]: הגדרה.',
-    'עברית [טקסט][קישור].\n\n[קישור]: /target',
-    'עברית ![תמונה][קישור].\n\n[קישור]: /image.png',
-    'עברית <kbd>מקש</kbd> כאן.',
-    'עברית <a\nhref="x">קישור</a> כאן.',
-  ]
-  for (const source of cases) {
-    const expected = source.includes('\n\n')
-      ? /(?:\\.|&[^ ]+;|\[\^[^\]]+\]|!?\[[^\]]+\]\[[^\]]+\]|<kbd>.*<\/kbd>)/.exec(source.slice(0, source.indexOf('\n\n')))?.[0]
-      : /(?:\\.|&[^ ]+;|<kbd>.*<\/kbd>|<a\nhref="x">.*<\/a>)/.exec(source)?.[0]
-    if (!expected) throw new Error(`missing expected construct in ${source}`)
-    expect(editedRoundTrip(`${source}\n`).saved, source).toContain(expected)
-  }
+function expectedConstruct(source: string): string {
+  const beforeDefinition = source.slice(0, source.indexOf('\n\n'))
+  const expression = source.includes('\n\n')
+    ? /(?:\\.|&[^ ]+;|\[\^[^\]]+\]|!?\[[^\]]+\]\[[^\]]+\]|<kbd>.*<\/kbd>)/
+    : /(?:\\.|&[^ ]+;|<kbd>.*<\/kbd>|<a\nhref="x">.*<\/a>)/
+  const expected = expression.exec(source.includes('\n\n') ? beforeDefinition : source)?.[0]
+  if (!expected) throw new Error(`missing expected construct in ${source}`)
+  return expected
+}
+
+const hebrewCases = [
+  String.raw`עברית \# סימן.`,
+  'עברית &nbsp; רווח.',
+  'עברית הערה[^א].\n\n[^א]: הגדרה.',
+  'עברית [טקסט][קישור].\n\n[קישור]: /target',
+  'עברית ![תמונה][קישור].\n\n[קישור]: /image.png',
+  'עברית <kbd>מקש</kbd> כאן.',
+  'עברית <a\nhref="x">קישור</a> כאן.',
+]
+
+test.each(hebrewCases)('keeps exact opaque source beside Hebrew text: %s', (source) => {
+  expect(editedRoundTrip(`${source}\n`).saved).toContain(expectedConstruct(source))
 })
 
 test('raw inline nodes expose exact source and display attributes', () => {
@@ -111,11 +114,9 @@ test('building and using rich managers does not mutate global marked', () => {
   expect(marked.defaults.extensions).toBe(before)
 })
 
-test('escaped list and heading markers retain paragraph meaning', () => {
-  for (const markdown of [String.raw`5786\. A year`, String.raw`\# x`]) {
-    const saved = editedRoundTrip(`${markdown}\n`).saved
-    expect(parseRichDocument(saved)[0]?.type).toBe('paragraph')
-  }
+test.each([String.raw`5786\. A year`, String.raw`\# x`])('escaped marker %s retains paragraph meaning', (markdown) => {
+  const saved = editedRoundTrip(`${markdown}\n`).saved
+  expect(parseRichDocument(saved)[0]?.type).toBe('paragraph')
 })
 
 test('footnote definitions are locked with indented continuations', () => {

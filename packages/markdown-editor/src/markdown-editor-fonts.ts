@@ -40,8 +40,7 @@ export async function registerMarkdownEditorFonts(
     refuseMissingFontSource(converted.manifest, converted.undeclared, 'markdown editor')
     return () => undefined
   }
-  const app = new Map<string, AppFont>()
-  const loaded: FontFace[] = []
+  const app = new Map<string, AppFont>(), loaded: FontFace[] = []
   const properties: string[] = []
   let cleaned = false
   const cleanup = () => {

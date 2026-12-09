@@ -9,7 +9,12 @@ import type { Editor } from '@tiptap/core'
 import { ensureEditorStyle } from './editor-style.ts'
 import { MARKDOWN_EDITOR_TAG } from './element-properties.ts'
 import { MarkdownEditorFontRegistration } from './markdown-editor-font-registration.ts'
-import { ENGLISH_MARKDOWN_EDITOR_LABELS, type MarkdownEditorLabels, markdownEditorLabels } from './markdown-editor-labels.ts'
+import {
+  ENGLISH_MARKDOWN_EDITOR_LABELS,
+  type MarkdownEditorLabels,
+  type MarkdownEditorLabelsInput,
+  markdownEditorLabels,
+} from './markdown-editor-labels.ts'
 import { validateMarkdownLink } from './markdown-editor-link.ts'
 import {
   type MarkdownEditorModel,
@@ -142,7 +147,7 @@ class MarkdownEditorElement extends HTMLElement {
   }
 
   set markdown(value: string) {
-    const model = setModelMarkdown(this.model, String(value ?? ''))
+    const model = setModelMarkdown(this.model, value)
     if (model === this.model) return
     this.model = model
     this.richOriginal = model.editable
@@ -210,7 +215,7 @@ class MarkdownEditorElement extends HTMLElement {
   }
 
   set css(value: string) {
-    const next = String(value ?? '')
+    const next = value
     if (next === this.cssValue) return
     const sanitized = sanitizeBookCss(next).css
     this.cssValue = next
@@ -264,8 +269,8 @@ class MarkdownEditorElement extends HTMLElement {
     return this.words
   }
 
-  set labels(value: Partial<MarkdownEditorLabels>) {
-    this.words = markdownEditorLabels(value ?? {})
+  set labels(value: MarkdownEditorLabelsInput) {
+    this.words = markdownEditorLabels(value)
     for (const atom of this.richMount.querySelectorAll<HTMLElement>(`[${RAW_INLINE_ATTRIBUTE}]`)) labelRawInline(atom, this.words)
   }
 
@@ -284,7 +289,8 @@ class MarkdownEditorElement extends HTMLElement {
     const editor = this.richView
     if (!editor) return false
     if (command === 'edit-in-source') return this.editSelectedLockedBlock()
-    if (command === 'link') validateMarkdownLink(String(args?.href ?? ''), this.linkOriginOptions)
+    const href = args ? Object.entries(args).find(([key]) => key === 'href')?.[1] : undefined
+    if (command === 'link') validateMarkdownLink(typeof href === 'string' ? href : '', this.linkOriginOptions)
     return RICH_COMMANDS[command].apply(editor, args)
   }
 
@@ -420,7 +426,11 @@ class MarkdownEditorElement extends HTMLElement {
 
 export type { FontsOptions } from '@segnavia/frame/fonts'
 export { MARKDOWN_EDITOR_PROPERTIES, MARKDOWN_EDITOR_TAG } from './element-properties.ts'
-export { ENGLISH_MARKDOWN_EDITOR_LABELS, type MarkdownEditorLabels } from './markdown-editor-labels.ts'
+export {
+  ENGLISH_MARKDOWN_EDITOR_LABELS,
+  type MarkdownEditorLabels,
+  type MarkdownEditorLabelsInput,
+} from './markdown-editor-labels.ts'
 export type { MarkdownTitleSource } from './markdown-editor-model.ts'
 export {
   MARKDOWN_EDITOR_COMMANDS,

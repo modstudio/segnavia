@@ -35,12 +35,12 @@ export function setModelTitleSource(model: MarkdownEditorModel, titleSource: Mar
 
 export function setModelTitle(model: MarkdownEditorModel, value: string | null | undefined): MarkdownEditorModel {
   if (model.titleSource === 'leading-heading' && value == null) return model
-  const title = value == null ? null : normalizeMarkdownTitle(String(value))
+  const title = value == null ? null : normalizeMarkdownTitle(value)
   if (title === model.title) return model
   if (model.titleSource === 'separate') return { ...model, title }
 
   const retained = retainedLeadingHeading(title, {
-    title: model.title || null,
+    title: model.title ?? null,
     editable: model.editable,
     retained: model.retained,
   })

@@ -21,6 +21,32 @@ function onlyWordChanged(source: string, before: string, after: string): boolean
   return saveRichDocument(source, nodes) === source.replace(before, after)
 }
 
+function orderedItems(nodes: JSONContent[]): [JSONContent, JSONContent] {
+  const items = nodes[0]?.content
+  const first = items?.[0]
+  const second = items?.[1]
+  if (!first || !second || items.length !== 2) throw new Error('missing ordered list items')
+  return [first, second]
+}
+
+function linkMark(nodes: JSONContent[]): { attrs: Record<string, unknown> } {
+  const mark = nodes[0]?.content
+    ?.find((node) => node.marks?.some((item) => item.type === 'link'))
+    ?.marks?.find((item) => item.type === 'link')
+  if (!mark?.attrs || typeof mark.attrs['title'] !== 'string') throw new Error('missing link title')
+  return { attrs: mark.attrs }
+}
+
+function containsLink(nodes: JSONContent[]): boolean {
+  return nodes.some((node) => node.marks?.some((mark) => mark.type === 'link'))
+}
+
+function leadingText(nodes: JSONContent[]): JSONContent {
+  const leading = nodes[0]?.content?.[0]
+  if (leading?.text !== 'A ') throw new Error('missing leading text')
+  return leading
+}
+
 test('underscore emphasis and strong delimiters survive a paragraph edit', () => {
   expect(onlyWordChanged('עברית ישנה עם _דגש_ כאן.\n', 'ישנה', 'חדשה')).toBe(true)
   expect(onlyWordChanged('עברית ישנה עם __חזק__ כאן.\n', 'ישנה', 'חדשה')).toBe(true)
@@ -60,10 +86,7 @@ test('ordered delimiters and every written item number survive Hebrew item edits
 test('reordered items use default numbering for the whole ordered list', () => {
   const source = '1) first\n2) second\n'
   const nodes = structuredClone(parseRichDocument(source))
-  const items = nodes[0]?.content
-  const first = items?.[0]
-  const second = items?.[1]
-  if (!first || !second || items?.length !== 2) throw new Error('missing ordered list items')
+  const [first, second] = orderedItems(nodes)
   nodes[0] = { ...nodes[0], content: [second, first] }
   expect(saveRichDocument(source, nodes)).toBe('1) second\n2) first\n')
 })
@@ -77,21 +100,17 @@ test('single and parenthesized mixed-direction link titles survive paragraph edi
   expect(onlyWordChanged('עברית ישנה [link](/target (כותרת English עברית)).\n', 'ישנה', 'חדשה')).toBe(true)
 })
 
-test('unsafe recorded link-title quotes fall back to a reparseable quote', () => {
-  for (const [source, punctuation] of [
-    ["עברית [link](/target 'mixed עברית').\n", "'"],
-    ['עברית [link](/target (mixed עברית)).\n', ')'],
-  ] as const) {
-    const nodes = structuredClone(parseRichDocument(source))
-    const mark = nodes[0]?.content
-      ?.find((node) => node.marks?.some((item) => item.type === 'link'))
-      ?.marks?.find((item) => item.type === 'link')
-    if (!mark?.attrs || typeof mark.attrs.title !== 'string') throw new Error('missing link title')
-    mark.attrs.title += punctuation
-    const saved = saveRichDocument(source, nodes)
-    expect(saved).toContain(`"${mark.attrs.title}"`)
-    expect(parseRichDocument(saved)[0]?.content?.some((node) => node.marks?.some((item) => item.type === 'link'))).toBe(true)
-  }
+test.each([
+  ["עברית [link](/target 'mixed עברית').\n", "'"],
+  ['עברית [link](/target (mixed עברית)).\n', ')'],
+] as const)('unsafe recorded link-title quote in %s falls back to a reparseable quote', (source, punctuation) => {
+  const nodes = structuredClone(parseRichDocument(source))
+  const mark = linkMark(nodes)
+  const title = `${String(mark.attrs['title'])}${punctuation}`
+  mark.attrs['title'] = title
+  const saved = saveRichDocument(source, nodes)
+  expect(saved).toContain(`"${title}"`)
+  expect(containsLink(parseRichDocument(saved)[0]?.content ?? [])).toBe(true)
 })
 
 test('entities do not discard recorded forms during Hebrew paragraph edits', () => {
@@ -114,7 +133,7 @@ test('brackets are escaped when plain output would read back as a link', () => {
   nodes[0] = { type: 'paragraph', content: [{ type: 'text', text: '[link](/target)' }] }
   const saved = saveRichDocument(source, nodes)
   const reparsed = parseRichDocument(saved)[0]?.content ?? []
-  expect(reparsed.some((node) => node.marks?.some((mark) => mark.type === 'link'))).toBe(false)
+  expect(containsLink(reparsed)).toBe(false)
   expect(reparsed.map((node) => node.text ?? node.attrs?.display ?? '').join('')).toBe('[link](/target)')
   expect(saved.match(/\\(?:\[|\])/g)).toHaveLength(1)
 })
@@ -174,8 +193,7 @@ test('command-created nodes use the current default source forms', () => {
 test('a recorded form that changes meaning in its new context falls back to the default', () => {
   const source = 'A _word_ here.\n'
   const nodes = structuredClone(parseRichDocument(source))
-  const leading = nodes[0]?.content?.[0]
-  if (leading?.text !== 'A ') throw new Error('missing leading text')
+  const leading = leadingText(nodes)
   leading.text = 'A'
   expect(saveRichDocument(source, nodes)).toBe('A*word* here.\n')
 })

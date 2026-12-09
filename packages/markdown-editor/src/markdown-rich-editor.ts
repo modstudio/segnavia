@@ -5,6 +5,7 @@ import { safeMarkdownUrl } from '@segnavia/html'
 import { type AnyExtension, Editor, type JSONContent, type Node as TiptapNode } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { MarkdownEditorLabels } from './markdown-editor-labels.ts'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 import { labelRawInline, type RawInlineIndicator, selectedRawInlineAtom } from './markdown-raw-inline-indication.ts'
 import { type RichEditorState, richEditorState, richKeyboard } from './markdown-rich-commands.ts'
 import { richExtensions } from './markdown-rich-extensions.ts'
@@ -34,9 +35,10 @@ function lockedView(options: () => LockedViewOptions): TiptapNode {
         dom.part.add('locked-block')
         dom.dir = 'auto'
         dom.contentEditable = 'false'
-        const label = typeof node.attrs['label'] === 'string' ? node.attrs['label'] : null
+        const attrs = richJsonAttrs(node.attrs)
+        const label = typeof attrs.label === 'string' ? attrs.label : null
         if (label) {
-          dom.dataset.lockedLabel = label
+          dom.setAttribute('data-locked-label', label)
           const text = document.createElement('span')
           text.dir = 'auto'
           text.textContent = label
@@ -53,7 +55,7 @@ function lockedView(options: () => LockedViewOptions): TiptapNode {
             kind: 'page',
             settings: { scripts: 'refuse' },
             style: { fonts: fontManifest },
-            children: [{ type: 'page', body: { markdown: String(node.attrs['source'] ?? '') } }],
+            children: [{ type: 'page', body: { markdown: attrs.source ?? '' } }],
           }
           dom.append(page)
         }
@@ -70,11 +72,12 @@ function rawInlineView(options: () => RichAdapterOptions): TiptapNode {
         const dom = document.createElement('span')
         dom.part.add('raw-inline')
         dom.setAttribute(RAW_INLINE_ATTRIBUTE, '')
-        dom.setAttribute(RAW_INLINE_SOURCE_ATTRIBUTE, String(node.attrs['source'] ?? ''))
-        dom.setAttribute(RAW_INLINE_DISPLAY_ATTRIBUTE, String(node.attrs['display'] ?? ''))
+        const attrs = richJsonAttrs(node.attrs)
+        dom.setAttribute(RAW_INLINE_SOURCE_ATTRIBUTE, attrs.source ?? '')
+        dom.setAttribute(RAW_INLINE_DISPLAY_ATTRIBUTE, attrs.display ?? '')
         dom.dir = 'auto'
         dom.contentEditable = 'false'
-        dom.textContent = String(node.attrs['display'] ?? '')
+        dom.textContent = attrs.display ?? ''
         labelRawInline(dom, options().labels())
         dom.addEventListener('pointerenter', () => {
           options().indicator.pointerEnter(dom)

@@ -64,27 +64,27 @@ function taskSelector(declaration: string): string {
   return selector.slice(start + rich.length, -1)
 }
 
+const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)]
+  .map((match) => (match[1] ?? '').trim())
+  .filter(Boolean)
+const selectorParts = selectors.flatMap((selector) => selector.split(','))
+const colors = EDITOR_CSS.match(/#[0-9a-f]{3,8}\b|rgb\(/gi) ?? []
+
 describe('markdown editor styles', () => {
-  test('every selector sits wholly inside :where()', () => {
-    const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)].map((match) => (match[1] ?? '').trim()).filter(Boolean)
+  test('has a representative set of selectors', () => {
     expect(selectors.length).toBeGreaterThan(5)
-    for (const selector of selectors) {
-      for (const part of selector.split(',')) expect(part.trim()).toMatch(/^:where\(.*\)$/)
-    }
   })
 
-  test('every selector is scoped to a styled markdown editor', () => {
-    const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)].map((match) => (match[1] ?? '').trim()).filter(Boolean)
-    expect(selectors.length).toBeGreaterThan(5)
-    for (const selector of selectors) {
-      for (const part of selector.split(',')) expect(part).toContain(':host(segnavia-markdown-editor:not([unstyled]))')
-    }
+  test.each(selectorParts)('keeps selector part %s wholly inside :where()', (part) => {
+    expect(part.trim()).toMatch(/^:where\(.*\)$/)
   })
 
-  test('color literals appear only as custom-property defaults', () => {
-    for (const color of EDITOR_CSS.match(/#[0-9a-f]{3,8}\b|rgb\(/gi) ?? []) {
-      expect(EDITOR_CSS).toMatch(new RegExp(`var\\(--segnavia-[a-z-]+,${color.replace('(', '\\(')}`))
-    }
+  test.each(selectorParts)('scopes selector part %s to a styled markdown editor', (part) => {
+    expect(part).toContain(':host(segnavia-markdown-editor:not([unstyled]))')
+  })
+
+  test.each(colors)('uses color literal %s only as a custom-property default', (color) => {
+    expect(EDITOR_CSS).toMatch(new RegExp(`var\\(--segnavia-[a-z-]+,${color.replace('(', '\\(')}`))
   })
 
   test('task selectors match the attributes written by the live task-item node view', async () => {

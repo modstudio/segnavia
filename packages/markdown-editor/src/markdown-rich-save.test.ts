@@ -50,9 +50,43 @@ function setParagraphText(nodes: JSONContent[], text: string) {
   paragraph.content = [{ type: 'text', text }]
 }
 
-test('every reference fixture saves byte-for-byte without edits', () => {
-  for (const [name, markdown] of Object.entries(fixtures))
-    expect(saveRichDocument(markdown, parseRichDocument(markdown)), name).toBe(markdown)
+function secondParagraph(nodes: JSONContent[]): JSONContent {
+  const paragraph = nodes.filter((node) => node.type === 'paragraph')[1]
+  if (!paragraph) throw new Error('expected the second paragraph')
+  return paragraph
+}
+
+function listText(nodes: JSONContent[], item: 'first' | 'last'): JSONContent {
+  const list = nodes[0]
+  const listItem = item === 'first' ? list?.content?.[0] : list?.content?.at(-1)
+  const text = listItem?.content?.[0]?.content?.find((node) => node.type === 'text')
+  if (!text || typeof text.text !== 'string') throw new Error(`expected the ${item} list item text`)
+  return text
+}
+
+const leadingHeadingCases = ['# Product pricing\n\nThe fare is public.\n', '\n# Product pricing\nThe fare is public.\n']
+const silentCases = ['<!-- not published -->', '[foo]: /spec'].flatMap((silent) => [
+  [`First.\n\n${silent}\n\nSecond.\n`, `First.\n\n${silent}\n\nSecond changed.\n`],
+  [`First.\n\nSecond.\n\n${silent}\n`, `First.\n\nSecond changed.\n\n${silent}\n`],
+  [`First.\n\nSecond.\n\n${silent}\n\nThird.\n`, `First.\n\nSecond changed.\n\n${silent}\n\nThird.\n`],
+])
+const looseCases = [
+  '- Alpha\n\n- Beta\n',
+  '1. One\n\n2. Two\n',
+  '- [x] Done\n\n- [ ] Pending\n',
+  '- אלף\n\n- בית\n',
+  '1. אחד\n\n2. שניים\n',
+  '- [x] בוצע\n\n- [ ] ממתין\n',
+]
+const tightCases = [
+  '1. a\n   ```\n   x\n\n   y\n   ```\n2. b\n',
+  '- a\n  ```\n  x\n\n  y\n  ```\n- b\n',
+  '- Parent\n  - Child\n\n    continuation\n  - Other child\n- Sibling\n',
+  '- אב\n  - ילד\n\n    המשך\n  - ילד אחר\n- אח\n',
+]
+
+test.each(Object.entries(fixtures))('saves reference fixture %s byte-for-byte without edits', (_name, markdown) => {
+  expect(saveRichDocument(markdown, parseRichDocument(markdown))).toBe(markdown)
 })
 
 test('editing one paragraph changes only that paragraph', () => {
@@ -89,14 +123,12 @@ test('ampersands and schema-default nodes survive an edit', () => {
   expect(saveRichDocument(markdown, nodes)).toBe(`A & B together still.\n\n${rest}`)
 })
 
-test('repository leading headings stay outside the document and retain their line break', () => {
-  for (const markdown of ['# Product pricing\n\nThe fare is public.\n', '\n# Product pricing\nThe fare is public.\n']) {
-    const nodes = parseRichDocument(markdown, { bodyTransform })
-    expect(nodes.some((node) => node.type === 'heading' && node.attrs?.level === 1)).toBe(false)
-    const edited = clone(nodes)
-    setParagraphText(edited, 'The fare is public now.')
-    expect(saveRichDocument(markdown, edited, { bodyTransform })).toContain('# Product pricing\n')
-  }
+test.each(leadingHeadingCases)('keeps a repository leading heading outside the document for %s', (markdown) => {
+  const nodes = parseRichDocument(markdown, { bodyTransform })
+  expect(nodes.some((node) => node.type === 'heading' && node.attrs?.['level'] === 1)).toBe(false)
+  const edited = clone(nodes)
+  setParagraphText(edited, 'The fare is public now.')
+  expect(saveRichDocument(markdown, edited, { bodyTransform })).toContain('# Product pricing\n')
 })
 
 test('an inline image survives editing its paragraph', () => {
@@ -106,20 +138,10 @@ test('an inline image survives editing its paragraph', () => {
   expect(saveRichDocument(markdown, nodes)).toContain('![alt](https://example.com/p.png)')
 })
 
-test('silent blocks keep their position on both sides of an edited paragraph', () => {
-  for (const silent of ['<!-- not published -->', '[foo]: /spec']) {
-    for (const [markdown, expected] of [
-      [`First.\n\n${silent}\n\nSecond.\n`, `First.\n\n${silent}\n\nSecond changed.\n`],
-      [`First.\n\nSecond.\n\n${silent}\n`, `First.\n\nSecond changed.\n\n${silent}\n`],
-      [`First.\n\nSecond.\n\n${silent}\n\nThird.\n`, `First.\n\nSecond changed.\n\n${silent}\n\nThird.\n`],
-    ] as const) {
-      const nodes = clone(parseRichDocument(markdown))
-      const second = nodes.filter((node) => node.type === 'paragraph')[1]
-      if (!second) throw new Error('expected the second paragraph')
-      second.content = [{ type: 'text', text: 'Second changed.' }]
-      expect(saveRichDocument(markdown, nodes)).toBe(expected)
-    }
-  }
+test.each(silentCases)('keeps a silent block in position for %s', (markdown, expected) => {
+  const nodes = clone(parseRichDocument(markdown))
+  secondParagraph(nodes).content = [{ type: 'text', text: 'Second changed.' }]
+  expect(saveRichDocument(markdown, nodes)).toBe(expected)
 })
 
 test('editing one list item preserves its untouched siblings', () => {
@@ -131,25 +153,14 @@ test('editing one list item preserves its untouched siblings', () => {
   expect(saveRichDocument(markdown, nodes)).toBe('- Alpha\n- Beta changed\n- Gamma\n')
 })
 
-test('loose bullet, ordered, and task lists stay loose when edited', () => {
-  for (const markdown of [
-    '- Alpha\n\n- Beta\n',
-    '1. One\n\n2. Two\n',
-    '- [x] Done\n\n- [ ] Pending\n',
-    '- אלף\n\n- בית\n',
-    '1. אחד\n\n2. שניים\n',
-    '- [x] בוצע\n\n- [ ] ממתין\n',
-  ]) {
-    const nodes = clone(parseRichDocument(markdown))
-    const list = nodes[0]
-    expect(list?.attrs?.loose, markdown).toBe(true)
-    const firstText = list?.content?.[0]?.content?.[0]?.content?.find((node) => node.type === 'text')
-    if (!firstText || typeof firstText.text !== 'string') throw new Error('expected the first list item text')
-    firstText.text += ' changed'
-    const saved = saveRichDocument(markdown, nodes)
-    expect(saved, markdown).toContain('\n\n')
-    expect(parseRichDocument(saved)[0]?.attrs?.loose, saved).toBe(true)
-  }
+test.each(looseCases)('keeps loose list %s loose when edited', (markdown) => {
+  const nodes = clone(parseRichDocument(markdown))
+  expect(nodes[0]?.attrs?.['loose']).toBe(true)
+  const firstText = listText(nodes, 'first')
+  firstText.text += ' changed'
+  const saved = saveRichDocument(markdown, nodes)
+  expect(saved).toContain('\n\n')
+  expect(parseRichDocument(saved)[0]?.attrs?.['loose']).toBe(true)
 })
 
 test('one list-looseness rule matches marked for ordinary and task lists', () => {
@@ -173,23 +184,12 @@ test('one list-looseness rule matches marked for ordinary and task lists', () =>
   }
 })
 
-test('blank lines inside fenced code and nested lists keep their parent list tight', () => {
-  const fixtures = [
-    '1. a\n   ```\n   x\n\n   y\n   ```\n2. b\n',
-    '- a\n  ```\n  x\n\n  y\n  ```\n- b\n',
-    '- Parent\n  - Child\n\n    continuation\n  - Other child\n- Sibling\n',
-    '- אב\n  - ילד\n\n    המשך\n  - ילד אחר\n- אח\n',
-  ]
-  for (const markdown of fixtures) {
-    const nodes = clone(parseRichDocument(markdown))
-    expect(nodes[0]?.attrs?.loose, markdown).toBe(false)
-    const list = nodes[0]
-    const lastItem = list?.content?.at(-1)
-    const lastText = lastItem?.content?.[0]?.content?.find((node) => node.type === 'text')
-    if (!lastText || typeof lastText.text !== 'string') throw new Error('expected the last list item text')
-    lastText.text += ' changed'
-    const saved = saveRichDocument(markdown, nodes)
-    expect(saved, markdown).not.toMatch(/(?:```\n|- Other child\n)\n(?:2\. b|- Sibling)/)
-    expect(parseRichDocument(saved)[0]?.attrs?.loose, saved).toBe(false)
-  }
+test.each(tightCases)('keeps blank lines in nested list %s tight', (markdown) => {
+  const nodes = clone(parseRichDocument(markdown))
+  expect(nodes[0]?.attrs?.['loose']).toBe(false)
+  const lastText = listText(nodes, 'last')
+  lastText.text += ' changed'
+  const saved = saveRichDocument(markdown, nodes)
+  expect(saved).not.toMatch(/(?:```\n|- Other child\n)\n(?:2\. b|- Sibling)/)
+  expect(parseRichDocument(saved)[0]?.attrs?.['loose']).toBe(false)
 })

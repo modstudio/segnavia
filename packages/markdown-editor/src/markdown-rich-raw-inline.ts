@@ -1,4 +1,5 @@
 import { Node } from '@tiptap/core'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 
 export const RAW_INLINE_NAME = 'rawInline'
 export const RAW_INLINE_ATTRIBUTE = 'data-raw-inline'
@@ -41,7 +42,22 @@ function rawSource(src: string, labels: ReadonlySet<string>): { source: string; 
   return html && (!html.startsWith('<!') ? !/\n[ \t]*\n/.test(html) : true) ? { source: html, display: html } : undefined
 }
 
-export function rawInline(labels: ReadonlySet<string> = new Set()) {
+function rawInlineAttributes() {
+  return {
+    source: {
+      default: '',
+      parseHTML: (element: HTMLElement) => element.getAttribute(RAW_INLINE_SOURCE_ATTRIBUTE) ?? '',
+      renderHTML: (attrs: unknown) => ({ [RAW_INLINE_SOURCE_ATTRIBUTE]: richJsonAttrs(attrs).source }),
+    },
+    display: {
+      default: '',
+      parseHTML: (element: HTMLElement) => element.getAttribute(RAW_INLINE_DISPLAY_ATTRIBUTE) ?? '',
+      renderHTML: (attrs: unknown) => ({ [RAW_INLINE_DISPLAY_ATTRIBUTE]: richJsonAttrs(attrs).display }),
+    },
+  }
+}
+
+export function rawInline(labels: ReadonlySet<string> = new Set()): Node {
   return Node.create({
     name: RAW_INLINE_NAME,
     group: 'inline',
@@ -50,18 +66,7 @@ export function rawInline(labels: ReadonlySet<string> = new Set()) {
     selectable: true,
     draggable: false,
     addAttributes() {
-      return {
-        source: {
-          default: '',
-          parseHTML: (element) => element.getAttribute(RAW_INLINE_SOURCE_ATTRIBUTE) ?? '',
-          renderHTML: (attrs) => ({ [RAW_INLINE_SOURCE_ATTRIBUTE]: attrs.source }),
-        },
-        display: {
-          default: '',
-          parseHTML: (element) => element.getAttribute(RAW_INLINE_DISPLAY_ATTRIBUTE) ?? '',
-          renderHTML: (attrs) => ({ [RAW_INLINE_DISPLAY_ATTRIBUTE]: attrs.display }),
-        },
-      }
+      return rawInlineAttributes()
     },
     parseHTML() {
       return [{ tag: `span[${RAW_INLINE_ATTRIBUTE}]` }]
@@ -70,10 +75,11 @@ export function rawInline(labels: ReadonlySet<string> = new Set()) {
       return ['span', { ...HTMLAttributes, [RAW_INLINE_ATTRIBUTE]: '', dir: 'auto' }]
     },
     parseMarkdown(token) {
-      return { type: RAW_INLINE_NAME, attrs: { source: token.source, display: token.display } }
+      const attrs = richJsonAttrs(token)
+      return { type: RAW_INLINE_NAME, attrs: { source: attrs.source, display: attrs.display } }
     },
     renderMarkdown(node) {
-      return typeof node.attrs?.source === 'string' ? node.attrs.source : ''
+      return richJsonAttrs(node.attrs).source ?? ''
     },
     markdownTokenizer: {
       name: RAW_INLINE_NAME,

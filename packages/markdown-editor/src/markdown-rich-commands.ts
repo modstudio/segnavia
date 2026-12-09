@@ -3,6 +3,7 @@ import { NodeSelection } from '@tiptap/pm/state'
 import { MARKDOWN_EDITOR_COMMANDS, MARKDOWN_EDITOR_KEYS, type MarkdownEditorCommand } from './markdown-editor-policy.ts'
 import type { MarkdownEditorStateDetail } from './markdown-editor-types.ts'
 import { LOCKED_BLOCK_NAME } from './markdown-rich-locked.ts'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 
 type Args = Record<string, unknown> | undefined
 type Apply = (editor: Editor, args: Args) => boolean
@@ -26,8 +27,12 @@ function headingLevel(value: unknown): 1 | 2 | 3 | 4 | 5 | 6 {
   return 1
 }
 
+function argument(args: Args, name: string): unknown {
+  return args ? Object.entries(args).find(([key]) => key === name)?.[1] : undefined
+}
+
 function stringArgument(args: Args, name: string): string {
-  const value = args?.[name]
+  const value = argument(args, name)
   return typeof value === 'string' ? value : ''
 }
 
@@ -42,7 +47,7 @@ export const RICH_COMMANDS: Readonly<Record<Exclude<MarkdownEditorCommand, 'togg
       editor
         .chain()
         .focus()
-        .toggleHeading({ level: headingLevel(args?.['level']) })
+        .toggleHeading({ level: headingLevel(argument(args, 'level')) })
         .run(),
   },
   'bullet-list': { apply: (editor) => editor.chain().focus().toggleBulletList().run() },
@@ -73,10 +78,10 @@ export const RICH_COMMANDS: Readonly<Record<Exclude<MarkdownEditorCommand, 'togg
 export function selectedLockedBlock(editor: Editor): { source: string; occurrence: number } | null {
   const selection = editor.state.selection
   if (!(selection instanceof NodeSelection) || selection.node.type.name !== LOCKED_BLOCK_NAME) return null
-  const source = typeof selection.node.attrs.source === 'string' ? selection.node.attrs.source : ''
+  const source = richJsonAttrs(selection.node.attrs).source ?? ''
   let occurrence = 0
   editor.state.doc.nodesBetween(0, selection.from, (node) => {
-    if (node.type.name === LOCKED_BLOCK_NAME && node.attrs.source === source) occurrence++
+    if (node.type.name === LOCKED_BLOCK_NAME && richJsonAttrs(node.attrs).source === source) occurrence++
   })
   return { source, occurrence }
 }
@@ -146,6 +151,6 @@ export function richEditorState(editor: Editor): RichEditorState {
     [LOCKED_BLOCK_NAME, 'locked-block'],
   ]
   const nodes = nodeNames.filter(([name]) => editor.isActive(name)).map(([, vocabulary]) => vocabulary)
-  for (let level = 1; level <= 6; level++) if (editor.isActive('heading', { level })) nodes.push(`heading-${level}`)
+  for (let level = 1; level <= 6; level++) if (editor.isActive('heading', { level })) nodes.push(`heading-${String(level)}`)
   return { marks, nodes, canUndo: editor.can().undo(), canRedo: editor.can().redo() }
 }

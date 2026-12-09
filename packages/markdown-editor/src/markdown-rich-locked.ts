@@ -1,5 +1,6 @@
 import { isDiagramFence, isGithubAlertBlock } from '@segnavia/html'
 import { Node, type JSONContent } from '@tiptap/core'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 
 export const LOCKED_BLOCK_NAME = 'lockedBlock'
 const FOOTNOTE_OPENING = /^ {0,3}\[\^/m
@@ -72,7 +73,7 @@ export function isSilentToken(token: MarkedToken): boolean {
   return token.type === 'def' || (token.type === 'html' && isHtmlComment(token.raw))
 }
 
-export function lockedNode(source: string, label?: string | undefined): JSONContent {
+export function lockedNode(source: string, label?: string): JSONContent {
   return { type: LOCKED_BLOCK_NAME, attrs: { source, label: label ?? null, dir: 'auto' } }
 }
 
@@ -92,7 +93,7 @@ export const LockedBlock = Node.create({
     return ['div', { ...HTMLAttributes, 'data-locked-block': '', dir: 'auto' }]
   },
   renderMarkdown(node) {
-    return typeof node.attrs?.source === 'string' ? node.attrs.source : ''
+    return richJsonAttrs(node.attrs).source ?? ''
   },
   markdownTokenizer: {
     name: 'lockedFence',

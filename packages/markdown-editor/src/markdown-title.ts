@@ -13,7 +13,7 @@ export function splitLeadingHeading(markdown: string): LeadingHeadingSplit {
   while (index < lines.length && lines[index]?.trim() === '') index++
   const line = lines[index]
   const match = line === undefined ? null : LEADING_HEADING.exec(line)
-  const title = match?.[1] || null
+  const title = match?.[1] ?? null
   if (!title) return { title: null, editable: markdown, retained: '' }
   const heading = lines.slice(0, index + 1).join('\n')
   const retained = markdown[heading.length] === '\n' ? `${heading}\n` : heading

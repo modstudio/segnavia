@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/core'
 import type { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { richMarkdownManager, richSchema, scopedRichMarkdownManager } from './markdown-rich-extensions.ts'
@@ -7,13 +8,16 @@ import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-ric
 import { richJsonAttrs, type RichJsonAttrs } from './markdown-rich-json.ts'
 
 interface Json {
-  type?: string | undefined
-  text?: string | undefined
-  attrs?: RichJsonAttrs | undefined
-  marks?: Json[] | undefined
-  content?: Json[] | undefined
+  type: string
+  text?: string
+  attrs?: RichJsonAttrs
+  marks?: JsonMark[]
+  content?: Json[]
 }
-export type RichDocumentNode = Json | Node
+interface JsonMark extends Json {
+  type: string
+}
+export type RichDocumentNode = JSONContent | Node
 interface Block {
   raw: string
   sep: string
@@ -53,6 +57,13 @@ interface SemanticRecord {
   marks?: unknown
   attrs?: unknown
 }
+interface CanonicalRecord {
+  type: string
+  text?: string | undefined
+  attrs?: Record<string, unknown> | undefined
+  marks?: unknown[] | undefined
+  content?: unknown[] | undefined
+}
 function isSemanticRecord(value: unknown): value is SemanticRecord {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -60,10 +71,16 @@ function recordValue(record: object, name: string): unknown {
   return Object.entries(record).find(([key]) => key === name)?.[1]
 }
 function isJson(value: unknown): value is Json {
-  return isRecord(value)
+  return isRecord(value) && typeof recordValue(value, 'type') === 'string'
 }
 function jsonNodes(value: unknown): Json[] {
   return Array.isArray(value) ? value.filter(isJson) : []
+}
+function isJsonMark(value: unknown): value is JsonMark {
+  return isJson(value)
+}
+function jsonMarks(value: unknown): JsonMark[] {
+  return Array.isArray(value) ? value.filter(isJsonMark) : []
 }
 function markedTokens(value: unknown): MarkedToken[] {
   if (!Array.isArray(value)) return []
@@ -86,19 +103,18 @@ function keptAttrs(attrs: Record<string, unknown>): Record<string, unknown> | un
   return Object.keys(kept).length ? kept : undefined
 }
 function canonical(node: Json): unknown {
-  const next: Record<string, unknown> = { type: node.type }
+  const next: CanonicalRecord = { type: node.type }
   if (typeof node.text === 'string') next.text = node.text
   const attrs = node.attrs ? keptAttrs(Object.fromEntries(Object.entries(node.attrs))) : undefined
   if (attrs) next.attrs = attrs
-  const marks = jsonNodes(node.marks)
+  const marks = jsonMarks(node.marks)
   const content = jsonNodes(node.content)
   if (marks.length) next.marks = marks.map(canonical)
   if (content.length) next.content = content.map(canonical)
   return next
 }
 function asJson(node: RichDocumentNode): Json {
-  if (!(node instanceof Node)) return node
-  const json: unknown = node.toJSON()
+  const json: unknown = node instanceof Node ? node.toJSON() : node
   if (!isJson(json)) throw new Error('Rich Markdown node did not serialize to an object.')
   return json
 }
@@ -123,7 +139,8 @@ function parseBlock(manager: MarkdownManager, token: MarkedToken, raw: string, l
   if (isSilentToken(token)) return []
   if (isLockedToken(token, lockedFences)) return [lockedNode(raw, lockedFenceLabel(lockedFences, token.lang))]
   const parsed = manager.parse(raw)
-  return jsonNodes(Node.fromJSON(richSchema(), parsed).toJSON().content)
+  const json: unknown = Node.fromJSON(richSchema(), parsed).toJSON()
+  return isJson(json) ? json.content ?? [] : []
 }
 
 function definitionLabels(tokens: readonly MarkedToken[]): Set<string> {
@@ -241,7 +258,8 @@ function semantic(value: unknown, attrNodeType?: unknown): unknown {
 }
 
 function sameDocument(markdown: string, nodes: Json[], manager: MarkdownManager): boolean {
-  const parsed = Node.fromJSON(richSchema(), manager.parse(markdown)).toJSON().content ?? []
+  const document: unknown = Node.fromJSON(richSchema(), manager.parse(markdown)).toJSON()
+  const parsed = isJson(document) ? document.content ?? [] : []
   return JSON.stringify(semantic(parsed)) === JSON.stringify(semantic(nodes))
 }
 
@@ -320,7 +338,7 @@ function serializeNodes(nodes: readonly RichDocumentNode[], definitionLabels: Re
     text:
       node.type === 'text' &&
       typeof node.text === 'string' &&
-      !jsonNodes(node.marks).some((mark) => mark.type === 'link')
+      !jsonMarks(node.marks).some((mark) => mark.type === 'link')
         ? node.text.replaceAll('[', textOpenMarker).replaceAll(']', textCloseMarker)
         : node.text,
     attrs:
@@ -330,7 +348,7 @@ function serializeNodes(nodes: readonly RichDocumentNode[], definitionLabels: Re
             source: node.attrs.source.replaceAll('&', marker).replaceAll('\\[', openMarker).replaceAll('\\]', closeMarker),
           }
         : node.attrs,
-    content: jsonNodes(node.content).map(protect),
+    ...(node.content === undefined ? {} : { content: node.content.map(protect) }),
   })
   const manager = scopedRichMarkdownManager(definitionLabels)
   const render = (content: Json[]) =>
@@ -406,7 +424,7 @@ function stitch(entry: CachedOriginal, edited: readonly RichDocumentNode[], keys
   return `${out.replace(/\n+$/, '')}\n`
 }
 
-export function parseRichDocument(markdown: string, options: RichDocumentOptions = {}): Json[] {
+export function parseRichDocument(markdown: string, options: RichDocumentOptions = {}): JSONContent[] {
   return [...dropTrailingEmptyParagraph(originalEntry(markdown, options).nodes)]
 }
 export function saveRichDocument(original: string, edited: readonly RichDocumentNode[], options: RichDocumentOptions = {}): string {

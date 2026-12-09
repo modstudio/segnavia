@@ -19,7 +19,7 @@ export type RawInlineIndicationDetail = Readonly<{
 const rawInlineSelector = `[${RAW_INLINE_ATTRIBUTE}]`
 
 export function rawInlineElement(target: EventTarget | null): HTMLElement | null {
-  return target && 'closest' in target ? (target as HTMLElement).closest<HTMLElement>(rawInlineSelector) : null
+  return target instanceof Element ? target.closest<HTMLElement>(rawInlineSelector) : null
 }
 
 interface SelectionEditor {
@@ -46,9 +46,9 @@ function directionContext(atom: HTMLElement): { dir: TextDirection | undefined; 
   for (let element: Element | null = atom; element && (!dir || !lang); ) {
     const declaredDir = element.getAttribute('dir')
     if (!dir && (declaredDir === 'ltr' || declaredDir === 'rtl')) dir = declaredDir
-    if (!lang) lang = element.getAttribute('lang') || undefined
+    lang ??= element.getAttribute('lang') ?? undefined
     const root = element.getRootNode()
-    element = element.parentElement ?? (root && 'host' in root ? (root as ShadowRoot).host : null)
+    element = element.parentElement ?? (root instanceof ShadowRoot ? root.host : null)
   }
   return { dir, lang }
 }
@@ -83,28 +83,28 @@ export class RawInlineIndicator {
     this.dispatch = dispatch
   }
 
-  pointerEnter(atom: HTMLElement) {
+  pointerEnter(atom: HTMLElement): void {
     this.pointer = atom
     this.emit()
   }
 
-  pointerLeave(atom: HTMLElement) {
+  pointerLeave(atom: HTMLElement): void {
     if (this.pointer === atom) this.pointer = null
     this.emit()
   }
 
-  selectionSelect(atom: HTMLElement | null) {
+  selectionSelect(atom: HTMLElement | null): void {
     this.selection = atom
     this.emit()
   }
 
-  end() {
+  end(): void {
     this.pointer = null
     this.selection = null
     this.emit()
   }
 
-  private emit() {
+  private emit(): void {
     const next = this.selection ? detail(this.selection, 'selection') : this.pointer ? detail(this.pointer, 'pointer') : null
     const key = JSON.stringify(next)
     if (key === this.key) return

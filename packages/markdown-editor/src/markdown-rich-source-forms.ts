@@ -44,6 +44,12 @@ function nodeAttrs(node: JSONContent): FormAttrs {
   return richJsonAttrs(node.attrs)
 }
 
+function parentAttrs(context: RenderContext): RichJsonAttrs {
+  const meta: unknown = context.meta
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return {}
+  return richJsonAttrs(Object.entries(meta).find(([key]) => key === 'parentAttrs')?.[1])
+}
+
 function sourceFormAttrs(names: readonly string[]) {
   return Object.fromEntries(names.map((name) => [name, hidden()]))
 }
@@ -69,8 +75,8 @@ function safeTitleQuote(value: unknown, quote: unknown): string {
 }
 
 function fenceCloseRegex(fence: string, flags = ''): RegExp {
-  const character = fence[0] === '~' ? '~' : '`'
-  return new RegExp(`^ {0,3}${character}{${fence.length},}[ \\t]*$`, flags)
+  const character = fence.startsWith('~') ? '~' : '`'
+  return new RegExp(`^ {0,3}${character}{${String(fence.length)}},}[ \\t]*$`, flags)
 }
 
 function fenceAttrs(token: Token): FormAttrs {
@@ -101,7 +107,7 @@ function longestFenceRun(content: string, character: string): number {
 }
 
 function safeFallbackFence(content: string, recorded: string): string {
-  const firstCharacter = recorded[0] === '~' ? '~' : '`'
+  const firstCharacter = recorded.startsWith('~') ? '~' : '`'
   for (const character of [firstCharacter, firstCharacter === '~' ? '`' : '~']) {
     const fence = character.repeat(Math.max(3, longestFenceRun(content, character) + 1))
     if (fenceIsSafe(content, fence)) return fence
@@ -124,7 +130,8 @@ function rowCells(line: string): { start: number; end: number }[] {
   const bounds = [-1, ...pipes, line.length]
   const cells = bounds.slice(0, -1).map((left, index) => ({ start: left + 1, end: bounds[index + 1] ?? line.length }))
   if (cells[0] && !line.slice(cells[0].start, cells[0].end).trim()) cells.shift()
-  if (cells.at(-1) && !line.slice(cells.at(-1)?.start, cells.at(-1)?.end).trim()) cells.pop()
+  const last = cells.at(-1)
+  if (last && !line.slice(last.start, last.end).trim()) cells.pop()
   return cells
 }
 
@@ -298,9 +305,9 @@ function extendListItem(extension: AnyExtension): AnyExtension {
         helpers,
         () => {
           if (context.parentType === 'bulletList')
-            return `${richJsonAttrs(context.meta?.parentAttrs).sourceBulletMarker ?? '-'} `
+            return `${parentAttrs(context).sourceBulletMarker ?? '-'} `
           if (context.parentType === 'orderedList')
-            return orderedMarker({ ...richJsonAttrs(context.meta?.parentAttrs), ...nodeAttrs(node) }, context.index ?? 0)
+            return orderedMarker({ ...parentAttrs(context), ...nodeAttrs(node) }, context.index)
           return '- '
         },
         context,
@@ -343,7 +350,7 @@ export function taskItemSourceExtension(extension: AnyExtension): AnyExtension {
   return extension.extend({
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers, context) {
       const checked = nodeAttrs(node).checked ? 'x' : ' '
-      const marker = richJsonAttrs(context.meta?.parentAttrs).sourceBulletMarker ?? '-'
+      const marker = parentAttrs(context).sourceBulletMarker ?? '-'
       return renderNestedMarkdownContent(node, helpers, `${marker} [${checked}] `)
     },
   })

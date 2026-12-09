@@ -10,6 +10,16 @@ function recordValue(value: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value))
 }
 
+function namedValue(record: Record<string, unknown>, name: string): unknown {
+  return Object.entries(record).find(([key]) => key === name)?.[1]
+}
+
+function omitMeaningless(key: string, item: unknown, nodeType: unknown, options: MeaningfulOptions): boolean {
+  if (key === 'dir' || isRecordedSourceAttr(key, nodeType) || item === null || item === undefined) return true
+  if (!options.keepEmptyArrays && Array.isArray(item) && item.length === 0) return true
+  return Boolean(options.omitDefaultTableSpans && (key === 'colspan' || key === 'rowspan') && item === 1)
+}
+
 export function isRecordedSourceAttr(key: string, nodeType: unknown): boolean {
   return key.startsWith('source') && !(nodeType === RAW_INLINE_NAME && key === 'source')
 }
@@ -18,12 +28,10 @@ export function meaningfulAttributes(value: unknown, options: MeaningfulOptions 
   if (Array.isArray(value)) return value.map((item) => meaningfulAttributes(item, options))
   if (!value || typeof value !== 'object') return value
   const record = recordValue(value)
-  const nodeType = record['type'] ?? attrNodeType
+  const nodeType = namedValue(record, 'type') ?? attrNodeType
   const out: Record<string, unknown> = {}
   for (const [key, item] of Object.entries(record)) {
-    if (key === 'dir' || isRecordedSourceAttr(key, nodeType) || item === null || item === undefined) continue
-    if (!options.keepEmptyArrays && Array.isArray(item) && item.length === 0) continue
-    if (options.omitDefaultTableSpans && (key === 'colspan' || key === 'rowspan') && item === 1) continue
+    if (omitMeaningless(key, item, nodeType, options)) continue
     const next = meaningfulAttributes(item, options, key === 'attrs' ? nodeType : undefined)
     if (next && typeof next === 'object' && !Array.isArray(next) && Object.keys(next).length === 0) continue
     out[key] = next

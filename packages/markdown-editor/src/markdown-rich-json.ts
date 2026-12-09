@@ -1,4 +1,4 @@
-export interface RichJsonAttrs {
+export interface RichJsonAttrs extends Record<string, unknown> {
   checked?: boolean | undefined
   colspan?: number | undefined
   dir?: string | undefined
@@ -11,7 +11,7 @@ export interface RichJsonAttrs {
   parentAttrs?: RichJsonAttrs | undefined
   rowspan?: number | undefined
   source?: string | undefined
-  sourceBulletMarker?: string | undefined
+  sourceBulletMarker?: string | null | undefined
   sourceClosingFence?: string | undefined
   sourceColumns?: number | undefined
   sourceDelimiter?: string | undefined
@@ -23,8 +23,8 @@ export interface RichJsonAttrs {
   sourceInfoBefore?: string | undefined
   sourceKeepWrittenNumbers?: boolean | undefined
   sourceNumber?: string | undefined
-  sourceOrderedDelimiter?: string | undefined
-  sourceOrderedNumbers?: Array<string | undefined> | undefined
+  sourceOrderedDelimiter?: string | null | undefined
+  sourceOrderedNumbers?: (string | undefined)[] | undefined
   sourceRow?: string | null | undefined
   sourceSetextUnderline?: string | null | undefined
   sourceSignature?: string | undefined
