@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/render",
   "description": "Offline PDF and image rendering for Segnavia documents.",
-  "version": "0.66.4",
+  "version": "0.66.5",
   "type": "module",
   "license": "MIT",
   "repository": {
