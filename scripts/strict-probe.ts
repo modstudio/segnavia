@@ -17,7 +17,7 @@ export function parseRoot(value: string | undefined): StrictSourceRoot {
   throw new Error('Usage: bun run strict:probe <packages/name|scripts|fixtures>')
 }
 
-export function strictProbeEslintConfig(root: StrictSourceRoot) {
+export function strictProbeEslintConfig(root: StrictSourceRoot): ReturnType<typeof strictReportEslintConfig> {
   return strictReportEslintConfig([root])
 }
 

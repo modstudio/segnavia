@@ -4,7 +4,9 @@ The `CI` workflow runs for every pull request to `main` and every push to
 `main`. The only required check is the final `CI passed` job. It reports
 success only when every job below succeeds:
 
-- `check` installs the locked dependencies and runs `bun run check` on Ubuntu.
+- `check` checks out full history, installs the locked dependencies and runs
+  `bun run check` on Ubuntu. Full history supplies the merge base with
+  `origin/main` used by the strict-finding comparison.
 - `build-demo` builds the browser demo on Ubuntu. The demo writes its own
   `audio/tone.wav`, then the job uploads `out/` for the verifier jobs.
 - `verify-demo` downloads that build and runs three Ubuntu jobs, each with one
@@ -80,6 +82,14 @@ Biome and type checks still cover the repository. Unit tests run for:
 
 Markdown files and `docs/` select no tests. A rename counts as both its old and
 its new path.
+
+The `strict-ratchet` part of the staged check compares the working tree with
+`HEAD`. It runs strict ESLint on staged TypeScript files and strict TypeScript
+on their containing roots, and refuses only findings introduced by the change.
+The pre-push hook runs `bun run check --changed`; that branch scope compares
+the working tree with the merge base of `origin/main`, includes transitive
+package importers, and is the same comparison used by the CI check job. A
+staged pass therefore does not promise a branch pass.
 
 Run `bun run check --changed` by hand for the same focused check against the
 branch diff from its merge base with `origin/main`. Package-shape checks and

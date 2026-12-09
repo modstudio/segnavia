@@ -77,6 +77,11 @@ another tool's API.
   them under the strict compiler flags. Configure a rule in its owner's
   config; never suppress one inline (`checkTypeScriptSuppressions`).
   Cognitive complexity is capped in both.
+- Every change is responsible for the strict ESLint and TypeScript findings it
+  introduces. The `strict-ratchet` check compares the change with its real base;
+  existing findings may remain, measured findings may hold or shrink, and
+  findings may move with their code, but no baseline or suppression records the
+  debt.
 - A source file stops at ESLint's `max-lines` cap of 300 code lines. A file
   over the cap may shrink but never grow: split out a concern rather than
   add to it, and never raise the cap.
