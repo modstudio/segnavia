@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test'
 import { Deck, limitRefusal } from '@segnavia/format'
 import { PLACED_PDF_SOURCES } from '@segnavia/html'
 import { degrees, PDFDocument, PDFName, PDFNumber } from 'pdf-lib'
-import { parseBookPdfOptions } from './book-options.ts'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
 import { copyLimits, enforceDeckLimits, innerLimits, parseComposedRenderOptions, parseRenderOptions, type RenderOptions } from './options.ts'
 import { parseRenderCallOptions } from './render-call-options.ts'
@@ -113,7 +112,7 @@ test('only vector-composing PDF operations create a placed PDF registry', () => 
   expect(parseRenderOptions({ placements }).placements?.[PLACED_PDF_SOURCES]).toBeUndefined()
   expect(parseRenderCallOptions('pagePdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
   expect(parseRenderCallOptions('pagesPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
-  expect(parseBookPdfOptions({ placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
+  expect(parseRenderCallOptions('bookPdf', { placements }).placements?.[PLACED_PDF_SOURCES]).toBeInstanceOf(Map)
 })
 
 test('placed PDF validation replaces host rotation and UserUnit with source facts', async () => {

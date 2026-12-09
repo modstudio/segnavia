@@ -35,15 +35,17 @@ export const PAGES_PDF_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['skipRefused', 're
 export const BOOK_PDF_HOST_PATHS = PAGE_PDF_HOST_PATHS
 export const BOOK_PLAN_HOST_PATHS = PAGE_PDF_HOST_PATHS.filter(([key]) => key !== 'preflight')
 type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
+type BookPlanHostKey = Extract<(typeof BOOK_PLAN_HOST_PATHS)[number], readonly [string]>[0]
 
 export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
   PagePdfHostKey,
   true
 >
 export const BOOK_PDF_HOST_OPTION_KEYS = PAGE_PDF_HOST_OPTION_KEYS
-export const BOOK_PLAN_HOST_OPTION_KEYS = Object.fromEntries(
-  BOOK_PLAN_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
-) as Record<string, true>
+export const BOOK_PLAN_HOST_OPTION_KEYS = Object.fromEntries(BOOK_PLAN_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
+  BookPlanHostKey,
+  true
+>
 
 interface UnionIssue {
   errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
@@ -116,10 +118,13 @@ function serializableRenderShape(call: SchemaCall) {
   }
 }
 
-function asOfShape(call: SchemaCall) {
-  const zone = stringOption(call, 'asOf.zone').refine((value) => value === undefined || Zone.safeParse(value).success, {
-    error: (issue) => `asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(issue.input)} to an accepted zone.`,
-  })
+function asOfShape(call: SchemaCall, validateZone = false) {
+  const stringZone = stringOption(call, 'asOf.zone')
+  const zone = validateZone
+    ? stringZone.refine((value) => value === undefined || Zone.safeParse(value).success, {
+        error: (issue) => `asOf.zone must be a time zone accepted by Intl.DateTimeFormat; change ${JSON.stringify(issue.input)} to an accepted zone.`,
+      })
+    : stringZone
   const asOf = unknownFirstRenderObject(
     call,
     ['asOf'],
@@ -185,7 +190,7 @@ export const BookPdfOptionsSchema = unknownFirstRenderObject(
     ...serializableRenderShape('bookPdf'),
     preflight: renderPreflightSchema('bookPdf').optional(),
     protection: protectionSchema('bookPdf').optional(),
-    ...asOfShape('bookPdf'),
+    ...asOfShape('bookPdf', true),
     watermark: watermarkSchema('bookPdf').optional(),
     plan: planSchema().optional(),
     breaks: breaksSchema('bookPdf'),
@@ -196,7 +201,7 @@ export const BookPdfOptionsSchema = unknownFirstRenderObject(
 export const BookPlanOptionsSchema = unknownFirstRenderObject(
   'bookPlan',
   [],
-  { ...serializableRenderShape('bookPlan'), ...asOfShape('bookPlan'), breaks: breaksSchema('bookPlan') },
+  { ...serializableRenderShape('bookPlan'), ...asOfShape('bookPlan', true), breaks: breaksSchema('bookPlan') },
   'bookPlan options need to be an object; pass an options object to clear this refusal.',
 )
 

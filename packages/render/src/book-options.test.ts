@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { Plan } from '@segnavia/format'
-import { parseBookPdfOptions, parseBookPlanOptions } from './book-options.ts'
 import { RenderRefusedError } from './errors.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
 
 const refusalRows = [
   ['bookPdf', { extra: true }, 'bookPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
@@ -44,21 +45,19 @@ const refusalRows = [
     'The protection.ownerPassword field needs a non-empty string; pass a non-empty password, or omit protection.ownerPassword to clear this refusal.',
   ],
   ['bookPdf', { plan: { version: 8 } }, 'version: version must be 9; compute a new plan to clear this refusal'],
-  ['bookPdf', { breaks: [1] }, null],
+  ['bookPdf', { breaks: [1] }, 'bookPdf options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.'],
 ] as const
 
 test.each(refusalRows)('characterizes %s option refusal %#', (call, value, message) => {
-  const parse = call === 'bookPdf' ? parseBookPdfOptions : parseBookPlanOptions
-  if (message === null) {
-    expect(parse(value as never)).toMatchObject(value)
-    return
-  }
-  expect(() => parse(value as never)).toThrow(message)
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
 })
 
 test('turns an invalid saved plan field into a render refusal', () => {
-  expect(() => parseBookPdfOptions({ plan: { version: 3 } } as never)).toThrow(RenderRefusedError)
-  expect(() => parseBookPdfOptions({ plan: { version: 8 } } as never)).toThrow('version: version must be 9')
+  expect(() => parseRenderCallOptions('bookPdf', { plan: { version: 3 } } as never)).toThrow(RenderRefusedError)
+  expect(() => parseRenderCallOptions('bookPdf', { plan: { version: 8 } } as never)).toThrow('version: version must be 9')
 })
 
 test('parses a saved plan structure before the document page limit is known', () => {
@@ -94,5 +93,5 @@ test('parses a saved plan structure before the document page limit is known', ()
     records: {},
   } satisfies Plan
 
-  expect(parseBookPdfOptions({ plan }).plan).toEqual(plan)
+  expect(parseRenderCallOptions('bookPdf', { plan }).plan).toEqual(plan)
 })

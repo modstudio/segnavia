@@ -1,4 +1,3 @@
-import { parseBookPdfOptions } from '../book-options.ts'
 import { directoryFontSource } from '../directory-font-source.ts'
 import { parseDeckPdfOptions } from '../entry-options.ts'
 import { type InputRefusal, inputRefusalJson, RenderRefusedError } from '../errors.ts'
@@ -112,7 +111,7 @@ function renderRequest(renderer: Renderer, request: RenderRequest, options: Reco
     case 'pages':
       return renderer.pagesPdf(request.document as never[], parseRenderCallOptions('pagesPdf', options as never))
     case 'book':
-      return renderer.bookPdf(request.document as never, parseBookPdfOptions(options as never))
+      return renderer.bookPdf(request.document as never, parseRenderCallOptions('bookPdf', options as never))
     case 'deck':
       return renderer.deckPdf(request.document as never, parseDeckPdfOptions(options as never))
   }

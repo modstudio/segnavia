@@ -17,7 +17,7 @@ import type {
 } from './options.ts'
 import type { MergedPdf, MergePart } from './pdf-merge.ts'
 import type { PdfOptions } from './protection-options.ts'
-import type { PagePdfDataOptions, PagesPdfDataOptions } from './render-option-schemas.ts'
+import type { BookPdfDataOptions, BookPlanDataOptions, PagePdfDataOptions, PagesPdfDataOptions } from './render-option-schemas.ts'
 import type { DeckVideo, DeckVideoOptions } from './video-options.ts'
 import type { Watermark } from './watermark-options.ts'
 
@@ -62,6 +62,16 @@ type PagesPdfHostFields = PagePdfHostFields | 'imposition' | 'skipRefused'
 type PagesPdfHostExtensions = OptionalHostOptions<Omit<LegacyPagesPdfOptions, keyof PagesPdfDataOptions>> & {
   [Field in PagesPdfHostFields]?: HostExtendedField<PagesPdfDataOptions[Field], LegacyPagesPdfOptions[Field]> | undefined
 }
+type LegacyBookPdfOptions = ComposedRenderInput & PdfOptions & AsOfInputs & { motifs?: MotifsOptions; plan?: Plan; breaks?: string[]; watermark?: Watermark }
+type BookPdfHostFields = PagePdfHostFields
+type BookPdfHostExtensions = OptionalHostOptions<Omit<LegacyBookPdfOptions, keyof BookPdfDataOptions>> & {
+  [Field in BookPdfHostFields]?: HostExtendedField<BookPdfDataOptions[Field], LegacyBookPdfOptions[Field]> | undefined
+}
+type LegacyBookPlanOptions = RenderOptions & AsOfInputs & { motifs?: MotifsOptions; breaks?: string[] }
+type BookPlanHostFields = 'origins' | 'effects' | 'asOf' | 'pageWidths'
+type BookPlanHostExtensions = OptionalHostOptions<Omit<LegacyBookPlanOptions, keyof BookPlanDataOptions>> & {
+  [Field in BookPlanHostFields]?: HostExtendedField<BookPlanDataOptions[Field], LegacyBookPlanOptions[Field]> | undefined
+}
 export type PagePdfOptions = SchemaOptionsWithHostExtensions<PagePdfDataOptions, PagePdfHostExtensions>
 export type ParsedPagePdfOptions = ParsedPageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 export type PagesPdfOptions = SchemaOptionsWithHostExtensions<PagesPdfDataOptions, PagesPdfHostExtensions>
@@ -69,9 +79,9 @@ export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
   imposition?: ImpositionInput
   skipRefused?: { report(refused: readonly InputRefusal[]): void }
 }
-export type BookPdfOptions = ComposedRenderInput & PdfOptions & AsOfInputs & { motifs?: MotifsOptions; plan?: Plan; breaks?: string[]; watermark?: Watermark }
+export type BookPdfOptions = SchemaOptionsWithHostExtensions<BookPdfDataOptions, BookPdfHostExtensions>
 export type ParsedBookPdfOptions = ParsedComposedRenderOptions<BookPdfOptions>
-export type BookPlanOptions = RenderOptions & AsOfInputs & { motifs?: MotifsOptions; breaks?: string[] }
+export type BookPlanOptions = SchemaOptionsWithHostExtensions<BookPlanDataOptions, BookPlanHostExtensions>
 export interface StampPdfOptions extends PdfOptions, Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget'> {
   watermark?: Watermark
   limits?: Limits

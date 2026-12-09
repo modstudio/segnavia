@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
-import { type ImpositionInput, Limits, type OriginApproval } from '@segnavia/format'
+import { type ImpositionInput, Limits, type OriginApproval, type Plan } from '@segnavia/format'
 import { z } from 'zod'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS, renderOptionJsonSchemas } from './render-option-schemas.ts'
-import type { PagePdfOptions, PagesPdfOptions } from './renderer.ts'
+import type { BookPdfOptions, BookPlanOptions, PagePdfOptions, PagesPdfOptions } from './renderer.ts'
 
 const imposition: ImpositionInput = {
   paper: 'letter',
@@ -41,7 +41,7 @@ test('treats an explicitly undefined host callback as absent', () => {
   expect(parseRenderCallOptions('pagePdf', { preflight: { profile: 'strict', report: undefined } }).preflight).toMatchObject({ seed: [] })
 })
 
-const sharedDataSample = {
+const sharedRenderDataSample = {
   edition: 'proof',
   origins: [{ origin: 'https://assets.example', kinds: ['image', 'font'] }],
   css: 'html { color: black }',
@@ -53,15 +53,43 @@ const sharedDataSample = {
   effects: { raster: { dpi: 144, quality: 80 } },
   moment: 0,
   asOf: { zone: 'UTC' },
+} as const
+
+const pagePdfDataSample = {
+  ...sharedRenderDataSample,
   preflight: { profile: 'strict' },
   protection: { ownerPassword: 'owner', permissions: { print: 'low' } },
   watermark: { text: 'Draft', opacity: 0.5 },
   metadata: { title: 'Title' },
 } as const
 
+const plan: Plan = {
+  version: 9,
+  fingerprint: 'saved',
+  breaks: [],
+  pages: [],
+  folios: [],
+  folioPrints: [],
+  numberingTotals: [],
+  total: '0',
+  documentFolios: [],
+  documentTotal: '0',
+  recordTotals: {},
+  records: {},
+}
+
 const renderOptionSamples = {
-  pagePdf: sharedDataSample,
-  pagesPdf: { ...sharedDataSample, imposition, skipRefused: false },
+  bookPdf: {
+    ...sharedRenderDataSample,
+    preflight: { profile: 'strict' },
+    protection: { ownerPassword: 'owner', permissions: { print: 'low' } },
+    watermark: { text: 'Draft', opacity: 0.5 },
+    plan,
+    breaks: ['chapter-2'],
+  },
+  bookPlan: { ...sharedRenderDataSample, breaks: ['chapter-2'] },
+  pagePdf: pagePdfDataSample,
+  pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: false },
 } as const satisfies Record<keyof typeof RENDER_OPTION_SCHEMAS, unknown>
 
 test('schema output survives render-call parsing for every render option schema', () => {
@@ -140,7 +168,12 @@ test.each(refusalRows)('keeps schema and method outcomes equal for %s %#', (call
 
 test('emits input JSON Schema for render options and host limits', () => {
   const schemas = renderOptionJsonSchemas()
-  expect(schemas).toMatchObject({
+  const plainSchemas = JSON.parse(JSON.stringify(schemas)) as Record<string, { properties?: Record<string, unknown>; type?: string }>
+  const planSchema = plainSchemas.bookPdf?.properties?.plan
+  if (planSchema === undefined) throw new Error('bookPdf JSON Schema needs a plan property')
+  const planBranches = (planSchema as { anyOf: Array<{ type?: string }> }).anyOf
+  expect(planBranches.some((branch) => branch.type === 'object')).toBe(true)
+  expect(plainSchemas).toMatchObject({
     pagePdf: {
       type: 'object',
       properties: {
@@ -149,6 +182,13 @@ test('emits input JSON Schema for render options and host limits', () => {
         preflight: { properties: { profile: { anyOf: expect.any(Array) } } },
       },
     },
+    bookPdf: {
+      type: 'object',
+      properties: {
+        breaks: { type: 'array', items: { type: 'string' } },
+      },
+    },
+    bookPlan: { type: 'object', properties: { breaks: { type: 'array', items: { type: 'string' } } } },
     pagesPdf: { type: 'object' },
   })
   expect(z.toJSONSchema(Limits, { io: 'input' })).toMatchObject({ type: 'object' })
@@ -197,6 +237,15 @@ test('derived option types accept readonly, iterable and callback values typed c
     metadata: { title: 'Title' },
   }
   const pages: PagesPdfOptions = { origins: approvals, imposition, skipRefused: { report: () => undefined } }
+  const bookPdf: BookPdfOptions = {
+    origins: new Set(approvals),
+    preflight: { profile: 'strict', report: () => undefined },
+    plan,
+    breaks: ['chapter-2'],
+  }
+  const bookPlan: BookPlanOptions = { asOf: undefined, origins: approvals, breaks: ['chapter-2'] }
   expect(parseRenderCallOptions('pagePdf', page).origins).toEqual([...approvals])
   expect(parseRenderCallOptions('pagesPdf', pages).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('bookPdf', bookPdf).origins).toEqual([...approvals])
+  expect(parseRenderCallOptions('bookPlan', bookPlan).origins).toEqual([...approvals])
 })
