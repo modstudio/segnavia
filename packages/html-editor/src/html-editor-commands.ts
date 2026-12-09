@@ -1,9 +1,4 @@
-import {
-  HTML_PROFILE_DIRECTIONS,
-  type HtmlProfile,
-  type HtmlProfileAlignment,
-  type HtmlProfileHeadingLevel,
-} from '@segnavia/html'
+import { HTML_PROFILE_DIRECTIONS, type HtmlProfile, type HtmlProfileAlignment, type HtmlProfileHeadingLevel } from '@segnavia/html'
 import type { Editor } from '@tiptap/core'
 import { htmlEditorBlockTypes } from './html-editor-extensions.ts'
 import { HTML_EDITOR_COMMANDS, type HtmlEditorCommand, type HtmlEditorCommands } from './html-editor-policy.ts'
