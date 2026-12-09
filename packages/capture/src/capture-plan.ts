@@ -8,10 +8,11 @@ export function resolveDevices(devices: readonly unknown[] | undefined): readonl
   if (devices === undefined) return DEFAULT_DEVICES
   if (devices.length === 0) throw new Error(`The device list is empty. ${DEVICE_REFUSAL}`)
   const resolved: Device[] = []
-  for (const device of devices) {
-    if (!DEVICES.includes(device as Device)) throw new Error(`The device ${JSON.stringify(device)} is not listed. ${DEVICE_REFUSAL}`)
-    if (resolved.includes(device as Device)) throw new Error(`The device ${JSON.stringify(device)} is repeated. ${DEVICE_REFUSAL}`)
-    resolved.push(device as Device)
+  for (const candidate of devices) {
+    const device = DEVICES.find((value) => value === candidate)
+    if (device === undefined) throw new Error(`The device ${JSON.stringify(candidate)} is not listed. ${DEVICE_REFUSAL}`)
+    if (resolved.includes(device)) throw new Error(`The device ${JSON.stringify(device)} is repeated. ${DEVICE_REFUSAL}`)
+    resolved.push(device)
   }
   return resolved
 }
@@ -42,9 +43,11 @@ export function capturePlan<Flow>(
 }
 
 export function assembleManifest(manifest: Manifest, results: readonly DeviceFlowShots[]): Manifest {
-  const deviceShots = Object.fromEntries(
-    DEVICE_SHOT_DEVICES.flatMap((device) => (manifest.deviceShots?.[device] ? [[device, { ...manifest.deviceShots[device] }]] : [])),
-  ) as NonNullable<Manifest['deviceShots']>
+  const deviceShots: NonNullable<Manifest['deviceShots']> = {}
+  for (const device of DEVICE_SHOT_DEVICES) {
+    const shots = manifest.deviceShots?.[device]
+    if (shots !== undefined) deviceShots[device] = { ...shots }
+  }
   const assembled: Manifest = {
     ...manifest,
     shots: { ...manifest.shots },

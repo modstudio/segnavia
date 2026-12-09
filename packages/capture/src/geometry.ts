@@ -41,16 +41,20 @@ export function chooseArrowSide(box: Box, viewport: PixelSize, preferred: Side |
   const room = roomAround(box, viewport)
   if (preferred !== 'auto') {
     if (room[preferred] < MIN_ARROW_ROOM) {
-      throw new Error(`There is ${Math.round(room[preferred])}px of room on the ${preferred}; an arrow needs ${MIN_ARROW_ROOM}px.`)
+      throw new Error(
+        `There is ${String(Math.round(room[preferred]))}px of room on the ${preferred}; an arrow needs ${String(MIN_ARROW_ROOM)}px.`,
+      )
     }
     return preferred
   }
   // Ties go to the earlier side in reading order, mirrored for right to left.
   const order: readonly Side[] = direction === 'rtl' ? ['right', 'left', 'top', 'bottom'] : SIDES
-  return order.reduce((best, side) => (room[side] > room[best] ? side : best), order[0] as Side)
+  const first = order[0]
+  if (first === undefined) throw new Error('The arrow side order is empty.')
+  return order.reduce((best, side) => (room[side] > room[best] ? side : best), first)
 }
 
-export function arrowGeometry(ring: Box, side: Side, viewport: PixelSize) {
+export function arrowGeometry(ring: Box, side: Side, viewport: PixelSize): Pick<NonNullable<Annotation['arrow']>, 'head' | 'tail'> {
   const center = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 }
   const room = roomAround(ring, viewport)
   const span = Math.max(24, Math.min(ARROW_LENGTH, room[side] - ARROW_GAP - EDGE_MARGIN))

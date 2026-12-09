@@ -147,6 +147,10 @@ export function parseTypescriptReport(raw: string, root: StrictSourceRoot, cwd: 
   return findings
 }
 
+export function strictTypesFailed(raw: string, exitCode: number, roots: readonly StrictSourceRoot[], cwd: string): boolean {
+  return typescriptProbeFailed(raw, exitCode) || roots.some((root) => parseTypescriptReport(raw, root, cwd).length > 0)
+}
+
 export function strictReportEslintConfig(roots: readonly StrictSourceRoot[]): ReturnType<typeof strictEslintConfig> {
   return strictEslintConfig(roots)
 }

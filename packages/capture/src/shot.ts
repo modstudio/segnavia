@@ -65,7 +65,9 @@ export function locate(page: Page, target: Target): Locator {
 export async function resolveOne(page: Page, target: Target, step: string): Promise<Locator> {
   const locator = locate(page, target).filter({ visible: true })
   const count = await locator.count()
-  if (count !== 1) throw new Error(`Step "${step}": ${describeTarget(target)} matched ${count} visible elements; expected exactly one.`)
+  if (count !== 1) {
+    throw new Error(`Step "${step}": ${describeTarget(target)} matched ${String(count)} visible elements; expected exactly one.`)
+  }
   return locator
 }
 
@@ -91,12 +93,14 @@ async function measure(page: Page, spec: ShotSpec, step: string, direction: Text
     const inside = box && box.x >= -1 && box.y >= -1 && box.x + box.width <= viewport.width + 1 && box.y + box.height <= viewport.height + 1
     if (!box || !inside)
       throw new Error(
-        `Step "${step}": ${describeTarget(annotation.target)} is not fully inside the ${viewport.width}x${viewport.height} viewport.`,
+        `Step "${step}": ${describeTarget(annotation.target)} is not fully inside the ` +
+          `${String(viewport.width)}x${String(viewport.height)} viewport.`,
       )
     try {
       annotations.push(layoutAnnotation(box, annotation, viewport, direction))
     } catch (error) {
-      throw new Error(`Step "${step}": ${(error as Error).message}`)
+      const message = error instanceof Error ? error.message : String(error)
+      throw new Error(`Step "${step}": ${message}`, { cause: error })
     }
   }
   return annotations
@@ -117,6 +121,19 @@ function removeOverlay(id: string) {
   document.getElementById(id)?.remove()
 }
 
+function encodeShot(page: Page, output: ImageOutput): Promise<Uint8Array> {
+  return captureImage(
+    page,
+    {
+      format: output.format,
+      ...(output.quality === undefined ? {} : { quality: output.quality }),
+      ...(output.maxBytes === undefined ? {} : { limits: { bytes: output.maxBytes } }),
+      limitSetting: 'output.maxBytes',
+    },
+    false,
+  )
+}
+
 export async function takeShot(
   page: Page,
   spec: ShotSpec,
@@ -129,27 +146,17 @@ export async function takeShot(
     getComputedStyle(document.documentElement).direction === 'rtl' ? 'rtl' : 'ltr',
   )
   const annotations = await measure(page, spec, options.step, direction)
-  const viewport = page.viewportSize() as { width: number; height: number }
+  const viewport = page.viewportSize()
+  if (viewport === null) throw new Error(`Step "${options.step}": the page has no fixed viewport to capture.`)
   const extension = options.output.format === 'jpeg' ? 'jpg' : options.output.format
-  const encode = () =>
-    captureImage(
-      page,
-      {
-        format: options.output.format,
-        quality: options.output.quality,
-        limits: { bytes: options.output.maxBytes },
-        limitSetting: 'output.maxBytes',
-      },
-      false,
-    )
   const file = `${spec.key}.${extension}`
-  writeFileSync(path.join(options.directory, file), await encode())
+  writeFileSync(path.join(options.directory, file), await encodeShot(page, options.output))
   let annotatedFile: string | null = null
   if (options.output.annotated && annotations.length > 0) {
     annotatedFile = `${spec.key}.annotated.${extension}`
     await page.evaluate(drawOverlay, { id: OVERLAY_ID, svg: annotationSvg(viewport, annotations, options.output.color) })
     try {
-      writeFileSync(path.join(options.directory, annotatedFile), await encode())
+      writeFileSync(path.join(options.directory, annotatedFile), await encodeShot(page, options.output))
     } finally {
       // A page that navigated or crashed has no overlay left to remove, and
       // the capture's own error is the one worth reporting.

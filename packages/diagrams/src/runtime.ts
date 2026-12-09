@@ -1,10 +1,14 @@
 import type { TextDirection } from '@segnavia/format'
 import { firstStrongDirection } from '@segnavia/format'
 
+function hasMessage(value: unknown): value is { message: string } {
+  return value !== null && typeof value === 'object' && 'message' in value && typeof value.message === 'string'
+}
+
 export function diagramErrorFirstLine(error: unknown): string {
-  const message =
-    error && typeof (error as { message?: unknown }).message === 'string' ? (error as { message: string }).message : String(error)
-  return message.split(/\r?\n/, 1)[0] || 'Diagram could not be drawn.'
+  const message = hasMessage(error) ? error.message : String(error)
+  const firstLine = message.split(/\r?\n/, 1)[0]
+  return firstLine === undefined || firstLine === '' ? 'Diagram could not be drawn.' : firstLine
 }
 
 export function diagramFailureIssue(subject: string, error: unknown): { subject: string; message: string } {
