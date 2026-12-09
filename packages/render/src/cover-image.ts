@@ -1,16 +1,9 @@
 import type { Cover } from '@segnavia/format'
 import { RenderRefusedError } from './errors.ts'
-import type { PageImageOptions } from './options.ts'
 import { pageViewport } from './page-viewport.ts'
+import type { CoverImageOptions, PageImageOptions } from './renderer.ts'
 
 export const COVER_IMAGE_OMITTED = ['format', 'page', 'proof', 'scale', 'width'] as const
-type CoverImageOmitted = (typeof COVER_IMAGE_OMITTED)[number]
-
-export interface CoverImageOptions extends Omit<PageImageOptions, CoverImageOmitted> {
-  width: number
-  format?: 'webp' | 'png'
-}
-
 export interface CoverImagePlan {
   height: number
   options: PageImageOptions

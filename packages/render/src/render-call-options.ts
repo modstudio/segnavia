@@ -166,7 +166,10 @@ export function parseRenderCallOptions(call: 'bookPlan', value: BookPlanOptions)
 export function parseRenderCallOptions(call: 'pageImage', value: PageImageOptions): ParsedPageImageOptions
 export function parseRenderCallOptions(call: 'coverImage', value: CoverImageOptions): ParsedCoverImageOptions
 export function parseRenderCallOptions(call: 'slideImage', value: SlideImageOptions): ParsedSlideImageOptions
-export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: RenderSchemaOptions)
+export function parseRenderCallOptions(
+  call: RenderOptionSchemaCall,
+  value: RenderSchemaOptions,
+): ParsedPagePdfOptions | ParsedPagesPdfOptions | ParsedPageImageOptions | ParsedCoverImageOptions | ParsedSlideImageOptions
 export function parseRenderCallOptions(call: RenderOptionSchemaCall, value: RenderSchemaOptions) {
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)

@@ -1,17 +1,13 @@
 import { expect, test } from 'bun:test'
 import { coverImagePlan } from './cover-image.ts'
-import { parsePageImageOptions, parseSlideImageOptions } from './entry-options.ts'
-import { parseImageRenderOptions } from './options.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
 
 const characterizationRows = [
   ['pageImage', {}, null],
   ['pageImage', { page: 2, format: 'png', quality: [90], scale: 2, width: 640 }, null],
   ['pageImage', { extra: true }, 'pageImage options.extra: unknown option "extra"; remove it to clear this refusal'],
-  [
-    'pageImage',
-    { page: 0 },
-    'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.',
-  ],
+  ['pageImage', { page: 0 }, 'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.'],
   [
     'pageImage',
     { omitBackground: 'yes' },
@@ -27,12 +23,14 @@ const characterizationRows = [
 ] as const
 
 test.each(characterizationRows)('keeps current image option outcome for %s %#', (call, value, message) => {
-  const parse = call === 'pageImage' ? parsePageImageOptions : parseSlideImageOptions
   if (message === null) {
-    expect(parse(value as never)).toMatchObject(value)
+    expect(parseRenderCallOptions(call, value as never)).toMatchObject(value)
     return
   }
-  expect(() => parse(value as never)).toThrow(message)
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
 })
 
 test.each([
@@ -49,35 +47,72 @@ test.each([
 })
 
 test.each([0, -1, 1.5, '2', Number.NaN])('pageImage refuses invalid page selector %p', (page) => {
-  expect(() => parsePageImageOptions({ page } as never)).toThrow(
+  expect(() => parseRenderCallOptions('pageImage', { page } as never)).toThrow(
     'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.',
   )
 })
 
 test('pageImage accepts an absent or positive-integer page selector', () => {
-  expect(parsePageImageOptions({})).not.toHaveProperty('page')
-  expect(parsePageImageOptions({ page: 2 })).toMatchObject({ page: 2 })
+  expect(parseRenderCallOptions('pageImage', {})).not.toHaveProperty('page')
+  expect(parseRenderCallOptions('pageImage', { page: 2 })).toMatchObject({ page: 2 })
 })
 
 test.each([
-  ['pageImage', () => parsePageImageOptions({ format: 'jpeg', omitBackground: true })],
-  ['slideImage', () => parseSlideImageOptions({ format: 'jpeg', omitBackground: true })],
-  ['coverImage', () => parseImageRenderOptions({ format: 'jpeg', omitBackground: true }, 'coverImage')],
+  ['pageImage', () => parseRenderCallOptions('pageImage', { format: 'jpeg', omitBackground: true })],
+  ['slideImage', () => parseRenderCallOptions('slideImage', { format: 'jpeg', omitBackground: true })],
+  ['coverImage', () => parseRenderCallOptions('coverImage', { width: 200, format: 'jpeg', omitBackground: true } as never)],
 ])('%s refuses transparent JPEG output', (_call, parse) => {
   expect(parse).toThrow("options.omitBackground: JPEG carries no alpha channel; pass format 'png' or 'webp', or remove omitBackground, to clear this refusal")
 })
 
 test.each([
-  ['pageImage png', () => parsePageImageOptions({ format: 'png', omitBackground: true })],
-  ['pageImage webp', () => parsePageImageOptions({ format: 'webp', omitBackground: true })],
-  ['slideImage png', () => parseSlideImageOptions({ format: 'png', omitBackground: true })],
-  ['coverImage webp', () => parseImageRenderOptions({ format: 'webp', omitBackground: true }, 'coverImage')],
+  ['pageImage png', () => parseRenderCallOptions('pageImage', { format: 'png', omitBackground: true })],
+  ['pageImage webp', () => parseRenderCallOptions('pageImage', { format: 'webp', omitBackground: true })],
+  ['slideImage png', () => parseRenderCallOptions('slideImage', { format: 'png', omitBackground: true })],
+  ['coverImage webp', () => parseRenderCallOptions('coverImage', { width: 200, format: 'webp', omitBackground: true })],
 ])('%s accepts omitBackground', (_call, parse) => {
   expect(parse()).toMatchObject({ omitBackground: true })
 })
 
 test('image renders refuse a non-boolean omitBackground value', () => {
-  expect(() => parsePageImageOptions({ omitBackground: 'yes' } as never)).toThrow(
+  expect(() => parseRenderCallOptions('pageImage', { omitBackground: 'yes' } as never)).toThrow(
     'pageImage options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.',
   )
+})
+
+test.each([
+  ['pageImage', { format: 'gif' }, 'pageImage options.format needs to be png, jpeg or webp; pass one of those formats or omit format to clear this refusal.'],
+  [
+    'pageImage',
+    { quality: [101] },
+    'pageImage options.quality needs to be an array of integer qualities from 0 through 100; pass valid qualities or omit quality to clear this refusal.',
+  ],
+  ['pageImage', { scale: 0 }, 'pageImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
+  ['pageImage', { width: Number.NaN }, 'pageImage options.width needs to be a positive number; pass a positive number or omit width to clear this refusal.'],
+  ['slideImage', { scale: Number.POSITIVE_INFINITY }, 'slideImage options.scale needs to be a positive number; pass a positive number or omit scale to clear this refusal.'],
+  ['coverImage', { width: Number.MAX_SAFE_INTEGER + 1 }, `Cover image width is ${Number.MAX_SAFE_INTEGER + 1}; use a positive integer pixel width to clear this refusal.`],
+] as const)('keeps concrete image field refusal parity for %s %#', (call, value, message) => {
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
+})
+
+test.each([
+  [
+    'pageImage',
+    { page: 0, omitBackground: 'yes' },
+    'pageImage options.page needs to be a positive integer; pass a 1-based page number to clear this refusal.',
+  ],
+  [
+    'slideImage',
+    { omitBackground: 'yes', limits: { pages: -1 } },
+    'slideImage options.omitBackground needs to be a boolean; pass true, false or omit omitBackground to clear this refusal.',
+  ],
+  ['coverImage', { width: 0, format: 'jpeg', omitBackground: true }, 'Cover image width is 0; use a positive integer pixel width to clear this refusal.'],
+] as const)('keeps current first image refusal for %s %#', (call, value, message) => {
+  const result = RENDER_OPTION_SCHEMAS[call].safeParse(value)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions(call, value as never)).toThrow(message)
 })

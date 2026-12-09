@@ -42,7 +42,9 @@ export const COVER_IMAGE_HOST_PATHS = PAGE_PDF_HOST_PATHS
 export const SLIDE_IMAGE_HOST_PATHS = [...IMAGE_HOST_PATHS, ['inline'] as const] as const
 type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
 type BookPlanHostKey = Extract<(typeof BOOK_PLAN_HOST_PATHS)[number], readonly [string]>[0]
-type ImageHostKey = Extract<(typeof SLIDE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
+type PageImageHostKey = Extract<(typeof PAGE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
+type CoverImageHostKey = Extract<(typeof COVER_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
+type SlideImageHostKey = Extract<(typeof SLIDE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
 
 export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
   PagePdfHostKey,
@@ -53,10 +55,16 @@ export const BOOK_PLAN_HOST_OPTION_KEYS = Object.fromEntries(BOOK_PLAN_HOST_PATH
   BookPlanHostKey,
   true
 >
-export const IMAGE_HOST_OPTION_KEYS = Object.fromEntries(SLIDE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  ImageHostKey,
+export const PAGE_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(PAGE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
+  PageImageHostKey,
   true
 >
+export const COVER_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(
+  COVER_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
+) as Record<CoverImageHostKey, true>
+export const SLIDE_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(
+  SLIDE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
+) as Record<SlideImageHostKey, true>
 
 interface UnionIssue {
   errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
@@ -265,9 +273,12 @@ export const CoverImageOptionsSchema = unknownFirstRenderObject(
   [],
   {
     ...coverShape,
-    width: z.number({ error: (issue) => coverWidthRefusal(issue.input) }).int({ error: (issue) => coverWidthRefusal(issue.input) }).positive({
-      error: (issue) => coverWidthRefusal(issue.input),
-    }),
+    width: z
+      .number({ error: (issue) => coverWidthRefusal(issue.input) })
+      .int({ error: (issue) => coverWidthRefusal(issue.input) })
+      .positive({
+        error: (issue) => coverWidthRefusal(issue.input),
+      }),
   },
   'coverImage options need to be an object; pass an options object to clear this refusal.',
   (value) => imageRefusal('coverImage', value),
