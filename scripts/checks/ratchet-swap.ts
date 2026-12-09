@@ -1,3 +1,4 @@
+// Automatic recovery requires this module at the run's base; swap.json and its backups also permit an exact manual restore.
 import {
   chmodSync,
   copyFileSync,
