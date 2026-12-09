@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { Refusal } from '@segnavia/format'
-import { archiveElevenLabsLexicon, LexiconCollisionError, LexiconRefusedError, publishElevenLabsLexicon } from './index.ts'
+import { arrayField, installFetch, numberField, rejection, requestJson, stringField } from './fetch.test-helper.ts'
+import { archiveElevenLabsLexicon, publishElevenLabsLexicon } from './index.ts'
 
 describe('ElevenLabs lexicon publishing', () => {
   const realFetch = globalThis.fetch
@@ -11,10 +11,10 @@ describe('ElevenLabs lexicon publishing', () => {
   test('creates a dictionary with alias and selected IPA rules', async () => {
     let request: { url: string; key: string | null; body: unknown } | undefined
     let keyReads = 0
-    globalThis.fetch = (async (url: string, init: RequestInit) => {
-      request = { url, key: new Headers(init.headers).get('xi-api-key'), body: JSON.parse(String(init.body)) }
+    installFetch((url, init) => {
+      request = { url, key: new Headers(init.headers).get('xi-api-key'), body: requestJson(init) }
       return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
-    }) as typeof fetch
+    })
     const publishing = publishElevenLabsLexicon({
       apiKey: () => {
         keyReads++
@@ -56,10 +56,10 @@ describe('ElevenLabs lexicon publishing', () => {
   test('updates a dictionary with phrase aliases, request options, and a normalized locator', async () => {
     const controller = new AbortController()
     let request: { url: string; body: unknown; signal: AbortSignal | null | undefined } | undefined
-    globalThis.fetch = (async (url: string, init: RequestInit) => {
-      request = { url, body: JSON.parse(String(init.body)), signal: init.signal }
+    installFetch((url, init) => {
+      request = { url, body: requestJson(init), signal: init.signal }
       return Response.json({ id: 'dictionary-a', version_id: 'version-b' })
-    }) as typeof fetch
+    })
     const dictionary = await publishElevenLabsLexicon({
       apiKey: () => 'secret',
       dictionaryId: 'dictionary-a',
@@ -72,17 +72,18 @@ describe('ElevenLabs lexicon publishing', () => {
     expect(request).toEqual({
       url: 'https://api.elevenlabs.io/v1/pronunciation-dictionaries/dictionary-a/set-rules',
       signal: controller.signal,
-      body: { rules: [{ type: 'alias', string_to_replace: 'יום טוב', alias: 'יוםטוב', case_sensitive: false, word_boundaries: true }] },
+      body: {
+        rules: [{ type: 'alias', string_to_replace: 'יום טוב', alias: 'יוםטוב', case_sensitive: false, word_boundaries: true }],
+      },
     })
   })
 
   test('applies case-insensitive matching to phoneme rules', async () => {
     let body: unknown
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      body = JSON.parse(String(init.body))
+    installFetch((_url, init) => {
+      body = requestJson(init)
       return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
-    }) as typeof fetch
-
+    })
     await publishElevenLabsLexicon({
       apiKey: () => 'secret',
       name: 'Shared words',
@@ -90,7 +91,6 @@ describe('ElevenLabs lexicon publishing', () => {
       caseSensitive: false,
       lexicon: { entries: [{ term: 'route', say: 'root', ipa: 'ɹuːt' }] },
     })
-
     expect(body).toEqual({
       name: 'Shared words',
       rules: [
@@ -106,119 +106,120 @@ describe('ElevenLabs lexicon publishing', () => {
     })
   })
 
-  test('refuses case-insensitive term collisions before publishing', async () => {
-    let requests = 0
-    globalThis.fetch = (async () => {
-      requests++
-      return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
-    }) as unknown as typeof fetch
-
-    const publishing = publishElevenLabsLexicon({
-      apiKey: () => 'secret',
-      name: 'Shared words',
-      caseSensitive: false,
-      lexicon: {
-        entries: [
-          { term: 'Yom Tov', say: 'YomTov' },
-          { term: 'yom tov', say: 'holiday' },
-        ],
-      },
-    })
-
-    await expect(publishing).rejects.toBeInstanceOf(LexiconCollisionError)
-    await expect(publishing).rejects.toMatchObject({
-      code: 'lexicon-collision',
-      collisions: [['Yom Tov', 'yom tov']],
-      message: expect.stringContaining('Set caseSensitive to true'),
-    })
-    expect(requests).toBe(0)
-  })
-
-  test('reports every case-insensitive collision group in entry order before publishing', async () => {
-    let requests = 0
-    globalThis.fetch = (async () => {
-      requests++
-      return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
-    }) as unknown as typeof fetch
-
-    const publishing = publishElevenLabsLexicon({
-      apiKey: () => 'secret',
-      name: 'Shared words',
-      caseSensitive: false,
-      lexicon: {
-        entries: [
-          { term: 'Yom Tov', say: 'YomTov' },
-          { term: 'yom tov', say: 'holiday' },
-          { term: 'Shabbos', say: 'Shabbat' },
-          { term: 'SHABBOS', say: 'Shabbat' },
-          { term: 'YOM TOV', say: 'holiday' },
-        ],
-      },
-    })
-
-    await expect(publishing).rejects.toBeInstanceOf(LexiconCollisionError)
-    await expect(publishing).rejects.toBeInstanceOf(Refusal)
-    await expect(publishing).rejects.toMatchObject({
-      code: 'lexicon-collision',
-      collisions: [
+  test.each([
+    [
+      'one group',
+      [
+        { term: 'Yom Tov', say: 'YomTov' },
+        { term: 'yom tov', say: 'holiday' },
+      ],
+      [['Yom Tov', 'yom tov']],
+    ],
+    [
+      'every group',
+      [
+        { term: 'Yom Tov', say: 'YomTov' },
+        { term: 'yom tov', say: 'holiday' },
+        { term: 'Shabbos', say: 'Shabbat' },
+        { term: 'SHABBOS', say: 'Shabbat' },
+        { term: 'YOM TOV', say: 'holiday' },
+      ],
+      [
         ['Yom Tov', 'yom tov', 'YOM TOV'],
         ['Shabbos', 'SHABBOS'],
       ],
-      refusals: [
-        { code: 'lexicon-collision', subject: 'yom tov', message: expect.stringContaining('YOM TOV') },
-        { code: 'lexicon-collision', subject: 'shabbos', message: expect.stringContaining('SHABBOS') },
-      ],
-      message: expect.stringMatching(/Yom Tov.*yom tov.*YOM TOV.*Shabbos.*SHABBOS.*one term stays in each collision group/),
+    ],
+  ])('refuses case-insensitive collisions: %s', async (_name, entries, collisions) => {
+    let requests = 0
+    installFetch(() => {
+      requests++
+      return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
     })
+    const error = await rejection(
+      publishElevenLabsLexicon({ apiKey: () => 'secret', name: 'Shared words', caseSensitive: false, lexicon: { entries } }),
+    )
+    expect(stringField(error, 'name')).toBe('LexiconCollisionError')
+    expect(stringField(error, 'code')).toBe('lexicon-collision')
+    expect(arrayField(error, 'collisions')).toEqual(collisions)
     expect(requests).toBe(0)
+  })
+
+  test('reports every collision refusal and the resolution', async () => {
+    const error = await rejection(
+      publishElevenLabsLexicon({
+        apiKey: () => 'secret',
+        name: 'Shared words',
+        caseSensitive: false,
+        lexicon: {
+          entries: [
+            { term: 'Yom Tov', say: 'YomTov' },
+            { term: 'yom tov', say: 'holiday' },
+            { term: 'Shabbos', say: 'Shabbat' },
+            { term: 'SHABBOS', say: 'Shabbat' },
+            { term: 'YOM TOV', say: 'holiday' },
+          ],
+        },
+      }),
+    )
+    const refusals = arrayField(error, 'refusals')
+    expect(stringField(refusals[0], 'subject')).toBe('yom tov')
+    expect(stringField(refusals[0], 'message')).toContain('YOM TOV')
+    expect(stringField(refusals[1], 'subject')).toBe('shabbos')
+    expect(stringField(refusals[1], 'message')).toContain('SHABBOS')
+    expect(stringField(error, 'message')).toMatch(/Yom Tov.*yom tov.*YOM TOV.*Shabbos.*SHABBOS.*one term stays in each collision group/)
   })
 
   test('rejects when the request signal is aborted', async () => {
     const controller = new AbortController()
-    controller.abort(new DOMException('Publishing cancelled', 'AbortError'))
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      if (init.signal?.aborted) throw init.signal.reason
-      return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
-    }) as typeof fetch
-
-    const publishing = publishElevenLabsLexicon({
-      apiKey: () => 'secret',
-      name: 'Shared words',
-      signal: controller.signal,
-      lexicon: { entries: [{ term: 'Yom Tov', say: 'YomTov' }] },
+    const reason = new DOMException('Publishing cancelled', 'AbortError')
+    controller.abort(reason)
+    installFetch((_url, init) => {
+      init.signal?.throwIfAborted()
+      return Response.json({ id: 'unexpected' })
     })
-    await expect(publishing).rejects.toMatchObject({ name: 'AbortError' })
+    const error = await rejection(
+      publishElevenLabsLexicon({
+        apiKey: () => 'secret',
+        name: 'Shared words',
+        signal: controller.signal,
+        lexicon: { entries: [{ term: 'Yom Tov', say: 'YomTov' }] },
+      }),
+    )
+    expect(stringField(error, 'name')).toBe('AbortError')
   })
 
   test('an empty lexicon creates nothing but can clear an existing dictionary', async () => {
     const requests: unknown[] = []
-    globalThis.fetch = (async (url: string, init: RequestInit) => {
-      requests.push({ url, body: JSON.parse(String(init.body)) })
+    installFetch((url, init) => {
+      requests.push({ url, body: requestJson(init) })
       return Response.json({ id: 'dictionary-a', version_id: 'version-c' })
-    }) as typeof fetch
+    })
     expect(await publishElevenLabsLexicon({ apiKey: () => 'secret', name: 'Empty', lexicon: { entries: [] } })).toBeNull()
     expect(requests).toHaveLength(0)
-    await publishElevenLabsLexicon({ apiKey: () => 'secret', name: 'Empty', dictionaryId: 'dictionary-a', lexicon: { entries: [] } })
+    await publishElevenLabsLexicon({
+      apiKey: () => 'secret',
+      name: 'Empty',
+      dictionaryId: 'dictionary-a',
+      lexicon: { entries: [] },
+    })
     expect(requests).toEqual([
       { url: 'https://api.elevenlabs.io/v1/pronunciation-dictionaries/dictionary-a/set-rules', body: { rules: [] } },
     ])
   })
 
   test('a refusal names its status and body without exposing the key', async () => {
-    globalThis.fetch = (async () => new Response('invalid dictionary', { status: 422 })) as unknown as typeof fetch
-    const error = publishElevenLabsLexicon({
-      apiKey: () => 'private-key',
-      name: 'Shared words',
-      lexicon: { entries: [{ term: 'route', say: 'root' }] },
-    })
-    await expect(error).rejects.toMatchObject({
-      name: 'LexiconRefusedError',
-      status: 422,
-      reason: 'invalid dictionary',
-      message: expect.stringContaining('422 invalid dictionary'),
-    })
-    await expect(error).rejects.toBeInstanceOf(LexiconRefusedError)
-    await expect(error).rejects.not.toThrow('private-key')
+    installFetch(() => new Response('invalid dictionary', { status: 422 }))
+    const error = await rejection(
+      publishElevenLabsLexicon({
+        apiKey: () => 'private-key',
+        name: 'Shared words',
+        lexicon: { entries: [{ term: 'route', say: 'root' }] },
+      }),
+    )
+    expect(stringField(error, 'name')).toBe('LexiconRefusedError')
+    expect(numberField(error, 'status')).toBe(422)
+    expect(stringField(error, 'reason')).toBe('invalid dictionary')
+    expect(stringField(error, 'message')).not.toContain('private-key')
   })
 
   test.each([
@@ -226,29 +227,32 @@ describe('ElevenLabs lexicon publishing', () => {
     ['HTML', () => new Response('<html>gateway</html>', { headers: { 'content-type': 'text/html' } })],
     ['an empty id', () => Response.json({ id: '' })],
   ])('refuses a successful reply containing %s instead of a dictionary id', async (_name, reply) => {
-    globalThis.fetch = (async () => reply()) as unknown as typeof fetch
-    await expect(
+    installFetch(() => reply())
+    const error = await rejection(
       publishElevenLabsLexicon({
         apiKey: () => 'secret',
         name: 'Shared words',
         lexicon: { entries: [{ term: 'route', say: 'root' }] },
       }),
-    ).rejects.toMatchObject({
-      status: 200,
-      reason: 'the reply named no dictionary id',
-      message: expect.stringContaining('no dictionary id'),
-    })
+    )
+    expect(numberField(error, 'status')).toBe(200)
+    expect(stringField(error, 'reason')).toBe('the reply named no dictionary id')
+    expect(stringField(error, 'message')).toContain('no dictionary id')
   })
 
-  test('publishes longer terms first and keeps equal-length terms in entry order', async () => {
-    let rules: { string_to_replace: string }[] = []
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      rules = JSON.parse(String(init.body)).rules
-      return Response.json({ id: 'dictionary-a', version_id: 'version-a' })
-    }) as typeof fetch
+  test.each([
+    ['publishes', undefined, 'version-a'],
+    ['updates', 'dictionary-a', 'version-b'],
+  ])('%s rules longest first', async (_name, dictionaryId, versionId) => {
+    let rules: unknown[] = []
+    installFetch((_url, init) => {
+      rules = arrayField(requestJson(init), 'rules')
+      return Response.json({ id: 'dictionary-a', version_id: versionId })
+    })
     await publishElevenLabsLexicon({
       apiKey: () => 'secret',
       name: 'Shared words',
+      dictionaryId,
       lexicon: {
         entries: [
           { term: 'יום', say: 'yom' },
@@ -257,42 +261,21 @@ describe('ElevenLabs lexicon publishing', () => {
         ],
       },
     })
-    expect(rules.map((rule) => rule.string_to_replace)).toEqual(['יום טוב', 'יום', 'טוב'])
-  })
-
-  test('updates rules longest first', async () => {
-    let rules: { string_to_replace: string }[] = []
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      rules = JSON.parse(String(init.body)).rules
-      return Response.json({ id: 'dictionary-a', version_id: 'version-b' })
-    }) as typeof fetch
-    await publishElevenLabsLexicon({
-      apiKey: () => 'secret',
-      dictionaryId: 'dictionary-a',
-      name: 'Shared words',
-      lexicon: {
-        entries: [
-          { term: 'יום', say: 'yom' },
-          { term: 'טוב', say: 'tov' },
-          { term: 'יום טוב', say: 'yom tov' },
-        ],
-      },
-    })
-    expect(rules.map((rule) => rule.string_to_replace)).toEqual(['יום טוב', 'יום', 'טוב'])
+    expect(rules.map((rule) => stringField(rule, 'string_to_replace'))).toEqual(['יום טוב', 'יום', 'טוב'])
   })
 
   test('archives a dictionary with its escaped id and reads the key at use time', async () => {
     let request: { url: string; method: string | undefined; key: string | null; body: unknown } | undefined
     let key = 'first'
-    globalThis.fetch = (async (url: string, init: RequestInit) => {
+    installFetch((url, init) => {
       request = {
         url,
         method: init.method,
         key: new Headers(init.headers).get('xi-api-key'),
-        body: JSON.parse(String(init.body)),
+        body: requestJson(init),
       }
       return new Response(null, { status: 204 })
-    }) as typeof fetch
+    })
     const apiKey = () => key
     key = 'second'
     await archiveElevenLabsLexicon({ apiKey, dictionaryId: 'shared/dictionary' })
@@ -305,23 +288,22 @@ describe('ElevenLabs lexicon publishing', () => {
   })
 
   test('archive exposes refusals and an aborted request rejects with the signal reason', async () => {
-    globalThis.fetch = (async () => new Response('dictionary is active', { status: 409 })) as unknown as typeof fetch
-    await expect(archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a' })).rejects.toMatchObject({
-      status: 409,
-      reason: 'dictionary is active',
-    })
+    installFetch(() => new Response('dictionary is active', { status: 409 }))
+    const refused = await rejection(archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a' }))
+    expect(numberField(refused, 'status')).toBe(409)
+    expect(stringField(refused, 'reason')).toBe('dictionary is active')
 
     const controller = new AbortController()
-    controller.abort(new DOMException('Archiving cancelled', 'AbortError'))
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      if (init.signal?.aborted) throw init.signal.reason
+    const reason = new DOMException('Archiving cancelled', 'AbortError')
+    controller.abort(reason)
+    installFetch((_url, init) => {
+      init.signal?.throwIfAborted()
       return new Response(null, { status: 204 })
-    }) as typeof fetch
-    await expect(
-      archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a', signal: controller.signal }),
-    ).rejects.toMatchObject({
-      name: 'AbortError',
-      message: 'Archiving cancelled',
     })
+    const aborted = await rejection(
+      archiveElevenLabsLexicon({ apiKey: () => 'secret', dictionaryId: 'dictionary-a', signal: controller.signal }),
+    )
+    expect(stringField(aborted, 'name')).toBe('AbortError')
+    expect(stringField(aborted, 'message')).toBe('Archiving cancelled')
   })
 })

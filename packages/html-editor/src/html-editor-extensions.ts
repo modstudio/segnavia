@@ -1,10 +1,4 @@
-import {
-  HTML_PROFILE_DIRECTIONS,
-  HTML_PROFILE_MAPPING,
-  type HtmlProfile,
-  type HtmlProfileBlock,
-  type HtmlProfileMark,
-} from '@segnavia/html'
+import { HTML_PROFILE_DIRECTIONS, HTML_PROFILE_MAPPING, type HtmlProfile, type HtmlProfileBlock } from '@segnavia/html'
 import { type AnyExtension, type Attribute, Extension, getExtensionField } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
 import { HTML_ATOM_NAME, type HtmlAtomOptions, htmlAtom } from './html-editor-atom.ts'
@@ -37,13 +31,29 @@ const BLOCK_CONTRACT_NAMES: Partial<Record<HtmlProfileBlock, readonly string[]>>
 }
 
 function tiptapNames(tags: readonly string[]): string[] {
-  return tags.map((tag) => TIPTAP_NAME_BY_TAG[tag as keyof typeof TIPTAP_NAME_BY_TAG])
+  return tags.flatMap((tag) => {
+    const entry = Object.entries(TIPTAP_NAME_BY_TAG).find(([candidate]) => candidate === tag)
+    return entry === undefined ? [] : [entry[1]]
+  })
+}
+
+function isProfileBlock(value: string): value is HtmlProfileBlock {
+  return Object.hasOwn(HTML_PROFILE_MAPPING.blocks, value)
+}
+
+function isAnyExtension(value: unknown): value is AnyExtension {
+  return value !== null && typeof value === 'object' && 'name' in value && typeof value.name === 'string'
+}
+
+function extensionChildren(value: unknown): AnyExtension[] {
+  if (!Array.isArray(value)) return []
+  return value.filter(isAnyExtension)
 }
 
 function profileEditorNames(profile: HtmlProfile): { admitted: Set<string>; blocks: string[] } {
   const admitted = new Set(STRUCTURAL_EXTENSIONS)
   const blocks = new Set<string>()
-  for (const block of Object.keys(HTML_PROFILE_MAPPING.blocks) as HtmlProfileBlock[]) {
+  for (const block of Object.keys(HTML_PROFILE_MAPPING.blocks).filter(isProfileBlock)) {
     if (profile.blocks[block] === undefined) continue
     for (const name of tiptapNames(HTML_PROFILE_MAPPING.blocks[block].tags)) {
       admitted.add(name)
@@ -51,7 +61,7 @@ function profileEditorNames(profile: HtmlProfile): { admitted: Set<string>; bloc
     }
     for (const name of BLOCK_CONTRACT_NAMES[block] ?? []) admitted.add(name)
   }
-  for (const mark of profile.marks as HtmlProfileMark[]) {
+  for (const mark of profile.marks) {
     for (const name of tiptapNames(HTML_PROFILE_MAPPING.marks[mark].tags)) admitted.add(name)
   }
   if (profile.atoms) admitted.add(TIPTAP_NAME_BY_PROFILE.atoms)
@@ -66,27 +76,32 @@ function profileAttributes(profile: HtmlProfile): AnyExtension | undefined {
     addGlobalAttributes() {
       const attributes: Record<string, Attribute> = {}
       if (profile.direction) {
-        attributes.dir = {
+        Reflect.set(attributes, 'dir', {
           default: null,
           parseHTML: (element: HTMLElement) => {
             const value = element.getAttribute(HTML_PROFILE_MAPPING.direction.attribute)?.toLowerCase()
-            return value && HTML_PROFILE_DIRECTIONS.includes(value as (typeof HTML_PROFILE_DIRECTIONS)[number]) ? value : null
+            return HTML_PROFILE_DIRECTIONS.find((direction) => direction === value) ?? null
           },
-          renderHTML: (attrs: Record<string, unknown>) => (attrs.dir ? { [HTML_PROFILE_MAPPING.direction.attribute]: attrs.dir } : {}),
-        }
+          renderHTML: (attrs: Record<string, unknown>) => {
+            const { dir: value } = attrs
+            return typeof value === 'string' ? { [HTML_PROFILE_MAPPING.direction.attribute]: value } : {}
+          },
+        })
       }
       if (profile.align?.length) {
-        attributes.textAlign = {
+        Reflect.set(attributes, 'textAlign', {
           default: null,
           parseHTML: (element: HTMLElement) => {
             const value = element.style.getPropertyValue(HTML_PROFILE_MAPPING.align.property)
-            return profile.align?.includes(value as NonNullable<HtmlProfile['align']>[number]) ? value : null
+            return profile.align?.find((alignment) => alignment === value) ?? null
           },
-          renderHTML: (attrs: Record<string, unknown>) =>
-            attrs.textAlign
-              ? { [HTML_PROFILE_MAPPING.align.attribute]: `${HTML_PROFILE_MAPPING.align.property}:${String(attrs.textAlign)}` }
-              : {},
-        }
+          renderHTML: (attrs: Record<string, unknown>) => {
+            const { textAlign: value } = attrs
+            return typeof value === 'string'
+              ? { [HTML_PROFILE_MAPPING.align.attribute]: `${HTML_PROFILE_MAPPING.align.property}:${value}` }
+              : {}
+          },
+        })
       }
       return [{ types, attributes }]
     },
@@ -102,20 +117,22 @@ export function htmlEditorExtensions(profile: HtmlProfile, atomOptions?: HtmlAto
       protocols: schemes,
       isAllowedUri: (href) => {
         try {
-          return schemes.includes(new URL(href).protocol.replace(/:$/, '') as (typeof schemes)[number])
+          const scheme = new URL(href).protocol.replace(/:$/, '')
+          return schemes.some((candidate) => candidate === scheme)
         } catch {
           return false
         }
       },
     },
   })
-  const children = getExtensionField(starter, 'addExtensions', {
+  const addExtensions: unknown = getExtensionField(starter, 'addExtensions', {
     name: starter.name,
     options: starter.options,
     storage: starter.storage,
-  })?.() as AnyExtension[] | undefined
+  })
+  const children = typeof addExtensions === 'function' ? extensionChildren(Reflect.apply(addExtensions, starter, [])) : []
   const admitted = profileEditorNames(profile).admitted
-  const extensions = (children ?? []).filter((extension) => admitted.has(extension.name))
+  const extensions = children.filter((extension) => admitted.has(extension.name))
   if (profile.atoms && atomOptions) extensions.push(htmlAtom(atomOptions))
   const heading = extensions.findIndex((extension) => extension.name === 'heading')
   const headingExtension = extensions[heading]

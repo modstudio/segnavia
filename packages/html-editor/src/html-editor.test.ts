@@ -1,10 +1,11 @@
 import './prosemirror-environment.test-helper.ts'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { cleanHtml, type HtmlProfile } from '@segnavia/html'
+import type { SegnaviaHtmlEditor as SegnaviaHtmlEditorElement } from './html-editor.ts'
 import { closeHtmlEditorTestEnvironment, installHtmlEditorTestEnvironment } from './html-editor-environment.test-helper.ts'
 import { htmlEditorTestSeam } from './html-editor-internals.ts'
 
-let SegnaviaHtmlEditor: typeof import('./html-editor.ts').SegnaviaHtmlEditor
+let SegnaviaHtmlEditor: new () => SegnaviaHtmlEditorElement
 let restoreEnvironment: () => void
 
 const profile = {
@@ -23,6 +24,17 @@ function mount(profileValue: HtmlProfile, html = '') {
   return { editor: htmlEditorTestSeam.editor(element), element }
 }
 
+function customEvent(event: Event): CustomEvent {
+  if (!(event instanceof CustomEvent)) throw new Error('Expected a custom event.')
+  return event
+}
+
+function recordField(value: unknown, name: string): unknown {
+  if (value === null || typeof value !== 'object') return undefined
+  const field: unknown = Reflect.get(value, name)
+  return field
+}
+
 beforeAll(async () => {
   const restore = installHtmlEditorTestEnvironment()
   ;({ SegnaviaHtmlEditor } = await import('./html-editor.ts'))
@@ -38,7 +50,9 @@ afterEach(() => {
   restoreEnvironment()
 })
 
-afterAll(() => closeHtmlEditorTestEnvironment())
+afterAll(() => {
+  closeHtmlEditorTestEnvironment()
+})
 
 describe('segnavia-html-editor', () => {
   test('round-trips every admitted HTML form through the profile cleaner', () => {
@@ -70,6 +84,13 @@ describe('segnavia-html-editor', () => {
     expect(element.run('bold')).toBe(true)
     expect(element.html).toBe('<p>one two</p>')
     expect(cleanHtml(element.html, profile).html).toBe(element.html)
+  })
+
+  test('uses the profile first heading when no level is supplied', () => {
+    const { element } = mount(profile, '<p>title</p>')
+
+    expect(element.run('heading')).toBe(true)
+    expect(element.html).toBe('<h2>title</h2>')
   })
 
   test('turns valid double-brace tokens into whole atoms and serializes canonical token text', () => {
@@ -117,7 +138,7 @@ describe('segnavia-html-editor', () => {
     expect(element.html).toContain('{{first_name}}')
     const atom = editor.state.doc.child(0).child(1)
     expect(atom.type.name).toBe('atom')
-    expect(atom.attrs.name).toBe('first_name')
+    expect(recordField(atom.attrs, 'name')).toBe('first_name')
   })
 
   test('parses an atom span only when its name follows the shared grammar', () => {
@@ -127,7 +148,7 @@ describe('segnavia-html-editor', () => {
     editor.commands.setContent('<p><span data-html-atom="first_name">valid</span> <span data-html-atom="1abc">kept</span></p>')
 
     expect(editor.state.doc.child(0).child(0).type.name).toBe('atom')
-    expect(editor.state.doc.child(0).child(0).attrs.name).toBe('first_name')
+    expect(recordField(editor.state.doc.child(0).child(0).attrs, 'name')).toBe('first_name')
     expect(editor.state.doc.child(0).textBetween(1, editor.state.doc.child(0).content.size)).toBe(' kept')
   })
 
@@ -156,10 +177,32 @@ describe('segnavia-html-editor', () => {
     expect(atom?.getAttribute('aria-label')).toBe('Field \u2067first_name\u2069')
   })
 
+  test('continues past an empty language to the host language', () => {
+    const atomProfile = { ...profile, atoms: { pattern: 'double-brace' as const } }
+    const host = document.createElement('section')
+    host.setAttribute('lang', 'he')
+    const element = new SegnaviaHtmlEditor()
+    element.setAttribute('lang', '')
+    element.profile = atomProfile
+    element.labels = { atom: (name) => name }
+    element.html = '<p>{{first_name}}</p>'
+    host.append(element)
+    document.body.append(host)
+
+    expect(element.shadowRoot?.querySelector('[data-html-atom]')?.getAttribute('aria-label')).toBe('\u2067first_name\u2069')
+  })
+
+  test('an undefined label override keeps the English labels', () => {
+    const element = new SegnaviaHtmlEditor()
+    element.labels = undefined
+
+    expect(element.labels.editor).toBe('HTML editor')
+  })
+
   test('uses drawAtom nodes and treats drawAtom strings as literal text', () => {
     const atomProfile = { ...profile, atoms: { pattern: 'double-brace' as const } }
     const node = document.createElement('i')
-    node.dataset.hostAtom = ''
+    node.setAttribute('data-host-atom', '')
     node.textContent = 'host drawing'
     const { editor, element } = mount(atomProfile, '<p>{{first_name}}</p>')
 
@@ -186,9 +229,10 @@ describe('segnavia-html-editor', () => {
     expect(element.shadowRoot?.querySelector('[part="atom"]')?.textContent).toBe('first_name')
     expect(errors).toHaveLength(1)
     expect(errors[0]?.bubbles).toBe(false)
-    expect(errors[0]?.error).toBeInstanceOf(Error)
-    expect(errors[0]?.error.message).toContain('first_name')
-    expect(errors[0]?.error.message).toContain('host drawing failed')
+    const reported: unknown = errors[0]?.error
+    expect(reported instanceof Error).toBe(true)
+    expect(recordField(reported, 'message')).toContain('first_name')
+    expect(recordField(reported, 'message')).toContain('host drawing failed')
   })
 
   test('relabels atom node views without losing selection or undo history', () => {
@@ -228,11 +272,13 @@ describe('segnavia-html-editor', () => {
   test('reports dropped content only when opening HTML loses content', () => {
     const { element } = mount(profile, '<p>clean</p>')
     const dropped: CustomEvent[] = []
-    element.addEventListener('segnavia-html-dropped', (event) => dropped.push(event as CustomEvent))
+    element.addEventListener('segnavia-html-dropped', (event) => {
+      dropped.push(customEvent(event))
+    })
 
     element.html = '<div><span style="color:red">changed</span></div>'
     expect(dropped).toHaveLength(1)
-    expect(dropped[0]?.detail.dropped).toBe(element.dropped)
+    expect(recordField(dropped[0]?.detail, 'dropped')).toBe(element.dropped)
     expect(element.dropped).toEqual(cleanHtml('<div><span style="color:red">changed</span></div>', profile).dropped)
 
     element.html = '<p>clean again</p>'
@@ -254,11 +300,13 @@ describe('segnavia-html-editor', () => {
     const { editor, element } = mount(profile, '<p><strong>bold</strong> plain</p>')
     editor.commands.setTextSelection(8)
     const states: CustomEvent[] = []
-    element.addEventListener('segnavia-editor-state', (event) => states.push(event as CustomEvent))
+    element.addEventListener('segnavia-editor-state', (event) => {
+      states.push(customEvent(event))
+    })
 
     editor.commands.setTextSelection(2)
     expect(states).toHaveLength(1)
-    expect(states[0]?.detail.bold.active).toBe(true)
+    expect(recordField(recordField(states[0]?.detail, 'bold'), 'active')).toBe(true)
     editor.view.dispatch(editor.state.tr)
     expect(states).toHaveLength(1)
   })
@@ -266,7 +314,9 @@ describe('segnavia-html-editor', () => {
   test('emits one HTML change for a real edit and none for opening or an unchanged transaction', () => {
     const { editor, element } = mount(profile, '<p>one two</p>')
     const changes: CustomEvent[] = []
-    element.addEventListener('segnavia-html-change', (event) => changes.push(event as CustomEvent))
+    element.addEventListener('segnavia-html-change', (event) => {
+      changes.push(customEvent(event))
+    })
 
     element.html = '<p>opened</p>'
     expect(changes).toHaveLength(0)

@@ -34,24 +34,24 @@ if (!('part' in windowValue.Element.prototype)) {
     configurable: true,
     get(this: Element) {
       return {
-        add: (...tokens: string[]) =>
-          this.setAttribute('part', [...new Set([...(this.getAttribute('part')?.split(/\s+/) ?? []), ...tokens])].join(' ')),
+        add: (...tokens: string[]) => {
+          this.setAttribute('part', [...new Set([...(this.getAttribute('part')?.split(/\s+/) ?? []), ...tokens])].join(' '))
+        },
       }
     },
   })
 }
 
 export function installHtmlEditorTestEnvironment(): () => void {
-  const globalValue = globalThis as unknown as Record<string, unknown>
-  const previous = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const)
+  const previous = names.map((name) => ({ name, descriptor: Object.getOwnPropertyDescriptor(globalThis, name) }))
   for (const name of names) {
-    const value = name === 'window' ? windowValue : windowValue[name]
-    Object.defineProperty(globalValue, name, { configurable: true, value })
+    const value: unknown = name === 'window' ? windowValue : Reflect.get(windowValue, name)
+    Object.defineProperty(globalThis, name, { configurable: true, value })
   }
   return () => {
-    for (const [name, descriptor] of previous) {
-      if (descriptor) Object.defineProperty(globalValue, name, descriptor)
-      else Reflect.deleteProperty(globalValue, name)
+    for (const { name, descriptor } of previous) {
+      if (descriptor === undefined) Reflect.deleteProperty(globalThis, name)
+      else Object.defineProperty(globalThis, name, descriptor)
     }
   }
 }

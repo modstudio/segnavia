@@ -5,7 +5,11 @@ export interface HtmlEditorLabels {
 
 export const ENGLISH_HTML_EDITOR_LABELS: HtmlEditorLabels = { editor: 'HTML editor', atom: (name) => `Merge field: ${name}` }
 
-export function htmlEditorLabels(labels: Partial<HtmlEditorLabels>): HtmlEditorLabels {
+export type HtmlEditorLabelOverrides = {
+  [Name in keyof HtmlEditorLabels]?: HtmlEditorLabels[Name] | undefined
+}
+
+export function htmlEditorLabels(labels: HtmlEditorLabelOverrides): HtmlEditorLabels {
   return {
     editor: labels.editor ?? ENGLISH_HTML_EDITOR_LABELS.editor,
     atom: labels.atom ?? ENGLISH_HTML_EDITOR_LABELS.atom,

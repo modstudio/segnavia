@@ -19,7 +19,10 @@ describe('HTML editor command policy', () => {
 
   test('limits heading levels and logical alignment values to the profile', () => {
     expect(commandAdmitted(profile, 'heading')).toBe(true)
+    expect(commandAdmitted(profile, 'heading', { level: undefined })).toBe(true)
     expect(commandAdmitted(profile, 'heading', { level: 2 })).toBe(true)
+    expect(commandAdmitted(profile, 'heading', { level: '2' })).toBe(true)
+    expect(commandRefusal(profile, 'heading', { level: 7 })?.message).toContain('profile.blocks.h')
     expect(commandRefusal(profile, 'heading', { level: 1 })?.message).toContain('profile.blocks.h')
     expect(commandAdmitted(profile, 'align', { value: 'center' })).toBe(true)
     expect(commandAdmitted(profile, 'align')).toBe(true)

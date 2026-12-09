@@ -7,7 +7,7 @@ import { atomizeHtmlEditor } from './html-editor-atom.ts'
 import { commandRefusal, htmlEditorCommands, runHtmlEditorCommand } from './html-editor-commands.ts'
 import { htmlEditorExtensions } from './html-editor-extensions.ts'
 import { attachHtmlEditor, detachHtmlEditor, htmlEditorTestSeam } from './html-editor-internals.ts'
-import { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabels, htmlEditorLabels } from './html-editor-labels.ts'
+import { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabelOverrides, type HtmlEditorLabels, htmlEditorLabels } from './html-editor-labels.ts'
 import { HTML_EDITOR_COMMANDS, type HtmlEditorCommand, type HtmlEditorCommands } from './html-editor-policy.ts'
 import { HtmlEditorStateEmitter } from './html-editor-state.ts'
 
@@ -24,7 +24,8 @@ const DEFAULT_PROFILE = HtmlProfile.parse({ blocks: { p: true }, marks: [] })
 export interface SegnaviaHtmlEditor extends HTMLElement {
   html: string
   profile: HtmlProfileValue
-  labels: HtmlEditorLabels
+  get labels(): HtmlEditorLabels
+  set labels(value: HtmlEditorLabelOverrides | undefined)
   drawAtom: ((name: string) => Node | string) | undefined
   readonly commands: HtmlEditorCommands
   readonly dropped: DroppedContent[]
@@ -43,7 +44,9 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
   private droppedValue: DroppedContent[] = []
   private commandsValue = htmlEditorCommands(null, this.profileValue)
   private reflecting = false
-  private readonly state = new HtmlEditorStateEmitter((commands) => this.emit('segnavia-editor-state', commands))
+  private readonly state = new HtmlEditorStateEmitter((commands) => {
+    this.emit('segnavia-editor-state', commands)
+  })
 
   constructor() {
     super()
@@ -76,7 +79,7 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
   }
 
   set html(value: string) {
-    this.open(String(value ?? ''))
+    this.open(value)
   }
 
   get profile(): HtmlProfileValue {
@@ -96,7 +99,7 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
     return this.words
   }
 
-  set labels(value: Partial<HtmlEditorLabels>) {
+  set labels(value: HtmlEditorLabelOverrides | undefined) {
     const next = htmlEditorLabels(value ?? {})
     if (next.editor === this.words.editor && next.atom === this.words.atom) return
     this.words = next
@@ -145,7 +148,7 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
     this.htmlValue = cleaned.html
     this.droppedValue = cleaned.dropped
     this.reflectHtml(cleaned.html)
-    if (this.editor && this.html !== cleaned.html) {
+    if (this.editor !== null && this.html !== cleaned.html) {
       htmlEditorTestSeam.setContent(this.editor, cleaned.html)
       atomizeHtmlEditor(this.editor)
     }
@@ -161,13 +164,21 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
       element: this.mount,
       extensions: htmlEditorExtensions(this.profileValue, {
         draw: (name) => this.drawAtomValue?.(name),
-        error: (name, reason) => this.reportAtomError(name, reason),
+        error: (name, reason) => {
+          this.reportAtomError(name, reason)
+        },
         label: (name) => this.words.atom(name),
       }),
       content: this.htmlValue,
-      onUpdate: () => this.onUpdate(),
-      onSelectionUpdate: () => this.updateCommands(),
-      onTransaction: () => this.updateCommands(),
+      onUpdate: () => {
+        this.onUpdate()
+      },
+      onSelectionUpdate: () => {
+        this.updateCommands()
+      },
+      onTransaction: () => {
+        this.updateCommands()
+      },
     })
     atomizeHtmlEditor(this.editor)
     attachHtmlEditor(this, this.editor)
@@ -175,7 +186,7 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
   }
 
   private redrawAtoms(): void {
-    if (!this.editor || !this.profileValue.atoms) return
+    if (this.editor === null || this.profileValue.atoms === undefined) return
     this.editor.view.setProps({ nodeViews: this.editor.extensionManager.nodeViews })
   }
 
@@ -208,12 +219,12 @@ class HtmlEditorElement extends HTMLElement implements SegnaviaHtmlEditor {
     this.reflecting = false
   }
 
-  private emit(name: string, detail: unknown): void {
+  private emit: (name: string, detail: unknown) => void = (name, detail) => {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))
   }
 }
 
-export { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabels } from './html-editor-labels.ts'
+export { ENGLISH_HTML_EDITOR_LABELS, type HtmlEditorLabelOverrides, type HtmlEditorLabels } from './html-editor-labels.ts'
 export { HTML_EDITOR_COMMANDS, type HtmlEditorCommand, type HtmlEditorCommands } from './html-editor-policy.ts'
-export const SegnaviaHtmlEditor: { new (): SegnaviaHtmlEditor } = HtmlEditorElement
+export const SegnaviaHtmlEditor: new () => SegnaviaHtmlEditor = HtmlEditorElement
 if (!customElements.get(HTML_EDITOR_TAG)) customElements.define(HTML_EDITOR_TAG, SegnaviaHtmlEditor)

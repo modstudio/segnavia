@@ -6,5 +6,5 @@
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": ["packages/diagrams", "packages/react", "packages/capture"]
+  "include": ["packages/diagrams", "packages/react", "packages/capture", "packages/voice", "packages/html-editor"]
 }

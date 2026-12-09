@@ -20,17 +20,17 @@ export type HtmlProfileDirection = (typeof HTML_PROFILE_DIRECTIONS)[number]
 
 export interface HtmlProfile {
   blocks: {
-    p?: true
-    h?: HtmlProfileHeadingLevel[]
-    ul?: true
-    ol?: { start?: true }
-    hr?: true
+    p?: true | undefined
+    h?: HtmlProfileHeadingLevel[] | undefined
+    ul?: true | undefined
+    ol?: { start?: true | undefined } | undefined
+    hr?: true | undefined
   }
   marks: HtmlProfileMark[]
-  links?: { schemes: HtmlProfileLinkScheme[] }
-  align?: HtmlProfileAlignment[]
-  direction?: true
-  atoms?: { pattern: 'double-brace' }
+  links?: { schemes: HtmlProfileLinkScheme[] } | undefined
+  align?: HtmlProfileAlignment[] | undefined
+  direction?: true | undefined
+  atoms?: { pattern: 'double-brace' } | undefined
 }
 
 export interface HtmlProfileElementMapping {

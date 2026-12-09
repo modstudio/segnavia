@@ -12,6 +12,36 @@ function updateCurrentBlock(editor: Editor, profile: HtmlProfile, attributes: Re
   return type ? editor.chain().focus().updateAttributes(type, attributes).run() : false
 }
 
+function argument(args: Record<string, unknown> | undefined, name: string): unknown {
+  return args === undefined ? undefined : Reflect.get(args, name)
+}
+
+function stringArgument(args: Record<string, unknown> | undefined, name: string): string | undefined {
+  const value = argument(args, name)
+  return typeof value === 'string' ? value : undefined
+}
+
+function headingLevel(args: Record<string, unknown> | undefined): HtmlProfileHeadingLevel | undefined {
+  const value = argument(args, 'level')
+  if (value === undefined) return undefined
+  const level = Number(value)
+  return isHeadingLevel(level) ? level : undefined
+}
+
+function isHeadingLevel(value: number): value is HtmlProfileHeadingLevel {
+  return Number.isInteger(value) && value >= 1 && value <= 6
+}
+
+function alignment(profile: HtmlProfile, args: Record<string, unknown> | undefined): HtmlProfileAlignment | undefined {
+  const value = stringArgument(args, 'value')
+  return profile.align?.find((candidate) => candidate === value)
+}
+
+function direction(args: Record<string, unknown> | undefined): (typeof HTML_PROFILE_DIRECTIONS)[number] | undefined {
+  const value = stringArgument(args, 'value')
+  return HTML_PROFILE_DIRECTIONS.find((candidate) => candidate === value)
+}
+
 interface HtmlEditorCommandDefinition {
   profileField: (profile: HtmlProfile, args?: Record<string, unknown>) => string | undefined
   admitted: (profile: HtmlProfile, args?: Record<string, unknown>) => boolean
@@ -38,8 +68,10 @@ function linkAdmitted(profile: HtmlProfile, args?: Record<string, unknown>): boo
   if (!profile.marks.includes('link') || !profile.links) return false
   if (args === undefined) return true
   try {
-    const scheme = new URL(String(args.href)).protocol.replace(/:$/, '')
-    return profile.links.schemes.includes(scheme as (typeof profile.links.schemes)[number])
+    const href = stringArgument(args, 'href')
+    if (href === undefined) return false
+    const scheme = new URL(href).protocol.replace(/:$/, '')
+    return profile.links.schemes.some((candidate) => candidate === scheme)
   } catch {
     return false
   }
@@ -69,22 +101,24 @@ const COMMAND_DEFINITIONS = {
         .chain()
         .focus()
         .extendMarkRange('link')
-        .setLink({ href: String(args?.href) })
+        .setLink({ href: stringArgument(args, 'href') ?? '' })
         .run(),
     active: (editor) => editor.isActive('link'),
     canRun: (editor, profile) => editor.can().setLink({ href: `${profile.links?.schemes[0] ?? 'https'}://example.invalid` }),
   },
   heading: {
     profileField: () => 'blocks.h',
-    admitted: (profile, args) =>
-      args === undefined || args.level === undefined
+    admitted: (profile, args) => {
+      const level = headingLevel(args)
+      return argument(args, 'level') === undefined
         ? profile.blocks.h !== undefined
-        : (profile.blocks.h?.includes(Number(args.level) as HtmlProfileHeadingLevel) ?? false),
-    run: (editor, _profile, args) =>
+        : level !== undefined && profile.blocks.h?.includes(level) === true
+    },
+    run: (editor, profile, args) =>
       editor
         .chain()
         .focus()
-        .toggleHeading({ level: Number(args?.level) as HtmlProfileHeadingLevel })
+        .toggleHeading({ level: headingLevel(args) ?? profile.blocks.h?.[0] ?? 1 })
         .run(),
     active: (editor) => editor.isActive('heading'),
     canRun: (editor, profile) => editor.can().toggleHeading({ level: profile.blocks.h?.[0] ?? 1 }),
@@ -105,25 +139,26 @@ const COMMAND_DEFINITIONS = {
   },
   align: {
     profileField: () => 'align',
-    admitted: (profile, args) =>
-      args === undefined ? profile.align !== undefined : (profile.align?.includes(String(args.value) as HtmlProfileAlignment) ?? false),
-    run: (editor, profile, args) => updateCurrentBlock(editor, profile, { textAlign: String(args?.value) }),
+    admitted: (profile, args) => (args === undefined ? profile.align !== undefined : alignment(profile, args) !== undefined),
+    run: (editor, profile, args) => updateCurrentBlock(editor, profile, { textAlign: alignment(profile, args) ?? '' }),
     active: (editor, profile) => {
       const block = currentBlockType(editor, profile)
-      return Boolean(block && editor.getAttributes(block).textAlign)
+      if (block === undefined) return false
+      const { textAlign } = editor.getAttributes(block)
+      return Boolean(textAlign)
     },
     canRun: (editor, profile) => currentBlockType(editor, profile) !== undefined,
   },
   direction: {
     profileField: () => 'direction',
     admitted: (profile, args) =>
-      args === undefined
-        ? profile.direction === true
-        : profile.direction === true && HTML_PROFILE_DIRECTIONS.includes(String(args.value) as (typeof HTML_PROFILE_DIRECTIONS)[number]),
-    run: (editor, profile, args) => updateCurrentBlock(editor, profile, { dir: String(args?.value) }),
+      args === undefined ? profile.direction === true : profile.direction === true && direction(args) !== undefined,
+    run: (editor, profile, args) => updateCurrentBlock(editor, profile, { dir: direction(args) ?? 'auto' }),
     active: (editor, profile) => {
       const block = currentBlockType(editor, profile)
-      return Boolean(block && (editor.getAttributes(block).dir ?? 'auto') !== 'auto')
+      if (block === undefined) return false
+      const { dir } = editor.getAttributes(block)
+      return (dir ?? 'auto') !== 'auto'
     },
     canRun: (editor, profile) => currentBlockType(editor, profile) !== undefined,
   },
@@ -168,13 +203,15 @@ export function runHtmlEditorCommand(
 }
 
 export function htmlEditorCommands(editor: Editor | null, profile: HtmlProfile): HtmlEditorCommands {
-  return Object.fromEntries(
-    HTML_EDITOR_COMMANDS.map((command) => [
-      command,
-      {
-        active: editor ? COMMAND_DEFINITIONS[command].active(editor, profile) : false,
-        enabled: Boolean(editor && commandAdmitted(profile, command) && COMMAND_DEFINITIONS[command].canRun(editor, profile)),
-      },
-    ]),
-  ) as unknown as HtmlEditorCommands
+  const state = (command: HtmlEditorCommand) => ({
+    active: editor === null ? false : COMMAND_DEFINITIONS[command].active(editor, profile),
+    enabled: Boolean(editor && commandAdmitted(profile, command) && COMMAND_DEFINITIONS[command].canRun(editor, profile)),
+  })
+  const commands: Partial<HtmlEditorCommands> = Object.fromEntries(HTML_EDITOR_COMMANDS.map((command) => [command, state(command)]))
+  if (!hasEveryCommand(commands)) throw new Error('Could not build every HTML editor command state.')
+  return commands
+}
+
+function hasEveryCommand(commands: Partial<HtmlEditorCommands>): commands is HtmlEditorCommands {
+  return HTML_EDITOR_COMMANDS.every((command) => commands[command] !== undefined)
 }
