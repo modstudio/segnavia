@@ -77,10 +77,13 @@ test.each([
   expect(JSON.parse(outcome.stderr).refusal.subject).toBe(`options.${path}`)
 })
 
-test('a serialized deck request cannot supply the host CSP nonce', async () => {
-  const outcome = await runRenderRequest(request('deck', { nonce: 'untrusted' }), environment, opened().open)
+test.each([
+  ['nonce', 'untrusted'],
+  ['layoutScripts', []],
+] as const)('a serialized deck request cannot supply host-only %s', async (key, value) => {
+  const outcome = await runRenderRequest(request('deck', { [key]: value }), environment, opened().open)
   expect(outcome.exitCode).toBe(2)
-  expect(JSON.parse(outcome.stderr).refusal.message).toBe('deckPdf options.nonce: unknown option "nonce"; remove it to clear this refusal')
+  expect(JSON.parse(outcome.stderr).refusal.message).toBe(`deckPdf options.${key}: unknown option "${key}"; remove it to clear this refusal`)
 })
 
 test('passes Chromium environment settings and a directory font source', async () => {

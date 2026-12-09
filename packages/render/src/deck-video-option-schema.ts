@@ -1,7 +1,7 @@
-import { DEVICES, Limits, OriginApproval, PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
+import { DEVICES, PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { z } from 'zod'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
-import { asOfShape, type HostPath, hostOptionKeys, stringOption } from './render-option-schema-shared.ts'
+import { asOfShape, type HostPath, hostOptionKeys, serializableRenderShape } from './render-option-schema-shared.ts'
 
 export const DECK_VIDEO_HOST_PATHS = [
   ['newId'],
@@ -41,18 +41,15 @@ const playerStyleObject = z.strictObject(playerStyleShape, {
       ? `deckVideo playerStyle entry ${JSON.stringify(issue.keys[0])} is not a geometry property; use one of ${PLAYER_STYLE_PROPERTIES.join(', ')}, or move appearance to playerCss to clear this refusal.`
       : 'deckVideo playerStyle needs to be a plain object; pass an object of PLAYER_STYLE_PROPERTIES names to string values to clear this refusal.',
 })
-const PlayerStyle = Object.assign(
-  z.preprocess((value, ctx) => {
-    if (value && typeof value === 'object' && !Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'deckVideo playerStyle needs to be a plain object; pass an object of PLAYER_STYLE_PROPERTIES names to string values to clear this refusal.',
-      })
-    }
-    return value
-  }, playerStyleObject),
-  { shape: playerStyleObject.shape },
-) as unknown as typeof playerStyleObject
+const PlayerStyle = z.preprocess((value, ctx) => {
+  if (value && typeof value === 'object' && !Array.isArray(value) && ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'deckVideo playerStyle needs to be a plain object; pass an object of PLAYER_STYLE_PROPERTIES names to string values to clear this refusal.',
+    })
+  }
+  return value
+}, playerStyleObject)
 
 const VideoSize = unknownFirstRenderObject(
   'deckVideo',
@@ -93,19 +90,19 @@ const deviceRefusal = 'deckVideo device needs to be desktop, tablet or phone; pa
 export const CAPTIONS_NEED_PLAYER_CSS =
   "Captions need playerCss: deckVideo paints captions only with the host's stylesheet. Pass playerCss, or set captions: false."
 
+const {
+  waitForPageReady: _waitForPageReady,
+  preferCssPageSize: _preferCssPageSize,
+  pageWidths: _pageWidths,
+  effects: _effects,
+  ...serializableDeckVideo
+} = serializableRenderShape('deckVideo')
+
 const DeckVideoOptionsObject = unknownFirstRenderObject(
   'deckVideo',
   [],
   {
-    edition: stringOption('deckVideo', 'edition'),
-    origins: z
-      .array(OriginApproval, {
-        error: 'deckVideo options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.',
-      })
-      .optional(),
-    css: stringOption('deckVideo', 'css'),
-    limits: Limits.optional(),
-    boundMs: z.number({ error: 'deckVideo options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.' }).optional(),
+    ...serializableDeckVideo,
     ...asOfShape('deckVideo'),
     size: VideoSize,
     playerStyle: PlayerStyle.optional(),
@@ -116,7 +113,7 @@ const DeckVideoOptionsObject = unknownFirstRenderObject(
       .min(1, { error: (issue) => fpsRefusal(issue.input) })
       .max(60, { error: (issue) => fpsRefusal(issue.input) })
       .optional(),
-    captions: z.boolean().optional(),
+    captions: z.boolean({ error: 'deckVideo options.captions needs to be a boolean; pass true, false or omit captions to clear this refusal.' }).optional(),
     untimedHoldMs: z.number({ error: untimedHoldRefusal }).nonnegative({ error: untimedHoldRefusal }).optional(),
     outputPath: z.string({ error: outputPathRefusal }).min(1, { error: outputPathRefusal }),
     device: z.enum(DEVICES, { error: deviceRefusal }).optional(),

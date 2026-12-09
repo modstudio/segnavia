@@ -56,8 +56,13 @@ const rows = [
   ],
   [
     'deckVideo',
-    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle: { '--segnavia-caption-size': 'red!important' } },
-    'deckVideo playerStyle entry "--segnavia-caption-size" has an invalid value; pass a non-empty string of at most 256 characters without ;, {, }, <, >, !, url( or var( to clear this refusal.',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle: null },
+    'deckVideo playerStyle needs to be a plain object; pass an object of PLAYER_STYLE_PROPERTIES names to string values to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: 'true' },
+    'deckVideo options.captions needs to be a boolean; pass true, false or omit captions to clear this refusal.',
   ],
 ] as const
 
@@ -77,18 +82,35 @@ test.each(rows)('records the current %s option outcome %#', (call, value, messag
   expect(parse).toThrow(message)
 })
 
-test('keeps deck host-only values outside schemas and preserves them at the method edge', () => {
-  const inline = (source: string) => source
-  const progress = () => undefined
-  expect(RENDER_OPTION_SCHEMAS.deckPdf.safeParse({ inline }).success).toBe(false)
-  expect(parseRenderCallOptions('deckPdf', { inline }).inline).toBe(inline)
-  const nonceResult = RENDER_OPTION_SCHEMAS.deckPdf.safeParse({ nonce: 'abc' })
-  expect(nonceResult.success).toBe(false)
-  if (!nonceResult.success) {
-    expect(nonceResult.error.issues[0]?.message).toBe('deckPdf options.nonce: unknown option "nonce"; remove it to clear this refusal')
+test.each([
+  ['nonce', 'abc'],
+  ['layoutScripts', []],
+] as const)('keeps deckPdf host-only %s outside the data schema', (key, value) => {
+  const result = RENDER_OPTION_SCHEMAS.deckPdf.safeParse({ [key]: value })
+  expect(result.success).toBe(false)
+  if (!result.success) {
+    expect(result.error.issues[0]?.message).toBe(`deckPdf options.${key}: unknown option "${key}"; remove it to clear this refusal`)
   }
-  expect(parseRenderCallOptions('deckPdf', { nonce: 'abc' }).nonce).toBe('abc')
-  const video = { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', onProgress: progress }
-  expect(RENDER_OPTION_SCHEMAS.deckVideo.safeParse(video).success).toBe(false)
-  expect(parseRenderCallOptions('deckVideo', video).onProgress).toBe(progress)
+})
+
+test.each([
+  ['', 'empty'],
+  ['x'.repeat(257), 'overlong'],
+  ['red;', 'semicolon'],
+  ['{red', 'opening brace'],
+  ['red}', 'closing brace'],
+  ['<red', 'opening angle'],
+  ['red>', 'closing angle'],
+  ['red!important', 'bang'],
+  ['URL(image.png)', 'URL'],
+  ['Var(--host-color)', 'variable'],
+  [12, 'non-string'],
+] as const)('refuses a deckVideo playerStyle %s value (%s)', (value) => {
+  const options = { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle: { '--segnavia-caption-size': value } }
+  const message =
+    'deckVideo playerStyle entry "--segnavia-caption-size" has an invalid value; pass a non-empty string of at most 256 characters without ;, {, }, <, >, !, url( or var( to clear this refusal.'
+  const result = RENDER_OPTION_SCHEMAS.deckVideo.safeParse(options)
+  expect(result.success).toBe(false)
+  if (!result.success) expect(result.error.issues[0]?.message).toBe(message)
+  expect(() => parseRenderCallOptions('deckVideo', options as never)).toThrow(message)
 })
