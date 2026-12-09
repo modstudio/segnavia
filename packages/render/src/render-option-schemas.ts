@@ -1,11 +1,11 @@
-import { DocumentMetadata, Imposition, Limits, OriginApproval, PageWidths, Plan } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Plan } from '@segnavia/format'
 import { z } from 'zod'
 import { DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
 import { DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
-import { asOfShape, authoredSharedSchema, booleanOption, effectsSchema, type HostPath, type SchemaCall, stringOption } from './render-option-schema-shared.ts'
+import { asOfShape, authoredSharedSchema, type HostPath, hostOptionKeys, type SchemaCall, serializableRenderShape } from './render-option-schema-shared.ts'
 import { watermarkSchema } from './watermark-options.ts'
 
 export const PAGE_PDF_HOST_PATHS = [
@@ -38,49 +38,12 @@ const IMAGE_HOST_PATHS = [...PAGE_PDF_HOST_PATHS, ['proof'] as const] as const
 export const PAGE_IMAGE_HOST_PATHS = IMAGE_HOST_PATHS
 export const COVER_IMAGE_HOST_PATHS = PAGE_PDF_HOST_PATHS
 export const SLIDE_IMAGE_HOST_PATHS = [...IMAGE_HOST_PATHS, ['inline'] as const] as const
-type PagePdfHostKey = Extract<(typeof PAGE_PDF_HOST_PATHS)[number], readonly [string]>[0]
-type BookPlanHostKey = Extract<(typeof BOOK_PLAN_HOST_PATHS)[number], readonly [string]>[0]
-type PageImageHostKey = Extract<(typeof PAGE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
-type CoverImageHostKey = Extract<(typeof COVER_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
-type SlideImageHostKey = Extract<(typeof SLIDE_IMAGE_HOST_PATHS)[number], readonly [string]>[0]
-
-export const PAGE_PDF_HOST_OPTION_KEYS = Object.fromEntries(PAGE_PDF_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  PagePdfHostKey,
-  true
->
+export const PAGE_PDF_HOST_OPTION_KEYS = hostOptionKeys(PAGE_PDF_HOST_PATHS)
 export const BOOK_PDF_HOST_OPTION_KEYS = PAGE_PDF_HOST_OPTION_KEYS
-export const BOOK_PLAN_HOST_OPTION_KEYS = Object.fromEntries(BOOK_PLAN_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  BookPlanHostKey,
-  true
->
-export const PAGE_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(PAGE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  PageImageHostKey,
-  true
->
-export const COVER_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(
-  COVER_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
-) as Record<CoverImageHostKey, true>
-export const SLIDE_IMAGE_HOST_OPTION_KEYS = Object.fromEntries(
-  SLIDE_IMAGE_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true]),
-) as Record<SlideImageHostKey, true>
-
-function serializableRenderShape(call: SchemaCall) {
-  return {
-    edition: stringOption(call, 'edition'),
-    origins: z
-      .array(OriginApproval, {
-        error: `${call} options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.`,
-      })
-      .optional(),
-    css: stringOption(call, 'css'),
-    limits: Limits.optional(),
-    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
-    waitForPageReady: booleanOption(call, 'waitForPageReady'),
-    preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
-    pageWidths: PageWidths.optional(),
-    effects: effectsSchema(call),
-  }
-}
+export const BOOK_PLAN_HOST_OPTION_KEYS = hostOptionKeys(BOOK_PLAN_HOST_PATHS)
+export const PAGE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(PAGE_IMAGE_HOST_PATHS)
+export const COVER_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(COVER_IMAGE_HOST_PATHS)
+export const SLIDE_IMAGE_HOST_OPTION_KEYS = hostOptionKeys(SLIDE_IMAGE_HOST_PATHS)
 
 function breaksSchema(call: Extract<SchemaCall, 'bookPdf' | 'bookPlan'>) {
   const message = `${call} options.breaks needs to be a list of strings; pass a list of strings or omit breaks to clear this refusal.`

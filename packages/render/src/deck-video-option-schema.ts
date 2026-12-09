@@ -1,7 +1,7 @@
 import { DEVICES, Limits, OriginApproval, PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { z } from 'zod'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
-import { asOfShape, type HostPath, stringOption } from './render-option-schema-shared.ts'
+import { asOfShape, type HostPath, hostOptionKeys, stringOption } from './render-option-schema-shared.ts'
 
 export const DECK_VIDEO_HOST_PATHS = [
   ['newId'],
@@ -19,11 +19,7 @@ export const DECK_VIDEO_HOST_PATHS = [
   ['asOf', 'report'],
 ] as const satisfies readonly HostPath[]
 
-type DeckVideoHostKey = Extract<(typeof DECK_VIDEO_HOST_PATHS)[number], readonly [string]>[0]
-export const DECK_VIDEO_HOST_OPTION_KEYS = Object.fromEntries(DECK_VIDEO_HOST_PATHS.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<
-  DeckVideoHostKey,
-  true
->
+export const DECK_VIDEO_HOST_OPTION_KEYS = hostOptionKeys(DECK_VIDEO_HOST_PATHS)
 
 function playerStyleValue(name: string) {
   const message = `deckVideo playerStyle entry ${JSON.stringify(name)} has an invalid value; pass a non-empty string of at most 256 characters without ;, {, }, <, >, !, url( or var( to clear this refusal.`
@@ -122,8 +118,8 @@ const DeckVideoOptionsObject = unknownFirstRenderObject(
       .optional(),
     captions: z.boolean().optional(),
     untimedHoldMs: z.number({ error: untimedHoldRefusal }).nonnegative({ error: untimedHoldRefusal }).optional(),
-    device: z.enum(DEVICES, { error: deviceRefusal }).optional(),
     outputPath: z.string({ error: outputPathRefusal }).min(1, { error: outputPathRefusal }),
+    device: z.enum(DEVICES, { error: deviceRefusal }).optional(),
   },
   'deckVideo options need to be an object; pass an options object to clear this refusal.',
 )

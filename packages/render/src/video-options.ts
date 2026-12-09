@@ -12,7 +12,6 @@ import {
 import type { SlotPrintOptions } from '@segnavia/html'
 import { CAPTIONS_NEED_PLAYER_CSS } from './deck-video-option-schema.ts'
 import { RenderRefusedError } from './errors.ts'
-import { parseRenderCallOptions } from './render-call-options.ts'
 import type { DeckVideoOptions } from './renderer.ts'
 
 export interface DeckVideoProgress {
@@ -66,10 +65,6 @@ function withoutVideoNarration(value: unknown): unknown {
 function refuseUnsupportedDeck(deck: Deck): void {
   const live = deck.slides.findIndex((slide) => slide.narration?.kind !== 'text' && slide.narration?.live)
   if (live >= 0) refuse(`deckVideo slide ${live + 1} narrates with live browser speech; voice it to render a video and clear this refusal.`)
-}
-
-export function parseDeckVideoOptions(deck: Deck, options: DeckVideoOptions): ParsedDeckVideoOptions {
-  return prepareDeckVideoOptions(deck, parseRenderCallOptions('deckVideo', options))
 }
 
 export function prepareDeckVideoOptions(deck: Deck, parsed: DeckVideoOptions): ParsedDeckVideoOptions {

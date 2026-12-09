@@ -1,9 +1,17 @@
-import { Imposition, Limits, LogicalMargin, Orientation, OriginApproval, PageWidths, Paper } from '@segnavia/format'
+import { Imposition, LogicalMargin, MarkColor, Orientation, Paper } from '@segnavia/format'
 import { z } from 'zod'
 import { renderPreflightSchema } from './preflight.ts'
 import { protectionSchema } from './protection-options.ts'
 import { renderOptionError, unknownFirstRenderObject } from './render-option-errors.ts'
-import { asOfShape, authoredSharedSchema, booleanOption, effectsSchema, type HostPath, stringOption } from './render-option-schema-shared.ts'
+import {
+  asOfShape,
+  authoredSharedSchema,
+  booleanOption,
+  type HostPath,
+  hostOptionKeys,
+  serializableRenderShape,
+  stringOption,
+} from './render-option-schema-shared.ts'
 import { watermarkSchema } from './watermark-options.ts'
 
 export const DECK_PDF_HOST_PATHS = [
@@ -31,31 +39,7 @@ export const DECK_PDF_HOST_PATHS = [
   ['preflight', 'report'],
 ] as const satisfies readonly HostPath[]
 
-function hostOptionKeys(paths: readonly HostPath[]): Record<string, true> {
-  return Object.fromEntries(paths.filter((path) => path.length === 1).map(([key]) => [key, true]))
-}
-
-type DeckPdfHostKey = Extract<(typeof DECK_PDF_HOST_PATHS)[number], readonly [string]>[0]
-export const DECK_PDF_HOST_OPTION_KEYS = hostOptionKeys(DECK_PDF_HOST_PATHS) as Record<DeckPdfHostKey, true>
-
-function composedDataShape(call: 'deckPdf') {
-  return {
-    edition: stringOption(call, 'edition'),
-    origins: z
-      .array(OriginApproval, {
-        error: `${call} options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.`,
-      })
-      .optional(),
-    css: stringOption(call, 'css'),
-    limits: Limits.optional(),
-    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
-    waitForPageReady: booleanOption(call, 'waitForPageReady'),
-    preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
-    pageWidths: PageWidths.optional(),
-    effects: effectsSchema(call),
-    ...asOfShape(call, true),
-  }
-}
+export const DECK_PDF_HOST_OPTION_KEYS = hostOptionKeys(DECK_PDF_HOST_PATHS)
 
 const NotesPaperMargin = z.strictObject(
   {
@@ -67,9 +51,8 @@ const NotesPaperMargin = z.strictObject(
   { error: renderOptionError('deckPdf', ['notesPaper', 'margin']) },
 )
 
-function notesPaperRefusal(path: readonly PropertyKey[]): string {
-  const optionPath = ['options', 'notesPaper', ...path].map(String).join('.')
-  return `deckPdf ${optionPath} is invalid; pass a valid ${optionPath} or omit notesPaper to clear this refusal.`
+function notesPaperRefusal(field: PropertyKey, message: string): string {
+  return `The notesPaper setting is invalid: ${String(field)} ${message}. Correct notesPaper.${String(field)}, or remove notesPaper, to clear this refusal.`
 }
 
 function notesPaperPrecheck(value: Record<string, unknown>): string | undefined {
@@ -77,12 +60,16 @@ function notesPaperPrecheck(value: Record<string, unknown>): string | undefined 
     ['paper', Paper],
     ['orientation', Orientation.optional()],
     ['margin', NotesPaperMargin.optional()],
+    ['bleed', z.number().nonnegative().optional()],
+    ['safe', z.number().nonnegative().optional()],
+    ['marks', z.boolean().optional()],
+    ['markColor', MarkColor.optional()],
   ] as const) {
     const result = schema.safeParse(value[field])
     if (!result.success) {
       const issue = result.error.issues[0]
       if (issue?.code === 'unrecognized_keys') return undefined
-      return notesPaperRefusal([field, ...(issue?.path ?? [])])
+      return notesPaperRefusal(issue?.path.at(-1) ?? field, issue?.message ?? 'is invalid')
     }
   }
   return undefined
@@ -91,8 +78,16 @@ function notesPaperPrecheck(value: Record<string, unknown>): string | undefined 
 const NotesPaper = unknownFirstRenderObject(
   'deckPdf',
   ['notesPaper'],
-  { paper: Paper, orientation: Orientation.optional(), margin: NotesPaperMargin.optional() },
-  notesPaperRefusal([]),
+  {
+    paper: Paper,
+    orientation: Orientation.optional(),
+    margin: NotesPaperMargin.optional(),
+    bleed: z.number().nonnegative().optional(),
+    safe: z.number().nonnegative().optional(),
+    marks: z.boolean().optional(),
+    markColor: MarkColor.optional(),
+  },
+  notesPaperRefusal('notesPaper', 'is invalid'),
   notesPaperPrecheck,
 ).optional()
 
@@ -100,7 +95,8 @@ export const DeckPdfOptionsSchema = unknownFirstRenderObject(
   'deckPdf',
   [],
   {
-    ...composedDataShape('deckPdf'),
+    ...serializableRenderShape('deckPdf'),
+    ...asOfShape('deckPdf', true),
     preflight: renderPreflightSchema('deckPdf').optional(),
     protection: protectionSchema('deckPdf').optional(),
     layout: z

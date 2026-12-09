@@ -1,10 +1,16 @@
-import { renderIssuePath } from '@segnavia/format'
+import { Limits, OriginApproval, PageWidths, renderIssuePath } from '@segnavia/format'
 import { AsOfZone } from '@segnavia/html'
 import { z } from 'zod'
 import { unknownFirstRenderObject } from './render-option-errors.ts'
 
 export type SchemaCall = 'bookPdf' | 'bookPlan' | 'coverImage' | 'deckPdf' | 'deckVideo' | 'pageImage' | 'pagePdf' | 'pagesPdf' | 'slideImage'
 export type HostPath = readonly [string] | readonly [string, string]
+
+type TopLevelHostKey<Paths extends readonly HostPath[]> = Extract<Paths[number], readonly [string]>[0]
+
+export function hostOptionKeys<const Paths extends readonly HostPath[]>(paths: Paths): Record<TopLevelHostKey<Paths>, true> {
+  return Object.fromEntries(paths.filter((path) => path.length === 1).map(([key]) => [key, true])) as Record<TopLevelHostKey<Paths>, true>
+}
 
 interface UnionIssue {
   errors?: Array<Array<{ code: string; message: string; path: PropertyKey[] }>>
@@ -55,6 +61,24 @@ export function effectsSchema(call: SchemaCall) {
       error: `${call} options.effects needs to be false or an object; pass false, an object or omit effects to clear this refusal.`,
     })
     .optional()
+}
+
+export function serializableRenderShape(call: SchemaCall) {
+  return {
+    edition: stringOption(call, 'edition'),
+    origins: z
+      .array(OriginApproval, {
+        error: `${call} options.origins needs to be an array of origin approvals; pass an array or omit origins to clear this refusal.`,
+      })
+      .optional(),
+    css: stringOption(call, 'css'),
+    limits: Limits.optional(),
+    boundMs: z.number({ error: `${call} options.boundMs needs to be a number; pass a number or omit boundMs to clear this refusal.` }).optional(),
+    waitForPageReady: booleanOption(call, 'waitForPageReady'),
+    preferCssPageSize: booleanOption(call, 'preferCssPageSize'),
+    pageWidths: PageWidths.optional(),
+    effects: effectsSchema(call),
+  }
 }
 
 export function asOfShape(call: SchemaCall, validateZone = false) {

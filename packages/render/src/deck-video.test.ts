@@ -1,7 +1,8 @@
 import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
 import { renderDeckVideo } from './deck-video.ts'
-import { deckVideoNewId, parseDeckVideoOptions } from './video-options.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+import { deckVideoNewId, prepareDeckVideoOptions } from './video-options.ts'
 
 test('default video ids are stable when the document and its blocks have no ids', () => {
   const input = { type: 'document', kind: 'deck', children: [{ type: 'slide', content: { kind: 'html', html: '<p>One</p>' } }] }
@@ -28,10 +29,13 @@ test('a missing ffmpegPath refuses before spawning or writing', async () => {
     scripts: 'refuse',
     slides: [{ id: 'one', content: { kind: 'html', html: '<p>One</p>' }, holdMs: 500 }],
   } as Deck
-  const options = parseDeckVideoOptions(deck, {
-    size: deck.size,
-    outputPath: '/this/path/must/not/exist/video.mp4',
-  })
+  const options = prepareDeckVideoOptions(
+    deck,
+    parseRenderCallOptions('deckVideo', {
+      size: deck.size,
+      outputPath: '/this/path/must/not/exist/video.mp4',
+    }),
+  )
   const prepared = {
     ...options,
     frameCss: '',

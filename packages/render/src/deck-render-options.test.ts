@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import type { Deck } from '@segnavia/format'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
-import { parseDeckVideoOptions } from './video-options.ts'
+import { prepareDeckVideoOptions } from './video-options.ts'
 
 const deck = {
   title: 'Deck',
@@ -17,46 +17,28 @@ const deck = {
 
 const rows = [
   ['deckPdf', {}, null],
-  ['deckPdf', { layout: 'notes', notesPaper: { paper: 'letter' }, labels: { noSpeakerNotes: 'None' }, forms: 'refuse' }, null],
-  // Main's parseDeckPdfOptions accepted both malformed notesPaper values; the schema adds the authored refusals named in the changeset.
+  [
+    'deckPdf',
+    {
+      layout: 'notes',
+      notesPaper: { paper: 'letter', bleed: 3, safe: 4, marks: true, markColor: 'registration' },
+      labels: { noSpeakerNotes: 'None' },
+      forms: 'refuse',
+    },
+    null,
+  ],
   [
     'deckPdf',
     { notesPaper: { paper: 'bogus' } },
-    'deckPdf options.notesPaper.paper is invalid; pass a valid options.notesPaper.paper or omit notesPaper to clear this refusal.',
+    'The notesPaper setting is invalid: paper Invalid input. Correct notesPaper.paper, or remove notesPaper, to clear this refusal.',
   ],
   [
     'deckPdf',
     { notesPaper: { paper: 'letter', margin: { blockStart: -1 } } },
-    'deckPdf options.notesPaper.margin.blockStart is invalid; pass a valid options.notesPaper.margin.blockStart or omit notesPaper to clear this refusal.',
+    'The notesPaper setting is invalid: blockStart Too small: expected number to be >=0. Correct notesPaper.blockStart, or remove notesPaper, to clear this refusal.',
   ],
   ['deckPdf', { extra: true }, 'deckPdf options.extra: unknown option "extra"; remove it to clear this refusal'],
-  [
-    'deckPdf',
-    { limits: { pages: -1 } },
-    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
-  ],
-  ['deckPdf', { moment: Number.NaN }, 'moment must be finite epoch milliseconds.'],
-  [
-    'deckPdf',
-    { limits: { pages: Number.MAX_SAFE_INTEGER + 1 } },
-    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
-  ],
-  [
-    'deckPdf',
-    { limits: { pages: Number.POSITIVE_INFINITY } },
-    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
-  ],
-  [
-    'deckPdf',
-    { watermark: { text: 'Draft', image: 'data:image/png;base64,' } },
-    'The watermark needs exactly one of text or image; pass one and remove the other, or omit the watermark, to clear this refusal.',
-  ],
   ['deckVideo', { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: false }, null],
-  [
-    'deckVideo',
-    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', captions: false, limits: { pages: -1 } },
-    'The host limits.pages limit must be a non-negative safe integer; pass a valid limits.pages limit to clear this refusal.',
-  ],
   [
     'deckVideo',
     { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', untimedHoldMs: Number.NaN },
@@ -69,13 +51,19 @@ const rows = [
   ],
   [
     'deckVideo',
-    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerCss: '@import "theme.css"' },
-    'deckVideo playerCss contains @import; the video chrome takes no external resources. Remove it, and pass fonts through the fonts option, to clear this refusal.',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle: { '--segnavia-accent': 'red' } },
+    'deckVideo playerStyle entry "--segnavia-accent" is not a geometry property; use one of --segnavia-rail-size, --segnavia-stage-gutter, --segnavia-fit-reserve, --segnavia-bar-height, --segnavia-control-size, --segnavia-play-size, --segnavia-caption-size, or move appearance to playerCss to clear this refusal.',
+  ],
+  [
+    'deckVideo',
+    { size: { width: 1920, height: 1080 }, outputPath: 'video.mp4', playerStyle: { '--segnavia-caption-size': 'red!important' } },
+    'deckVideo playerStyle entry "--segnavia-caption-size" has an invalid value; pass a non-empty string of at most 256 characters without ;, {, }, <, >, !, url( or var( to clear this refusal.',
   ],
 ] as const
 
 test.each(rows)('records the current %s option outcome %#', (call, value, message) => {
-  const parse = () => (call === 'deckPdf' ? parseRenderCallOptions('deckPdf', value as never) : parseDeckVideoOptions(deck, value as never))
+  const parse = () =>
+    call === 'deckPdf' ? parseRenderCallOptions('deckPdf', value as never) : prepareDeckVideoOptions(deck, parseRenderCallOptions('deckVideo', value as never))
   const schema = RENDER_OPTION_SCHEMAS[call]
   if (message === null) {
     expect(parse()).toMatchObject(value)

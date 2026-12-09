@@ -2,10 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import { type Deck, deckVideoBasis } from '@segnavia/format'
 import { deckTimeline, positionAt } from '@segnavia/frame/timeline'
 import { assertVideoDuration } from './deck-video.ts'
+import { parseRenderCallOptions } from './render-call-options.ts'
+import type { DeckVideoOptions } from './renderer.ts'
 import { audioFilterGraph, narrationPlacements } from './video-audio.ts'
 import { videoEncoderArguments } from './video-encoder-args.ts'
 import { videoDeck, videoFrameAt, videoFrameCount, videoTimeline } from './video-frames.ts'
-import { parseDeckVideoOptions } from './video-options.ts'
+import { prepareDeckVideoOptions } from './video-options.ts'
 
 const deck = {
   title: 'Video',
@@ -33,6 +35,8 @@ const deck = {
     { id: 'untimed', content: { kind: 'html', html: '<h1>Two</h1>' } },
   ],
 } as Deck
+
+const parseDeckVideoOptions = (source: Deck, options: DeckVideoOptions) => prepareDeckVideoOptions(source, parseRenderCallOptions('deckVideo', options))
 
 describe('video options', () => {
   test('resolves defaults including captions and device', () => {
