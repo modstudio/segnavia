@@ -1,8 +1,5 @@
 import type { z } from 'zod'
 
-// The board's minimum width is about one em: the smallest width that holds one glyph at the board's label text size, in board units.
-export const LABEL_MIN_WIDTH = 16
-
 interface BoardValue {
   items: { id: string; kind: string; address: string }[]
   labels: { id: string; width?: number | undefined }[]
@@ -14,11 +11,11 @@ interface BoardValue {
   }[]
 }
 
-function refineLabelWidth(label: BoardValue['labels'][number], index: number, ctx: z.RefinementCtx): void {
-  if (label.width === undefined || label.width >= LABEL_MIN_WIDTH) return
+function refineLabelWidth(label: BoardValue['labels'][number], index: number, minimumWidth: number, ctx: z.RefinementCtx): void {
+  if (label.width === undefined || label.width >= minimumWidth) return
   const message =
-    `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at ` +
-    `least ${String(LABEL_MIN_WIDTH)}`
+    `label "${label.id}" width ${String(label.width)} is below the minimum ${String(minimumWidth)}; provide a width of at ` +
+    `least ${String(minimumWidth)}`
   ctx.addIssue({ code: 'custom', path: ['labels', index, 'width'], message })
 }
 
@@ -119,10 +116,10 @@ function refineCells(section: BoardValue['sections'][number], sectionIndex: numb
       })
 }
 
-export function refineBoard(board: BoardValue, ctx: z.RefinementCtx): void {
+export function refineBoard(board: BoardValue, ctx: z.RefinementCtx, minimumLabelWidth: number): void {
   refineUniqueIds(board, ctx)
   board.labels.forEach((label, index) => {
-    refineLabelWidth(label, index, ctx)
+    refineLabelWidth(label, index, minimumLabelWidth, ctx)
   })
   refineSharedAddresses(board, ctx)
   const itemIds = new Set(board.items.map((item) => item.id))

@@ -1,13 +1,14 @@
 import { z } from 'zod'
-import { refineBoard } from './board-refinement.ts'
 import { closedObject, isRecord, isUnknownArray } from './closed-object.ts'
 import { Box, MeasuredSize } from './deck.ts'
 import { TextDirection } from './direction.ts'
 import { AssetKind } from './placement.ts'
+import { refineBoard } from './refine-board.ts'
 
 const BoardKind = AssetKind
 
-export { LABEL_MIN_WIDTH } from './board-refinement.ts'
+// The board's minimum width is about one em: the smallest width that holds one glyph at the board's label text size, in board units.
+export const LABEL_MIN_WIDTH = 16
 
 export const BoardItem = closedObject({
   id: z.string(),
@@ -80,5 +81,7 @@ const BoardShape = z.preprocess(
   }),
 )
 
-export const Board = BoardShape.superRefine(refineBoard)
+export const Board = BoardShape.superRefine((board, ctx) => {
+  refineBoard(board, ctx, LABEL_MIN_WIDTH)
+})
 export type Board = z.infer<typeof Board>
