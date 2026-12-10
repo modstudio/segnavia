@@ -95,6 +95,10 @@ function describe(node: { type: string; name?: string | undefined }, path: strin
   return `${node.type}${node.name ? ` "${node.name}"` : ''} at ${path}`
 }
 
+function isIdentifiedWithoutChildren(node: DocumentNode & { id: string }): node is IdentifiedNode {
+  return !('children' in node) || node.children === undefined
+}
+
 export function identifyDocument<
   T extends {
     type: 'document'
@@ -135,9 +139,11 @@ export function identifyDocument<
   const nodes = (values: DocumentNode[], path: string): IdentifiedNode[] =>
     values.map((value, index) => {
       const identified = claim(value, `${path}[${index}]`)
-      return 'children' in identified && identified.children !== undefined
-        ? { ...identified, children: nodes(identified.children, `${path}[${index}].children`) }
-        : (identified as IdentifiedNode)
+      if ('children' in identified && identified.children !== undefined) {
+        return { ...identified, children: nodes(identified.children, `${path}[${index}].children`) }
+      }
+      if (!isIdentifiedWithoutChildren(identified)) throw new Error('an identified leaf unexpectedly has children')
+      return identified
     })
   const definitions = <N extends DefinitionNode>(values: N[], path: string): (N & { id: string })[] =>
     values.map((value, index) => claim(value, `${path}[${index}]`))

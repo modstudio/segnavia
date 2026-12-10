@@ -1,4 +1,5 @@
-import { BrandLogo, type BrandLogo as BrandLogoValue, STYLE_NAME, type StyleSheet } from './style-sheet.ts'
+import { includes, isRecord } from './closed-object.ts'
+import { BrandLogo, type BrandLogo as BrandLogoValue, Dimension, STYLE_NAME, type StyleSheet } from './style-sheet.ts'
 
 export type DesignTokens = NonNullable<StyleSheet['tokens']>
 type JsonObject = Record<string, unknown>
@@ -40,12 +41,15 @@ const GROUPS = {
   color: {
     $type: 'color',
     values: (tokens) => tokens.colors,
-    encode: (_name, value) => ({ $value: colorValue(value as string) }),
+    encode: (_name, value) => {
+      if (typeof value !== 'string') throw new Error('a color token value must be a string')
+      return { $value: colorValue(value) }
+    },
   },
   dimension: {
     $type: 'dimension',
     values: (tokens) => tokens.dimensions,
-    encode: (name, value) => dimensionEntry(name, value as NonNullable<DesignTokens['dimensions']>[string]),
+    encode: (name, value) => dimensionEntry(name, Dimension.parse(value)),
   },
   fontFamily: {
     $type: 'fontFamily',
@@ -90,8 +94,8 @@ interface HeldToken {
 }
 
 function objectAt(value: unknown, path: string): JsonObject {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new Error(`Token ${path || '<root>'} is not an object`)
-  return value as JsonObject
+  if (!isRecord(value)) throw new Error(`Token ${path || '<root>'} is not an object`)
+  return value
 }
 
 interface TokenCollection {
@@ -173,10 +177,11 @@ function importDimension(token: HeldToken): NonNullable<DesignTokens['dimensions
       ? objectAt(token.extensions, token.path)[SEGNAVIA_EXTENSION]
       : undefined
   const preferred = extension === undefined ? value : objectAt(extension, token.path)
-  if (typeof preferred['value'] !== 'number' || !['pt', 'px', 'mm', 'cm', 'in', 'em', 'rem'].includes(String(preferred['unit']))) {
+  const units = ['pt', 'px', 'mm', 'cm', 'in', 'em', 'rem'] as const
+  if (typeof preferred['value'] !== 'number' || !includes(units, preferred['unit'])) {
     throw new Error(`Token ${token.path} has an invalid dimension`)
   }
-  return { value: preferred['value'], unit: preferred['unit'] as NonNullable<DesignTokens['dimensions']>[string]['unit'] }
+  return { value: preferred['value'], unit: preferred['unit'] }
 }
 
 export function importDesignTokens(json: unknown): DesignTokens {

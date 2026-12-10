@@ -93,7 +93,11 @@ export type NoteMarkerSource =
 export function noteMarkerSource(marker: NoteMarker): NoteMarkerSource {
   if (marker === 'symbols') return { kind: 'sequence', entries: DEFAULT_NOTE_SYMBOLS }
   if (typeof marker === 'string') return { kind: 'number', system: marker }
-  if ('symbols' in marker) return { kind: 'sequence', entries: marker.symbols as [string, ...string[]] }
+  if ('symbols' in marker) {
+    const [first, ...rest] = marker.symbols
+    if (first === undefined) throw new Error('a note symbol sequence needs at least one symbol')
+    return { kind: 'sequence', entries: [first, ...rest] }
+  }
   return { kind: 'fixed', mark: marker.mark }
 }
 

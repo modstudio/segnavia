@@ -28,3 +28,9 @@ export function discriminatedNodeUnion<const Members extends NodeUnionMembers>(m
     },
   })
 }
+
+export function discriminatedNodeUnionFrom(members: readonly NodeUnionMember[]): z.ZodType {
+  const [first, ...rest] = members
+  if (first === undefined) throw new Error('a document node union needs at least one member')
+  return discriminatedNodeUnion([first, ...rest])
+}

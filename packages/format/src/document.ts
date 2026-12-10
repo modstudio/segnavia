@@ -397,7 +397,7 @@ type DocumentSchemaWithIds = Omit<typeof DocumentSchema, 'parse' | 'safeParse'> 
   safeParse(input: unknown, options?: DocumentParseOptions): { success: true; data: Document } | { success: false; error: unknown }
 }
 
-export const Document = Object.assign(DocumentSchema, {
+export const Document: DocumentSchemaWithIds = Object.assign(DocumentSchema, {
   parse(input: unknown, options?: DocumentParseOptions): Document {
     return identifyDocument(schemaParse(input), options)
   },
@@ -410,5 +410,5 @@ export const Document = Object.assign(DocumentSchema, {
       return { success: false as const, error }
     }
   },
-}) as DocumentSchemaWithIds
+})
 export type { DocumentKind }

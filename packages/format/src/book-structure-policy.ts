@@ -1,4 +1,5 @@
 import { type BookItem, bookSections, isBookContents, isPart, MAX_PART_DEPTH } from './book-section.ts'
+import { isRecord } from './closed-object.ts'
 
 export interface BookStructureIssue {
   path: (string | number)[]
@@ -54,8 +55,8 @@ export function structuralBookIssues(book: BookStructureFacts): BookStructureIss
 }
 
 export function partDepthIssues(value: unknown): BookStructureIssue[] {
-  if (typeof value !== 'object' || value === null) return []
-  const input = value as Record<string, unknown>
+  if (!isRecord(value)) return []
+  const input = value
   const roots = [
     ['frontMatter', input['frontMatter']],
     ['body', input['body']],
@@ -72,7 +73,7 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
   const issues: BookStructureIssue[] = []
   while (stack.length > 0) {
     const current = stack.pop()
-    if (!current || typeof current.value !== 'object' || current.value === null || !('name' in current.value)) continue
+    if (!current || !isRecord(current.value) || !('name' in current.value)) continue
     const depth = current.depth + 1
     if (depth > MAX_PART_DEPTH) {
       issues.push({
@@ -81,7 +82,7 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
       })
       continue
     }
-    const children = (current.value as Record<string, unknown>)['children']
+    const children = current.value['children']
     if (!Array.isArray(children)) continue
     children.forEach((child, index) => {
       stack.push({ value: child, path: [...current.path, 'children', index], depth })

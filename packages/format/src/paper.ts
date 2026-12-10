@@ -154,12 +154,14 @@ const PAPER_SIZE = {
 } satisfies Record<NamedPaper, PaperSize>
 
 const paperMillimeters = (): Record<NamedPaper, { width: number; height: number }> =>
-  Object.fromEntries(
-    NAMED_PAPERS.map((paper) => {
-      const { width, height, unit } = PAPER_SIZE[paper]
-      return [paper, { width: roundMillimeters(toMillimeters(width, unit)), height: roundMillimeters(toMillimeters(height, unit)) }]
-    }),
-  ) as Record<NamedPaper, { width: number; height: number }>
+  z.record(z.enum(NAMED_PAPERS), z.object({ width: z.number(), height: z.number() })).parse(
+    Object.fromEntries(
+      NAMED_PAPERS.map((paper) => {
+        const { width, height, unit } = PAPER_SIZE[paper]
+        return [paper, { width: roundMillimeters(toMillimeters(width, unit)), height: roundMillimeters(toMillimeters(height, unit)) }]
+      }),
+    ),
+  )
 
 // Millimeters per named paper, portrait.
 export const PAPER_MM: Record<Extract<Paper, string>, { width: number; height: number }> = paperMillimeters()

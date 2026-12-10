@@ -377,7 +377,7 @@ function refineBookVariables(book: ResolvedBookValue, ctx: z.RefinementCtx): voi
 export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx): void {
   for (const issue of structuralBookIssues(book)) ctx.addIssue({ code: 'custom', ...issue })
   const sections = bookSections(book)
-  const geometryByPath = new Map(sections.map((section) => [section.path.join('.'), sectionPageGeometry(book as Book, section)]))
+  const geometryByPath = new Map(sections.map((section) => [section.path.join('.'), sectionPageGeometry(book, section)]))
   refineNamedPageGeometries(book, ctx)
   const opensFacts = bookSectionOpensFacts(book).map((fact) => {
     const geometry = geometryByPath.get(fact.path.join('.'))

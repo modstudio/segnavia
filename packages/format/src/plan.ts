@@ -141,7 +141,7 @@ function parsedPlanStructure(input: unknown): Plan {
   throw new Error(`${path}: ${issue?.message ?? 'the saved plan is invalid; compute a new plan to clear this refusal'}`)
 }
 
-export const Plan = Object.assign(planStructure(), {
+export const Plan: PlanSchema = Object.assign(planStructure(), {
   parse(input: unknown, options?: PlanParseOptions): Plan {
     const plan = parsedPlanStructure(input)
     const excess = pageExcess(plan, options)
@@ -157,4 +157,4 @@ export const Plan = Object.assign(planStructure(), {
     const excess = pageExcess(result.data, options)
     return excess ? { success: false as const, error: excess } : result
   },
-}) as PlanSchema
+})

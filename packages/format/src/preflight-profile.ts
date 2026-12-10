@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { includes, isRecord } from './closed-object.ts'
 
 export const PREFLIGHT_CHECKS = [
   'fit-limit',
@@ -36,10 +37,23 @@ function preflightSeverity(check: PreflightCheck) {
     .optional()
 }
 
-const preflightSeverityShape = Object.fromEntries(PREFLIGHT_CHECKS.map((check) => [check, preflightSeverity(check)])) as Record<
-  PreflightCheck,
-  ReturnType<typeof preflightSeverity>
->
+const preflightSeverityShape = {
+  'fit-limit': preflightSeverity('fit-limit'),
+  'region-truncated': preflightSeverity('region-truncated'),
+  'region-overset': preflightSeverity('region-overset'),
+  'furniture-overset': preflightSeverity('furniture-overset'),
+  'inline-overflow': preflightSeverity('inline-overflow'),
+  'hj-violations': preflightSeverity('hj-violations'),
+  'margin-overset': preflightSeverity('margin-overset'),
+  'slot-overset': preflightSeverity('slot-overset'),
+  'font-missing': preflightSeverity('font-missing'),
+  'placement-missing': preflightSeverity('placement-missing'),
+  'css-var-invalid': preflightSeverity('css-var-invalid'),
+  'css-url-network': preflightSeverity('css-url-network'),
+  'layout-report': preflightSeverity('layout-report'),
+  'coverage-incomplete': preflightSeverity('coverage-incomplete'),
+  'device-shot': preflightSeverity('device-shot'),
+}
 
 export const PreflightProfileInput = z.union(
   [
@@ -60,9 +74,9 @@ export const PreflightProfileInput = z.union(
       if (typeof issue.input === 'string') {
         return `Preflight preset ${JSON.stringify(issue.input)} is unknown; use "default", "strict", or "off" to clear this refusal.`
       }
-      if (issue.input && typeof issue.input === 'object' && !Array.isArray(issue.input)) {
-        const input = issue.input as Record<string, unknown>
-        const unknown = Object.keys(input).find((check) => !(PREFLIGHT_CHECKS as readonly string[]).includes(check))
+      if (isRecord(issue.input)) {
+        const input = issue.input
+        const unknown = Object.keys(input).find((check) => !includes(PREFLIGHT_CHECKS, check))
         if (unknown !== undefined)
           return `Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`
         const invalid = PREFLIGHT_CHECKS.find((check) => input[check] !== undefined && !preflightSeverities.has(input[check]))
@@ -77,7 +91,23 @@ export const PreflightProfileInput = z.union(
 export type PreflightProfileInput = z.input<typeof PreflightProfileInput>
 
 const profile = (severity: PreflightSeverity): PreflightProfile =>
-  Object.freeze(Object.fromEntries(PREFLIGHT_CHECKS.map((check) => [check, severity])) as Record<PreflightCheck, PreflightSeverity>)
+  Object.freeze({
+    'fit-limit': severity,
+    'region-truncated': severity,
+    'region-overset': severity,
+    'furniture-overset': severity,
+    'inline-overflow': severity,
+    'hj-violations': severity,
+    'margin-overset': severity,
+    'slot-overset': severity,
+    'font-missing': severity,
+    'placement-missing': severity,
+    'css-var-invalid': severity,
+    'css-url-network': severity,
+    'layout-report': severity,
+    'coverage-incomplete': severity,
+    'device-shot': severity,
+  })
 
 export const PREFLIGHT_PRESETS: Readonly<Record<PreflightPreset, PreflightProfile>> = Object.freeze({
   default: Object.freeze({ ...profile('warning'), 'device-shot': 'off' }),

@@ -1,6 +1,9 @@
 import { Document, type Document as DocumentValue, definitionCollections } from './document.ts'
-import { DOCUMENT_NODE_MODEL, type DocumentNodeType, documentEntries, nodeModel, type OperationDocument } from './document-op-model.ts'
-import { DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
+import { DOCUMENT_NODE_MODEL, type DocumentNodeType, documentEntries, nodeModel } from './document-op-model.ts'
+import { DocumentNode } from './document-nodes.ts'
+import { NoteSeriesNode } from './document-nodes-book.ts'
+import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
+import { includes, isRecord } from './closed-object.ts'
 
 export const HEBREW = 'בְּרֵאשִׁ֖ית בָּרָ֣א'
 
@@ -62,6 +65,10 @@ export const DOCUMENT_NODE_SAMPLES: Record<DocumentNodeType, Sample> = {
   headTemplate: (seed) => ({ type: 'headTemplate', id: `head-template-${seed}`, name: `head-${seed}`, parts: [{ variable: 'folio' }] }),
   condition: (seed) => ({ type: 'condition', id: `condition-${seed}`, name: 'edition' }),
   edition: (seed) => ({ type: 'edition', id: `edition-${seed}`, name: 'teacher', conditions: [] }),
+}
+
+function isDocumentNodeType(type: string): type is DocumentNodeType {
+  return Object.hasOwn(DOCUMENT_NODE_SAMPLES, type)
 }
 
 function base(kind: DocumentKind, seed: number): Record<string, unknown> {
@@ -166,13 +173,15 @@ function setDefinitionSample(
 
 export function generatedCandidateDocuments(seed: number): DocumentValue[] {
   const candidates: unknown[] = []
-  for (const type of Object.keys(DOCUMENT_NODE_MODEL) as DocumentNodeType[]) {
+  for (const type of Object.keys(DOCUMENT_NODE_MODEL)) {
+    if (!isDocumentNodeType(type)) continue
     const collection = nodeModel(type)?.collection
-    for (const [kind, profile] of Object.entries(DOCUMENT_PROFILES) as [DocumentKind, (typeof DOCUMENT_PROFILES)[DocumentKind]][]) {
+    for (const kind of DOCUMENT_KINDS) {
+      const profile = DOCUMENT_PROFILES[kind]
       const candidate = base(kind, seed)
-      if (collection && (profile.definitions as readonly string[]).includes(collection)) {
+      if (collection && includes(profile.definitions, collection)) {
         setDefinitionSample(candidate, collection, type, seed)
-      } else if (!collection && (profile.children as readonly string[]).includes(type)) {
+      } else if (!collection && includes(profile.children, type)) {
         candidate['children'] =
           kind === 'book' && type === 'contents'
             ? [
@@ -195,7 +204,9 @@ export function generatedDocument(seed: number): DocumentValue {
   const kinds: DocumentKind[] = ['book', 'deck', 'page', 'printed', 'board']
   const kind = kinds[seed % kinds.length]
   const matching = candidates.filter((candidate) => candidate.kind === kind)
-  return matching[random(seed).int(matching.length)] as DocumentValue
+  const selected = matching[random(seed).int(matching.length)]
+  if (selected === undefined) throw new Error(`no generated ${String(kind)} document is available`)
+  return selected
 }
 
 export function generatedDocumentOfKind(kind: DocumentKind, seed: number): DocumentValue {
@@ -203,7 +214,11 @@ export function generatedDocumentOfKind(kind: DocumentKind, seed: number): Docum
 }
 
 function nodes(document: DocumentValue) {
-  return documentEntries(document as unknown as OperationDocument).map(({ node }) => node)
+  const input: unknown = document
+  if (!isRecord(input) || typeof input['id'] !== 'string' || typeof input['kind'] !== 'string' || !Array.isArray(input['children'])) {
+    throw new Error('a generated document is not operable')
+  }
+  return documentEntries(input).map(({ node }) => node)
 }
 
 function mutateContent(value: unknown): unknown {
@@ -214,8 +229,8 @@ function mutateContent(value: unknown): unknown {
     copy[0] = mutateContent(copy[0])
     return copy
   }
-  if (value && typeof value === 'object') {
-    const copy = structuredClone(value) as Record<string, unknown>
+  if (isRecord(value)) {
+    const copy = structuredClone(value)
     const key = Object.keys(copy).find(
       (candidate) => !['kind', 'type', 'id', 'edge'].includes(candidate) && typeof copy[candidate] === 'string',
     )
@@ -287,10 +302,11 @@ function styleEdit(edited: DocumentValue, remove: boolean): boolean {
 
 function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'within' | 'across', seed: number): boolean {
   if (edited.kind !== 'book') return false
-  const root = edited.children as (Record<string, unknown> & { type: string; id: string; children?: unknown[] })[]
-  const held = root.length > 0 && root.every((node) => node.type === 'division') ? (root[0]?.children as typeof root) : root
+  const root = edited.children
+  const firstRoot = root[0]
+  const held = firstRoot?.type === 'division' && root.every((node) => node.type === 'division') ? firstRoot.children : root
   if (mode === 'insert') {
-    held.push(DOCUMENT_NODE_SAMPLES.part(seed + 20_000) as never)
+    held.push(DocumentNode.parse(DOCUMENT_NODE_SAMPLES.part(seed + 20_000)))
     return true
   }
   if (mode === 'remove') {
@@ -300,15 +316,21 @@ function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'w
     return index >= 0
   }
   if (mode === 'within' && held.length > 1) {
-    held.splice(0, 2, held[1] as never, held[0] as never)
+    const first = held[0]
+    const second = held[1]
+    if (first === undefined || second === undefined) return false
+    held.splice(0, 2, second, first)
     return true
   }
   if (mode === 'across') {
     const source = held.find((node) => node.type === 'part' && Array.isArray(node.children) && node.children.length > 0)
     if (!source?.children || source.children.length < 2) return false
-    const parent = DOCUMENT_NODE_SAMPLES.part(seed + 30_000) as { children: unknown[] }
-    parent.children = [source.children.shift()]
-    held.push(parent as never)
+    const parent = DocumentNode.parse(DOCUMENT_NODE_SAMPLES.part(seed + 30_000))
+    if (parent.type !== 'part') return false
+    const child = source.children.shift()
+    if (child === undefined) return false
+    parent.children = [child]
+    held.push(parent)
     return true
   }
   return false
@@ -316,7 +338,7 @@ function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'w
 
 function definitionEdit(edited: DocumentValue, seed: number): boolean {
   if (edited.kind !== 'book') return false
-  if (seed % 2 === 0) edited.noteSeries.push(DOCUMENT_NODE_SAMPLES.noteSeries(seed + 40_000) as never)
+  if (seed % 2 === 0) edited.noteSeries.push(NoteSeriesNode.parse(DOCUMENT_NODE_SAMPLES.noteSeries(seed + 40_000)))
   else {
     if (edited.noteSeries.length === 0) return false
     edited.noteSeries.pop()
@@ -325,7 +347,7 @@ function definitionEdit(edited: DocumentValue, seed: number): boolean {
 }
 
 export function randomEdit(document: DocumentValue, seed: number): DocumentValue {
-  const edited = structuredClone(document) as DocumentValue
+  const edited = Document.parse(structuredClone(document))
   const remove = Math.floor(seed / 9) % 2 === 1
   const action = seed % 9
   const changed =

@@ -74,7 +74,8 @@ function authoredNumberIssue(
   level: 'part' | 'chapter',
   settings: StructureNumberSettings,
 ): StructureNumberingIssue[] {
-  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false }
+  const entry = section.entry
+  if (!('number' in entry)) return []
   if (typeof entry.number !== 'number') return []
   const style = structureNumberStyle(section, level, settings)
   const maximum = numberSystemMaximum(style)

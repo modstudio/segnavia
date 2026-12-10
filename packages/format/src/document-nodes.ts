@@ -128,7 +128,7 @@ export const SectionNodeSchema = closedObject(SectionNodeFields)
 export const SectionNode: z.ZodType<SectionNode> = SectionNodeSchema
 
 export const RecordNodeSchema = RecordNodeBase.extend({ children: z.lazy(() => z.array(DocumentNode)).optional() })
-export const RecordNode = RecordNodeSchema as z.ZodType<RecordNode>
+export const RecordNode: z.ZodType<RecordNode> = RecordNodeSchema
 
 export const DocumentNodeMembers = [
   DivisionNodeSchema,
