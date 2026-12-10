@@ -38,12 +38,16 @@ describe('urlFontSource', () => {
 
   test('refuses a non-ok response naming its URL and status', async () => {
     const source = urlFontSource(catalog, { baseUrl: 'https://fonts.example/', fetch: async () => new Response('', { status: 404 }) })
-    await expect(source.font('body', { signal })).rejects.toThrow(/fonts\.example\/body\.woff2.*404/)
+    expect(async () => {
+      await source.font('body', { signal })
+    }).toThrow(/fonts\.example\/body\.woff2.*404/)
   })
 
   test.each(['file:///tmp/body.woff2', 'data:font/woff2;base64,d09GMg=='])('refuses the %s scheme', async (src) => {
     const source = urlFontSource({ body: { family: 'Body', faces: [{ src, format: 'woff2' }] } })
-    await expect(source.font('body', { signal })).rejects.toThrow(new RegExp(`${new URL(src).protocol}.*http:.*https:`))
+    expect(async () => {
+      await source.font('body', { signal })
+    }).toThrow(new RegExp(`${new URL(src).protocol}.*http:.*https:`))
   })
 
   test('redacts URL credentials, query, and fragment from refusals', async () => {
@@ -69,7 +73,8 @@ describe('urlFontSource', () => {
       },
     })
     const source = urlFontSource(catalog, { baseUrl: 'https://fonts.example/', fetch: async () => new Response(body), limits: { each: 4 } })
-    await expect(source.font('body', { signal })).rejects.toMatchObject({ exceeded: [{ actual: 5, limit: 4 }] })
+    const failure: unknown = await source.font('body', { signal }).catch((error: unknown) => error)
+    expect(failure).toMatchObject({ exceeded: [{ actual: 5, limit: 4 }] })
     expect(cancelled).toBe(true)
   })
 })

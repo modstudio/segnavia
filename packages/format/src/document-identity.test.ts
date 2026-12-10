@@ -42,9 +42,9 @@ test('parses missing document ids without randomUUID', async () => {
 })
 
 test('names the newId remedy when no cryptographic id source exists', async () => {
-  await expect(withCrypto(undefined, defaultNewId)).rejects.toThrow(
-    /crypto\.randomUUID.*crypto\.getRandomValues.*pass newId to clear this refusal/,
-  )
+  expect(async () => {
+    await withCrypto(undefined, defaultNewId)
+  }).toThrow(/crypto\.randomUUID.*crypto\.getRandomValues.*pass newId to clear this refusal/)
 })
 
 function caught(work: () => unknown): unknown {

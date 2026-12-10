@@ -189,9 +189,9 @@ describe('cover digest', () => {
   test('refuses without crypto.subtle and names the secure-context remedy', async () => {
     const material = coverDigestMaterial(cover(), { stamp: 'renderer' })
     const randomUUID = globalThis.crypto.randomUUID.bind(globalThis.crypto)
-    await expect(withCrypto({ randomUUID }, () => digestCoverMaterial(material))).rejects.toThrow(
-      'SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.',
-    )
+    expect(async () => {
+      await withCrypto({ randomUUID }, () => digestCoverMaterial(material))
+    }).toThrow('SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.')
   })
 
   test('an input has the digest of its parsed cover material', async () => {
@@ -206,7 +206,8 @@ describe('cover digest', () => {
     const invalid: CoverInput = { page: { type: 'document', kind: 'printed', children: [] } }
     const digest = coverDigest(invalid, { stamp: 'renderer' })
     expect(digest).toBeInstanceOf(Promise)
-    await expect(digest).rejects.toThrow('page')
+    const failure: unknown = await digest.catch((error: unknown) => error)
+    expect(failure).toHaveProperty('message', expect.stringContaining('page'))
   })
 
   test('is stable across key and unordered input order', async () => {
