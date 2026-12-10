@@ -5,6 +5,14 @@ import { DocumentIdRefusedError, defaultNewId } from './document-identity.ts'
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
+function sequentialRandomValues() {
+  let next = 0
+  return <T extends ArrayBufferView | null>(array: T): T => {
+    if (array instanceof Uint8Array) for (let index = 0; index < array.length; index += 1) array[index] = next++
+    return array
+  }
+}
+
 test('uses randomUUID when the secure-context source is present', async () => {
   let calls = 0
   const crypto = {
@@ -18,13 +26,7 @@ test('uses randomUUID when the secure-context source is present', async () => {
 })
 
 test('builds distinct version 4 UUIDs with getRandomValues outside a secure context', async () => {
-  let next = 0
-  const crypto = {
-    getRandomValues: <T extends ArrayBufferView | null>(array: T): T => {
-      if (array instanceof Uint8Array) for (let index = 0; index < array.length; index += 1) array[index] = next++
-      return array
-    },
-  }
+  const crypto = { getRandomValues: sequentialRandomValues() }
   const [first, second] = await withCrypto(crypto, () => [defaultNewId(), defaultNewId()])
   expect(first).toMatch(UUID_V4)
   expect(second).toMatch(UUID_V4)

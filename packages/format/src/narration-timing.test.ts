@@ -8,6 +8,7 @@ import { DEFAULT_READING_SPEED, narrationTiming } from './narration-timing.ts'
 
 const content = { kind: 'html' as const, html: '' }
 const textNarration = { kind: 'text' as const, text: 'Hello there' }
+const voicedFieldValues = { audio: null, words: [], durationMs: 10, live: false }
 
 function firstNarration(deck: Deck) {
   const narration = deck.slides[0]?.narration
@@ -71,7 +72,7 @@ describe('text narration timing', () => {
         {
           id: 'one',
           content,
-          narration: { ...textNarration, [field]: field === 'words' ? [] : field === 'live' ? false : field === 'audio' ? null : 10 },
+          narration: { ...textNarration, [field]: voicedFieldValues[field] },
         },
       ],
     })

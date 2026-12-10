@@ -9,6 +9,14 @@ function catalogError(input: unknown) {
   return result.error
 }
 
+function hasCollectionNameIssue(error: ReturnType<typeof catalogError>): boolean {
+  return error.issues.some(
+    (issue) =>
+      JSON.stringify(issue.path) === JSON.stringify(['body', 'faces', 0, 'postscriptName']) &&
+      /Collection Body.*face 0.*postscriptName/.test(issue.message),
+  )
+}
+
 describe('FontCatalog', () => {
   test('parses a catalog and resolves the Hebrew script shorthand', () => {
     const catalog = FontCatalog.parse({
@@ -31,11 +39,6 @@ describe('FontCatalog', () => {
 
   test('requires a PostScript name for a collection face', () => {
     const error = catalogError({ body: { family: 'Collection Body', faces: [{ src: 'body.ttc', format: 'collection' }] } })
-    expect(error.issues).toContainEqual(
-      expect.objectContaining({
-        path: ['body', 'faces', 0, 'postscriptName'],
-        message: expect.stringMatching(/Collection Body.*face 0.*postscriptName/),
-      }),
-    )
+    expect(hasCollectionNameIssue(error)).toBe(true)
   })
 })

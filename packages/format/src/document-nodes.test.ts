@@ -22,6 +22,10 @@ function hasIssue(found: z.core.$ZodIssue[], path: PropertyKey[], message?: stri
   )
 }
 
+function hasIssueStarting(found: z.core.$ZodIssue[], path: PropertyKey[], message: string): boolean {
+  return found.some((issue) => JSON.stringify(issue.path) === JSON.stringify(path) && issue.message.startsWith(message))
+}
+
 const book = (children: unknown[]) => ({ type: 'document', kind: 'book', title: 'Book', mode: 'continuous', children })
 
 describe('document node discrimination', () => {
@@ -84,9 +88,7 @@ describe('document node discrimination', () => {
 
   test('names the value when a node is not an object', () => {
     const found = issues(Document.safeParse(book(['text'])))
-    expect(
-      found.some((issue) => JSON.stringify(issue.path) === JSON.stringify(['children', 0]) && issue.message.startsWith('node got "text";')),
-    ).toBe(true)
+    expect(hasIssueStarting(found, ['children', 0], 'node got "text";')).toBe(true)
   })
 
   test('lists every node type a command may carry, definitions included', () => {

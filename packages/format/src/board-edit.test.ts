@@ -59,8 +59,9 @@ describe('board edits', () => {
 
   test('resizes an RTL label around its inline-start edge and clears its measurement', () => {
     const resized = resizeLabel(board, 'label', 280, 80)
+    const label = firstLabel(resized)
     expect(resized.labels[0]).toEqual({ id: 'label', text: 'עברית', x: 280, y: 40, width: 100 })
-    expect((resized.labels[0]?.x ?? 0) + (resized.labels[0]?.width ?? 0)).toBe(380)
+    expect(label.x + (label.width ?? 0)).toBe(380)
   })
 
   test('clamps a crossed label handle and centralizes width removal', () => {

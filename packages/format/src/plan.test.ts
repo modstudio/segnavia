@@ -7,6 +7,15 @@ function caughtErrorMessage(error: unknown): string {
   return error.message
 }
 
+function caught(action: () => void): unknown {
+  try {
+    action()
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected the action to throw')
+}
+
 function page(): PlanValue['pages'][number] {
   return {
     kind: 'body',
@@ -80,14 +89,10 @@ describe('Plan', () => {
   test('checks saved pages against their resolved limit and its source', () => {
     const value = planWithPages(510)
     expect(Plan.parse(value, { limits: resolveLimits({ pages: 1000 }, undefined) })).toEqual(value)
-    try {
-      Plan.parse(value, { limits: resolveLimits({ pages: 1000 }, { pages: 400 }) })
-      throw new Error('expected the plan to exceed the host page limit')
-    } catch (error) {
-      expect(error instanceof LimitExceededError).toBe(true)
-      expect(error).toMatchObject({ exceeded: [{ measure: 'pages', actual: 510, limit: 400 }] })
-      expect(caughtErrorMessage(error)).toContain("raise the host's limits.pages")
-    }
+    const error = caught(() => Plan.parse(value, { limits: resolveLimits({ pages: 1000 }, { pages: 400 }) }))
+    expect(error instanceof LimitExceededError).toBe(true)
+    expect(error).toMatchObject({ exceeded: [{ measure: 'pages', actual: 510, limit: 400 }] })
+    expect(caughtErrorMessage(error)).toContain("raise the host's limits.pages")
     expect(() => Plan.parse(value, { limits: resolveLimits(undefined, undefined) })).toThrow(
       'declare a higher limits.pages on the document',
     )

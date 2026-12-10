@@ -59,7 +59,7 @@ test.each([
     editions: [{ type: 'edition', name: 'student', conditions: ['student'] }],
     defaultEdition: 'student',
   })
-  expect(error.issues.map((issue) => issue.message)).toContainEqual(expect.stringContaining(message))
+  expect(error.issues.some((issue) => issue.message.includes(message))).toBe(true)
 })
 
 test('reports a duplicate variable name exactly once', () => {

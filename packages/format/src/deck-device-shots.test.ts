@@ -12,6 +12,13 @@ const shot = (key: string, annotations = 1) => ({
   capturedAt: 'now',
 })
 
+function parsedShotContent(deck: Deck) {
+  const content = deck.slides[0]?.content
+  expect(content?.kind).toBe('shot')
+  if (content === undefined || content.kind !== 'shot') throw new Error('expected a parsed shot slide')
+  return content
+}
+
 describe('deck device shots', () => {
   test('remain absent when omitted', () => {
     const parsed = Deck.parse({
@@ -39,8 +46,7 @@ describe('deck device shots', () => {
         },
       ],
     })
-    const content = parsed.slides[0]?.content
-    if (!content || !('kind' in content) || content.kind !== 'shot') throw new Error('Expected a parsed shot slide')
+    const content = parsedShotContent(parsed)
     expect(content.deviceShots?.tablet?.src).toBe('one-tablet.png')
     expect(content.deviceShots?.tablet?.shot.annotations).toHaveLength(1)
     expect(content.deviceShots?.phone?.src).toBe('one-phone.png')

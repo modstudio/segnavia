@@ -15,6 +15,10 @@ import {
 } from './limits.ts'
 import { Page } from './page.ts'
 
+function optionWhere(options: object): string | undefined {
+  return 'where' in options && typeof options.where === 'string' ? options.where : undefined
+}
+
 describe('resolveLimits', () => {
   test.each([
     [undefined, undefined, 500, 'default'],
@@ -103,7 +107,7 @@ describe('limitRefusal', () => {
     ['localFonts.count', 'faces', 'limits.localFonts.count'],
     ['localFonts.bytes', 'decoded bytes', 'limits.localFonts.bytes'],
   ] as const)('names %s, its unit and clearing setting', (measure, unit, setting) => {
-    const options = measure === 'pages' ? { where: 'slide 3', pagesSource: 'document' as const } : { where: 'slide 3' }
+    const options = { where: 'slide 3', pagesSource: 'document' as const }
     const refusal = limitRefusal(measure, 6, 5, options)
     expect(refusal).toContain(`6 ${unit}`)
     expect(refusal).toContain(`${measure} limit of 5`)
@@ -135,7 +139,7 @@ describe('limitRefusal', () => {
         measure,
         limit: 5,
         actual: 6,
-        ...('where' in options ? { where: options.where } : {}),
+        where: optionWhere(options),
         message: limitRefusal(measure, 6, 5, options),
       },
     ])
