@@ -22,7 +22,7 @@ const LogoSource = z.string().refine(
       return false
     }
   },
-  { message: 'logo src must be a safe data:image/ or an absolute https URL' },
+  { error: 'logo src must be a safe data:image/ or an absolute https URL' },
 )
 
 const LogoText = {
@@ -54,7 +54,7 @@ export type TextStyleTokenGroup = 'colors' | 'dimensions' | 'fontFamilies'
 
 const DimensionValue = z.union([TokenReference, Dimension])
 const WordSpacingPercentage = z.number().refine((value) => validWordSpacing({ minimum: value, desired: value, maximum: value }), {
-  message:
+  error:
     'word spacing percentages must be from 0 to 1000 with no more than two decimal places; use a percentage in that range rounded to two decimal places to clear this refusal',
 })
 const WordSpacingShape = closedObject({
@@ -63,7 +63,7 @@ const WordSpacingShape = closedObject({
   maximum: WordSpacingPercentage,
 })
 export const WordSpacing = WordSpacingShape.refine((value) => validWordSpacing(value), {
-  message:
+  error:
     'wordSpacing must have minimum less than or equal to desired and desired less than or equal to maximum; put the three percentages in order from minimum to maximum to clear this refusal',
 })
 export type WordSpacing = z.infer<typeof WordSpacing>

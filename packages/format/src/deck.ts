@@ -176,7 +176,7 @@ export const Slide = closedObject({
   title: z
     .string()
     .refine((title) => title.trim().length > 0, {
-      message: 'a slide title needs visible text; give it text or remove title to clear this refusal',
+      error: 'a slide title needs visible text; give it text or remove title to clear this refusal',
     })
     .optional(),
   content: SlideContent,

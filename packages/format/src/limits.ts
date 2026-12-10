@@ -166,7 +166,7 @@ function limitsUnknownMessage(issue: UnknownKeysIssue, subject: string, prefix =
 
 function limitInteger(subject: string, field: string) {
   const message = integerMessage(subject, field)
-  return z.number({ error: message }).refine((value) => Number.isSafeInteger(value) && value >= 0, { message })
+  return z.number({ error: message }).refine((value) => Number.isSafeInteger(value) && value >= 0, { error: message })
 }
 
 function nestedLimitsError(issue: UnknownKeysIssue, subject: string, prefix: 'localFonts' | 'assets' | 'input'): string | undefined {
