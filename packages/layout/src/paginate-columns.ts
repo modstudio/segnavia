@@ -1,114 +1,132 @@
 import { lineExtent } from './paginate-extent.ts'
 import type { PaginateBlock, PaginateUnit, PaginateWindow } from './paginate-types.ts'
 
-export function paginateColumns(placed: PaginateUnit[]): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
-  function columnCount(block: PaginateBlock): number {
-    return block.columns ?? 1
-  }
+interface ColumnState {
+  windows: PaginateWindow[]
+  cursorBottom: number | undefined
+  cursorGalley: number | undefined
+  lowest: number
+  headerRepeat: number
+}
 
-  function headerFor(): number {
-    const first = placed[0]
-    if (!first || first.index === 0) return 0
-    return first.headerHeight ?? 0
-  }
+function columnCount(block: PaginateBlock): number {
+  return block.columns ?? 1
+}
 
-  function sizes(count: number, columns: number): number[] {
-    const base = Math.floor(count / columns)
-    const extra = count % columns
-    return Array.from({ length: columns }, (_, index) => base + (index < extra ? 1 : 0))
-  }
+function columnHeader(placed: PaginateUnit[]): number {
+  const first = placed[0]
+  return !first || first.index === 0 ? 0 : (first.headerHeight ?? 0)
+}
 
-  function lineHeight(unit: PaginateUnit): number {
-    const extent = lineExtent(unit)
-    return extent.end - extent.start
-  }
+function columnSizes(count: number, columns: number): number[] {
+  const base = Math.floor(count / columns)
+  const extra = count % columns
+  return Array.from({ length: columns }, (_, index) => base + (index < extra ? 1 : 0))
+}
 
-  // Clip between adjacent line extents without entering either line box, so opening decoration and pointed Hebrew marks are not cut.
-  function edgeStart(unit: PaginateUnit): number {
-    return unit.previousEdge ?? lineExtent(unit).start
-  }
+function columnLineHeight(unit: PaginateUnit): number {
+  const extent = lineExtent(unit)
+  return extent.end - extent.start
+}
 
-  function edgeEnd(unit: PaginateUnit): number {
-    return unit.nextEdge ?? lineExtent(unit).end
-  }
+function columnEdgeStart(unit: PaginateUnit): number {
+  return unit.previousEdge ?? lineExtent(unit).start
+}
 
-  const headerRepeat = headerFor()
-  const windows: PaginateWindow[] = []
-  let cursorBottom: number | undefined
-  let cursorGalley: number | undefined
-  let lowest = 0
+function columnEdgeEnd(unit: PaginateUnit): number {
+  return unit.nextEdge ?? lineExtent(unit).end
+}
 
-  function beginY(index: number): number {
+function columnBeginY(state: ColumnState, placed: PaginateUnit[], index: number): number {
+  const unit = placed[index]
+  if (!unit || state.cursorBottom === undefined || state.cursorGalley === undefined) return 0
+  return state.cursorBottom + (lineExtent(unit).start - state.cursorGalley)
+}
+
+function columnStack(
+  placed: PaginateUnit[],
+  from: number,
+  to: number,
+  startY: number,
+): { tallest: number; lastBottom: number } {
+  let y = startY
+  let tallest = startY
+  let lastBottom = startY
+  for (let index = from; index < to; index += 1) {
     const unit = placed[index]
-    if (!unit || cursorBottom === undefined || cursorGalley === undefined) return 0
-    return cursorBottom + (lineExtent(unit).start - cursorGalley)
+    const previous = index > from ? placed[index - 1] : undefined
+    if (!unit) break
+    if (previous) y += columnLineHeight(previous) + (lineExtent(unit).start - lineExtent(previous).end)
+    lastBottom = y + columnLineHeight(unit)
+    if (lastBottom > tallest) tallest = lastBottom
   }
+  return { tallest, lastBottom }
+}
 
-  function stack(from: number, to: number, startY: number): { tallest: number; lastBottom: number } {
-    let y = startY
-    let tallest = startY
-    let lastBottom = startY
-    for (let index = from; index < to; index += 1) {
-      const unit = placed[index]
-      const previous = index > from ? placed[index - 1] : undefined
-      if (!unit) break
-      if (previous) y += lineHeight(previous) + (lineExtent(unit).start - lineExtent(previous).end)
-      lastBottom = y + lineHeight(unit)
-      if (lastBottom > tallest) tallest = lastBottom
-    }
-    return { tallest, lastBottom }
+function emitColumn(
+  state: ColumnState,
+  placed: PaginateUnit[],
+  ...args: [from: number, to: number, startY: number, column: number, columns: number]
+): void {
+  const [from, to, startY, column, columns] = args
+  const first = placed[from]
+  const last = placed[to - 1]
+  if (!first || !last) return
+  const start = columnEdgeStart(first)
+  state.windows.push({
+    flow: first.flowId,
+    start,
+    end: columnEdgeEnd(last),
+    top: startY - (lineExtent(first).start - start) + state.headerRepeat,
+    column,
+    columns,
+  })
+}
+
+function finishColumnRun(state: ColumnState, placed: PaginateUnit[], bottom: number, to: number): void {
+  state.cursorBottom = bottom
+  const last = placed[to - 1]
+  if (last) state.cursorGalley = lineExtent(last).end
+  if (bottom > state.lowest) state.lowest = bottom
+}
+
+function layoutColumnRun(
+  state: ColumnState,
+  placed: PaginateUnit[],
+  ...args: [from: number, to: number, columns: number]
+): void {
+  const [from, to, columns] = args
+  const startY = columnBeginY(state, placed, from)
+  if (columns <= 1) {
+    const laid = columnStack(placed, from, to, startY)
+    emitColumn(state, placed, from, to, startY, 0, 1)
+    finishColumnRun(state, placed, laid.lastBottom, to)
+    return
   }
-
-  function emit(from: number, to: number, startY: number, column: number, columns: number): void {
-    const first = placed[from]
-    const last = placed[to - 1]
-    if (!first || !last) return
-    const start = edgeStart(first)
-    windows.push({
-      flow: first.flowId,
-      start,
-      end: edgeEnd(last),
-      top: startY - (lineExtent(first).start - start) + headerRepeat,
-      column,
-      columns,
-    })
+  const parts = columnSizes(to - from, columns)
+  let offset = 0
+  let tallest = startY
+  for (let column = 0; column < columns; column += 1) {
+    const size = parts[column] ?? 0
+    const start = from + offset
+    const end = start + size
+    offset += size
+    if (size === 0) continue
+    const laid = columnStack(placed, start, end, startY)
+    emitColumn(state, placed, start, end, startY, column, columns)
+    if (laid.tallest > tallest) tallest = laid.tallest
   }
+  finishColumnRun(state, placed, tallest, to)
+}
 
-  function remember(bottom: number, last: PaginateUnit | undefined): void {
-    cursorBottom = bottom
-    if (last) cursorGalley = lineExtent(last).end
+export function paginateColumns(placed: PaginateUnit[]): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
+  const state: ColumnState = {
+    windows: [],
+    cursorBottom: undefined,
+    cursorGalley: undefined,
+    lowest: 0,
+    headerRepeat: columnHeader(placed),
   }
-
-  function raise(height: number): void {
-    if (height > lowest) lowest = height
-  }
-
-  function layoutRun(from: number, to: number, columns: number): void {
-    const startY = beginY(from)
-    if (columns <= 1) {
-      const laid = stack(from, to, startY)
-      emit(from, to, startY, 0, 1)
-      remember(laid.lastBottom, placed[to - 1])
-      raise(laid.tallest)
-      return
-    }
-    const parts = sizes(to - from, columns)
-    let offset = 0
-    let tallest = startY
-    for (let column = 0; column < columns; column += 1) {
-      const size = parts[column] ?? 0
-      const start = from + offset
-      const end = start + size
-      offset += size
-      if (size === 0) continue
-      const laid = stack(start, end, startY)
-      emit(start, end, startY, column, columns)
-      if (laid.tallest > tallest) tallest = laid.tallest
-    }
-    remember(tallest, placed[to - 1])
-    raise(tallest)
-  }
-
   let index = 0
   while (index < placed.length) {
     const unit = placed[index]
@@ -120,8 +138,22 @@ export function paginateColumns(placed: PaginateUnit[]): { windows: PaginateWind
       if (!next || columnCount(next.block) !== columns) break
       end += 1
     }
-    layoutRun(index, end, columns)
+    layoutColumnRun(state, placed, index, end, columns)
     index = end
   }
-  return { windows, height: headerRepeat + lowest, headerRepeat }
+  return { windows: state.windows, height: state.headerRepeat + state.lowest, headerRepeat: state.headerRepeat }
 }
+
+export const PAGINATE_COLUMN_FUNCTIONS = [
+  columnCount,
+  columnHeader,
+  columnSizes,
+  columnLineHeight,
+  columnEdgeStart,
+  columnEdgeEnd,
+  columnBeginY,
+  columnStack,
+  emitColumn,
+  finishColumnRun,
+  layoutColumnRun,
+]

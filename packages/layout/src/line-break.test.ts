@@ -14,6 +14,46 @@ const paragraph = (widths: readonly number[]): (Box | Glue | Penalty)[] => {
   return items
 }
 
+function generatedBreakFixtures() {
+  let state = 0x5e67a577
+  const random = () => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
+    return state / 0x1_0000_0000
+  }
+  const generated = Array.from({ length: 80 }, (_, caseIndex) => {
+    const items: (Box | Glue | Penalty)[] = []
+    const words = 6 + Math.floor(random() * 18)
+    for (let index = 0; index < words; index++) {
+      const first = 2 + Math.floor(random() * 5)
+      const second = 1 + Math.floor(random() * 4)
+      items.push(box(first))
+      if (index % 4 === 2) items.push(penalty(25, true, 1), box(second))
+      if (index < words - 1) items.push(glue(2, 8, 1))
+      if (caseIndex % 9 === 0 && index === Math.floor(words / 2)) items.push(penalty(Number.NEGATIVE_INFINITY))
+    }
+    items.push(penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY))
+    const firstMeasure = 15 + Math.floor(random() * 15)
+    const widths = caseIndex % 3 === 0 ? [firstMeasure, firstMeasure + 3, firstMeasure - 2] : [firstMeasure]
+    return { items, widths }
+  })
+  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [
+    box(1 + (index % 3)),
+    glue(1, 8, 1),
+  ]).flat()
+  chunked.push(box(2), penalty(Number.NEGATIVE_INFINITY))
+  return { generated, chunked }
+}
+
+function frozenBreakResults(
+  generated: ReturnType<typeof generatedBreakFixtures>['generated'],
+  frozen: ReadonlyMap<number, readonly number[]>,
+) {
+  return [...frozen].map(([index, expected]) => ({
+    expected,
+    result: breakLines(generated[index]?.items ?? [], generated[index]?.widths ?? []),
+  }))
+}
+
 test('chooses a total-fit optimum for synthetic uneven word widths', () => {
   const items = paragraph([5, 4, 7, 6, 1, 8, 3, 2, 5])
 
@@ -156,29 +196,7 @@ test('does not invent a line at the two-thousand-item chunk boundary', () => {
 })
 
 test('active-node deactivation preserves frozen generated breaks', async () => {
-  let state = 0x5e67a577
-  const random = () => {
-    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
-    return state / 0x1_0000_0000
-  }
-  const generated = Array.from({ length: 80 }, (_, caseIndex) => {
-    const items: (Box | Glue | Penalty)[] = []
-    const words = 6 + Math.floor(random() * 18)
-    for (let index = 0; index < words; index++) {
-      const first = 2 + Math.floor(random() * 5)
-      const second = 1 + Math.floor(random() * 4)
-      items.push(box(first))
-      if (index % 4 === 2) items.push(penalty(25, true, 1), box(second))
-      if (index < words - 1) items.push(glue(2, 8, 1))
-      if (caseIndex % 9 === 0 && index === Math.floor(words / 2)) items.push(penalty(Number.NEGATIVE_INFINITY))
-    }
-    items.push(penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY))
-    const firstMeasure = 15 + Math.floor(random() * 15)
-    const widths = caseIndex % 3 === 0 ? [firstMeasure, firstMeasure + 3, firstMeasure - 2] : [firstMeasure]
-    return { items, widths }
-  })
-  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [box(1 + (index % 3)), glue(1, 8, 1)]).flat()
-  chunked.push(box(2), penalty(Number.NEGATIVE_INFINITY))
+  const { generated, chunked } = generatedBreakFixtures()
 
   const frozen = new Map([
     [0, [9, 20, 28, 36]],
@@ -187,11 +205,9 @@ test('active-node deactivation preserves frozen generated breaks', async () => {
     [9, [7, 18, 28, 34]],
     [23, [3, 11, 17, 21, 27, 33, 41]],
   ])
-  for (const [index, breaks] of frozen) {
-    const result = breakLines(generated[index]?.items ?? [], generated[index]?.widths ?? [])
-    expect(result.breaks).toEqual(breaks)
-    expect(result.violations).not.toContain(true)
-  }
+  const frozenResults = frozenBreakResults(generated, frozen)
+  expect(frozenResults.map(({ result }) => result.breaks)).toEqual(frozenResults.map(({ expected }) => expected))
+  expect(frozenResults.flatMap(({ result }) => result.violations)).not.toContain(true)
   const embedded = await evaluateScript<{ breakLines: typeof breakLines }>(
     breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20'),
     ['breakLines'],

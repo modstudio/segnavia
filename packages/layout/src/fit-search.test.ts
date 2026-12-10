@@ -1,6 +1,19 @@
 import { expect, test } from 'bun:test'
 import { fitSearch, reduceFitGroups } from './fit-search.ts'
 
+function strategyProbe(probes: { leading: number; size: number }[]) {
+  return (values: Parameters<typeof fitSearch>[1] extends (held: infer Values) => unknown ? Values : never) => {
+    const leading = values.leading ?? Number.POSITIVE_INFINITY
+    const size = values.size ?? Number.POSITIVE_INFINITY
+    probes.push({ leading, size })
+    return { fits: leading <= 1 && size <= 16, excess: Math.max(leading - 1, size - 16) }
+  }
+}
+
+function everyCardReduced(cards: { values: { size: number; leading: number } }[]): boolean {
+  return cards.every((card) => card.values.size === 13 && card.values.leading === 1.2)
+}
+
 test('searches strategies in author order and starts the next only at the prior bound', () => {
   const probes: { leading: number; size: number }[] = []
   const result = fitSearch(
@@ -8,14 +21,9 @@ test('searches strategies in author order and starts the next only at the prior 
       { strategy: 'leading', authored: 1.5, min: 1, step: 0.1 },
       { strategy: 'size', authored: 20, min: 10, step: 1 },
     ],
-    (values) => {
-      const leading = values.leading ?? Number.POSITIVE_INFINITY
-      const size = values.size ?? Number.POSITIVE_INFINITY
-      probes.push({ leading, size })
-      return { fits: leading <= 1 && size <= 16, excess: Math.max(leading - 1, size - 16) }
-    },
+    strategyProbe(probes),
   )
-  expect(result.values).toEqual(expect.objectContaining({ leading: 1, size: 16 }))
+  expect(result.values).toEqual({ leading: 1, size: 16 })
   expect(probes.find((probe) => probe.size < 20)?.leading).toBe(1)
 })
 
@@ -30,7 +38,7 @@ test('reports the last exhausted bound and reduces every group strategy to its m
   }))
   const reduced = reduceFitGroups(flashcards)
   expect(reduced).toHaveLength(16)
-  expect(reduced.every((card) => card.values.size === 13 && card.values.leading === 1.2)).toBe(true)
+  expect(everyCardReduced(reduced)).toBe(true)
 })
 
 test('group reduction shares only strategies each member declares', () => {

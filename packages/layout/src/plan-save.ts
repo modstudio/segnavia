@@ -23,6 +23,14 @@ import {
   startOf,
   withoutLineBoxes,
 } from './plan-save-fingerprint.ts'
+import {
+  blockName,
+  fieldRefusal,
+  firstDifferingVariable,
+  noteRefusal,
+  pageRefusal,
+  variableRefusal,
+} from './plan-save-refusals.ts'
 
 export type ReplayPlanResult = { ok: true; plan: BookPlan } | { ok: false; page: number; refusal: string }
 
@@ -71,50 +79,6 @@ export function savePlan(measurements: Measurements, plan: BookPlan, numbering: 
   return savePlanWithVersion(measurements, plan, numbering, PLAN_VERSION)
 }
 
-function blockName(measurements: Measurements, start: NonNullable<PlanPage['start']>): string {
-  const flow = flowingFlow(measurements, start.flow)
-  return flow?.blocks[start.block]?.id ?? `${start.flow} block ${String(start.block)}`
-}
-
-function pageRefusal(page: number, block: string): ReplayPlanResult {
-  return {
-    ok: false,
-    page,
-    refusal: `page ${String(page)} no longer matches the plan: block ${block} laid out differently; ` +
-      'compute a new plan to clear this refusal',
-  }
-}
-
-function fieldRefusal(page: number, path: string, problem: string): ReplayPlanResult {
-  return {
-    ok: false,
-    page,
-    refusal: `pages.${String(page - 1)}.${path} ${problem}; compute a new plan to clear this refusal`,
-  }
-}
-
-function noteRefusal(page: number, id: string): ReplayPlanResult {
-  return {
-    ok: false,
-    page,
-    refusal: `page ${String(page)} no longer matches the plan: note ${id} laid out differently; ` +
-      'compute a new plan to clear this refusal',
-  }
-}
-
-function variableRefusal(page: number, name: string): ReplayPlanResult {
-  return {
-    ok: false,
-    page,
-    refusal: `page ${String(page)} no longer matches the plan: variable ${JSON.stringify(name)} resolved differently; ` +
-      'compute a new plan to clear this refusal',
-  }
-}
-
-function firstDifferingVariable(saved: Record<string, string>, actual: Record<string, string>): string | undefined {
-  return [...new Set([...Object.keys(saved), ...Object.keys(actual)])].find((name) => saved[name] !== actual[name])
-}
-
 // The composer selects a page's content by its flow, so a saved page may name only a measured flow.
 function validateFlow(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
   if (!measurements.flows.some((flow) => flow.id === page.flow))
@@ -146,11 +110,10 @@ function validateStart(measurements: Measurements, page: PlanPage, pageNumber: n
     )
   const actual = startOf(measurements, page)
   if (
-    !actual ||
-    actual.flow !== page.start.flow ||
-    actual.block !== page.start.block ||
-    actual.line !== page.start.line ||
-    actual.id !== page.start.id
+    actual?.flow !== page.start.flow ||
+    actual?.block !== page.start.block ||
+    actual?.line !== page.start.line ||
+    actual?.id !== page.start.id
   ) {
     return pageRefusal(pageNumber, blockName(measurements, page.start))
   }

@@ -67,17 +67,19 @@ export function initialParentSelection(
 }
 
 export function selectParent(rules: ParentRules, facts: ParentFacts): string {
-  for (const rule of rules) {
-    const when = rule.when
-    if (when?.position === 'documentFirst' && !facts.documentFirst) continue
-    if (when?.position === 'documentLast' && !facts.documentLast) continue
-    if (when?.position === 'sectionFirst' && !facts.sectionFirst) continue
-    if (when?.position === 'sectionLast' && !facts.sectionLast) continue
-    if (when?.face !== undefined && when.face !== facts.face) continue
-    if (when?.blank !== undefined && when.blank !== facts.blank) continue
-    return rule.parent
-  }
+  const selected = rules.find((rule) => parentRuleMatches(rule, facts))
+  if (selected) return selected.parent
   throw new Error('parentRules could not select a parent; add an unconditional last rule to clear this refusal')
+}
+
+export function parentRuleMatches(rule: ParentRules[number], facts: ParentFacts): boolean {
+  const when = rule.when
+  if (when?.position === 'documentFirst' && !facts.documentFirst) return false
+  if (when?.position === 'documentLast' && !facts.documentLast) return false
+  if (when?.position === 'sectionFirst' && !facts.sectionFirst) return false
+  if (when?.position === 'sectionLast' && !facts.sectionLast) return false
+  if (when?.face !== undefined && when.face !== facts.face) return false
+  return when?.blank === undefined || when.blank === facts.blank
 }
 
 export interface SelectedParentPage {

@@ -55,7 +55,6 @@ export function input(overrides: InputOverrides): PaginateBookInput {
     properties: [],
     variables: [],
     notes: [],
-    geometry: { notesGap: geometry.notesGap, ...(geometry.noteSeries ? { noteSeries: geometry.noteSeries } : {}) },
     parents: Object.fromEntries(Object.values(BOOK_PARENT_NAMES).map((name) => [name, area])),
     settings: {
       rectoOpenings: false,
@@ -63,6 +62,7 @@ export function input(overrides: InputOverrides): PaginateBookInput {
       endnotePlacement: 'book',
     },
     ...rest,
+    geometry: { notesGap: geometry.notesGap, ...(geometry.noteSeries ? { noteSeries: geometry.noteSeries } : {}) },
   }
 }
 

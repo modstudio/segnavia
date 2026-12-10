@@ -6,9 +6,18 @@ import { successfulPlan } from './layout-test-values.test-helper.ts'
 import { block, flow, input, settings } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 import { planBook } from './plan-book.ts'
+import type { BookPlan } from './plan-book.ts'
 
 function expectedPageVariables(folio: string | null | undefined, total: string): Record<string, string> {
   return { ...(folio ? { 'segnavia:folio': folio } : {}), 'segnavia:pages-total': total }
+}
+
+function numberingTotalAt(totals: readonly string[], index: number): string {
+  return totals[index] ?? ''
+}
+
+function firstPageVariables(plan: BookPlan): Record<string, string> {
+  return plan.pages[0]?.variables ?? {}
 }
 
 describe('planBook', () => {
@@ -53,7 +62,7 @@ describe('planBook', () => {
         version: 9,
         pages: paginated.pages.map((page, index) => ({
           ...page,
-          variables: expectedPageVariables(expectedFolios[index], folios.numberingTotals[index] ?? ''),
+          variables: expectedPageVariables(expectedFolios[index], numberingTotalAt(folios.numberingTotals, index)),
         })),
         ...folios,
         ...documentNumbers,
@@ -162,7 +171,7 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    const values = successfulPlan(result).pages[0]?.variables ?? {}
+    const values = firstPageVariables(successfulPlan(result))
     expect(
       resolveHeadTemplate(
         { name: 'book', parts: [{ variable: 'book-title' }], separator: '', dropEmpty: true, collapseEqual: true },

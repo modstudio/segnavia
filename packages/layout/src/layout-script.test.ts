@@ -9,6 +9,16 @@ import { defaultParentRules } from './parent-selection.ts'
 import { planBook } from './plan-book.ts'
 import { replayPlan, savePlan } from './plan-save.ts'
 import { planPrintedPages } from './printed-pages.ts'
+import { defined, successfulPlan } from './layout-test-values.test-helper.ts'
+
+function compositionProperty(name: string): string {
+  return name === '--segnavia-composer' ? 'paragraph' : ''
+}
+
+function virtualLayoutSource(): string {
+  return `import { layoutScript } from ${JSON.stringify(`${import.meta.dir}/layout-script.ts`)}; ` +
+    'export const script = layoutScript();'
+}
 
 test('paginateScript keeps the module default parent dispatch', async () => {
   const embedded = await evaluateScript<{
@@ -43,10 +53,9 @@ test('layoutScript evaluates in a bare scope and its planners match the module',
   })
   const numbering = { frontMatter: 'hebrew' as const, body: 'hebrew' as const }
   expect(embedded.planBook(measurements, numbering)).toEqual(planBook(measurements, numbering))
-  const planned = planBook(measurements, numbering)
-  if (!planned.ok) throw new Error(planned.refusals[0]?.message)
-  const saved = savePlan(measurements, planned.plan, numbering)
-  expect(embedded.savePlan(measurements, planned.plan, numbering)).toEqual(saved)
+  const planned = successfulPlan(planBook(measurements, numbering))
+  const saved = savePlan(measurements, planned, numbering)
+  expect(embedded.savePlan(measurements, planned, numbering)).toEqual(saved)
   expect(embedded.replayPlan(measurements, saved, numbering)).toEqual(replayPlan(measurements, saved, numbering))
   const rules = [
     { when: { position: 'documentFirst' as const }, parent: 'first' },
@@ -59,7 +68,7 @@ test('layoutScript evaluates in a bare scope and its planners match the module',
   expect(typeof embedded.convergeLayout).toBe('function')
 })
 
-test('layoutScript embeds the paragraph breaker and English and Hebrew hyphen points', async () => {
+test('layoutScript embeds the paragraph breaker', async () => {
   const embedded = await evaluateScript<{
     breakLines: typeof breakLines
     hyphenationPoints: typeof hyphenationPoints
@@ -70,12 +79,14 @@ test('layoutScript embeds the paragraph breaker and English and Hebrew hyphen po
     { type: 'box' as const, width: 30 },
   ]
   expect(embedded.breakLines(items, [40])).toEqual(breakLines(items, [40]))
-  for (const [word, language] of [
-    ['hyphenation', 'en-US'],
-    ['שלום־עליכם', 'he'],
-  ] as const) {
-    expect(embedded.hyphenationPoints(word, language)).toEqual(hyphenationPoints(word, language))
-  }
+})
+
+test.each([
+  ['hyphenation', 'en-US'],
+  ['שלום־עליכם', 'he'],
+] as const)('layoutScript embeds %s hyphen points', async (word, language) => {
+  const embedded = await evaluateScript<{ hyphenationPoints: typeof hyphenationPoints }>(layoutScript(), ['hyphenationPoints'])
+  expect(embedded.hyphenationPoints(word, language)).toEqual(hyphenationPoints(word, language))
 })
 
 test('layoutScript keeps its planner and composition reader names after minification', async () => {
@@ -91,7 +102,7 @@ test('layoutScript keeps its planner and composition reader names after minifica
         setup(builder) {
           builder.onResolve({ filter: /^virtual:layout-script$/ }, () => ({ path: 'layout-script', namespace: 'virtual' }))
           builder.onLoad({ filter: /.*/, namespace: 'virtual' }, () => ({
-            contents: `import { layoutScript } from ${JSON.stringify(`${import.meta.dir}/layout-script.ts`)}; export const script = layoutScript();`,
+            contents: virtualLayoutSource(),
             loader: 'ts',
           }))
         },
@@ -100,9 +111,8 @@ test('layoutScript keeps its planner and composition reader names after minifica
   })
   expect(built.success).toBe(true)
   const bundle = await built.outputs[0]?.text()
-  expect(bundle).toBeDefined()
-  if (bundle === undefined) throw new Error('Expected the minified layout bundle output.')
-  const bundled = await evaluateModuleSource<{ script: string }>(bundle, ['script'])
+  expect(typeof bundle).toBe('string')
+  const bundled = await evaluateModuleSource<{ script: string }>(defined(bundle), ['script'])
   const embedded = await evaluateScript<{
     planBook: typeof planBook
     planPrintedPages: typeof planPrintedPages
@@ -150,7 +160,7 @@ test('layoutScript keeps its planner and composition reader names after minifica
     ),
   )
   expect(embedded.hyphenationPoints('hyphenation', 'en-US')).toEqual(hyphenationPoints('hyphenation', 'en-US'))
-  expect(embedded.readCompositionStyle({ getPropertyValue: (name) => (name === '--segnavia-composer' ? 'paragraph' : '') })).toEqual({
+  expect(embedded.readCompositionStyle({ getPropertyValue: compositionProperty })).toEqual({
     composer: 'paragraph',
   })
   const measurements = input({
@@ -162,10 +172,9 @@ test('layoutScript keeps its planner and composition reader names after minifica
   })
   const numbering = { frontMatter: 'hebrew' as const, body: 'hebrew' as const }
   expect(embedded.planBook(measurements, numbering)).toEqual(planBook(measurements, numbering))
-  const planned = planBook(measurements, numbering)
-  if (!planned.ok) throw new Error(planned.refusals[0]?.message)
-  const saved = savePlan(measurements, planned.plan, numbering)
-  expect(embedded.savePlan(measurements, planned.plan, numbering)).toEqual(saved)
+  const planned = successfulPlan(planBook(measurements, numbering))
+  const saved = savePlan(measurements, planned, numbering)
+  expect(embedded.savePlan(measurements, planned, numbering)).toEqual(saved)
   expect(embedded.replayPlan(measurements, saved, numbering)).toEqual(replayPlan(measurements, saved, numbering))
   const rules = [
     { when: { position: 'documentFirst' as const }, parent: 'first' },

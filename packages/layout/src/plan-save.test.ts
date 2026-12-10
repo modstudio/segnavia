@@ -18,6 +18,10 @@ function hebrewMeasurements() {
   })
 }
 
+function carriedVariable(scope: 'flow' | undefined) {
+  return { name: 'topic', value: 'Carried', line: 0, ...(scope === undefined ? {} : { scope }) }
+}
+
 describe('saved book plans', () => {
   test('keeps a measured property kind, numeric value and unit in the saved input fingerprint', () => {
     const measurements = input({
@@ -106,7 +110,7 @@ describe('saved book plans', () => {
       flows: [
         flow('one', 'chapter', [
           block('text', 'p', 1, 1, 11, 0, {
-            variables: [{ name: 'topic', value: 'Carried', line: 0, ...(scope === undefined ? {} : { scope }) }],
+            variables: [carriedVariable(scope)],
           }),
         ]),
         flow('two', 'chapter', [block('text', 'p', 2, 1, 1, 0)]),

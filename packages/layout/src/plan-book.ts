@@ -121,6 +121,8 @@ export function planBook(
 }
 
 export function planBookScript(): string {
-  return `var planBookImplementation=${planBookWithVersion.toString()};
-var planBook=function(measurements,numbering){return planBookImplementation({...measurements,variables:withLibraryEntries(LIBRARY_VARIABLES,measurements.variables)},numbering,${PLAN_VERSION});};`
+  return `var planBookImplementation=${planBookWithVersion.toString()};\n` +
+    'var planBook=function(measurements,numbering){return planBookImplementation({...measurements,' +
+    'variables:withLibraryEntries(LIBRARY_VARIABLES,measurements.variables)},numbering,' +
+    `${String(PLAN_VERSION)});};`
 }

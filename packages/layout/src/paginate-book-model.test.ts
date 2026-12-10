@@ -3,6 +3,23 @@ import { block, flow, input, settings, win } from './paginate-book.test-helper.t
 import { paginateBook } from './paginate-book.ts'
 import { paginateSequence } from './paginate-sequence.ts'
 import { pageFace } from './printed-pages.ts'
+import type { PaginateBookPage, PaginatePageFill, PaginatePageNote, PaginateUnit } from './paginate-types.ts'
+
+const continuedNote = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
+
+function windowLineCount(page: PaginateBookPage): number | undefined {
+  const window = page.windows[0]
+  return window === undefined ? undefined : (window.end - window.start) / 10
+}
+
+function continuedPageFill(units: PaginateUnit[], index: number, pending: PaginatePageNote[]): PaginatePageFill {
+  const unit = units[index]
+  if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], index: index + 1, pending: [continuedNote] }
+  if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], index, pending, done: true }
+  if (pending.length > 0) return { placed: [], fragments: [continuedNote], index, pending: [] }
+  if (unit) return { placed: [unit], fragments: [], index: index + 1, pending: [] }
+  return { placed: [], fragments: [], index, pending: [], done: true }
+}
 
 describe('paginateBook model', () => {
   const deep = 'deep'
@@ -23,7 +40,7 @@ describe('paginateBook model', () => {
 
     const pages = paginateBook(sample).pages
 
-    expect(pages.map((page) => page.windows[0] && (page.windows[0].end - page.windows[0].start) / 10)).toEqual([3, 5, 3])
+    expect(pages.map(windowLineCount)).toEqual([3, 5, 3])
     expect(pages.map((page) => page.parent)).toEqual(['deep', 'segnavia:verso', 'segnavia:recto'])
   })
 
@@ -76,17 +93,9 @@ describe('paginateBook model', () => {
       ],
     })
     sample.parents[deep] = { width: 100, height: 30 }
-    const continued = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
     const result = paginateSequence(
       sample,
-      (units, index, pending) => {
-        const unit = units[index]
-        if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], index: index + 1, pending: [continued] }
-        if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], index, pending, done: true }
-        if (pending.length > 0) return { placed: [], fragments: [continued], index, pending: [] }
-        if (unit) return { placed: [unit], fragments: [], index: index + 1, pending: [] }
-        return { placed: [], fragments: [], index, pending: [], done: true }
-      },
+      continuedPageFill,
       pageFace,
     )
     expect(result.refusals).toEqual([])

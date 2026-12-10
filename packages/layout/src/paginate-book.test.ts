@@ -4,6 +4,10 @@ import { paginateBook, paginateScript } from './paginate-book.ts'
 import type { PaginateBookInput } from './paginate-types.ts'
 import { evaluateScript } from './evaluate-script.test-helper.ts'
 
+function displayedFlow(page: ReturnType<typeof paginateBook>['pages'][number]): string {
+  return page.windows[0]?.flow ?? page.flow
+}
+
 async function rebuilt(): Promise<typeof paginateBook> {
   const embedded = await evaluateScript<{ paginateBook: typeof paginateBook }>(paginateScript(), ['paginateBook'])
   return embedded.paginateBook
@@ -391,7 +395,7 @@ describe('paginateBook', () => {
         kind: page.kind,
         number: page.number,
         sequence: page.sequence,
-        flow: page.windows[0]?.flow ?? page.flow,
+        flow: displayedFlow(page),
         blank: page.blank,
       })),
     ).toEqual([
