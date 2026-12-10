@@ -2,14 +2,8 @@ import { z } from 'zod'
 import { lineKeyedNoteSeriesIssues, resolvedLineNumberSystem } from './book-note-series.ts'
 import { resolveBookPageGeometry, sectionPageGeometry } from './book-page-geometry.ts'
 import { parentPaperIssues } from './book-parent-geometry-policy.ts'
-import {
-  bookParentIssues,
-  bookSectionOpensFacts,
-  bookSections,
-  flowingSection,
-  isPart,
-  isPlacedSection,
-} from './book-section.ts'
+import { BookShape } from './book-schema.ts'
+import { bookParentIssues, bookSectionOpensFacts, bookSections, flowingSection, isPart, isPlacedSection } from './book-section.ts'
 import { partDepthIssues, structuralBookIssues } from './book-structure-policy.ts'
 import { withoutFields } from './closed-object.ts'
 import { pageGeometryIssues } from './document-page-geometry-policy.ts'
@@ -24,7 +18,6 @@ import { sectionNumberingIssues } from './section-numbering-policy.ts'
 import { sectionOpensIssues } from './section-opens-policy.ts'
 import { structureNumberingIssues } from './structure-numbering-policy.ts'
 import { plainText } from './text-run.ts'
-import { BookShape } from './book-schema.ts'
 
 export {
   bookPageGeometries,
@@ -34,6 +27,15 @@ export {
   sectionPageGeometry,
 } from './book-page-geometry.ts'
 export { resolveBookPagination } from './book-pagination.ts'
+export {
+  BookMode,
+  BookPage,
+  BookShape,
+  BookView,
+  type BookViewInput,
+  BookViewPagination,
+  LineNoteSeries,
+} from './book-schema.ts'
 export {
   BookChapterEntry,
   BookContents,
@@ -67,20 +69,7 @@ export {
 } from './book-section.ts'
 export { type StructureNumberSettings, type StructureNumberValue, structureNumbers } from './structure-numbers.ts'
 export type { PageGeometry } from './style-sheet.ts'
-export {
-  BookMode,
-  BookPage,
-  BookShape,
-  BookView,
-  BookViewPagination,
-  LineNoteSeries,
-  type BookMode,
-  type BookPage,
-  type BookView,
-  type BookViewInput,
-  type BookViewPagination,
-  type LineNoteSeries,
-} from './book-schema.ts'
+
 const ValidatedBookShape = BookShape.superRefine((book, ctx) => {
   for (const { entry, path } of bookSections({ ...book, body: book.body ?? book.chapters ?? [] })) {
     if (!isPlacedSection(entry)) continue

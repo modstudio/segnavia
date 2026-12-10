@@ -1,121 +1,26 @@
-import { z } from 'zod'
-import { AsOf } from './as-of.ts'
-import { BookMode, BookPage, BookShape } from './book.ts'
-import { closedObject, includes } from './closed-object.ts'
-import { DeckShape, deckTrim } from './deck.ts'
-import { SECTION_CONTENTS_DEFAULT } from './document-book-items.ts'
+import type { z } from 'zod'
+import { includes } from './closed-object.ts'
+import { deckTrim } from './deck.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
 import { refineDocumentEditions } from './document-edition-refinement.ts'
 import { refineUnsupportedDocumentFields } from './document-field-refinement.ts'
 import { type DocumentParseOptions, type IdentifiedDocument, identifyDocument } from './document-identity.ts'
 import { refineLoweredDocument } from './document-lowered-check.ts'
-import { DocumentMetadata } from './document-metadata.ts'
 import { refineDocumentNodes } from './document-node-refinement.ts'
-import { DocumentNode, type DocumentNode as DocumentNodeValue } from './document-nodes.ts'
-import {
-  ConditionNode,
-  EditionNode,
-  HeadTemplateNode,
-  NoteSeriesNode,
-  ParentPageNode,
-  TemplateNode,
-  VariableNode,
-} from './document-nodes-book.ts'
+import type { DocumentNode as DocumentNodeValue } from './document-nodes.ts'
+import { normalizedDocument } from './document-normalization.ts'
 import { documentPageGeometryIssues } from './document-page-geometry-policy.ts'
-import {
-  DOCUMENT_KINDS,
-  DOCUMENT_PROFILES,
-  type DocumentKind,
-  matchesChildForms,
-  profileRefusal,
-  requiredFieldRefusal,
-} from './document-profile.ts'
+import { DOCUMENT_PROFILES, type DocumentKind, matchesChildForms, profileRefusal, requiredFieldRefusal } from './document-profile.ts'
 import type { NamedFieldsRefinement } from './document-refinement-types.ts'
+import { DocumentShape } from './document-schema.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
-import { refineLibraryNames } from './library-names.ts'
-import { DocumentLimitsValue } from './limits.ts'
-import { LineNumbers, SideNotes } from './line-numbers.ts'
-import { LogicalMargin } from './margins.ts'
-import { defaultPageNumbering, NumberSystem } from './numbering.ts'
-import { DEFAULT_OUTLINE_DEPTH, Outline } from './outline.ts'
-import { PageSize } from './page.ts'
-import { Orientation, Paper, sheetMm } from './paper.ts'
-import { parentRules } from './parent-rules.ts'
-import { Print, pressGeometryFields, pressSafeAreaIssues, refinePressGeometry } from './print.ts'
-import { Scripts } from './scripts.ts'
+import { defaultPageNumbering } from './numbering.ts'
+import { sheetMm } from './paper.ts'
+import { Print, pressSafeAreaIssues } from './print.ts'
 import { type SectionNumberingFact, sectionNumberingIssues } from './section-numbering-policy.ts'
-import { Slots } from './slots.ts'
-import { StyleSheet } from './style-sheet.ts'
 import { plainText } from './text-run.ts'
 
-const DocumentSettings = closedObject({
-  scripts: Scripts.optional(),
-  dir: DeckShape.shape.dir,
-  lang: z.string().optional(),
-  lineNumbers: LineNumbers.optional(),
-  sideNotes: SideNotes.optional(),
-})
-const DocumentData = closedObject({ slots: Slots.optional() })
-const DocumentPrint = closedObject({
-  ...pressGeometryFields,
-  paper: Paper.optional(),
-  orientation: Orientation.optional(),
-  margin: LogicalMargin.optional(),
-}).superRefine(refinePressGeometry)
-
-export const DocumentShape = closedObject({
-  type: z.literal('document'),
-  id: z.string().optional(),
-  kind: z.enum(DOCUMENT_KINDS),
-  metadata: DocumentMetadata.optional(),
-  title: z.string().optional(),
-  brand: z.string().optional(),
-  limits: DocumentLimitsValue.optional(),
-  settings: DocumentSettings.optional(),
-  style: StyleSheet.optional(),
-  data: DocumentData.optional(),
-  size: PageSize.optional(),
-  asOf: AsOf.optional(),
-  print: DocumentPrint.optional(),
-  layout: DeckShape.shape.layout.unwrap().optional(),
-  fit: DeckShape.shape.fit.unwrap().optional(),
-  frame: DeckShape.shape.frame.unwrap().optional(),
-  transition: DeckShape.shape.transition,
-  playback: DeckShape.shape.playback,
-  captions: DeckShape.shape.captions,
-  readingSpeed: DeckShape.shape.readingSpeed,
-  mode: BookMode.optional(),
-  outline: Outline.optional(),
-  page: BookPage.optional(),
-  numbering: z.union([BookShape.shape.numbering.unwrap(), NumberSystem]).optional(),
-  footnotes: BookShape.shape.footnotes.unwrap().optional(),
-  endnotes: BookShape.shape.endnotes.unwrap().optional(),
-  rectoOpenings: BookShape.shape.rectoOpenings.unwrap().optional(),
-  orphans: BookShape.shape.orphans.unwrap().optional(),
-  widows: BookShape.shape.widows.unwrap().optional(),
-  fragmentation: BookShape.shape.fragmentation.unwrap().optional(),
-  parentRules: parentRules.optional(),
-  rules: z.unknown().optional(),
-  children: z.array(DocumentNode),
-  parentPages: z.array(ParentPageNode).default([]),
-  templates: z.array(TemplateNode).default([]),
-  noteSeries: z.array(NoteSeriesNode).default([]),
-  variables: z.array(VariableNode).default([]),
-  headTemplates: z.array(HeadTemplateNode).default([]),
-  conditions: z
-    .array(ConditionNode)
-    .default([])
-    .superRefine((conditions, ctx) => {
-      refineLibraryNames('condition', conditions, ctx)
-    }),
-  editions: z
-    .array(EditionNode)
-    .default([])
-    .superRefine((editions, ctx) => {
-      refineLibraryNames('edition', editions, ctx)
-    }),
-  defaultEdition: z.string().optional(),
-})
+export { DocumentShape } from './document-schema.ts'
 
 export const definitionCollections = [
   'parentPages',
@@ -344,32 +249,7 @@ function refinePrint(document: DocumentShapeValue, profile: DocumentProfile, ctx
   if (trim) for (const message of pressSafeAreaIssues(print, trim)) ctx.addIssue({ code: 'custom', path: ['print', 'safe'], message })
 }
 
-export function defaultSectionContents(nodes: DocumentNodeValue[], enabled: boolean): DocumentNodeValue[] {
-  return nodes.map((node) => {
-    if (!('children' in node) || node.children === undefined) return node
-    const children = defaultSectionContents(node.children, enabled)
-    if (node.type === 'section' && enabled && node.contents === undefined) return { ...node, contents: SECTION_CONTENTS_DEFAULT, children }
-    return { ...node, children }
-  })
-}
-
-function normalizedDocument(document: DocumentShapeValue): DocumentShapeValue {
-  const profile = DOCUMENT_PROFILES[document.kind]
-  const withSectionDefaults = {
-    ...document,
-    ...((document.kind === 'book' || document.kind === 'printed') && document.outline === undefined
-      ? { outline: { depth: DEFAULT_OUTLINE_DEPTH } }
-      : {}),
-    children: defaultSectionContents(document.children, includes(profile.sectionFields, 'contents')),
-  }
-  const withScripts =
-    withSectionDefaults.settings === undefined || !includes(profile.settings, 'scripts')
-      ? withSectionDefaults
-      : { ...withSectionDefaults, settings: { scripts: 'refuse' as const, ...withSectionDefaults.settings } }
-  if (!profile.canonicalChildren) return withScripts
-  const children = profile.canonicalChildren.flatMap((type) => withScripts.children.filter((node) => node.type === type))
-  return { ...withScripts, children }
-}
+export { defaultSectionContents } from './document-normalization.ts'
 
 const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
   const profile = DOCUMENT_PROFILES[document.kind]

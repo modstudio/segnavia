@@ -57,7 +57,12 @@ function refineSharedAddresses(board: BoardValue, ctx: z.RefinementCtx): void {
   })
 }
 
-function refineCells(section: BoardValue['sections'][number], sectionIndex: number, itemIds: Set<string>, ctx: z.RefinementCtx): void {
+function refineSectionMembers(
+  section: BoardValue['sections'][number],
+  sectionIndex: number,
+  itemIds: Set<string>,
+  ctx: z.RefinementCtx,
+): void {
   section.items.forEach((id, itemIndex) => {
     if (!itemIds.has(id)) {
       ctx.addIssue({
@@ -67,6 +72,10 @@ function refineCells(section: BoardValue['sections'][number], sectionIndex: numb
       })
     }
   })
+}
+
+function refineCells(section: BoardValue['sections'][number], sectionIndex: number, itemIds: Set<string>, ctx: z.RefinementCtx): void {
+  refineSectionMembers(section, sectionIndex, itemIds, ctx)
   if (section.layout === 'manual' || !section.cells) return
   const members = new Set(section.items)
   const positions = new Set<string>()

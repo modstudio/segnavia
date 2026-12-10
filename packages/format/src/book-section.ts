@@ -41,7 +41,9 @@ export type BookTemplate = z.infer<typeof BookTemplate>
 
 const designedPagesRefusal = 'a designed section needs at least one page; add a page or remove the section to clear this refusal'
 const templatedPagesRefusal = 'a templated section needs at least one page; add a page or remove the section to clear this refusal'
+
 export { bookParentIssues } from './book-parent-refinement.ts'
+
 const Title = runTextField('title', { emptyString: 'allowed' })
 export const ContentsLabel = runTextField('contentsLabel', { emptyString: 'refused' })
 export const Subtitle = runTextField('subtitle', { emptyString: 'refused' })
@@ -243,4 +245,3 @@ export function bookSectionOpensFacts(book: BookDivisions): SectionOpensFact[] {
 export function isChapter(entry: BookChapterEntry): entry is Chapter {
   return !isDesignedSection(entry) && !isTemplatedSection(entry) && !isPlacedSection(entry)
 }
-

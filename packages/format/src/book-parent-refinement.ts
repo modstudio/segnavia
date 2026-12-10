@@ -1,4 +1,11 @@
-import { bookSections, type BookDivisions, type BookItem, type BookTemplate, isDesignedSection, isTemplatedSection } from './book-section.ts'
+import {
+  type BookDivisions,
+  type BookItem,
+  type BookTemplate,
+  bookSections,
+  isDesignedSection,
+  isTemplatedSection,
+} from './book-section.ts'
 import { defined } from './closed-object.ts'
 import { REGION_NAME } from './parent-regions.ts'
 import { type ParentRules, parentRuleIssues, renamedParentRulesFieldIssue } from './parent-rules.ts'
@@ -21,14 +28,15 @@ interface Issue {
 }
 
 function namedSections(book: BookDivisions): NamedSection[] {
-  return bookSections(book).map(({ entry, path }): NamedSection =>
-    defined({
-      label: entry.title === undefined ? path.join('.') : plainText(entry.title),
-      path,
-      parentRules: entry.parentRules,
-      legacyParents: entry.parents,
-      templated: isTemplatedSection(entry) ? entry : undefined,
-    }),
+  return bookSections(book).map(
+    ({ entry, path }): NamedSection =>
+      defined({
+        label: entry.title === undefined ? path.join('.') : plainText(entry.title),
+        path,
+        parentRules: entry.parentRules,
+        legacyParents: entry.parents,
+        templated: isTemplatedSection(entry) ? entry : undefined,
+      }),
   )
 }
 
@@ -69,7 +77,9 @@ function templatedPageIssues(section: NamedSection, knownTemplates: Set<string>)
   if (!knownTemplates.has(entry.template)) {
     issues.push({
       path: [...section.path, 'template'],
-      message: `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear this refusal`,
+      message:
+        `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear ` +
+        `this refusal`,
     })
   }
   entry.pages.forEach((page, index) => {
