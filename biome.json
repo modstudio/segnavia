@@ -19,7 +19,11 @@
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error", "noConsole": { "level": "error", "options": { "allow": ["warn", "error"] } } },
       "style": { "useImportType": "error", "noNonNullAssertion": "error", "noParameterProperties": "error" },
-      "complexity": { "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } } }
+      "complexity": {
+        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } },
+        // This syntactic rule cannot see index signatures; type-aware ESLint owns the dot-versus-bracket choice.
+        "useLiteralKeys": "off"
+      }
     }
   },
   "overrides": [{ "includes": ["scripts/**", "fixtures/**"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } }]
