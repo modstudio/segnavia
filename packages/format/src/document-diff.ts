@@ -1,6 +1,6 @@
-import type { Document as DocumentValue } from './document.ts'
-import { isRecord } from './closed-object.ts'
 import { GridCell } from './board.ts'
+import { isRecord } from './closed-object.ts'
+import type { Document as DocumentValue } from './document.ts'
 import { requireParsedDocument } from './document-fingerprint.ts'
 import { type DocumentLocation, DocumentOp } from './document-op.ts'
 import { sameValue } from './document-op-equal.ts'
@@ -37,6 +37,10 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 }
 
+function isOperableNode(value: unknown): value is Extract<DocumentOp, { type: 'insert' }>['node'] {
+  return isRecord(value) && typeof value['type'] === 'string'
+}
+
 function stripped(node: Node): Node {
   return node.children ? { ...structuredClone(node), children: [] } : structuredClone(node)
 }
@@ -47,7 +51,9 @@ function insertMissing(working: Doc, target: Doc, known: ReadonlySet<string>, op
     const node = stripped(entry.node)
     const held = container(working, entry.parent)
     const index = held.length
-    ops.push(DocumentOp.parse({ type: 'insert', parent: entry.parent, index, node: structuredClone(node) }))
+    const inserted = structuredClone(node)
+    if (!isOperableNode(inserted)) throw new Error(`diffDocuments refused: node "${entry.node.id}" cannot be inserted`)
+    ops.push({ type: 'insert', parent: entry.parent, index, node: inserted })
     held.push(node)
   }
 }
@@ -88,13 +94,9 @@ function removeMissing(working: Doc, targetIds: ReadonlySet<string>, ops: Docume
   for (const candidate of missing) {
     const current = locate(working, candidate.node.id)
     if (!current) continue
-    ops.push(DocumentOp.parse({
-      type: 'remove',
-      id: current.node.id,
-      prior: structuredClone(current.node),
-      parent: current.parent,
-      index: current.index,
-    }))
+    const prior = structuredClone(current.node)
+    if (!isOperableNode(prior)) throw new Error(`diffDocuments refused: node "${current.node.id}" cannot be removed`)
+    ops.push({ type: 'remove', id: current.node.id, prior, parent: current.parent, index: current.index })
     container(working, current.parent).splice(current.index, 1)
   }
 }
@@ -159,8 +161,12 @@ function appendBoardSectionChanges(old: Node, node: Node, ops: DocumentOp[]): vo
   const desired = stringList(node['items'])
   removeBoardMembers(current, desired, node.id, ops)
   placeBoardMembers(current, desired, node.id, ops)
-  const from = GridCell.array().nullable().parse(old['cells'] ?? null)
-  const to = GridCell.array().nullable().parse(node['cells'] ?? null)
+  const from = GridCell.array()
+    .nullable()
+    .parse(old['cells'] ?? null)
+  const to = GridCell.array()
+    .nullable()
+    .parse(node['cells'] ?? null)
   if (!sameValue(from, to)) ops.push({ type: 'setCells', section: node.id, from: structuredClone(from), to: structuredClone(to) })
 }
 

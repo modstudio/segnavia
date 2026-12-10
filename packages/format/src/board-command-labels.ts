@@ -81,12 +81,12 @@ function labelRemove(context: CommandContext, command: BoardCommandOf<'label-rem
 
 function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>): CommandResult {
   const current = resolveLabel(context.board, command.label)
-  const textChanged = command.text !== undefined && command.text !== current.text
+  const text = command.text
+  const textChanged = text !== undefined && text !== current.text
   const clampedWidth = typeof command.width === 'number' ? Math.max(LABEL_MIN_WIDTH, command.width) : command.width
   const width = clampedWidth === null ? undefined : clampedWidth === undefined ? current.width : clampedWidth
   const widthChanged = width !== current.width
-  let label: BoardLabel =
-    textChanged || widthChanged ? withLabelWidth({ ...current, ...(textChanged ? { text: command.text as string } : {}) }, width) : current
+  let label: BoardLabel = textChanged || widthChanged ? withLabelWidth({ ...current, ...(textChanged ? { text } : {}) }, width) : current
   let shapes = context.shapes
   const adjustments: BoardEditAdjustment[] = []
   if (typeof command.width === 'number' && clampedWidth !== command.width)
@@ -120,7 +120,16 @@ export const LABEL_COMMAND_HANDLERS: Record<
   Extract<BoardCommand['type'], 'label-add' | 'label-remove' | 'label-set'>,
   BoardCommandHandler
 > = {
-  'label-add': (context, command) => labelAdd(context, command as BoardCommandOf<'label-add'>),
-  'label-remove': (context, command) => labelRemove(context, command as BoardCommandOf<'label-remove'>),
-  'label-set': (context, command) => labelSet(context, command as BoardCommandOf<'label-set'>),
+  'label-add': (context, command) => {
+    if (command.type !== 'label-add') throw new BoardCommandRefusal('label-add received another command', 'pass label-add')
+    return labelAdd(context, command)
+  },
+  'label-remove': (context, command) => {
+    if (command.type !== 'label-remove') throw new BoardCommandRefusal('label-remove received another command', 'pass label-remove')
+    return labelRemove(context, command)
+  },
+  'label-set': (context, command) => {
+    if (command.type !== 'label-set') throw new BoardCommandRefusal('label-set received another command', 'pass label-set')
+    return labelSet(context, command)
+  },
 }

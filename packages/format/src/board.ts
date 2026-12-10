@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { closedObject } from './closed-object.ts'
+import { closedObject, isRecord } from './closed-object.ts'
 import { Box, MeasuredSize } from './deck.ts'
 import { TextDirection } from './direction.ts'
 import { AssetKind } from './placement.ts'
@@ -54,24 +54,24 @@ export const BoardProperties = closedObject({
 
 const BoardShape = z.preprocess(
   (value) => {
-    if (typeof value !== 'object' || value === null) return value
-    const board = value as { sections?: unknown }
+    if (!isRecord(value)) return value
+    const board = value
     return {
       ...board,
-      sections: Array.isArray(board.sections)
-        ? board.sections.map((section) => {
-            if (typeof section !== 'object' || section === null || !Array.isArray((section as { items?: unknown }).items)) return section
+      sections: Array.isArray(board['sections'])
+        ? board['sections'].map((section) => {
+            if (!isRecord(section) || !Array.isArray(section['items'])) return section
             const seen = new Set<unknown>()
             return {
               ...section,
-              items: (section as { items: unknown[] }).items.filter((id) => {
+              items: section['items'].filter((id) => {
                 if (seen.has(id)) return false
                 seen.add(id)
                 return true
               }),
             }
           })
-        : board.sections,
+        : board['sections'],
     }
   },
   BoardProperties.extend({

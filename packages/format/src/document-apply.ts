@@ -1,7 +1,7 @@
-import { Document, type Document as DocumentValue, defaultSectionContents } from './document.ts'
 import { includes, isRecord } from './closed-object.ts'
+import { Document, type Document as DocumentValue, defaultSectionContents } from './document.ts'
 import { fingerprintDocument, requireParsedDocument } from './document-fingerprint.ts'
-import { DocumentNode } from './document-nodes.ts'
+import type { DocumentNode } from './document-nodes.ts'
 import { DocumentBatch, type DocumentLocation, type DocumentOp } from './document-op.ts'
 import { insertAfter, predecessor } from './document-op-anchor.ts'
 import { sameValue } from './document-op-equal.ts'
@@ -43,6 +43,10 @@ function heldDocument(value: unknown): HeldDocument {
   return value
 }
 
+function isDocumentNode(value: unknown): value is DocumentNode {
+  return isRecord(value) && typeof value['type'] === 'string'
+}
+
 function refuse(index: number, op: DocumentOp, reason: string): never {
   throw new Error(`document op ${index} (${op.type}) refused: ${reason}; ${clearance}`)
 }
@@ -65,9 +69,12 @@ function checkNodeLocation(node: HeldNode, location: DocumentLocation, index: nu
 }
 
 function nodeWithDefaults(document: HeldDocument, node: HeldNode): HeldNode {
-  if (!includes(DOCUMENT_KINDS, document.kind)) throw new Error(`document batch refused: unknown document kind "${document.kind}"; ${clearance}`)
+  if (!includes(DOCUMENT_KINDS, document.kind))
+    throw new Error(`document batch refused: unknown document kind "${document.kind}"; ${clearance}`)
   const defaultsContents = includes(DOCUMENT_PROFILES[document.kind].sectionFields, 'contents')
-  const defaulted = defaultSectionContents([DocumentNode.parse(structuredClone(node))], defaultsContents)[0]
+  const source = structuredClone(node)
+  if (!isDocumentNode(source)) throw new Error(`document batch refused: a node has an unknown type; ${clearance}`)
+  const defaulted = defaultSectionContents([source], defaultsContents)[0]
   return heldNode(defaulted)
 }
 

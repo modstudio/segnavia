@@ -204,7 +204,16 @@ export const SECTION_COMMAND_HANDLERS: Record<
   Extract<BoardCommand['type'], 'section-add' | 'section-remove' | 'section-set'>,
   BoardCommandHandler
 > = {
-  'section-add': (context, command) => sectionAdd(context, command as BoardCommandOf<'section-add'>),
-  'section-remove': (context, command) => sectionRemove(context, command as BoardCommandOf<'section-remove'>),
-  'section-set': (context, command) => sectionSet(context, command as BoardCommandOf<'section-set'>),
+  'section-add': (context, command) => {
+    if (command.type !== 'section-add') throw new BoardCommandRefusal('section-add received another command', 'pass section-add')
+    return sectionAdd(context, command)
+  },
+  'section-remove': (context, command) => {
+    if (command.type !== 'section-remove') throw new BoardCommandRefusal('section-remove received another command', 'pass section-remove')
+    return sectionRemove(context, command)
+  },
+  'section-set': (context, command) => {
+    if (command.type !== 'section-set') throw new BoardCommandRefusal('section-set received another command', 'pass section-set')
+    return sectionSet(context, command)
+  },
 }

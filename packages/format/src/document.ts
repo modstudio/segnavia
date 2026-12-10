@@ -282,11 +282,7 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
   }
   refineRequirements(document, profile, ctx)
   refineChildCount(document, profile, ctx)
-  if (
-    includes(profile.required, 'page.body') &&
-    document.children[0]?.type === 'page' &&
-    document.children[0].body === undefined
-  ) {
+  if (includes(profile.required, 'page.body') && document.children[0]?.type === 'page' && document.children[0].body === undefined) {
     ctx.addIssue({
       code: 'custom',
       path: ['children', 0, 'body'],

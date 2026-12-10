@@ -154,7 +154,8 @@ function itemResize(context: CommandContext, command: BoardCommandOf<'item-resiz
 }
 
 function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {
-  const section = resolveSection(context.board, command.section as NonNullable<typeof command.section>)
+  if (command.section === undefined) throw new BoardCommandRefusal('arrange has no section', 'pass a section to arrange one section')
+  const section = resolveSection(context.board, command.section)
   const columns = command.columns ?? defaultGridColumns(section.items.length)
   const cells = cellsInOrder(section.items, columns)
   const intended = {
@@ -203,9 +204,24 @@ export const ITEM_COMMAND_HANDLERS: Record<
   Extract<BoardCommand['type'], 'item-add' | 'item-remove' | 'item-move' | 'item-resize' | 'arrange'>,
   BoardCommandHandler
 > = {
-  'item-add': (context, command) => itemAdd(context, command as BoardCommandOf<'item-add'>),
-  'item-remove': (context, command) => itemRemove(context, command as BoardCommandOf<'item-remove'>),
-  'item-move': (context, command) => itemMove(context, command as BoardCommandOf<'item-move'>),
-  'item-resize': (context, command) => itemResize(context, command as BoardCommandOf<'item-resize'>),
-  arrange: (context, command) => arrangeCommand(context, command as BoardCommandOf<'arrange'>),
+  'item-add': (context, command) => {
+    if (command.type !== 'item-add') throw new BoardCommandRefusal('item-add received another command', 'pass item-add')
+    return itemAdd(context, command)
+  },
+  'item-remove': (context, command) => {
+    if (command.type !== 'item-remove') throw new BoardCommandRefusal('item-remove received another command', 'pass item-remove')
+    return itemRemove(context, command)
+  },
+  'item-move': (context, command) => {
+    if (command.type !== 'item-move') throw new BoardCommandRefusal('item-move received another command', 'pass item-move')
+    return itemMove(context, command)
+  },
+  'item-resize': (context, command) => {
+    if (command.type !== 'item-resize') throw new BoardCommandRefusal('item-resize received another command', 'pass item-resize')
+    return itemResize(context, command)
+  },
+  arrange: (context, command) => {
+    if (command.type !== 'arrange') throw new BoardCommandRefusal('arrange received another command', 'pass arrange')
+    return arrangeCommand(context, command)
+  },
 }

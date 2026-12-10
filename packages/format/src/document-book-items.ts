@@ -1,4 +1,4 @@
-import { type BookDivisions, BookItem } from './book-section.ts'
+import type { BookDivisions, BookItem } from './book-section.ts'
 import { defined } from './closed-object.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import { type ExpandedRecordSection, recordExpansion } from './record-expansion.ts'
@@ -68,8 +68,12 @@ function sectionItem(section: Extract<DocumentNode, { type: 'section' }>, divisi
   if (placed) return { kind: 'placed', ...fields, placement: placement(placed) }
   const flow = section.children.find((node): node is Extract<DocumentNode, { type: 'flow' }> => node.type === 'flow')
   if (flow) {
-    const flowFields = division === 'body' ? { ...fields, contents: undefined } : fields
-    return BookItem.parse(defined({ ...flowFields, title: section.title ?? flow.title, html: flow.html }))
+    const title = section.title ?? flow.title
+    const flowFields = defined({ ...fields, title, html: flow.html })
+    if (division !== 'body') return flowFields
+    if (title === undefined) throw new Error('a body chapter needs a title; provide a section or flow title to clear this refusal')
+    const { contents: _contents, ...chapterFields } = flowFields
+    return { ...chapterFields, title }
   }
   throw new Error('a section needs a flow, page or placed child; add one to clear this refusal')
 }
@@ -126,7 +130,13 @@ function bookItem(node: DocumentNode, context: BookItemContext): BookItem {
       parentRules: node.parentRules,
       numbering: node.numbering,
     })
-  if (node.type === 'flow') return BookItem.parse(defined({ id: nodeId(node, bookPath), title: node.title, html: node.html }))
+  if (node.type === 'flow') {
+    if (division === 'body') {
+      if (node.title === undefined) throw new Error('a body chapter needs a title; provide a flow title to clear this refusal')
+      return { id: nodeId(node, bookPath), title: node.title, html: node.html }
+    }
+    return defined({ id: nodeId(node, bookPath), title: node.title, html: node.html })
+  }
   if (node.type === 'placed') return { id: nodeId(node, bookPath), kind: 'placed', contents: true, placement: placement(node) }
   throw new Error(`node ${node.type} cannot lower to a book entry; put it inside a section to clear this refusal`)
 }
