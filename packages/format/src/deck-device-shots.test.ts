@@ -14,8 +14,12 @@ const shot = (key: string, annotations = 1) => ({
 
 function parsedShotContent(deck: Deck) {
   const content = deck.slides[0]?.content
-  expect(content?.kind).toBe('shot')
-  if (content === undefined || content.kind !== 'shot') throw new Error('expected a parsed shot slide')
+  expect(content === undefined).toBe(false)
+  if (content === undefined) throw new Error('expected parsed slide content')
+  expect('kind' in content).toBe(true)
+  if (!('kind' in content)) throw new Error('expected stored slide content')
+  expect(content.kind).toBe('shot')
+  if (content.kind !== 'shot') throw new Error('expected a parsed shot slide')
   return content
 }
 
