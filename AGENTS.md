@@ -82,9 +82,18 @@ another tool's API.
   existing findings may remain, measured findings may hold or shrink, and
   findings may move with their code, but no baseline or suppression records the
   debt.
+- Strict debt retires as files are worked, never through a change made only
+  to clear it. When a change edits a line that carries an existing finding and
+  the fix stays on that line, fix it; leave a fix that would reach other files.
+  A root joins `STRICT_SOURCE_ROOTS` once `bun run strict:probe` reports it
+  clean.
 - A source file stops at ESLint's `max-lines` cap of 300 code lines. A file
   over the cap may shrink but never grow: split out a concern rather than
   add to it, and never raise the cap.
+- Meet a size cap (`max-lines`, `max-lines-per-function`, `max-len`, complexity)
+  by restructuring the code, never by compressing it. Joining statements,
+  packing expressions onto one line, dropping blank lines, or shortening names
+  to get under a cap hides the problem the cap measures.
 
 ## Headless first
 
