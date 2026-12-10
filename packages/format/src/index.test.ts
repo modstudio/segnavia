@@ -272,10 +272,10 @@ describe('limits', () => {
 })
 
 import { firstStrongDirection, languageDirection, resolveDirection, textDirection } from './index.ts'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 
-function embeddedDirection() {
-  const embedded: unknown = new Function(`return (${textDirection.toString()});`)()
-  if (typeof embedded !== 'function') throw new Error('the direction script did not return a function')
+async function embeddedDirection() {
+  const { textDirection: embedded } = await evaluateScript(textDirection.toString(), { textDirection })
   return (dir: Direction | undefined, lang: string | undefined, sample: string): string => {
     const result: unknown = Reflect.apply(embedded, undefined, [dir, lang, sample])
     if (result === null || result === undefined) return 'ltr'
@@ -299,10 +299,10 @@ describe('direction', () => {
     expect(resolveDirection(undefined, undefined, '42')).toBe('ltr')
   })
 
-  test('textDirection is self-contained for script embedding', () => {
+  test('textDirection is self-contained for script embedding', async () => {
     expect(languageDirection('')).toBeNull()
     expect(languageDirection('yi')).toBe('rtl')
-    const run = embeddedDirection()
+    const run = await embeddedDirection()
     expect(run('ltr', 'he', 'שלום')).toBe(resolveDirection('ltr', 'he', 'שלום'))
     expect(run('auto', 'he-IL', 'Hello')).toBe(resolveDirection('auto', 'he-IL', 'Hello'))
     expect(run(undefined, undefined, 'שלום')).toBe(resolveDirection(undefined, undefined, 'שלום'))

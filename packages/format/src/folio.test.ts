@@ -1,32 +1,18 @@
 import { describe, expect, test } from 'bun:test'
 import { isRecord } from './closed-object.ts'
+import { evaluateModuleSource, evaluateScript } from './evaluate-script.test-helper.ts'
 import { computeFolios, computeNumberingRuns, folioScript, type Numbering, sequenceFolios } from './folio.ts'
-import { numberingScript } from './numbering.ts'
+import { formatNumber, numberingScript } from './numbering.ts'
 
 const arabic: Numbering = { system: 'arabic', start: 1, restart: false, counted: true, printed: true }
 
-function evaluateScript(source: string): unknown {
-  return new Function('source', 'return eval(source)')(source)
+async function embeddedFolioFunctions(source: string) {
+  return evaluateScript(source, { computeFolios, computeNumberingRuns, sequenceFolios })
 }
 
-function embeddedFolioFunctions(source: string) {
-  const value = evaluateScript(source)
-  if (!isRecord(value)) throw new Error('the folio script needs to return an object')
-  const embeddedComputeFolios = value['computeFolios']
-  const embeddedComputeNumberingRuns = value['computeNumberingRuns']
-  const embeddedSequenceFolios = value['sequenceFolios']
-  if (
-    typeof embeddedComputeFolios !== 'function' ||
-    typeof embeddedComputeNumberingRuns !== 'function' ||
-    typeof embeddedSequenceFolios !== 'function'
-  )
-    throw new Error('the folio script needs to return its three functions')
-  return {
-    computeFolios: (...args: Parameters<typeof computeFolios>): unknown => Reflect.apply(embeddedComputeFolios, undefined, args),
-    computeNumberingRuns: (...args: Parameters<typeof computeNumberingRuns>): unknown =>
-      Reflect.apply(embeddedComputeNumberingRuns, undefined, args),
-    sequenceFolios: (...args: Parameters<typeof sequenceFolios>): unknown => Reflect.apply(embeddedSequenceFolios, undefined, args),
-  }
+async function embeddedNumber(source: string): Promise<string> {
+  const embedded = await evaluateScript(source, { formatNumber })
+  return embedded.formatNumber(1994, 'roman-upper')
 }
 
 function recordResult(value: unknown): Record<string, unknown> {
@@ -133,8 +119,8 @@ describe('folio computation', () => {
     ])
   })
 
-  test('embeds the same folio computation in a script', () => {
-    const embedded = embeddedFolioFunctions(`${folioScript()};({computeFolios,computeNumberingRuns,sequenceFolios})`)
+  test('embeds the same folio computation in a script', async () => {
+    const embedded = await embeddedFolioFunctions(folioScript())
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'roman-upper', start: 4 } }])).toEqual([
       { number: 4, text: 'IV', printed: true },
     ])
@@ -146,8 +132,8 @@ describe('folio computation', () => {
     expect(runs['totals']).toEqual(['1'])
   })
 
-  test('embedded numbering source runs on its own', () => {
-    const embedded = evaluateScript(`${numberingScript()};formatNumber(1994,"roman-upper")`)
+  test('embedded numbering source runs on its own', async () => {
+    const embedded = await embeddedNumber(numberingScript())
     expect(embedded).toBe('MCMXCIV')
   })
 
@@ -157,7 +143,7 @@ describe('folio computation', () => {
       minify: true,
       target: 'browser',
       conditions: ['@segnavia/source'],
-      format: 'cjs',
+      format: 'esm',
       plugins: [
         {
           name: 'folio-script',
@@ -177,8 +163,9 @@ describe('folio computation', () => {
     expect(built.success).toBe(true)
     const bundle = await built.outputs[0]?.text()
     expect(bundle).toBeDefined()
-    const script = stringResult(new Function('module', 'exports', `${String(bundle)};return module.exports.script`)({ exports: {} }, {}))
-    const embedded = embeddedFolioFunctions(`${script};({computeFolios,computeNumberingRuns,sequenceFolios})`)
+    const builtModule = await evaluateModuleSource(String(bundle), { script: '' })
+    const script = stringResult(builtModule.script)
+    const embedded = await embeddedFolioFunctions(script)
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([
       { number: 15, text: 'טו', printed: true },
     ])

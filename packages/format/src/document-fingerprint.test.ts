@@ -1,14 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { fingerprintScript, fingerprintValue } from './document-fingerprint.ts'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 
-function embeddedFingerprint() {
-  const loaded: unknown = new Function(`${fingerprintScript()}; return fingerprintValue;`)()
-  if (typeof loaded !== 'function') throw new Error('the fingerprint script did not return a function')
-  return (value: unknown): string => {
-    const result: unknown = Reflect.apply(loaded, undefined, [value])
-    if (typeof result !== 'string') throw new Error('the fingerprint script did not return a string')
-    return result
-  }
+async function embeddedFingerprint() {
+  const embedded = await evaluateScript(fingerprintScript(), { fingerprintValue })
+  return embedded.fingerprintValue
 }
 
 describe('fingerprintValue', () => {
@@ -19,8 +15,8 @@ describe('fingerprintValue', () => {
     expect(fingerprintValue({ line: { top: 0, bottom: 12 } })).not.toBe(fingerprintValue({ line: { top: 0, bottom: 13 } }))
   })
 
-  test('embedded source matches the imported function in a fresh scope', () => {
-    const embedded = embeddedFingerprint()
+  test('embedded source matches the imported function in a fresh scope', async () => {
+    const embedded = await embeddedFingerprint()
     const values = [
       {
         settings: { direction: 'rtl' },
