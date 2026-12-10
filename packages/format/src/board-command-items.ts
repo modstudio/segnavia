@@ -143,7 +143,12 @@ function itemResize(context: CommandContext, command: BoardCommandOf<'item-resiz
       id: item.id,
       detail: `Clamped width ${command.width} to the minimum ${MIN_BOARD_ITEM_WIDTH}.`,
     })
-  const intended = resizeItem(context.board, item.id, width, anchor, (value) => (value * shape.height) / shape.width)
+  const intended = resizeItem(context.board, {
+    id: item.id,
+    width,
+    anchor,
+    heightAt: (value) => (value * shape.height) / shape.width,
+  })
   return settled(context, intended, context.shapes, [item.id], adjustments)
 }
 

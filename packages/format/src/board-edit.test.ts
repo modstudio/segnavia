@@ -41,8 +41,14 @@ describe('board edits', () => {
   })
 
   test('resizes around each fixed corner and clamps width', () => {
-    expect(resizeItem(board, 'one', 120, 'bottom-right', (width) => width / 2).items[0]).toMatchObject({ x: -10, y: 10, width: 120 })
-    expect(resizeItem(board, 'one', 4, 'top-left', (width) => width / 2).items[0]?.width).toBe(MIN_BOARD_ITEM_WIDTH)
+    expect(resizeItem(board, { id: 'one', width: 120, anchor: 'bottom-right', heightAt: (width) => width / 2 }).items[0]).toMatchObject({
+      x: -10,
+      y: 10,
+      width: 120,
+    })
+    expect(resizeItem(board, { id: 'one', width: 4, anchor: 'top-left', heightAt: (width) => width / 2 }).items[0]?.width).toBe(
+      MIN_BOARD_ITEM_WIDTH,
+    )
   })
 
   test('resizes an RTL label around its inline-start edge and clears its measurement', () => {

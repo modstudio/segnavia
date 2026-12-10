@@ -5,6 +5,7 @@ import {
   type NoteMarker as NoteMarkerValue,
   type NumberSystem,
   noteMarker,
+  numberingScript,
   numberSystemMaximum,
 } from './numbering.ts'
 
@@ -55,6 +56,12 @@ describe('number formatting', () => {
       [9999, 'ט׳תתקצט'],
     ] as const
     for (const [value, expected] of cases) expect(formatNumber(value, 'hebrew')).toBe(expected)
+  })
+
+  test('embedded numbering source runs on its own', async () => {
+    const source = `${numberingScript()}\nexport default formatNumber(1994,"roman-upper");`
+    const embedded: unknown = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+    expect(embedded).toHaveProperty('default', 'MCMXCIV')
   })
 
   test('symbol note markers cycle before repeating', () => {

@@ -51,13 +51,14 @@ function contains(rectangle: Box, point: Point): boolean {
   )
 }
 
-export function assignMembership(
-  board: Board,
-  shapes: BoardShapes,
-  ids: readonly string[],
-  point: Point,
-  startingSections: readonly BoardSection[] = [],
-): Board {
+export interface BoardMembershipMove {
+  ids: readonly string[]
+  point: Point
+  startingSections?: readonly BoardSection[] | undefined
+}
+
+export function assignMembership(board: Board, shapes: BoardShapes, move: BoardMembershipMove): Board {
+  const { ids, point, startingSections = [] } = move
   const moved = new Set(ids.filter((id) => board.items.some((item) => item.id === id)))
   let target: string | undefined
   for (const section of board.sections) {

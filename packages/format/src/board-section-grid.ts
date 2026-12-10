@@ -268,7 +268,14 @@ export function removeFromGrid(board: Board, shapes: BoardShapes, ids: readonly 
   }
 }
 
-export function insertIntoGrid(board: Board, shapes: BoardShapes, id: string, ids: readonly string[], target: GridDropTarget): Board {
+export interface GridInsertion {
+  section: string
+  ids: readonly string[]
+  target: GridDropTarget
+}
+
+export function insertIntoGrid(board: Board, shapes: BoardShapes, insertion: GridInsertion): Board {
+  const { section: id, ids, target } = insertion
   const unique = ids.filter((member, index) => ids.indexOf(member) === index)
   const moved = new Set(unique)
   if (target.axis !== 'cell' && moved.has(target.anchor)) return board

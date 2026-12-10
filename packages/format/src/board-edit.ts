@@ -53,7 +53,15 @@ export function moveSection(board: Board, sectionId: string, delta: Point): Boar
   }
 }
 
-export function resizeItem(board: Board, id: string, width: number, anchor: BoardItemAnchor, heightAt: (width: number) => number): Board {
+export interface BoardItemResize {
+  id: string
+  width: number
+  anchor: BoardItemAnchor
+  heightAt: (width: number) => number
+}
+
+export function resizeItem(board: Board, resize: BoardItemResize): Board {
+  const { id, width, anchor, heightAt } = resize
   const nextWidth = Math.max(MIN_BOARD_ITEM_WIDTH, width)
   return {
     ...board,

@@ -99,7 +99,7 @@ function sectionTarget(
       : remaining.length
         ? { anchor: remaining.at(-1) as string, side: 'after' as const, axis: 'row' as const }
         : { row: 0, column: 0, axis: 'cell' as const }
-    return insertIntoGrid(removed, shapes, section.id, ids, gridTarget)
+    return insertIntoGrid(removed, shapes, { section: section.id, ids, target: gridTarget })
   }
   const members = removed.sections.find((entry) => entry.id === section.id)?.items ?? []
   const index = anchor ? Math.max(0, members.indexOf(anchor.id) + (target.after ? 1 : 0)) : members.length
@@ -113,11 +113,11 @@ function sectionTarget(
 
 function pointTarget(board: Board, shapes: BoardShapes, ids: readonly string[], point: Point): Board {
   const moved = moveSubjectTo(unsection(board, shapes, ids), shapes, { kind: 'items', ids }, point)
-  const assigned = assignMembership(moved, shapes, ids, point, board.sections)
+  const assigned = assignMembership(moved, shapes, { ids, point, startingSections: board.sections })
   const section = [...assigned.sections].reverse().find((entry) => entry.items.some((id) => ids.includes(id)))
   if (!section || section.layout === 'manual') return assigned
   const drop = gridDropTarget(board, shapes, section.id, point)
-  return drop ? insertIntoGrid(moved, shapes, section.id, ids, drop) : assigned
+  return drop ? insertIntoGrid(moved, shapes, { section: section.id, ids, target: drop }) : assigned
 }
 
 type PhysicalSide = 'left' | 'right' | 'above' | 'below'
