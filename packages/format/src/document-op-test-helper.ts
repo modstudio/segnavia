@@ -20,50 +20,61 @@ type Sample = (seed: number) => Record<string, unknown>
 export const DOCUMENT_NODE_SAMPLES: Record<DocumentNodeType, Sample> = {
   division: (seed) => ({
     type: 'division',
-    id: `division-${seed}`,
+    id: `division-${String(seed)}`,
     name: 'body',
-    children: [{ type: 'flow', id: `division-flow-${seed}`, title: 'Flow', html: HEBREW }],
+    children: [{ type: 'flow', id: `division-flow-${String(seed)}`, title: 'Flow', html: HEBREW }],
   }),
   part: (seed) => ({
     type: 'part',
-    id: `part-${seed}`,
+    id: `part-${String(seed)}`,
     name: 'part',
-    children: [{ type: 'flow', id: `part-flow-${seed}`, title: 'Flow', html: HEBREW }],
+    children: [{ type: 'flow', id: `part-flow-${String(seed)}`, title: 'Flow', html: HEBREW }],
   }),
   section: (seed) => ({
     type: 'section',
-    id: `section-${seed}`,
+    id: `section-${String(seed)}`,
     title: 'Section',
-    children: [{ type: 'flow', id: `section-flow-${seed}`, html: HEBREW }],
+    children: [{ type: 'flow', id: `section-flow-${String(seed)}`, html: HEBREW }],
   }),
-  flow: (seed) => ({ type: 'flow', id: `flow-${seed}`, title: 'Flow', html: HEBREW }),
-  page: (seed) => ({ type: 'page', id: `page-${seed}`, body: { html: HEBREW } }),
-  slide: (seed) => ({ type: 'slide', id: `slide-${seed}`, content: { kind: 'html', html: HEBREW }, notes: HEBREW }),
-  placed: (seed) => ({ type: 'placed', id: `placed-${seed}`, kind: 'page', address: 'asset' }),
-  contents: (seed) => ({ type: 'contents', id: `contents-${seed}`, title: 'Contents' }),
-  record: (seed) => ({ type: 'record', id: `record-${seed}`, template: 'body', values: { name: HEBREW } }),
-  item: (seed) => ({ type: 'item', id: `item-${seed}`, kind: 'page', address: 'asset', x: 0, y: 0, width: 10 }),
-  label: (seed) => ({ type: 'label', id: `label-${seed}`, text: HEBREW, x: 1, y: 2 }),
+  flow: (seed) => ({ type: 'flow', id: `flow-${String(seed)}`, title: 'Flow', html: HEBREW }),
+  page: (seed) => ({ type: 'page', id: `page-${String(seed)}`, body: { html: HEBREW } }),
+  slide: (seed) => ({ type: 'slide', id: `slide-${String(seed)}`, content: { kind: 'html', html: HEBREW }, notes: HEBREW }),
+  placed: (seed) => ({ type: 'placed', id: `placed-${String(seed)}`, kind: 'page', address: 'asset' }),
+  contents: (seed) => ({ type: 'contents', id: `contents-${String(seed)}`, title: 'Contents' }),
+  record: (seed) => ({ type: 'record', id: `record-${String(seed)}`, template: 'body', values: { name: HEBREW } }),
+  item: (seed) => ({ type: 'item', id: `item-${String(seed)}`, kind: 'page', address: 'asset', x: 0, y: 0, width: 10 }),
+  label: (seed) => ({ type: 'label', id: `label-${String(seed)}`, text: HEBREW, x: 1, y: 2 }),
   boardSection: (seed) => ({
     type: 'boardSection',
-    id: `board-section-${seed}`,
+    id: `board-section-${String(seed)}`,
     title: 'Section',
     rectangle: { x: 0, y: 0, width: 20, height: 20 },
     items: [],
   }),
   parentPage: (seed) => ({
     type: 'parentPage',
-    id: `parent-${seed}`,
+    id: `parent-${String(seed)}`,
     name: 'body',
     geometry: {},
     regions: { side: { edge: 'inlineEnd', html: HEBREW } },
   }),
-  template: (seed) => ({ type: 'template', id: `template-${seed}`, name: 'body', html: HEBREW }),
-  noteSeries: (seed) => ({ type: 'noteSeries', id: `notes-${seed}`, name: `notes-${seed}`, placement: 'book', numbering: 'book' }),
-  variable: (seed) => ({ type: 'variable', id: `variable-${seed}`, name: 'folio', kind: 'folio' }),
-  headTemplate: (seed) => ({ type: 'headTemplate', id: `head-template-${seed}`, name: `head-${seed}`, parts: [{ variable: 'folio' }] }),
-  condition: (seed) => ({ type: 'condition', id: `condition-${seed}`, name: 'edition' }),
-  edition: (seed) => ({ type: 'edition', id: `edition-${seed}`, name: 'teacher', conditions: [] }),
+  template: (seed) => ({ type: 'template', id: `template-${String(seed)}`, name: 'body', html: HEBREW }),
+  noteSeries: (seed) => ({
+    type: 'noteSeries',
+    id: `notes-${String(seed)}`,
+    name: `notes-${String(seed)}`,
+    placement: 'book',
+    numbering: 'book',
+  }),
+  variable: (seed) => ({ type: 'variable', id: `variable-${String(seed)}`, name: 'folio', kind: 'folio' }),
+  headTemplate: (seed) => ({
+    type: 'headTemplate',
+    id: `head-template-${String(seed)}`,
+    name: `head-${String(seed)}`,
+    parts: [{ variable: 'folio' }],
+  }),
+  condition: (seed) => ({ type: 'condition', id: `condition-${String(seed)}`, name: 'edition' }),
+  edition: (seed) => ({ type: 'edition', id: `edition-${String(seed)}`, name: 'teacher', conditions: [] }),
 }
 
 function isDocumentNodeType(type: string): type is DocumentNodeType {
@@ -71,7 +82,7 @@ function isDocumentNodeType(type: string): type is DocumentNodeType {
 }
 
 function base(kind: DocumentKind, seed: number): Record<string, unknown> {
-  const common = { type: 'document', id: kind === 'page' ? `page-document-${seed}` : `${kind}-${seed}`, kind }
+  const common = { type: 'document', id: kind === 'page' ? `page-document-${String(seed)}` : `${kind}-${String(seed)}`, kind }
   if (kind === 'book')
     return {
       ...common,
@@ -82,27 +93,37 @@ function base(kind: DocumentKind, seed: number): Record<string, unknown> {
       children: [
         {
           type: 'part',
-          id: `part-a-${seed}`,
+          id: `part-a-${String(seed)}`,
           name: 'a',
           title: 'Part',
           html: HEBREW,
           children: [
-            { type: 'section', id: `section-a-${seed}`, title: 'A', children: [{ type: 'flow', id: `flow-a-${seed}`, html: HEBREW }] },
+            {
+              type: 'section',
+              id: `section-a-${String(seed)}`,
+              title: 'A',
+              children: [{ type: 'flow', id: `flow-a-${String(seed)}`, html: HEBREW }],
+            },
           ],
         },
         {
           type: 'part',
-          id: `part-b-${seed}`,
+          id: `part-b-${String(seed)}`,
           name: 'b',
           children: [
-            { type: 'section', id: `section-b-${seed}`, title: 'B', children: [{ type: 'flow', id: `flow-b-${seed}`, html: HEBREW }] },
+            {
+              type: 'section',
+              id: `section-b-${String(seed)}`,
+              title: 'B',
+              children: [{ type: 'flow', id: `flow-b-${String(seed)}`, html: HEBREW }],
+            },
           ],
         },
       ],
       parentPages: [
         {
           type: 'parentPage',
-          id: `base-parent-${seed}`,
+          id: `base-parent-${String(seed)}`,
           name: 'body',
           geometry: {},
           regions: { head: { edge: 'blockStart', html: HEBREW } },
@@ -111,13 +132,13 @@ function base(kind: DocumentKind, seed: number): Record<string, unknown> {
       templates: [
         {
           type: 'template',
-          id: `base-template-${seed}`,
+          id: `base-template-${String(seed)}`,
           name: 'body',
           html: HEBREW,
           slots: [{ key: 'name', label: 'Name', type: 'text' }],
         },
       ],
-      noteSeries: [{ type: 'noteSeries', id: `base-notes-${seed}`, name: 'notes', placement: 'book', numbering: 'book' }],
+      noteSeries: [{ type: 'noteSeries', id: `base-notes-${String(seed)}`, name: 'notes', placement: 'book', numbering: 'book' }],
     }
   if (kind === 'deck')
     return { ...common, title: 'Deck', children: [DOCUMENT_NODE_SAMPLES.slide(seed), DOCUMENT_NODE_SAMPLES.slide(seed + 10_000)] }
@@ -131,7 +152,7 @@ function base(kind: DocumentKind, seed: number): Record<string, unknown> {
       parentPages: [
         {
           type: 'parentPage',
-          id: `printed-parent-${seed}`,
+          id: `printed-parent-${String(seed)}`,
           name: 'body',
           geometry: {},
           regions: { foot: { edge: 'blockEnd', html: HEBREW } },
@@ -154,7 +175,7 @@ function base(kind: DocumentKind, seed: number): Record<string, unknown> {
 
 function childForKind(type: DocumentNodeType, kind: DocumentKind, seed: number): Record<string, unknown> {
   const sample = DOCUMENT_NODE_SAMPLES[type](seed)
-  if (kind === 'book' && type === 'page') return { type: 'section', id: `page-section-${seed}`, title: 'Pages', children: [sample] }
+  if (kind === 'book' && type === 'page') return { type: 'section', id: `page-section-${String(seed)}`, title: 'Pages', children: [sample] }
   return sample
 }
 
@@ -166,7 +187,7 @@ function setDefinitionSample(
 ): void {
   candidate[collection] = [DOCUMENT_NODE_SAMPLES[type](seed)]
   if (collection !== 'conditions') return
-  candidate['editions'] = [{ type: 'edition', id: `condition-edition-${seed}`, name: 'default', conditions: ['edition'] }]
+  candidate['editions'] = [{ type: 'edition', id: `condition-edition-${String(seed)}`, name: 'default', conditions: ['edition'] }]
   candidate['defaultEdition'] = 'default'
 }
 
@@ -245,7 +266,7 @@ function mutateContent(value: unknown): unknown {
       (candidate) => !['kind', 'type', 'id', 'edge'].includes(candidate) && typeof copy[candidate] === 'string',
     )
     if (key) {
-      copy[key] = `${copy[key]}${HEBREW}`
+      copy[key] = `${String(copy[key])}${HEBREW}`
       return copy
     }
     const nested = Object.keys(copy).find((candidate) => copy[candidate] && typeof copy[candidate] === 'object')
@@ -290,7 +311,7 @@ function structuralEdit(edited: DocumentValue, seed: number, remove: boolean): b
   const title = edited.title
   if (remove && title === undefined) return false
   if (remove) delete edited.title
-  else edited.title = `${title ?? ''}${HEBREW}${seed}`
+  else edited.title = `${title ?? ''}${HEBREW}${String(seed)}`
   if (Document.safeParse(edited).success) return true
   edited.title = title
   return false
