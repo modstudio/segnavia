@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { approvedOrigins, approvedSources, authoredOrigin, DEFAULT_ORIGINS, type OriginApproval, originDecision } from './origin-policy.ts'
+import { expectRefused } from './origin-policy-test-helper.ts'
 
 const BUILT_IN_IMAGE_SOURCES = [...approvedSources([], 'image', true)]
 
@@ -7,8 +8,8 @@ describe('origin policy', () => {
   test('opaque URLs do not report the serialized null origin', () => {
     expect(authoredOrigin('data:text/plain,x')).toBeUndefined()
     const decision = originDecision('data:image/png,x', 'image', [], false)
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) expect(decision.refusal.origin).toBeUndefined()
+    expectRefused(decision)
+    expect(decision.refusal.origin).toBeUndefined()
   })
 
   test('defaults approve only their declared fetch kinds', () => {
@@ -42,8 +43,8 @@ describe('origin policy', () => {
     expect(originDecision(stylesheet, 'font', [], true).allowed).toBe(false)
 
     const decision = originDecision(npmStyle, 'style', [], true)
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) expect(decision.refusal.reason).toBe('outside-approved-path')
+    expectRefused(decision)
+    expect(decision.refusal.reason).toBe('outside-approved-path')
   })
 
   test('script approvals exist only for scripted frames', () => {
@@ -73,8 +74,8 @@ describe('origin policy', () => {
     (origin) => {
       const approvals: OriginApproval[] = [{ origin, kinds: ['font'] }]
       const decision = originDecision(`${origin}/f.woff2`, 'font', approvals, false)
-      expect(decision.allowed).toBe(false)
-      if (!decision.allowed) expect(decision.refusal.message).toBe(`${origin}/f.woff2 is not https or loopback http`)
+      expectRefused(decision)
+      expect(decision.refusal.message).toBe(`${origin}/f.woff2 is not https or loopback http`)
       expect(approvedSources(approvals, 'font', false)).not.toContain(origin)
     },
   )
@@ -101,12 +102,10 @@ describe('origin policy', () => {
         [{ origin: 'https://cdn.jsdelivr.net', kinds: ['font'], pathname: '/fontsource' }],
         true,
       )
-      expect(decision.allowed).toBe(false)
-      if (!decision.allowed) {
-        expect(decision.refusal.reason).toBe('outside-approved-path')
-        expect(decision.refusal.message).toContain(separator)
-        expect(decision.refusal.message).not.toContain('outside the approved font path prefixes')
-      }
+      expectRefused(decision)
+      expect(decision.refusal.reason).toBe('outside-approved-path')
+      expect(decision.refusal.message).toContain(separator)
+      expect(decision.refusal.message).not.toContain('outside the approved font path prefixes')
     }
   })
 
@@ -157,12 +156,10 @@ describe('origin policy', () => {
   test('default approvals passed by a host do not repeat path refusal prefixes', () => {
     const url = 'https://cdn.jsdelivr.net/gh/x/y.css'
     const decision = originDecision(url, 'style', DEFAULT_ORIGINS, true)
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) {
-      expect(decision.refusal.message).toBe(
-        'https://cdn.jsdelivr.net/gh/x/y.css is outside the approved style path prefixes at https://cdn.jsdelivr.net: "/fontsource/css"',
-      )
-    }
+    expectRefused(decision)
+    expect(decision.refusal.message).toBe(
+      'https://cdn.jsdelivr.net/gh/x/y.css is outside the approved style path prefixes at https://cdn.jsdelivr.net: "/fontsource/css"',
+    )
   })
 
   test('normalized host grants do not repeat built-in path refusal prefixes', () => {
@@ -172,19 +169,16 @@ describe('origin policy', () => {
       [{ origin: 'https://CDN.jsdelivr.net', kinds: ['style', 'font'], pathname: '/fontsource/css/' }],
       true,
     )
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) {
-      expect(decision.refusal.message).toBe(
-        'https://cdn.jsdelivr.net/gh/x/y.css is outside the approved style path prefixes at https://cdn.jsdelivr.net: "/fontsource/css"',
-      )
-    }
+    expectRefused(decision)
+    expect(decision.refusal.message).toBe(
+      'https://cdn.jsdelivr.net/gh/x/y.css is outside the approved style path prefixes at https://cdn.jsdelivr.net: "/fontsource/css"',
+    )
   })
 
   test('path refusal advice falls back to an unscoped approval when the first segment is unreadable', () => {
     const url = 'https://cdn.jsdelivr.net/a;b/x.css'
     const decision = originDecision(url, 'style', [{ origin: 'https://cdn.jsdelivr.net', kinds: ['style'], pathname: '/fontsource' }], true)
-    expect(decision.allowed).toBe(false)
-    if (decision.allowed) return
+    expectRefused(decision)
     expect(decision.refusal.reason).toBe('outside-approved-path')
     expect(decision.refusal.advice).toBe('add { origin: "https://cdn.jsdelivr.net", kinds: ["style"] } to origins to clear this refusal')
     expect(originDecision(url, 'style', [{ origin: 'https://cdn.jsdelivr.net', kinds: ['style'] }], true).allowed).toBe(true)
@@ -197,12 +191,10 @@ describe('origin policy', () => {
       [{ origin: 'https://cdn.jsdelivr.net', kinds: ['style'], pathname: '/fontsource' }],
       true,
     )
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) {
-      expect(decision.refusal.advice).toBe(
-        'add { origin: "https://cdn.jsdelivr.net", kinds: ["style"], pathname: "/npm/x@1.2.3" } to origins to clear this refusal',
-      )
-    }
+    expectRefused(decision)
+    expect(decision.refusal.advice).toBe(
+      'add { origin: "https://cdn.jsdelivr.net", kinds: ["style"], pathname: "/npm/x@1.2.3" } to origins to clear this refusal',
+    )
   })
 
   test('CSP sources carry both exact and descendant path forms', () => {
@@ -245,8 +237,8 @@ describe('origin policy', () => {
   test('prefixed scripts still require exact versions', () => {
     const approvals: OriginApproval[] = [{ origin: 'https://cdn.jsdelivr.net', kinds: ['script'], pathname: '/npm' }]
     const decision = originDecision('https://cdn.jsdelivr.net/npm/example/index.js', 'script', approvals, true)
-    expect(decision.allowed).toBe(false)
-    if (!decision.allowed) expect(decision.refusal.reason).toBe('unversioned-script')
+    expectRefused(decision)
+    expect(decision.refusal.reason).toBe('unversioned-script')
   })
 
   test('all default script CDNs require exact versions', () => {
@@ -263,8 +255,8 @@ describe('origin policy', () => {
     for (const [pinned, unpinned] of examples) {
       expect(originDecision(pinned, 'script', [], true).allowed).toBe(true)
       const decision = originDecision(unpinned, 'script', DEFAULT_ORIGINS, true)
-      expect(decision.allowed).toBe(false)
-      if (!decision.allowed) expect(decision.refusal.message).toContain('exact x.y.z package version')
+      expectRefused(decision)
+      expect(decision.refusal.message).toContain('exact x.y.z package version')
     }
   })
 
@@ -325,9 +317,8 @@ describe('origin policy', () => {
     })
   })
 
-  test('identifies who can act on every origin-policy refusal advice variant', () => {
-    const approvals: OriginApproval[] = [{ origin: 'https://assets.example', kinds: ['image'], pathname: '/approved' }]
-    const cases: [string, ReturnType<typeof originDecision>, 'author' | 'host'][] = [
+  const approvals: OriginApproval[] = [{ origin: 'https://assets.example', kinds: ['image'], pathname: '/approved' }]
+  test.each<[string, ReturnType<typeof originDecision>, 'author' | 'host']>([
       ['not absolute', originDecision('images/a.png', 'image', [], false), 'author'],
       ['not https', originDecision('http://assets.example/a.png', 'image', [], false), 'author'],
       ['origin not approved', originDecision('https://outside.example/a.png', 'image', [], false), 'host'],
@@ -335,10 +326,8 @@ describe('origin policy', () => {
       ['encoded separator', originDecision('https://assets.example/approved/a%2Fb.png', 'image', approvals, false), 'author'],
       ['outside prefixes', originDecision('https://assets.example/outside/a.png', 'image', approvals, false), 'host'],
       ['unversioned script', originDecision('https://cdn.jsdelivr.net/npm/example/index.js', 'script', [], true), 'author'],
-    ]
-    for (const [variant, decision, adviceFor] of cases) {
-      expect(decision.allowed, variant).toBe(false)
-      if (!decision.allowed) expect(decision.refusal.adviceFor, variant).toBe(adviceFor)
-    }
+    ])('identifies who can act on the %s refusal advice variant', (_variant, decision, adviceFor) => {
+      expectRefused(decision)
+      expect(decision.refusal.adviceFor).toBe(adviceFor)
   })
 })

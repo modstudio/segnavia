@@ -73,7 +73,9 @@ describe('impositionBoxes', () => {
   test('outer crop marks lie outside the imposed bleed box', () => {
     const imposition = grid({ marks: true })
     const front = firstBox(impositionBoxes(imposition, { bleed: 2 }))
-    const marks = impositionMarks(imposition, { bleed: 2 })[0]?.marks ?? []
+    const markedSide = impositionMarks(imposition, { bleed: 2 })[0]
+    expectDefined(markedSide)
+    const marks = markedSide.marks
     expect(marks.every((mark) => markOutside(mark, front.bleedBox))).toBe(true)
   })
 })

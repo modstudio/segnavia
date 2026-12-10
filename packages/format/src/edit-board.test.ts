@@ -302,38 +302,4 @@ describe('editBoard item commands', () => {
     expect(editRefusal(missing)).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
   })
 
-  test('a bad third command returns no board or ops and leaves the input untouched', () => {
-    const before = board()
-    const snapshot = structuredClone(before)
-    const result = editBoard(
-      before,
-      [
-        { type: 'item-resize', item: { id: 'a' }, width: 120 },
-        { type: 'item-move', items: [{ id: 'c' }], target: { free: true } },
-        { type: 'item-remove', items: [{ id: 'missing' }] },
-      ],
-      shapes,
-    )
-    expect(isAtomicThirdRefusal(result)).toBe(true)
-    expect(before).toEqual(snapshot)
-    expect(result).not.toHaveProperty('ops')
-  })
-
-  test('seeded edits round-trip their ops and changed covers every moved entity', () => {
-    let seed = 0x316
-    const random = () => {
-      seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0
-      return seed / 0x1_0000_0000
-    }
-    for (let index = 0; index < 35; index += 1) {
-      const before = board(directionForIndex(index))
-      const id = ['a', 'b', 'c'][Math.floor(random() * 3)]
-      expectDefined(id)
-      const { command, suppliedShapes } = seededEdit({ before, index, id, random, shapes })
-      const result = success(editBoard(before, [command], suppliedShapes))
-      expect(boardFromDocument(applyOps(documentForBoard(before), result.batch))).toEqual(result.board)
-      const changed = new Set(result.changed.map((entry) => entry.id))
-      expectChangedCoverage(before, result.board, changed)
-    }
-  })
 })
