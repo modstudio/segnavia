@@ -271,8 +271,8 @@ describe('limits', () => {
   })
 })
 
-import { firstStrongDirection, languageDirection, resolveDirection, textDirection } from './index.ts'
 import { evaluateScript } from './evaluate-script.test-helper.ts'
+import { firstStrongDirection, languageDirection, resolveDirection, textDirection } from './index.ts'
 
 async function embeddedDirection() {
   const { textDirection: embedded } = await evaluateScript(textDirection.toString(), { textDirection })
