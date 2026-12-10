@@ -49,13 +49,12 @@ function selectedNode(member: NodeUnionMember, kind: DocumentKind): ObjectSchema
 
 function nodeSchema(kind: DocumentKind): z.ZodType {
   const profile = DOCUMENT_PROFILES[kind]
-  let union: z.ZodType
   const children = z.lazy(() => z.array(union))
   const members = DocumentNodeMembers.filter((member) => includes(profile.children, documentNodeType(member))).map((member) => {
     const selected = selectedNode(member, kind)
     return 'children' in selected.shape ? selected.extend({ children }) : selected
   })
-  union = discriminatedNodeUnionFrom(members)
+  const union = discriminatedNodeUnionFrom(members)
   return union
 }
 

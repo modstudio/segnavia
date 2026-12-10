@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { closedObject, isRecord } from './closed-object.ts'
+import type { DeviceShotAnnotationIssue, NarrationIssue } from './deck-refinement-types.ts'
 import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
@@ -214,7 +215,7 @@ export const DeckShape = closedObject({
   layout: z.enum(['fixed', 'responsive']).default('fixed'),
   fit: ImageFit.default('contain'),
   frame: z.boolean().default(false),
-  readingSpeed: z.number().finite().positive().optional(),
+  readingSpeed: z.number().positive().optional(),
   scripts: Scripts.default('refuse'),
   dir: Direction.optional(),
   lang: z.string().optional(),
@@ -233,11 +234,6 @@ export function annotationCueIssues(narration: Slide['narration'], annotations: 
   return narration.cues
     .filter((cue) => cue.annotation >= annotations)
     .map((cue) => `a cue names annotation ${String(cue.annotation)}, but the slide has ${String(annotations)}`)
-}
-
-interface NarrationIssue {
-  field?: 'cues'
-  message: string
 }
 
 function textDurationIssue(narration: Narration, deck: NarrationPacing, durationMs: number | undefined): NarrationIssue | null {
@@ -288,12 +284,6 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
   return issues
 }
 
-interface DeviceShotAnnotationIssue {
-  readonly device: DeviceShotDevice
-  readonly actual: number
-  readonly expected: number
-}
-
 function deviceShotAnnotationIssues(slide: Slide): DeviceShotAnnotationIssue[] {
   const { content } = slide
   if (!('kind' in content) || content.kind !== 'shot') return []
@@ -338,7 +328,9 @@ export const Deck = DeckShape.superRefine((deck, ctx) => {
       const kind = field === 'holdMs' ? 'without' : 'with'
       ctx.addIssue({ code: 'custom', path: ['slides', index, field], message: `${field} is allowed only ${kind} narration` })
     }
-    reportDeviceShotAnnotationIssues(slide, index, (path, message) => ctx.addIssue({ code: 'custom', path, message }))
+    reportDeviceShotAnnotationIssues(slide, index, (path, message) => {
+      ctx.addIssue({ code: 'custom', path, message })
+    })
   })
   const ids = new Set<string>()
   deck.slides.forEach((slide, index) => {

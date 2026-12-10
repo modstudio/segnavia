@@ -84,7 +84,9 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
           `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a ` +
             `successful response to clear this refusal.`,
         )
-      return responseBytes(response, displayedUrl, limit, () => controller.abort())
+      return responseBytes(response, displayedUrl, limit, () => {
+        controller.abort()
+      })
     },
     { limits: options.limits },
   )

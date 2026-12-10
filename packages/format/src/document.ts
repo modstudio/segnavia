@@ -30,6 +30,7 @@ import {
   profileRefusal,
   requiredFieldRefusal,
 } from './document-profile.ts'
+import type { NamedFieldsRefinement } from './document-refinement-types.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
 import { refineLibraryNames } from './library-names.ts'
 import { DocumentLimitsValue } from './limits.ts'
@@ -104,11 +105,15 @@ export const DocumentShape = closedObject({
   conditions: z
     .array(ConditionNode)
     .default([])
-    .superRefine((conditions, ctx) => refineLibraryNames('condition', conditions, ctx)),
+    .superRefine((conditions, ctx) => {
+      refineLibraryNames('condition', conditions, ctx)
+    }),
   editions: z
     .array(EditionNode)
     .default([])
-    .superRefine((editions, ctx) => refineLibraryNames('edition', editions, ctx)),
+    .superRefine((editions, ctx) => {
+      refineLibraryNames('edition', editions, ctx)
+    }),
   defaultEdition: z.string().optional(),
 })
 
@@ -145,12 +150,6 @@ function refineSettings(
       })
     }
   }
-}
-
-interface NamedFieldsRefinement {
-  kind: DocumentKind
-  subject: 'metadata' | 'style'
-  ctx: z.RefinementCtx
 }
 
 function refineNamedFields(

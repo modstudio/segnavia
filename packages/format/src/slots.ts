@@ -29,7 +29,7 @@ const SlotDeclarationShape = {
   required: z.boolean().default(false),
   placeholder: z.string().optional(),
   overflow: z.enum(['shrink', 'truncate', 'wrap', 'refuse']).default('wrap'),
-  minSize: z.number().positive().finite().optional(),
+  minSize: z.number().positive().optional(),
 } as const
 
 function validateOverflow(

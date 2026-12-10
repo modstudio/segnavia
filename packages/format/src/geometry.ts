@@ -15,8 +15,8 @@ export const PixelSize = closedObject({
 export type PixelSize = z.infer<typeof PixelSize>
 
 export const MeasuredSize = closedObject({
-  width: z.number().positive().finite(),
-  height: z.number().positive().finite(),
+  width: z.number().positive(),
+  height: z.number().positive(),
 })
 /** A measured laid-out box, in CSS pixels; measurements may be fractional. */
 export type MeasuredSize = z.infer<typeof MeasuredSize>
