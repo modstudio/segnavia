@@ -11,9 +11,9 @@ export const FILL_MAX_DEFAULT = 10_000
 
 export interface PreflightRegion {
   readonly subject: string
-  readonly fillCount?: number | undefined
-  readonly droppedPages?: number | undefined
-  readonly droppedBlocks?: number | undefined
-  readonly droppedIds?: readonly string[] | undefined
-  readonly droppedTotal?: number | undefined
+  readonly fillCount?: number
+  readonly droppedPages?: number
+  readonly droppedBlocks?: number
+  readonly droppedIds?: readonly string[]
+  readonly droppedTotal?: number
 }

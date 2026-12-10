@@ -11,7 +11,7 @@ export function hasSlotValue(value: SlotValue | undefined): value is SlotValue {
 
 export function resolveSlotValue<const Name extends SlotOrigin>(
   layers: readonly SlotValueLayer<Name>[],
-): { value?: SlotValue | undefined; origin?: Name | undefined } {
+): { value?: SlotValue; origin?: Name } {
   for (const layer of layers) {
     if (hasSlotValue(layer.value)) return { value: layer.value, origin: layer.name }
   }

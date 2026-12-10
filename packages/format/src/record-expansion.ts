@@ -4,15 +4,15 @@ import type { RecordFacts, RecordValues } from './record-facts.ts'
 import { recordBodyFlow } from './record-refinement.ts'
 
 export interface ExpandedRecordSection {
-  id?: string | undefined
-  title?: string | undefined
+  id?: string
+  title?: string
   opens: 'any'
   numbering: { restart: 1 }
   html: string
-  values?: RecordValues | undefined
+  values?: RecordValues
   record: RecordFacts
-  recordTemplate?: { name: string; slots: NonNullable<TemplateNode['slots']> } | undefined
-  recordBody?: string | undefined
+  recordTemplate?: { name: string; slots: NonNullable<TemplateNode['slots']> }
+  recordBody?: string
 }
 
 function expandRecord(
@@ -27,8 +27,8 @@ function expandRecord(
   const body = recordBodyFlow(record)
   if (!template && !body) throw new Error('record flow was not established during parsing')
   return {
-    id: record.id,
-    title: record.title,
+    ...(record.id === undefined ? {} : { id: record.id }),
+    ...(record.title === undefined ? {} : { title: record.title }),
     opens: 'any',
     numbering: { restart: 1 },
     html: template?.html ?? body?.html ?? '',

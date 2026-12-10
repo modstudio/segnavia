@@ -31,10 +31,10 @@ export interface DeckVideoBasisInputs {
   captions: boolean
   untimedHoldMs: number
   device: Device
-  css?: string | undefined
-  playerCss?: string | undefined
-  day?: AsOfDay | undefined
-  playerStyle?: Record<string, string> | undefined
+  css?: string
+  playerCss?: string
+  day?: AsOfDay
+  playerStyle?: Record<string, string>
 }
 
 export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {

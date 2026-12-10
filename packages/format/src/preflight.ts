@@ -27,15 +27,15 @@ export {
 } from './preflight-profile.ts'
 
 export interface PreflightLocation {
-  readonly folio?: string | undefined
-  readonly block?: string | undefined
+  readonly folio?: string
+  readonly block?: string
 }
 
 export interface PreflightEntry {
   readonly check: PreflightCheck
   readonly subject: string
   readonly message: string
-  readonly location?: PreflightLocation | undefined
+  readonly location?: PreflightLocation
 }
 
 export function isMeasuredSlotFit(state: unknown): state is Exclude<SlotFitState, 'unmeasured'> {
@@ -98,12 +98,12 @@ export function fontMissingEntries(failures: readonly FontFailure[], location?: 
 export type PreflightIssue = PreflightEntry & { readonly id: string; readonly severity: 'warning' | 'error' }
 export interface PreflightPageFacts {
   readonly folio: string
-  readonly first?: string | undefined
-  readonly last?: string | undefined
+  readonly first?: string
+  readonly last?: string
 }
 export interface PreflightFit {
   readonly subject: string
-  readonly group?: string | undefined
+  readonly group?: string
   readonly values: Readonly<Record<string, string>>
 }
 export interface PreflightFacts {

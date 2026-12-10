@@ -168,7 +168,7 @@ export function isPart(entry: BookItem): entry is Part {
 export interface BookDivisions {
   frontMatter: BookItem[]
   body: BookItem[]
-  bodyKey?: 'body' | 'chapters' | undefined
+  bodyKey?: 'body' | 'chapters'
   endMatter: BookItem[]
 }
 

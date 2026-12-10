@@ -18,7 +18,7 @@ export interface OriginEntry<T> {
 }
 
 export interface MergedStyleSheet {
-  logo?: BrandLogo | undefined
+  logo?: BrandLogo
   tokens: {
     colors: Record<string, OriginEntry<HexColor>>
     dimensions: Record<string, OriginEntry<Dimension>>
@@ -28,7 +28,7 @@ export interface MergedStyleSheet {
   pageGeometries: Record<string, OriginEntry<PageGeometry>>
   motifs: OriginEntry<Motif>[]
   fonts: FontManifest
-  css: { brand?: string | undefined; document?: string | undefined }
+  css: { brand?: string; document?: string }
 }
 
 export type MergeStyleSheetsResult = { ok: true; sheet: MergedStyleSheet } | { ok: false; refusal: string }
@@ -112,8 +112,9 @@ function validateTokens(sheet: MergedStyleSheet): MergeStyleSheetsResult | undef
 }
 
 export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleSheet): MergeStyleSheetsResult {
+  const logo = brandLogo(document, brand)
   const sheet: MergedStyleSheet = {
-    logo: brandLogo(document, brand),
+    ...(logo === undefined ? {} : { logo }),
     tokens: {
       colors: mergeRecord(brand?.tokens?.colors, document.tokens?.colors),
       dimensions: mergeRecord(brand?.tokens?.dimensions, document.tokens?.dimensions),
@@ -123,7 +124,10 @@ export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleS
     pageGeometries: mergeRecord(brand?.pageGeometries, document.pageGeometries),
     motifs: Object.values(mergeRecord(motifRecord(brand?.motifs), motifRecord(document.motifs))),
     fonts: { ...brand?.fonts, ...document.fonts },
-    css: { brand: brand?.css, document: document.css },
+    css: {
+      ...(brand?.css === undefined ? {} : { brand: brand.css }),
+      ...(document.css === undefined ? {} : { document: document.css }),
+    },
   }
   return validateBasedOn(sheet.textStyles) ?? validateTokens(sheet) ?? { ok: true, sheet }
 }

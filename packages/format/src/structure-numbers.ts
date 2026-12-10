@@ -4,7 +4,7 @@ import { formatNumber, isHebrew, type NumberSystem } from './numbering.ts'
 export interface StructureNumberValue {
   level: 'part' | 'chapter'
   count: number
-  text?: string | undefined
+  text?: string
 }
 
 export interface StructureNumberSettings {
@@ -63,7 +63,8 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
   const enabled =
     settings.parts !== undefined || section.ancestry.some((part) => part.numbering?.parts !== undefined) || entry.number !== undefined
   const style = structureNumberStyle(section, 'part', settings)
-  state.result.set(section.id, { level: 'part', count, ...(enabled ? { text: authoredText(entry.number, count, style) } : {}) })
+  const text = enabled ? authoredText(entry.number, count, style) : undefined
+  state.result.set(section.id, { level: 'part', count, ...(text === undefined ? {} : { text }) })
 }
 
 function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSettings, state: NumberState): void {
@@ -78,10 +79,11 @@ function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSe
   const enabled =
     settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || entry.number !== undefined
   const style = structureNumberStyle(section, 'chapter', settings)
+  const text = enabled ? authoredText(entry.number, state.chapterCount, style) : undefined
   state.result.set(section.id, {
     level: 'chapter',
     count: state.chapterCount,
-    ...(enabled ? { text: authoredText(entry.number, state.chapterCount, style) } : {}),
+    ...(text === undefined ? {} : { text }),
   })
 }
 

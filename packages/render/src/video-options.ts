@@ -77,7 +77,7 @@ export function prepareDeckVideoOptions(deck: Deck, parsed: DeckVideoOptions): P
   if (fills && fills.length > 1) {
     refuse(`deckVideo slots.fills has ${fills.length} fills; render one fill per deckVideo call to clear this refusal.`)
   }
-  const slots = fills ? { ...parsed.slots, fills: undefined, ...(fills[0] ?? {}) } : parsed.slots
+  const slots = fills ? { ...parsed.slots, ...(fills[0] ?? {}) } : parsed.slots
   const fps = parsed.fps ?? DECK_VIDEO_DEFAULTS.fps
   const untimedHoldMs = parsed.untimedHoldMs ?? DECK_VIDEO_DEFAULTS.untimedHoldMs
   refuseUnsupportedDeck(deck)

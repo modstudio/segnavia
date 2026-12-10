@@ -60,14 +60,14 @@ export interface ResolvedNoteSeries {
   name: string
   key: 'counter' | 'line'
   lemmaSeparator: string
-  lineNumberSystem?: NumberSystem | undefined
+  lineNumberSystem?: NumberSystem
   placement: NotePlacement
   numbering: NoteNumbering
   marker: NoteMarkerValue
   title: string
   /** Whether to list the series section; present only on a book-placed series. */
-  contents?: boolean | undefined
-  contentsLabel?: RunText | undefined
+  contents?: boolean
+  contentsLabel?: RunText
   idStem: string
   idScope: 'chapter' | 'numbering'
   blockClass: string
@@ -118,10 +118,11 @@ function withoutResolvedPresentation(value: unknown): unknown {
 
 export const NoteSeriesEntries = z.array(z.preprocess(withoutResolvedPresentation, NoteSeries))
 
-type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents'> & {
+type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents' | 'contentsLabel'> & {
   marker?: NoteMarkerValue | undefined
   preferredMarker?: NoteMarkerValue | undefined
   contents?: boolean | undefined
+  contentsLabel?: RunText | undefined
 }
 
 interface NoteSeriesSettings {
