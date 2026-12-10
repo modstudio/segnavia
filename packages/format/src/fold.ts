@@ -103,6 +103,7 @@ function issue(ctx: IssueCtx, path: (string | number)[], message: string): void 
 }
 
 function refuseShape(draft: FoldDraft, ctx: IssueCtx, columns: number): void {
+  const fold = String(draft.fold)
   if (draft.rows !== undefined && draft.rows !== 1) {
     issue(ctx, ['rows'], `rows is ${draft.rows}, but a fold is one row; set rows to 1 or omit it to clear this refusal`)
   }
@@ -126,7 +127,7 @@ function refuseShape(draft: FoldDraft, ctx: IssueCtx, columns: number): void {
     issue(
       ctx,
       ['columns'],
-      `columns is ${draft.columns}, but a ${draft.fold} fold has ${columns} panels; set columns to ${columns} or omit it to clear this refusal`,
+      `columns is ${draft.columns}, but a ${fold} fold has ${columns} panels; set columns to ${columns} or omit it to clear this refusal`,
     )
   }
 }

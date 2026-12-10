@@ -47,6 +47,6 @@ export interface AsOfDay {
   date: CalendarDate
   zone: Zone
   kind: 'fixed' | 'current' | 'anchor'
-  anchor?: string
-  moment?: number
+  anchor?: string | undefined
+  moment?: number | undefined
 }

@@ -1,5 +1,15 @@
 import { z } from 'zod'
 
+export type Defined<T extends object> = {
+  [Key in keyof T as undefined extends T[Key] ? never : Key]: T[Key]
+} & {
+  [Key in keyof T as undefined extends T[Key] ? Key : never]?: Exclude<T[Key], undefined>
+}
+
+export function defined<T extends object>(value: T): Defined<T> {
+  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as Defined<T>
+}
+
 export function renderIssuePath(path: readonly PropertyKey[]): string {
   return path.reduce<string>((rendered, part) => {
     if (typeof part === 'number') return `${rendered}[${part}]`

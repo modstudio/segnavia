@@ -3,7 +3,7 @@ import { type AsOfInputs, type EstablishedPageDay, resolveDayContextsFor } from 
 import type { RenderOptions } from './options.ts'
 
 export async function resolveRenderDayContexts(
-  records: readonly { asOf?: AsOf }[],
+  records: readonly { asOf?: AsOf | undefined }[],
   options: RenderOptions & AsOfInputs,
   signal: AbortSignal,
 ) {
@@ -11,7 +11,7 @@ export async function resolveRenderDayContexts(
 }
 
 export async function resolveRenderDayContext(
-  record: { asOf?: AsOf },
+  record: { asOf?: AsOf | undefined },
   options: RenderOptions & AsOfInputs,
   signal: AbortSignal,
 ): Promise<EstablishedPageDay> {

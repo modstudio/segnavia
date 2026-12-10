@@ -143,12 +143,7 @@ export const PREFLIGHT_DROPPED_IDS_LIMIT = 50
 export const PREFLIGHT_REGION_FIELD_LIMIT = 10_000
 export const PREFLIGHT_SLOTS_LIMIT = 10_000
 export function boundPreflightReport(
-  input: {
-    readonly entries: unknown
-    readonly facts: unknown
-    readonly omitted?: unknown
-    readonly coverage?: unknown
-  },
+  input: { readonly entries: unknown; readonly facts: unknown; readonly omitted?: unknown; readonly coverage?: unknown },
   profile: PreflightProfile,
   options: {
     readonly unit?: PreflightCoverageUnit | undefined
@@ -209,12 +204,7 @@ export function boundPreflightReport(
   }
   const boundedPreflightEntry = (value: unknown, order: number): (PreflightIssue & { order: number }) | undefined => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
-    const source = value as {
-      check?: unknown
-      subject?: unknown
-      message?: unknown
-      location?: unknown
-    }
+    const source = value as { check?: unknown; subject?: unknown; message?: unknown; location?: unknown }
     if (typeof source.check !== 'string' || !(limits.checks as readonly string[]).includes(source.check)) return undefined
     const check = source.check as PreflightCheck
     const severity = profile[check]
@@ -256,12 +246,7 @@ export function boundPreflightReport(
   }
   const boundedPreflightFacts = (value: unknown): PreflightFacts => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return { pageCount: 0, pages: [], fits: [], regions: [] }
-    const source = value as {
-      pageCount?: unknown
-      pages?: unknown
-      fits?: unknown
-      regions?: unknown
-    }
+    const source = value as { pageCount?: unknown; pages?: unknown; fits?: unknown; regions?: unknown }
     if (
       !Number.isSafeInteger(source.pageCount) ||
       (source.pageCount as number) < 0 ||

@@ -3,9 +3,9 @@ import { z } from 'zod'
 import { slotsForDay } from './day-slots.ts'
 
 export interface AsOfInputs {
-  moment?: number
-  anchors?: AnchorSource
-  asOf?: { zone?: Zone; report?: (days: AsOfDay[]) => void }
+  moment?: number | undefined
+  anchors?: AnchorSource | undefined
+  asOf?: { zone?: Zone | undefined; report?: ((days: AsOfDay[]) => void) | undefined } | undefined
 }
 
 function asOfZoneRefusal(input: unknown): string {

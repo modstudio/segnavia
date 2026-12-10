@@ -1,5 +1,6 @@
 import { Board, type Board as BoardValue } from './board.ts'
 import { Book, type Book as BookValue } from './book.ts'
+import { defined } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
 import { Document, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
 import { documentBookProjection, documentSectionFields } from './document-book-items.ts'
@@ -39,10 +40,6 @@ function data(document: DocumentShapeValue) {
 
 function title(document: DocumentShapeValue): string | undefined {
   return document.metadata?.title ?? document.title
-}
-
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
 }
 
 function parentPage(node: DocumentShapeValue['parentPages'][number]) {

@@ -1,4 +1,5 @@
 import type { BookDivisions, BookItem } from './book-section.ts'
+import { defined } from './closed-object.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import { type ExpandedRecordSection, recordExpansion } from './record-expansion.ts'
 import { plainText, type RunText } from './text-run.ts'
@@ -15,10 +16,6 @@ export interface DocumentBookProjection {
 
 function pathKey(path: Path): string {
   return JSON.stringify(path)
-}
-
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
 }
 
 function nodeId(node: { id?: string | undefined; title?: RunText | undefined }, path: Path): string {
@@ -121,7 +118,7 @@ function bookItem(
   if (node.type === 'contents')
     return defined({
       id: nodeId(node, bookPath),
-      kind: 'contents',
+      kind: 'contents' as const,
       title: node.title,
       opens: node.opens,
       parentRules: node.parentRules,

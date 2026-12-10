@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ContentsLabel, REGION_NAME } from './book-section.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, defined } from './closed-object.ts'
 import {
   isHebrew,
   NoteMarker,
@@ -301,34 +301,30 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     markerConflictSuffixes: {},
     markBlockSeries: true,
   }
-  const footnote: ResolvableNoteSeries = Object.assign(
-    {
-      name: 'footnote',
-      key: DEFAULT_NOTE_KEY,
-      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-      placement: 'page' as const,
-      numbering: settings.footnotes.restart,
-      marker: settings.footnotes.marker,
-      preferredMarker: markerOrder(settings.lang)[0],
-      title: hebrew ? 'מקורות' : 'Footnotes',
-      ...footnotePresentation,
-    },
-    declared.get('footnote'),
-  )
-  const endnote: ResolvableNoteSeries = Object.assign(
-    {
-      name: 'endnote',
-      key: DEFAULT_NOTE_KEY,
-      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-      placement: settings.endnotes.placement,
-      numbering: 'book' as const,
-      marker: settings.endnotes.marker,
-      preferredMarker: ENDNOTE_PREFERRED_MARKER,
-      title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
-      ...endnotePresentation,
-    },
-    declared.get('endnote'),
-  )
+  const footnote: ResolvableNoteSeries = {
+    name: 'footnote',
+    key: DEFAULT_NOTE_KEY,
+    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+    placement: 'page',
+    numbering: settings.footnotes.restart,
+    marker: settings.footnotes.marker,
+    preferredMarker: markerOrder(settings.lang)[0],
+    title: hebrew ? 'מקורות' : 'Footnotes',
+    ...footnotePresentation,
+    ...defined(declared.get('footnote') ?? {}),
+  }
+  const endnote: ResolvableNoteSeries = {
+    name: 'endnote',
+    key: DEFAULT_NOTE_KEY,
+    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+    placement: settings.endnotes.placement,
+    numbering: 'book',
+    marker: settings.endnotes.marker,
+    preferredMarker: ENDNOTE_PREFERRED_MARKER,
+    title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
+    ...endnotePresentation,
+    ...defined(declared.get('endnote') ?? {}),
+  }
   const inputs: ResolvableNoteSeries[] = [
     footnote,
     endnote,
@@ -393,7 +389,7 @@ export function noteSeriesIssues(
       if (item[field] === undefined) continue
       issues.push({
         path: ['notes', index, field],
-        message: `note series ${item.name} uses ${field} with ${resolved?.placement ?? item.placement} placement; remove ${field}, or set placement: 'book'`,
+        message: `note series ${item.name} uses ${field} with ${String(resolved?.placement ?? item.placement)} placement; remove it, or set placement: 'book'`,
       })
     }
   })

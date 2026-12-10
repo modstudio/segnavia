@@ -15,7 +15,7 @@ export interface DeckVideoBasisOptions {
   css?: string | undefined
   playerCss?: string | undefined
   day?: AsOfDay | undefined
-  playerStyle?: Record<string, string> | undefined
+  playerStyle?: Readonly<Record<string, string | undefined>> | undefined
 }
 
 function withoutNotes(deck: Deck): Deck {
@@ -38,6 +38,11 @@ export interface DeckVideoBasisInputs {
 }
 
 export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {
+  const playerStyle = options.playerStyle
+    ? Object.fromEntries(
+        Object.entries(options.playerStyle).flatMap(([key, value]) => (value === undefined ? [] : [[key, value] as const])),
+      )
+    : undefined
   return {
     size: options.size,
     fps: options.fps ?? DECK_VIDEO_DEFAULTS.fps,
@@ -47,7 +52,7 @@ export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions)
     ...(options.css ? { css: options.css } : {}),
     ...(options.playerCss ? { playerCss: options.playerCss } : {}),
     ...(options.day === undefined ? {} : { day: options.day }),
-    ...(options.playerStyle && Object.keys(options.playerStyle).length > 0 ? { playerStyle: options.playerStyle } : {}),
+    ...(playerStyle && Object.keys(playerStyle).length > 0 ? { playerStyle } : {}),
   }
 }
 
