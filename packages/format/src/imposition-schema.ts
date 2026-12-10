@@ -61,13 +61,10 @@ export const Imposition = z
     if (imposition.fold) {
       const panelCount = imposition.panels?.length ?? 0
       if (panelCount > MAX_IMPOSITION_CELLS) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['panels'],
-          message:
-            `the fold has ${String(panelCount)} panels and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer panels clears this ` +
-            `refusal`,
-        })
+        const message =
+          `the fold has ${String(panelCount)} panels and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer panels clears this ` +
+          `refusal`
+        ctx.addIssue({ code: 'custom', path: ['panels'], message })
         return
       }
       refineFold(imposition, ctx)
@@ -85,13 +82,10 @@ export const Imposition = z
     if (imposition.columns === undefined || imposition.rows === undefined || imposition.cell.width === undefined) return
     const cellCount = BigInt(imposition.columns) * BigInt(imposition.rows)
     if (imposition.columns > MAX_IMPOSITION_CELLS || imposition.rows > MAX_IMPOSITION_CELLS || cellCount > BigInt(MAX_IMPOSITION_CELLS)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['columns'],
-        message:
-          `the grid has ${String(cellCount)} cells and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer columns or rows clears ` +
-          `this refusal`,
-      })
+      const message =
+        `the grid has ${String(cellCount)} cells and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer columns or rows clears ` +
+        `this refusal`
+      ctx.addIssue({ code: 'custom', path: ['columns'], message })
       return
     }
     const mm = (value: number) => toMillimeters(value, imposition.unit)

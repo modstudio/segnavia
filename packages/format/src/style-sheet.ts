@@ -184,9 +184,7 @@ export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) =
       ctx.addIssue({
         code: 'custom',
         path: [property],
-        message:
-          `${property} is not allowed on a ${style.kind} text style; remove ${property} or change kind to ${fact.kinds.join(' or ')} to ` +
-          `clear this refusal`,
+        message: `${property} is not allowed on a ${style.kind} text style; remove ${property} or change kind to ${fact.kinds.join(' or ')} to clear this refusal`,
       })
     }
   }

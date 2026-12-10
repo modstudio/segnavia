@@ -317,9 +317,7 @@ function templatedPageIssues(section: NamedSection, knownTemplates: Set<string>)
   if (!knownTemplates.has(entry.template)) {
     issues.push({
       path: [...section.path, 'template'],
-      message:
-        `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear this ` +
-        `refusal`,
+      message: `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear this refusal`,
     })
   }
   entry.pages.forEach((page, index) => {

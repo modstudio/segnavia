@@ -21,22 +21,18 @@ export type NotePlacement = z.infer<typeof NotePlacement>
 
 export const MIN_NOTE_HEADING_LEVEL = 2
 export const MAX_NOTE_HEADING_LEVEL = MAX_HEADING_LEVEL
+const NoteHeadingLevel = z.number().int()
 
 const HeadingNoteNumbering = closedObject({
-  heading: z
-    .number()
-    .int()
-    .superRefine((level, ctx) => {
-      if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
-        ctx.addIssue({
-          code: 'custom',
-          message:
-            `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
-            `${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
-            `${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`,
-        })
-      }
-    }),
+  heading: NoteHeadingLevel.superRefine((level, ctx) => {
+    if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
+      const message =
+        `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
+        `${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
+        `${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`
+      ctx.addIssue({ code: 'custom', message })
+    }
+  }),
 })
 
 export const NoteNumbering = z.union([z.enum(['chapter', 'part', 'book']), HeadingNoteNumbering])
@@ -379,9 +375,7 @@ export function noteSeriesIssues(
     if (mode === 'continuous' && (item.placement === 'chapter' || item.placement === 'part')) {
       issues.push({
         path: ['notes', index, 'placement'],
-        message:
-          `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or ` +
-          `paginated mode`,
+        message: `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or paginated mode`,
       })
     }
   })

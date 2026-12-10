@@ -311,23 +311,17 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
     const path = defaults.has(parent.name) ? ['page', 'margin'] : ['parentPages']
     if (area.height <= 0) {
       const total = parent.margin.blockStart + parent.margin.blockEnd
-      ctx.addIssue({
-        code: 'custom',
-        path,
-        message:
-          `parent page "${parent.name}" has top and bottom margins totaling ${String(total)}mm on paper ${String(trim.height)}mm high; ` +
-          `reduce the vertical margins to leave a text area`,
-      })
+      const message =
+        `parent page "${parent.name}" has top and bottom margins totaling ${String(total)}mm on paper ${String(trim.height)}mm high; ` +
+        `reduce the vertical margins to leave a text area`
+      ctx.addIssue({ code: 'custom', path, message })
     }
     if (area.width <= 0) {
       const total = parent.margin.inlineStart + parent.margin.inlineEnd
-      ctx.addIssue({
-        code: 'custom',
-        path,
-        message:
-          `parent page "${parent.name}" has inner and outer margins totaling ${String(total)}mm on paper ${String(trim.width)}mm wide; ` +
-          `reduce the horizontal margins to leave a text area`,
-      })
+      const message =
+        `parent page "${parent.name}" has inner and outer margins totaling ${String(total)}mm on paper ${String(trim.width)}mm wide; ` +
+        `reduce the horizontal margins to leave a text area`
+      ctx.addIssue({ code: 'custom', path, message })
     }
   }
   const flowing = bookSections(book).filter(({ entry }) => flowingSection(entry))
@@ -353,14 +347,11 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
     const first = widths[0]
     const different = widths.find((candidate) => candidate.width !== first?.width)
     if (!first || !different) return
-    ctx.addIssue({
-      code: 'custom',
-      path,
-      message:
-        `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (` +
-        `${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear ` +
-        `this refusal`,
-    })
+    const message =
+      `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (` +
+      `${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear ` +
+      `this refusal`
+    ctx.addIssue({ code: 'custom', path, message })
   })
 }
 
@@ -414,9 +405,7 @@ export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx
     ctx.addIssue({
       code: 'custom',
       path: ['numbering'],
-      message:
-        `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their folios, ` +
-        `or set numbering.printed.frontMatter or numbering.printed.body to false to share the system`,
+      message: `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their folios, or set numbering.printed.frontMatter or numbering.printed.body to false to share the system`,
     })
   }
   for (const issue of bookParentIssues(book)) ctx.addIssue({ code: 'custom', ...issue })

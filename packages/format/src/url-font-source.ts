@@ -29,8 +29,7 @@ function fontUrl(src: string, baseUrl: string | URL | undefined): URL {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error(
-      `The font URL ${JSON.stringify(displayUrl(url))} uses the ${JSON.stringify(url.protocol)} scheme; use an http: or https: src ` +
-        `to clear this refusal.`,
+      `The font URL ${JSON.stringify(displayUrl(url))} uses the ${JSON.stringify(url.protocol)} scheme; use an http: or https: src to clear this refusal.`,
     )
   return url
 }

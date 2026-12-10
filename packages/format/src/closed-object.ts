@@ -56,10 +56,7 @@ function unknownKeyMessage(issue: UnknownKeyIssue, remedies: UnknownKeyRemedies)
   const onlyKey = keys.length === 1 ? keys[0] : undefined
   const path = onlyKey === undefined ? renderedPath : renderIssuePath([...issuePath, onlyKey])
   const location = path.length === 0 ? '' : `${path}: `
-  return (
-    `${location}${subject}; the model does not define ${keys.length === 1 ? 'it' : 'them'} here; ` +
-    `${unknownKeyRemedy(keys, remedies)} to clear this refusal`
-  )
+  return `${location}${subject}; the model does not define ${keys.length === 1 ? 'it' : 'them'} here; ${unknownKeyRemedy(keys, remedies)} to clear this refusal`
 }
 
 export function closedObject<const Shape extends z.core.$ZodShape>(shape: Shape, remedies: UnknownKeyRemedies = {}): z.ZodObject<Shape> {

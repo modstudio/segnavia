@@ -101,13 +101,10 @@ export const Board = BoardShape.superRefine((board, ctx) => {
 
   board.labels.forEach((label, index) => {
     if (label.width !== undefined && label.width < LABEL_MIN_WIDTH) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['labels', index, 'width'],
-        message:
-          `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at ` +
-          `least ${String(LABEL_MIN_WIDTH)}`,
-      })
+      const message =
+        `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at ` +
+        `least ${String(LABEL_MIN_WIDTH)}`
+      ctx.addIssue({ code: 'custom', path: ['labels', index, 'width'], message })
     }
   })
 
@@ -118,9 +115,7 @@ export const Board = BoardShape.superRefine((board, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['items', index, 'address'],
-        message:
-          `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one ` +
-          `address names one asset, so give each kind its own address`,
+        message: `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
       })
     } else if (!shared) itemsByAddress.set(item.address, item)
   })
@@ -155,14 +150,12 @@ export const Board = BoardShape.superRefine((board, ctx) => {
           message: `section "${section.id}" cell "${cell.id}" has an invalid track index; use non-negative integer row and column indexes`,
         })
       const position = `${String(cell.row)}:${String(cell.column)}`
-      if (positions.has(position))
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message:
-            `section "${section.id}" cell "${cell.id}" shares position (${String(cell.row)}, ${String(cell.column)}); give every cell a ` +
-            `unique position`,
-        })
+      if (positions.has(position)) {
+        const message =
+          `section "${section.id}" cell "${cell.id}" shares position (${String(cell.row)}, ${String(cell.column)}); give every cell a ` +
+          `unique position`
+        ctx.addIssue({ code: 'custom', path, message })
+      }
       positions.add(position)
       if (cellIds.has(cell.id))
         ctx.addIssue({

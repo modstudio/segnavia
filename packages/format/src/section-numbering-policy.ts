@@ -37,9 +37,7 @@ export function sectionNumberingIssues(input: SectionNumberingPolicyInput): Sect
       return [
         {
           path: [...section.path, 'numbering'],
-          message:
-            `Section "${label}" (${section.id}) sets numbering, but continuous books cannot apply section numbering; use the paginated ` +
-            `layout or remove numbering from section "${label}" to clear this refusal.`,
+          message: `Section "${label}" (${section.id}) sets numbering, but continuous books cannot apply section numbering; use the paginated layout or remove numbering from section "${label}" to clear this refusal.`,
         },
       ]
     }

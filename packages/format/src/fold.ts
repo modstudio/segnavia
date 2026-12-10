@@ -149,12 +149,10 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
   }
   const columns = foldColumns(fold, draft.panels?.length)
   if (fold !== 'custom' && draft.panels !== undefined && draft.panels.length !== columns) {
-    issue(
-      ctx,
-      ['panels'],
+    const message =
       `panels has ${String(draft.panels.length)} widths and a ${fold} fold has ${String(columns)} columns; give ${String(columns)} ` +
-        `widths or omit panels to use the preset`,
-    )
+      `widths or omit panels to use the preset`
+    issue(ctx, ['panels'], message)
     return
   }
   refuseShape(draft, ctx, columns)
@@ -166,24 +164,20 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
   }
   const widths = panelWidthsMm(draft)
   if (widths.some((width) => width <= 0)) {
-    issue(
-      ctx,
-      ['panels'],
+    const message =
       `a ${fold} fold has a non-positive panel after the ${String(FOLD_TUCK_IN_MM)}mm tuck-in allowance; use a wider paper or ` +
-        `override panels to clear this refusal`,
-    )
+      `override panels to clear this refusal`
+    issue(ctx, ['panels'], message)
     return
   }
   const marginLeft = toMillimeters(draft.margin.left, draft.unit)
   const marginRight = toMillimeters(draft.margin.right, draft.unit)
   const sum = roundMillimeters(marginLeft + widths.reduce((total, width) => total + width, 0) + marginRight)
   if (Math.abs(sum - paper.width) > PAPER_FIT_TOLERANCE_MM) {
-    issue(
-      ctx,
-      ['panels'],
+    const message =
       `the panels and horizontal margins sum to ${String(sum)}mm and the paper is ${String(paper.width)}mm wide; change panels or ` +
-        `margins so they sum to ${String(paper.width)}mm to clear this refusal`,
-    )
+      `margins so they sum to ${String(paper.width)}mm to clear this refusal`
+    issue(ctx, ['panels'], message)
   }
   const height =
     toMillimeters(draft.margin.top, draft.unit) +

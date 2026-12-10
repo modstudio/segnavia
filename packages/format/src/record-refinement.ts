@@ -109,9 +109,7 @@ function refineRecord({ document, record, path, template, hostSlots, ctx }: Reco
     ctx.addIssue({
       code: 'custom',
       path: [...path, 'template'],
-      message:
-        `record template ${JSON.stringify(record.template)} is not defined; define template ${JSON.stringify(record.template)} to ` +
-        `clear this refusal`,
+      message: `record template ${JSON.stringify(record.template)} is not defined; define template ${JSON.stringify(record.template)} to clear this refusal`,
     })
   refineRecordBody({ template, hasBody, recordName, path, ctx })
   if (!template) {
@@ -192,9 +190,7 @@ function refineRecordTemplate({ document, record, recordName, path, template, ho
     ctx.addIssue({
       code: 'custom',
       path: ['templates', document.templates.indexOf(template), 'parentRules'],
-      message:
-        `template ${template.name} has parentRules and cannot be used by a record; remove its parentRules because record pages use ` +
-        `the document's parent rules, to clear this refusal`,
+      message: `template ${template.name} has parentRules and cannot be used by a record; remove its parentRules because record pages use the document's parent rules, to clear this refusal`,
     })
   }
   if (!template.slots?.length) {
@@ -205,10 +201,8 @@ function refineRecordTemplate({ document, record, recordName, path, template, ho
       path: [...path, 'values'],
       message:
         valueKeys.length === 0
-          ? `template ${template.name} has no slots for record ${recordName}; declare slots on template ${template.name} to clear this ` +
-            `refusal`
-          : `template ${template.name} has no slots, so record ${recordName}'s values ${namedValueKeys} cannot be placed; declare slots ` +
-            `${namedValueKeys} on template ${template.name} to clear this refusal`,
+          ? `template ${template.name} has no slots for record ${recordName}; declare slots on template ${template.name} to clear this refusal`
+          : `template ${template.name} has no slots, so record ${recordName}'s values ${namedValueKeys} cannot be placed; declare slots ${namedValueKeys} on template ${template.name} to clear this refusal`,
     })
     return
   }
@@ -218,9 +212,7 @@ function refineRecordTemplate({ document, record, recordName, path, template, ho
       ctx.addIssue({
         code: 'custom',
         path: [...path, 'values', key],
-        message:
-          `record value ${JSON.stringify(key)} is not declared by template ${template.name}; declare slot ${JSON.stringify(key)} on ` +
-          `template ${template.name} or remove the value to clear this refusal`,
+        message: `record value ${JSON.stringify(key)} is not declared by template ${template.name}; declare slot ${JSON.stringify(key)} on template ${template.name} or remove the value to clear this refusal`,
       })
   }
   const templatePath = ['templates', document.templates.indexOf(template)]
@@ -237,9 +229,7 @@ function refineContinuousRecord(
     ctx.addIssue({
       code: 'custom',
       path,
-      message:
-        `record ${recordName} restarts page numbering, which continuous layout cannot apply; use the paginated layout to clear this ` +
-        `refusal`,
+      message: `record ${recordName} restarts page numbering, which continuous layout cannot apply; use the paginated layout to clear this refusal`,
     })
 }
 
@@ -259,24 +249,18 @@ function refineSlot({ record, recordName, recordPath, template, templatePath, sl
     ctx.addIssue({
       code: 'custom',
       path: [...recordPath, 'values'],
-      message:
-        `record ${recordName} has no value for required template slot ${JSON.stringify(slot.key)}; provide that value to clear this ` +
-        `refusal`,
+      message: `record ${recordName} has no value for required template slot ${JSON.stringify(slot.key)}; provide that value to clear this refusal`,
     })
   if (slot.type !== 'text')
     ctx.addIssue({
       code: 'custom',
       path: [...templatePath, 'slots'],
-      message:
-        `template slot ${JSON.stringify(slot.key)} has type ${slot.type}, but record values bind text only; change it to text or fill ` +
-        `it through the host to clear this refusal`,
+      message: `template slot ${JSON.stringify(slot.key)} has type ${slot.type}, but record values bind text only; change it to text or fill it through the host to clear this refusal`,
     })
   if (hostSlots.has(slot.key))
     ctx.addIssue({
       code: 'custom',
       path: [...templatePath, 'slots'],
-      message:
-        `template slot ${JSON.stringify(slot.key)} on ${template.name} is also declared in document data.slots; remove one ` +
-        `declaration so the record and host fill do not both claim it`,
+      message: `template slot ${JSON.stringify(slot.key)} on ${template.name} is also declared in document data.slots; remove one declaration so the record and host fill do not both claim it`,
     })
 }

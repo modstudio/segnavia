@@ -259,13 +259,11 @@ export interface LimitExceeded {
 
 export const LIMIT_ACTUAL_PLACEHOLDER = '{{limit.actual}}'
 
-function clearingAction(measure: LimitMeasure, options: LimitRefusalOptions): string {
-  const defined = TEXT[measure].clearing
-  if (defined !== undefined) return defined
-  if (measure === 'pages') return PAGE_CLEAR[options.pagesSource ?? 'document']
-  const setting = options.setting ?? `limits.${measure}`
-  return `raise the host's ${setting}, or reduce the content`
-}
+const clearingAction = (measure: LimitMeasure, options: LimitRefusalOptions): string =>
+  TEXT[measure].clearing ??
+  (measure === 'pages'
+    ? PAGE_CLEAR[options.pagesSource ?? 'document']
+    : `raise the host's ${options.setting ?? `limits.${measure}`}, or reduce the content`)
 
 function refusal(measure: LimitMeasure, actual: string | number, limit: number, options: LimitRefusalOptions): string {
   const text = TEXT[measure]
