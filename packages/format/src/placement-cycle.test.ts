@@ -5,7 +5,9 @@ import { PlacementRefusedError } from './placement-refusal.ts'
 describe('placement cycles', () => {
   test('returns no chain for an acyclic graph', () => {
     expect(findPlacementCycle({ board: ['page', 'media'], page: ['media'], media: [] })).toBeUndefined()
-    expect(() => checkPlacementCycles({ board: ['page'], page: [] })).not.toThrow()
+    expect(() => {
+      checkPlacementCycles({ board: ['page'], page: [] })
+    }).not.toThrow()
   })
 
   test('finds a full cycle deterministically in insertion order', () => {
@@ -17,8 +19,12 @@ describe('placement cycles', () => {
   })
 
   test('refuses with the full chain and the remedy', () => {
-    expect(() => checkPlacementCycles({ a: ['b'], b: ['c'], c: ['a'] })).toThrow(PlacementRefusedError)
-    expect(() => checkPlacementCycles({ a: ['b'], b: ['c'], c: ['a'] })).toThrow(
+    expect(() => {
+      checkPlacementCycles({ a: ['b'], b: ['c'], c: ['a'] })
+    }).toThrow(PlacementRefusedError)
+    expect(() => {
+      checkPlacementCycles({ a: ['b'], b: ['c'], c: ['a'] })
+    }).toThrow(
       'address could not be accepted because the placement chain a → b → c → a is a cycle; remove any one placement in the chain ' +
         'to clear this refusal',
     )

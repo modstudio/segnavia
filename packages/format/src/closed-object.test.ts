@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { closedObject, renderIssuePath } from './closed-object.ts'
 
 describe('renderIssuePath', () => {
-  test('renders names and array indexes', () =>
-    expect(renderIssuePath(['children', 2, 'geometry', 'margin'])).toBe('children[2].geometry.margin'))
+  test('renders names and array indexes', () => {
+    expect(renderIssuePath(['children', 2, 'geometry', 'margin'])).toBe('children[2].geometry.margin')
+  })
 })
 
 describe('closedObject', () => {
