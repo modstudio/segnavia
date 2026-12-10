@@ -97,7 +97,9 @@ function readOrigins(values: Iterable<string> | undefined, bare: boolean): Set<s
       const url = new URL(value)
       const origin = authoredOrigin(url)
       if (origin && potentiallyTrustworthy(url) && (!bare || (url.pathname === '/' && !url.search && !url.hash))) result.add(origin)
-    } catch {}
+    } catch {
+      continue
+    }
   }
   return result
 }

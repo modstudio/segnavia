@@ -9,7 +9,7 @@ const SEGNAVIA_EXTENSION = 'org.segnavia'
 
 function colorValue(hex: string): JsonObject {
   const raw = hex.slice(1)
-  const expanded = raw.length === 3 || raw.length === 4 ? [...raw].map((part) => `${part}${part}`).join('') : raw
+  const expanded = raw.length === 3 || raw.length === 4 ? Array.from(raw, (part) => `${part}${part}`).join('') : raw
   const channels = [0, 2, 4].map((start) => Number.parseInt(expanded.slice(start, start + 2), 16))
   const alpha = expanded.length === 8 ? Number.parseInt(expanded.slice(6), 16) / 255 : 1
   return {
