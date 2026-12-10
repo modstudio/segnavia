@@ -31,6 +31,13 @@ function firstLabel(value: Board) {
   return label
 }
 
+function labelRight(value: Board): number {
+  const label = firstLabel(value)
+  expect(label.width).toBeDefined()
+  if (label.width === undefined) throw new Error('test label has no width')
+  return label.x + label.width
+}
+
 describe('board edits', () => {
   test('moves items and sections without changing the input', () => {
     expect(moveItems(board, ['one'], { x: 4, y: -2 }).items[0]).toMatchObject({ x: 14, y: 18 })
@@ -59,9 +66,8 @@ describe('board edits', () => {
 
   test('resizes an RTL label around its inline-start edge and clears its measurement', () => {
     const resized = resizeLabel(board, 'label', 280, 80)
-    const label = firstLabel(resized)
     expect(resized.labels[0]).toEqual({ id: 'label', text: 'עברית', x: 280, y: 40, width: 100 })
-    expect(label.x + (label.width ?? 0)).toBe(380)
+    expect(labelRight(resized)).toBe(380)
   })
 
   test('clamps a crossed label handle and centralizes width removal', () => {

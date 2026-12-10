@@ -2,28 +2,30 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { BOARD_LABEL_ESTIMATE, type BoardItemFact, boardShapes, labelShape, provisionalShape, resolvedShape } from './board-shapes.ts'
 
+const storedLabel: Board['labels'][number] = { id: 'stored', text: 'Stored', x: 0, y: 0, size: { width: 60, height: 20 } }
+const measuredLabel: Board['labels'][number] = { id: 'measured', text: 'Measured', x: 0, y: 30 }
+const estimatedLabel: Board['labels'][number] = { id: 'estimated', text: 'Estimate', x: 0, y: 60 }
+
+function measureFixtureLabel(text: string) {
+  return text === 'Measured' ? { width: 80, height: 21 } : undefined
+}
+
 const board: Board = {
   title: 'Shapes',
   direction: 'rtl',
   items: [],
-  labels: [
-    { id: 'stored', text: 'Stored', x: 0, y: 0, size: { width: 60, height: 20 } },
-    { id: 'measured', text: 'Measured', x: 0, y: 30 },
-    { id: 'estimated', text: 'Estimate', x: 0, y: 60 },
-  ],
+  labels: [storedLabel, measuredLabel, estimatedLabel],
   sections: [],
 }
 
 describe('boardShapes', () => {
   test('reports whether a label shape was stored, measured or estimated', () => {
-    const [stored, measured, estimated] = board.labels
-    if (stored === undefined || measured === undefined || estimated === undefined) throw new Error('the shape fixture needs three labels')
-    expect(labelShape(stored)).toEqual({ shape: { width: 60, height: 20 }, source: 'stored' })
-    expect(labelShape(measured, () => ({ width: 80, height: 21 }))).toEqual({
+    expect(labelShape(storedLabel)).toEqual({ shape: { width: 60, height: 20 }, source: 'stored' })
+    expect(labelShape(measuredLabel, () => ({ width: 80, height: 21 }))).toEqual({
       shape: { width: 80, height: 21 },
       source: 'measured',
     })
-    expect(labelShape(estimated)).toEqual({
+    expect(labelShape(estimatedLabel)).toEqual({
       shape: { width: 64, height: 19 },
       source: 'estimated',
     })
@@ -37,7 +39,7 @@ describe('boardShapes', () => {
       {
         measureLabel: (text, direction) => {
           measured.push(`${direction}:${text}`)
-          return text === 'Measured' ? { width: 80, height: 21 } : undefined
+          return measureFixtureLabel(text)
         },
       },
     )

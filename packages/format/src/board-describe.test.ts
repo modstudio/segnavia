@@ -36,6 +36,17 @@ function fixture(direction: Board['direction'] = 'ltr'): { board: Board; shapes:
   }
 }
 
+function overlapsIds(overlap: ReturnType<typeof describeBoard>['overlaps'][number], first: string, second: string): boolean {
+  return overlap.a.id === first && overlap.b.id === second
+}
+
+function itemById(board: Board, id: string): Board['items'][number] {
+  const item = board.items.find((candidate) => candidate.id === id)
+  expect(item === undefined).toBe(false)
+  if (item === undefined) throw new Error(`fixture has no ${id} item`)
+  return item
+}
+
 describe('describeBoard', () => {
   test('keeps board section and member order and reports auto cells', () => {
     const { board, shapes } = fixture()
@@ -52,8 +63,8 @@ describe('describeBoard', () => {
     const overlaps = describeBoard(board, shapes).overlaps
 
     expect(overlaps).toContainEqual({ a: { kind: 'item', id: 'loose' }, b: { kind: 'label', id: 'note' } })
-    expect(overlaps.some((overlap) => overlap.a.id === 'main' && overlap.b.id === 'first')).toBe(false)
-    expect(overlaps.some((overlap) => overlap.a.id === 'main' && overlap.b.id === 'second')).toBe(false)
+    expect(overlaps.some((overlap) => overlapsIds(overlap, 'main', 'first'))).toBe(false)
+    expect(overlaps.some((overlap) => overlapsIds(overlap, 'main', 'second'))).toBe(false)
   })
 
   test('narrows entities by region and by section id or unique title', () => {
@@ -71,8 +82,7 @@ describe('describeBoard', () => {
 
   test('reports overlaps with unselected entities when section and region filters are combined', () => {
     const { board, shapes } = fixture()
-    const loose = board.items.find((item) => item.id === 'loose')
-    if (!loose) throw new Error('fixture has no loose item')
+    const loose = itemById(board, 'loose')
     loose.x = 38
     loose.y = 32
 
