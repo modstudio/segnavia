@@ -2,7 +2,7 @@ import { paginateColumns } from './paginate-columns.ts'
 import { measuredExtentFits } from './paginate-measure.ts'
 import type { PaginateBlock, PaginateUnit } from './paginate-types.ts'
 
-interface KeepContext {
+export interface KeepContext {
   allowEmpty: boolean | undefined
   textHeight: number
 }

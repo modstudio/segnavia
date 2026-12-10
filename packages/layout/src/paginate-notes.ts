@@ -2,7 +2,7 @@ import { lineExtent } from './paginate-extent.ts'
 import { measuredExtentFits } from './paginate-measure.ts'
 import type { PaginateNote, PaginateNotesOp, PaginatePageNote, PaginateUnit } from './paginate-types.ts'
 
-interface NotesContext {
+export interface NotesContext {
   payload: PaginateNotesOp
   notesById: Map<string, PaginateNote>
   noteSeries: PaginateNotesOp['geometry']['noteSeries']

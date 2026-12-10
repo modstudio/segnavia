@@ -1,7 +1,7 @@
 import { lineExtent } from './paginate-extent.ts'
 import type { PaginateBlock, PaginateUnit, PaginateWindow } from './paginate-types.ts'
 
-interface ColumnState {
+export interface ColumnState {
   windows: PaginateWindow[]
   cursorBottom: number | undefined
   cursorGalley: number | undefined
