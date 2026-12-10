@@ -85,9 +85,7 @@ describe('document node discrimination', () => {
   test('names the value when a node is not an object', () => {
     const found = issues(Document.safeParse(book(['text'])))
     expect(
-      found.some(
-        (issue) => JSON.stringify(issue.path) === JSON.stringify(['children', 0]) && issue.message.startsWith('node got "text";'),
-      ),
+      found.some((issue) => JSON.stringify(issue.path) === JSON.stringify(['children', 0]) && issue.message.startsWith('node got "text";')),
     ).toBe(true)
   })
 
