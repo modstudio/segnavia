@@ -1,15 +1,24 @@
 import type { z } from 'zod'
-import type { ResolvedBook } from './book.ts'
 import { sectionPageGeometry } from './book-page-geometry.ts'
 import { refineNamedPageGeometries, refineParentPageGeometry } from './book-page-geometry-refinement.ts'
 import { bookParentIssues, bookSectionOpensFacts, bookSections, isPart } from './book-section.ts'
 import { structuralBookIssues } from './book-structure-policy.ts'
+import type { NumberSystem } from './numbering.ts'
 import { sectionNumberingIssues } from './section-numbering-policy.ts'
 import { sectionOpensIssues } from './section-opens-policy.ts'
 import { structureNumberingIssues } from './structure-numbering-policy.ts'
 import { plainText } from './text-run.ts'
 
-type ResolvedBookValue = z.infer<typeof ResolvedBook>
+type ResolvedBookValue = Parameters<typeof structuralBookIssues>[0] &
+  Parameters<typeof refineParentPageGeometry>[0] &
+  Parameters<typeof bookParentIssues>[0] &
+  Parameters<typeof structureNumberingIssues>[0] & {
+    numbering: Parameters<typeof structureNumberingIssues>[0]['numbering'] & {
+      frontMatter: NumberSystem
+      body: NumberSystem
+      printed: { frontMatter: boolean; body: boolean }
+    }
+  }
 
 export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx): void {
   for (const issue of structuralBookIssues(book)) ctx.addIssue({ code: 'custom', ...issue })

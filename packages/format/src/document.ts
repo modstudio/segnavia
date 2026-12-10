@@ -1,37 +1,124 @@
-import type { z } from 'zod'
-import { includes } from './closed-object.ts'
-import { deckTrim } from './deck.ts'
+import { z } from 'zod'
+import { AsOf } from './as-of.ts'
+import { BookMode, BookPage, BookShape } from './book.ts'
+import { closedObject, includes } from './closed-object.ts'
+import { DeckShape } from './deck.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
 import { refineDocumentEditions } from './document-edition-refinement.ts'
 import { refineUnsupportedDocumentFields } from './document-field-refinement.ts'
+import { definitionCollections, documentStructuralFields } from './document-fields.ts'
 import { type DocumentParseOptions, type IdentifiedDocument, identifyDocument } from './document-identity.ts'
 import { refineLoweredDocument } from './document-lowered-check.ts'
+import { DocumentMetadata } from './document-metadata.ts'
 import { refineDocumentNodes } from './document-node-refinement.ts'
-import type { DocumentNode as DocumentNodeValue } from './document-nodes.ts'
+import { DocumentNode } from './document-nodes.ts'
+import {
+  ConditionNode,
+  EditionNode,
+  HeadTemplateNode,
+  NoteSeriesNode,
+  ParentPageNode,
+  TemplateNode,
+  VariableNode,
+} from './document-nodes-book.ts'
 import { normalizedDocument } from './document-normalization.ts'
 import { documentPageGeometryIssues } from './document-page-geometry-policy.ts'
-import { DOCUMENT_PROFILES, type DocumentKind, matchesChildForms, profileRefusal, requiredFieldRefusal } from './document-profile.ts'
+import { refineDocumentPrint, refinePrintedSectionNumbering } from './document-print-refinement.ts'
+import {
+  DOCUMENT_KINDS,
+  DOCUMENT_PROFILES,
+  type DocumentKind,
+  matchesChildForms,
+  profileRefusal,
+  requiredFieldRefusal,
+} from './document-profile.ts'
 import type { NamedFieldsRefinement } from './document-refinement-types.ts'
-import { DocumentShape } from './document-schema.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
-import { defaultPageNumbering } from './numbering.ts'
-import { sheetMm } from './paper.ts'
-import { Print, pressSafeAreaIssues } from './print.ts'
-import { type SectionNumberingFact, sectionNumberingIssues } from './section-numbering-policy.ts'
-import { plainText } from './text-run.ts'
+import { refineLibraryNames } from './library-names.ts'
+import { DocumentLimitsValue } from './limits.ts'
+import { LineNumbers, SideNotes } from './line-numbers.ts'
+import { LogicalMargin } from './margins.ts'
+import { NumberSystem } from './numbering.ts'
+import { Outline } from './outline.ts'
+import { PageSize } from './page.ts'
+import { Orientation, Paper } from './paper.ts'
+import { parentRules } from './parent-rules.ts'
+import { pressGeometryFields, refinePressGeometry } from './print.ts'
+import { Scripts } from './scripts.ts'
+import { Slots } from './slots.ts'
+import { StyleSheet } from './style-sheet.ts'
 
-export { DocumentShape } from './document-schema.ts'
+const DocumentSettings = closedObject({
+  scripts: Scripts.optional(),
+  dir: DeckShape.shape.dir,
+  lang: z.string().optional(),
+  lineNumbers: LineNumbers.optional(),
+  sideNotes: SideNotes.optional(),
+})
+const DocumentData = closedObject({ slots: Slots.optional() })
+const DocumentPrint = closedObject({
+  ...pressGeometryFields,
+  paper: Paper.optional(),
+  orientation: Orientation.optional(),
+  margin: LogicalMargin.optional(),
+}).superRefine(refinePressGeometry)
 
-export const definitionCollections = [
-  'parentPages',
-  'templates',
-  'noteSeries',
-  'variables',
-  'headTemplates',
-  'conditions',
-  'editions',
-] as const
-export const documentStructuralFields = ['type', 'id', 'kind', 'children'] as const
+export const DocumentShape = closedObject({
+  type: z.literal('document'),
+  id: z.string().optional(),
+  kind: z.enum(DOCUMENT_KINDS),
+  metadata: DocumentMetadata.optional(),
+  title: z.string().optional(),
+  brand: z.string().optional(),
+  limits: DocumentLimitsValue.optional(),
+  settings: DocumentSettings.optional(),
+  style: StyleSheet.optional(),
+  data: DocumentData.optional(),
+  size: PageSize.optional(),
+  asOf: AsOf.optional(),
+  print: DocumentPrint.optional(),
+  layout: DeckShape.shape.layout.unwrap().optional(),
+  fit: DeckShape.shape.fit.unwrap().optional(),
+  frame: DeckShape.shape.frame.unwrap().optional(),
+  transition: DeckShape.shape.transition,
+  playback: DeckShape.shape.playback,
+  captions: DeckShape.shape.captions,
+  readingSpeed: DeckShape.shape.readingSpeed,
+  mode: BookMode.optional(),
+  outline: Outline.optional(),
+  page: BookPage.optional(),
+  numbering: z.union([BookShape.shape.numbering.unwrap(), NumberSystem]).optional(),
+  footnotes: BookShape.shape.footnotes.unwrap().optional(),
+  endnotes: BookShape.shape.endnotes.unwrap().optional(),
+  rectoOpenings: BookShape.shape.rectoOpenings.unwrap().optional(),
+  orphans: BookShape.shape.orphans.unwrap().optional(),
+  widows: BookShape.shape.widows.unwrap().optional(),
+  fragmentation: BookShape.shape.fragmentation.unwrap().optional(),
+  parentRules: parentRules.optional(),
+  rules: z.unknown().optional(),
+  children: z.array(DocumentNode),
+  parentPages: z.array(ParentPageNode).default([]),
+  templates: z.array(TemplateNode).default([]),
+  noteSeries: z.array(NoteSeriesNode).default([]),
+  variables: z.array(VariableNode).default([]),
+  headTemplates: z.array(HeadTemplateNode).default([]),
+  conditions: z
+    .array(ConditionNode)
+    .default([])
+    .superRefine((conditions, ctx) => {
+      refineLibraryNames('condition', conditions, ctx)
+    }),
+  editions: z
+    .array(EditionNode)
+    .default([])
+    .superRefine((editions, ctx) => {
+      refineLibraryNames('edition', editions, ctx)
+    }),
+  defaultEdition: z.string().optional(),
+})
+
+export { definitionCollections, documentStructuralFields } from './document-fields.ts'
+
 const structuralFields: ReadonlySet<string> = new Set([...documentStructuralFields, ...definitionCollections])
 
 function refineSettings(
@@ -66,37 +153,6 @@ function refineNamedFields(
     if (held !== undefined && !allowed.includes(field)) {
       ctx.addIssue({ code: 'custom', path: [subject, field], message: profileRefusal(field, kind, allowed, `${subject} field`) })
     }
-  }
-}
-
-function documentNumberedSections(document: DocumentShapeValue): SectionNumberingFact[] {
-  const sections: SectionNumberingFact[] = []
-  const collect = (nodes: DocumentNodeValue[], division: 'front' | 'body' | 'end', path: (string | number)[]): void => {
-    nodes.forEach((node, index) => {
-      const nodePath = [...path, index]
-      const heldDivision = node.type === 'division' ? node.name : division
-      if ((node.type === 'section' || node.type === 'contents') && node.numbering !== undefined) {
-        const title = plainText(node.title)
-        const id = node.id ?? title ?? nodePath.join('.')
-        sections.push({ id, ...(title === undefined ? {} : { title }), division: heldDivision, path: nodePath, numbering: node.numbering })
-      }
-      if ('children' in node && node.children !== undefined) collect(node.children, heldDivision, [...nodePath, 'children'])
-    })
-  }
-  collect(document.children, 'body', ['children'])
-  return sections
-}
-
-// Page does not check printed section numbering restarts, so printed documents establish them here.
-function refinePrintedSectionNumbering(document: DocumentShapeValue, ctx: z.RefinementCtx): void {
-  if (document.kind !== 'printed') return
-  const system = typeof document.numbering === 'string' ? document.numbering : defaultPageNumbering(document.settings?.lang)
-  for (const issue of sectionNumberingIssues({
-    mode: document.mode ?? 'paginated',
-    systems: { frontMatter: system, body: system },
-    sections: documentNumberedSections(document),
-  })) {
-    ctx.addIssue({ code: 'custom', ...issue })
   }
 }
 
@@ -214,41 +270,6 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
   if (profile.topology === 'book') refineBookNodes(document, ctx)
 }
 
-function pressTrim(document: DocumentShapeValue, profile: DocumentProfile): { width: number; height: number } | undefined {
-  if (profile.printTrimSource === 'bookPage') return document.page ? sheetMm(document.page) : undefined
-  if (profile.printTrimSource !== 'deckSize') return undefined
-  return deckTrim(
-    typeof document.size === 'object' && typeof document.size.width === 'number' && typeof document.size.height === 'number'
-      ? document.size
-      : undefined,
-  )
-}
-
-function refinePrint(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
-  const print = document.print
-  if (!print) return
-  if (profile.printShape === 'none') {
-    ctx.addIssue({ code: 'custom', path: ['print'], message: `${profile.printTrim}; remove print to clear this refusal` })
-    return
-  }
-  for (const field of ['paper', 'orientation', 'margin'] as const) {
-    if (profile.printShape === 'press' && print[field] !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['print', field],
-        message: `print.${field} is not accepted because ${profile.printTrim}; remove print.${field} to clear this refusal`,
-      })
-    }
-  }
-  const paper = profile.printShape === 'paper' ? Print.safeParse(print) : undefined
-  if (paper && !paper.success) {
-    for (const issue of paper.error.issues) ctx.addIssue({ code: 'custom', path: ['print', ...issue.path], message: issue.message })
-    return
-  }
-  const trim = pressTrim(document, profile)
-  if (trim) for (const message of pressSafeAreaIssues(print, trim)) ctx.addIssue({ code: 'custom', path: ['print', 'safe'], message })
-}
-
 export { defaultSectionContents } from './document-normalization.ts'
 
 const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
@@ -262,7 +283,7 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
   refineUnsupportedDocumentFields(document, ctx)
   refineDocumentVariables({ ...document, lang: document.settings?.lang }, ctx)
   refineProfileShape(document, profile, ctx)
-  refinePrint(document, profile, ctx)
+  refineDocumentPrint(document, profile, ctx)
   refineLoweredDocument(normalizedDocument(document), ctx)
 }).transform(normalizedDocument)
 

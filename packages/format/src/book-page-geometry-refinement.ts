@@ -1,22 +1,18 @@
 import type { z } from 'zod'
-import type { BookPage } from './book.ts'
 import { resolveBookPageGeometry, sectionPageGeometry } from './book-page-geometry.ts'
 import { parentPaperIssues } from './book-parent-geometry-policy.ts'
 import { type BookDivisions, bookSections, flowingSection } from './book-section.ts'
 import { pageGeometryIssues } from './document-page-geometry-policy.ts'
 import { sheetMm } from './paper.ts'
 import { effectiveParentRules, FLOWING_PARENT_RULES, type ParentRules, textHoldingParentRules } from './parent-rules.ts'
-import { bookParentPages, type ParentPage, textArea } from './printed-pages.ts'
-import type { StyleSheet } from './style-sheet.ts'
+import { bookParentPages, textArea } from './printed-pages.ts'
 import { plainText } from './text-run.ts'
 
-interface BookGeometryRefinement extends BookDivisions {
-  style?: StyleSheet | undefined
-  mode: 'continuous' | 'paginated'
-  page?: BookPage | undefined
-  parentPages: ParentPage[]
-  parentRules?: ParentRules | undefined
-}
+type BookGeometryRefinement = BookDivisions &
+  Parameters<typeof resolveBookPageGeometry>[0] & {
+    mode: 'continuous' | 'paginated'
+    parentRules?: ParentRules | undefined
+  }
 
 export function refineNamedPageGeometries(book: BookGeometryRefinement, ctx: z.RefinementCtx): void {
   const declaredNames = Object.keys(book.style?.pageGeometries ?? {})
