@@ -3,6 +3,13 @@ import { Media, mediaTextDirection } from './media.ts'
 
 const input = (format: string) => ({ format, size: { width: 640, height: 480 } })
 
+function expectHebrewCaption(
+  value: Parameters<typeof mediaTextDirection>[0] | undefined,
+): asserts value is Parameters<typeof mediaTextDirection>[0] {
+  expect(value).toEqual({ text: 'שלום' })
+  if (value === undefined) throw new Error('expected a Hebrew media caption')
+}
+
 describe('Media', () => {
   test.each(['png', 'jpeg', 'gif', 'webp', 'svg', 'pdf', 'ai'])('accepts the %s source format', (format) => {
     expect(Media.parse(input(format)).format).toBe(format)
@@ -67,7 +74,8 @@ describe('Media', () => {
 
   test('resolves caption direction from declared direction, language, then text', () => {
     const hebrew = Media.parse({ ...input('png'), caption: { text: 'שלום' } })
-    expect(hebrew.caption && mediaTextDirection(hebrew.caption)).toBe('rtl')
+    expectHebrewCaption(hebrew.caption)
+    expect(mediaTextDirection(hebrew.caption)).toBe('rtl')
     expect(mediaTextDirection({ text: 'שלום', dir: 'ltr' })).toBe('ltr')
     expect(mediaTextDirection({ text: 'Hello', lang: 'he' })).toBe('rtl')
   })

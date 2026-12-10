@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { BoardCommand, BoardTarget, PlacementTarget } from './board-commands.ts'
+import { BoardCommand, type BoardCommandOf, BoardTarget, PlacementTarget } from './board-commands.ts'
 import { jsonSchemas } from './json-schemas.ts'
+
+function labelSetCommand(command: BoardCommand): BoardCommandOf<'label-set'> {
+  expect(command.type).toBe('label-set')
+  if (command.type !== 'label-set') throw new Error('expected a label-set command')
+  return command
+}
 
 describe('BoardCommand', () => {
   test('parses each item verb and arrange as a discriminated command', () => {
@@ -40,8 +46,7 @@ describe('BoardCommand', () => {
       { type: 'board-set', direction: 'rtl' },
     ]
     for (const command of commands) expect(BoardCommand.safeParse(command).success).toBe(true)
-    const labelSet = BoardCommand.parse({ type: 'label-set', label: { id: 'note' }, text: 'Changed', width: 120 })
-    if (labelSet.type !== 'label-set') throw new Error('expected a label-set command')
+    const labelSet = labelSetCommand(BoardCommand.parse({ type: 'label-set', label: { id: 'note' }, text: 'Changed', width: 120 }))
     expect(labelSet.width).toBe(120)
     expect(PlacementTarget.safeParse({ section: { id: 's' } }).success).toBe(false)
   })
