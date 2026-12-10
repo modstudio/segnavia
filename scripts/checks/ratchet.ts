@@ -127,6 +127,23 @@ function consumeMove(finding: StrictFinding, disappeared: StrictFinding[], chang
   return true
 }
 
+function consumeRewordedUntouchedFinding(finding: StrictFinding, disappeared: StrictFinding[], change: RatchetChange): boolean {
+  if (finding.measure !== undefined || finding.fileLevel || change.changedPaths.has(finding.path)) return false
+  // An untouched path keeps its lines, so the same rule on the same line is the
+  // same finding even when a tool rewords its message. Consume it one-for-one.
+  const index = disappeared.findIndex(
+    (candidate) =>
+      candidate.measure === undefined &&
+      !candidate.fileLevel &&
+      candidate.path === finding.path &&
+      candidate.rule === finding.rule &&
+      candidate.line === finding.line,
+  )
+  if (index < 0) return false
+  disappeared.splice(index, 1)
+  return true
+}
+
 export function ratchetDecision(input: {
   base: readonly StrictFinding[]
   head: readonly StrictFinding[]
@@ -149,7 +166,11 @@ export function ratchetDecision(input: {
   }
   const disappeared = unmatchedBase(base, input.head)
   for (const [index, finding] of refused) {
-    if (finding.reason !== 'introduced' || !consumeMove(finding, disappeared, input.change)) continue
+    if (
+      finding.reason !== 'introduced' ||
+      (!consumeMove(finding, disappeared, input.change) && !consumeRewordedUntouchedFinding(finding, disappeared, input.change))
+    )
+      continue
     refused.delete(index)
   }
   return input.head.flatMap((_, index) => {

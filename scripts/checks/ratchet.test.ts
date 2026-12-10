@@ -41,6 +41,50 @@ describe('strict finding ratchet', () => {
     ).toEqual([])
   })
 
+  test('allows a reworded finding on the same line of an untouched file', () => {
+    expect(
+      ratchetDecision({
+        base: [finding('source.ts', 4, 'Type starts with slots.')],
+        head: [finding('source.ts', 4, 'Type starts with labels.')],
+        change: change(),
+      }),
+    ).toEqual([])
+  })
+
+  test('refuses a reworded finding on a different line of an untouched file', () => {
+    const reworded = finding('source.ts', 5, 'Type starts with labels.')
+    expect(
+      ratchetDecision({
+        base: [finding('source.ts', 4, 'Type starts with slots.')],
+        head: [reworded],
+        change: change(),
+      }),
+    ).toEqual([{ ...reworded, reason: 'introduced' }])
+  })
+
+  test('refuses a reworded finding in a changed file', () => {
+    const reworded = finding('source.ts', 4, 'Type starts with labels.')
+    expect(
+      ratchetDecision({
+        base: [finding('source.ts', 4, 'Type starts with slots.')],
+        head: [reworded],
+        change: change(['source.ts']),
+      }),
+    ).toEqual([{ ...reworded, reason: 'introduced' }])
+  })
+
+  test('does not allow one base finding to excuse two reworded head findings', () => {
+    const first = finding('source.ts', 4, 'Type starts with labels.')
+    const second = finding('source.ts', 4, 'Type starts with fonts.')
+    expect(
+      ratchetDecision({
+        base: [finding('source.ts', 4, 'Type starts with slots.')],
+        head: [first, second],
+        change: change(),
+      }),
+    ).toEqual([{ ...second, reason: 'introduced' }])
+  })
+
   test('carries findings through a rename', () => {
     expect(
       ratchetDecision({
