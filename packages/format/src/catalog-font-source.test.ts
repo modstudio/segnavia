@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { catalogFontSource, fontSources } from './catalog-font-source.ts'
 import type { FontCatalog } from './font-catalog.ts'
 import { type FontSource, HEBREW_UNICODE_RANGE } from './fonts.ts'
+import { LimitExceededError } from './limits.ts'
 
 const signal = AbortSignal.any([])
 const woff2 = (size = 4) => new Uint8Array([...Buffer.from('wOF2'), ...new Uint8Array(Math.max(0, size - 4))])
@@ -12,6 +13,20 @@ const catalog = {
     generic: 'serif' as const,
   },
 } satisfies FontCatalog
+
+function retryLoader(loads: { count: number }) {
+  return async () => {
+    loads.count += 1
+    if (loads.count === 1) throw new Error('offline')
+    return woff2()
+  }
+}
+
+function limitError(value: unknown): LimitExceededError {
+  expect(value instanceof LimitExceededError).toBe(true)
+  if (!(value instanceof LimitExceededError)) throw new Error('expected a font source limit refusal')
+  return value
+}
 
 describe('catalogFontSource', () => {
   test('loads a family once under concurrent calls', async () => {
@@ -55,16 +70,13 @@ describe('catalogFontSource', () => {
   })
 
   test('evicts a rejected load and retries', async () => {
-    let loads = 0
-    const source = catalogFontSource(catalog, async () => {
-      if (++loads === 1) throw new Error('offline')
-      return woff2()
-    })
+    const loads = { count: 0 }
+    const source = catalogFontSource(catalog, retryLoader(loads))
     expect(async () => {
       await source.font('body', { signal })
     }).toThrow('offline')
     expect((await source.font('body', { signal }))?.family).toBe('Catalog Body')
-    expect(loads).toBe(2)
+    expect(loads.count).toBe(2)
   })
 
   test('refuses non-font bytes and a declared format mismatch with the family and src', async () => {
@@ -80,11 +92,12 @@ describe('catalogFontSource', () => {
 
   test('refuses each and family limits one byte over', async () => {
     const each = catalogFontSource(catalog, async () => woff2(5), { limits: { each: 4 } })
-    const eachFailure: unknown = await each.font('body', { signal }).catch((error: unknown) => error)
-    expect(eachFailure).toMatchObject({
-      message: expect.stringContaining("raise the font source's limits.each option, or use a smaller font"),
-      exceeded: [{ measure: 'fontSource.each', actual: 5, limit: 4, message: expect.any(String), where: expect.any(String) }],
-    })
+    const eachFailure = limitError(await each.font('body', { signal }).catch((error: unknown) => error))
+    expect(eachFailure.message).toContain("raise the font source's limits.each option, or use a smaller font")
+    expect(eachFailure.exceeded).toHaveLength(1)
+    expect(eachFailure.exceeded[0]).toMatchObject({ measure: 'fontSource.each', actual: 5, limit: 4 })
+    expect(typeof eachFailure.exceeded[0]?.message).toBe('string')
+    expect(typeof eachFailure.exceeded[0]?.where).toBe('string')
     const twoFaces = {
       body: {
         family: 'Body',
@@ -95,11 +108,12 @@ describe('catalogFontSource', () => {
       },
     }
     const family = catalogFontSource(twoFaces, async () => woff2(4), { limits: { each: 4, bytes: 7 } })
-    const familyFailure: unknown = await family.font('body', { signal }).catch((error: unknown) => error)
-    expect(familyFailure).toMatchObject({
-      message: expect.stringContaining("raise the font source's limits.bytes option, or use a smaller font family"),
-      exceeded: [{ measure: 'fontSource.bytes', actual: 8, limit: 7, message: expect.any(String), where: expect.any(String) }],
-    })
+    const familyFailure = limitError(await family.font('body', { signal }).catch((error: unknown) => error))
+    expect(familyFailure.message).toContain("raise the font source's limits.bytes option, or use a smaller font family")
+    expect(familyFailure.exceeded).toHaveLength(1)
+    expect(familyFailure.exceeded[0]).toMatchObject({ measure: 'fontSource.bytes', actual: 8, limit: 7 })
+    expect(typeof familyFailure.exceeded[0]?.message).toBe('string')
+    expect(typeof familyFailure.exceeded[0]?.where).toBe('string')
   })
 
   test('refuses invalid source limits at construction', () => {
