@@ -3,6 +3,13 @@ import { Document } from './document.ts'
 import type { DocumentOp } from './document-op.ts'
 import { rebaseOps } from './document-rebase.ts'
 
+function fixtureItem(document: ReturnType<typeof board>): ReturnType<typeof board>['children'][number] {
+  const item = document.children.find((node) => node.id === 'a')
+  expect(item?.id).toBe('a')
+  if (item === undefined) throw new Error('fixture item is missing')
+  return item
+}
+
 const board = () =>
   Document.parse({
     type: 'document',
@@ -45,8 +52,7 @@ describe('rebaseOps', () => {
 
   test('conflicts when its target node was removed', () => {
     const document = board()
-    const item = document.children.find((node) => node.id === 'a')
-    if (!item) throw new Error('fixture item is missing')
+    const item = fixtureItem(document)
     const removed = rebaseOps(document, [
       { type: 'remove', id: 'a', prior: item, parent: { kind: 'node', id: 'board' }, index: 0 },
     ]).document

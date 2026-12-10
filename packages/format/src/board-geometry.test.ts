@@ -134,16 +134,14 @@ describe('board geometry', () => {
     expect(zoomAt(view, cursor, 100, { minZoom: 1, maxZoom: 4 }).zoom).toBe(4)
   })
 
-  test('reveal view centers the target and clamps at both zoom bounds', () => {
+  test.each([
+    { viewport: { width: 1000, height: 800 }, padding: 48, expected: MAX_BOARD_ZOOM },
+    { viewport: { width: 100, height: 100 }, padding: 49.75, expected: MIN_BOARD_ZOOM },
+  ])('reveal view centers the target and clamps at zoom $expected', ({ viewport, padding, expected }) => {
     const target = { x: 100, y: 200, width: 10, height: 20 }
-    for (const [viewport, expected] of [
-      [{ width: 1000, height: 800 }, MAX_BOARD_ZOOM],
-      [{ width: 100, height: 100 }, MIN_BOARD_ZOOM],
-    ] as const) {
-      const view = revealView(target, viewport, viewport.width === 1000 ? 48 : 49.75, { minZoom: MIN_BOARD_ZOOM, maxZoom: MAX_BOARD_ZOOM })
-      expect(view.zoom).toBe(expected)
-      expect(boardToScreen(view, { x: 105, y: 210 })).toEqual({ x: viewport.width / 2, y: viewport.height / 2 })
-    }
+    const view = revealView(target, viewport, padding, { minZoom: MIN_BOARD_ZOOM, maxZoom: MAX_BOARD_ZOOM })
+    expect(view.zoom).toBe(expected)
+    expect(boardToScreen(view, { x: 105, y: 210 })).toEqual({ x: viewport.width / 2, y: viewport.height / 2 })
   })
 
   test('visibility includes items touching viewport and margin edges', () => {
@@ -174,6 +172,7 @@ describe('board arrange', () => {
     [
       'ltr',
       'grid',
+      2,
       [
         { x: 0, y: 0 },
         { x: 110, y: 0 },
@@ -183,6 +182,7 @@ describe('board arrange', () => {
     [
       'rtl',
       'grid',
+      2,
       [
         { x: -100, y: 0 },
         { x: -160, y: 0 },
@@ -192,6 +192,7 @@ describe('board arrange', () => {
     [
       'ltr',
       'row',
+      undefined,
       [
         { x: 0, y: 0 },
         { x: 110, y: 0 },
@@ -201,14 +202,15 @@ describe('board arrange', () => {
     [
       'rtl',
       'row',
+      undefined,
       [
         { x: -100, y: 0 },
         { x: -160, y: 0 },
         { x: -250, y: 0 },
       ],
     ],
-  ] as const)('arranges %s items in a %s', (direction, layout, expected) => {
-    const arranged = arrange({ ...board, direction, sections: [] }, shapes, { layout, gap: 10, columns: layout === 'grid' ? 2 : undefined })
+  ] as const)('arranges %s items in a %s', (direction, layout, columns, expected) => {
+    const arranged = arrange({ ...board, direction, sections: [] }, shapes, { layout, gap: 10, columns })
     expect(arranged.items.map(({ x, y }) => ({ x, y }))).toEqual([...expected])
     expect(arranged.items.map((item) => item.width)).toEqual([100, 50, 80])
   })
