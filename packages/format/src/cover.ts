@@ -121,12 +121,14 @@ function orderedMotifs(motifs: readonly Motif[]): Motif[] {
 }
 
 export async function digestCoverMaterial(material: CoverDigestMaterial): Promise<string> {
-  const subtle = globalThis.crypto?.subtle
-  if (!subtle) {
+  const runtimeCrypto: unknown = Reflect.get(globalThis, 'crypto')
+  const runtimeSubtle = runtimeCrypto === null || typeof runtimeCrypto !== 'object' ? undefined : Reflect.get(runtimeCrypto, 'subtle')
+  if (runtimeSubtle === undefined) {
     throw new Error(
       'SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.',
     )
   }
+  const subtle = globalThis.crypto.subtle
   const page = { ...material.page }
   delete page.id
   const canonical = canonicalJson({

@@ -17,16 +17,20 @@ export interface DocumentParseOptions {
 }
 
 export const defaultNewId = (): string => {
-  const crypto = globalThis.crypto
-  if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID()
-  if (typeof crypto?.getRandomValues !== 'function') {
-    throw new Error('crypto.randomUUID and crypto.getRandomValues are unavailable; pass newId to clear this refusal')
+  const runtimeCrypto: unknown = Reflect.get(globalThis, 'crypto')
+  if (runtimeCrypto !== null && typeof runtimeCrypto === 'object') {
+    const randomUUID: unknown = Reflect.get(runtimeCrypto, 'randomUUID')
+    if (typeof randomUUID === 'function') return globalThis.crypto.randomUUID()
+    const getRandomValues: unknown = Reflect.get(runtimeCrypto, 'getRandomValues')
+    if (typeof getRandomValues === 'function') {
+      const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))
+      bytes[6] = 0x40 | ((bytes[6] ?? 0) & 0x0f)
+      bytes[8] = 0x80 | ((bytes[8] ?? 0) & 0x3f)
+      const hex = bytesToHex(bytes)
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+    }
   }
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = 0x40 | ((bytes[6] ?? 0) & 0x0f)
-  bytes[8] = 0x80 | ((bytes[8] ?? 0) & 0x3f)
-  const hex = bytesToHex(bytes)
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  throw new Error('crypto.randomUUID and crypto.getRandomValues are unavailable; pass newId to clear this refusal')
 }
 
 type IdentifiedLeaf =

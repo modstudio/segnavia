@@ -21,7 +21,12 @@ export function documentForBoard(board: Board): DocumentValue {
   })
 }
 
-export function editBoardForBoard(board: Board, commands: BoardCommand[], shapes: ComputedBoardShapes, options?: BoardCommandOptions) {
+export function editBoardForBoard(
+  board: Board,
+  commands: BoardCommand[],
+  shapes: ComputedBoardShapes,
+  options?: BoardCommandOptions,
+): ReturnType<typeof editBoard> {
   return editBoard(documentForBoard(board), commands, shapes, options)
 }
 

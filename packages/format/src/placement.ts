@@ -15,6 +15,7 @@ export const PLACEMENT_ACCEPTS = {
 export const AssetKind = z.enum(PLACEMENT_ACCEPTS.board)
 export type AssetKind = z.infer<typeof AssetKind>
 export type PlacementContainer = keyof typeof PLACEMENT_ACCEPTS
+const PLACEMENT_CONTAINERS = ['board', 'book', 'page', 'deck', 'paper'] as const
 
 const CROP_EDGE = /^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:%|px|pt|mm|cm|in))$/
 export const CropEdge = z.string().regex(CROP_EDGE, 'crop edge must be 0 or a non-negative CSS length or percentage')
@@ -117,12 +118,14 @@ function parsePlacement(input: PlacementInput, container: PlacementContainer, pl
   const parsed = PlacementShape.safeParse(input)
   if (!parsed.success) throw shapeRefusal(parsed.error)
   const placement = parsed.data
-  const accepted: readonly AssetKind[] | undefined = PLACEMENT_ACCEPTS[container]
-  if (accepted === undefined) {
+  const runtimeContainer: unknown = container
+  if (!includes(PLACEMENT_CONTAINERS, runtimeContainer)) {
     throw new PlacementRefusedError(
-      `container could not be accepted: ${container}; place into one of ${Object.keys(PLACEMENT_ACCEPTS).join(', ')} to clear this refusal`,
+      `container could not be accepted: ${String(runtimeContainer)}; ` +
+        `place into one of ${PLACEMENT_CONTAINERS.join(', ')} to clear this refusal`,
     )
   }
+  const accepted: readonly AssetKind[] = PLACEMENT_ACCEPTS[runtimeContainer]
   if (!accepted.includes(placement.kind)) {
     throw new PlacementRefusedError(
       `kind could not be accepted: ${container} does not accept ${placement.kind}; ` +

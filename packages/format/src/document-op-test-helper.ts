@@ -1,7 +1,16 @@
-import { includes, isRecord } from './closed-object.ts'
+import { includes, isRecord, withoutFields } from './closed-object.ts'
 import { Document, type Document as DocumentValue, definitionCollections } from './document.ts'
 import { bookStructureEdit } from './document-op-book-edit-test-helper.ts'
-import { DOCUMENT_NODE_MODEL, type DocumentNodeType, documentEntries, nodeModel, type OperationDocument } from './document-op-model.ts'
+import {
+  DOCUMENT_NODE_MODEL,
+  type DocumentEntry,
+  type DocumentNodeType,
+  documentContainer,
+  documentEntries,
+  nodeModel,
+  type OperationDocument,
+  type OperationNode,
+} from './document-op-model.ts'
 import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
 import { baseDocument, DOCUMENT_NODE_SAMPLES, HEBREW } from './document-sample-test-helper.ts'
 
@@ -86,18 +95,39 @@ export function generatedDocumentOfKind(kind: DocumentKind, seed: number): Docum
   return Document.parse(baseDocument(kind, seed))
 }
 
-function nodes(document: DocumentValue) {
-  const isOperationDocument = (value: unknown): value is OperationDocument => {
-    if (!isRecord(value) || typeof value['id'] !== 'string' || typeof value['kind'] !== 'string') return false
-    const children = value['children']
-    return (
-      Array.isArray(children) &&
-      children.every((node) => isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string')
-    )
-  }
+function operationDocument(document: DocumentValue): OperationDocument {
+  const isOperationNode = (node: unknown): node is OperationNode =>
+    isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string'
   const input: unknown = document
-  if (!isOperationDocument(input)) throw new Error('a generated document is not operable')
-  return documentEntries(input).map(({ node }) => node)
+  if (
+    !isRecord(input) ||
+    typeof input['id'] !== 'string' ||
+    typeof input['kind'] !== 'string' ||
+    !Array.isArray(input['children']) ||
+    !input['children'].every(isOperationNode)
+  ) {
+    throw new Error('a generated document is not operable')
+  }
+  return { ...input, id: input['id'], kind: input['kind'], children: input['children'] }
+}
+
+function nodeEntries(document: DocumentValue): DocumentEntry[] {
+  return documentEntries(operationDocument(document))
+}
+
+function nodes(document: DocumentValue): OperationNode[] {
+  return nodeEntries(document).map(({ node }) => node)
+}
+
+function nodeWithoutField(node: OperationNode, field: string): OperationNode {
+  return { ...withoutFields(node, [field]), id: node.id, type: node.type }
+}
+
+function replaceEntry(document: OperationDocument, entry: DocumentEntry, node: OperationNode): void {
+  const container = documentContainer(document, entry.parent, (reason) => {
+    throw new Error(reason)
+  })
+  container[entry.index] = node
 }
 
 function mutateContent(value: unknown): unknown {
@@ -127,33 +157,38 @@ function mutateContent(value: unknown): unknown {
 }
 
 function contentEdit(edited: DocumentValue, seed: number, remove: boolean): boolean {
-  const choices = nodes(edited).flatMap((node) =>
-    [...(nodeModel(node.type)?.content ?? [])].flatMap((field) => (node[field] === undefined ? [] : [{ node, field }])),
+  const document = operationDocument(edited)
+  const choices = documentEntries(document).flatMap((entry) =>
+    [...(nodeModel(entry.node.type)?.content ?? [])].flatMap((field) => (entry.node[field] === undefined ? [] : [{ entry, field }])),
   )
   for (let offset = 0; offset < choices.length; offset += 1) {
     const held = choices[(seed + offset) % choices.length]
     if (!held) continue
     if (!remove) {
-      held.node[held.field] = mutateContent(held.node[held.field])
+      held.entry.node[held.field] = mutateContent(held.entry.node[held.field])
       return true
     }
-    const prior = held.node[held.field]
-    delete held.node[held.field]
+    replaceEntry(document, held.entry, nodeWithoutField(held.entry.node, held.field))
     if (Document.safeParse(edited).success) return true
-    held.node[held.field] = prior
+    replaceEntry(document, held.entry, held.entry.node)
   }
   return false
 }
 
+function structuralFieldEdit(document: OperationDocument, entry: DocumentEntry, field: string, remove: boolean): boolean {
+  const prior = entry.node[field]
+  if (typeof prior !== 'string') return false
+  replaceEntry(document, entry, remove ? nodeWithoutField(entry.node, field) : { ...entry.node, [field]: `${prior}${HEBREW}` })
+  if (Document.safeParse(document).success) return true
+  replaceEntry(document, entry, entry.node)
+  return false
+}
+
 function structuralEdit(edited: DocumentValue, seed: number, remove: boolean): boolean {
-  for (const node of nodes(edited)) {
-    for (const field of nodeModel(node.type)?.settable ?? []) {
-      if (node[field] === undefined || typeof node[field] !== 'string') continue
-      const prior = node[field]
-      if (remove) delete node[field]
-      else node[field] = `${prior}${HEBREW}`
-      if (Document.safeParse(edited).success) return true
-      node[field] = prior
+  const document = operationDocument(edited)
+  for (const entry of documentEntries(document)) {
+    for (const field of nodeModel(entry.node.type)?.settable ?? []) {
+      if (structuralFieldEdit(document, entry, field, remove)) return true
     }
   }
   const title = edited.title

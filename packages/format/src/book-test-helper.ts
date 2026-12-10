@@ -11,7 +11,7 @@ function identify(entry: unknown, next: () => string): unknown {
 
 export function identifiedBookInput(input: unknown): unknown {
   let id = 0
-  const next = () => `book-test-${++id}`
+  const next = () => `book-test-${String(++id)}`
   const value: Input = isRecord(input) ? input : {}
   const identified = { ...value }
   for (const key of ['frontMatter', 'body', 'chapters', 'endMatter']) {
