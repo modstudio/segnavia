@@ -11,6 +11,13 @@ function bookViewSchema() {
   return { properties, required }
 }
 
+function bookViewError(input: unknown) {
+  const result = BookView.safeParse(input)
+  expect(result.success).toBe(false)
+  if (result.success) throw new Error('expected the book view to be refused')
+  return result.error
+}
+
 describe('book view', () => {
   test('parses a minimal view with scripts refused', () => {
     expect(BookView.parse({ html: '<main>Book</main>' })).toEqual({ html: '<main>Book</main>', scripts: 'refuse' })
@@ -37,9 +44,7 @@ describe('book view', () => {
     expect(BookView.safeParse({ html: 3 }).success).toBe(false)
     expect(BookView.safeParse({ html: '', dir: 'sideways' }).success).toBe(false)
     expect(BookView.safeParse({ html: '', scripts: 'allow' }).success).toBe(false)
-    const invalidFlow = BookView.safeParse({ html: '', flow: 3 })
-    expect(invalidFlow.success).toBe(false)
-    if (!invalidFlow.success) expect(invalidFlow.error.issues[0]?.path).toEqual(['flow'])
+    expect(bookViewError({ html: '', flow: 3 }).issues[0]?.path).toEqual(['flow'])
   })
 
   test('parses an optional pagination object', () => {

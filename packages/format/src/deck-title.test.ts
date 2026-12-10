@@ -1,6 +1,13 @@
 import { expect, test } from 'bun:test'
 import { Slide } from './deck.ts'
 
+function slideError(input: unknown) {
+  const result = Slide.safeParse(input)
+  expect(result.success).toBeFalse()
+  if (result.success) throw new Error('expected the slide to be refused')
+  return result.error
+}
+
 const slide = (title?: string, extra: Record<string, unknown> = {}) => ({
   id: 'opening',
   ...(title === undefined ? {} : { title }),
@@ -20,7 +27,5 @@ test('a slide refuses an empty title and says how to clear it', () => {
 })
 
 test('a slide still refuses another unknown key', () => {
-  const result = Slide.safeParse(slide('Intro', { future: true }))
-  expect(result.success).toBeFalse()
-  if (!result.success) expect(result.error.issues[0]?.message).toContain('unknown key "future"')
+  expect(slideError(slide('Intro', { future: true })).issues[0]?.message).toContain('unknown key "future"')
 })

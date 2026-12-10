@@ -20,6 +20,15 @@ function schemaNode(value: unknown, nodeType: string): Record<string, unknown> |
   })
 }
 
+function documentError(value: unknown): z.ZodError {
+  const result = Document.safeParse(value)
+  expect(result.success).toBeFalse()
+  if (result.success) throw new Error('expected the document to be refused')
+  expect(result.error instanceof z.ZodError).toBe(true)
+  if (!(result.error instanceof z.ZodError)) throw new Error('expected a Zod refusal')
+  return result.error
+}
+
 describe('Document closed objects', () => {
   test('refuses unknown keys throughout the document model with their full paths', () => {
     const root = { type: 'document' as const, kind: 'book' as const, title: 'Book', mode: 'continuous' as const }
@@ -54,47 +63,36 @@ describe('Document closed objects', () => {
       [{ ...root, children: [{ type: 'section', children: [{ type: 'flow', html: '', htnl: '' }] }] }, 'children[0].children[0].htnl'],
     ] as const
     for (const [value, path] of cases) {
-      const result = Document.safeParse(value)
-      expect(result.success).toBeFalse()
-      if (!result.success && result.error instanceof z.ZodError)
-        expect(result.error.issues.some((issue) => issue.message.includes(`${path}: unknown`))).toBeTrue()
+      const error = documentError(value)
+      expect(error.issues.some((issue) => issue.message.includes(`${path}: unknown`))).toBeTrue()
     }
   })
 
   test('reports parent-page margin remedy and several unknown keys in one issue', () => {
     const root = { type: 'document' as const, kind: 'book' as const, title: 'Book', mode: 'continuous' as const, children: [] }
-    const margin = Document.safeParse({ ...root, parentPages: [{ type: 'parentPage', name: 'body', margin: 12 }] })
-    expect(margin.success).toBeFalse()
-    if (!margin.success && margin.error instanceof z.ZodError)
-      expect(margin.error.issues[0]?.message).toContain(
-        'parentPages[0].margin: unknown key "margin"; the model does not define it here; move it to geometry.margin',
-      )
+    const margin = documentError({ ...root, parentPages: [{ type: 'parentPage', name: 'body', margin: 12 }] })
+    expect(margin.issues[0]?.message).toContain(
+      'parentPages[0].margin: unknown key "margin"; the model does not define it here; move it to geometry.margin',
+    )
 
-    const regionMargin = Document.safeParse({
+    const regionMargin = documentError({
       ...root,
       parentPages: [{ type: 'parentPage', name: 'body', regions: { head: { edge: 'blockStart', html: '', margin: 12 } } }],
     })
-    expect(regionMargin.success).toBeFalse()
-    if (!regionMargin.success && regionMargin.error instanceof z.ZodError)
-      expect(regionMargin.error.issues[0]?.message).toContain(
-        'parentPages[0].regions.head.margin: unknown key "margin"; the model does not define it here; remove it',
-      )
+    expect(regionMargin.issues[0]?.message).toContain(
+      'parentPages[0].regions.head.margin: unknown key "margin"; the model does not define it here; remove it',
+    )
 
-    const marginAndUnknown = Document.safeParse({
+    const marginAndUnknown = documentError({
       ...root,
       parentPages: [{ type: 'parentPage', name: 'body', margin: 12, future: true }],
     })
-    expect(marginAndUnknown.success).toBeFalse()
-    if (!marginAndUnknown.success && marginAndUnknown.error instanceof z.ZodError)
-      expect(marginAndUnknown.error.issues[0]?.message).toContain('move "margin" to geometry.margin and remove "future"')
+    expect(marginAndUnknown.issues[0]?.message).toContain('move "margin" to geometry.margin and remove "future"')
 
-    const multiple = Document.safeParse({ ...root, children: [{ type: 'part', name: 'one', future: 1, extra: 'One', children: [] }] })
-    expect(multiple.success).toBeFalse()
-    if (!multiple.success && multiple.error instanceof z.ZodError) {
-      const issue = multiple.error.issues.find((candidate) => candidate.code === 'unrecognized_keys')
-      expect(issue?.message).toContain('children[0]: unknown keys "future", "extra"')
-      expect(multiple.error.issues.filter((candidate) => candidate.code === 'unrecognized_keys')).toHaveLength(1)
-    }
+    const multiple = documentError({ ...root, children: [{ type: 'part', name: 'one', future: 1, extra: 'One', children: [] }] })
+    const issue = multiple.issues.find((candidate) => candidate.code === 'unrecognized_keys')
+    expect(issue?.message).toContain('children[0]: unknown keys "future", "extra"')
+    expect(multiple.issues.filter((candidate) => candidate.code === 'unrecognized_keys')).toHaveLength(1)
   })
 
   test('keeps author-named maps open', () => {

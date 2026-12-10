@@ -2,6 +2,13 @@ import { describe, expect, test } from 'bun:test'
 import { FontCatalog } from './font-catalog.ts'
 import { HEBREW_UNICODE_RANGE } from './fonts.ts'
 
+function catalogError(input: unknown) {
+  const result = FontCatalog.safeParse(input)
+  expect(result.success).toBe(false)
+  if (result.success) throw new Error('expected the font catalog to be refused')
+  return result.error
+}
+
 describe('FontCatalog', () => {
   test('parses a catalog and resolves the Hebrew script shorthand', () => {
     const catalog = FontCatalog.parse({
@@ -12,10 +19,8 @@ describe('FontCatalog', () => {
   })
 
   test('refuses invalid face fields at the family and face path', () => {
-    const result = FontCatalog.safeParse({ body: { family: 'Body', faces: [{ src: '', format: 'zip' }] } })
-    expect(result.success).toBe(false)
-    if (!result.success)
-      expect(result.error.issues.map((issue) => issue.path.join('.'))).toEqual(['body.faces.0.src', 'body.faces.0.format'])
+    const error = catalogError({ body: { family: 'Body', faces: [{ src: '', format: 'zip' }] } })
+    expect(error.issues.map((issue) => issue.path.join('.'))).toEqual(['body.faces.0.src', 'body.faces.0.format'])
   })
 
   test('keeps range weights so parsed catalogs can be parsed again', () => {
@@ -25,15 +30,12 @@ describe('FontCatalog', () => {
   })
 
   test('requires a PostScript name for a collection face', () => {
-    const result = FontCatalog.safeParse({ body: { family: 'Collection Body', faces: [{ src: 'body.ttc', format: 'collection' }] } })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues).toContainEqual(
-        expect.objectContaining({
-          path: ['body', 'faces', 0, 'postscriptName'],
-          message: expect.stringMatching(/Collection Body.*face 0.*postscriptName/),
-        }),
-      )
-    }
+    const error = catalogError({ body: { family: 'Collection Body', faces: [{ src: 'body.ttc', format: 'collection' }] } })
+    expect(error.issues).toContainEqual(
+      expect.objectContaining({
+        path: ['body', 'faces', 0, 'postscriptName'],
+        message: expect.stringMatching(/Collection Body.*face 0.*postscriptName/),
+      }),
+    )
   })
 })
