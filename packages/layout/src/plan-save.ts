@@ -284,11 +284,9 @@ export function savedPlanScript(): string {
     textVariablesForReplay,
     replayPlanWithVersion,
   ]
-  const lineAlias = lineInWindow.name === 'lineInWindow' ? '' : `var lineInWindow=${lineInWindow.name};`
-  const rangeAlias = pageBlockRange.name === 'pageBlockRange' ? '' : `var pageBlockRange=${pageBlockRange.name};`
   return `${functions.map((fn) => fn.toString()).join('\n')}
-${lineAlias}
-${rangeAlias}
+var lineInWindow=${lineInWindow.name};
+var pageBlockRange=${pageBlockRange.name};
 var savePlanImplementation=${savePlanWithVersion.name};
 var savePlan=function(measurements,plan,numbering){return savePlanImplementation(measurements,plan,numbering,${String(PLAN_VERSION)});};
 var replayPlanImplementation=${replayPlanWithVersion.name};

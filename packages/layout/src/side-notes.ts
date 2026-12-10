@@ -57,9 +57,7 @@ export function stackDownward(items: readonly { top: number; height: number }[],
 }
 
 export function placeSideNotesScript(): string {
-  const placeAlias = placeSideNotes.name === 'placeSideNotes' ? '' : `var placeSideNotes=${placeSideNotes.name};`
-  const stackAlias = stackDownward.name === 'stackDownward' ? '' : `var stackDownward=${stackDownward.name};`
   return `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n` +
     `${placeSideNotes.toString()}\n${stackDownward.toString()}\n` +
-    `${placeAlias}${stackAlias}`
+    `var placeSideNotes=${placeSideNotes.name};var stackDownward=${stackDownward.name};`
 }

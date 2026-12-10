@@ -53,18 +53,16 @@ function windowLines(
 }
 
 export function numberLinesScript(): string {
-  const alias = numberLines.name === 'numberLines' ? '' : `var numberLines=${numberLines.name};`
   return `${windowAnchorTop.toString()}\n${windowLines.toString()}\n${restartLineCounter.toString()}\n` +
     `${appendCountedWindowLines.toString()}\n` +
     `${countedPlanLines.toString()}\n${resolveMarginSide.toString()}\n${numberLabel.toString()}\n` +
-    `${emptyPageLineNumbers.toString()}\n${numberLines.toString()}\n${alias}`
+    `${emptyPageLineNumbers.toString()}\n${numberLines.toString()}\nvar numberLines=${numberLines.name};`
 }
 
 export function lineKeyedLabelsScript(): string {
-  const alias = lineKeyedLabels.name === 'lineKeyedLabels' ? '' : `var lineKeyedLabels=${lineKeyedLabels.name};`
   return `${windowLines.toString()}\n${restartLineCounter.toString()}\n${appendCountedWindowLines.toString()}\n` +
     `${countedPlanLines.toString()}\n` +
-    `${lineKeyedLabels.toString()}\n${alias}`
+    `${lineKeyedLabels.toString()}\nvar lineKeyedLabels=${lineKeyedLabels.name};`
 }
 
 export function resolveMarginSide(

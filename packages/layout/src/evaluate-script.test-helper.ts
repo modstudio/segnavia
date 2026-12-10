@@ -14,7 +14,8 @@ function moduleRecord(value: unknown, names: readonly string[], functionsOnly: b
   if (!isRecord(value)) throw new Error('Serialized script did not export a module object.')
   const defaultKey = 'default'
   const wrapperDefault = value[defaultKey]
-  if (Object.hasOwn(value, '__esModule') && wrapperDefault !== null && typeof wrapperDefault === 'object')
+  const hasNamedExports = names.every((name) => Object.hasOwn(value, name))
+  if (!hasNamedExports && wrapperDefault !== null && typeof wrapperDefault === 'object')
     return moduleRecord(wrapperDefault, names, functionsOnly)
   for (const name of names) {
     const entry = Object.entries(value).find(([key]) => key === name)
@@ -37,7 +38,10 @@ async function importSource(source: string): Promise<unknown> {
 
 export function evaluateScript<T extends object>(script: string, names: readonly string[]): Promise<T>
 export async function evaluateScript(script: string, names: readonly string[]): Promise<object> {
-  return moduleRecord(await importSource(`${script}\nexport {${names.join(',')}}`), names, true)
+  // Keep classic-script declaration semantics inside the data URL module: direct module scope
+  // rejects the var aliases of function declarations that shipped frame scripts intentionally use.
+  const source = `export default (function(){\n${script}\nreturn {${names.join(',')}}\n})()`
+  return moduleRecord(await importSource(source), names, true)
 }
 
 export function evaluateModuleSource<T extends object>(source: string, names: readonly string[]): Promise<T>

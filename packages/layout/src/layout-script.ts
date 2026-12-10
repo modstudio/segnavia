@@ -31,10 +31,6 @@ import { savedPlanScript } from './plan-save.ts'
 import { planPrintedPages } from './printed-pages.ts'
 import { placeSideNotesScript } from './side-notes.ts'
 
-function stableAlias(name: string, implementation: { name: string }): string {
-  return implementation.name === name ? '' : `var ${name}=${implementation.name};`
-}
-
 export function layoutScript(): string {
   return `${breakLinesScript()}
 ${hyphenationScript()}
@@ -56,16 +52,16 @@ ${headTemplateScript()}
 ${fingerprintScript()}
 ${savedPlanScript()}
 ${measurementsWithBreaks.toString()}
-${stableAlias('measurementsWithBreaks', measurementsWithBreaks)}
+var measurementsWithBreaks=${measurementsWithBreaks.name};
 ${folioScript()}
 ${planPrintedPages.toString()}
-${stableAlias('planPrintedPages', planPrintedPages)}
+var planPrintedPages=${planPrintedPages.name};
 ${divisionPrints.toString()}
 ${bookPlanFolios.toString()}
-${stableAlias('bookPlanFolios', bookPlanFolios)}
+var bookPlanFolios=${bookPlanFolios.name};
 ${bookVariablePageNumbers.toString()}
 ${bookPlanDocumentNumbers.toString()}
-${stableAlias('bookPlanDocumentNumbers', bookPlanDocumentNumbers)}
+var bookPlanDocumentNumbers=${bookPlanDocumentNumbers.name};
 ${textVariableValue.toString()}
 var STANDARD_META_FIELD_READERS={${Object.entries(STANDARD_META_FIELD_READERS)
     .map(([field, reader]) => `${JSON.stringify(field)}:${reader.toString()}`)
@@ -73,11 +69,11 @@ var STANDARD_META_FIELD_READERS={${Object.entries(STANDARD_META_FIELD_READERS)
 ${metaVariableValue.toString()}
 ${variableValue.toString()}
 ${withLibraryEntries.toString()}
-${stableAlias('withLibraryEntries', withLibraryEntries)}
+var withLibraryEntries=${withLibraryEntries.name};
 var LIBRARY_VARIABLES=${JSON.stringify(LIBRARY_VARIABLES)};
 ${numberVariableValue.toString()}
 ${pagesWithNumberVariables.toString()}
 ${planBookScript()}
 ${convergeLayout.toString()}
-${stableAlias('convergeLayout', convergeLayout)}`
+var convergeLayout=${convergeLayout.name};`
 }
