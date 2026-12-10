@@ -48,7 +48,9 @@ describe('Motif', () => {
         ],
       },
     ],
-  ])('refuses %s', (_name, value) => expect(Motif.safeParse(value).success).toBe(false))
+  ])('refuses %s', (_name, value) => {
+    expect(Motif.safeParse(value).success).toBe(false)
+  })
 })
 
 describe('chooseMotifVersion', () => {
