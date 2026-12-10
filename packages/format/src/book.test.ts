@@ -1,14 +1,7 @@
 import { describe, expect, test } from 'bun:test'
+import { isDefinedBookContents, isDefinedDesignedSection, isDefinedTemplatedSection } from './book-section-test-helper.ts'
 import { identifiedBookInput } from './book-test-helper.ts'
-import {
-  Book,
-  isBookContents,
-  isDesignedSection,
-  isTemplatedSection,
-  jsonSchemas,
-  noteMarkerIssues,
-  resolveBookPagination,
-} from './index.ts'
+import { Book, isBookContents, jsonSchemas, noteMarkerIssues, resolveBookPagination } from './index.ts'
 
 const chapter = { title: 'Chapter', html: '<p>Text</p>' }
 const page = { paper: 'a5' as const, margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } }
@@ -138,7 +131,7 @@ describe('book', () => {
   test('front matter accepts a contents entry and refuses a second one by path', () => {
     const [contents] = Book.parse(input({ frontMatter: [{ id: 'contents-section', kind: 'contents', title: 'On this page' }] })).frontMatter
     expect(contents).toEqual({ id: 'contents-section', kind: 'contents', title: 'On this page' })
-    expect(contents && isBookContents(contents)).toBe(true)
+    expect(isDefinedBookContents(contents)).toBe(true)
     expect(isBookContents({ id: 'preface', html: '<p>Preface</p>', contents: true })).toBe(false)
     const result = Book.safeParse(input({ frontMatter: [{ kind: 'contents' }, { html: '<p>Foreword</p>' }, { kind: 'contents' }] }))
     expect(result.error?.issues[0]).toMatchObject({ path: ['frontMatter'] })
@@ -242,9 +235,9 @@ describe('book', () => {
     )
     const first = book.body[0]
     const second = book.body[1]
-    expect(first !== undefined && isDesignedSection(first)).toBe(true)
+    expect(isDefinedDesignedSection(first)).toBe(true)
     expect(first).toMatchObject({ kind: 'designed', title: 'Spread', opens: 'verso', contents: true, pages: designed.pages })
-    expect(second !== undefined && isDesignedSection(second)).toBe(false)
+    expect(isDefinedDesignedSection(second)).toBe(false)
   })
 
   test('a continuous book refuses a designed section', () => {
@@ -332,7 +325,7 @@ describe('book', () => {
       }),
     )
     const first = book.body[0]
-    expect(first !== undefined && isTemplatedSection(first)).toBe(true)
+    expect(isDefinedTemplatedSection(first)).toBe(true)
     expect(first).toMatchObject({ kind: 'templated', title: 'Lessons', template: 'lesson', contents: true, pages: templated.pages })
     expect(book.slots).toEqual([{ key: 'school', label: 'School', type: 'text', required: true, overflow: 'wrap' }])
   })

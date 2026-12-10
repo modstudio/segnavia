@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import { alignTallGridItem, insertLooseAtGridTarget } from './board-section-grid-test-helper.ts'
 import {
   deriveSectionCells,
   type GridInsertion,
@@ -10,6 +9,7 @@ import {
   layoutSection,
   removeFromGrid,
 } from './board-section-grid.ts'
+import { alignTallGridItem, insertLooseAtGridTarget } from './board-section-grid-test-helper.ts'
 import { SECTION_GAP, SECTION_PADDING, SECTION_TITLE_ROOM } from './board-sections.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
