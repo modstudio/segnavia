@@ -84,7 +84,9 @@ function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>)
   const text = command.text
   const textChanged = text !== undefined && text !== current.text
   const clampedWidth = typeof command.width === 'number' ? Math.max(LABEL_MIN_WIDTH, command.width) : command.width
-  const width = clampedWidth === null ? undefined : clampedWidth === undefined ? current.width : clampedWidth
+  let width = current.width
+  if (clampedWidth === null) width = undefined
+  else if (clampedWidth !== undefined) width = clampedWidth
   const widthChanged = width !== current.width
   let label: BoardLabel = textChanged || widthChanged ? withLabelWidth({ ...current, ...(textChanged ? { text } : {}) }, width) : current
   let shapes = context.shapes

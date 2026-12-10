@@ -186,7 +186,9 @@ function clearBeside({ board, shapes, subject, reference, side }: ClearBesideInp
   const entities = collisionEntities(board, shapes, subject, reference)
   const nudges: BoardTargetPlacement['nudges'] = []
   let next = board
-  for (let step = 0; step < entities.length; step += 1) {
+  let attempts = entities.length
+  while (attempts > 0) {
+    attempts -= 1
     const collision = entities.find((entity) => subjectBoxes(next, shapes, subject).some((box) => overlaps(box, entity.box)))
     if (!collision) break
     const delta =

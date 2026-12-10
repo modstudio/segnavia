@@ -17,6 +17,7 @@ import type { BoardEditAdjustment } from './board-edit-result.ts'
 import { defaultGridColumns, itemRectangle } from './board-geometry.ts'
 import { cellsInOrder, deriveSectionCells, layoutSection, removeFromGrid } from './board-section-grid.ts'
 import { fitSection, SECTION_MIN_SIZE } from './board-sections.ts'
+import { withoutFields } from './closed-object.ts'
 
 function requireUniqueTitle(board: Board, title: string, except?: string): void {
   const duplicate = board.sections.find((section) => section.id !== except && section.title === title)
@@ -141,8 +142,7 @@ interface SectionLayoutChange {
 function withSectionLayout({ context, section, nextSection, requested, layout, adjustments }: SectionLayoutChange): BoardSection {
   const nextLayout = layout ?? section.layout ?? 'auto'
   if (nextLayout === 'manual') {
-    const { cells: _cells, ...withoutCells } = nextSection
-    return withoutCells
+    return withoutFields(nextSection, ['cells'])
   }
   if (section.layout === 'manual' && layout === 'auto') {
     const staged = { ...context.board, sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)) }

@@ -118,14 +118,10 @@ function parsePlacement(input: PlacementInput, container: PlacementContainer, pl
   if (!parsed.success) throw shapeRefusal(parsed.error)
   const placement = parsed.data
   const accepted: readonly AssetKind[] = PLACEMENT_ACCEPTS[container]
-  if (accepted === undefined) {
-    throw new PlacementRefusedError(
-      `container could not be accepted: ${container}; place into one of ${Object.keys(PLACEMENT_ACCEPTS).join(', ')} to clear this refusal`,
-    )
-  }
   if (!accepted.includes(placement.kind)) {
     throw new PlacementRefusedError(
-      `kind could not be accepted: ${container} does not accept ${placement.kind}; place one of ${accepted.join(', ')} to clear this refusal`,
+      `kind could not be accepted: ${container} does not accept ${placement.kind}; ` +
+        `place one of ${accepted.join(', ')} to clear this refusal`,
     )
   }
   for (const field of ['page', 'box', 'crop'] as const) {

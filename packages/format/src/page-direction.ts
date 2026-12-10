@@ -5,11 +5,7 @@ const ROOT_DIRECTION = /\sdir\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i
 
 function rootDirection(html: string): Direction | undefined {
   const root = HTML_ROOT.exec(html)?.[0]
-  const value =
-    root &&
-    ROOT_DIRECTION.exec(root)
-      ?.slice(1)
-      .find((part) => part !== undefined)
+  const value = root && ROOT_DIRECTION.exec(root)?.slice(1).find(Boolean)
   const result = Direction.safeParse(value?.toLowerCase())
   return result.success ? result.data : undefined
 }

@@ -110,7 +110,7 @@ export type VoicedNarration = z.infer<typeof VoicedNarration>
 const VOICED_ONLY_KEYS = Object.keys(VoicedNarration.shape).filter((key) => !(key in TextNarration.shape))
 
 function issueMessage(issue: z.core.$ZodIssue): string {
-  const path = issue.path?.map(String).join('.')
+  const path = issue.path.map(String).join('.')
   if (issue.code === 'invalid_type' && path)
     return `${path}: expected ${issue.expected}; supply ${path} as ${issue.expected} to clear this refusal`
   return path ? `${path}: ${issue.message}` : issue.message

@@ -1,5 +1,5 @@
 import type { BookDivisions, BookItem } from './book-section.ts'
-import { defined, isRecord } from './closed-object.ts'
+import { defined, isRecord, withoutFields } from './closed-object.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import { type ExpandedRecordSection, recordExpansion } from './record-expansion.ts'
 import { plainText, type RunText } from './text-run.ts'
@@ -56,8 +56,7 @@ function pageHtml(node: Extract<DocumentNode, { type: 'page' }>): string {
 }
 
 function placement(node: Extract<DocumentNode, { type: 'placed' }>) {
-  const { type: _type, id: _id, conditions: _conditions, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id', 'conditions'])
 }
 
 function sectionItem(section: Extract<DocumentNode, { type: 'section' }>, division: Division, bookPath: Path): BookItem {

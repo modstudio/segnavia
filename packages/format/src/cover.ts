@@ -31,7 +31,8 @@ const CoverPage = DocumentField.superRefine((document, ctx) => {
         code: 'custom',
         path: ['body'],
         message:
-          'a cover page body must be stored HTML in body.html; pass the Document through @segnavia/html parseDocument first, or give the page an html body, to clear this refusal',
+          'a cover page body must be stored HTML in body.html; pass the Document through @segnavia/html parseDocument first, ' +
+          'or give the page an html body, to clear this refusal',
       })
     }
   })
@@ -120,13 +121,9 @@ function orderedMotifs(motifs: readonly Motif[]): Motif[] {
 }
 
 export async function digestCoverMaterial(material: CoverDigestMaterial): Promise<string> {
-  const subtle = globalThis.crypto?.subtle
-  if (!subtle) {
-    throw new Error(
-      'SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.',
-    )
-  }
-  const { id: _pageId, ...page } = material.page
+  const subtle = globalThis.crypto.subtle
+  const page = { ...material.page }
+  delete page.id
   const canonical = canonicalJson({
     ...material,
     page,

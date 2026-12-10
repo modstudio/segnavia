@@ -1,6 +1,6 @@
 import { Board, type Board as BoardValue } from './board.ts'
 import { Book, type Book as BookValue } from './book.ts'
-import { defined } from './closed-object.ts'
+import { defined, withoutFields } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
 import { Document, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
 import { documentBookProjection, documentSectionFields } from './document-book-items.ts'
@@ -43,28 +43,25 @@ function title(document: DocumentShapeValue): string | undefined {
 }
 
 function parentPage(node: DocumentShapeValue['parentPages'][number]) {
-  const { type: _type, id: _id, geometry, ...value } = node
+  const { geometry } = node
+  const value = withoutFields(node, ['type', 'id', 'geometry'])
   return defined({ ...value, margin: geometry.margin })
 }
 
 function template(node: DocumentShapeValue['templates'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function noteSeries(node: DocumentShapeValue['noteSeries'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function variable(node: DocumentShapeValue['variables'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function headTemplate(node: DocumentShapeValue['headTemplates'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function contentsOptions(document: DocumentShapeValue) {
@@ -282,7 +279,7 @@ export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckVa
   requireKind(document, 'deck')
   const slides = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'slide' }> => node.type === 'slide')
-    .map(({ type: _type, ...slide }) => slide)
+    .map((slide) => withoutFields(slide, ['type']))
   return Deck.parse(
     defined({
       title: title(document),
@@ -310,13 +307,13 @@ export function boardFromDocument(document: DocumentValue): BoardValue {
   requireKind(document, 'board')
   const items = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'item' }> => node.type === 'item')
-    .map(({ type: _type, ...item }) => item)
+    .map((item) => withoutFields(item, ['type']))
   const labels = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'label' }> => node.type === 'label')
-    .map(({ type: _type, ...label }) => label)
+    .map((label) => withoutFields(label, ['type']))
   const sections = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'boardSection' }> => node.type === 'boardSection')
-    .map(({ type: _type, ...section }) => section)
+    .map((section) => withoutFields(section, ['type']))
   return Board.parse({ title: title(document), direction: document.settings?.dir, items, labels, sections })
 }
 

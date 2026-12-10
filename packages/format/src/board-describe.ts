@@ -3,6 +3,7 @@ import { itemRectangle, labelRectangle } from './board-geometry.ts'
 import { layoutSection } from './board-section-grid.ts'
 import { overlaps } from './board-sections.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { withoutFields } from './closed-object.ts'
 import type { Box } from './deck.ts'
 import type { AssetKind } from './placement.ts'
 
@@ -201,18 +202,15 @@ function intersectingPairs(entities: readonly GeometryEntity[]): BoardDescriptio
 }
 
 function conciseSection(section: FullSection): BoardDescriptionSection {
-  const { box: _box, ...value } = section
-  return value
+  return withoutFields(section, ['box'])
 }
 
 function conciseItem(item: FullItem): BoardDescriptionItem {
-  const { box: _box, ...value } = item
-  return value
+  return withoutFields(item, ['box'])
 }
 
 function conciseLabel(label: FullLabel): BoardDescriptionLabel {
-  const { box: _box, ...value } = label
-  return value
+  return withoutFields(label, ['box'])
 }
 
 export function describeBoard(board: Board, shapes: ComputedBoardShapes, options: DescribeBoardOptions = {}): BoardDescription {

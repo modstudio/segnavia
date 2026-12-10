@@ -246,7 +246,6 @@ function imposeFold(imposition: Imposition, pageCount: number, paper: Imposed['p
   const fronts: ImpositionPlacement[] = []
   const backs: ImpositionPlacement[] = []
   for (const [cell, pages] of cells.entries()) {
-    if (!pages) continue
     const front = placementAt({ imposition, paper: 0, cell, page: pages.front, paperSize: paper, press })
     fronts.push(front)
     backs.push(mirrorPlacement(front, paper, imposition.flip, pages.back))

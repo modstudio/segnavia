@@ -141,8 +141,8 @@ function refineSettings(
       message: profileRefusal(document.settings.dir, document.kind, profile.settingsDir, 'settings.dir value'),
     })
   }
-  for (const [field, value] of Object.entries(document.settings ?? {})) {
-    if (value !== undefined && !includes(profile.settings, field)) {
+  for (const field of Object.keys(document.settings ?? {})) {
+    if (!includes(profile.settings, field)) {
       ctx.addIssue({
         code: 'custom',
         path: ['settings', field],

@@ -1,5 +1,6 @@
 import { Board, type BoardItem, type BoardLabel, LABEL_MIN_WIDTH } from './board.ts'
 import { labelDirection, labelXForWidth } from './board-geometry.ts'
+import { withoutFields } from './closed-object.ts'
 import type { Point } from './deck.ts'
 
 export const MIN_BOARD_ITEM_WIDTH = LABEL_MIN_WIDTH
@@ -24,7 +25,7 @@ export function moveBoardNodes(board: Board, ids: readonly string[], delta: Poin
 }
 
 export function withLabelWidth(label: BoardLabel, width: number | undefined): BoardLabel {
-  const { size: _size, width: _width, ...unmeasured } = label
+  const unmeasured = withoutFields(label, ['size', 'width'])
   return width === undefined ? unmeasured : { ...unmeasured, width }
 }
 

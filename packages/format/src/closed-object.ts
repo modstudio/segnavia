@@ -11,6 +11,11 @@ export function defined(value: object): object {
   return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined))
 }
 
+export function withoutFields<T extends object, const Keys extends readonly (keyof T)[]>(value: T, keys: Keys): Omit<T, Keys[number]>
+export function withoutFields(value: object, keys: readonly PropertyKey[]): object {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key)))
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }

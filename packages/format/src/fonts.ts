@@ -21,9 +21,9 @@ function unicodeRangeParts(value: string): UnicodeRangePart[] | null {
   for (const part of value.split(',')) {
     const match = /^U\+([\dA-F?]{1,6})(?:-([\dA-F]{1,6}))?$/i.exec(part.trim())
     const source = match?.[1]
-    if (!source || (source.includes('?') && match?.[2] !== undefined)) return null
+    if (!source || (source.includes('?') && match[2] !== undefined)) return null
     const start = Number.parseInt(source.replace(/\?/g, '0'), 16)
-    const end = Number.parseInt(match?.[2] ?? source.replace(/\?/g, 'F'), 16)
+    const end = Number.parseInt(match[2] ?? source.replace(/\?/g, 'F'), 16)
     if (start > end || end > 0x10ffff) return null
     parsed.push({ start, end })
   }
@@ -196,7 +196,8 @@ export type LocalFacesInput = LocalFaceTransport[]
 interface FontFaceBase {
   family: string
   format: FontFormat
-  // A CSS font-weight: 'normal' or 'bold', an integer 1-1000, or two such integers low then high separated by one space (a variable-font range).
+  // A CSS font-weight: 'normal' or 'bold', an integer 1-1000, or two such integers
+  // low then high separated by one space (a variable-font range).
   weight?: number | string | undefined
   style?: 'normal' | 'italic' | undefined
   unicodeRange?: string | undefined

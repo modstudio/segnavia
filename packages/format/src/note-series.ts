@@ -111,7 +111,7 @@ const RESOLVED_PRESENTATION_KEYS: CompletePresentationKeys<typeof SERIES_PRESENT
 function withoutResolvedPresentation(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || !RESOLVED_PRESENTATION_KEYS.every((key) => key in value)) return value
   const authored: Record<string, unknown> = { ...value }
-  for (const key of RESOLVED_PRESENTATION_KEYS) delete authored[key]
+  for (const key of RESOLVED_PRESENTATION_KEYS) Reflect.deleteProperty(authored, key)
   return authored
 }
 
@@ -330,7 +330,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
   const explicitMarkers = inputs.flatMap(({ marker }) => (marker === undefined ? [] : [marker]))
   const used: NoteMarkerValue[] = []
   return inputs.map((series) => {
-    const key = series.key ?? DEFAULT_NOTE_KEY
+    const key = series.key
     const lineNumberSystem =
       key === 'line' && settings.lineNumberSystem !== undefined
         ? resolveLineKeyedNoteSystem(series.marker, settings.lineNumberSystem)
@@ -340,7 +340,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     return {
       name: series.name,
       key,
-      lemmaSeparator: series.lemmaSeparator ?? DEFAULT_LEMMA_SEPARATOR,
+      lemmaSeparator: series.lemmaSeparator,
       ...(lineNumberSystem === undefined ? {} : { lineNumberSystem }),
       placement: series.placement,
       numbering: series.numbering,

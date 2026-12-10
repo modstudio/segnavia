@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { withoutFields } from './closed-object.ts'
 import { TextDirection } from './direction.ts'
 import { FOLD_KINDS, refineFold, resolveImposition } from './fold.ts'
 import { refuseOverflow } from './imposition-fit.ts'
@@ -112,6 +113,6 @@ export const Imposition = z
       })
     }
   })
-  .transform(({ bleed: _bleed, safe: _safe, ...imposition }) => resolveImposition(imposition))
+  .transform((imposition) => resolveImposition(withoutFields(imposition, ['bleed', 'safe'])))
 export type Imposition = z.infer<typeof Imposition>
 export type ImpositionInput = z.input<typeof Imposition> & { bleed?: undefined; safe?: undefined }

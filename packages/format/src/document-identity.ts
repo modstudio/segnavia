@@ -18,8 +18,8 @@ export interface DocumentParseOptions {
 
 export const defaultNewId = (): string => {
   const crypto = globalThis.crypto
-  if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID()
-  if (typeof crypto?.getRandomValues !== 'function') {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  if (typeof crypto.getRandomValues !== 'function') {
     throw new Error('crypto.randomUUID and crypto.getRandomValues are unavailable; pass newId to clear this refusal')
   }
   const bytes = crypto.getRandomValues(new Uint8Array(16))

@@ -6,7 +6,7 @@ export type NodeUnionMember = z.core.$ZodTypeDiscriminable
 type NodeUnionMembers = readonly [NodeUnionMember, ...NodeUnionMember[]]
 
 export function documentNodeType(member: NodeUnionMember): string {
-  const value = [...(member._zod.propValues?.['type'] ?? [])].find((candidate): candidate is string => typeof candidate === 'string')
+  const value = [...(member._zod.propValues['type'] ?? [])].find((candidate): candidate is string => typeof candidate === 'string')
   if (value === undefined) throw new Error('a document node schema needs a literal type')
   return value
 }

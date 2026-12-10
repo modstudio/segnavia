@@ -59,7 +59,7 @@ export function headTemplatePlacements(
     if (!token) continue
     const markup = token[0]
     if (markup.startsWith('</') || attribute(markup, motifAttribute) !== motif) continue
-    const start = token.index ?? 0
+    const start = token.index
     const openEnd = start + markup.length
     const tag = token[1] ?? ''
     const selfClosing = /\/\s*>$/.test(markup)

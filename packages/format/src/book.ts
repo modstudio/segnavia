@@ -16,7 +16,7 @@ import {
   StructureNumberingLevel,
 } from './book-section.ts'
 import { partDepthIssues, structuralBookIssues } from './book-structure-policy.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, withoutFields } from './closed-object.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { pageGeometryIssues } from './document-page-geometry-policy.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
@@ -189,7 +189,7 @@ export const BookViewPagination = closedObject({
   lineNumbers: LineNumbers.optional(),
   sideNotes: SideNotes.optional(),
   lineNoteSeries: z.array(LineNoteSeries).optional(),
-}).superRefine((pagination, ctx) =>
+}).superRefine((pagination, ctx) => {
   refineDocumentVariables(
     {
       variables: pagination.variables,
@@ -200,8 +200,8 @@ export const BookViewPagination = closedObject({
       lang: pagination.document?.lang,
     },
     ctx,
-  ),
-)
+  )
+})
 export type BookViewPagination = z.infer<typeof BookViewPagination>
 export const BookView = BookShape.pick({
   title: true,
@@ -254,6 +254,14 @@ const ValidatedBookShape = BookShape.superRefine((book, ctx) => {
   })
 })
 
+function resolvedLineNumberSystem(
+  lineNumbers: { system?: NumberSystem | undefined } | undefined,
+  body: NumberSystem | undefined,
+  lang: string | undefined,
+): NumberSystem {
+  return lineNumbers?.system ?? body ?? defaultPageNumbering(lang)
+}
+
 export const ResolvedBook = ValidatedBookShape.transform((book, ctx) => {
   const { chapters, ...fields } = book
   if (book.body !== undefined && chapters !== undefined) {
@@ -262,7 +270,7 @@ export const ResolvedBook = ValidatedBookShape.transform((book, ctx) => {
   }
   const notes = resolveNoteSeries({
     lang: book.lang,
-    lineNumberSystem: book.lineNumbers?.system ?? book.numbering?.body ?? defaultPageNumbering(book.lang),
+    lineNumberSystem: resolvedLineNumberSystem(book.lineNumbers, book.numbering.body, book.lang),
     footnotes: book.footnotes,
     endnotes: book.endnotes,
     notes: book.notes,
@@ -422,5 +430,5 @@ const DepthCheckedBook = z.preprocess((value, ctx) => {
   return value
 }, RefinedBook)
 
-export const Book = DepthCheckedBook.transform(({ bodyKey: _bodyKey, ...book }) => book)
+export const Book = DepthCheckedBook.transform((book) => withoutFields(book, ['bodyKey']))
 export type Book = z.infer<typeof Book>

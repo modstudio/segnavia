@@ -145,7 +145,7 @@ function parsedPlanStructure(input: unknown): Plan {
   const result = PlanStructure.safeParse(input)
   if (result.success) return result.data
   const issue = result.error.issues[0]
-  const path = issue?.path.join('.') || 'plan'
+  const path = issue === undefined || issue.path.length === 0 ? 'plan' : issue.path.join('.')
   throw new Error(`${path}: ${issue?.message ?? 'the saved plan is invalid; compute a new plan to clear this refusal'}`)
 }
 

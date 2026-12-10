@@ -1,3 +1,4 @@
+import { withoutFields } from './closed-object.ts'
 import type { PreflightRegion } from './fill.ts'
 import { FIT_STRATEGIES } from './fit.ts'
 import type { FontFailure } from './fonts.ts'
@@ -345,7 +346,7 @@ export function boundPreflightReport(
     const check = limits.checks.indexOf(a.check) - limits.checks.indexOf(b.check)
     return check || a.order - b.order
   })
-  const cleanIssues = issues.map(({ order: _, ...issue }) => issue)
+  const cleanIssues = issues.map((issue) => withoutFields(issue, ['order']))
   const status = cleanIssues.some((issue) => issue.severity === 'error') ? 'errors' : cleanIssues.length ? 'warnings' : 'clean'
   return { status, issues: cleanIssues, omitted, facts, coverage }
 }

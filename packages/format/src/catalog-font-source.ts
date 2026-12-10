@@ -37,6 +37,10 @@ function faceRefusal(family: string, index: number, src: string, detail: string)
   )
 }
 
+function rejectionError(reason: unknown): Error {
+  return reason instanceof Error ? reason : new Error('font loading was rejected', { cause: reason })
+}
+
 function loadedFace(
   entry: ReturnType<typeof FontCatalog.parse>[string],
   index: number,
@@ -98,18 +102,20 @@ export function catalogFontSource(
   const loadSignal = new AbortController().signal
 
   function forCaller<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-    if (signal.aborted) return Promise.reject(signal.reason)
+    if (signal.aborted) return Promise.reject(rejectionError(signal.reason))
     return new Promise((resolve, reject) => {
-      const aborted = () => reject(signal.reason)
+      const aborted = (): void => {
+        reject(rejectionError(signal.reason))
+      }
       signal.addEventListener('abort', aborted, { once: true })
       promise.then(
         (value) => {
           signal.removeEventListener('abort', aborted)
           resolve(value)
         },
-        (error) => {
+        (error: unknown) => {
           signal.removeEventListener('abort', aborted)
-          reject(error)
+          reject(rejectionError(error))
         },
       )
     })

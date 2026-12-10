@@ -1,4 +1,5 @@
 import type { AsOfDay } from './as-of.ts'
+import { withoutFields } from './closed-object.ts'
 import type { Deck } from './deck.ts'
 import { DEVICES, type Device, deviceForWidth } from './device.ts'
 import { fingerprintValue } from './document-fingerprint.ts'
@@ -21,7 +22,7 @@ export interface DeckVideoBasisOptions {
 function withoutNotes(deck: Deck): Deck {
   return {
     ...deck,
-    slides: deck.slides.map(({ notes: _notes, ...slide }) => slide),
+    slides: deck.slides.map((slide) => withoutFields(slide, ['notes'])),
   }
 }
 

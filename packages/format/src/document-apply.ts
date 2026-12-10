@@ -106,7 +106,7 @@ function checkPrior({ target, targetId, op, fields, index }: PriorCheck): void {
 
 function applyChange(target: Held, op: Extract<DocumentOp, { type: 'setFields' | 'setStyle' }>, fields: readonly string[]): void {
   for (const field of fields) {
-    if (op.unset.includes(field)) delete target[field]
+    if (op.unset.includes(field)) Reflect.deleteProperty(target, field)
     else target[field] = structuredClone(op.fields[field])
   }
 }
@@ -167,7 +167,7 @@ function applyNodeSet(op: Extract<DocumentOp, { type: 'setFields' | 'setContent'
         op,
         `node "${op.id}" field "${op.field}" expected ${shownValue(expected)} but found ${shownValue(found.node[op.field])}`,
       )
-    if ('unset' in op) delete found.node[op.field]
+    if ('unset' in op) Reflect.deleteProperty(found.node, op.field)
     else found.node[op.field] = structuredClone(op.content)
     return
   }
@@ -246,7 +246,7 @@ export function finishDocumentOps(working: OperationDocument): DocumentValue {
     parsed = Document.parse(working)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(`document batch refused: the result is not a valid document (${reason}); ${clearance}`)
+    throw new Error(`document batch refused: the result is not a valid document (${reason}); ${clearance}`, { cause: error })
   }
   if (!sameValue(parsed, working))
     throw new Error(`document batch refused: parsing the result would mint ids or change fields; ${clearance}`)
