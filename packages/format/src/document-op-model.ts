@@ -20,13 +20,21 @@ export interface DocumentEntry {
   depth: number
 }
 
+export function isOperationNode(value: unknown): value is OperationNode {
+  return isRecord(value) && typeof value['id'] === 'string' && typeof value['type'] === 'string'
+}
+
+export function isOperationDocument(value: unknown): value is OperationDocument {
+  return isRecord(value) && typeof value['id'] === 'string' && typeof value['kind'] === 'string' && Array.isArray(value['children'])
+}
+
 const schemaFields = (schema: { keyof: () => { options: string[] } }): string[] => schema.keyof().options
 const ROOT_RESERVED = new Set(['id', 'type', 'kind', 'children', 'style', ...definitionCollections])
 export const DOCUMENT_ROOT_FIELDS = new Set(schemaFields(DocumentShape).filter((field) => !ROOT_RESERVED.has(field)))
 export const DOCUMENT_STYLE_FIELDS = new Set(schemaFields(DocumentShape.shape.style.unwrap()))
 
 function isOperationNodeList(value: unknown): value is OperationNode[] {
-  return Array.isArray(value) && value.every((node) => isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string')
+  return Array.isArray(value) && value.every(isOperationNode)
 }
 
 export function documentEntries(document: OperationDocument): DocumentEntry[] {

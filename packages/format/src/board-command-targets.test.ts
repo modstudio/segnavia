@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { applyBoardTarget } from './board-command-targets.ts'
+import { boardItemById } from './board-document-test-helper.ts'
 import type { BoardShapes } from './board-geometry.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
@@ -18,12 +19,6 @@ const value = (direction: Board['direction']): Board => ({
   labels: [{ id: 'l', text: 'L', x: 400, y: 0 }],
   sections: [{ id: 's', title: 'S', rectangle: { x: 0, y: 200, width: 400, height: 200 }, items: [], layout: 'manual' }],
 })
-
-function itemById(board: Board, id: string): Board['items'][number] {
-  const item = board.items.find((candidate) => candidate.id === id)
-  expectDefined(item)
-  return item
-}
 
 function sectionAt(board: Board, index: number): Board['sections'][number] {
   const section = board.sections[index]
@@ -43,9 +38,9 @@ describe('applyBoardTarget', () => {
     const board = value(direction)
     expect(applyBoardTarget(board, shapes, ['a'], { section: { id: 's' } }).sections[0]?.items).toEqual(['a'])
     expect(applyBoardTarget(board, shapes, ['a'], { at: { x: 20, y: 30 } }).items[0]).toMatchObject({ x: 20, y: 30 })
-    const free = itemById(applyBoardTarget(board, shapes, ['a'], { free: true }), 'a')
+    const free = boardItemById(applyBoardTarget(board, shapes, ['a'], { free: true }), 'a')
     expect(onGreaterSide(free.x, freeReference, freeGreater)).toBe(true)
-    const beside = itemById(applyBoardTarget(board, shapes, ['a'], { beside: { id: 'b' }, side: 'start' }), 'a')
+    const beside = boardItemById(applyBoardTarget(board, shapes, ['a'], { beside: { id: 'b' }, side: 'start' }), 'a')
     expect(onGreaterSide(beside.x, 200, besideGreater)).toBe(true)
   })
 
@@ -64,11 +59,11 @@ describe('applyBoardTarget', () => {
 
   test('keeps group offsets when placing items beside a reference', () => {
     const board = value('ltr')
-    const beforeA = itemById(board, 'a')
-    const beforeB = itemById(board, 'b')
+    const beforeA = boardItemById(board, 'a')
+    const beforeB = boardItemById(board, 'b')
     const moved = applyBoardTarget(board, shapes, ['a', 'b'], { beside: { id: 'l' }, side: 'below' })
-    const afterA = itemById(moved, 'a')
-    const afterB = itemById(moved, 'b')
+    const afterA = boardItemById(moved, 'a')
+    const afterB = boardItemById(moved, 'b')
     expect({ x: afterB.x - afterA.x, y: afterB.y - afterA.y }).toEqual({
       x: beforeB.x - beforeA.x,
       y: beforeB.y - beforeA.y,
@@ -78,7 +73,7 @@ describe('applyBoardTarget', () => {
   test('places ordered and point targets into an auto-layout grid', () => {
     const board = value('ltr')
     const section = sectionAt(board, 0)
-    const first = itemById(board, 'a')
+    const first = boardItemById(board, 'a')
     board.sections[0] = { ...section, layout: 'auto', items: ['a'], cells: [{ id: 'a', row: 0, column: 0 }] }
     board.items[0] = { ...first, x: 24, y: 264 }
 

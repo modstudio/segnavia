@@ -53,6 +53,18 @@ test('refuses duplicate node ids with both nodes and the clearance', () => {
 })
 
 describe('Document', () => {
+  test('treats an explicitly undefined profile setting as absent', () => {
+    expect(
+      Document.safeParse({
+        type: 'document',
+        kind: 'deck',
+        title: 'Deck',
+        settings: { lineNumbers: undefined },
+        children: [{ type: 'slide', content: { kind: 'html', html: '' } }],
+      }).success,
+    ).toBe(true)
+  })
+
   test('names a missing required field and the field that clears the refusal', () => {
     expect(() => Document.parse({ type: 'document', kind: 'board', settings: { dir: 'ltr' }, children: [] })).toThrow(
       'required field title is missing from a board document; add title to clear this refusal',

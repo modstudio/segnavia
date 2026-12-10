@@ -1,11 +1,11 @@
 import type { z } from 'zod'
 import { includes } from './closed-object.ts'
+import type { DocumentProfile } from './document.ts'
 import type { DocumentNode } from './document-nodes.ts'
-import { type DOCUMENT_PROFILES, type DocumentKind, matchesChildForms, profileRefusal } from './document-profile.ts'
+import { type DocumentKind, matchesChildForms, profileRefusal } from './document-profile.ts'
 import { renamedParentRulesFieldIssue } from './parent-rules.ts'
 import { refineRecords } from './record-refinement.ts'
 
-type DocumentProfile = (typeof DOCUMENT_PROFILES)[DocumentKind]
 type Path = (string | number)[]
 
 export function walkDocumentNodes(nodes: DocumentNode[], visit: (node: DocumentNode, path: Path) => void, path: Path = ['children']): void {

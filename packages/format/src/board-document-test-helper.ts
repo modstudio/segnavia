@@ -5,6 +5,13 @@ import type { ComputedBoardShapes } from './board-shapes.ts'
 import { isRecord } from './closed-object.ts'
 import { Document, type Document as DocumentValue } from './document.ts'
 import { editBoard } from './edit-board.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
+
+export function boardItemById(board: Board, id: string): Board['items'][number] {
+  const item = board.items.find((candidate) => candidate.id === id)
+  expectDefined(item)
+  return item
+}
 
 export function documentForBoard(board: Board): DocumentValue {
   return Document.parse({

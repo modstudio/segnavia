@@ -9,7 +9,7 @@ import { Page, type Page as PageValue } from './page.ts'
 import type { Brand } from './style-sheet.ts'
 
 type ParsedNode = DocumentValue['children'][number]
-type ShapeNode = DocumentShapeValue['children'][number]
+export type ShapeNode = DocumentShapeValue['children'][number]
 const PAGE_AND_DECK_SETTINGS = ['scripts', 'dir', 'lang'] as const satisfies readonly (keyof NonNullable<DocumentValue['settings']> &
   keyof PageValue &
   keyof DeckValue)[]

@@ -1,18 +1,13 @@
-import { isRecord } from './closed-object.ts'
 import type { Document as DocumentValue } from './document.ts'
 import { applyDocumentOp, finishDocumentOps } from './document-apply.ts'
 import { requireParsedDocument } from './document-fingerprint.ts'
 import { DocumentOp } from './document-op.ts'
-import type { OperationDocument } from './document-op-model.ts'
+import { isOperationDocument, type OperationDocument } from './document-op-model.ts'
 
 export interface RebaseResult {
   document: DocumentValue
   applied: DocumentOp[]
   conflicts: DocumentOp[]
-}
-
-function isOperationDocument(value: unknown): value is OperationDocument {
-  return isRecord(value) && typeof value['id'] === 'string' && typeof value['kind'] === 'string' && Array.isArray(value['children'])
 }
 
 function operationDocument(value: unknown): OperationDocument {

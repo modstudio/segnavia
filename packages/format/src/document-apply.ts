@@ -11,6 +11,8 @@ import {
   type DocumentEntry,
   documentContainer,
   findDocumentNode,
+  isOperationDocument,
+  isOperationNode,
   nodeModel,
   type OperationDocument,
   type OperationNode,
@@ -25,17 +27,13 @@ type Found = DocumentEntry
 
 const clearance = 'rebuild the batch against the current document'
 
-function isHeldNode(value: unknown): value is HeldNode {
-  return isRecord(value) && typeof value['id'] === 'string' && typeof value['type'] === 'string'
-}
-
 function heldNode(value: unknown): HeldNode {
-  if (!isHeldNode(value)) throw new Error(`document batch refused: a node is missing its id or type; ${clearance}`)
+  if (!isOperationNode(value)) throw new Error(`document batch refused: a node is missing its id or type; ${clearance}`)
   return value
 }
 
 function isHeldDocument(value: unknown): value is HeldDocument {
-  return isHeldNode(value) && typeof value['kind'] === 'string' && Array.isArray(value.children)
+  return isOperationNode(value) && isOperationDocument(value)
 }
 
 function heldDocument(value: unknown): HeldDocument {

@@ -1,12 +1,11 @@
 import { defined } from './closed-object.ts'
 import type { DocumentShapeValue } from './document.ts'
 import { documentSectionFields } from './document-book-items.ts'
+import type { ShapeNode } from './document-lowering.ts'
 import { DOCUMENT_PROFILES } from './document-profile.ts'
 import type { PrintedPages } from './printed-pages.ts'
 import { recordExpansion } from './record-expansion.ts'
 import { plainText } from './text-run.ts'
-
-type ShapeNode = DocumentShapeValue['children'][number]
 
 export interface PrintedSectionEntry {
   value: NonNullable<PrintedPages['sections']>[number]

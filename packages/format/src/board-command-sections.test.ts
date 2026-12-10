@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { hasEditAdjustment, type SuccessfulEdit } from './edit-board-test-helper.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
 const shapes: ComputedBoardShapes = {
@@ -38,12 +39,6 @@ function fixture(direction: Board['direction'] = 'ltr'): Board {
 function success(result: ReturnType<typeof editBoard>) {
   if (!result.ok) throw new Error(result.refusal)
   return result
-}
-
-type SuccessfulEdit = ReturnType<typeof success>
-
-function hasAdjustment(result: SuccessfulEdit, kind: SuccessfulEdit['adjustments'][number]['kind'], id: string): boolean {
-  return result.adjustments.some((adjustment) => adjustment.kind === kind && adjustment.id === id)
 }
 
 function sectionStartEdge(section: Board['sections'][number] | undefined, direction: Board['direction']): number | undefined {
@@ -131,14 +126,14 @@ describe('board section commands', () => {
       before.sections = []
       const result = success(editBoard(before, [{ type: 'section-add', id: 'new', title: 'New' }], shapes))
       expect(result.board.sections[0]?.rectangle).toMatchObject({ x: defaultSectionX(direction), y: 400 })
-      expect(hasAdjustment(result, 'default-target', 'new')).toBe(true)
+      expect(hasEditAdjustment(result, 'default-target', 'new')).toBe(true)
     })
   }
 
   test('switches manual to auto with layout and auto to manual without moving members', () => {
     const automatic = success(editBoard(fixture(), [{ type: 'section-set', section: { id: 'old' }, layout: 'auto' }], shapes))
     expect(automatic.board.sections[0]?.cells).toHaveLength(2)
-    expect(hasAdjustment(automatic, 'auto-layout', 'old')).toBe(true)
+    expect(hasEditAdjustment(automatic, 'auto-layout', 'old')).toBe(true)
     const positions = automatic.board.items.map(({ id, x, y }) => ({ id, x, y }))
     const manual = success(editBoard(automatic.board, [{ type: 'section-set', section: { id: 'old' }, layout: 'manual' }], shapes))
     expect(manual.board.sections[0]?.cells).toBeUndefined()
@@ -238,7 +233,7 @@ describe('board section commands', () => {
         computed,
       ),
     )
-    expect(hasAdjustment(result, 'estimated-shape', 'estimate')).toBe(true)
+    expect(hasEditAdjustment(result, 'estimated-shape', 'estimate')).toBe(true)
   })
 
   test('refuses every section ambiguity and leaves the batch atomic', () => {

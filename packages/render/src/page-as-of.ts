@@ -1,12 +1,8 @@
-import type { AsOf, SlotsOptions } from '@segnavia/format'
+import type { AsOf } from '@segnavia/format'
 import { type AsOfInputs, type EstablishedPageDay, resolveDayContextsFor } from '@segnavia/html'
+import type { RenderOptions } from './options.ts'
 
-interface RenderDayInputs {
-  slots?: SlotsOptions | undefined
-  moment?: number | undefined
-  anchors?: AsOfInputs['anchors'] | undefined
-  asOf?: { zone?: string | undefined; report?: ((days: EstablishedPageDay['day'][]) => void) | undefined } | undefined
-}
+type RenderDayInputs = Pick<RenderOptions, 'slots'> & AsOfInputs
 
 export async function resolveRenderDayContexts(
   records: readonly { asOf?: AsOf | undefined }[],

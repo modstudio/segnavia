@@ -11,6 +11,7 @@ import {
   documentContainer,
   documentEntries,
   findDocumentNode,
+  isOperationDocument,
   type OperationNode as Node,
   nodeModel,
 } from './document-op-model.ts'
@@ -21,10 +22,6 @@ const container = (document: Doc, location: DocumentLocation): Node[] =>
   documentContainer(document, location, (reason) => {
     throw new Error(`diffDocuments refused: ${reason}; compare documents with valid operation parents to clear this refusal`)
   })
-
-function isOperationDocument(value: unknown): value is Doc {
-  return isRecord(value) && typeof value['id'] === 'string' && typeof value['kind'] === 'string' && Array.isArray(value['children'])
-}
 
 function operationDocument(value: unknown): Doc {
   if (!isOperationDocument(value)) {

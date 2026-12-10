@@ -133,8 +133,8 @@ function refineSettings(
       message: profileRefusal(document.settings.dir, document.kind, profile.settingsDir, 'settings.dir value'),
     })
   }
-  for (const field of Object.keys(document.settings ?? {})) {
-    if (!includes(profile.settings, field)) {
+  for (const [field, value] of Object.entries<unknown>(document.settings ?? {})) {
+    if (value !== undefined && !includes(profile.settings, field)) {
       ctx.addIssue({
         code: 'custom',
         path: ['settings', field],
@@ -157,7 +157,7 @@ function refineNamedFields(
 }
 
 export type DocumentShapeValue = z.infer<typeof DocumentShape>
-type DocumentProfile = (typeof DOCUMENT_PROFILES)[DocumentKind]
+export type DocumentProfile = (typeof DOCUMENT_PROFILES)[DocumentKind]
 
 function refineRootFields(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   for (const [field, value] of Object.entries(document)) {

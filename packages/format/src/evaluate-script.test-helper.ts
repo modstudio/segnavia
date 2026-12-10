@@ -1,3 +1,4 @@
+import { isRecord } from './closed-object.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
 let importSequence = 0
@@ -6,10 +7,6 @@ function base64Source(source: string): string {
   let binary = ''
   for (const byte of new TextEncoder().encode(source)) binary += String.fromCharCode(byte)
   return btoa(binary)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
 function moduleRecord<Template extends Record<string, unknown>>(value: unknown, template: Template, functionsOnly: boolean): Template {

@@ -2,7 +2,7 @@ import type { Board, BoardItem } from './board.ts'
 import type { editBoard } from './edit-board.ts'
 
 type EditResult = ReturnType<typeof editBoard>
-type SuccessfulEdit = Extract<EditResult, { ok: true }>
+export type SuccessfulEdit = Extract<EditResult, { ok: true }>
 
 export function hasEditAdjustment(result: SuccessfulEdit, kind: SuccessfulEdit['adjustments'][number]['kind'], id: string): boolean {
   return result.adjustments.some((adjustment) => adjustment.kind === kind && adjustment.id === id)

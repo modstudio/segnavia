@@ -7,6 +7,8 @@ import {
   type DocumentNodeType,
   documentContainer,
   documentEntries,
+  isOperationDocument,
+  isOperationNode,
   nodeModel,
   type OperationDocument,
   type OperationNode,
@@ -97,19 +99,11 @@ export function generatedDocumentOfKind(kind: DocumentKind, seed: number): Docum
 }
 
 function operationDocument(document: DocumentValue): OperationDocument {
-  const isOperationNode = (node: unknown): node is OperationNode =>
-    isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string'
   const input: unknown = document
-  if (
-    !isRecord(input) ||
-    typeof input['id'] !== 'string' ||
-    typeof input['kind'] !== 'string' ||
-    !Array.isArray(input['children']) ||
-    !input['children'].every(isOperationNode)
-  ) {
+  if (!isOperationDocument(input) || !input.children.every(isOperationNode)) {
     throw new Error('a generated document is not operable')
   }
-  return { ...input, id: input['id'], kind: input['kind'], children: input['children'] }
+  return { ...input, id: input.id, kind: input.kind, children: input.children }
 }
 
 function nodeEntries(document: DocumentValue): DocumentEntry[] {

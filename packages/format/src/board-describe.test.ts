@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { describeBoard } from './board-describe.ts'
+import { boardItemById } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
-import { expectDefined } from './expect-defined.test-helper.ts'
 
 function fixture(direction: Board['direction'] = 'ltr'): { board: Board; shapes: ComputedBoardShapes } {
   return {
@@ -41,12 +41,6 @@ function overlapsIds(overlap: ReturnType<typeof describeBoard>['overlaps'][numbe
   return overlap.a.id === first && overlap.b.id === second
 }
 
-function itemById(board: Board, id: string): Board['items'][number] {
-  const item = board.items.find((candidate) => candidate.id === id)
-  expectDefined(item)
-  return item
-}
-
 describe('describeBoard', () => {
   test('keeps board section and member order and reports auto cells', () => {
     const { board, shapes } = fixture()
@@ -82,7 +76,7 @@ describe('describeBoard', () => {
 
   test('reports overlaps with unselected entities when section and region filters are combined', () => {
     const { board, shapes } = fixture()
-    const loose = itemById(board, 'loose')
+    const loose = boardItemById(board, 'loose')
     loose.x = 38
     loose.y = 32
 

@@ -1,8 +1,8 @@
 import type { z } from 'zod'
 import type { BookPage } from './book.ts'
 import { deckTrim } from './deck.ts'
+import type { DocumentProfile } from './document.ts'
 import type { DocumentNode as DocumentNodeValue } from './document-nodes.ts'
-import type { DOCUMENT_PROFILES, DocumentKind } from './document-profile.ts'
 import type { LogicalMargin } from './margins.ts'
 import { defaultPageNumbering, type NumberSystem } from './numbering.ts'
 import type { PageSize } from './page.ts'
@@ -11,7 +11,6 @@ import { type PressGeometry, Print, pressSafeAreaIssues } from './print.ts'
 import { type SectionNumberingFact, sectionNumberingIssues } from './section-numbering-policy.ts'
 import { plainText } from './text-run.ts'
 
-type DocumentProfile = (typeof DOCUMENT_PROFILES)[DocumentKind]
 interface DocumentPrintSource {
   kind: string
   numbering?: NumberSystem | object | undefined

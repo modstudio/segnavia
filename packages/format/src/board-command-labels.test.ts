@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { type Board, LABEL_MIN_WIDTH } from './board.ts'
 import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import { boardShapes, type ComputedBoardShapes } from './board-shapes.ts'
+import { hasEditAdjustment, type SuccessfulEdit } from './edit-board-test-helper.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
 function fixture(direction: Board['direction'] = 'ltr'): Board {
@@ -22,16 +23,10 @@ function success(result: ReturnType<typeof editBoard>) {
   return result
 }
 
-type SuccessfulEdit = ReturnType<typeof success>
-
 function labelById(board: Board, id: string): Board['labels'][number] {
   const label = board.labels.find((entry) => entry.id === id)
   expectDefined(label)
   return label
-}
-
-function hasAdjustment(result: SuccessfulEdit, kind: SuccessfulEdit['adjustments'][number]['kind'], id: string): boolean {
-  return result.adjustments.some((adjustment) => adjustment.kind === kind && adjustment.id === id)
 }
 
 function hasChangedLabel(result: SuccessfulEdit, id: string): boolean {
@@ -49,7 +44,7 @@ describe('board label commands', () => {
       editBoard(before, [{ type: 'label-add', id: 'new', text: 'New', target: { beside: { id: 'a' }, side: 'start' } }], shapes(before)),
     )
     expect(onExpectedSide(labelById(added.board, 'new').x, direction)).toBe(true)
-    expect(hasAdjustment(added, 'estimated-shape', 'new')).toBe(true)
+    expect(hasEditAdjustment(added, 'estimated-shape', 'new')).toBe(true)
     const moved = success(
       editBoard(
         added.board,
@@ -77,7 +72,7 @@ describe('board label commands', () => {
     before.labels = []
     const result = success(editBoard(before, [{ type: 'label-add', id: 'new', text: 'New' }], shapes(before)))
     expect(result.board.labels[0]).toMatchObject({ x: expectedX, y: 400 })
-    expect(hasAdjustment(result, 'default-target', 'new')).toBe(true)
+    expect(hasEditAdjustment(result, 'default-target', 'new')).toBe(true)
   })
 
   test('clears stored size and measures changed text for the working batch', () => {
@@ -94,7 +89,7 @@ describe('board label commands', () => {
       ),
     )
     expect(result.board.labels[0]?.size).toEqual({ width: 88, height: 24 })
-    expect(hasAdjustment(result, 'measured-label', 'old')).toBe(true)
+    expect(hasEditAdjustment(result, 'measured-label', 'old')).toBe(true)
     expect(hasChangedLabel(result, 'old')).toBe(true)
   })
 
@@ -102,7 +97,7 @@ describe('board label commands', () => {
     const before = fixture()
     const result = success(editBoard(before, [{ type: 'label-set', label: { id: 'old' }, text: 'A much longer label' }], shapes(before)))
     expect(result.board.labels[0]).not.toHaveProperty('size')
-    expect(hasAdjustment(result, 'estimated-shape', 'old')).toBe(true)
+    expect(hasEditAdjustment(result, 'estimated-shape', 'old')).toBe(true)
     expect(hasChangedLabel(result, 'old')).toBe(true)
   })
 
@@ -114,7 +109,7 @@ describe('board label commands', () => {
 
     const clamped = success(editBoard(set.board, [{ type: 'label-set', label: { id: 'old' }, width: 1 }], boardShapes(set.board, {})))
     expect(clamped.board.labels[0]?.width).toBe(LABEL_MIN_WIDTH)
-    expect(hasAdjustment(clamped, 'width-clamped', 'old')).toBe(true)
+    expect(hasEditAdjustment(clamped, 'width-clamped', 'old')).toBe(true)
 
     const cleared = success(
       editBoard(clamped.board, [{ type: 'label-set', label: { id: 'old' }, width: null }], boardShapes(clamped.board, {})),
@@ -130,7 +125,7 @@ describe('board label commands', () => {
     const result = success(
       editBoard(before, [{ type: 'label-add', id: 'new', text: 'New', target: { beside: { id: 'old' }, side: 'below' } }], computed),
     )
-    expect(hasAdjustment(result, 'estimated-shape', 'old')).toBe(true)
+    expect(hasEditAdjustment(result, 'estimated-shape', 'old')).toBe(true)
   })
 
   test('refuses invalid label commands with the shared refusal format', () => {

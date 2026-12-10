@@ -181,7 +181,7 @@ export const TEXT_STYLE_PROPERTIES = {
 
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
-    const supplied = Object.hasOwn(style, property)
+    const supplied = Reflect.get(style, property) !== undefined
     if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
       ctx.addIssue({
         code: 'custom',
