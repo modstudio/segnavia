@@ -81,7 +81,7 @@ export interface MarksReport {
 }
 
 export interface RenderOptions {
-  newId?: NewId | undefined
+  newId?: NewId
   edition?: string
   origins?: Iterable<OriginApproval>
   assets?: Assets
