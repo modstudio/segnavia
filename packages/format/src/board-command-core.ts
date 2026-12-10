@@ -75,13 +75,17 @@ export function placementEstimatedLabels(placement: BoardTargetPlacement): strin
   return [...placement.usedEstimatedLabels, ...placement.nudges.filter((entry) => entry.kind === 'label').map((entry) => entry.id)]
 }
 
+interface SettlementDetails {
+  touched: readonly string[]
+  adjustments: BoardEditAdjustment[]
+  usedEstimatedLabels?: readonly string[]
+}
+
 export function settled(
   context: CommandContext,
   intended: Board,
   shapes: BoardShapes,
-  touched: readonly string[],
-  adjustments: BoardEditAdjustment[],
-  usedEstimatedLabels: readonly string[] = [],
+  { touched, adjustments, usedEstimatedLabels = [] }: SettlementDetails,
 ): CommandResult {
   requireShapes(intended, shapes)
   const board = settleBoard(context.board, intended, shapes, touched)

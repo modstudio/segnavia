@@ -147,12 +147,16 @@ function refineSettings(
   }
 }
 
+interface NamedFieldsRefinement {
+  kind: DocumentKind
+  subject: 'metadata' | 'style'
+  ctx: z.RefinementCtx
+}
+
 function refineNamedFields(
   value: Record<string, unknown> | undefined,
   allowed: readonly string[],
-  kind: DocumentKind,
-  subject: 'metadata' | 'style',
-  ctx: z.RefinementCtx,
+  { kind, subject, ctx }: NamedFieldsRefinement,
 ): void {
   for (const [field, held] of Object.entries(value ?? {})) {
     if (held !== undefined && !allowed.includes(field)) {
@@ -264,8 +268,8 @@ function refineChildCount(document: DocumentShapeValue, profile: DocumentProfile
 
 function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   refineSettings(document, profile, ctx)
-  refineNamedFields(document.metadata, profile.metadata, document.kind, 'metadata', ctx)
-  refineNamedFields(document.style, profile.style, document.kind, 'style', ctx)
+  refineNamedFields(document.metadata, profile.metadata, { kind: document.kind, subject: 'metadata', ctx })
+  refineNamedFields(document.style, profile.style, { kind: document.kind, subject: 'style', ctx })
   if (document.limits !== undefined && (document.kind === 'deck' || document.kind === 'board')) {
     ctx.addIssue({
       code: 'custom',

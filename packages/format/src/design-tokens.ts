@@ -94,7 +94,15 @@ function objectAt(value: unknown, path: string): JsonObject {
   return value as JsonObject
 }
 
-function collect(value: JsonObject, path: string[] = [], inheritedType?: string, held: HeldToken[] = [], namePath = path): HeldToken[] {
+interface TokenCollection {
+  value: JsonObject
+  path?: string[]
+  inheritedType?: string | undefined
+  held?: HeldToken[]
+  namePath?: string[]
+}
+
+function collect({ value, path = [], inheritedType, held = [], namePath = path }: TokenCollection): HeldToken[] {
   if ('$ref' in value) throw new Error(`Token ${path.join('.')} uses unsupported $ref; use a {group.token} alias to clear this refusal`)
   const type = typeof value['$type'] === 'string' ? value['$type'] : inheritedType
   if (type !== undefined && !GROUP_TYPES.has(type)) {
@@ -112,7 +120,7 @@ function collect(value: JsonObject, path: string[] = [], inheritedType?: string,
       const name = childNamePath.join('-')
       if (!STYLE_NAME.test(name)) throw new Error(`Token ${childPath.join('.')} flattens to invalid StyleName ${JSON.stringify(name)}`)
       held.push({ path: childPath.join('.'), name, type, value: object['$value'], extensions: object['$extensions'] })
-    } else collect(object, childPath, type, held, childNamePath)
+    } else collect({ value: object, path: childPath, inheritedType: type, held, namePath: childNamePath })
   }
   return held
 }
@@ -175,7 +183,7 @@ export function importDesignTokens(json: unknown): DesignTokens {
   const colors: NonNullable<DesignTokens['colors']> = {}
   const dimensions: NonNullable<DesignTokens['dimensions']> = {}
   const fontFamilies: NonNullable<DesignTokens['fontFamilies']> = {}
-  for (const token of resolveAliases(collect(objectAt(json, '')))) {
+  for (const token of resolveAliases(collect({ value: objectAt(json, '') }))) {
     if (token.type === 'color') colors[token.name] = importColor(token)
     if (token.type === 'dimension') dimensions[token.name] = importDimension(token)
     if (token.type === 'fontFamily') {

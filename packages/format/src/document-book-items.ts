@@ -74,14 +74,16 @@ function sectionItem(section: Extract<DocumentNode, { type: 'section' }>, divisi
   throw new Error('a section needs a flow, page or placed child; add one to clear this refusal')
 }
 
-function partItem(
-  part: Extract<DocumentNode, { type: 'part' }>,
-  division: Division,
-  sourcePath: Path,
-  bookPath: Path,
-  sourcePaths: Map<string, Path>,
-  expanded: Map<Extract<DocumentNode, { type: 'record' }>, ExpandedRecordSection>,
-): BookItem {
+interface BookItemContext {
+  division: Division
+  sourcePath: Path
+  bookPath: Path
+  sourcePaths: Map<string, Path>
+  expanded: Map<Extract<DocumentNode, { type: 'record' }>, ExpandedRecordSection>
+}
+
+function partItem(part: Extract<DocumentNode, { type: 'part' }>, context: BookItemContext): BookItem {
+  const { division, sourcePath, bookPath, sourcePaths, expanded } = context
   return defined({
     id: nodeId(part, bookPath),
     name: part.name,
@@ -94,26 +96,26 @@ function partItem(
     opens: part.opens,
     parentRules: part.parentRules,
     children: part.children.map((child, index) =>
-      bookItem(child, division, [...sourcePath, 'children', index], [...bookPath, 'children', index], sourcePaths, expanded),
+      bookItem(child, {
+        division,
+        sourcePath: [...sourcePath, 'children', index],
+        bookPath: [...bookPath, 'children', index],
+        sourcePaths,
+        expanded,
+      }),
     ),
   })
 }
 
-function bookItem(
-  node: DocumentNode,
-  division: Division,
-  sourcePath: Path,
-  bookPath: Path,
-  sourcePaths: Map<string, Path>,
-  expanded: Map<Extract<DocumentNode, { type: 'record' }>, ExpandedRecordSection>,
-): BookItem {
+function bookItem(node: DocumentNode, context: BookItemContext): BookItem {
+  const { division, sourcePath, bookPath, sourcePaths, expanded } = context
   sourcePaths.set(pathKey(bookPath), sourcePath)
   if (node.type === 'record') {
     const section = expanded.get(node)
     if (!section) throw new Error('record expansion was not established during lowering')
     return { ...section, id: section.id ?? nodeId(node, bookPath), contents: false }
   }
-  if (node.type === 'part') return partItem(node, division, sourcePath, bookPath, sourcePaths, expanded)
+  if (node.type === 'part') return partItem(node, context)
   if (node.type === 'section') return sectionItem(node, division, bookPath)
   if (node.type === 'contents')
     return defined({
@@ -137,7 +139,9 @@ export function documentBookProjection(document: {
   const expanded = recordExpansion({ children: document.children, templates: document.templates ?? [] })
   const divisions = document.children.filter((node): node is Extract<DocumentNode, { type: 'division' }> => node.type === 'division')
   if (divisions.length === 0) {
-    const body = document.children.map((node, index) => bookItem(node, 'body', ['children', index], ['body', index], sourcePaths, expanded))
+    const body = document.children.map((node, index) =>
+      bookItem(node, { division: 'body', sourcePath: ['children', index], bookPath: ['body', index], sourcePaths, expanded }),
+    )
     return { divisions: { frontMatter: [], body, endMatter: [] }, sourcePaths }
   }
   const entries = (name: Division, key: 'frontMatter' | 'body' | 'endMatter') => {
@@ -146,7 +150,15 @@ export function documentBookProjection(document: {
       if (node.type !== 'division' || node.name !== name) return
       node.children.forEach((child, childIndex) => {
         const index = result.length
-        result.push(bookItem(child, name, ['children', divisionIndex, 'children', childIndex], [key, index], sourcePaths, expanded))
+        result.push(
+          bookItem(child, {
+            division: name,
+            sourcePath: ['children', divisionIndex, 'children', childIndex],
+            bookPath: [key, index],
+            sourcePaths,
+            expanded,
+          }),
+        )
       })
     })
     return result

@@ -71,13 +71,15 @@ function sameBox(left: Box | undefined, right: Box | undefined): boolean {
   return !!left && !!right && left.x === right.x && left.y === right.y && left.width === right.width && left.height === right.height
 }
 
-export function changedEntities(
-  before: Board,
-  after: Board,
-  shapes: BoardShapes,
-  detail: 'concise' | 'full',
-  previousShapes: BoardShapes = shapes,
-): BoardChangedEntity[] {
+interface ChangedEntitiesInput {
+  before: Board
+  after: Board
+  shapes: BoardShapes
+  detail: 'concise' | 'full'
+  previousShapes?: BoardShapes
+}
+
+export function changedEntities({ before, after, shapes, detail, previousShapes = shapes }: ChangedEntitiesInput): BoardChangedEntity[] {
   const previous = boxes(before, previousShapes)
   return [...boxes(after, shapes)].flatMap(([id, current]) => {
     if (sameBox(previous.get(id)?.box, current.box)) return []

@@ -15,13 +15,15 @@ export function walkDocumentNodes(nodes: DocumentNode[], visit: (node: DocumentN
   })
 }
 
-function refinePage(
-  node: Extract<DocumentNode, { type: 'page' }>,
-  path: Path,
-  kind: DocumentKind,
-  profile: DocumentProfile,
-  ctx: z.RefinementCtx,
-): void {
+interface PageRefinement {
+  node: Extract<DocumentNode, { type: 'page' }>
+  path: Path
+  kind: DocumentKind
+  profile: DocumentProfile
+  ctx: z.RefinementCtx
+}
+
+function refinePage({ node, path, kind, profile, ctx }: PageRefinement): void {
   for (const field of ['body', 'template', 'regions'] as const) {
     if (node[field] !== undefined && !(profile.pageFields as readonly string[]).includes(field)) {
       ctx.addIssue({ code: 'custom', path: [...path, field], message: profileRefusal(field, kind, profile.pageFields, 'page field') })
@@ -82,7 +84,7 @@ export function refineDocumentNodes(
     if (!(profile.children as readonly string[]).includes(node.type)) {
       ctx.addIssue({ code: 'custom', path: [...path, 'type'], message: profileRefusal(node.type, document.kind, profile.children) })
     }
-    if (node.type === 'page') refinePage(node, path, document.kind, profile, ctx)
+    if (node.type === 'page') refinePage({ node, path, kind: document.kind, profile, ctx })
     if (node.type === 'section') refineSection(node, path, profile, ctx)
     if (node.type === 'part') refinePart(node, path, ctx)
     if (node.type === 'contents') refineContents(node, path, ctx)

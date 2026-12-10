@@ -86,7 +86,11 @@ function itemAdd(context: CommandContext, command: BoardCommandOf<'item-add'>): 
       detail: `Used the provisional shape supplied for address "${command.address}".`,
     })
   adjustments.push(...placementAdjustments(context, placement))
-  return settled(context, placement.board, supplied.shapes, [id], adjustments, placementEstimatedLabels(placement))
+  return settled(context, placement.board, supplied.shapes, {
+    touched: [id],
+    adjustments,
+    usedEstimatedLabels: placementEstimatedLabels(placement),
+  })
 }
 
 function itemRemove(context: CommandContext, command: BoardCommandOf<'item-remove'>): CommandResult {
@@ -94,7 +98,7 @@ function itemRemove(context: CommandContext, command: BoardCommandOf<'item-remov
   const ids = items.map((item) => item.id)
   const intended = removeItems(removeFromGrid(context.board, context.shapes, ids), ids)
   const shapeUsers = ids.filter((id) => context.board.sections.some((section) => section.layout !== 'manual' && section.items.includes(id)))
-  return settled(context, intended, context.shapes, ids, shapeAdjustments(context, shapeUsers))
+  return settled(context, intended, context.shapes, { touched: ids, adjustments: shapeAdjustments(context, shapeUsers) })
 }
 
 function itemMove(context: CommandContext, command: BoardCommandOf<'item-move'>): CommandResult {
@@ -102,14 +106,11 @@ function itemMove(context: CommandContext, command: BoardCommandOf<'item-move'>)
   const ids = items.map((item) => item.id)
   requireShapes(context.board, context.shapes)
   const placement = placeBoardTarget(context.board, context.shapes, ids, command.target)
-  return settled(
-    context,
-    placement.board,
-    context.shapes,
-    ids,
-    [...shapeAdjustments(context, ids), ...placementAdjustments(context, placement)],
-    placementEstimatedLabels(placement),
-  )
+  return settled(context, placement.board, context.shapes, {
+    touched: ids,
+    adjustments: [...shapeAdjustments(context, ids), ...placementAdjustments(context, placement)],
+    usedEstimatedLabels: placementEstimatedLabels(placement),
+  })
 }
 
 type LogicalAnchor = NonNullable<BoardCommandOf<'item-resize'>['anchor']>
@@ -149,7 +150,7 @@ function itemResize(context: CommandContext, command: BoardCommandOf<'item-resiz
     anchor,
     heightAt: (value) => (value * shape.height) / shape.width,
   })
-  return settled(context, intended, context.shapes, [item.id], adjustments)
+  return settled(context, intended, context.shapes, { touched: [item.id], adjustments })
 }
 
 function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {
@@ -171,7 +172,7 @@ function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrang
       id: section.id,
       detail: `Changed section "${section.id}" to auto layout for its grid.`,
     })
-  return settled(context, intended, context.shapes, [section.id, ...section.items], adjustments)
+  return settled(context, intended, context.shapes, { touched: [section.id, ...section.items], adjustments })
 }
 
 function arrangeBoard(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {
@@ -191,13 +192,7 @@ function arrangeBoard(context: CommandContext, command: BoardCommandOf<'arrange'
       detail: "Used the board grid's automatic column count.",
     })
   adjustments.push({ command: context.command, kind: 'default-gap', id: 'board', detail: `Used the board gap ${SECTION_GAP}.` })
-  return settled(
-    context,
-    intended,
-    context.shapes,
-    context.board.items.map((item) => item.id),
-    adjustments,
-  )
+  return settled(context, intended, context.shapes, { touched: context.board.items.map((item) => item.id), adjustments })
 }
 
 function arrangeCommand(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {

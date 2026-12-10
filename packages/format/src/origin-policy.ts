@@ -186,7 +186,15 @@ function readableRequestPrefix(pathname: string, origin: string): string | undef
   return undefined
 }
 
-function pathRefusal(value: string, url: URL, origin: string, kind: FetchKind, candidates: OriginApproval[]): AssetRefusal | undefined {
+interface PathRefusalInput {
+  value: string
+  url: URL
+  origin: string
+  kind: FetchKind
+  candidates: OriginApproval[]
+}
+
+function pathRefusal({ value, url, origin, kind, candidates }: PathRefusalInput): AssetRefusal | undefined {
   const prefixes = candidates.map((approval) => approval.pathname).filter((pathname): pathname is string => pathname !== undefined)
   if (prefixes.length !== candidates.length) return undefined
   const separator = ENCODED_SEPARATOR.exec(url.pathname)?.[0]
@@ -270,7 +278,7 @@ export function originDecision(
   if (!origin || !potentiallyTrustworthy(url) || candidates.length === 0) {
     return { allowed: false, refusal: unapprovedOriginRefusal(value, url, origin, kind) }
   }
-  const outsidePath = pathRefusal(value, url, origin, kind, candidates)
+  const outsidePath = pathRefusal({ value, url, origin, kind, candidates })
   if (outsidePath) return { allowed: false, refusal: outsidePath }
   const shape = kind === 'script' ? VERSIONED_SCRIPT_PATHS[origin] : undefined
   if (shape && !shape.test(url.pathname)) {

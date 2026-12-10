@@ -60,13 +60,15 @@ function checkedChange(op: Extract<DocumentOp, { type: 'setFields' | 'setStyle' 
   return next
 }
 
-function checkPrior(
-  target: Held,
-  targetId: string,
-  op: Extract<DocumentOp, { type: 'setFields' | 'setStyle' }>,
-  fields: readonly string[],
-  index: number,
-): void {
+interface PriorCheck {
+  target: Held
+  targetId: string
+  op: Extract<DocumentOp, { type: 'setFields' | 'setStyle' }>
+  fields: readonly string[]
+  index: number
+}
+
+function checkPrior({ target, targetId, op, fields, index }: PriorCheck): void {
   for (const field of fields) {
     const expected = op.priorAbsent.includes(field) ? undefined : op.prior[field]
     if (!sameValue(target[field], expected))
@@ -94,7 +96,7 @@ function applyInsert(document: HeldDocument, op: Extract<DocumentOp, { type: 'in
 function applyStyle(document: HeldDocument, op: Extract<DocumentOp, { type: 'setStyle' }>, index: number): void {
   const target = document.style ?? {}
   const fields = checkedChange(op, DOCUMENT_STYLE_FIELDS, index)
-  checkPrior(target, document.id, op, fields, index)
+  checkPrior({ target, targetId: document.id, op, fields, index })
   applyChange(target, op, fields)
   if (Object.keys(target).length === 0) delete document.style
   else document.style = target
@@ -103,7 +105,7 @@ function applyStyle(document: HeldDocument, op: Extract<DocumentOp, { type: 'set
 function applyRoot(document: HeldDocument, op: Extract<DocumentOp, { id: string }>, index: number): void {
   if (op.type !== 'setFields' || op.id !== document.id) refuse(index, op, `node "${op.id}" is missing`)
   const fields = checkedChange(op, DOCUMENT_ROOT_FIELDS, index)
-  checkPrior(document, document.id, op, fields, index)
+  checkPrior({ target: document, targetId: document.id, op, fields, index })
   applyChange(document, op, fields)
 }
 
@@ -142,7 +144,7 @@ function applyNodeSet(op: Extract<DocumentOp, { type: 'setFields' | 'setContent'
     return
   }
   const fields = checkedChange(op, model.settable, index)
-  checkPrior(found.node, found.node.id, op, fields, index)
+  checkPrior({ target: found.node, targetId: found.node.id, op, fields, index })
   applyChange(found.node, op, fields)
 }
 
@@ -162,13 +164,13 @@ function applyMember(document: HeldDocument, op: Extract<DocumentOp, { type: 'se
   if (op.to) {
     const item = findDocumentNode(document, op.item)?.node
     if (item?.type !== 'item') refuse(index, op, `section "${op.section}" item "${op.item}" is missing`)
-    items = insertAfter(
-      items,
-      op.item,
-      op.to.after,
-      (id) => id,
-      (reason) => refuse(index, op, `section "${op.section}" item "${op.item}": ${reason}`),
-    )
+    items = insertAfter({
+      entries: items,
+      entry: op.item,
+      after: op.to.after,
+      identify: (id) => id,
+      refuse: (reason) => refuse(index, op, `section "${op.section}" item "${op.item}": ${reason}`),
+    })
   }
   section['items'] = items
 }

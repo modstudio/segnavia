@@ -16,7 +16,7 @@ describe('changedEntities', () => {
     const first = before.items[0]
     if (!first) throw new Error('test board has no item')
     const after = { ...before, items: [{ ...first, x: 10 }] }
-    expect(changedEntities(before, after, shapes, 'concise')).toEqual([{ kind: 'item', id: 'a' }])
-    expect(changedEntities(before, after, shapes, 'full')[0]?.box).toEqual({ x: 10, y: 0, width: 100, height: 50 })
+    expect(changedEntities({ before, after, shapes, detail: 'concise' })).toEqual([{ kind: 'item', id: 'a' }])
+    expect(changedEntities({ before, after, shapes, detail: 'full' })[0]?.box).toEqual({ x: 10, y: 0, width: 100, height: 50 })
   })
 })

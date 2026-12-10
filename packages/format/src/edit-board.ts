@@ -80,7 +80,7 @@ export function editBoard(
     board: current,
     document: editedDocument,
     batch: { base: fingerprintDocument(document), ops: diffDocuments(document, editedDocument) },
-    changed: changedEntities(board, current, currentShapes, detail, shapes.shapes),
+    changed: changedEntities({ before: board, after: current, shapes: currentShapes, detail, previousShapes: shapes.shapes }),
     adjustments: detail === 'full' ? fullAdjustments(current, currentShapes, uniqueAdjustments) : uniqueAdjustments,
     detail,
   }

@@ -62,7 +62,11 @@ function labelAdd(context: CommandContext, command: BoardCommandOf<'label-add'>)
       id: identity.id,
       detail: 'Placed the label at the first free spot.',
     })
-  return settled(context, intended, shapes, [identity.id], adjustments, placementEstimatedLabels(placement))
+  return settled(context, intended, shapes, {
+    touched: [identity.id],
+    adjustments,
+    usedEstimatedLabels: placementEstimatedLabels(placement),
+  })
 }
 
 function labelRemove(context: CommandContext, command: BoardCommandOf<'label-remove'>): CommandResult {
@@ -72,7 +76,7 @@ function labelRemove(context: CommandContext, command: BoardCommandOf<'label-rem
   const removed = new Set(labels.map((label) => label.id))
   const intended = { ...context.board, labels: context.board.labels.filter((label) => !removed.has(label.id)) }
   const shapes = { ...context.shapes, labels: Object.fromEntries(Object.entries(context.shapes.labels).filter(([id]) => !removed.has(id))) }
-  return settled(context, intended, shapes, [...removed], [])
+  return settled(context, intended, shapes, { touched: [...removed], adjustments: [] })
 }
 
 function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>): CommandResult {
@@ -103,9 +107,13 @@ function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>)
     const placement = placeBoardEntityTarget(intended, shapes, { kind: 'label', id: label.id }, command.target)
     intended = placement.board
     adjustments.push(...placementAdjustments(context, placement))
-    return settled(context, intended, shapes, [label.id], adjustments, placementEstimatedLabels(placement))
+    return settled(context, intended, shapes, {
+      touched: [label.id],
+      adjustments,
+      usedEstimatedLabels: placementEstimatedLabels(placement),
+    })
   }
-  return settled(context, intended, shapes, [label.id], adjustments)
+  return settled(context, intended, shapes, { touched: [label.id], adjustments })
 }
 
 export const LABEL_COMMAND_HANDLERS: Record<

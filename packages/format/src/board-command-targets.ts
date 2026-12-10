@@ -164,13 +164,18 @@ function collisionEntities(board: Board, shapes: BoardShapes, subject: BoardPlac
   ]
 }
 
-function clearBeside(
-  board: Board,
-  shapes: BoardShapes,
-  subject: BoardPlacementSubject,
-  reference: ReturnType<typeof resolveEntity>,
-  side: PhysicalSide,
-): { board: Board; nudges: BoardTargetPlacement['nudges'] } {
+interface ClearBesideInput {
+  board: Board
+  shapes: BoardShapes
+  subject: BoardPlacementSubject
+  reference: ReturnType<typeof resolveEntity>
+  side: PhysicalSide
+}
+
+function clearBeside({ board, shapes, subject, reference, side }: ClearBesideInput): {
+  board: Board
+  nudges: BoardTargetPlacement['nudges']
+} {
   const entities = collisionEntities(board, shapes, subject, reference)
   const nudges: BoardTargetPlacement['nudges'] = []
   let next = board
@@ -236,7 +241,7 @@ export function placeBoardEntityTarget(
           ? { x: startX, y: beside.y - SECTION_GAP - moving.height }
           : { x: startX, y: beside.y + beside.height + SECTION_GAP }
   const placed = moveSubjectTo(board, shapes, subject, point)
-  const cleared = clearBeside(placed, shapes, subject, reference, side)
+  const cleared = clearBeside({ board: placed, shapes, subject, reference, side })
   return {
     board: cleared.board,
     nudges: cleared.nudges,

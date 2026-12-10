@@ -16,7 +16,14 @@ export function refineRecords(
   const templates = new Map(document.templates.map((template) => [template.name, template]))
   const hostSlots = new Set(document.data?.slots?.map((slot) => slot.key) ?? [])
   for (const { node: record, path } of collectRecords(document.children)) {
-    refineRecord(document, record, path, record.template === undefined ? undefined : templates.get(record.template), hostSlots, ctx)
+    refineRecord({
+      document,
+      record,
+      path,
+      template: record.template === undefined ? undefined : templates.get(record.template),
+      hostSlots,
+      ctx,
+    })
   }
 }
 
@@ -86,14 +93,16 @@ export function recordBodyFlow(record: Extract<DocumentNode, { type: 'record' }>
   return children?.length === 1 && children[0]?.type === 'flow' ? children[0] : undefined
 }
 
-function refineRecord(
-  document: Parameters<typeof refineRecords>[0],
-  record: Extract<DocumentNode, { type: 'record' }>,
-  path: DocumentNodePath,
-  template: TemplateNode | undefined,
-  hostSlots: ReadonlySet<string>,
-  ctx: z.RefinementCtx,
-): void {
+interface RecordRefinement {
+  document: Parameters<typeof refineRecords>[0]
+  record: Extract<DocumentNode, { type: 'record' }>
+  path: DocumentNodePath
+  template: TemplateNode | undefined
+  hostSlots: ReadonlySet<string>
+  ctx: z.RefinementCtx
+}
+
+function refineRecord({ document, record, path, template, hostSlots, ctx }: RecordRefinement): void {
   const recordName = record.id ?? path.join('.')
   const hasBody = refineRecordShape(record, recordName, path, ctx)
   if (record.template !== undefined && !template)
@@ -102,12 +111,12 @@ function refineRecord(
       path: [...path, 'template'],
       message: `record template ${JSON.stringify(record.template)} is not defined; define template ${JSON.stringify(record.template)} to clear this refusal`,
     })
-  refineRecordBody(template, hasBody, recordName, path, ctx)
+  refineRecordBody({ template, hasBody, recordName, path, ctx })
   if (!template) {
     refineContinuousRecord(document, recordName, path, ctx)
     return
   }
-  refineRecordTemplate(document, record, recordName, path, template, hostSlots, ctx)
+  refineRecordTemplate({ document, record, recordName, path, template, hostSlots, ctx })
   refineContinuousRecord(document, recordName, path, ctx)
 }
 
@@ -144,13 +153,15 @@ function refineRecordShape(
   return hasBody
 }
 
-function refineRecordBody(
-  template: TemplateNode | undefined,
-  hasBody: boolean,
-  recordName: string,
-  path: DocumentNodePath,
-  ctx: z.RefinementCtx,
-): void {
+interface RecordBodyRefinement {
+  template: TemplateNode | undefined
+  hasBody: boolean
+  recordName: string
+  path: DocumentNodePath
+  ctx: z.RefinementCtx
+}
+
+function refineRecordBody({ template, hasBody, recordName, path, ctx }: RecordBodyRefinement): void {
   if (!template || !hasBody) return
   const markers = recordBodyMarkerCount(template.html)
   if (markers !== 1)
@@ -161,15 +172,17 @@ function refineRecordBody(
     })
 }
 
-function refineRecordTemplate(
-  document: Parameters<typeof refineRecords>[0],
-  record: Extract<DocumentNode, { type: 'record' }>,
-  recordName: string,
-  path: DocumentNodePath,
-  template: TemplateNode,
-  hostSlots: ReadonlySet<string>,
-  ctx: z.RefinementCtx,
-): void {
+interface RecordTemplateRefinement {
+  document: Parameters<typeof refineRecords>[0]
+  record: Extract<DocumentNode, { type: 'record' }>
+  recordName: string
+  path: DocumentNodePath
+  template: TemplateNode
+  hostSlots: ReadonlySet<string>
+  ctx: z.RefinementCtx
+}
+
+function refineRecordTemplate({ document, record, recordName, path, template, hostSlots, ctx }: RecordTemplateRefinement): void {
   if (template.parentRules !== undefined) {
     ctx.addIssue({
       code: 'custom',
@@ -200,7 +213,7 @@ function refineRecordTemplate(
       })
   }
   const templatePath = ['templates', document.templates.indexOf(template)]
-  for (const slot of template.slots) refineSlot(record, recordName, path, template, templatePath, slot, hostSlots, ctx)
+  for (const slot of template.slots) refineSlot({ record, recordName, recordPath: path, template, templatePath, slot, hostSlots, ctx })
 }
 
 function refineContinuousRecord(
@@ -217,16 +230,18 @@ function refineContinuousRecord(
     })
 }
 
-function refineSlot(
-  record: Extract<DocumentNode, { type: 'record' }>,
-  recordName: string,
-  recordPath: DocumentNodePath,
-  template: TemplateNode,
-  templatePath: DocumentNodePath,
-  slot: NonNullable<TemplateNode['slots']>[number],
-  hostSlots: ReadonlySet<string>,
-  ctx: z.RefinementCtx,
-): void {
+interface RecordSlotRefinement {
+  record: Extract<DocumentNode, { type: 'record' }>
+  recordName: string
+  recordPath: DocumentNodePath
+  template: TemplateNode
+  templatePath: DocumentNodePath
+  slot: NonNullable<TemplateNode['slots']>[number]
+  hostSlots: ReadonlySet<string>
+  ctx: z.RefinementCtx
+}
+
+function refineSlot({ record, recordName, recordPath, template, templatePath, slot, hostSlots, ctx }: RecordSlotRefinement): void {
   if (slot.required && record.values?.[slot.key] === undefined)
     ctx.addIssue({
       code: 'custom',

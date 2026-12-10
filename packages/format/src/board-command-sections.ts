@@ -86,14 +86,11 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
     const placement = placeBoardEntityTarget(intended, context.shapes, { kind: 'section', id: identity.id }, command.target)
     intended = placement.board
     adjustments.push(...placementAdjustments(context, placement))
-    return settled(
-      context,
-      intended,
-      context.shapes,
-      [identity.id, ...ids],
-      [...shapeAdjustments(context, ids), ...adjustments],
-      placementEstimatedLabels(placement),
-    )
+    return settled(context, intended, context.shapes, {
+      touched: [identity.id, ...ids],
+      adjustments: [...shapeAdjustments(context, ids), ...adjustments],
+      usedEstimatedLabels: placementEstimatedLabels(placement),
+    })
   } else if (ids.length === 0) {
     const placement = placeBoardEntityTarget(intended, context.shapes, { kind: 'section', id: identity.id }, { free: true })
     intended = placement.board
@@ -104,7 +101,10 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
       detail: 'Placed the empty section at the first free spot.',
     })
   }
-  return settled(context, intended, context.shapes, [identity.id, ...ids], [...shapeAdjustments(context, ids), ...adjustments])
+  return settled(context, intended, context.shapes, {
+    touched: [identity.id, ...ids],
+    adjustments: [...shapeAdjustments(context, ids), ...adjustments],
+  })
 }
 
 function boardStartX(direction: Board['direction'], start: number, width: number): number {
@@ -120,7 +120,7 @@ function sectionRemove(context: CommandContext, command: BoardCommandOf<'section
   const section = resolveSection(context.board, command.section)
   let intended: Board = { ...context.board, sections: context.board.sections.filter((entry) => entry.id !== section.id) }
   if (command.members === 'remove') intended = removeItems(intended, section.items)
-  return settled(context, intended, context.shapes, [section.id, ...section.items], [])
+  return settled(context, intended, context.shapes, { touched: [section.id, ...section.items], adjustments: [] })
 }
 
 function memberMismatch(section: BoardSection, ids: readonly string[]): { missing: string[]; extra: string[] } {
@@ -129,14 +129,16 @@ function memberMismatch(section: BoardSection, ids: readonly string[]): { missin
   return { missing: section.items.filter((id) => !actual.has(id)), extra: ids.filter((id) => !expected.has(id)) }
 }
 
-function withSectionLayout(
-  context: CommandContext,
-  section: BoardSection,
-  nextSection: BoardSection,
-  requested: readonly string[] | undefined,
-  layout: BoardCommandOf<'section-set'>['layout'],
-  adjustments: BoardEditAdjustment[],
-): BoardSection {
+interface SectionLayoutChange {
+  context: CommandContext
+  section: BoardSection
+  nextSection: BoardSection
+  requested: readonly string[] | undefined
+  layout: BoardCommandOf<'section-set'>['layout']
+  adjustments: BoardEditAdjustment[]
+}
+
+function withSectionLayout({ context, section, nextSection, requested, layout, adjustments }: SectionLayoutChange): BoardSection {
   const nextLayout = layout ?? section.layout ?? 'auto'
   if (nextLayout === 'manual') {
     const { cells: _cells, ...withoutCells } = nextSection
@@ -185,20 +187,17 @@ function sectionSet(context: CommandContext, command: BoardCommandOf<'section-se
   }
   const wasManual = section.layout === 'manual'
   const nextLayout = command.layout ?? section.layout ?? 'auto'
-  const nextSection = withSectionLayout(context, section, changedSection, requested, command.layout, adjustments)
+  const nextSection = withSectionLayout({ context, section, nextSection: changedSection, requested, layout: command.layout, adjustments })
   let intended: Board = {
     ...context.board,
     sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)),
   }
   if (nextLayout !== 'manual' && (requested || (wasManual && command.layout === 'auto')))
     intended = layoutSection(intended, context.shapes, section.id)
-  return settled(
-    context,
-    intended,
-    context.shapes,
-    [section.id, ...section.items],
-    [...shapeAdjustments(context, section.items), ...adjustments],
-  )
+  return settled(context, intended, context.shapes, {
+    touched: [section.id, ...section.items],
+    adjustments: [...shapeAdjustments(context, section.items), ...adjustments],
+  })
 }
 
 export const SECTION_COMMAND_HANDLERS: Record<
