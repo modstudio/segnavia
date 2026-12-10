@@ -1,4 +1,3 @@
-import { isUnknownArray, withoutFields } from './closed-object.ts'
 import type { PreflightRegion } from './fill.ts'
 import { FIT_STRATEGIES } from './fit.ts'
 import type { FontFailure } from './fonts.ts'
@@ -283,7 +282,7 @@ export function boundPreflightReport(
       .flatMap(boundedPreflightRegion)
     return { pageCount: Math.min(pageCount, limits.pages), pages, fits, regions }
   }
-  const entries = isUnknownArray(input.entries) ? input.entries : []
+  const entries: readonly unknown[] = Array.isArray(input.entries) ? input.entries : []
   const facts = boundedPreflightFacts(input.facts)
   const coverage = (() => {
     const countCoverage = (value: unknown, limit: number): PreflightCountCoverage | undefined => {
@@ -349,7 +348,14 @@ export function boundPreflightReport(
     const check = limits.checks.indexOf(a.check) - limits.checks.indexOf(b.check)
     return check || a.order - b.order
   })
-  const cleanIssues = issues.map((issue) => withoutFields(issue, ['order']))
+  const cleanIssues: PreflightIssue[] = issues.map((issue) => ({
+    check: issue.check,
+    subject: issue.subject,
+    message: issue.message,
+    ...(issue.location === undefined ? {} : { location: issue.location }),
+    id: issue.id,
+    severity: issue.severity,
+  }))
   const status = cleanIssues.some((issue) => issue.severity === 'error') ? 'errors' : cleanIssues.length ? 'warnings' : 'clean'
   return { status, issues: cleanIssues, omitted, facts, coverage }
 }
