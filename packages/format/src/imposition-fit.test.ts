@@ -1,11 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  FULL_PAGE_SIZE,
-  fitPage,
-  type ImpositionPlacement,
-  PX_PER_MM,
-  pagePlacementLayout,
-} from './index.ts'
+import { FULL_PAGE_SIZE, fitPage, type ImpositionPlacement, PX_PER_MM, pagePlacementLayout } from './index.ts'
 
 const placement = (overrides: Partial<ImpositionPlacement> = {}): ImpositionPlacement => ({
   page: 0,

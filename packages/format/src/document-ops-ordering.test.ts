@@ -3,21 +3,14 @@ import { Document } from './document.ts'
 import { applyOps } from './document-apply.ts'
 import { diffDocuments } from './document-diff.ts'
 import { fingerprintDocument } from './document-fingerprint.ts'
-import { inverseBatch, invertOps } from './document-invert.ts'
-import { DocumentBatch, DocumentOp, type DocumentOp as DocumentOpValue } from './document-op.ts'
+import { invertOps } from './document-invert.ts'
+import type { DocumentOp } from './document-op.ts'
 import { DOCUMENT_NODE_MODEL } from './document-op-model.ts'
-import {
-  generatedCandidateDocuments,
-  generatedDocument,
-  generatedDocumentOfKind,
-  randomEdit,
-  sampledNodeTypes,
-} from './document-op-test-helper.ts'
-import { batch, firstNode, PROPERTY_CASES } from './document-ops-property-test-helper.ts'
+import { generatedCandidateDocuments, generatedDocument, generatedDocumentOfKind, sampledNodeTypes } from './document-op-test-helper.ts'
+import { batch } from './document-ops-property-test-helper.ts'
 import { rebaseOps } from './document-rebase.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas } from './json-schemas.ts'
-import { reflectCall } from './reflect-call-test-helper.ts'
 
 const HEBREW = 'בְּרֵאשִׁ֖ית בָּרָ֣א'
 
@@ -210,4 +203,3 @@ test('fingerprints canonical parsed JSON independently of object key order', () 
   expect(fingerprintDocument(reordered)).toBe(fingerprintDocument(document))
   expect(fingerprintDocument(document)).toMatch(/^fnv1a64:[0-9a-f]{16}$/)
 })
-

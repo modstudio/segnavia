@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Document } from './document.ts'
-import { BOARD_SETTING_CASES, firstDocumentChildId } from './document-test-helper.ts'
+import { firstDocumentChildId } from './document-test-helper.ts'
 
 function ids(prefix = 'id') {
   let value = 0
@@ -51,7 +51,6 @@ test('refuses duplicate node ids with both nodes and the clearance', () => {
     ),
   ).toThrow(/id "same".*section.*flow.*change or remove one id to clear this refusal/)
 })
-
 
 describe('Document', () => {
   test('refuses nested root fields that each profile does not lower', () => {

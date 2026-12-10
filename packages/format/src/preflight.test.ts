@@ -1,14 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  appendSlotOversetEntries,
   boundPreflightReport,
-  fontMissingEntries,
   PREFLIGHT_CHECKS,
   PREFLIGHT_ISSUES_PER_CHECK,
   PREFLIGHT_PAGES_LIMIT,
   PREFLIGHT_PRESETS,
-  PREFLIGHT_SLOTS_LIMIT,
-  type PreflightEntry,
   preflightEnabled,
   preflightRefusal,
   resolvePreflightProfile,
@@ -230,5 +226,4 @@ describe('boundPreflightReport', () => {
       },
     ])
   })
-
 })

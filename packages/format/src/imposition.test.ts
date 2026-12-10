@@ -1,14 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  FULL_PAGE_SIZE,
-  fitPage,
-  Imposition,
-  type ImpositionPlacement,
-  impose,
-  MAX_IMPOSITION_CELLS,
-  PX_PER_MM,
-  pagePlacementLayout,
-} from './index.ts'
+import { Imposition, impose, MAX_IMPOSITION_CELLS } from './index.ts'
 
 const parse = (overrides: Record<string, unknown> = {}) =>
   Imposition.parse({ paper: 'a4', columns: 2, rows: 2, cell: { width: 80, height: 120 }, ...overrides })
@@ -248,4 +239,3 @@ describe('imposition', () => {
     })
   })
 })
-

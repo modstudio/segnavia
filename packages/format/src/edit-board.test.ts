@@ -4,16 +4,13 @@ import { documentForBoard, editBoardForBoard as editBoard, refusedBoardEditForBo
 import type { ComputedBoardShapes } from './board-shapes.ts'
 import { applyOps } from './document-apply.ts'
 import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
-import { seededEdit } from './edit-board-seeded-test-helper.ts'
 import {
   clearsObstacle,
   defaultResizeX,
-  directionForIndex,
   editRefusal,
   endResizeX,
   hasEditAdjustment,
   inReadingOrder,
-  isAtomicThirdRefusal,
   moveThirdItem,
   onLogicalEnd,
   onLogicalStart,
@@ -40,22 +37,6 @@ const shapes: ComputedBoardShapes = {
 function success(value: ReturnType<typeof editBoard>) {
   if (!value.ok) throw new Error(value.refusal)
   return value
-}
-
-function expectChangedCoverage(before: Board, after: Board, changed: ReadonlySet<string>): void {
-  for (const item of after.items) {
-    const previous = before.items.find((entry) => entry.id === item.id)
-    if (previous && (previous.x !== item.x || previous.y !== item.y || previous.width !== item.width))
-      expect(changed.has(item.id)).toBe(true)
-  }
-  for (const section of after.sections) {
-    const previous = before.sections.find((entry) => entry.id === section.id)
-    if (previous && JSON.stringify(previous.rectangle) !== JSON.stringify(section.rectangle)) expect(changed.has(section.id)).toBe(true)
-  }
-  for (const label of after.labels) {
-    const previous = before.labels.find((entry) => entry.id === label.id)
-    if (previous && (previous.x !== label.x || previous.y !== label.y)) expect(changed.has(label.id)).toBe(true)
-  }
 }
 
 describe('editBoard item commands', () => {
@@ -301,5 +282,4 @@ describe('editBoard item commands', () => {
     const missing = editBoard(board(), [{ type: 'item-move', items: [{ id: 'a' }], target: { free: true } }], incomplete)
     expect(editRefusal(missing)).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
   })
-
 })

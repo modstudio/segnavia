@@ -1,16 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import {
-  deriveSectionCells,
-  type GridInsertion,
-  gridDropMarkerBox,
-  gridDropTarget,
-  insertIntoGrid,
-  layoutSection,
-  removeFromGrid,
-} from './board-section-grid.ts'
-import { alignTallGridItem, insertLooseAtGridTarget } from './board-section-grid-test-helper.ts'
-import { SECTION_GAP, SECTION_PADDING, SECTION_TITLE_ROOM } from './board-sections.ts'
+import { type GridInsertion, gridDropTarget, insertIntoGrid, layoutSection, removeFromGrid } from './board-section-grid.ts'
+import { insertLooseAtGridTarget } from './board-section-grid-test-helper.ts'
+import { SECTION_PADDING } from './board-sections.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
 const shapes = {
@@ -55,7 +47,6 @@ function fixture(direction: Board['direction'] = 'ltr'): Board {
     ],
   }
 }
-
 
 describe('auto section grid edits', () => {
   test('inserts several ids together and shifts only the target row', () => {

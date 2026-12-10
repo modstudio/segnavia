@@ -278,5 +278,4 @@ describe('Document', () => {
       }),
     ).toThrow('hebrew range 1 to 9999')
   })
-
 })

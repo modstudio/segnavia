@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { isDefinedBookContents, isDefinedDesignedSection, isDefinedTemplatedSection } from './book-section-test-helper.ts'
+import { isDefinedBookContents, isDefinedDesignedSection } from './book-section-test-helper.ts'
 import { identifiedBookInput } from './book-test-helper.ts'
 import { Book, isBookContents, jsonSchemas, noteMarkerIssues, resolveBookPagination } from './index.ts'
 
@@ -252,5 +252,4 @@ describe('book', () => {
     const result = Book.safeParse(input({ mode: 'paginated', page, chapters: [{ kind: 'designed', pages: [] }, chapter] }))
     expect(JSON.stringify(result.error?.issues)).toContain('a designed section needs at least one page')
   })
-
 })

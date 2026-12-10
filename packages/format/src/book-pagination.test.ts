@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { isDefinedBookContents, isDefinedDesignedSection, isDefinedTemplatedSection } from './book-section-test-helper.ts'
+import { isDefinedTemplatedSection } from './book-section-test-helper.ts'
 import { identifiedBookInput } from './book-test-helper.ts'
-import { Book, isBookContents, jsonSchemas, noteMarkerIssues, resolveBookPagination } from './index.ts'
+import { Book, jsonSchemas, resolveBookPagination } from './index.ts'
 
 const chapter = { title: 'Chapter', html: '<p>Text</p>' }
 const page = { paper: 'a5' as const, margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } }
 const input = (overrides: Record<string, unknown> = {}) =>
   identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [chapter], ...overrides })
-
 
 describe('book', () => {
   test('kind designed without pages is refused even when flowing fields are present', () => {

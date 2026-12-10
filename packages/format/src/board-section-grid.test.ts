@@ -1,15 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import {
-  deriveSectionCells,
-  type GridInsertion,
-  gridDropMarkerBox,
-  gridDropTarget,
-  insertIntoGrid,
-  layoutSection,
-  removeFromGrid,
-} from './board-section-grid.ts'
-import { alignTallGridItem, insertLooseAtGridTarget } from './board-section-grid-test-helper.ts'
+import { deriveSectionCells, gridDropMarkerBox, gridDropTarget, layoutSection } from './board-section-grid.ts'
+import { alignTallGridItem } from './board-section-grid-test-helper.ts'
 import { SECTION_GAP, SECTION_PADDING, SECTION_TITLE_ROOM } from './board-sections.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
@@ -22,10 +14,6 @@ const shapes = {
     loose: { width: 100, height: 100 },
   },
   labels: {},
-}
-
-function insert(board: Board, ids: readonly string[], target: GridInsertion['target']): Board {
-  return insertIntoGrid(board, shapes, { section: 'grid', ids, target })
 }
 
 function fixture(direction: Board['direction'] = 'ltr'): Board {
@@ -174,4 +162,3 @@ describe('auto section grid geometry', () => {
     expect(gridDropMarkerBox(laidOut, shapes, 'grid', { anchor: 'tall', side: 'before', axis: 'row' })?.x).toBe(SECTION_PADDING + 100)
   })
 })
-

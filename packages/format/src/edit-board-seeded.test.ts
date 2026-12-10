@@ -1,23 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import { documentForBoard, editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
+import { documentForBoard, editBoardForBoard as editBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
 import { applyOps } from './document-apply.ts'
-import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
+import { boardFromDocument } from './document-lowering.ts'
 import { seededEdit } from './edit-board-seeded-test-helper.ts'
-import {
-  clearsObstacle,
-  defaultResizeX,
-  directionForIndex,
-  editRefusal,
-  endResizeX,
-  hasEditAdjustment,
-  inReadingOrder,
-  isAtomicThirdRefusal,
-  moveThirdItem,
-  onLogicalEnd,
-  onLogicalStart,
-} from './edit-board-test-helper.ts'
+import { directionForIndex, isAtomicThirdRefusal } from './edit-board-test-helper.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
 const item = (id: string, address = id, x = 0) => ({ id, kind: 'page' as const, address, x, y: 0, width: 100 })
@@ -57,7 +45,6 @@ function expectChangedCoverage(before: Board, after: Board, changed: ReadonlySet
     if (previous && (previous.x !== label.x || previous.y !== label.y)) expect(changed.has(label.id)).toBe(true)
   }
 }
-
 
 describe('editBoard item commands', () => {
   test('a bad third command returns no board or ops and leaves the input untouched', () => {

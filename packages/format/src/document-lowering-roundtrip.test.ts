@@ -1,52 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { ZodError } from 'zod'
 import { Board } from './board.ts'
-import { Book, bookSectionOpensFacts } from './book.ts'
+import { Book } from './book.ts'
 import { identifiedBookInput } from './book-test-helper.ts'
-import { Deck } from './deck.ts'
 import { Document } from './document.ts'
-import { documentBookDivisions } from './document-book-items.ts'
-import {
-  boardFromDocument,
-  bookFromDocument,
-  deckFromDocument,
-  documentFromBoard,
-  pageFromDocument,
-  printedFromDocument,
-} from './document-lowering.ts'
+import { boardFromDocument, bookFromDocument, documentFromBoard } from './document-lowering.ts'
 import { bookItemNumbering, expectFlowingBookItem } from './document-lowering-test-helper.ts'
-import type { DocumentNode } from './document-nodes.ts'
-import { expectDefined } from './expect-defined.test-helper.ts'
-import { Page } from './page.ts'
 
-const hebrewPageFixture = {
-  html: '<h1 style="font-family:sans-serif">שלום</h1><p>A page set right to left.</p>',
-  size: { width: 600, height: 'auto' as const },
-  dir: 'rtl' as const,
-  lang: 'he',
-}
-const printedPagesFixture = {
-  html: '<style>body{font:14px sans-serif}</style><p>עברית-1 flowing body</p><p class="forced">עברית-2 flowing body</p>',
-  lang: 'he',
-  dir: 'rtl' as const,
-  print: { paper: 'letter' as const },
-  printedPages: {
-    parents: [
-      {
-        name: 'body',
-        margin: { blockStart: 18, blockEnd: 18, inlineStart: 22, inlineEnd: 12 },
-        regions: { foot: { edge: 'blockEnd', html: '<footer data-motif="printed-foot"></footer>' } },
-      },
-      {
-        name: 'first',
-        basedOn: 'body',
-        margin: { blockStart: 30, blockEnd: 18, inlineStart: 22, inlineEnd: 12 },
-        regions: { head: { edge: 'blockStart', html: '<header data-motif="printed-head"></header>' } },
-      },
-    ],
-    parentRules: [{ when: { position: 'documentFirst' }, parent: 'first' }, { parent: 'body' }],
-  },
-}
 const hebrewBookFixture = {
   title: 'ספר ההפלגה',
   mode: 'paginated' as const,
@@ -72,19 +31,6 @@ const hebrewBookFixture = {
     { title: 'החוף הרחוק', html: '<h1 id="far-shore">החוף הרחוק</h1><p>בקצה המסע נמצא חוף חדש.</p>' },
   ],
 }
-
-function continueRefusalAt(children: unknown[], index: number, field: string, divided: boolean): boolean {
-  const documentChildren = divided ? [{ type: 'division', name: 'body', children }] : children
-  try {
-    Document.parse({ type: 'document', kind: 'book', title: 'Book', mode: 'continuous', children: documentChildren })
-    throw new Error('the continue policy should refuse this document')
-  } catch (error) {
-    if (!(error instanceof ZodError)) throw error
-    const prefix = divided ? ['children', 0, 'children'] : ['children']
-    return error.issues.some((issue) => issue.path.join('.') === [...prefix, index, field].join('.'))
-  }
-}
-
 
 describe('Document lowering', () => {
   test('lowers the Hebrew sefer demo shape to its current parsed value', () => {

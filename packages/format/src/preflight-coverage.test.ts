@@ -3,23 +3,20 @@ import {
   appendSlotOversetEntries,
   boundPreflightReport,
   fontMissingEntries,
-  PREFLIGHT_CHECKS,
-  PREFLIGHT_ISSUES_PER_CHECK,
   PREFLIGHT_PAGES_LIMIT,
   PREFLIGHT_PRESETS,
   PREFLIGHT_SLOTS_LIMIT,
   type PreflightEntry,
-  preflightEnabled,
   preflightRefusal,
-  resolvePreflightProfile,
 } from './preflight.ts'
-import { countIndexedRead, preflightEntry as entry } from './preflight-test-helper.ts'
-import { reflectCall } from './reflect-call-test-helper.ts'
+import { preflightEntry as entry } from './preflight-test-helper.ts'
 
 const facts = {
   pageCount: 1,
   pages: [{ folio: '1', first: 'a', last: 'z' }],
   fits: [{ subject: 'held', group: 'sidebar', values: { size: '9px' } }],
+  regions: [],
+}
 
 describe('boundPreflightReport', () => {
   test('uses singular and plural slide wording when the counted unit is a slide', () => {

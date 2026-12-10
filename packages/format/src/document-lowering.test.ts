@@ -1,20 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { ZodError } from 'zod'
-import { Board } from './board.ts'
 import { Book, bookSectionOpensFacts } from './book.ts'
-import { identifiedBookInput } from './book-test-helper.ts'
 import { Deck } from './deck.ts'
 import { Document } from './document.ts'
 import { documentBookDivisions } from './document-book-items.ts'
-import {
-  boardFromDocument,
-  bookFromDocument,
-  deckFromDocument,
-  documentFromBoard,
-  pageFromDocument,
-  printedFromDocument,
-} from './document-lowering.ts'
-import { bookItemNumbering, expectFlowingBookItem } from './document-lowering-test-helper.ts'
+import { bookFromDocument, deckFromDocument, pageFromDocument, printedFromDocument } from './document-lowering.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 import { Page } from './page.ts'
@@ -46,31 +36,6 @@ const printedPagesFixture = {
     ],
     parentRules: [{ when: { position: 'documentFirst' }, parent: 'first' }, { parent: 'body' }],
   },
-}
-const hebrewBookFixture = {
-  title: 'ספר ההפלגה',
-  mode: 'paginated' as const,
-  page: { paper: 'a5' as const, margin: { blockStart: 16, blockEnd: 16, inlineStart: 18, inlineEnd: 12 } },
-  dir: 'rtl' as const,
-  lang: 'he',
-  numbering: { frontMatter: 'arabic' as const, body: 'hebrew' as const, printed: { frontMatter: true, body: true } },
-  parentPages: [
-    {
-      name: 'sefer',
-      margin: { blockStart: 16, blockEnd: 16, inlineStart: 18, inlineEnd: 12 },
-      regions: { head: { edge: 'blockStart', html: '<header>ספר ההפלגה</header>' } },
-    },
-  ],
-  notes: [{ name: 'commentary', placement: 'book' as const, numbering: 'book' as const, marker: 'arabic' as const, title: 'פירוש' }],
-  contents: { pageNumbers: true, depth: 2 },
-  frontMatter: [
-    { title: 'שער', contents: false, html: '<h1>ספר ההפלגה</h1>' },
-    { kind: 'contents' as const, title: 'תוכן' },
-  ],
-  chapters: [
-    { title: 'התחלה', html: '<h1>התחלה</h1><p>הספינה יצאה אל הים<span data-note="footnote">הערת שוליים על ההפלגה.</span>.</p>' },
-    { title: 'החוף הרחוק', html: '<h1 id="far-shore">החוף הרחוק</h1><p>בקצה המסע נמצא חוף חדש.</p>' },
-  ],
 }
 
 function continueRefusalAt(children: unknown[], index: number, field: string, divided: boolean): boolean {
@@ -292,5 +257,4 @@ describe('Document lowering', () => {
       printedPages: { ...expected.printedPages, numbering: undefined },
     })
   })
-
 })

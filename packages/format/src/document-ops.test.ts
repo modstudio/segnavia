@@ -3,20 +3,11 @@ import { Document } from './document.ts'
 import { applyOps } from './document-apply.ts'
 import { diffDocuments } from './document-diff.ts'
 import { fingerprintDocument } from './document-fingerprint.ts'
-import { inverseBatch, invertOps } from './document-invert.ts'
+import { inverseBatch } from './document-invert.ts'
 import { DocumentBatch, DocumentOp, type DocumentOp as DocumentOpValue } from './document-op.ts'
-import { DOCUMENT_NODE_MODEL } from './document-op-model.ts'
-import {
-  generatedCandidateDocuments,
-  generatedDocument,
-  generatedDocumentOfKind,
-  randomEdit,
-  sampledNodeTypes,
-} from './document-op-test-helper.ts'
+import { generatedDocument, generatedDocumentOfKind, randomEdit } from './document-op-test-helper.ts'
 import { batch, firstNode, PROPERTY_CASES } from './document-ops-property-test-helper.ts'
-import { rebaseOps } from './document-rebase.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
-import { jsonSchemas } from './json-schemas.ts'
 import { reflectCall } from './reflect-call-test-helper.ts'
 
 const HEBREW = 'בְּרֵאשִׁ֖ית בָּרָ֣א'
@@ -231,4 +222,3 @@ describe('document operation refusals', () => {
     expect(() => applyOps(before, batch(before, [op]))).toThrow(/document batch refused: the result is not a valid document \(\[/)
   })
 })
-

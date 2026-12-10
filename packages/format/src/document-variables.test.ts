@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test'
-import { Book } from './book.ts'
 import { Document } from './document.ts'
-import { bookFromDocument } from './document-lowering.ts'
-import { contentVariablePartSchema, refusalIssues } from './document-variables-test-helper.ts'
+import { refusalIssues } from './document-variables-test-helper.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 
 test('parses typed variables and refuses invalid names and references with remedies', () => {
@@ -260,4 +258,3 @@ test('validates head template placements and parts at parse', () => {
     }),
   ).toThrow(/index|count/)
 })
-
