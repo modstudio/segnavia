@@ -150,7 +150,7 @@ describe('video options', () => {
         playerCss: 'x{}',
         slots: { fills: [{ fill }] },
       }).slots,
-    ).toEqual({ fill })
+    ).toEqual({ fill, fills: undefined })
   })
 })
 

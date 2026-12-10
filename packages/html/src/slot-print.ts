@@ -9,9 +9,9 @@ export interface SlotFillEntry {
 }
 
 export interface SlotPrintOptions extends SlotsOptions {
-  fills?: SlotFillEntry[]
+  fills?: SlotFillEntry[] | undefined
   /** When set, copies that would be refused are reported and omitted; the job still refuses if none remain. */
-  skipRefused?: boolean
+  skipRefused?: boolean | undefined
 }
 
 export class SlotFillsConflictError extends Refusal {

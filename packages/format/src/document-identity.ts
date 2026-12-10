@@ -61,6 +61,12 @@ interface DefinitionNode {
   name?: string | undefined
 }
 
+interface IdentifiableNode {
+  type: string
+  id?: string | undefined
+  name?: string | undefined
+}
+
 export type IdentifiedDocument<
   T extends {
     id?: string | undefined
@@ -105,10 +111,7 @@ export function identifyDocument<
 >(document: T, options: DocumentParseOptions = {}): IdentifiedDocument<T> {
   const newId = options.newId ?? defaultNewId
   const seen = new Map<string, string>()
-  const claim = <N extends { type: string; id?: string | undefined; name?: string | undefined }>(
-    node: N,
-    path: string,
-  ): N & { id: string } => {
+  const claim = <N extends IdentifiableNode>(node: N, path: string): N & { id: string } => {
     const id = node.id ?? newId()
     if (!id) {
       const subject = describe(node, path)

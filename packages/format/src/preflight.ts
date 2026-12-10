@@ -138,36 +138,37 @@ export const PREFLIGHT_FITS_LIMIT = 256
 export const PREFLIGHT_FIT_GROUP_LIMIT = 256
 export const PREFLIGHT_FIT_SIZE_LIMIT = 64
 export const PREFLIGHT_FIT_VALUES_LIMIT = FIT_STRATEGIES.length
-export const PREFLIGHT_REGIONS_LIMIT = 256
-export const PREFLIGHT_DROPPED_IDS_LIMIT = 50
-export const PREFLIGHT_REGION_FIELD_LIMIT = 10_000
+export const [PREFLIGHT_REGIONS_LIMIT, PREFLIGHT_DROPPED_IDS_LIMIT, PREFLIGHT_REGION_FIELD_LIMIT] = [256, 50, 10_000] as const
 export const PREFLIGHT_SLOTS_LIMIT = 10_000
+
+interface PreflightBounds {
+  readonly checks: readonly PreflightCheck[]
+  readonly issuesPerCheck: number
+  readonly subject: number
+  readonly message: number
+  readonly folio: number
+  readonly block: number
+  readonly pages: number
+  readonly fits: number
+  readonly fitGroup: number
+  readonly fitSize: number
+  readonly fitValues: number
+  readonly regions?: number | undefined
+  readonly droppedIds?: number | undefined
+  readonly regionCount?: number | undefined
+  readonly regionId?: number | undefined
+  readonly slots?: number | undefined
+}
+
+interface BoundPreflightOptions {
+  readonly unit?: PreflightCoverageUnit | undefined
+  readonly bounds?: PreflightBounds | undefined
+}
+
 export function boundPreflightReport(
   input: { readonly entries: unknown; readonly facts: unknown; readonly omitted?: unknown; readonly coverage?: unknown },
   profile: PreflightProfile,
-  options: {
-    readonly unit?: PreflightCoverageUnit | undefined
-    readonly bounds?:
-      | {
-          readonly checks: readonly PreflightCheck[]
-          readonly issuesPerCheck: number
-          readonly subject: number
-          readonly message: number
-          readonly folio: number
-          readonly block: number
-          readonly pages: number
-          readonly fits: number
-          readonly fitGroup: number
-          readonly fitSize: number
-          readonly fitValues: number
-          readonly regions?: number | undefined
-          readonly droppedIds?: number | undefined
-          readonly regionCount?: number | undefined
-          readonly regionId?: number | undefined
-          readonly slots?: number | undefined
-        }
-      | undefined
-  } = {},
+  options: BoundPreflightOptions = {},
 ): PreflightReport {
   const isCoverageIncompleteEntry = (value: unknown): boolean =>
     !!value && typeof value === 'object' && !Array.isArray(value) && (value as { check?: unknown }).check === 'coverage-incomplete'

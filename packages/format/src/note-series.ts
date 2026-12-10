@@ -118,12 +118,10 @@ function withoutResolvedPresentation(value: unknown): unknown {
 
 export const NoteSeriesEntries = z.array(z.preprocess(withoutResolvedPresentation, NoteSeries))
 
-type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents' | 'contentsLabel'> & {
-  marker?: NoteMarkerValue | undefined
-  preferredMarker?: NoteMarkerValue | undefined
-  contents?: boolean | undefined
-  contentsLabel?: RunText | undefined
-}
+type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents' | 'contentsLabel'> &
+  Partial<Pick<NoteSeriesInput, 'marker' | 'contents' | 'contentsLabel'>> & {
+    preferredMarker?: NoteMarkerValue | undefined
+  }
 
 interface NoteSeriesSettings {
   lang?: string | undefined
@@ -387,9 +385,10 @@ export function noteSeriesIssues(
     if (resolved?.placement === 'book') return
     for (const field of ['contents', 'contentsLabel'] as const) {
       if (item[field] === undefined) continue
+      const placement = String(resolved?.placement ?? item.placement)
       issues.push({
         path: ['notes', index, field],
-        message: `note series ${item.name} uses ${field} with ${String(resolved?.placement ?? item.placement)} placement; remove it, or set placement: 'book'`,
+        message: `note series ${item.name} uses ${field} with ${placement} placement; remove ${field}, or set placement: 'book'`,
       })
     }
   })
