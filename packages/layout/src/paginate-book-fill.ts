@@ -9,6 +9,7 @@ import type {
   PaginateBookRefusal,
   PaginateBookResult,
   PaginatePageFill,
+  PaginatePageRequest,
   PaginatePageNote,
   PaginateUnit,
 } from './paginate-types.ts'
@@ -102,9 +103,11 @@ function lineTooTall(unit: PaginateUnit, textHeight: number): boolean {
 
 function greedyFill(
   input: PaginateBookInput,
-  ...args: [placed: PaginateUnit[], fragments: PaginatePageNote[], units: PaginateUnit[], index: number, textHeight: number]
+  state: { placed: PaginateUnit[]; fragments: PaginatePageNote[] },
+  request: Pick<PaginatePageRequest, 'units' | 'index' | 'textHeight'>,
 ): { placed: PaginateUnit[]; fragments: PaginatePageNote[]; index: number } {
-  const [placed, fragments, units, index, textHeight] = args
+  const { placed, fragments } = state
+  const { units, index, textHeight } = request
   let next = index
   let notes = fragments
   while (next < units.length) {
@@ -137,11 +140,8 @@ function forcePlace(input: PaginateBookInput, unit: PaginateUnit, textHeight: nu
   }
 }
 
-export function fillPage(
-  input: PaginateBookInput,
-  ...args: [units: PaginateUnit[], index: number, pending: PaginatePageNote[], textHeight: number, textArea?: string]
-): PaginatePageFill {
-  const [units, index, pending, textHeight, textArea] = args
+export function fillPage(input: PaginateBookInput, request: PaginatePageRequest): PaginatePageFill {
+  const { units, index, pending, textHeight, textArea } = request
   const held = paginateNotes(withNotes(input, textHeight, { op: 'continue', pending }))
   const incoming = units[index]
   if (held.leftover.length === 0 && incoming && lineTooTall(incoming, textHeight)) {
@@ -150,7 +150,7 @@ export function fillPage(
   const stuck = held.fragments.length === 0 ? held.leftover[0] : undefined
   if (stuck) return { placed: [], fragments: [], index, pending: held.leftover, refusal: noteRefusal(input, stuck.id) }
   if (held.leftover.length > 0) return { placed: [], fragments: held.fragments, index, pending: held.leftover }
-  const filled = greedyFill(input, [], held.fragments, units, index, textHeight)
+  const filled = greedyFill(input, { placed: [], fragments: held.fragments }, { units, index, textHeight })
   const placed = paginateKeeps(filled.placed, units[filled.index], textHeight, held.fragments.length > 0)
   const nextIndex = filled.index - (filled.placed.length - placed.length)
   const fragments = paginateNotes(withNotes(input, textHeight, { op: 'recompute', placed, seed: held.fragments }))

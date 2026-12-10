@@ -54,17 +54,17 @@ export function continuousPageVariables(
 }
 
 export function pageSetPoints(placed: PaginateUnit[]): Record<string, (PaginateVariable & { firstLine: boolean })[]> {
-  const setOnPage = new Map<string, (PaginateVariable & { firstLine: boolean })[]>()
+  const setOnPage: Record<string, (PaginateVariable & { firstLine: boolean })[]> = { __proto__: null }
   const firstUnit = placed[0]
   for (const unit of placed) {
     for (const setPoint of unit.block.variables ?? []) {
       if (setPoint.line !== unit.index) continue
-      const values = setOnPage.get(setPoint.name) ?? []
+      const values = setOnPage[setPoint.name] ?? []
       values.push({ ...setPoint, firstLine: unit === firstUnit })
-      setOnPage.set(setPoint.name, values)
+      setOnPage[setPoint.name] = values
     }
   }
-  return Object.fromEntries(setOnPage)
+  return setOnPage
 }
 
 export function paginateVariables(
@@ -73,19 +73,19 @@ export function paginateVariables(
   declarations: readonly TextVariable[],
 ): { values: Record<string, PaginateVariableValues>; carried: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> } {
   const setOnPage = pageSetPoints(placed)
-  const valueEntries: [string, PaginateVariableValues][] = []
-  const next = new Map(Object.entries(carried))
+  const values: Record<string, PaginateVariableValues> = { __proto__: null }
+  const next: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = { __proto__: null, ...carried }
   for (const declaration of declarations) {
     const onPage = setOnPage[declaration.name] ?? []
     const carriedValue = carried[declaration.name]?.value ?? ''
     const first = onPage[0]?.value ?? carriedValue
     const last = onPage.at(-1)?.value ?? carriedValue
     const firstLine = onPage.find((setPoint) => setPoint.firstLine)
-    valueEntries.push([declaration.name, { start: firstLine?.value ?? carriedValue, first, last }])
+    values[declaration.name] = { start: firstLine?.value ?? carriedValue, first, last }
     const final = onPage.at(-1)
-    if (final) next.set(declaration.name, { value: final.value, ...(final.scope === undefined ? {} : { scope: final.scope }) })
+    if (final) next[declaration.name] = { value: final.value, ...(final.scope === undefined ? {} : { scope: final.scope }) }
   }
-  return { values: Object.fromEntries(valueEntries), carried: Object.fromEntries(next) }
+  return { values, carried: next }
 }
 
 export function resolveVariablesAcrossPages<Page extends { blank: boolean; flow: string }>(
@@ -93,11 +93,13 @@ export function resolveVariablesAcrossPages<Page extends { blank: boolean; flow:
   unitsForPage: (page: Page) => PaginateUnit[],
   declarations: readonly TextVariable[],
 ): Record<string, string>[] {
-  let carried: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = {}
+  let carried: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = { __proto__: null }
   let previousFlow: string | undefined
   return pages.map((page) => {
     if (page.flow !== previousFlow) {
-      carried = Object.fromEntries(Object.entries(carried).filter(([, value]) => value.scope !== 'flow'))
+      const retained: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = { __proto__: null }
+      for (const [name, value] of Object.entries(carried)) if (value.scope !== 'flow') retained[name] = value
+      carried = retained
     }
     previousFlow = page.flow
     if (page.blank) return {}

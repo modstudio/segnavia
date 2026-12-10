@@ -132,9 +132,12 @@ function validateNotes(measurements: Measurements, page: PlanPage, pageNumber: n
 }
 
 function fingerprintRefusal(
-  ...args: [measurements: Measurements, saved: SavedPlan, page: PlanPage, pageNumber: number, pageIndex: number]
+  measurements: Measurements,
+  saved: SavedPlan,
+  page: PlanPage,
+  location: { pageNumber: number; pageIndex: number },
 ): ReplayPlanResult {
-  const [measurements, saved, page, pageNumber, pageIndex] = args
+  const { pageNumber, pageIndex } = location
   const note = noteRemainders(measurements, saved.pages, pageIndex).find((remainder) => remainder.lines.length > 0)
   if (note) return noteRefusal(pageNumber, note.id)
   const remainder = flowRemainders(measurements, saved.pages, pageIndex).flatMap((flow) =>
@@ -208,7 +211,7 @@ function replayPlanWithVersion(
       const variable = firstDifferingVariable(page.variables, actual)
       if (variable && page.fingerprint === pageFingerprint(measurements, page, saved.pages, index))
         return variableRefusal(pageNumber, variable)
-      return fingerprintRefusal(measurements, saved, page, pageNumber, index)
+      return fingerprintRefusal(measurements, saved, page, { pageNumber, pageIndex: index })
     }
   }
   return {

@@ -205,10 +205,14 @@ test('active-node deactivation preserves frozen generated breaks', async () => {
   const frozenResults = frozenBreakResults(generated, frozen)
   expect(frozenResults.map(({ result }) => result.breaks)).toEqual(frozenResults.map(({ expected }) => [...expected]))
   expect(frozenResults.flatMap(({ result }) => result.violations)).not.toContain(true)
-  const embedded = await evaluateScript<{ breakLines: typeof breakLines }>(
-    breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20'),
-    ['breakLines'],
-  )
+  const serializedBreakLines = (
+    items: Parameters<typeof breakLines>[0],
+    widths: Parameters<typeof breakLines>[1],
+    options?: Parameters<typeof breakLines>[2],
+  ): ReturnType<typeof breakLines> => breakLines(items, widths, options)
+  const embedded = await evaluateScript(breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20'), {
+    breakLines: serializedBreakLines,
+  })
   const chunkedBreakLines = embedded.breakLines
   expect(chunkedBreakLines(chunked, [18, 20]).breaks).toEqual([9, 19, 29, 39, 49, 59, 61])
 })

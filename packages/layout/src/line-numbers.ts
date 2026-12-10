@@ -92,31 +92,27 @@ function numberLabel(value: number, system: ResolvedLineNumbers['system']): stri
 }
 
 function restartLineCounter(
-  ...args: [
-    settings: ResolvedLineNumbers,
-    flow: string,
-    chapter: number,
-    previousFlow: string | undefined,
-    previousChapter: number | undefined,
-  ]
+  settings: ResolvedLineNumbers,
+  flow: string,
+  chapter: number,
+  previous: { flow: string | undefined; chapter: number | undefined },
 ): boolean {
-  const [settings, flow, chapter, previousFlow, previousChapter] = args
-  return settings.restart === 'section' && (flow !== previousFlow || chapter !== previousChapter)
+  return settings.restart === 'section' && (flow !== previous.flow || chapter !== previous.chapter)
 }
 
 function appendCountedWindowLines(
-  ...args: [
-    result: CountedPlanLine[],
-    measurements: Measurements,
-    window: NumberWindow,
+  result: CountedPlanLine[],
+  measurements: Measurements,
+  window: NumberWindow,
+  context: {
     pageIndex: number,
     settings: ResolvedLineNumbers,
     state: { counter: number; previousFlow: string | undefined; previousChapter: number | undefined },
-  ]
+  },
 ): void {
-  const [result, measurements, window, pageIndex, settings, state] = args
+  const { pageIndex, settings, state } = context
   for (const held of windowLines(measurements, window)) {
-    if (restartLineCounter(settings, window.flow, held.chapter, state.previousFlow, state.previousChapter)) {
+    if (restartLineCounter(settings, window.flow, held.chapter, { flow: state.previousFlow, chapter: state.previousChapter })) {
       state.counter = settings.start
     }
     result.push({ value: state.counter, page: pageIndex, window, ...held })
@@ -136,7 +132,7 @@ function countedPlanLines(measurements: Measurements, plan: Plan, settings: Reso
   for (const [pageIndex, page] of plan.pages.entries()) {
     if (settings.restart === 'page') state.counter = settings.start
     for (const window of page.windows) {
-      appendCountedWindowLines(result, measurements, window, pageIndex, settings, state)
+      appendCountedWindowLines(result, measurements, window, { pageIndex, settings, state })
     }
   }
   return result

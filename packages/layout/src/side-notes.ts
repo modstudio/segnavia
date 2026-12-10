@@ -16,9 +16,12 @@ export interface PageSideNotes {
 }
 
 function placePageSideNotes(
-  ...args: [measurements: Measurements, page: Plan['pages'][number], pageIndex: number, settings: SideNotes, result: PageSideNotes[]]
+  measurements: Measurements,
+  page: Plan['pages'][number],
+  settings: SideNotes,
+  output: { pageIndex: number; result: PageSideNotes[] },
 ): void {
-  const [measurements, page, pageIndex, settings, result] = args
+  const { pageIndex, result } = output
   for (const window of page.windows) {
     const flow = measurements.flows.find((candidate) => candidate.id === window.flow)
     for (const note of flow?.sideNotes ?? []) {
@@ -37,7 +40,7 @@ function placePageSideNotes(
 
 export function placeSideNotes(measurements: Measurements, plan: Plan, settings: SideNotes): readonly PageSideNotes[] {
   const result: PageSideNotes[] = plan.pages.map((_page, page) => ({ page, notes: [] }))
-  for (const [pageIndex, page] of plan.pages.entries()) placePageSideNotes(measurements, page, pageIndex, settings, result)
+  for (const [pageIndex, page] of plan.pages.entries()) placePageSideNotes(measurements, page, settings, { pageIndex, result })
   return result
 }
 

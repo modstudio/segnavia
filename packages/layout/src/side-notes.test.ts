@@ -1,9 +1,10 @@
 import { expect, test } from 'bun:test'
 import type { Plan } from '@segnavia/format'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 import { flow, input } from './paginate-book.test-helper.ts'
-import { placeSideNotes, stackDownward } from './side-notes.ts'
+import { placeSideNotes, placeSideNotesScript, stackDownward } from './side-notes.ts'
 
-test('places side notes on the page containing their anchor', () => {
+test('places side notes on the page containing their anchor', async () => {
   const measurements = input({
     flows: [
       {
@@ -49,6 +50,9 @@ test('places side notes on the page containing their anchor', () => {
   const placed = placeSideNotes(measurements, plan, { area: 'margin', side: 'start' })
   expect(placed[0]?.notes.map((note) => note.id)).toEqual(['start', 'end'])
   expect(placed[1]).toEqual({ page: 1, notes: [{ id: 'second', top: 25, column: 0, columns: 1, side: 'right' }] })
+  const embedded = await evaluateScript(placeSideNotesScript(), { placeSideNotes, stackDownward })
+  expect(embedded.placeSideNotes(measurements, plan, { area: 'margin', side: 'start' })).toEqual(placed)
+  expect(embedded.stackDownward([{ top: 10, height: 5 }], 2)).toEqual(stackDownward([{ top: 10, height: 5 }], 2))
 })
 
 test('stacks overlapping side notes downward with a gap', () => {

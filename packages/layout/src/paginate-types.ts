@@ -63,6 +63,14 @@ export interface PaginatePageFill {
   done?: boolean | undefined
 }
 
+export interface PaginatePageRequest {
+  units: PaginateUnit[]
+  index: number
+  pending: PaginatePageNote[]
+  textHeight: number
+  textArea?: string | undefined
+}
+
 export type PaginateNotesUsed = (placed: PaginateUnit[], fragments: PaginatePageNote[]) => number
 
 interface PaginateNotesBase {

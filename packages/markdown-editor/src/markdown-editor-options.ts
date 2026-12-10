@@ -20,8 +20,8 @@ function equalValue(left: unknown, right: unknown): boolean {
   )
 }
 
-export function normalizeLockedFences(value: Record<string, string> | undefined): Record<string, string> {
-  return Object.fromEntries(Object.entries(value ?? {}).map(([name, label]) => [name.toLowerCase(), label]))
+export function normalizeLockedFences(value: Readonly<Record<string, unknown>> | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(value ?? {}).map(([name, label]) => [name.toLowerCase(), String(label)]))
 }
 
 export function equalLockedFences(left: Record<string, string>, right: Record<string, string>): boolean {
@@ -32,8 +32,10 @@ export function equalAlertLabels(left: Partial<AlertLabels> | undefined, right: 
   return equalValue(left, right)
 }
 
-export function normalizeAlertLabels(value: Partial<AlertLabels> | undefined): Partial<AlertLabels> | undefined {
-  return value && Object.fromEntries(Object.entries(value))
+export function normalizeAlertLabels(
+  value: Partial<Record<keyof AlertLabels, unknown>> | undefined,
+): Partial<AlertLabels> | undefined {
+  return value && Object.fromEntries(Object.entries(value).map(([kind, label]) => [kind, String(label)]))
 }
 
 export function normalizeFontReferences(value: FontReference[] | undefined): FontReference[] {

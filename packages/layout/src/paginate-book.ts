@@ -34,8 +34,7 @@ function paginateBookWithPageFace(
   faceOf: (index: number, direction: 'ltr' | 'rtl') => { face: 'recto' | 'verso'; side: 'left' | 'right' },
   paginate: typeof paginateSequence,
 ): PaginateBookResult {
-  const pageFiller = (...args: Parameters<typeof fillPage> extends [unknown, ...infer Rest] ? Rest : never): ReturnType<typeof fillPage> =>
-    fillPage(input, ...args)
+  const pageFiller = (request: Parameters<typeof fillPage>[1]): ReturnType<typeof fillPage> => fillPage(input, request)
   return variablesForPages(input, paginate(input, pageFiller, faceOf))
 }
 

@@ -50,11 +50,12 @@ export abstract class MarkdownEditorOptionsElement extends HTMLElement {
     return this.cssValue
   }
 
-  set css(value: string) {
-    if (value === this.cssValue) return
-    this.cssValue = value
-    this.optionRichStyle.textContent = sanitizeBookCss(value).css
-    for (const page of this.optionRichMount.querySelectorAll<HTMLElement & { css: string }>('segnavia-page')) page.css = value
+  set css(value: string | undefined) {
+    const next = String(value ?? '')
+    if (next === this.cssValue) return
+    this.cssValue = next
+    this.optionRichStyle.textContent = sanitizeBookCss(next).css
+    for (const page of this.optionRichMount.querySelectorAll<HTMLElement & { css: string }>('segnavia-page')) page.css = next
   }
 
   get fonts(): FontsOptions | undefined {
@@ -103,8 +104,8 @@ export abstract class MarkdownEditorOptionsElement extends HTMLElement {
     return this.words
   }
 
-  set labels(value: MarkdownEditorLabelsInput) {
-    this.words = markdownEditorLabels(value)
+  set labels(value: MarkdownEditorLabelsInput | undefined) {
+    this.words = markdownEditorLabels(value ?? {})
     for (const atom of this.optionRichMount.querySelectorAll<HTMLElement>(`[${RAW_INLINE_ATTRIBUTE}]`)) labelRawInline(atom, this.words)
   }
 

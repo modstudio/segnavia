@@ -21,18 +21,18 @@ export interface BookPlan extends BookPlanFolioResult, BookPlanDocumentNumbers {
 }
 
 export function numberVariableValue(
-  ...args: [
-    variable: Exclude<Variable, { kind: 'text' }>,
-    page: PaginateBookPage,
-    index: number,
-    recordFolio: string | null,
-    record: { index: number; count: number } | undefined,
+  variable: Exclude<Variable, { kind: 'text' }>,
+  page: PaginateBookPage,
+  index: number,
+  context: {
+    recordFolio: string | null
+    record: { index: number; count: number } | undefined
     folios: BookPlanFolioResult,
     documents: BookPlanDocumentNumbers,
     document: VariableDocumentFacts,
-  ]
+  },
 ): string {
-  const [variable, page, index, recordFolio, record, folios, documents, document] = args
+  const { recordFolio, record, folios, documents, document } = context
   return variableValue(variable, {
     ...(folios.folios[index] === undefined ? {} : { folio: folios.folios[index] }),
     ...(documents.documentFolios[index] === undefined ? {} : { documentFolio: documents.documentFolios[index] }),
@@ -46,17 +46,17 @@ export function numberVariableValue(
 }
 
 export function pagesWithNumberVariables(
-  ...args: [
-    pages: PaginateBookPage[],
-    variables: readonly Variable[],
-    numbering: BookPlanNumbering,
+  pages: PaginateBookPage[],
+  variables: readonly Variable[],
+  numbering: BookPlanNumbering,
+  context: {
     folios: BookPlanFolioResult,
     documents: BookPlanDocumentNumbers,
-    sections?: readonly BookPlanSection[],
-    document?: VariableDocumentFacts,
-  ]
+    sections?: readonly BookPlanSection[] | undefined,
+    document?: VariableDocumentFacts | undefined,
+  },
 ): PaginateBookPage[] {
-  const [pages, variables, numbering, folios, documents, sections = [], document = {}] = args
+  const { folios, documents, sections = [], document = {} } = context
   const countedByFlow = new Map(sections.map((section) => [section.id, section.numbering?.counted !== false]))
   const recordsByFlow = new Map(sections.flatMap((section) => (section.record ? [[section.id, section.record] as const] : [])))
   const numberPages = bookVariablePageNumbers(
@@ -76,11 +76,13 @@ export function pagesWithNumberVariables(
         variable,
         page,
         index,
-        numberPages.recordFolios[index] ?? null,
-        recordsByFlow.get(page.flow),
-        folios,
-        documents,
-        document,
+        {
+          recordFolio: numberPages.recordFolios[index] ?? null,
+          record: recordsByFlow.get(page.flow),
+          folios,
+          documents,
+          document,
+        },
       )
       if (value) resolved[variable.name] = value
     }
@@ -101,10 +103,7 @@ function planBookWithVersion(
     paginated.pages,
     measurements.variables,
     numbering,
-    numbered,
-    documentNumbers,
-    measurements.flows,
-    measurements.document,
+    { folios: numbered, documents: documentNumbers, sections: measurements.flows, document: measurements.document },
   )
   return { ok: true, plan: { version, pages, ...numbered, ...documentNumbers } }
 }

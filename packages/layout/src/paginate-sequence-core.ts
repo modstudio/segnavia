@@ -6,6 +6,7 @@ import type {
   PaginateBookRefusal,
   PaginateFlow,
   PaginatePageFill,
+  PaginatePageRequest,
   PaginatePageNote,
   PaginateSequence,
   PaginateUnit,
@@ -14,9 +15,7 @@ import { initialParentSelection } from './parent-selection.ts'
 
 export interface PaginateSequenceContext {
   input: PaginateBookInput
-  fillPage: (
-    ...args: [units: PaginateUnit[], index: number, pending: PaginatePageNote[], textHeight: number, textArea?: string]
-  ) => PaginatePageFill
+  fillPage: (request: PaginatePageRequest) => PaginatePageFill
   faceOf: (index: number, direction: 'ltr' | 'rtl') => { face: 'recto' | 'verso'; side: 'left' | 'right' }
 }
 
@@ -28,16 +27,16 @@ export interface PaginateSequenceState {
 
 export function sequenceSelected(
   context: PaginateSequenceContext,
-  ...args: [
-    flow: PaginateFlow,
-    opening: boolean,
-    blank: boolean,
-    role: 'body' | 'fixed' | undefined,
-    pageIndex: number,
-    rules?: PaginateFlow['parentRules'],
-  ]
+  flow: PaginateFlow,
+  selection: {
+    opening: boolean
+    blank: boolean
+    role: 'body' | 'fixed' | undefined
+    pageIndex: number
+    rules?: PaginateFlow['parentRules'] | undefined
+  },
 ): { parent: string; face: 'recto' | 'verso'; side: 'left' | 'right' } {
-  const [flow, opening, blank, role, pageIndex, rules = flow.parentRules] = args
+  const { opening, blank, role, pageIndex, rules = flow.parentRules } = selection
   return initialParentSelection(
     flow,
     { opening, blank, ...(role ? { role } : {}), pageIndex, ...(rules ? { rules } : {}) },
@@ -129,7 +128,12 @@ export function needsOpeningBlank(opens: 'recto' | 'verso' | 'any', count: numbe
 
 export function makeBlank(context: PaginateSequenceContext, state: PaginateSequenceState, flow: PaginateFlow): PaginateBookPage {
   const number = state.pages.length + 1
-  const planned = sequenceSelected(context, flow, false, true, 'body', state.physicalOffset + number)
+  const planned = sequenceSelected(context, flow, {
+    opening: false,
+    blank: true,
+    role: 'body',
+    pageIndex: state.physicalOffset + number,
+  })
   return {
     kind: 'blank',
     number,

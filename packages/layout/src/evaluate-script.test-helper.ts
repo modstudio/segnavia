@@ -10,22 +10,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function moduleRecord(value: unknown, names: readonly string[], functionsOnly: boolean): object {
+function moduleRecord<Template extends Record<string, unknown>>(
+  value: unknown,
+  template: Template,
+  functionsOnly: boolean,
+): Template {
   if (!isRecord(value)) throw new Error('Serialized script did not export a module object.')
+  const names = Object.keys(template)
   const defaultKey = 'default'
   const wrapperDefault = value[defaultKey]
   const hasNamedExports = names.every((name) => Object.hasOwn(value, name))
   if (!hasNamedExports && wrapperDefault !== null && typeof wrapperDefault === 'object')
-    return moduleRecord(wrapperDefault, names, functionsOnly)
+    return moduleRecord(wrapperDefault, template, functionsOnly)
   for (const name of names) {
     const entry = Object.entries(value).find(([key]) => key === name)
-    if (!entry || (functionsOnly && typeof entry[1] !== 'function'))
+    const expected = template[name]
+    const wrongFunction =
+      functionsOnly &&
+      (typeof entry?.[1] !== 'function' || typeof expected !== 'function' || entry[1].length !== expected.length)
+    if (!entry || wrongFunction)
       throw new Error(
-        `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function' : ''}; ` +
+        `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function with matching arity' : ''}; ` +
           `exports: ${Object.keys(value).join(',')}; default: ${typeof wrapperDefault} ${String(wrapperDefault).slice(0, 80)}.`,
       )
+    Reflect.set(template, name, entry[1])
   }
-  return value
+  return template
 }
 
 async function importSource(source: string): Promise<unknown> {
@@ -36,15 +46,19 @@ async function importSource(source: string): Promise<unknown> {
   return loaded
 }
 
-export function evaluateScript<T extends object>(script: string, names: readonly string[]): Promise<T>
-export async function evaluateScript(script: string, names: readonly string[]): Promise<object> {
+export async function evaluateScript<Template extends Record<string, (...args: never[]) => unknown>>(
+  script: string,
+  template: Template,
+): Promise<Template> {
   // Keep classic-script declaration semantics inside the data URL module: direct module scope
   // rejects the var aliases of function declarations that shipped frame scripts intentionally use.
-  const source = `export default (function(){\n${script}\nreturn {${names.join(',')}}\n})()`
-  return moduleRecord(await importSource(source), names, true)
+  const source = `export default (function(){\n${script}\nreturn {${Object.keys(template).join(',')}}\n})()`
+  return moduleRecord(await importSource(source), template, true)
 }
 
-export function evaluateModuleSource<T extends object>(source: string, names: readonly string[]): Promise<T>
-export async function evaluateModuleSource(source: string, names: readonly string[]): Promise<object> {
-  return moduleRecord(await importSource(source), names, false)
+export async function evaluateModuleSource<Template extends Record<string, unknown>>(
+  source: string,
+  template: Template,
+): Promise<Template> {
+  return moduleRecord(await importSource(source), template, false)
 }

@@ -61,9 +61,9 @@ function columnStack(placed: PaginateUnit[], from: number, to: number, startY: n
 function emitColumn(
   state: ColumnState,
   placed: PaginateUnit[],
-  ...args: [from: number, to: number, startY: number, column: number, columns: number]
+  range: { from: number; to: number; startY: number; column: number; columns: number },
 ): void {
-  const [from, to, startY, column, columns] = args
+  const { from, to, startY, column, columns } = range
   const first = placed[from]
   const last = placed[to - 1]
   if (!first || !last) return
@@ -85,12 +85,16 @@ function finishColumnRun(state: ColumnState, placed: PaginateUnit[], bottom: num
   if (bottom > state.lowest) state.lowest = bottom
 }
 
-function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], ...args: [from: number, to: number, columns: number]): void {
-  const [from, to, columns] = args
+function layoutColumnRun(
+  state: ColumnState,
+  placed: PaginateUnit[],
+  range: { from: number; to: number; columns: number },
+): void {
+  const { from, to, columns } = range
   const startY = columnBeginY(state, placed, from)
   if (columns <= 1) {
     const laid = columnStack(placed, from, to, startY)
-    emitColumn(state, placed, from, to, startY, 0, 1)
+    emitColumn(state, placed, { from, to, startY, column: 0, columns: 1 })
     finishColumnRun(state, placed, laid.lastBottom, to)
     return
   }
@@ -104,7 +108,7 @@ function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], ...args: [f
     offset += size
     if (size === 0) continue
     const laid = columnStack(placed, start, end, startY)
-    emitColumn(state, placed, start, end, startY, column, columns)
+    emitColumn(state, placed, { from: start, to: end, startY, column, columns })
     if (laid.tallest > tallest) tallest = laid.tallest
   }
   finishColumnRun(state, placed, tallest, to)
@@ -129,7 +133,7 @@ export function paginateColumns(placed: PaginateUnit[]): { windows: PaginateWind
       if (!next || columnCount(next.block) !== columns) break
       end += 1
     }
-    layoutColumnRun(state, placed, index, end, columns)
+    layoutColumnRun(state, placed, { from: index, to: end, columns })
     index = end
   }
   return { windows: state.windows, height: state.headerRepeat + state.lowest, headerRepeat: state.headerRepeat }

@@ -183,19 +183,13 @@ describe('planBook', () => {
     expect(
       resolveHeadTemplate(
         { name: 'book', parts: [{ variable: 'book-title' }], separator: '', dropEmpty: true, collapseEqual: true },
-        values,
-        {},
-        undefined,
-        lang,
+        { variables: values, recordSlots: {}, lang },
       ),
     ).toBe(`<bdi dir="${titleDir}">${title}</bdi>`)
     expect(
       resolveHeadTemplate(
         { name: 'section', parts: [{ variable: 'section-title' }], separator: '', dropEmpty: true, collapseEqual: true },
-        values,
-        {},
-        undefined,
-        lang,
+        { variables: values, recordSlots: {}, lang },
       ),
     ).toBe(`<bdi dir="${sectionDir}">${section}</bdi>`)
   })

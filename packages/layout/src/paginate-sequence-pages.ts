@@ -15,15 +15,15 @@ import type { BookPrintedPagePlan } from './printed-pages.ts'
 
 export function makeContent(
   state: PaginateSequenceState,
-  ...args: [
-    flow: PaginateFlow,
-    opener: boolean,
-    placed: PaginateUnit[],
-    fragments: PaginatePageNote[],
-    planned: Pick<BookPrintedPagePlan, 'parent' | 'face' | 'side'>,
-  ]
+  flow: PaginateFlow,
+  content: {
+    opener: boolean
+    placed: PaginateUnit[]
+    fragments: PaginatePageNote[]
+    planned: Pick<BookPrintedPagePlan, 'parent' | 'face' | 'side'>
+  },
 ): PaginateBookPage {
-  const [flow, opener, placed, fragments, planned] = args
+  const { opener, placed, fragments, planned } = content
   const layout = paginateColumns(placed)
   return {
     kind: state.part,
@@ -47,19 +47,18 @@ export function makeContent(
 export function makeFixed(
   context: PaginateSequenceContext,
   state: PaginateSequenceState,
-  ...args: [flow: PaginateFlow, opener: boolean, rules?: PaginateFlow['parentRules']]
+  flow: PaginateFlow,
+  options: { opener: boolean; rules?: PaginateFlow['parentRules'] | undefined },
 ): PaginateBookPage {
-  const [flow, opener, rules = flow.parentRules] = args
+  const { opener, rules = flow.parentRules } = options
   const templated = flow.kind === 'fixed' && flow.role === 'body'
-  const planned = sequenceSelected(
-    context,
-    flow,
-    opener,
-    false,
-    templated ? 'body' : 'fixed',
-    state.physicalOffset + state.pages.length + 1,
+  const planned = sequenceSelected(context, flow, {
+    opening: opener,
+    blank: false,
+    role: templated ? 'body' : 'fixed',
+    pageIndex: state.physicalOffset + state.pages.length + 1,
     rules,
-  )
+  })
   return {
     kind: state.part,
     number: state.pages.length + 1,
@@ -86,7 +85,12 @@ export function appendFixed(
 ): { pending: PaginatePageNote[] } {
   const count = flow.kind === 'fixed' ? flow.pages : 0
   for (let index = 0; index < count; index += 1) {
-    state.pages.push(makeFixed(context, state, flow, index === 0, flow.kind === 'fixed' ? flow.pageParentRules?.[index] : undefined))
+    state.pages.push(
+      makeFixed(context, state, flow, {
+        opener: index === 0,
+        rules: flow.kind === 'fixed' ? flow.pageParentRules?.[index] : undefined,
+      }),
+    )
   }
   return { pending: continued }
 }
@@ -102,18 +106,28 @@ export function paginateFlowing(
   let pending = continued
   let opener = true
   while (index < units.length || pending.length > 0) {
-    let planned = sequenceSelected(context, flow, opener, false, undefined, state.physicalOffset + state.pages.length + 1)
+    let planned = sequenceSelected(context, flow, {
+      opening: opener,
+      blank: false,
+      role: undefined,
+      pageIndex: state.physicalOffset + state.pages.length + 1,
+    })
     const height = sequencePageHeight(context, flow, planned.parent)
     const textArea = opener ? `the "${planned.parent}" opener parent's ${String(height)}px text area` : undefined
-    let page = context.fillPage(units, index, pending, height, textArea)
+    let page = context.fillPage({ units, index, pending, textHeight: height, textArea })
     const isOpening = opener && page.placed.length > 0
     if (notesOnlyOpeningPage(page, opener)) {
-      planned = sequenceSelected(context, flow, isOpening, false, undefined, state.physicalOffset + state.pages.length + 1)
-      page = context.fillPage(units, index, pending, sequencePageHeight(context, flow, planned.parent))
+      planned = sequenceSelected(context, flow, {
+        opening: isOpening,
+        blank: false,
+        role: undefined,
+        pageIndex: state.physicalOffset + state.pages.length + 1,
+      })
+      page = context.fillPage({ units, index, pending, textHeight: sequencePageHeight(context, flow, planned.parent) })
     }
     if (page.refusal) return { refusal: page.refusal, pending }
     if (page.done || (page.placed.length === 0 && page.fragments.length === 0)) return { pending }
-    state.pages.push(makeContent(state, flow, isOpening, page.placed, page.fragments, planned))
+    state.pages.push(makeContent(state, flow, { opener: isOpening, placed: page.placed, fragments: page.fragments, planned }))
     opener = opener && page.placed.length === 0
     index = page.index
     pending = page.pending
@@ -139,11 +153,16 @@ export function flushNotes(
 ): { refusal?: PaginateBookRefusal | undefined } {
   let pending = continued
   while (pending.length > 0) {
-    const planned = sequenceSelected(context, flow, false, false, 'body', state.physicalOffset + state.pages.length + 1)
-    const page = context.fillPage([], 0, pending, sequencePageHeight(context, flow, planned.parent))
+    const planned = sequenceSelected(context, flow, {
+      opening: false,
+      blank: false,
+      role: 'body',
+      pageIndex: state.physicalOffset + state.pages.length + 1,
+    })
+    const page = context.fillPage({ units: [], index: 0, pending, textHeight: sequencePageHeight(context, flow, planned.parent) })
     if (page.refusal) return { refusal: page.refusal }
     if (page.done || (page.placed.length === 0 && page.fragments.length === 0)) return {}
-    state.pages.push(makeContent(state, flow, false, page.placed, page.fragments, planned))
+    state.pages.push(makeContent(state, flow, { opener: false, placed: page.placed, fragments: page.fragments, planned }))
     pending = page.pending
   }
   return {}
@@ -152,9 +171,9 @@ export function flushNotes(
 export function flushBeforeFixed(
   context: PaginateSequenceContext,
   state: PaginateSequenceState,
-  ...args: [flow: PaginateFlow, previous: PaginateFlow | undefined, continued: PaginatePageNote[]]
+  request: { flow: PaginateFlow; previous: PaginateFlow | undefined; continued: PaginatePageNote[] },
 ): { continued: PaginatePageNote[]; refusal?: PaginateBookRefusal | undefined } {
-  const [flow, previous, continued] = args
+  const { flow, previous, continued } = request
   if (flow.kind !== 'fixed' || continued.length === 0 || !previous) return { continued }
   const flushed = flushNotes(context, state, continued, previous)
   if (flushed.refusal) return { continued, refusal: flushed.refusal }
@@ -164,10 +183,10 @@ export function flushBeforeFixed(
 export function emitFlow(
   context: PaginateSequenceContext,
   state: PaginateSequenceState,
-  ...args: [flow: PaginateFlow, previous: PaginateFlow | undefined, continued: PaginatePageNote[]]
+  request: { flow: PaginateFlow; previous: PaginateFlow | undefined; continued: PaginatePageNote[] },
 ): { continued: PaginatePageNote[]; refusal?: PaginateBookRefusal | undefined } {
-  const [flow, previous, continued] = args
-  const held = flushBeforeFixed(context, state, flow, previous, continued)
+  const { flow, previous, continued } = request
+  const held = flushBeforeFixed(context, state, request)
   if (held.refusal) return held
   if (needsOpeningBlank(openingOf(context.input, flow), state.physicalOffset + state.pages.length)) {
     state.pages.push(makeBlank(context, state, flow))

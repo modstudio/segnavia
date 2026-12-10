@@ -72,22 +72,27 @@ function breakPasses(options: Options): { base: Settings; passes: Pass[] } {
 
 function appendLineResults(
   output: { breaks: number[]; ratios: number[]; violations: boolean[] },
-  ...args: [
-    chunk: readonly Item[],
-    lines: readonly Node[],
-    widths: readonly number[],
-    widthOffset: number,
-    itemOffset: number,
-    base: Settings,
-    infiniteBadness: number,
-  ]
+  chunk: readonly Item[],
+  lines: readonly Node[],
+  context: {
+    widths: readonly number[]
+    widthOffset: number
+    itemOffset: number
+    base: Settings
+    infiniteBadness: number
+  },
 ): void {
-  const [chunk, lines, widths, widthOffset, itemOffset, base, infiniteBadness] = args
+  const { widths, widthOffset, itemOffset, base, infiniteBadness } = context
   const sums = prefixes(chunk)
   for (const [index, line] of lines.entries()) {
     const target = widths[widthOffset + index] ?? widths.at(-1) ?? 0
     const previous = line.previous?.breakpoint ?? { index: -1, penalty: 0, flagged: false, forced: true }
-    const measured = adjustment(chunk, sums, lineStart(chunk, previous), line.breakpoint, target, 0, infiniteBadness)
+    const measured = adjustment(chunk, sums, line.breakpoint, {
+      start: lineStart(chunk, previous),
+      target,
+      emergencyStretch: 0,
+      infiniteBadness,
+    })
     output.breaks.push(itemOffset + line.breakpoint.index)
     output.ratios.push(measured.ratio)
     output.violations.push(measured.ratio < base.minRatio || measured.ratio > base.maxRatio)
@@ -95,9 +100,12 @@ function appendLineResults(
 }
 
 export function breakLinesWith(
-  ...args: [items: readonly Item[], widths: readonly number[], options: Options, chunkItems: number, infiniteBadness: number]
+  items: readonly Item[],
+  widths: readonly number[],
+  options: Options,
+  limits: { chunkItems: number; infiniteBadness: number },
 ): { breaks: number[]; ratios: number[]; violations: boolean[] } {
-  const [items, widths, options, chunkItems, infiniteBadness] = args
+  const { chunkItems, infiniteBadness } = limits
   if (items.length === 0) return { breaks: [], ratios: [], violations: [] }
   const { base, passes } = breakPasses(options)
   const output: { breaks: number[]; ratios: number[]; violations: boolean[] } = { breaks: [], ratios: [], violations: [] }
@@ -107,10 +115,12 @@ export function breakLinesWith(
   for (const chunkEnd of chunkEnds(items, chunkItems)) {
     const chunk = items.slice(itemOffset, chunkEnd + 1)
     if (chunkEnd < items.length - 1) chunk[chunk.length - 1] = penaltyBoundary(chunk.at(-1))
-    const end = passes.map((pass) => solve(chunk, widths, widthOffset, pass, prior, infiniteBadness)).find(Boolean)
+    const end = passes
+      .map((pass) => solve(chunk, widths, pass, { widthOffset, initial: prior, infiniteBadness }))
+      .find(Boolean)
     if (!end) break
     const lines = chosenNodes(end)
-    appendLineResults(output, chunk, lines, widths, widthOffset, itemOffset, base, infiniteBadness)
+    appendLineResults(output, chunk, lines, { widths, widthOffset, itemOffset, base, infiniteBadness })
     widthOffset += lines.length
     const last = lines.at(-1)
     if (last) prior = { flagged: last.breakpoint.flagged, fitness: last.fitness }

@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import type { Measurements, Plan } from '@segnavia/format'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
+import { layoutScript } from './layout-script.ts'
 import { defined, flowingAt } from './layout-test-values.test-helper.ts'
-import { lineKeyedLabels, numberLines, resolveMarginSide } from './line-numbers.ts'
+import {
+  lineKeyedLabels,
+  lineKeyedLabelsScript,
+  numberLines,
+  resolveMarginSide,
+} from './line-numbers.ts'
 
 function fixtures() {
   const blocks = [
@@ -66,10 +73,12 @@ function fixtures() {
 }
 
 describe('numberLines', () => {
-  test('counts text lines across page windows and formats only interval values', () => {
+  test('counts text lines across page windows and formats only interval values', async () => {
     const { measurements, plan } = fixtures()
+    const settings = { interval: 5, start: 1, restart: 'section' as const, area: 'text' as const, side: 'outer' as const, system: 'hebrew' as const }
+    const expected = numberLines(measurements, plan, settings)
     expect(
-      numberLines(measurements, plan, { interval: 5, start: 1, restart: 'section', area: 'text', side: 'outer', system: 'hebrew' }),
+      expected,
     ).toEqual([
       { page: 0, lines: [{ value: 5, label: 'ה', top: 50, height: 10, column: 0, columns: 1, side: 'right' }] },
       {
@@ -80,6 +89,15 @@ describe('numberLines', () => {
         ],
       },
     ])
+    const embedded = await evaluateScript(layoutScript(), { numberLines })
+    expect(embedded.numberLines(measurements, plan, settings)).toEqual(expected)
+  })
+
+  test('serialized line-keyed labels match the module', async () => {
+    const { measurements, plan } = fixtures()
+    const settings = { interval: 1, start: 1, restart: 'never' as const, area: 'text' as const, side: 'outer' as const, system: 'arabic' as const }
+    const embedded = await evaluateScript(lineKeyedLabelsScript(), { lineKeyedLabels })
+    expect(embedded.lineKeyedLabels(measurements, plan, settings)).toEqual(lineKeyedLabels(measurements, plan, settings))
   })
 
   test('restarts page counters while never continues across flows', () => {

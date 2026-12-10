@@ -28,6 +28,7 @@ import type {
   PaginateBookResult,
   PaginateFlow,
   PaginatePageFill,
+  PaginatePageRequest,
   PaginatePageNote,
   PaginateUnit,
   PaginateSequence as Sequence,
@@ -39,7 +40,7 @@ function paginatePart(context: PaginateSequenceContext, flows: PaginateFlow[], p
   let continued: PaginatePageNote[] = []
   let previous: PaginateFlow | undefined
   for (const flow of flows) {
-    const result = emitFlow(context, state, flow, previous, continued)
+    const result = emitFlow(context, state, { flow, previous, continued })
     if (result.refusal) return { pages: state.pages, refusals: [result.refusal] }
     continued = result.continued
     previous = flow
@@ -73,9 +74,7 @@ function paginateSequenceImplementation(context: PaginateSequenceContext): Pagin
 
 export function paginateSequence(
   input: PaginateBookInput,
-  fillPage: (
-    ...args: [units: PaginateUnit[], index: number, pending: PaginatePageNote[], textHeight: number, textArea?: string]
-  ) => PaginatePageFill,
+  fillPage: (request: PaginatePageRequest) => PaginatePageFill,
   faceOf: (index: number, direction: 'ltr' | 'rtl') => { face: 'recto' | 'verso'; side: 'left' | 'right' },
 ): PaginateBookResult {
   return paginateSequenceImplementation({ input, fillPage, faceOf })

@@ -5,7 +5,7 @@ import { paginateBook, paginateScript } from './paginate-book.ts'
 import type { PaginateBookInput } from './paginate-types.ts'
 
 async function rebuilt(): Promise<typeof paginateBook> {
-  const embedded = await evaluateScript<{ paginateBook: typeof paginateBook }>(paginateScript(), ['paginateBook'])
+  const embedded = await evaluateScript(paginateScript(), { paginateBook })
   return embedded.paginateBook
 }
 function fixtures(): PaginateBookInput[] {
