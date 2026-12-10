@@ -21,7 +21,6 @@
       "style": { "useImportType": "error", "noNonNullAssertion": "error", "noParameterProperties": "error" },
       "complexity": {
         "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } },
-        // This syntactic rule cannot see index signatures; type-aware ESLint owns the dot-versus-bracket choice.
         "useLiteralKeys": "off"
       }
     }
