@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { Imposition, type ImpositionPlacement, impositionBoxes, impositionMarks, type MarkSegment } from './index.ts'
 
 const grid = (overrides: Record<string, unknown> = {}) =>
@@ -16,8 +17,7 @@ const grid = (overrides: Record<string, unknown> = {}) =>
 type ImpositionBox = ReturnType<typeof impositionBoxes>[number]
 
 function firstBox(boxes: ImpositionBox[]): ImpositionBox {
-  expect(boxes[0]).toBeDefined()
-  if (boxes[0] === undefined) throw new Error('the imposition has no boxes')
+  expectDefined(boxes[0])
   return boxes[0]
 }
 

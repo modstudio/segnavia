@@ -13,6 +13,7 @@ import {
 } from './document-op-model.ts'
 import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
 import { baseDocument, DOCUMENT_NODE_SAMPLES, HEBREW } from './document-sample-test-helper.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 export { DOCUMENT_NODE_SAMPLES, HEBREW } from './document-sample-test-helper.ts'
 
@@ -87,7 +88,7 @@ export function generatedDocument(seed: number): DocumentValue {
   const kind = kinds[seed % kinds.length]
   const matching = candidates.filter((candidate) => candidate.kind === kind)
   const selected = matching[random(seed).int(matching.length)]
-  if (selected === undefined) throw new Error(`no generated ${String(kind)} document is available`)
+  expectDefined(selected)
   return selected
 }
 

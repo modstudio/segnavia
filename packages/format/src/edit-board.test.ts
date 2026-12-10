@@ -5,6 +5,7 @@ import type { ComputedBoardShapes } from './board-shapes.ts'
 import { applyOps } from './document-apply.ts'
 import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
 import { seededEdit } from './edit-board-seeded-test-helper.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 const item = (id: string, address = id, x = 0) => ({ id, kind: 'page' as const, address, x, y: 0, width: 100 })
 const board = (direction: Board['direction'] = 'ltr'): Board => ({
@@ -103,7 +104,7 @@ describe('editBoard item commands', () => {
   test('arranges one named section into the requested grid', () => {
     const before = board()
     const section = before.sections[0]
-    if (!section) throw new Error('test board has no section')
+    expectDefined(section)
     before.sections[0] = { ...section, items: ['a', 'b', 'c'] }
     const result = success(editBoard(before, [{ type: 'arrange', section: { title: 'Pages' }, columns: 2 }], shapes))
     expect(result.board.sections[0]?.layout).toBe('auto')
@@ -130,7 +131,8 @@ describe('editBoard item commands', () => {
       )
       const added = result.board.items.find((entry) => entry.id === 'new')
       const reference = result.board.items.find((entry) => entry.id === 'a')
-      if (!added || !reference) throw new Error('added item and reference must exist')
+      expectDefined(added)
+      expectDefined(reference)
       expect(direction === 'ltr' ? added.x + added.width < reference.x : added.x > reference.x + reference.width).toBe(true)
     })
 
@@ -142,7 +144,8 @@ describe('editBoard item commands', () => {
       )
       const moved = result.board.items.find((entry) => entry.id === 'a')
       const reference = result.board.items.find((entry) => entry.id === 'c')
-      if (!moved || !reference) throw new Error('moved item and reference must exist')
+      expectDefined(moved)
+      expectDefined(reference)
       expect(direction === 'ltr' ? moved.x > reference.x + reference.width : moved.x + moved.width < reference.x).toBe(true)
     })
 
@@ -176,7 +179,7 @@ describe('editBoard item commands', () => {
   test('nudges beside placement past a collision without moving the obstacle', () => {
     const before = board()
     const third = before.items.find((entry) => entry.id === 'c')
-    if (!third) throw new Error('test board has no third item')
+    expectDefined(third)
     before.items = before.items.map((entry) => (entry.id === 'c' ? { ...entry, x: 332 } : entry))
     const result = success(
       editBoard(before, [{ type: 'item-move', items: [{ id: 'a' }], target: { beside: { id: 'b' }, side: 'end' } }], shapes),
@@ -215,7 +218,7 @@ describe('editBoard item commands', () => {
 
     const inGrid = board()
     const section = inGrid.sections[0]
-    if (!section) throw new Error('test board has no section')
+    expectDefined(section)
     inGrid.sections[0] = { ...section, layout: 'auto', items: ['b'], cells: [{ id: 'b', row: 0, column: 0 }] }
     const gridRemoval = success(editBoard(inGrid, [{ type: 'item-remove', items: [{ id: 'b' }] }], provisional))
     expect(gridRemoval.adjustments).toContainEqual(expect.objectContaining({ kind: 'provisional-shape', id: 'b' }))
@@ -276,7 +279,7 @@ describe('editBoard item commands', () => {
   test('refuses an ambiguous section title and a missing existing item shape', () => {
     const repeated = board()
     const section = repeated.sections[0]
-    if (!section) throw new Error('test board has no section')
+    expectDefined(section)
     repeated.sections.push({ ...section, id: 't' })
     const title = editBoard(repeated, [{ type: 'arrange', section: { title: 'Pages' } }], shapes)
     expect(title.ok ? '' : title.refusal).toMatch(/matches s, t.*title that names exactly one section/)
@@ -312,7 +315,7 @@ describe('editBoard item commands', () => {
     for (let index = 0; index < 35; index += 1) {
       const before = board(index % 2 ? 'rtl' : 'ltr')
       const id = ['a', 'b', 'c'][Math.floor(random() * 3)]
-      if (id === undefined) throw new Error('the seeded command fixture needs an item id')
+      expectDefined(id)
       const { command, suppliedShapes } = seededEdit({ before, index, id, random, shapes })
       const result = success(editBoard(before, [command], suppliedShapes))
       expect(boardFromDocument(applyOps(documentForBoard(before), result.batch))).toEqual(result.board)

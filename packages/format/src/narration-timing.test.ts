@@ -3,6 +3,7 @@ import { Deck } from './deck.ts'
 import { Document } from './document.ts'
 import { applyOps } from './document-apply.ts'
 import { fingerprintDocument } from './document-fingerprint.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas } from './json-schemas.ts'
 import { DEFAULT_READING_SPEED, narrationTiming } from './narration-timing.ts'
 
@@ -12,7 +13,7 @@ const voicedFieldValues = { audio: null, words: [], durationMs: 10, live: false 
 
 function firstNarration(deck: Deck) {
   const narration = deck.slides[0]?.narration
-  if (narration === undefined) throw new Error('the deck fixture needs narration')
+  expectDefined(narration)
   return narration
 }
 

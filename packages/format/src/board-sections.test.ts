@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import {
   assignMembership,
   type Board,
@@ -42,7 +43,7 @@ describe('section fitting and membership', () => {
       height: 100 + SECTION_PADDING * 2 + SECTION_TITLE_ROOM,
     })
     const emptySection = board().sections[0]
-    if (!emptySection) throw new Error('fixture section is missing')
+    expectDefined(emptySection)
     const empty = { ...board(), sections: [{ ...emptySection, items: [] }] }
     expect(fitSection(empty, shapes, 'first').sections[0]?.rectangle).toEqual({ x: 50, y: 40, ...SECTION_MIN_SIZE })
   })
@@ -83,7 +84,7 @@ describe('section fitting and membership', () => {
   test('lets a sole member leave when membership is assigned on the moved, unfitted board', () => {
     const fixture = board()
     const first = fixture.sections[0]
-    if (!first) throw new Error('fixture section is missing')
+    expectDefined(first)
     const value = {
       ...fixture,
       sections: [{ ...first, items: ['one'] }],
@@ -139,7 +140,8 @@ describe('section room', () => {
     const settled = makeRoom(value, shapes, ['first'])
     const beforeX = value.sections[1]?.rectangle.x
     const afterX = settled.sections[1]?.rectangle.x
-    if (beforeX === undefined || afterX === undefined) throw new Error('fixture section is missing')
+    expectDefined(beforeX)
+    expectDefined(afterX)
     const delta = afterX - beforeX
     expect(settled.items.find((item) => item.id === 'three')?.x).toBe(500 + delta)
   })
@@ -196,7 +198,7 @@ describe('section room', () => {
   test('does not reflow an auto section during a live edit', () => {
     const value = board()
     const first = value.sections[0]
-    if (!first) throw new Error('fixture section is missing')
+    expectDefined(first)
     const auto = { ...value, sections: [{ ...first, layout: 'auto' as const }, ...value.sections.slice(1)] }
     const moved = moveItems(auto, ['two'], { x: 200, y: 0 })
     expect(fitTouchedSections(auto, moved, shapes, ['two'])).toBe(moved)

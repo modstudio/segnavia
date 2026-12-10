@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas, mediaTextDirection, SOUND_FORMATS, Sound } from './index.ts'
 
 function expectHebrewTitle(
   value: Parameters<typeof mediaTextDirection>[0] | undefined,
 ): asserts value is Parameters<typeof mediaTextDirection>[0] {
   expect(value).toEqual({ text: 'שלום' })
-  if (value === undefined) throw new Error('expected a Hebrew sound title')
+  expectDefined(value)
 }
 
 describe('Sound', () => {

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 const shapes: ComputedBoardShapes = {
   shapes: {
@@ -124,7 +125,7 @@ describe('board section commands', () => {
   test('preserves an absent layout on title-only edits and emits no layout op', () => {
     const before = fixture()
     const section = before.sections[0]
-    if (!section) throw new Error('test board has no section')
+    expectDefined(section)
     delete section.layout
     const result = success(editBoard(before, [{ type: 'section-set', section: { id: 'old' }, title: 'Renamed' }], shapes))
     expect(result.board.sections[0]?.layout).toBeUndefined()
@@ -137,7 +138,7 @@ describe('board section commands', () => {
     test(`changes only the title when renaming a settled ${layout} section`, () => {
       const before = fixture()
       const section = before.sections[0]
-      if (!section) throw new Error('test board has no section')
+      expectDefined(section)
       section.layout = layout
       const settled = success(editBoard(before, [{ type: 'section-set', section: { id: 'old' }, title: 'Settled' }], shapes))
       const geometry = {
@@ -160,7 +161,7 @@ describe('board section commands', () => {
   test('lays out an unsettled auto section when renaming it', () => {
     const before = fixture()
     const section = before.sections[0]
-    if (!section) throw new Error('test board has no section')
+    expectDefined(section)
     section.layout = 'auto'
 
     const renamed = success(editBoard(before, [{ type: 'section-set', section: { id: 'old' }, title: 'Renamed' }], shapes))
@@ -184,7 +185,7 @@ describe('board section commands', () => {
   test('derives missing auto cells before reordering and when auto is restated', () => {
     const before = fixture()
     const section = before.sections[0]
-    if (!section) throw new Error('test board has no section')
+    expectDefined(section)
     section.layout = 'auto'
     delete section.cells
     const reordered = success(
@@ -220,7 +221,7 @@ describe('board section commands', () => {
   test('refuses every section ambiguity and leaves the batch atomic', () => {
     const repeated = fixture()
     const first = repeated.sections[0]
-    if (!first) throw new Error('test board has no section')
+    expectDefined(first)
     repeated.sections.push({ ...first, id: 'other' })
     const cases: [Board, unknown, RegExp, Parameters<typeof editBoard>[3]?][] = [
       [

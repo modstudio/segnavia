@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { applyBoardTarget } from './board-command-targets.ts'
 import type { BoardShapes } from './board-geometry.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 const shapes: BoardShapes = {
   items: { a: { width: 100, height: 50 }, b: { width: 100, height: 50 } },
@@ -20,15 +21,13 @@ const value = (direction: Board['direction']): Board => ({
 
 function itemById(board: Board, id: string): Board['items'][number] {
   const item = board.items.find((candidate) => candidate.id === id)
-  expect(item === undefined).toBe(false)
-  if (item === undefined) throw new Error(`test board has no ${id} item`)
+  expectDefined(item)
   return item
 }
 
 function sectionAt(board: Board, index: number): Board['sections'][number] {
   const section = board.sections[index]
-  expect(section === undefined).toBe(false)
-  if (section === undefined) throw new Error(`test board has no section ${String(index)}`)
+  expectDefined(section)
   return section
 }
 

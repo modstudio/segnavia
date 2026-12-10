@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { type Board, LABEL_MIN_WIDTH } from './board.ts'
 import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import { boardShapes, type ComputedBoardShapes } from './board-shapes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 function fixture(direction: Board['direction'] = 'ltr'): Board {
   return {
@@ -25,8 +26,7 @@ type SuccessfulEdit = ReturnType<typeof success>
 
 function labelById(board: Board, id: string): Board['labels'][number] {
   const label = board.labels.find((entry) => entry.id === id)
-  expect(label === undefined).toBe(false)
-  if (label === undefined) throw new Error(`test board has no ${id} label`)
+  expectDefined(label)
   return label
 }
 

@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { Book, BookViewPagination, resolveBookPagination } from './index.ts'
 
 function expectPagination(value: BookViewPagination | undefined): asserts value is BookViewPagination {
-  expect(value === undefined).toBe(false)
-  if (value === undefined) throw new Error('expected paginated book values')
+  expectDefined(value)
 }
 
 test('resolved pagination stores declarations only and round-trips through its parser', () => {

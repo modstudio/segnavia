@@ -1,3 +1,5 @@
+import { expectDefined } from './expect-defined.test-helper.ts'
+
 let importSequence = 0
 
 function base64Source(source: string): string {
@@ -19,11 +21,12 @@ function moduleRecord<Template extends Record<string, unknown>>(value: unknown, 
   if (!hasNamedExports && wrapperDefault !== null && typeof wrapperDefault === 'object')
     return moduleRecord(wrapperDefault, template, functionsOnly)
   for (const name of names) {
-    const entry = Object.entries(value).find(([key]) => key === name)
+    const entry: [string, unknown] | undefined = Object.entries(value).find(([key]) => key === name)
+    expectDefined(entry)
     const expected = template[name]
     const wrongFunction =
-      functionsOnly && (typeof entry?.[1] !== 'function' || typeof expected !== 'function' || entry[1].length !== expected.length)
-    if (!entry || wrongFunction)
+      functionsOnly && (typeof entry[1] !== 'function' || typeof expected !== 'function' || entry[1].length !== expected.length)
+    if (wrongFunction)
       throw new Error(
         `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function with matching arity' : ''}; ` +
           `exports: ${Object.keys(value).join(',')}; default: ${typeof wrapperDefault} ${String(wrapperDefault).slice(0, 80)}.`,

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { describeBoard } from './board-describe.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 function fixture(direction: Board['direction'] = 'ltr'): { board: Board; shapes: ComputedBoardShapes } {
   return {
@@ -42,8 +43,7 @@ function overlapsIds(overlap: ReturnType<typeof describeBoard>['overlaps'][numbe
 
 function itemById(board: Board, id: string): Board['items'][number] {
   const item = board.items.find((candidate) => candidate.id === id)
-  expect(item === undefined).toBe(false)
-  if (item === undefined) throw new Error(`fixture has no ${id} item`)
+  expectDefined(item)
   return item
 }
 

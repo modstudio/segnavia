@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Deck, Manifest, PublishedShot } from './deck.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas } from './json-schemas.ts'
 
 const shot = (key: string, annotations = 1) => ({
@@ -14,8 +15,7 @@ const shot = (key: string, annotations = 1) => ({
 
 function parsedShotContent(deck: Deck) {
   const content = deck.slides[0]?.content
-  expect(content === undefined).toBe(false)
-  if (content === undefined) throw new Error('expected parsed slide content')
+  expectDefined(content)
   expect('kind' in content).toBe(true)
   if (!('kind' in content)) throw new Error('expected stored slide content')
   expect(content.kind).toBe('shot')

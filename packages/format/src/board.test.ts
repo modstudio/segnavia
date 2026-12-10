@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Board } from './board.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 const valid = {
   title: 'References',
@@ -11,7 +12,7 @@ const valid = {
 
 function firstLabel() {
   const label = valid.labels[0]
-  if (label === undefined) throw new Error('the board fixture needs a label')
+  expectDefined(label)
   return label
 }
 

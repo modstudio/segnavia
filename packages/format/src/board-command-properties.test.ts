@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 type EditResult = ReturnType<typeof editBoard>
 
@@ -13,8 +14,7 @@ function edited(result: EditResult) {
 
 function itemX(board: Board, id: string): number {
   const item = board.items.find((candidate) => candidate.id === id)
-  expect(item === undefined).toBe(false)
-  if (item === undefined) throw new Error(`fixture has no ${id} item`)
+  expectDefined(item)
   return item.x
 }
 

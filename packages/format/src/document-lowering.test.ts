@@ -15,6 +15,7 @@ import {
   printedFromDocument,
 } from './document-lowering.ts'
 import type { DocumentNode } from './document-nodes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { Page } from './page.ts'
 
 const hebrewPageFixture = {
@@ -259,7 +260,7 @@ describe('Document lowering', () => {
 
   test('lowers the printed-parent demo page to its current parsed value', () => {
     const expected = Page.parse(printedPagesFixture)
-    if (!expected.printedPages) throw new Error('the printed page fixture needs printedPages')
+    expectDefined(expected.printedPages)
     const document = Document.parse(
       {
         type: 'document',
@@ -293,10 +294,9 @@ describe('Document lowering', () => {
 
   test('lowers the Hebrew sefer demo shape to its current parsed value', () => {
     const expected = Book.parse(identifiedBookInput(hebrewBookFixture))
-    const front = expected.frontMatter
-    const chapters = expected.body
-    const frontFlow = front[0]
-    if (!frontFlow || !('html' in frontFlow)) throw new Error('the Hebrew sefer fixture needs flowing front matter')
+    const frontFlow = expected.frontMatter[0]
+    expectDefined(frontFlow)
+    if (!('html' in frontFlow)) throw new Error('the Hebrew sefer fixture needs flowing front matter')
     const document = Document.parse({
       type: 'document',
       kind: 'book',
@@ -330,8 +330,8 @@ describe('Document lowering', () => {
             },
             {
               type: 'contents',
-              id: front[1]?.id,
-              title: front[1]?.title,
+              id: expected.frontMatter[1]?.id,
+              title: expected.frontMatter[1]?.title,
               pageNumbers: expected.contents.pageNumbers,
               contentsDepth: expected.contents.depth,
             },
@@ -340,7 +340,7 @@ describe('Document lowering', () => {
         {
           type: 'division',
           name: 'body',
-          children: chapters.map((chapter) => {
+          children: expected.body.map((chapter) => {
             if (!('html' in chapter)) throw new Error('the Hebrew sefer fixture needs flowing chapters')
             return {
               type: 'section' as const,

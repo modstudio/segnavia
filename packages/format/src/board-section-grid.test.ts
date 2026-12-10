@@ -10,6 +10,7 @@ import {
   removeFromGrid,
 } from './board-section-grid.ts'
 import { SECTION_GAP, SECTION_PADDING, SECTION_TITLE_ROOM } from './board-sections.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 const shapes = {
   items: {
@@ -71,7 +72,7 @@ describe('auto section grid geometry', () => {
   test('derives cells from overlapping vertical bounds and mirrors reading order', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const withoutCells = { ...value, sections: [{ ...section, cells: undefined }] }
     expect(deriveSectionCells(withoutCells, shapes, 'grid')).toEqual([
       { id: 'wide', row: 0, column: 0 },
@@ -95,7 +96,7 @@ describe('auto section grid geometry', () => {
   test('does not restore a stale cell after membership changes', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const withoutTall = { ...value, sections: [{ ...section, items: section.items.filter((id) => id !== 'tall') }] }
     const laidOut = layoutSection(withoutTall, shapes, 'grid')
     expect(laidOut.sections[0]?.items).toEqual(['wide', 'small'])
@@ -106,7 +107,7 @@ describe('auto section grid geometry', () => {
   test('maps a physical right-edge drop to before in right-to-left reading order', () => {
     const laidOut = layoutSection(fixture('rtl'), shapes, 'grid')
     const wide = laidOut.items.find((item) => item.id === 'wide')
-    if (!wide) throw new Error('fixture item is missing')
+    expectDefined(wide)
     expect(gridDropTarget(laidOut, shapes, 'grid', { x: wide.x + wide.width - 1, y: wide.y + 50 })).toEqual({
       anchor: 'wide',
       side: 'before',
@@ -117,7 +118,7 @@ describe('auto section grid geometry', () => {
   test('inserts on all four item edges and in track gaps', () => {
     const laidOut = layoutSection(fixture(), shapes, 'grid')
     const item = laidOut.items[0]
-    if (!item) throw new Error('fixture item is missing')
+    expectDefined(item)
     expect(gridDropTarget(laidOut, shapes, 'grid', { x: item.x + 1, y: item.y + 50 })).toEqual({
       anchor: 'wide',
       side: 'before',
@@ -196,7 +197,7 @@ describe('auto section grid edits', () => {
     const withHole = insert(fixture(), ['extra'], { row: 2, column: 1, axis: 'cell' })
     const laidOut = layoutSection(withHole, shapes, 'grid')
     const extra = laidOut.items.find((item) => item.id === 'extra')
-    if (!extra) throw new Error('fixture item is missing')
+    expectDefined(extra)
     const target = gridDropTarget(laidOut, shapes, 'grid', { x: SECTION_PADDING + 50, y: extra.y + 50 })
     expect(target).toEqual({ row: 2, column: 0, axis: 'cell' })
     const filled = target ? insert(laidOut, ['loose'], target) : laidOut
@@ -226,7 +227,7 @@ describe('auto section grid edits', () => {
   test('leaves a manual section untouched by layout', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     value.sections[0] = { ...section, layout: 'manual' }
     expect(layoutSection(value, shapes, 'grid')).toBe(value)
   })
@@ -234,7 +235,7 @@ describe('auto section grid edits', () => {
   function singleRow() {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     return {
       ...value,
       sections: [{ ...section, items: ['wide', 'tall', 'small'], cells: section.items.map((id, column) => ({ id, row: 0, column })) }],
@@ -264,7 +265,7 @@ describe('auto section grid edits', () => {
   test('reorders within a column from an item anchor', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const column = {
       ...value,
       sections: [{ ...section, items: ['wide', 'tall', 'small'], cells: section.items.map((id, row) => ({ id, row, column: 0 })) }],
@@ -276,7 +277,7 @@ describe('auto section grid edits', () => {
   test('places a row member directly below its anchor after removal', () => {
     const value = singleRow()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const pair = { ...value, sections: [{ ...section, items: ['wide', 'tall'], cells: section.cells.slice(0, 2) }] }
     expect(insert(pair, ['wide'], { anchor: 'tall', side: 'after', axis: 'column' }).sections[0]?.cells).toEqual([
       { id: 'tall', row: 0, column: 0 },
@@ -287,7 +288,7 @@ describe('auto section grid edits', () => {
   test('places a corner member below an anchor in its original column', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const grid = {
       ...value,
       sections: [
@@ -314,7 +315,7 @@ describe('auto section grid edits', () => {
   test('places a lone-row member after an anchor in the remaining row', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const grid = {
       ...value,
       sections: [
@@ -339,7 +340,7 @@ describe('auto section grid edits', () => {
   test('derives two rows before removing from a section without stored cells', () => {
     const value = fixture()
     const section = value.sections[0]
-    if (!section) throw new Error('fixture section is missing')
+    expectDefined(section)
     const withoutCells = { ...value, sections: [{ ...section, cells: undefined }] }
     expect(removeFromGrid(withoutCells, shapes, ['wide']).sections[0]?.cells).toEqual([
       { id: 'tall', row: 0, column: 0 },

@@ -15,6 +15,7 @@ import {
 } from './document-op-test-helper.ts'
 import { batch, firstNode, PROPERTY_CASES } from './document-ops-property-test-helper.ts'
 import { rebaseOps } from './document-rebase.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas } from './json-schemas.ts'
 import { reflectCall } from './reflect-call-test-helper.ts'
 
@@ -341,7 +342,8 @@ describe('board document operations', () => {
     const before = generatedDocumentOfKind('board', 81)
     const section = before.children.find((node) => node.type === 'boardSection')
     const item = before.children.find((node) => node.type === 'item')
-    if (!section || !item) throw new Error('generated board lacks its section or item')
+    expectDefined(section)
+    expectDefined(item)
     const ops: DocumentOp[] = [
       { type: 'setMember', section: section.id, item: item.id, from: null, to: { after: null } },
       { type: 'setCells', section: section.id, from: null, to: [{ id: item.id, row: 0, column: 0 }] },
@@ -354,7 +356,8 @@ describe('board document operations', () => {
     const before = generatedDocumentOfKind('board', 82)
     const section = before.children.find((node) => node.type === 'boardSection')
     const item = before.children.find((node) => node.type === 'item')
-    if (!section || !item) throw new Error('generated board lacks its section or item')
+    expectDefined(section)
+    expectDefined(item)
     const op: DocumentOp = { type: 'setMember', section: section.id, item: item.id, from: null, to: { after: 'missing-anchor' } }
     expect(() => applyOps(before, batch(before, [op]))).toThrow(new RegExp(`section "${section.id}" item "${item.id}".*missing-anchor`))
   })
@@ -363,7 +366,8 @@ describe('board document operations', () => {
     const before = generatedDocumentOfKind('board', 83)
     const section = before.children.find((node) => node.type === 'boardSection')
     const item = before.children.find((node) => node.type === 'item')
-    if (!section || !item) throw new Error('generated board lacks its section or item')
+    expectDefined(section)
+    expectDefined(item)
     const after = Document.parse({
       ...structuredClone(before),
       children: before.children.map((node) =>
@@ -379,7 +383,8 @@ describe('board document operations', () => {
     const empty = generatedDocumentOfKind('board', 84)
     const section = empty.children.find((node) => node.type === 'boardSection')
     const item = empty.children.find((node) => node.type === 'item')
-    if (!section || !item) throw new Error('generated board lacks its section or item')
+    expectDefined(section)
+    expectDefined(item)
     const before = Document.parse({
       ...structuredClone(empty),
       children: empty.children.map((node) => (node.id === section.id ? { ...node, items: [item.id] } : node)),

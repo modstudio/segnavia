@@ -1,6 +1,7 @@
 import type { Board } from './board.ts'
 import type { BoardCommand } from './board-commands.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 interface SeededEdit {
   command: BoardCommand
@@ -43,7 +44,7 @@ const FACTORIES: SeededEditFactory[] = [
   },
   ({ before, shapes }) => {
     const section = before.sections[0]
-    if (section === undefined) throw new Error('test board has no section')
+    expectDefined(section)
     before.sections[0] = { ...section, items: ['a', 'b'], layout: 'manual' }
     return { command: { type: 'section-set', section: { id: 's' }, layout: 'auto' }, suppliedShapes: shapes }
   },
@@ -56,6 +57,6 @@ const FACTORIES: SeededEditFactory[] = [
 export function seededEdit(input: SeededEditInput): SeededEdit {
   const { index } = input
   const factory = FACTORIES[index % FACTORIES.length]
-  if (factory === undefined) throw new Error('the seeded command fixture needs a factory')
+  expectDefined(factory)
   return factory(input)
 }

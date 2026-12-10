@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { FOLD_TUCK_IN_MM, foldPanelMap, Imposition, type ImpositionPlacement, impose, MAX_IMPOSITION_CELLS } from './index.ts'
 
 const foldInput = (overrides: Record<string, unknown> = {}) => ({
@@ -15,21 +16,18 @@ const byColumn = (placements: ImpositionPlacement[], side: ImpositionPlacement['
 
 function placementAt(placements: ImpositionPlacement[], index: number): ImpositionPlacement {
   const placement = placements[index]
-  expect(placement === undefined).toBe(false)
-  if (placement === undefined) throw new Error(`the fold fixture needs placement ${String(index)}`)
+  expectDefined(placement)
   return placement
 }
 
 function numberAt(values: readonly number[], index: number): number {
   const value = values[index]
-  expect(value === undefined).toBe(false)
-  if (value === undefined) throw new Error(`the fold fixture needs number ${String(index)}`)
+  expectDefined(value)
   return value
 }
 
 function panelWidths(value: Imposition): number[] {
-  expect(value.panels === undefined).toBe(false)
-  if (value.panels === undefined) throw new Error('the fold fixture needs panels')
+  expectDefined(value.panels)
   return value.panels
 }
 

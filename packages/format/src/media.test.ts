@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { Media, mediaTextDirection } from './media.ts'
 
 const input = (format: string) => ({ format, size: { width: 640, height: 480 } })
@@ -7,7 +8,7 @@ function expectHebrewCaption(
   value: Parameters<typeof mediaTextDirection>[0] | undefined,
 ): asserts value is Parameters<typeof mediaTextDirection>[0] {
   expect(value).toEqual({ text: 'שלום' })
-  if (value === undefined) throw new Error('expected a Hebrew media caption')
+  expectDefined(value)
 }
 
 describe('Media', () => {

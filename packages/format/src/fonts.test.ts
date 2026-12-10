@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { identifiedBookInput } from './book-test-helper.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import {
   FontManifest,
   FontReference,
@@ -24,8 +25,9 @@ function manifestError(input: unknown) {
 
 function appDeclaration(input: unknown) {
   const declaration = FontManifest.parse(input)['body']
-  expect(declaration !== undefined && 'faces' in declaration).toBe(true)
-  if (declaration === undefined || !('faces' in declaration)) throw new Error('expected app font declaration')
+  expectDefined(declaration)
+  expect('faces' in declaration).toBe(true)
+  if (!('faces' in declaration)) throw new Error('expected app font declaration')
   return declaration
 }
 

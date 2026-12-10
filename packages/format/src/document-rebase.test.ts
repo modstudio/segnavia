@@ -2,11 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import { Document } from './document.ts'
 import type { DocumentOp } from './document-op.ts'
 import { rebaseOps } from './document-rebase.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 function fixtureItem(document: ReturnType<typeof board>): ReturnType<typeof board>['children'][number] {
   const item = document.children.find((node) => node.id === 'a')
   expect(item?.id).toBe('a')
-  if (item === undefined) throw new Error('fixture item is missing')
+  expectDefined(item)
   return item
 }
 

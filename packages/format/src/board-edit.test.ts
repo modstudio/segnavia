@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import {
   addItem,
   type Board,
@@ -27,14 +28,13 @@ const board: Board = {
 
 function firstLabel(value: Board) {
   const label = value.labels[0]
-  if (label === undefined) throw new Error('the board fixture needs a label')
+  expectDefined(label)
   return label
 }
 
 function labelRight(value: Board): number {
   const label = firstLabel(value)
-  expect(label.width).toBeDefined()
-  if (label.width === undefined) throw new Error('test label has no width')
+  expectDefined(label.width)
   return label.x + label.width
 }
 
