@@ -1,7 +1,11 @@
 import { Document, type Document as DocumentValue, definitionCollections } from './document.ts'
-import { DOCUMENT_NODE_MODEL, type DocumentNodeType, documentEntries, nodeModel } from './document-op-model.ts'
-import { DocumentNode } from './document-nodes.ts'
-import { NoteSeriesNode } from './document-nodes-book.ts'
+import {
+  DOCUMENT_NODE_MODEL,
+  type DocumentNodeType,
+  type OperationDocument,
+  documentEntries,
+  nodeModel,
+} from './document-op-model.ts'
 import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
 import { includes, isRecord } from './closed-object.ts'
 
@@ -214,10 +218,16 @@ export function generatedDocumentOfKind(kind: DocumentKind, seed: number): Docum
 }
 
 function nodes(document: DocumentValue) {
-  const input: unknown = document
-  if (!isRecord(input) || typeof input['id'] !== 'string' || typeof input['kind'] !== 'string' || !Array.isArray(input['children'])) {
-    throw new Error('a generated document is not operable')
+  const isOperationDocument = (value: unknown): value is OperationDocument => {
+    if (!isRecord(value) || typeof value['id'] !== 'string' || typeof value['kind'] !== 'string') return false
+    const children = value['children']
+    return (
+      Array.isArray(children) &&
+      children.every((node) => isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string')
+    )
   }
+  const input: unknown = document
+  if (!isOperationDocument(input)) throw new Error('a generated document is not operable')
   return documentEntries(input).map(({ node }) => node)
 }
 
@@ -306,12 +316,14 @@ function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'w
   const firstRoot = root[0]
   const held = firstRoot?.type === 'division' && root.every((node) => node.type === 'division') ? firstRoot.children : root
   if (mode === 'insert') {
-    held.push(DocumentNode.parse(DOCUMENT_NODE_SAMPLES.part(seed + 20_000)))
+    const sample = generatedDocumentOfKind('book', seed + 20_000).children[0]
+    if (sample === undefined || sample.type !== 'part') return false
+    held.push({ ...sample, id: `part-${seed + 20_000}`, name: 'part', children: [] })
     return true
   }
   if (mode === 'remove') {
     if (held.length < 2) return false
-    const index = held.findIndex((node) => Array.isArray(node.children) && node.children.length > 0)
+    const index = held.findIndex((node) => 'children' in node && node.children.length > 0)
     if (index >= 0) held.splice(index, 1)
     return index >= 0
   }
@@ -323,14 +335,15 @@ function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'w
     return true
   }
   if (mode === 'across') {
-    const source = held.find((node) => node.type === 'part' && Array.isArray(node.children) && node.children.length > 0)
-    if (!source?.children || source.children.length < 2) return false
-    const parent = DocumentNode.parse(DOCUMENT_NODE_SAMPLES.part(seed + 30_000))
-    if (parent.type !== 'part') return false
+    const source = held.find((node) => node.type === 'part')
+    if (!source || !('children' in source) || source.children.length < 2) return false
+    const parent = generatedDocumentOfKind('book', seed + 30_000).children.find(
+      (node) => node.type === 'part',
+    )
+    if (parent === undefined || !('children' in parent)) return false
     const child = source.children.shift()
     if (child === undefined) return false
-    parent.children = [child]
-    held.push(parent)
+    held.push({ ...parent, id: `part-${seed + 30_000}`, name: 'part', children: [child] })
     return true
   }
   return false
@@ -338,7 +351,11 @@ function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'w
 
 function definitionEdit(edited: DocumentValue, seed: number): boolean {
   if (edited.kind !== 'book') return false
-  if (seed % 2 === 0) edited.noteSeries.push(NoteSeriesNode.parse(DOCUMENT_NODE_SAMPLES.noteSeries(seed + 40_000)))
+  if (seed % 2 === 0) {
+    const sample = generatedDocumentOfKind('book', seed + 40_000).noteSeries[0]
+    if (sample === undefined) return false
+    edited.noteSeries.push({ ...sample, id: `notes-${seed + 40_000}`, name: `notes-${seed + 40_000}` })
+  }
   else {
     if (edited.noteSeries.length === 0) return false
     edited.noteSeries.pop()
