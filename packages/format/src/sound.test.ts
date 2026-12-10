@@ -22,6 +22,6 @@ describe('Sound', () => {
   })
 
   test('publishes the sound input schema', () => {
-    expect(jsonSchemas()['sound']).toMatchObject({ type: 'object', required: ['format', 'durationMs'], additionalProperties: false })
+    expect(jsonSchemas().sound).toMatchObject({ type: 'object', required: ['format', 'durationMs'], additionalProperties: false })
   })
 })

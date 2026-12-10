@@ -42,8 +42,8 @@ ${validWordSpacing.toString()}
 var parseWordSpacing=${parseWordSpacing.toString()};
 ${readCompositionStyleWith.toString()}
 var readCompositionStyle=function(properties){return ${readCompositionStyleWith.name}(
-  properties,{composerProperty:COMPOSER_CUSTOM_PROPERTY,composerValues:COMPOSER_VALUES,
-  spacingProperty:WORD_SPACING_CUSTOM_PROPERTY,hyphenateProperty:HYPHENATE_CUSTOM_PROPERTY,parseSpacing:parseWordSpacing}
+  properties,COMPOSER_CUSTOM_PROPERTY,COMPOSER_VALUES,WORD_SPACING_CUSTOM_PROPERTY,
+  HYPHENATE_CUSTOM_PROPERTY,parseWordSpacing
 )};
 ${paginateScript()}
 ${numberLinesScript()}

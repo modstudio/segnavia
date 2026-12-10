@@ -1,5 +1,5 @@
 import type { Slide } from './deck.ts'
-import type { DocumentInput, Document as DocumentValue } from './document.ts'
+import type { DocumentInput } from './document.ts'
 import { Document } from './document.ts'
 import { deckFromDocument } from './document-lowering.ts'
 
@@ -12,12 +12,12 @@ export type DeckFromSlidesOptions = Pick<
   DocumentInput,
   'id' | 'title' | 'size' | 'layout' | 'fit' | 'frame' | 'transition' | 'playback' | 'captions' | 'readingSpeed' | 'style'
 > & {
-  settings?: DocumentInput['settings'] | undefined
-  data?: DocumentInput['data'] | undefined
-  omitNotes?: boolean | undefined
+  settings?: DocumentInput['settings']
+  data?: DocumentInput['data']
+  omitNotes?: boolean
 }
 
-export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions): DocumentValue {
+export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions) {
   const {
     omitNotes = false,
     id,

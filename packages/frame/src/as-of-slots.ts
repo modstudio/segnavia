@@ -11,7 +11,7 @@ import { asOfContextInputs, type captureAsOfLoad } from './as-of-element.ts'
 import { type PreparedSlots, prepareSlots } from './slot-render.ts'
 
 export async function resolveSurfaceDay(
-  record: { asOf?: AsOf | undefined },
+  record: { asOf?: AsOf },
   inputs: ReturnType<typeof captureAsOfLoad>,
   slots: SlotsOptions | undefined,
   signal: AbortSignal,
@@ -21,7 +21,7 @@ export async function resolveSurfaceDay(
 }
 
 export function resolvePageDayLoad(
-  record: { asOf?: AsOf | undefined },
+  record: { asOf?: AsOf },
   inputs: ReturnType<typeof captureAsOfLoad>,
   slots: SlotsOptions | undefined,
   signal: AbortSignal,

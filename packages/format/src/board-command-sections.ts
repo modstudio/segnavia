@@ -17,7 +17,6 @@ import type { BoardEditAdjustment } from './board-edit-result.ts'
 import { defaultGridColumns, itemRectangle } from './board-geometry.ts'
 import { cellsInOrder, deriveSectionCells, layoutSection, removeFromGrid } from './board-section-grid.ts'
 import { fitSection, SECTION_MIN_SIZE } from './board-sections.ts'
-import { withoutFields } from './closed-object.ts'
 
 function requireUniqueTitle(board: Board, title: string, except?: string): void {
   const duplicate = board.sections.find((section) => section.id !== except && section.title === title)
@@ -40,19 +39,6 @@ function memberStart(board: Board, context: CommandContext, ids: readonly string
   }
 }
 
-function membershipAdjustments(context: CommandContext, ids: readonly string[], sectionId: string): BoardEditAdjustment[] {
-  return context.board.sections.flatMap((section) =>
-    ids
-      .filter((id) => section.items.includes(id))
-      .map((id) => ({
-        command: context.command,
-        kind: 'membership-moved' as const,
-        id,
-        detail: `Moved item "${id}" out of section "${section.id}" into section "${sectionId}".`,
-      })),
-  )
-}
-
 function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-add'>): CommandResult {
   requireUniqueTitle(context.board, command.title)
   const identity = newEntityId(context, command.id, 'section')
@@ -64,7 +50,15 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
   if (identity.adjustment) adjustments.push(identity.adjustment)
   if (command.layout === undefined)
     adjustments.push({ command: context.command, kind: 'default-layout', id: identity.id, detail: 'Used auto layout for the new section.' })
-  adjustments.push(...membershipAdjustments(context, ids, identity.id))
+  for (const old of context.board.sections)
+    for (const id of ids)
+      if (old.items.includes(id))
+        adjustments.push({
+          command: context.command,
+          kind: 'membership-moved',
+          id,
+          detail: `Moved item "${id}" out of section "${old.id}" into section "${identity.id}".`,
+        })
   const removed = removeFromGrid(context.board, context.shapes, ids)
   const start = ids.length ? memberStart(removed, context, ids) : { x: 0, y: 0 }
   const columns = defaultGridColumns(ids.length)
@@ -92,11 +86,14 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
     const placement = placeBoardEntityTarget(intended, context.shapes, { kind: 'section', id: identity.id }, command.target)
     intended = placement.board
     adjustments.push(...placementAdjustments(context, placement))
-    return settled(context, intended, context.shapes, {
-      touched: [identity.id, ...ids],
-      adjustments: [...shapeAdjustments(context, ids), ...adjustments],
-      usedEstimatedLabels: placementEstimatedLabels(placement),
-    })
+    return settled(
+      context,
+      intended,
+      context.shapes,
+      [identity.id, ...ids],
+      [...shapeAdjustments(context, ids), ...adjustments],
+      placementEstimatedLabels(placement),
+    )
   } else if (ids.length === 0) {
     const placement = placeBoardEntityTarget(intended, context.shapes, { kind: 'section', id: identity.id }, { free: true })
     intended = placement.board
@@ -107,10 +104,7 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
       detail: 'Placed the empty section at the first free spot.',
     })
   }
-  return settled(context, intended, context.shapes, {
-    touched: [identity.id, ...ids],
-    adjustments: [...shapeAdjustments(context, ids), ...adjustments],
-  })
+  return settled(context, intended, context.shapes, [identity.id, ...ids], [...shapeAdjustments(context, ids), ...adjustments])
 }
 
 function boardStartX(direction: Board['direction'], start: number, width: number): number {
@@ -126,7 +120,7 @@ function sectionRemove(context: CommandContext, command: BoardCommandOf<'section
   const section = resolveSection(context.board, command.section)
   let intended: Board = { ...context.board, sections: context.board.sections.filter((entry) => entry.id !== section.id) }
   if (command.members === 'remove') intended = removeItems(intended, section.items)
-  return settled(context, intended, context.shapes, { touched: [section.id, ...section.items], adjustments: [] })
+  return settled(context, intended, context.shapes, [section.id, ...section.items], [])
 }
 
 function memberMismatch(section: BoardSection, ids: readonly string[]): { missing: string[]; extra: string[] } {
@@ -135,19 +129,18 @@ function memberMismatch(section: BoardSection, ids: readonly string[]): { missin
   return { missing: section.items.filter((id) => !actual.has(id)), extra: ids.filter((id) => !expected.has(id)) }
 }
 
-interface SectionLayoutChange {
-  context: CommandContext
-  section: BoardSection
-  nextSection: BoardSection
-  requested: readonly string[] | undefined
-  layout: BoardCommandOf<'section-set'>['layout']
-  adjustments: BoardEditAdjustment[]
-}
-
-function withSectionLayout({ context, section, nextSection, requested, layout, adjustments }: SectionLayoutChange): BoardSection {
+function withSectionLayout(
+  context: CommandContext,
+  section: BoardSection,
+  nextSection: BoardSection,
+  requested: readonly string[] | undefined,
+  layout: BoardCommandOf<'section-set'>['layout'],
+  adjustments: BoardEditAdjustment[],
+): BoardSection {
   const nextLayout = layout ?? section.layout ?? 'auto'
   if (nextLayout === 'manual') {
-    return withoutFields(nextSection, ['cells'])
+    const { cells: _cells, ...withoutCells } = nextSection
+    return withoutCells
   }
   if (section.layout === 'manual' && layout === 'auto') {
     const staged = { ...context.board, sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)) }
@@ -192,33 +185,27 @@ function sectionSet(context: CommandContext, command: BoardCommandOf<'section-se
   }
   const wasManual = section.layout === 'manual'
   const nextLayout = command.layout ?? section.layout ?? 'auto'
-  const nextSection = withSectionLayout({ context, section, nextSection: changedSection, requested, layout: command.layout, adjustments })
+  const nextSection = withSectionLayout(context, section, changedSection, requested, command.layout, adjustments)
   let intended: Board = {
     ...context.board,
     sections: context.board.sections.map((entry) => (entry.id === section.id ? nextSection : entry)),
   }
   if (nextLayout !== 'manual' && (requested || (wasManual && command.layout === 'auto')))
     intended = layoutSection(intended, context.shapes, section.id)
-  return settled(context, intended, context.shapes, {
-    touched: [section.id, ...section.items],
-    adjustments: [...shapeAdjustments(context, section.items), ...adjustments],
-  })
+  return settled(
+    context,
+    intended,
+    context.shapes,
+    [section.id, ...section.items],
+    [...shapeAdjustments(context, section.items), ...adjustments],
+  )
 }
 
 export const SECTION_COMMAND_HANDLERS: Record<
   Extract<BoardCommand['type'], 'section-add' | 'section-remove' | 'section-set'>,
   BoardCommandHandler
 > = {
-  'section-add': (context, command) => {
-    if (command.type !== 'section-add') throw new BoardCommandRefusal('section-add received another command', 'pass section-add')
-    return sectionAdd(context, command)
-  },
-  'section-remove': (context, command) => {
-    if (command.type !== 'section-remove') throw new BoardCommandRefusal('section-remove received another command', 'pass section-remove')
-    return sectionRemove(context, command)
-  },
-  'section-set': (context, command) => {
-    if (command.type !== 'section-set') throw new BoardCommandRefusal('section-set received another command', 'pass section-set')
-    return sectionSet(context, command)
-  },
+  'section-add': (context, command) => sectionAdd(context, command as BoardCommandOf<'section-add'>),
+  'section-remove': (context, command) => sectionRemove(context, command as BoardCommandOf<'section-remove'>),
+  'section-set': (context, command) => sectionSet(context, command as BoardCommandOf<'section-set'>),
 }

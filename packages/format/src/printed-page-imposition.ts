@@ -20,8 +20,8 @@ export function isPrintedPageIdentityImposition(print: Print, imposition: Imposi
     Object.values(imposition.margin).every((value) => value === 0) &&
     imposition.gap.column === 0 &&
     imposition.gap.row === 0 &&
-    !imposition.marks &&
-    !imposition.cornerMarks &&
+    imposition.marks === false &&
+    imposition.cornerMarks === false &&
     imposition.fill === 'sequence' &&
     imposition.sides !== 'two' &&
     imposition.skip === 0 &&

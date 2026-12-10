@@ -1,16 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { Book } from './book.ts'
 import { identifiedBookInput } from './book-test-helper.ts'
-import { isRecord } from './closed-object.ts'
 import { physicalMargins } from './margins.ts'
 
 const margin = { blockStart: 1, blockEnd: 2, inlineStart: 3, inlineEnd: 4 }
-
-function bookFixture(): Record<string, unknown> {
-  const book = identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [{ title: 'Chapter', html: '<p>Text</p>' }] })
-  if (!isRecord(book)) throw new Error('the identified book fixture needs an object root')
-  return book
-}
 
 describe('physicalMargins', () => {
   test.each([
@@ -24,7 +17,10 @@ describe('physicalMargins', () => {
 })
 
 test('content margins require every logical edge and refuse legacy margin names', () => {
-  const book = bookFixture()
+  const book = identifiedBookInput({ title: 'Book', mode: 'continuous', chapters: [{ title: 'Chapter', html: '<p>Text</p>' }] }) as Record<
+    string,
+    unknown
+  >
   expect(() => Book.parse({ ...book, page: { paper: 'a5', margin: { inlineStart: 15 } } })).toThrow('blockStart')
   expect(() => Book.parse({ ...book, page: { paper: 'a5', margin: { top: 12, bottom: 12, inner: 15, outer: 10 } } })).toThrow(
     'use blockStart, blockEnd, inlineStart and inlineEnd to clear this refusal',

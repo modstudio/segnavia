@@ -8,7 +8,7 @@ export type PlacedPdfPageFailure = 'no-page'
 
 export interface PlacedPdfPage {
   page: number
-  name?: string | undefined
+  name?: string
   box: PageBoxName
   sourceBounds: { x: number; y: number; width: number; height: number }
   bounds: { x: number; y: number; width: number; height: number }
@@ -37,10 +37,8 @@ export function placedPdfPage(
   const index = selectedPage(media.pages, selector)
   const source = media.pages[index]
   if (!source) return 'no-page'
-  const box = fallback[requested].find((name) => source.boxes[name] !== undefined)
-  if (box === undefined) throw new Error(`PDF page ${String(index + 1)} has no usable page box`)
-  const sourceBounds = source.boxes[box]
-  if (sourceBounds === undefined) throw new Error(`PDF page ${String(index + 1)} has no ${box} box`)
+  const box = fallback[requested].find((name) => source.boxes[name] !== undefined) as PageBoxName
+  const sourceBounds = source.boxes[box] as PlacedPdfPage['sourceBounds']
   const displayed = displayedPdfPage(sourceBounds, source.rotate, source.userUnit)
   return {
     page: index + 1,

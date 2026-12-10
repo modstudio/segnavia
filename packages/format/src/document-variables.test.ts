@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test'
+import { z } from 'zod'
 import { Book } from './book.ts'
 import { Document } from './document.ts'
 import { bookFromDocument } from './document-lowering.ts'
-import { contentVariablePartSchema, refusalIssues } from './document-variables-test-helper.ts'
+import { VariableNode } from './document-nodes-book.ts'
 
 test('parses typed variables and refuses invalid names and references with remedies', () => {
   const base = {
@@ -61,7 +62,9 @@ test('names the document node holding an undeclared data-variable', () => {
     ],
   })
   expect(result.success).toBe(false)
-  expect(refusalIssues(result)).toContainEqual(
+  if (result.success) return
+  const error = result.error as { issues: { path: PropertyKey[]; message: string }[] }
+  expect(error.issues).toContainEqual(
     expect.objectContaining({
       path: ['children', 0, 'children', 0],
       message: expect.stringContaining('children[0].children[0]: data-variable names undeclared variable "missing"'),
@@ -180,7 +183,8 @@ test('names template html holding an undeclared data-variable', () => {
     children: [{ type: 'flow', title: 'Body', html: '<p>Body</p>' }],
   })
   expect(result.success).toBe(false)
-  expect(refusalIssues(result)).toContainEqual(
+  if (result.success) return
+  expect((result.error as { issues: { path: PropertyKey[]; message: string }[] }).issues).toContainEqual(
     expect.objectContaining({
       path: ['templates', 0],
       message: expect.stringContaining('templates[0]: data-variable names undeclared variable "missing"'),
@@ -295,7 +299,11 @@ test('part-title variables name an existing document part', () => {
 })
 
 test('content variable node schema excludes part', () => {
-  expect(contentVariablePartSchema()).toEqual({ not: {} })
+  const schema = z.toJSONSchema(VariableNode, { io: 'input' }) as {
+    oneOf?: { oneOf?: { properties?: Record<string, unknown> }[] }[]
+  }
+  const content = schema.oneOf?.[0]?.oneOf?.find((arm) => (arm.properties?.from as { const?: string } | undefined)?.const === 'content')
+  expect(content?.properties?.part).toEqual({ not: {} })
 })
 
 test('parses declared metadata variables and refuses invalid declarations with remedies', () => {

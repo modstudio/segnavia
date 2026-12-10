@@ -1,16 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { fingerprintScript, fingerprintValue } from './document-fingerprint.ts'
 
-function embeddedFingerprint() {
-  const loaded: unknown = new Function(`${fingerprintScript()}; return fingerprintValue;`)()
-  if (typeof loaded !== 'function') throw new Error('the fingerprint script did not return a function')
-  return (value: unknown): string => {
-    const result: unknown = Reflect.apply(loaded, undefined, [value])
-    if (typeof result !== 'string') throw new Error('the fingerprint script did not return a string')
-    return result
-  }
-}
-
 describe('fingerprintValue', () => {
   test('is stable under object key order and changes with a line box', () => {
     expect(fingerprintValue({ settings: { direction: 'rtl' }, line: { top: 0, bottom: 12 } })).toBe(
@@ -20,7 +10,7 @@ describe('fingerprintValue', () => {
   })
 
   test('embedded source matches the imported function in a fresh scope', () => {
-    const embedded = embeddedFingerprint()
+    const embedded = new Function(`${fingerprintScript()}; return fingerprintValue;`)() as typeof fingerprintValue
     const values = [
       {
         settings: { direction: 'rtl' },

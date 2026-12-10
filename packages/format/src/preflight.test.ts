@@ -13,8 +13,6 @@ import {
   preflightRefusal,
   resolvePreflightProfile,
 } from './preflight.ts'
-import { preflightEntry as entry } from './preflight-test-helper.ts'
-import { reflectCall } from './reflect-call-test-helper.ts'
 
 const facts = {
   pageCount: 1,
@@ -22,14 +20,20 @@ const facts = {
   fits: [{ subject: 'held', group: 'sidebar', values: { size: '9px' } }],
   regions: [],
 }
+const entry = (check: 'region-overset' | 'furniture-overset', subject = 'body') => ({
+  check,
+  subject,
+  message: `Shorten ${subject} to clear it.`,
+})
+
 describe('preflight profiles', () => {
   test('resolves presets and fills a partial map with warnings', () => {
     expect(resolvePreflightProfile('strict')).toEqual(PREFLIGHT_PRESETS.strict)
     expect(resolvePreflightProfile({ 'region-overset': 'error' })['furniture-overset']).toBe('warning')
-    expect(() => reflectCall(resolvePreflightProfile, undefined, ['other'])).toThrow('unknown')
-    expect(() => reflectCall(resolvePreflightProfile, undefined, [{ 'region-overset': 'loud' }])).toThrow('severity')
-    expect(() => reflectCall(resolvePreflightProfile, undefined, [{ unknown: 'off' }])).toThrow('unknown')
-    expect(() => reflectCall(resolvePreflightProfile, undefined, [1])).toThrow('profile is invalid')
+    expect(() => resolvePreflightProfile('other' as 'off')).toThrow('unknown')
+    expect(() => resolvePreflightProfile({ 'region-overset': 'loud' as 'warning' })).toThrow('severity')
+    expect(() => resolvePreflightProfile({ unknown: 'off' } as never)).toThrow('unknown')
+    expect(() => resolvePreflightProfile(1 as never)).toThrow('profile is invalid')
     expect(preflightEnabled(PREFLIGHT_PRESETS.default)).toBe(true)
     expect(preflightEnabled(PREFLIGHT_PRESETS.off)).toBe(false)
     expect(PREFLIGHT_PRESETS.default['hj-violations']).toBe('warning')
@@ -96,8 +100,7 @@ describe('boundPreflightReport', () => {
       {
         get(target, property, receiver) {
           if (typeof property === 'string' && /^\d+$/.test(property)) reads++
-          const value: unknown = Reflect.get(target, property, receiver)
-          return value
+          return Reflect.get(target, property, receiver)
         },
       },
     )

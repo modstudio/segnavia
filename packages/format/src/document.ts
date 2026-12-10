@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { BookMode, BookPage, BookShape } from './book.ts'
-import { closedObject, includes } from './closed-object.ts'
+import { closedObject } from './closed-object.ts'
 import { DeckShape, deckTrim } from './deck.ts'
 import { SECTION_CONTENTS_DEFAULT } from './document-book-items.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
@@ -30,7 +30,6 @@ import {
   profileRefusal,
   requiredFieldRefusal,
 } from './document-profile.ts'
-import type { NamedFieldsRefinement } from './document-refinement-types.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
 import { refineLibraryNames } from './library-names.ts'
 import { DocumentLimitsValue } from './limits.ts'
@@ -105,15 +104,11 @@ export const DocumentShape = closedObject({
   conditions: z
     .array(ConditionNode)
     .default([])
-    .superRefine((conditions, ctx) => {
-      refineLibraryNames('condition', conditions, ctx)
-    }),
+    .superRefine((conditions, ctx) => refineLibraryNames('condition', conditions, ctx)),
   editions: z
     .array(EditionNode)
     .default([])
-    .superRefine((editions, ctx) => {
-      refineLibraryNames('edition', editions, ctx)
-    }),
+    .superRefine((editions, ctx) => refineLibraryNames('edition', editions, ctx)),
   defaultEdition: z.string().optional(),
 })
 
@@ -134,15 +129,15 @@ function refineSettings(
   profile: (typeof DOCUMENT_PROFILES)[DocumentKind],
   ctx: z.RefinementCtx,
 ): void {
-  if (document.settings?.dir !== undefined && !includes(profile.settingsDir, document.settings.dir)) {
+  if (document.settings?.dir !== undefined && !(profile.settingsDir as readonly string[]).includes(document.settings.dir)) {
     ctx.addIssue({
       code: 'custom',
       path: ['settings', 'dir'],
       message: profileRefusal(document.settings.dir, document.kind, profile.settingsDir, 'settings.dir value'),
     })
   }
-  for (const field of Object.keys(document.settings ?? {})) {
-    if (!includes(profile.settings, field)) {
+  for (const [field, value] of Object.entries(document.settings ?? {})) {
+    if (value !== undefined && !(profile.settings as readonly string[]).includes(field)) {
       ctx.addIssue({
         code: 'custom',
         path: ['settings', field],
@@ -155,13 +150,19 @@ function refineSettings(
 function refineNamedFields(
   value: Record<string, unknown> | undefined,
   allowed: readonly string[],
-  { kind, subject, ctx }: NamedFieldsRefinement,
+  kind: DocumentKind,
+  subject: 'metadata' | 'style',
+  ctx: z.RefinementCtx,
 ): void {
   for (const [field, held] of Object.entries(value ?? {})) {
     if (held !== undefined && !allowed.includes(field)) {
       ctx.addIssue({ code: 'custom', path: [subject, field], message: profileRefusal(field, kind, allowed, `${subject} field`) })
     }
   }
+}
+
+function visibleTitle(document: z.infer<typeof DocumentShape>): boolean {
+  return document.metadata?.title !== undefined || document.title !== undefined
 }
 
 function documentNumberedSections(document: DocumentShapeValue): SectionNumberingFact[] {
@@ -173,7 +174,7 @@ function documentNumberedSections(document: DocumentShapeValue): SectionNumberin
       if ((node.type === 'section' || node.type === 'contents') && node.numbering !== undefined) {
         const title = plainText(node.title)
         const id = node.id ?? title ?? nodePath.join('.')
-        sections.push({ id, ...(title === undefined ? {} : { title }), division: heldDivision, path: nodePath, numbering: node.numbering })
+        sections.push({ id, title, division: heldDivision, path: nodePath, numbering: node.numbering })
       }
       if ('children' in node && node.children !== undefined) collect(node.children, heldDivision, [...nodePath, 'children'])
     })
@@ -200,7 +201,7 @@ type DocumentProfile = (typeof DOCUMENT_PROFILES)[DocumentKind]
 
 function refineRootFields(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   for (const [field, value] of Object.entries(document)) {
-    if (value !== undefined && !structuralFields.has(field) && !includes(profile.fields, field)) {
+    if (value !== undefined && !structuralFields.has(field) && !(profile.fields as readonly string[]).includes(field)) {
       ctx.addIssue({ code: 'custom', path: [field], message: profileRefusal(field, document.kind, profile.fields, 'root field') })
     }
   }
@@ -209,14 +210,14 @@ function refineRootFields(document: DocumentShapeValue, profile: DocumentProfile
 function refineDefinitions(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   for (const collection of definitionCollections) {
     const values = document[collection]
-    if (values.length > 0 && !includes(profile.definitions, collection)) {
+    if (values.length > 0 && !(profile.definitions as readonly string[]).includes(collection)) {
       ctx.addIssue({ code: 'custom', path: [collection], message: profileRefusal(collection, document.kind, profile.definitions) })
     }
   }
 }
 
 function requirementPresent(document: DocumentShapeValue, requirement: string): boolean {
-  if (requirement === 'title') return document.metadata?.title !== undefined || document.title !== undefined
+  if (requirement === 'title') return visibleTitle(document)
   if (requirement === 'mode') return document.mode !== undefined
   if (requirement === 'page.body') return document.children[0]?.type === 'page' && document.children[0].body !== undefined
   if (requirement === 'parentPages') return document.parentPages.length > 0
@@ -249,26 +250,22 @@ function refineChildCount(document: DocumentShapeValue, profile: DocumentProfile
     ctx.addIssue({
       code: 'custom',
       path: ['children'],
-      message:
-        `a ${document.kind} document needs exactly ${String(profile.childCount.exact)} ${profile.childCount.node} node; provide it to ` +
-        `clear this refusal`,
+      message: `a ${document.kind} document needs exactly ${profile.childCount.exact} ${profile.childCount.node} node; provide it to clear this refusal`,
     })
   }
   if (profile.childCount && 'min' in profile.childCount && document.children.length < profile.childCount.min) {
     ctx.addIssue({
       code: 'custom',
       path: ['children'],
-      message:
-        `a ${document.kind} document needs at least ${String(profile.childCount.min)} ${profile.childCount.node}; add one to clear ` +
-        `this refusal`,
+      message: `a ${document.kind} document needs at least ${profile.childCount.min} ${profile.childCount.node}; add one to clear this refusal`,
     })
   }
 }
 
 function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   refineSettings(document, profile, ctx)
-  refineNamedFields(document.metadata, profile.metadata, { kind: document.kind, subject: 'metadata', ctx })
-  refineNamedFields(document.style, profile.style, { kind: document.kind, subject: 'style', ctx })
+  refineNamedFields(document.metadata, profile.metadata, document.kind, 'metadata', ctx)
+  refineNamedFields(document.style, profile.style, document.kind, 'style', ctx)
   if (document.limits !== undefined && (document.kind === 'deck' || document.kind === 'board')) {
     ctx.addIssue({
       code: 'custom',
@@ -285,7 +282,11 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
   }
   refineRequirements(document, profile, ctx)
   refineChildCount(document, profile, ctx)
-  if (includes(profile.required, 'page.body') && document.children[0]?.type === 'page' && document.children[0].body === undefined) {
+  if (
+    (profile.required as readonly string[]).includes('page.body') &&
+    document.children[0]?.type === 'page' &&
+    document.children[0].body === undefined
+  ) {
     ctx.addIssue({
       code: 'custom',
       path: ['children', 0, 'body'],
@@ -360,10 +361,10 @@ function normalizedDocument(document: DocumentShapeValue): DocumentShapeValue {
     ...((document.kind === 'book' || document.kind === 'printed') && document.outline === undefined
       ? { outline: { depth: DEFAULT_OUTLINE_DEPTH } }
       : {}),
-    children: defaultSectionContents(document.children, includes(profile.sectionFields, 'contents')),
+    children: defaultSectionContents(document.children, (profile.sectionFields as readonly string[]).includes('contents')),
   }
   const withScripts =
-    withSectionDefaults.settings === undefined || !includes(profile.settings, 'scripts')
+    withSectionDefaults.settings === undefined || !(profile.settings as readonly string[]).includes('scripts')
       ? withSectionDefaults
       : { ...withSectionDefaults, settings: { scripts: 'refuse' as const, ...withSectionDefaults.settings } }
   if (!profile.canonicalChildren) return withScripts
@@ -400,7 +401,7 @@ type DocumentSchemaWithIds = Omit<typeof DocumentSchema, 'parse' | 'safeParse'> 
   safeParse(input: unknown, options?: DocumentParseOptions): { success: true; data: Document } | { success: false; error: unknown }
 }
 
-export const Document: DocumentSchemaWithIds = Object.assign(DocumentSchema, {
+export const Document = Object.assign(DocumentSchema, {
   parse(input: unknown, options?: DocumentParseOptions): Document {
     return identifyDocument(schemaParse(input), options)
   },
@@ -413,5 +414,5 @@ export const Document: DocumentSchemaWithIds = Object.assign(DocumentSchema, {
       return { success: false as const, error }
     }
   },
-})
+}) as DocumentSchemaWithIds
 export type { DocumentKind }

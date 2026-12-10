@@ -3,7 +3,6 @@ import { itemRectangle, labelRectangle } from './board-geometry.ts'
 import { layoutSection } from './board-section-grid.ts'
 import { overlaps } from './board-sections.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
-import { withoutFields } from './closed-object.ts'
 import type { Box } from './deck.ts'
 import type { AssetKind } from './placement.ts'
 
@@ -68,9 +67,9 @@ export interface BoardDescription {
 export interface DescribeBoardOptions {
   section?: string
   region?: Box
-  detail?: 'concise' | 'full' | undefined
-  cursor?: string | undefined
-  limit?: number | undefined
+  detail?: 'concise' | 'full'
+  cursor?: string
+  limit?: number
 }
 
 interface FullSection extends Omit<BoardDescriptionSection, 'box'> {
@@ -178,7 +177,7 @@ function pageStart(cursor: string | undefined, length: number): number {
 
 function pageLimit(limit: number | undefined): number {
   const value = limit ?? 200
-  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`board description limit is ${String(value)}; provide a positive integer`)
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`board description limit is ${value}; provide a positive integer`)
   return value
 }
 
@@ -202,15 +201,18 @@ function intersectingPairs(entities: readonly GeometryEntity[]): BoardDescriptio
 }
 
 function conciseSection(section: FullSection): BoardDescriptionSection {
-  return withoutFields(section, ['box'])
+  const { box: _box, ...value } = section
+  return value
 }
 
 function conciseItem(item: FullItem): BoardDescriptionItem {
-  return withoutFields(item, ['box'])
+  const { box: _box, ...value } = item
+  return value
 }
 
 function conciseLabel(label: FullLabel): BoardDescriptionLabel {
-  return withoutFields(label, ['box'])
+  const { box: _box, ...value } = label
+  return value
 }
 
 export function describeBoard(board: Board, shapes: ComputedBoardShapes, options: DescribeBoardOptions = {}): BoardDescription {

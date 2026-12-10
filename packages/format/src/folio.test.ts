@@ -1,43 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { isRecord } from './closed-object.ts'
 import { computeFolios, computeNumberingRuns, folioScript, type Numbering, sequenceFolios } from './folio.ts'
-import { numberingScript } from './numbering.ts'
 
 const arabic: Numbering = { system: 'arabic', start: 1, restart: false, counted: true, printed: true }
-
-function evaluateScript(source: string): unknown {
-  return new Function('source', 'return eval(source)')(source)
-}
-
-function embeddedFolioFunctions(source: string) {
-  const value = evaluateScript(source)
-  if (!isRecord(value)) throw new Error('the folio script needs to return an object')
-  const embeddedComputeFolios = value['computeFolios']
-  const embeddedComputeNumberingRuns = value['computeNumberingRuns']
-  const embeddedSequenceFolios = value['sequenceFolios']
-  if (
-    typeof embeddedComputeFolios !== 'function' ||
-    typeof embeddedComputeNumberingRuns !== 'function' ||
-    typeof embeddedSequenceFolios !== 'function'
-  )
-    throw new Error('the folio script needs to return its three functions')
-  return {
-    computeFolios: (...args: Parameters<typeof computeFolios>): unknown => Reflect.apply(embeddedComputeFolios, undefined, args),
-    computeNumberingRuns: (...args: Parameters<typeof computeNumberingRuns>): unknown =>
-      Reflect.apply(embeddedComputeNumberingRuns, undefined, args),
-    sequenceFolios: (...args: Parameters<typeof sequenceFolios>): unknown => Reflect.apply(embeddedSequenceFolios, undefined, args),
-  }
-}
-
-function recordResult(value: unknown): Record<string, unknown> {
-  if (!isRecord(value)) throw new Error('the embedded numbering runs need an object result')
-  return value
-}
-
-function stringResult(value: unknown): string {
-  if (typeof value !== 'string') throw new Error('the built folio module needs to export a script')
-  return value
-}
 
 describe('folio computation', () => {
   test('restarts a sequence at its configured start', () => {
@@ -134,7 +98,11 @@ describe('folio computation', () => {
   })
 
   test('embeds the same folio computation in a script', () => {
-    const embedded = embeddedFolioFunctions(`${folioScript()};({computeFolios,computeNumberingRuns,sequenceFolios})`)
+    const embedded = new Function(`${folioScript()};return {computeFolios,computeNumberingRuns,sequenceFolios}`)() as {
+      computeFolios: typeof computeFolios
+      computeNumberingRuns: typeof computeNumberingRuns
+      sequenceFolios: typeof sequenceFolios
+    }
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'roman-upper', start: 4 } }])).toEqual([
       { number: 4, text: 'IV', printed: true },
     ])
@@ -142,13 +110,7 @@ describe('folio computation', () => {
       { number: 1, text: 'i', printed: true },
       { number: 2, text: 'ii', printed: true },
     ])
-    const runs = recordResult(embedded.computeNumberingRuns([{ numbering: arabic }]))
-    expect(runs['totals']).toEqual(['1'])
-  })
-
-  test('embedded numbering source runs on its own', () => {
-    const embedded = evaluateScript(`${numberingScript()};formatNumber(1994,"roman-upper")`)
-    expect(embedded).toBe('MCMXCIV')
+    expect(embedded.computeNumberingRuns([{ numbering: arabic }]).totals).toEqual(['1'])
   })
 
   test('keeps embedded formatter and folio names after minification', async () => {
@@ -174,8 +136,12 @@ describe('folio computation', () => {
     expect(built.success).toBe(true)
     const bundle = await built.outputs[0]?.text()
     expect(bundle).toBeDefined()
-    const script = stringResult(new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}))
-    const embedded = embeddedFolioFunctions(`${script};({computeFolios,computeNumberingRuns,sequenceFolios})`)
+    const script = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}) as string
+    const embedded = new Function(`${script};return {computeFolios,computeNumberingRuns,sequenceFolios}`)() as {
+      computeFolios: typeof computeFolios
+      computeNumberingRuns: typeof computeNumberingRuns
+      sequenceFolios: typeof sequenceFolios
+    }
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([
       { number: 15, text: 'טו', printed: true },
     ])

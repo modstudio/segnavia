@@ -19,10 +19,7 @@
       "preset": "recommended",
       "suspicious": { "noExplicitAny": "error", "noConsole": { "level": "error", "options": { "allow": ["warn", "error"] } } },
       "style": { "useImportType": "error", "noNonNullAssertion": "error", "noParameterProperties": "error" },
-      "complexity": {
-        "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } },
-        "useLiteralKeys": "off"
-      }
+      "complexity": { "noExcessiveCognitiveComplexity": { "level": "error", "options": { "maxAllowedComplexity": 20 } } }
     }
   },
   "overrides": [{ "includes": ["scripts/**", "fixtures/**"], "linter": { "rules": { "suspicious": { "noConsole": "off" } } } }]

@@ -1,21 +1,21 @@
 import { formatNumber } from './numbering.ts'
 import type { Variable } from './variable.ts'
-import { STANDARD_META_FIELD_READERS, type VariableDocumentFacts } from './variable-document-facts.ts'
+import { STANDARD_META_FIELD_READERS, type StandardMetaField, type VariableDocumentFacts } from './variable-document-facts.ts'
 
 export interface VariablePageFacts {
-  folio?: string | null | undefined
-  documentFolio?: string | null | undefined
+  folio?: string | null
+  documentFolio?: string | null
   numberingTotal: string
   documentTotal: string
-  recordIndex?: number | undefined
-  recordCount?: number | undefined
-  recordFolio?: string | undefined
-  recordTotal?: string | undefined
-  sectionTitle?: string | undefined
-  chapterNumber?: string | undefined
-  partTitles?: Record<string, string> | undefined
-  partNumbers?: Record<string, string> | undefined
-  document?: VariableDocumentFacts | undefined
+  recordIndex?: number
+  recordCount?: number
+  recordFolio?: string
+  recordTotal?: string
+  sectionTitle?: string
+  chapterNumber?: string
+  partTitles?: Record<string, string>
+  partNumbers?: Record<string, string>
+  document?: VariableDocumentFacts
 }
 
 export function textVariableValue(variable: Extract<Variable, { kind: 'text' }>, facts: VariablePageFacts): string {
@@ -31,8 +31,8 @@ export function textVariableValue(variable: Extract<Variable, { kind: 'text' }>,
 export function metaVariableValue(variable: Extract<Variable, { kind: 'meta' }>, document: VariableDocumentFacts | undefined): string {
   const metadata = document?.metadata
   if (!metadata) return ''
-  const reader = Object.entries(STANDARD_META_FIELD_READERS).find(([field]) => field === variable.field)?.[1]
-  if (reader !== undefined) return reader(metadata, document.lang)
+  if (Object.hasOwn(STANDARD_META_FIELD_READERS, variable.field))
+    return STANDARD_META_FIELD_READERS[variable.field as StandardMetaField](metadata, document.lang)
   return metadata.extra?.[variable.field] ?? ''
 }
 

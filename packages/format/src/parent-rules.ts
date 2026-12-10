@@ -6,7 +6,7 @@ export const ParentRuleWhen = closedObject({
   face: z.enum(['recto', 'verso']).optional(),
   blank: z.boolean().optional(),
 }).refine((when) => when.position !== undefined || when.face !== undefined || when.blank !== undefined, {
-  error: 'a parent rule when states no condition; state a position, face or blank condition, or remove when to clear this refusal',
+  message: 'a parent rule when states no condition; state a position, face or blank condition, or remove when to clear this refusal',
 })
 
 export const ParentRule = closedObject({
@@ -88,9 +88,7 @@ export function parentRuleIssues(
       : [
           {
             path: [...path, index, 'parent'],
-            message:
-              `parent rule names unknown parent page "${rule.parent}"; ` +
-              'add that parent page or name an existing one to clear this refusal',
+            message: `parent rule names unknown parent page "${rule.parent}"; add that parent page or name an existing one to clear this refusal`,
           },
         ],
   )

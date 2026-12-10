@@ -36,7 +36,7 @@ export function firstStrongDirection(text: string): TextDirection | null {
 }
 
 /** An entry takes its own text's direction first, unlike resolveDirection's declared book direction first. */
-export function entryDirection(book: { dir?: Direction | undefined; lang?: string | undefined }, text: string): TextDirection {
+export function entryDirection(book: { dir?: Direction; lang?: string }, text: string): TextDirection {
   return firstStrongDirection(text) ?? resolveDirection(book.dir, book.lang, text)
 }
 

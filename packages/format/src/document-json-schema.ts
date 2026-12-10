@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { includes } from './closed-object.ts'
 import { DocumentShape, documentStructuralFields } from './document.ts'
-import { discriminatedNodeUnionFrom, documentNodeType, type NodeUnionMember } from './document-node-discriminator.ts'
+import { discriminatedNodeUnion, documentNodeType, type NodeUnionMember } from './document-node-discriminator.ts'
 import { UNRESTRICTED_SECTION_FIELDS } from './document-node-refinement.ts'
 import { DocumentNodeMembers } from './document-nodes.ts'
 import { NodeConditions } from './document-nodes-common.ts'
@@ -12,31 +11,24 @@ type ObjectSchema = z.ZodObject<Record<string, z.ZodType>>
 const STRUCTURAL_NODE_FIELDS = ['type', 'id', 'children'] as const
 
 function pickObject(schema: ObjectSchema, fields: readonly string[]): ObjectSchema {
-  const mask: Record<string, true> = {}
-  for (const field of fields) mask[field] = true
-  return schema.pick(mask)
+  const mask = Object.fromEntries(fields.map((field) => [field, true])) as Record<string, true>
+  const pick = schema.pick as unknown as (held: Record<string, true>) => ObjectSchema
+  return pick(mask)
 }
 
 function requiredInput(schema: z.ZodType): z.ZodType {
-  if (schema instanceof z.ZodOptional || schema instanceof z.ZodDefault) {
-    const inner = schema.unwrap()
-    if (!(inner instanceof z.ZodType)) throw new Error('a required document input needs a Zod schema')
-    return requiredInput(inner)
-  }
+  if (schema instanceof z.ZodOptional || schema instanceof z.ZodDefault) return requiredInput(schema.unwrap() as z.ZodType)
   return schema
 }
 
 function requiredProfileInput(field: string): z.ZodType {
-  const input = Object.entries(DocumentShape.shape).find(([name]) => name === field)?.[1]
-  if (input === undefined) throw new Error(`document JSON Schema requires unknown field ${field}`)
-  const required = requiredInput(input)
-  return field === 'parentPages' && required instanceof z.ZodArray ? required.min(1) : required
+  const input = requiredInput(DocumentShape.shape[field as keyof typeof DocumentShape.shape])
+  return field === 'parentPages' && input instanceof z.ZodArray ? input.min(1) : input
 }
 
 function selectedNode(member: NodeUnionMember, kind: DocumentKind): ObjectSchema {
   const profile = DOCUMENT_PROFILES[kind]
-  if (!(member instanceof z.ZodObject)) throw new Error('a document node JSON Schema member must be an object')
-  const schema: ObjectSchema = member
+  const schema = member as ObjectSchema
   const selections: Partial<Record<string, readonly string[]>> = {
     page: profile.pageFields,
     section: [...UNRESTRICTED_SECTION_FIELDS, ...profile.sectionFields],
@@ -49,12 +41,15 @@ function selectedNode(member: NodeUnionMember, kind: DocumentKind): ObjectSchema
 
 function nodeSchema(kind: DocumentKind): z.ZodType {
   const profile = DOCUMENT_PROFILES[kind]
+  let union: z.ZodType
   const children = z.lazy(() => z.array(union))
-  const members = DocumentNodeMembers.filter((member) => includes(profile.children, documentNodeType(member))).map((member) => {
-    const selected = selectedNode(member, kind)
-    return 'children' in selected.shape ? selected.extend({ children }) : selected
-  })
-  const union = discriminatedNodeUnionFrom(members)
+  const members = DocumentNodeMembers.filter((member) => (profile.children as readonly string[]).includes(documentNodeType(member))).map(
+    (member) => {
+      const selected = selectedNode(member, kind)
+      return 'children' in selected.shape ? selected.extend({ children }) : selected
+    },
+  ) as unknown as [NodeUnionMember, ...NodeUnionMember[]]
+  union = discriminatedNodeUnion(members)
   return union
 }
 
@@ -68,14 +63,10 @@ const restrictedRootFields = {
 } as const
 
 function restrictedObject(field: keyof typeof restrictedRootFields, allowed: readonly string[]): ObjectSchema {
-  const schema: ObjectSchema = DocumentShape.shape[field].unwrap()
+  const schema = DocumentShape.shape[field].unwrap() as ObjectSchema
   // Zod refuses .pick() on objects carrying refinements, so retain the existing
   // field schemas while rebuilding only this closed profile-selected object.
-  const shape: Record<string, z.ZodType> = {}
-  for (const name of allowed) {
-    const fieldSchema = schema.shape[name]
-    if (fieldSchema !== undefined) shape[name] = fieldSchema
-  }
+  const shape = Object.fromEntries(allowed.map((name) => [name, schema.shape[name]])) as Record<string, z.ZodType>
   return z.strictObject(shape)
 }
 
@@ -92,7 +83,7 @@ function documentSchema(kind: DocumentKind): ObjectSchema {
   const rootFields = [...documentStructuralFields, ...profile.definitions, ...profile.fields]
   let schema: ObjectSchema = pickObject(DocumentShape, rootFields).extend({ kind: z.literal(kind), children: childArray(kind) })
 
-  for (const field of ['settings', 'metadata', 'style'] as const) {
+  for (const field of Object.keys(restrictedRootFields) as (keyof typeof restrictedRootFields)[]) {
     if (!rootFields.includes(field)) continue
     const restriction = restrictedRootFields[field](profile)
     schema = schema.extend({ [field]: restrictedObject(field, restriction.allowed).extend(restriction.extra).optional() })
@@ -105,8 +96,6 @@ function documentSchema(kind: DocumentKind): ObjectSchema {
   return schema.extend(requiredShape)
 }
 
-const documentSchemas = DOCUMENT_KINDS.map((kind) => documentSchema(kind))
-const [firstDocumentSchema, ...otherDocumentSchemas] = documentSchemas
-if (firstDocumentSchema === undefined) throw new Error('the document JSON Schema needs at least one document kind')
+const documentSchemas = DOCUMENT_KINDS.map((kind) => documentSchema(kind)) as [ObjectSchema, ...ObjectSchema[]]
 
-export const DocumentJsonSchema = z.discriminatedUnion('kind', [firstDocumentSchema, ...otherDocumentSchemas])
+export const DocumentJsonSchema = z.discriminatedUnion('kind', documentSchemas)

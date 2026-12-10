@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { EXPORTED_SCHEMAS } from './exported-schema-manifest.ts'
 import { FontDeclarationWeight } from './fonts.ts'
 
-export function jsonSchemas(): Record<string, z.core.JSONSchema.BaseSchema> {
+export function jsonSchemas() {
   return Object.fromEntries(
     Object.entries(EXPORTED_SCHEMAS).map(([name, schema]) => [
       name,

@@ -321,7 +321,7 @@ async function resolveSlots(declarations: readonly SlotDeclaration[], options: S
     types,
     report,
     linkOrigins,
-    ...(options.report === undefined ? {} : { reportState: options.report }),
+    reportState: options.report,
     declarations: new Map(declarations.map((slot) => [slot.key, slot])),
     markedHere: new Set(),
     frames: [],

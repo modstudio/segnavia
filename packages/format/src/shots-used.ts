@@ -2,8 +2,8 @@ import type { Deck } from './deck.ts'
 
 export interface ShotUse {
   slide: string
-  key?: string | undefined
-  href?: string | undefined
+  key?: string
+  href?: string
 }
 
 // Every shot a deck shows, so a host can record where each one is used and

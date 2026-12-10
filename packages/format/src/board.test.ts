@@ -9,12 +9,6 @@ const valid = {
   sections: [{ id: 'group', title: 'Group', rectangle: { x: 0, y: 0, width: 400, height: 300 }, items: ['deck'] }],
 }
 
-function firstLabel() {
-  const label = valid.labels[0]
-  if (label === undefined) throw new Error('the board fixture needs a label')
-  return label
-}
-
 function refusal(input: unknown): string {
   const result = Board.safeParse(input)
   expect(result.success).toBe(false)
@@ -27,7 +21,7 @@ describe('Board', () => {
   })
 
   test('parses labels with and without an authored width or stored size', () => {
-    const label = firstLabel()
+    const label = valid.labels[0] as (typeof valid.labels)[number]
     const labels = [label, { ...label, id: 'wrapped', width: 80 }, { ...label, id: 'measured', size: { width: 72.5, height: 19.25 } }]
     expect(Board.parse({ ...valid, labels }).labels).toEqual(labels)
   })

@@ -28,7 +28,7 @@ export function resizedAtPointer(
   if (!item || !anchor) return board
   const boardPoint = screenToBoard(view, point)
   const width = corner.endsWith('right') ? boardPoint.x - item.x : item.x + item.width - boardPoint.x
-  return resizeItem(board, { id, width, anchor, heightAt: (value) => (value * shape.height) / shape.width })
+  return resizeItem(board, id, width, anchor, (value) => (value * shape.height) / shape.width)
 }
 
 export function placeMarquee(node: HTMLElement, start: Point, point: Point) {

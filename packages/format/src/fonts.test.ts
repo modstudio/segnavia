@@ -131,8 +131,7 @@ describe('FontManifest', () => {
   test('matches declarations only when a supplied weight range covers them', () => {
     const variable = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const, weight: '100 900' }
     const regular = { ...variable, weight: 400 }
-    const declarations: { weight: number | [number, number] }[] = [{ weight: 400 }, { weight: [100, 900] }, { weight: [300, 700] }]
-    for (const declaration of declarations) {
+    for (const declaration of [{ weight: 400 }, { weight: [100, 900] as [number, number] }, { weight: [300, 700] as [number, number] }]) {
       expect(matchFaces([declaration], [variable])).toEqual({ faces: [variable], unsupplied: [] })
     }
     expect(matchFaces([{ weight: [100, 900] }], [regular])).toEqual({
@@ -157,7 +156,7 @@ describe('FontManifest', () => {
   })
 
   test('matches a ranged Hebrew declaration by weight and unicode range', () => {
-    const declaration = FontManifest.parse({ body: { faces: [{ script: 'hebrew', weight: [300, 700] }] } })['body']
+    const declaration = FontManifest.parse({ body: { faces: [{ script: 'hebrew', weight: [300, 700] }] } }).body
     if (!declaration || !('faces' in declaration)) throw new Error('expected app font declaration')
     const supplied = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const, weight: '100 900' }
     expect(matchFaces(declaration.faces, [supplied])).toEqual({ faces: [supplied], unsupplied: [] })
@@ -165,7 +164,7 @@ describe('FontManifest', () => {
 
   test('matches a ranged Hebrew declaration to a supplied face with no range', () => {
     const supplied = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const }
-    const declaration = FontManifest.parse({ body: { faces: [{ script: 'hebrew' }] } })['body']
+    const declaration = FontManifest.parse({ body: { faces: [{ script: 'hebrew' }] } }).body
     if (!declaration || !('faces' in declaration)) throw new Error('expected app font declaration')
     expect(matchFaces(declaration.faces, [supplied])).toEqual({ faces: [supplied], unsupplied: [] })
   })
@@ -190,12 +189,12 @@ describe('LocalFaceTransport', () => {
   })
 
   test('publishes item and array JSON Schemas', () => {
-    expect(jsonSchemas()['localFaceTransport']).toMatchObject({ type: 'object', required: ['family', 'format', 'data'] })
-    expect(jsonSchemas()['localFacesTransport']).toMatchObject({ type: 'array', items: { type: 'object' } })
+    expect(jsonSchemas().localFaceTransport).toMatchObject({ type: 'object', required: ['family', 'format', 'data'] })
+    expect(jsonSchemas().localFacesTransport).toMatchObject({ type: 'array', items: { type: 'object' } })
   })
 
   test('publishes the font declaration and manifest JSON Schemas', () => {
-    expect(jsonSchemas()['fontDeclaration']).toMatchObject({
+    expect(jsonSchemas().fontDeclaration).toMatchObject({
       type: 'object',
       properties: {
         weight: {
@@ -210,7 +209,7 @@ describe('LocalFaceTransport', () => {
       },
       additionalProperties: false,
     })
-    expect(jsonSchemas()['fontManifest']).toMatchObject({
+    expect(jsonSchemas().fontManifest).toMatchObject({
       type: 'object',
       propertyNames: { pattern: '^[a-z0-9-]+$' },
       additionalProperties: {

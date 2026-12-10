@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ContentsLabel, REGION_NAME } from './book-section.ts'
-import { closedObject, defined } from './closed-object.ts'
+import { closedObject } from './closed-object.ts'
 import {
   isHebrew,
   NoteMarker,
@@ -21,18 +21,19 @@ export type NotePlacement = z.infer<typeof NotePlacement>
 
 export const MIN_NOTE_HEADING_LEVEL = 2
 export const MAX_NOTE_HEADING_LEVEL = MAX_HEADING_LEVEL
-const NoteHeadingLevel = z.number().int()
 
 const HeadingNoteNumbering = closedObject({
-  heading: NoteHeadingLevel.superRefine((level, ctx) => {
-    if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
-      const message =
-        `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
-        `${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
-        `${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`
-      ctx.addIssue({ code: 'custom', message })
-    }
-  }),
+  heading: z
+    .number()
+    .int()
+    .superRefine((level, ctx) => {
+      if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `heading note numbering level ${level} is outside ${MIN_NOTE_HEADING_LEVEL} to ${MAX_NOTE_HEADING_LEVEL}; set heading to a level from ${MIN_NOTE_HEADING_LEVEL} to ${MAX_NOTE_HEADING_LEVEL} to clear this refusal`,
+        })
+      }
+    }),
 })
 
 export const NoteNumbering = z.union([z.enum(['chapter', 'part', 'book']), HeadingNoteNumbering])
@@ -111,26 +112,27 @@ const RESOLVED_PRESENTATION_KEYS: CompletePresentationKeys<typeof SERIES_PRESENT
 function withoutResolvedPresentation(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || !RESOLVED_PRESENTATION_KEYS.every((key) => key in value)) return value
   const authored: Record<string, unknown> = { ...value }
-  for (const key of RESOLVED_PRESENTATION_KEYS) Reflect.deleteProperty(authored, key)
+  for (const key of RESOLVED_PRESENTATION_KEYS) delete authored[key]
   return authored
 }
 
 export const NoteSeriesEntries = z.array(z.preprocess(withoutResolvedPresentation, NoteSeries))
 
-type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents' | 'contentsLabel'> &
-  Partial<Pick<NoteSeriesInput, 'marker' | 'contents' | 'contentsLabel'>> & {
-    preferredMarker?: NoteMarkerValue
-  }
+type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents'> & {
+  marker?: NoteMarkerValue
+  preferredMarker?: NoteMarkerValue
+  contents?: boolean
+}
 
 interface NoteSeriesSettings {
-  lang?: string | undefined
-  lineNumberSystem?: NumberSystem | undefined
-  footnotes: { marker?: NoteMarkerValue | undefined; restart: NoteNumbering }
-  endnotes: { marker?: NoteMarkerValue | undefined; placement: 'book' | 'chapter'; title?: string | undefined }
+  lang?: string
+  lineNumberSystem?: NumberSystem
+  footnotes: { marker?: NoteMarkerValue; restart: NoteNumbering }
+  endnotes: { marker?: NoteMarkerValue; placement: 'book' | 'chapter'; title?: string }
   notes: NoteSeriesInput[]
 }
 
-function markerOrder(lang: string | undefined): [NoteMarkerValue, ...NoteMarkerValue[]] {
+function markerOrder(lang: string | undefined): NoteMarkerValue[] {
   return isHebrew(lang) ? ['hebrew', 'arabic', 'symbols', 'roman-lower'] : ['symbols', 'arabic', 'roman-lower', 'hebrew']
 }
 
@@ -194,31 +196,19 @@ function sequenceConflict(left: SequenceSource, right: SequenceSource, marker: N
   return undefined
 }
 
-function numberSourceConflict(left: NumberSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
-  if (right.kind === 'number') return left.system === right.system ? { kind: 'same', marker } : undefined
-  return numberSymbolConflict(left, right)
-}
-
-function fixedSourceConflict(left: FixedSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
-  if (right.kind === 'number') return numberSymbolConflict(right, left)
-  if (right.kind === 'fixed') return left.mark === right.mark ? { kind: 'same', marker } : undefined
-  return fixedSequenceConflict(left, right)
-}
-
-function sequenceSourceConflict(left: SequenceSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
-  if (right.kind === 'number') return numberSymbolConflict(right, left)
-  if (right.kind === 'fixed') return fixedSequenceConflict(right, left)
-  return sequenceConflict(left, right, marker)
-}
-
 function markerConflictForSources(left: NoteMarkerSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
   switch (left.kind) {
     case 'number':
-      return numberSourceConflict(left, right, marker)
+      if (right.kind === 'number') return left.system === right.system ? { kind: 'same', marker } : undefined
+      return numberSymbolConflict(left, right)
     case 'fixed':
-      return fixedSourceConflict(left, right, marker)
+      if (right.kind === 'number') return numberSymbolConflict(right, left)
+      if (right.kind === 'fixed') return left.mark === right.mark ? { kind: 'same', marker } : undefined
+      return fixedSequenceConflict(left, right)
     case 'sequence':
-      return sequenceSourceConflict(left, right, marker)
+      if (right.kind === 'number') return numberSymbolConflict(right, left)
+      if (right.kind === 'fixed') return fixedSequenceConflict(right, left)
+      return sequenceConflict(left, right, marker)
   }
 }
 
@@ -320,7 +310,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     preferredMarker: markerOrder(settings.lang)[0],
     title: hebrew ? 'מקורות' : 'Footnotes',
     ...footnotePresentation,
-    ...defined(declared.get('footnote') ?? {}),
+    ...declared.get('footnote'),
   }
   const endnote: ResolvableNoteSeries = {
     name: 'endnote',
@@ -332,7 +322,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     preferredMarker: ENDNOTE_PREFERRED_MARKER,
     title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
     ...endnotePresentation,
-    ...defined(declared.get('endnote') ?? {}),
+    ...declared.get('endnote'),
   }
   const inputs: ResolvableNoteSeries[] = [
     footnote,
@@ -342,7 +332,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
   const explicitMarkers = inputs.flatMap(({ marker }) => (marker === undefined ? [] : [marker]))
   const used: NoteMarkerValue[] = []
   return inputs.map((series) => {
-    const key = series.key
+    const key = series.key ?? DEFAULT_NOTE_KEY
     const lineNumberSystem =
       key === 'line' && settings.lineNumberSystem !== undefined
         ? resolveLineKeyedNoteSystem(series.marker, settings.lineNumberSystem)
@@ -352,7 +342,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     return {
       name: series.name,
       key,
-      lemmaSeparator: series.lemmaSeparator,
+      lemmaSeparator: series.lemmaSeparator ?? DEFAULT_LEMMA_SEPARATOR,
       ...(lineNumberSystem === undefined ? {} : { lineNumberSystem }),
       placement: series.placement,
       numbering: series.numbering,
@@ -387,9 +377,7 @@ export function noteSeriesIssues(
     if (mode === 'continuous' && (item.placement === 'chapter' || item.placement === 'part')) {
       issues.push({
         path: ['notes', index, 'placement'],
-        message:
-          `note series ${item.name} uses ${item.placement} placement only available in paginated mode; ` +
-          'use page or book placement, or paginated mode',
+        message: `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or paginated mode`,
       })
     }
   })
@@ -398,10 +386,9 @@ export function noteSeriesIssues(
     if (resolved?.placement === 'book') return
     for (const field of ['contents', 'contentsLabel'] as const) {
       if (item[field] === undefined) continue
-      const placement = String(resolved?.placement ?? item.placement)
       issues.push({
         path: ['notes', index, field],
-        message: `note series ${item.name} uses ${field} with ${placement} placement; remove ${field}, or set placement: 'book'`,
+        message: `note series ${item.name} uses ${field} with ${resolved?.placement ?? item.placement} placement; remove ${field}, or set placement: 'book'`,
       })
     }
   })

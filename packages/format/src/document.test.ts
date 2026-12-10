@@ -327,7 +327,7 @@ describe('Document', () => {
       children: [{ type: 'flow', title: 'Body', html: '' }],
       parentPages: [{ type: 'parentPage', name: 'body', regions: { side: { edge: 'inlineEnd', html: '<aside></aside>' } } }],
     }
-    expect(Document.parse(value).parentPages[0]?.regions['side']).toEqual({ edge: 'inlineEnd', html: '<aside></aside>' })
+    expect(Document.parse(value).parentPages[0]?.regions.side).toEqual({ edge: 'inlineEnd', html: '<aside></aside>' })
   })
 
   test('accepts a declared book section page geometry and refuses unknown or continuous use', () => {

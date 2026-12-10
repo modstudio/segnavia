@@ -26,10 +26,8 @@ export async function resolveBrand(
   const parsed = Brand.safeParse(value)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
-    const path = issue === undefined || issue.path.length === 0 ? '<root>' : issue.path.join('.')
     throw new Error(
-      `Brand ${JSON.stringify(name)} returned an invalid style sheet at ${path}; return a valid Brand or remove the brand name ` +
-        `to clear this refusal: ${issue?.message ?? parsed.error.message}`,
+      `Brand ${JSON.stringify(name)} returned an invalid style sheet at ${issue?.path.join('.') || '<root>'}; return a valid Brand or remove the brand name to clear this refusal: ${issue?.message ?? parsed.error.message}`,
     )
   }
   return parsed.data

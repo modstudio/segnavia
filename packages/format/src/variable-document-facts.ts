@@ -28,19 +28,11 @@ export function variableReadsDocumentFacts(variable: { kind: string }): boolean 
 }
 
 export function bookVariableDocumentFacts(book: {
-  lang?: string | undefined
+  lang?: string
   title: string
-  subject?: string | undefined
-  authors?: string[] | undefined
-  extra?: Record<string, string> | undefined
+  subject?: string
+  authors?: string[]
+  extra?: Record<string, string>
 }): VariableDocumentFacts {
-  return {
-    ...(book.lang === undefined ? {} : { lang: book.lang }),
-    metadata: {
-      title: book.title,
-      ...(book.subject === undefined ? {} : { subject: book.subject }),
-      ...(book.authors === undefined ? {} : { authors: book.authors }),
-      ...(book.extra === undefined ? {} : { extra: book.extra }),
-    },
-  }
+  return { lang: book.lang, metadata: { title: book.title, subject: book.subject, authors: book.authors, extra: book.extra } }
 }

@@ -24,11 +24,10 @@ export function requireLabelShape(shapes: BoardShapes, id: string): BoardShapes[
 }
 
 function one<T extends { id: string }>(matches: T[], description: string, clearing: string): T {
-  const match = matches[0]
-  if (match === undefined) throw new BoardCommandRefusal(`${description} does not exist`, clearing)
+  if (matches.length === 0) throw new BoardCommandRefusal(`${description} does not exist`, clearing)
   if (matches.length > 1)
     throw new BoardCommandRefusal(`${description} is ambiguous (matches ${matches.map((entry) => entry.id).join(', ')})`, clearing)
-  return match
+  return matches[0] as T
 }
 
 export function resolveItem(board: Board, ref: BoardItemRef): BoardItem {
@@ -87,8 +86,7 @@ export function resolveEntity(board: Board, ref: BoardEntityRef): ResolvedBoardE
     ...board.sections.filter((entry) => entry.id === ref.id).map((value): ResolvedBoardEntity => ({ kind: 'section', value })),
     ...board.labels.filter((entry) => entry.id === ref.id).map((value): ResolvedBoardEntity => ({ kind: 'label', value })),
   ]
-  const match = matches[0]
-  if (match === undefined)
+  if (matches.length === 0)
     throw new BoardCommandRefusal(`entity id "${ref.id}" does not exist`, 'pass the id, address, or title of an existing entity')
-  return match
+  return matches[0] as ResolvedBoardEntity
 }

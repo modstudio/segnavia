@@ -87,7 +87,7 @@ const SectionSetCommand = z
     items: z.array(BoardItemRef).optional(),
   })
   .refine((command) => command.title !== undefined || command.layout !== undefined || command.items !== undefined, {
-    error: 'section-set requires at least one of title, layout or items',
+    message: 'section-set requires at least one of title, layout or items',
   })
 
 const LabelRef = z.object({ id: z.string() })
@@ -107,12 +107,12 @@ const LabelSetCommand = z
     target: PlacementTarget.optional(),
   })
   .refine((command) => command.text !== undefined || command.width !== undefined || command.target !== undefined, {
-    error: 'label-set requires at least one of text, width or target',
+    message: 'label-set requires at least one of text, width or target',
   })
 const BoardSetCommand = z
   .object({ type: z.literal('board-set'), title: z.string().optional(), direction: TextDirection.optional() })
   .refine((command) => command.title !== undefined || command.direction !== undefined, {
-    error: 'board-set requires at least one of title or direction',
+    message: 'board-set requires at least one of title or direction',
   })
 
 export const BoardCommand = z.discriminatedUnion('type', [

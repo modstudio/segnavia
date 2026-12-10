@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { Document } from './document.ts'
 import { bookFromDocument, printedFromDocument } from './document-lowering.ts'
 
-const slot = (key: string, options: { required?: boolean | undefined; type?: 'text' | 'email' | undefined } = {}) => ({
+const slot = (key: string, options: { required?: boolean; type?: 'text' | 'email' } = {}) => ({
   key,
   label: key,
   type: options.type ?? ('text' as const),

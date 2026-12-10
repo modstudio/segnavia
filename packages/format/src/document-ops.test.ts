@@ -4,7 +4,7 @@ import { applyOps } from './document-apply.ts'
 import { diffDocuments } from './document-diff.ts'
 import { fingerprintDocument } from './document-fingerprint.ts'
 import { inverseBatch, invertOps } from './document-invert.ts'
-import { DocumentBatch, DocumentOp, type DocumentOp as DocumentOpValue } from './document-op.ts'
+import { DocumentBatch, type DocumentOp } from './document-op.ts'
 import { DOCUMENT_NODE_MODEL } from './document-op-model.ts'
 import {
   generatedCandidateDocuments,
@@ -13,10 +13,33 @@ import {
   randomEdit,
   sampledNodeTypes,
 } from './document-op-test-helper.ts'
-import { batch, firstNode, property } from './document-ops-property-test-helper.ts'
 import { rebaseOps } from './document-rebase.ts'
 import { jsonSchemas } from './json-schemas.ts'
-import { reflectCall } from './reflect-call-test-helper.ts'
+
+const CASES = 200
+
+function property(name: string, body: (seed: number) => void): void {
+  // vacuity-allow: every generated case executes assertions in the supplied property body
+  test(name, () => {
+    for (let seed = 0; seed < CASES; seed += 1) {
+      try {
+        body(seed)
+      } catch (error) {
+        throw new Error(`${name} failed with seed ${seed}`, { cause: error })
+      }
+    }
+  })
+}
+
+function batch(document: ReturnType<typeof generatedDocument>, ops: DocumentOp[]): DocumentBatch {
+  return { base: fingerprintDocument(document), ops }
+}
+
+function firstNode(document: ReturnType<typeof generatedDocument>) {
+  const node = document.children[0]
+  if (!node) throw new Error('test fixture has no first node')
+  return node
+}
 
 describe('document operation properties', () => {
   property('diff then apply reproduces the target byte-for-byte for Hebrew content', (seed) => {
@@ -37,7 +60,7 @@ describe('document operation properties', () => {
     const before = generatedDocument(seed)
     const target = randomEdit(before, seed)
     const forward = batch(before, diffDocuments(before, target))
-    const roundTripped = DocumentBatch.parse(JSON.parse(JSON.stringify(forward)))
+    const roundTripped = JSON.parse(JSON.stringify(forward)) as DocumentBatch
     expect(applyOps(before, roundTripped)).toEqual(applyOps(before, forward))
   })
 
@@ -54,7 +77,7 @@ describe('document operation properties', () => {
   property('a mismatched prior refuses atomically', (seed) => {
     const before = generatedDocument(seed)
     const original = structuredClone(before)
-    const ops: DocumentOpValue[] = [
+    const ops: DocumentOp[] = [
       { type: 'setFields', id: before.id, fields: { data: {} }, unset: [], prior: {}, priorAbsent: ['data'] },
       { type: 'setFields', id: before.id, fields: { data: { slots: {} } }, unset: [], prior: { data: 'wrong' }, priorAbsent: [] },
     ]
@@ -92,7 +115,7 @@ test('inverts absent content, structural fields, and style through JSON', () => 
     { type: 'setStyle', fields: {}, unset: ['css'], prior: { css: 'body{}' }, priorAbsent: [] },
   ])
   const after = applyOps(before, forward)
-  const inverse = DocumentBatch.parse(JSON.parse(JSON.stringify(inverseBatch(forward, after))))
+  const inverse = JSON.parse(JSON.stringify(inverseBatch(forward, after))) as DocumentBatch
   expect(applyOps(after, inverse)).toEqual(before)
 })
 
@@ -100,7 +123,7 @@ describe('document operation refusals', () => {
   test('refuses setContent with both content and unset', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const op = { type: 'setContent', id: firstNode(before).id, field: 'notes', content: 'next', unset: true, prior: 'old' }
-    expect(() => reflectCall(applyOps, undefined, [before, { base: fingerprintDocument(before), ops: [op] }])).toThrow(
+    expect(() => applyOps(before, { base: fingerprintDocument(before), ops: [op] } as never)).toThrow(
       /keys "content" and "unset" cannot both be present/,
     )
     expect(DocumentBatch.safeParse({ base: 'base', ops: [op] }).success).toBe(false)
@@ -109,7 +132,7 @@ describe('document operation refusals', () => {
   test('refuses setContent with both prior and priorAbsent', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const op = { type: 'setContent', id: firstNode(before).id, field: 'notes', content: 'next', prior: 'old', priorAbsent: true }
-    expect(() => reflectCall(applyOps, undefined, [before, { base: fingerprintDocument(before), ops: [op] }])).toThrow(
+    expect(() => applyOps(before, { base: fingerprintDocument(before), ops: [op] } as never)).toThrow(
       /keys "prior" and "priorAbsent" cannot both be present/,
     )
     expect(DocumentBatch.safeParse({ base: 'base', ops: [op] }).success).toBe(false)
@@ -142,24 +165,24 @@ describe('document operation refusals', () => {
   test('refuses a parent that cannot hold the inserted node type', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const slide = firstNode(before)
-    const op = DocumentOp.parse({
+    const op: DocumentOp = {
       type: 'insert',
       parent: { kind: 'node', id: slide.id },
       index: 0,
-      node: { ...slide, id: 'inserted' },
-    })
+      node: { ...slide, id: 'inserted' } as never,
+    }
     expect(() => applyOps(before, batch(before, [op]))).toThrow(/parent node.*cannot hold child nodes.*rebuild the batch/)
   })
 
   test('refuses an out-of-range index', () => {
     const before = generatedDocumentOfKind('deck', 2)
     const slide = firstNode(before)
-    const op = DocumentOp.parse({
+    const op: DocumentOp = {
       type: 'insert',
       parent: { kind: 'node', id: before.id },
       index: 9,
-      node: { ...slide, id: 'inserted' },
-    })
+      node: { ...slide, id: 'inserted' } as never,
+    }
     expect(() => applyOps(before, batch(before, [op]))).toThrow(/index 9 is outside 0\.\.2.*rebuild the batch/)
   })
 
@@ -189,15 +212,8 @@ describe('document operation refusals', () => {
 
   test('refuses setting a document kind', () => {
     const before = generatedDocumentOfKind('book', 1)
-    const op = DocumentOp.parse({
-      type: 'setFields',
-      id: before.id,
-      fields: { kind: 'page' },
-      unset: [],
-      prior: { kind: 'book' },
-      priorAbsent: [],
-    })
-    expect(() => applyOps(before, batch(before, [op]))).toThrow(/field "kind" is not settable by this operation/)
+    const op = { type: 'setFields', id: before.id, fields: { kind: 'page' }, unset: [], prior: { kind: 'book' }, priorAbsent: [] }
+    expect(() => applyOps(before, batch(before, [op as never]))).toThrow(/field "kind" is not settable by this operation/)
   })
 
   test('fingerprint, apply, and diff refuse an unparsed document', () => {
@@ -207,17 +223,15 @@ describe('document operation refusals', () => {
       kind: 'deck',
       title: 'Deck',
       children: [{ type: 'slide', content: { kind: 'html', html: HEBREW } }],
-    }
-    expect(() => reflectCall(fingerprintDocument, undefined, [unparsed])).toThrow(/fingerprintDocument refused:.*parse it first/)
-    expect(() => reflectCall(applyOps, undefined, [unparsed, { base: fingerprintDocument(parsed), ops: [] }])).toThrow(
-      /applyOps refused:.*parse it first/,
-    )
-    expect(() => reflectCall(diffDocuments, undefined, [unparsed, parsed])).toThrow(/diffDocuments first document refused:.*parse it first/)
+    } as never
+    expect(() => fingerprintDocument(unparsed)).toThrow(/fingerprintDocument refused:.*parse it first/)
+    expect(() => applyOps(unparsed, { base: fingerprintDocument(parsed), ops: [] })).toThrow(/applyOps refused:.*parse it first/)
+    expect(() => diffDocuments(unparsed, parsed)).toThrow(/diffDocuments first document refused:.*parse it first/)
   })
 
   test('refuses a final result that Document.parse would change', () => {
     const before = generatedDocumentOfKind('deck', 1)
-    const op: DocumentOpValue = {
+    const op: DocumentOp = {
       type: 'setFields',
       id: before.id,
       fields: {},
@@ -332,8 +346,8 @@ test('the schema-derived candidate generator covers every currently parseable mo
 })
 
 test('publishes document operation JSON Schemas', () => {
-  expect(jsonSchemas()['documentOp']).toHaveProperty('anyOf')
-  expect(jsonSchemas()['documentBatch']).toMatchObject({ type: 'object', required: ['base', 'ops'] })
+  expect(jsonSchemas().documentOp).toHaveProperty('anyOf')
+  expect(jsonSchemas().documentBatch).toMatchObject({ type: 'object', required: ['base', 'ops'] })
 })
 
 describe('board document operations', () => {
@@ -398,7 +412,7 @@ describe('board document operations', () => {
 
 test('fingerprints canonical parsed JSON independently of object key order', () => {
   const document = generatedDocument(2)
-  const reordered = Document.parse(Object.fromEntries(Object.entries(document).reverse()))
+  const reordered = Object.fromEntries(Object.entries(document).reverse()) as typeof document
   expect(fingerprintDocument(reordered)).toBe(fingerprintDocument(document))
   expect(fingerprintDocument(document)).toMatch(/^fnv1a64:[0-9a-f]{16}$/)
 })

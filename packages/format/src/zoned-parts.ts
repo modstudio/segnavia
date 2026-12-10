@@ -38,8 +38,9 @@ export function zonedParts(moment: number, zone: Zone): ZonedParts {
     hourCycle: 'h23',
     timeZoneName: 'longOffset',
   }).formatToParts(moment)
-  const parts: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {}
-  for (const part of formatted) parts[part.type] = part.value
+  const parts = Object.fromEntries(formatted.map((part) => [part.type, part.value])) as Partial<
+    Record<Intl.DateTimeFormatPartTypes, string>
+  >
   const statedYear = Number(parts.year)
   const year = parts.era === 'BC' ? 1 - statedYear : statedYear
   if (!Number.isInteger(year) || year < 0 || year > 9999) {

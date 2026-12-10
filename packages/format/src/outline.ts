@@ -40,17 +40,6 @@ export interface OutlineEntry {
   page?: number
 }
 
-function pageStart(starts: { order: number | undefined; page: number }[], order: number): number | undefined {
-  let start: { order: number; page: number } | undefined
-  for (const candidate of starts) {
-    if (candidate.order === order) return candidate.page
-    if (candidate.order === undefined) start = undefined
-    else if (candidate.order < order) start = { order: candidate.order, page: candidate.page }
-    else break
-  }
-  return start?.page
-}
-
 function headingPages(source: OutlineSource, plan?: Plan): Map<string, number> {
   if (!plan) return new Map()
   const blockOrder = new Map(source.blocks.map((id, index) => [id, index]))
@@ -63,8 +52,17 @@ function headingPages(source: OutlineSource, plan?: Plan): Map<string, number> {
   for (const heading of source.headings) {
     const order = blockOrder.get(heading.block)
     if (order === undefined) continue
-    const page = pageStart(starts, order)
-    if (page !== undefined) pages.set(heading.id, page)
+    let start: { order: number; page: number } | undefined
+    for (const candidate of starts) {
+      if (candidate.order === order) {
+        start = { order, page: candidate.page }
+        break
+      }
+      if (candidate.order === undefined) start = undefined
+      else if (candidate.order < order) start = { order: candidate.order, page: candidate.page }
+      else break
+    }
+    if (start) pages.set(heading.id, start.page)
   }
   return pages
 }
@@ -78,13 +76,12 @@ export function documentOutline(source: OutlineSource, plan?: Plan): OutlineEntr
     while ((levels.at(-1) ?? 0) >= heading.level) levels.pop()
     const depth = levels.length + 1
     if (depth > source.depth) continue
-    const page = pages.get(heading.id)
     entries.push({
       id: heading.id,
       title: heading.title,
       level: heading.level,
       depth,
-      ...(page === undefined ? {} : { page }),
+      ...(pages.has(heading.id) ? { page: pages.get(heading.id) } : {}),
     })
     levels.push(heading.level)
   }

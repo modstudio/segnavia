@@ -7,8 +7,8 @@ const DEFAULT_EACH_LIMIT = 16 * 1024 * 1024
 const DEFAULT_FAMILY_LIMIT = 32 * 1024 * 1024
 
 export interface FontSourceLimits {
-  each?: number | undefined
-  bytes?: number | undefined
+  each?: number
+  bytes?: number
 }
 
 export interface CatalogFontLoadOptions {
@@ -32,13 +32,8 @@ function resolvedLimits(limits: FontSourceLimits | undefined): { each: number; b
 
 function faceRefusal(family: string, index: number, src: string, detail: string): Error {
   return new Error(
-    `The font ${JSON.stringify(family)} face ${String(index)} from ${JSON.stringify(src)} ${detail}; correct the catalog or font ` +
-      `file to clear this refusal.`,
+    `The font ${JSON.stringify(family)} face ${index} from ${JSON.stringify(src)} ${detail}; correct the catalog or font file to clear this refusal.`,
   )
-}
-
-function rejectionError(reason: unknown): Error {
-  return reason instanceof Error ? reason : new Error('font loading was rejected', { cause: reason })
 }
 
 function loadedFace(
@@ -55,9 +50,7 @@ function loadedFace(
     family: entry.family,
     data,
     format: face.format,
-    ...(face.weight === undefined
-      ? {}
-      : { weight: Array.isArray(face.weight) ? `${String(face.weight[0])} ${String(face.weight[1])}` : face.weight }),
+    ...(face.weight === undefined ? {} : { weight: Array.isArray(face.weight) ? `${face.weight[0]} ${face.weight[1]}` : face.weight }),
     ...(face.style === undefined ? {} : { style: face.style }),
     ...(face.unicodeRange === undefined ? {} : { unicodeRange: face.unicodeRange }),
     ...(face.postscriptName === undefined ? {} : { postscriptName: face.postscriptName }),
@@ -77,7 +70,7 @@ async function loadCatalogFont(
     if (!(data instanceof Uint8Array)) throw faceRefusal(entry.family, index, face.src, 'did not load as bytes')
     if (data.byteLength > limits.each)
       throw new LimitExceededError('fontSource.each', data.byteLength, limits.each, {
-        where: `${JSON.stringify(entry.family)} face ${String(index)} (${face.src})`,
+        where: `${JSON.stringify(entry.family)} face ${index} (${face.src})`,
         setting: 'limits.each',
       })
     total += data.byteLength
@@ -94,7 +87,7 @@ async function loadCatalogFont(
 export function catalogFontSource(
   catalogInput: FontCatalog,
   load: CatalogFontLoad,
-  options: { limits?: FontSourceLimits | undefined } = {},
+  options: { limits?: FontSourceLimits } = {},
 ): FontSource {
   const catalog = FontCatalog.parse(catalogInput)
   const limits = resolvedLimits(options.limits)
@@ -102,20 +95,18 @@ export function catalogFontSource(
   const loadSignal = new AbortController().signal
 
   function forCaller<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
-    if (signal.aborted) return Promise.reject(rejectionError(signal.reason))
+    if (signal.aborted) return Promise.reject(signal.reason)
     return new Promise((resolve, reject) => {
-      const aborted = (): void => {
-        reject(rejectionError(signal.reason))
-      }
+      const aborted = () => reject(signal.reason)
       signal.addEventListener('abort', aborted, { once: true })
       promise.then(
         (value) => {
           signal.removeEventListener('abort', aborted)
           resolve(value)
         },
-        (error: unknown) => {
+        (error) => {
           signal.removeEventListener('abort', aborted)
-          reject(rejectionError(error))
+          reject(error)
         },
       )
     })

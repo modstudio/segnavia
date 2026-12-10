@@ -27,8 +27,8 @@ function expandRecord(
   const body = recordBodyFlow(record)
   if (!template && !body) throw new Error('record flow was not established during parsing')
   return {
-    ...(record.id === undefined ? {} : { id: record.id }),
-    ...(record.title === undefined ? {} : { title: record.title }),
+    id: record.id,
+    title: record.title,
     opens: 'any',
     numbering: { restart: 1 },
     html: template?.html ?? body?.html ?? '',

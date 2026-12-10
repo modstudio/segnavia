@@ -16,7 +16,7 @@ import {
   StructureNumberingLevel,
 } from './book-section.ts'
 import { partDepthIssues, structuralBookIssues } from './book-structure-policy.ts'
-import { closedObject, withoutFields } from './closed-object.ts'
+import { closedObject } from './closed-object.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { pageGeometryIssues } from './document-page-geometry-policy.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
@@ -189,7 +189,7 @@ export const BookViewPagination = closedObject({
   lineNumbers: LineNumbers.optional(),
   sideNotes: SideNotes.optional(),
   lineNoteSeries: z.array(LineNoteSeries).optional(),
-}).superRefine((pagination, ctx) => {
+}).superRefine((pagination, ctx) =>
   refineDocumentVariables(
     {
       variables: pagination.variables,
@@ -200,8 +200,8 @@ export const BookViewPagination = closedObject({
       lang: pagination.document?.lang,
     },
     ctx,
-  )
-})
+  ),
+)
 export type BookViewPagination = z.infer<typeof BookViewPagination>
 export const BookView = BookShape.pick({
   title: true,
@@ -254,14 +254,6 @@ const ValidatedBookShape = BookShape.superRefine((book, ctx) => {
   })
 })
 
-function resolvedLineNumberSystem(
-  lineNumbers: { system?: NumberSystem | undefined } | undefined,
-  body: NumberSystem | undefined,
-  lang: string | undefined,
-): NumberSystem {
-  return lineNumbers?.system ?? body ?? defaultPageNumbering(lang)
-}
-
 export const ResolvedBook = ValidatedBookShape.transform((book, ctx) => {
   const { chapters, ...fields } = book
   if (book.body !== undefined && chapters !== undefined) {
@@ -270,7 +262,7 @@ export const ResolvedBook = ValidatedBookShape.transform((book, ctx) => {
   }
   const notes = resolveNoteSeries({
     lang: book.lang,
-    lineNumberSystem: resolvedLineNumberSystem(book.lineNumbers, book.numbering.body, book.lang),
+    lineNumberSystem: book.lineNumbers?.system ?? book.numbering?.body ?? defaultPageNumbering(book.lang),
     footnotes: book.footnotes,
     endnotes: book.endnotes,
     notes: book.notes,
@@ -319,17 +311,19 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
     const path = defaults.has(parent.name) ? ['page', 'margin'] : ['parentPages']
     if (area.height <= 0) {
       const total = parent.margin.blockStart + parent.margin.blockEnd
-      const message =
-        `parent page "${parent.name}" has top and bottom margins totaling ${String(total)}mm on paper ${String(trim.height)}mm high; ` +
-        `reduce the vertical margins to leave a text area`
-      ctx.addIssue({ code: 'custom', path, message })
+      ctx.addIssue({
+        code: 'custom',
+        path,
+        message: `parent page "${parent.name}" has top and bottom margins totaling ${total}mm on paper ${trim.height}mm high; reduce the vertical margins to leave a text area`,
+      })
     }
     if (area.width <= 0) {
       const total = parent.margin.inlineStart + parent.margin.inlineEnd
-      const message =
-        `parent page "${parent.name}" has inner and outer margins totaling ${String(total)}mm on paper ${String(trim.width)}mm wide; ` +
-        `reduce the horizontal margins to leave a text area`
-      ctx.addIssue({ code: 'custom', path, message })
+      ctx.addIssue({
+        code: 'custom',
+        path,
+        message: `parent page "${parent.name}" has inner and outer margins totaling ${total}mm on paper ${trim.width}mm wide; reduce the horizontal margins to leave a text area`,
+      })
     }
   }
   const flowing = bookSections(book).filter(({ entry }) => flowingSection(entry))
@@ -345,7 +339,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
       const parent = byName.get(name)
       return parent ? [{ name, width: textArea(parent, sectionTrim).width }] : []
     })
-    const label = flow.title === undefined ? `flow ${String(index + 1)}` : plainText(flow.title)
+    const label = flow.title === undefined ? `flow ${index + 1}` : plainText(flow.title)
     const fitFacts = names.flatMap((name) => {
       const parent = byName.get(name)
       return parent ? [{ section: label, parent: name, path, paper: sectionTrim, textArea: textArea(parent, sectionTrim) }] : []
@@ -355,11 +349,11 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
     const first = widths[0]
     const different = widths.find((candidate) => candidate.width !== first?.width)
     if (!first || !different) return
-    const message =
-      `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (` +
-      `${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear ` +
-      `this refusal`
-    ctx.addIssue({ code: 'custom', path, message })
+    ctx.addIssue({
+      code: 'custom',
+      path,
+      message: `the ${label} flow uses parent pages "${first.name}" (${first.width}mm) and "${different.name}" (${different.width}mm) with different text widths; make the widths equal or split the flow into sections to clear this refusal`,
+    })
   })
 }
 
@@ -383,18 +377,18 @@ function refineBookVariables(book: ResolvedBookValue, ctx: z.RefinementCtx): voi
 export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx): void {
   for (const issue of structuralBookIssues(book)) ctx.addIssue({ code: 'custom', ...issue })
   const sections = bookSections(book)
-  const geometryByPath = new Map(sections.map((section) => [section.path.join('.'), sectionPageGeometry(book, section)]))
+  const geometryByPath = new Map(sections.map((section) => [section.path.join('.'), sectionPageGeometry(book as Book, section)]))
   refineNamedPageGeometries(book, ctx)
-  const opensFacts = bookSectionOpensFacts(book).map((fact) => {
-    const geometry = geometryByPath.get(fact.path.join('.'))
-    return { ...fact, ...(geometry === undefined ? {} : { geometry }) }
-  })
+  const opensFacts = bookSectionOpensFacts(book).map((fact) => ({
+    ...fact,
+    geometry: geometryByPath.get(fact.path.join('.')),
+  }))
   for (const issue of sectionOpensIssues(opensFacts)) {
     ctx.addIssue({ code: 'custom', ...issue })
   }
   const numberedSections = sections.flatMap(({ entry, division, id, path }) =>
     !isPart(entry) && 'numbering' in entry && entry.numbering !== undefined
-      ? [{ id, ...(entry.title === undefined ? {} : { title: plainText(entry.title) }), division, path, numbering: entry.numbering }]
+      ? [{ id, title: plainText(entry.title), division, path, numbering: entry.numbering }]
       : [],
   )
   for (const issue of sectionNumberingIssues({ mode: book.mode, systems: book.numbering, sections: numberedSections })) {
@@ -413,9 +407,7 @@ export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx
     ctx.addIssue({
       code: 'custom',
       path: ['numbering'],
-      message:
-        `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their ` +
-        'folios, or set numbering.printed.frontMatter or numbering.printed.body to false to share the system',
+      message: `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their folios, or set numbering.printed.frontMatter or numbering.printed.body to false to share the system`,
     })
   }
   for (const issue of bookParentIssues(book)) ctx.addIssue({ code: 'custom', ...issue })
@@ -432,5 +424,5 @@ const DepthCheckedBook = z.preprocess((value, ctx) => {
   return value
 }, RefinedBook)
 
-export const Book = DepthCheckedBook.transform((book) => withoutFields(book, ['bodyKey']))
+export const Book = DepthCheckedBook.transform(({ bodyKey: _bodyKey, ...book }) => book)
 export type Book = z.infer<typeof Book>

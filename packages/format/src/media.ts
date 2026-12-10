@@ -94,9 +94,7 @@ export const Media = MediaShape.superRefine((media, ctx) => {
     ctx.addIssue({
       code: 'custom',
       path: ['derivedFrom'],
-      message:
-        `derivedFrom could not be accepted for ${media.format}; ` +
-        'remove derivedFrom or use a format without pages to clear this refusal',
+      message: `derivedFrom could not be accepted for ${media.format}; remove derivedFrom or use a format without pages to clear this refusal`,
     })
   }
 })

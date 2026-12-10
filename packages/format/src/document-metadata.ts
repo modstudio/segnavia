@@ -5,7 +5,7 @@ import { metadataExtraKeyIssue } from './metadata-extra-key.ts'
 
 const DEFINED_FIELD_SHAPE = {
   title: z.string().refine((title) => title.trim().length > 0, {
-    error: 'title must contain visible text; give a title with visible text or omit the metadata',
+    message: 'title must contain visible text; give a title with visible text or omit the metadata',
   }),
   authors: z.array(z.string()).optional(),
   subject: z.string().optional(),

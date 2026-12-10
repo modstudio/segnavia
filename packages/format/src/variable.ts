@@ -56,7 +56,5 @@ export const LIBRARY_VARIABLES: Variable[] = [
 
 export const Variables = z
   .array(Variable)
-  .superRefine((variables, ctx) => {
-    refineLibraryNames('variable', variables, ctx)
-  })
+  .superRefine((variables, ctx) => refineLibraryNames('variable', variables, ctx))
   .default([])

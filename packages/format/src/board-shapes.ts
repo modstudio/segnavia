@@ -12,7 +12,7 @@ export type BoardItemFact =
   | { kind: 'shot'; size: MeasuredSize }
 
 export interface BoardShapesOptions {
-  measureLabel?: ((text: string, direction: Board['direction'], width: number | undefined) => MeasuredSize | undefined) | undefined
+  measureLabel?: (text: string, direction: Board['direction'], width: number | undefined) => MeasuredSize | undefined
 }
 
 export interface ComputedBoardShapes {
@@ -48,8 +48,7 @@ function itemShape(item: BoardItem, facts: Readonly<Record<string, BoardItemFact
   }
   if (fact.kind !== item.kind) {
     throw new Error(
-      `board item "${item.id}" at "${item.address}" has kind ${item.kind}, but its resolved fact has kind ${fact.kind}; ` +
-        `provide a ${item.kind} fact for that address`,
+      `board item "${item.id}" at "${item.address}" has kind ${item.kind}, but its resolved fact has kind ${fact.kind}; provide a ${item.kind} fact for that address`,
     )
   }
   return resolvedShape(fact)

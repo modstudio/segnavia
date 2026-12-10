@@ -16,15 +16,13 @@ interface RunTextFieldOptions {
   emptyString: 'allowed' | 'refused'
 }
 
-const makeRunTextField = (field: string, options: RunTextFieldOptions): z.ZodType<string | TextRun[]> =>
+export const runTextField = (field: string, options: RunTextFieldOptions) =>
   z.union([
     options.emptyString === 'allowed'
       ? z.string()
       : z.string().min(1, `${field} cannot be empty; omit ${field} or give it text to clear this refusal`),
     z.array(textRun(field)).min(1, `${field} cannot be an empty run list; omit ${field} or add a text run to clear this refusal`),
   ])
-
-export const runTextField: typeof makeRunTextField = makeRunTextField
 
 export const RunText = runTextField('text', { emptyString: 'allowed' })
 export type RunText = z.infer<typeof RunText>

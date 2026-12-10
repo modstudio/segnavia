@@ -19,17 +19,14 @@ export function deviceStageSize(deck: Pick<Deck, 'size'>, device: Device): Deck[
 const DEVICE_ORDER: readonly Device[] = [...DEVICES].reverse()
 
 export function deviceForWidth(width: number, offered: readonly Device[]): Device {
-  const first = offered[0]
-  if (first === undefined) throw new Error('At least one device must be offered; offer desktop, tablet, or phone to clear this refusal.')
+  if (offered.length === 0) throw new Error('At least one device must be offered; offer desktop, tablet, or phone to clear this refusal.')
   const preferred: Device = width < 600 ? 'phone' : width < 1024 ? 'tablet' : 'desktop'
   const preferredIndex = DEVICE_ORDER.indexOf(preferred)
-  return (
-    [...new Set(offered)].sort((left, right) => {
-      const leftIndex = DEVICE_ORDER.indexOf(left)
-      const rightIndex = DEVICE_ORDER.indexOf(right)
-      return Math.abs(leftIndex - preferredIndex) - Math.abs(rightIndex - preferredIndex) || leftIndex - rightIndex
-    })[0] ?? first
-  )
+  return [...new Set(offered)].sort((left, right) => {
+    const leftIndex = DEVICE_ORDER.indexOf(left)
+    const rightIndex = DEVICE_ORDER.indexOf(right)
+    return Math.abs(leftIndex - preferredIndex) - Math.abs(rightIndex - preferredIndex) || leftIndex - rightIndex
+  })[0] as Device
 }
 
 export interface DeviceSlideRef {

@@ -9,7 +9,7 @@ export interface NarrationTiming {
 }
 
 function pacedLength(word: string): number {
-  return Array.from(word).filter((character) => !/\p{M}/u.test(character)).length
+  return [...word].filter((character) => !/\p{M}/u.test(character)).length
 }
 
 export function splitWords(text: string): string[] {

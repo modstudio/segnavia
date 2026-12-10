@@ -29,11 +29,11 @@ const SlotDeclarationShape = {
   required: z.boolean().default(false),
   placeholder: z.string().optional(),
   overflow: z.enum(['shrink', 'truncate', 'wrap', 'refuse']).default('wrap'),
-  minSize: z.number().positive().optional(),
+  minSize: z.number().positive().finite().optional(),
 } as const
 
 function validateOverflow(
-  slot: { type: SlotType; overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number | undefined },
+  slot: { type: SlotType; overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number },
   ctx: z.RefinementCtx,
 ) {
   if ((slot.type === 'qr' || slot.type === 'image') && slot.overflow !== 'wrap') {
@@ -47,13 +47,11 @@ function validateOverflow(
   }
 }
 
-const withOverflowDefaults = <T extends { overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number | undefined }>(slot: T) =>
+const withOverflowDefaults = <T extends { overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number }>(slot: T) =>
   slot.overflow === 'shrink' ? { ...slot, minSize: slot.minSize ?? 6 } : slot
 
 export const SlotDeclaration = closedObject(SlotDeclarationShape).superRefine(validateOverflow).transform(withOverflowDefaults)
-export type SlotDeclaration = Omit<z.infer<typeof SlotDeclaration>, 'overflow'> & {
-  overflow?: z.infer<typeof SlotDeclaration>['overflow'] | undefined
-}
+export type SlotDeclaration = Omit<z.infer<typeof SlotDeclaration>, 'overflow'> & { overflow?: z.infer<typeof SlotDeclaration>['overflow'] }
 export const SlotDeclarationInput = closedObject(SlotDeclarationShape).superRefine(validateOverflow).transform(withOverflowDefaults)
 export type SlotDeclarationInput = z.input<typeof SlotDeclarationInput>
 
@@ -83,7 +81,7 @@ export type FillValues = z.infer<typeof FillValues>
 
 export interface Fill {
   id: string
-  label?: string | undefined
+  label?: string
   values: FillValues
 }
 
@@ -111,16 +109,16 @@ export interface SlotReport {
 
 export interface SlotsOptions {
   /** Values belonging only to this design; they override the selected fill per declared key. */
-  overrides?: FillValues | undefined
+  overrides?: FillValues
   /** The fill selected from a host data source; fill values override it per declared key. */
-  source?: Fill | undefined
+  source?: Fill
   /** Resolves source values for the document's established day. Mutually exclusive with source. */
-  resolve?: ((context: { day: AsOfDay; signal: AbortSignal }) => Promise<Fill | undefined>) | undefined
-  fill?: Fill | undefined
-  declarations?: SlotDeclarationInput[] | undefined
+  resolve?: (context: { day: AsOfDay; signal: AbortSignal }) => Promise<Fill | undefined>
+  fill?: Fill
+  declarations?: SlotDeclarationInput[]
   /** Resolve an asset without network access. Hosts should honor the signal so timed-out renders stop this work promptly. */
-  resolveAsset?: ((ref: string, options: { signal: AbortSignal }) => Promise<string>) | undefined
-  report?: ((report: SlotReport) => void) | undefined
+  resolveAsset?: (ref: string, options: { signal: AbortSignal }) => Promise<string>
+  report?: (report: SlotReport) => void
 }
 
 export function mergeSlotDeclarations(...groups: readonly (readonly SlotDeclaration[])[]): SlotDeclaration[] {
@@ -138,8 +136,7 @@ export function mergeSlotDeclarations(...groups: readonly (readonly SlotDeclarat
       previous.minSize !== slot.minSize
     ) {
       throw new RangeError(
-        `Slot "${slot.key}" has conflicting declarations: type ${previous.type}, required ${String(previous.required)}, overflow ` +
-          `${previous.overflow ?? 'wrap'}; type ${slot.type}, required ${String(slot.required)}, overflow ${slot.overflow ?? 'wrap'}.`,
+        `Slot "${slot.key}" has conflicting declarations: type ${previous.type}, required ${previous.required}, overflow ${previous.overflow ?? 'wrap'}; type ${slot.type}, required ${slot.required}, overflow ${slot.overflow ?? 'wrap'}.`,
       )
     }
   }

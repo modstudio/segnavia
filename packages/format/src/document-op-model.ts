@@ -1,16 +1,15 @@
-import { isRecord } from './closed-object.ts'
 import { DocumentShape, definitionCollections } from './document.ts'
 import { nodeModel } from './document-node-model.ts'
 import type { DocumentLocation } from './document-op.ts'
 
 export { DOCUMENT_NODE_MODEL, type DocumentNodeType, nodeModel } from './document-node-model.ts'
 
-export type OperationNode = Record<string, unknown> & { id: string; type: string; children?: OperationNode[] | undefined }
+export type OperationNode = Record<string, unknown> & { id: string; type: string; children?: OperationNode[] }
 export type OperationDocument = Record<string, unknown> & {
   id: string
   kind: string
   children: OperationNode[]
-  style?: Record<string, unknown> | undefined
+  style?: Record<string, unknown>
 }
 
 export interface DocumentEntry {
@@ -25,10 +24,6 @@ const ROOT_RESERVED = new Set(['id', 'type', 'kind', 'children', 'style', ...def
 export const DOCUMENT_ROOT_FIELDS = new Set(schemaFields(DocumentShape).filter((field) => !ROOT_RESERVED.has(field)))
 export const DOCUMENT_STYLE_FIELDS = new Set(schemaFields(DocumentShape.shape.style.unwrap()))
 
-function isOperationNodeList(value: unknown): value is OperationNode[] {
-  return Array.isArray(value) && value.every((node) => isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string')
-}
-
 export function documentEntries(document: OperationDocument): DocumentEntry[] {
   const result: DocumentEntry[] = []
   const visit = (nodes: OperationNode[], parent: DocumentLocation, depth: number): void => {
@@ -39,8 +34,7 @@ export function documentEntries(document: OperationDocument): DocumentEntry[] {
   }
   visit(document.children, { kind: 'node', id: document.id }, 0)
   for (const name of definitionCollections) {
-    const nodes = document[name]
-    if (!isOperationNodeList(nodes)) continue
+    const nodes = document[name] as OperationNode[]
     nodes.forEach((node, index) => {
       result.push({ node, parent: { kind: 'collection', name }, index, depth: 0 })
     })
@@ -57,10 +51,7 @@ export function documentContainer(
   location: DocumentLocation,
   refuse: (reason: string) => never,
 ): OperationNode[] {
-  if (location.kind === 'collection') {
-    const collection = document[location.name]
-    return isOperationNodeList(collection) ? collection : refuse(`definition collection "${location.name}" is missing`)
-  }
+  if (location.kind === 'collection') return document[location.name] as OperationNode[]
   if (location.id === document.id) return document.children
   const parent = findDocumentNode(document, location.id)?.node
   if (!parent) return refuse(`parent node "${location.id}" is missing`)

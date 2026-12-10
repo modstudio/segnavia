@@ -110,11 +110,11 @@ describe('published and manifest device shots', () => {
       deviceShots: { tablet: { one: shot('one-tablet') }, phone: { one: shot('one-phone') } },
       updatedAt: 'now',
     })
-    expect(manifest.deviceShots?.tablet?.['one']?.key).toBe('one-tablet')
+    expect(manifest.deviceShots?.tablet?.one?.key).toBe('one-tablet')
   })
 
   test('exported JSON schemas include device shots', () => {
-    expect(JSON.stringify(jsonSchemas()['manifest'])).toContain('deviceShots')
-    expect(JSON.stringify(jsonSchemas()['publishedShot'])).toContain('deviceShots')
+    expect(JSON.stringify(jsonSchemas().manifest)).toContain('deviceShots')
+    expect(JSON.stringify(jsonSchemas().publishedShot)).toContain('deviceShots')
   })
 })

@@ -1,12 +1,11 @@
 import { z } from 'zod'
-import { isRecord } from './closed-object.ts'
 import { shownValue } from './shown-value.ts'
 
 export type NodeUnionMember = z.core.$ZodTypeDiscriminable
 type NodeUnionMembers = readonly [NodeUnionMember, ...NodeUnionMember[]]
 
 export function documentNodeType(member: NodeUnionMember): string {
-  const value = [...(member._zod.propValues['type'] ?? [])].find((candidate): candidate is string => typeof candidate === 'string')
+  const value = [...(member._zod.propValues?.type ?? [])].find((candidate): candidate is string => typeof candidate === 'string')
   if (value === undefined) throw new Error('a document node schema needs a literal type')
   return value
 }
@@ -23,14 +22,8 @@ export function discriminatedNodeUnion<const Members extends NodeUnionMembers>(m
       if (typeof issue.input !== 'object' || issue.input === null || Array.isArray(issue.input)) {
         return `node got ${shownValue(issue.input)}; a node is an object whose type is one of ${accepted}`
       }
-      const value = isRecord(issue.input) ? issue.input['type'] : undefined
+      const value = (issue.input as Record<string, unknown>).type
       return `node type got ${shownValue(value)}; use one of ${accepted} to clear this refusal`
     },
   })
-}
-
-export function discriminatedNodeUnionFrom(members: readonly NodeUnionMember[]): z.ZodType {
-  const [first, ...rest] = members
-  if (first === undefined) throw new Error('a document node union needs at least one member')
-  return discriminatedNodeUnion([first, ...rest])
 }

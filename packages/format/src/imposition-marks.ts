@@ -19,18 +19,16 @@ export interface ImpositionSideMarks {
 
 const unique = (values: number[]) => [...new Set(values.map(roundMillimeters))].sort((a, b) => a - b)
 
-interface ImpositionMarkInput {
-  result: ImpositionSideMarks
-  edge: ImpositionMarkEdge
-  cutPosition: number
-  start: number
-  available: number
-  horizontal: boolean
-  direction: -1 | 1
-  dashed?: boolean | undefined
-}
-
-function addMark({ result, edge, cutPosition, start, available, horizontal, direction, dashed = false }: ImpositionMarkInput): void {
+function addMark(
+  result: ImpositionSideMarks,
+  edge: ImpositionMarkEdge,
+  cutPosition: number,
+  start: number,
+  available: number,
+  horizontal: boolean,
+  direction: -1 | 1,
+  dashed = false,
+): void {
   const length = Math.min(MARK_LENGTH_MM, roundMillimeters(available))
   if (length < MIN_MARK_LENGTH_MM) {
     result.omittedMarks.push({ side: result.side, edge, cutPosition })
@@ -43,67 +41,6 @@ function addMark({ result, edge, cutPosition, start, available, horizontal, dire
       ? { x1: Math.min(start, end), y1: cutPosition, x2: Math.max(start, end), y2: cutPosition, ...dash }
       : { x1: cutPosition, y1: Math.min(start, end), x2: cutPosition, y2: Math.max(start, end), ...dash },
   )
-}
-
-interface VerticalOuterMarkInput {
-  side: ImpositionSideMarks
-  cut: number
-  top: number
-  bottom: number
-  paperHeight: number
-  dashed?: boolean
-}
-
-function addVerticalOuterMarks({ side, cut, top, bottom, paperHeight, dashed }: VerticalOuterMarkInput): void {
-  addMark({
-    result: side,
-    edge: 'top',
-    cutPosition: cut,
-    start: roundMillimeters(top - MARK_GAP_MM),
-    available: top - MARK_GAP_MM,
-    horizontal: false,
-    direction: -1,
-    dashed,
-  })
-  addMark({
-    result: side,
-    edge: 'bottom',
-    cutPosition: cut,
-    start: roundMillimeters(bottom + MARK_GAP_MM),
-    available: paperHeight - bottom - MARK_GAP_MM,
-    horizontal: false,
-    direction: 1,
-    dashed,
-  })
-}
-
-interface HorizontalOuterMarkInput {
-  side: ImpositionSideMarks
-  cut: number
-  left: number
-  right: number
-  paperWidth: number
-}
-
-function addHorizontalOuterMarks({ side, cut, left, right, paperWidth }: HorizontalOuterMarkInput): void {
-  addMark({
-    result: side,
-    edge: 'left',
-    cutPosition: cut,
-    start: roundMillimeters(left - MARK_GAP_MM),
-    available: left - MARK_GAP_MM,
-    horizontal: true,
-    direction: -1,
-  })
-  addMark({
-    result: side,
-    edge: 'right',
-    cutPosition: cut,
-    start: roundMillimeters(right + MARK_GAP_MM),
-    available: paperWidth - right - MARK_GAP_MM,
-    horizontal: true,
-    direction: 1,
-  })
 }
 
 function outerMarks(
@@ -121,10 +58,17 @@ function outerMarks(
   const left = bounds.x
   for (const cut of verticalCuts) {
     if (foldCuts.has(cut)) continue
-    addVerticalOuterMarks({ side, cut, top, bottom, paperHeight: paper.height })
+    addMark(side, 'top', cut, roundMillimeters(top - MARK_GAP_MM), top - MARK_GAP_MM, false, -1)
+    addMark(side, 'bottom', cut, roundMillimeters(bottom + MARK_GAP_MM), paper.height - bottom - MARK_GAP_MM, false, 1)
   }
-  for (const cut of horizontalCuts) addHorizontalOuterMarks({ side, cut, left, right, paperWidth: paper.width })
-  for (const cut of foldCuts) addVerticalOuterMarks({ side, cut, top, bottom, paperHeight: paper.height, dashed: true })
+  for (const cut of horizontalCuts) {
+    addMark(side, 'left', cut, roundMillimeters(left - MARK_GAP_MM), left - MARK_GAP_MM, true, -1)
+    addMark(side, 'right', cut, roundMillimeters(right + MARK_GAP_MM), paper.width - right - MARK_GAP_MM, true, 1)
+  }
+  for (const cut of foldCuts) {
+    addMark(side, 'top', cut, roundMillimeters(top - MARK_GAP_MM), top - MARK_GAP_MM, false, -1, true)
+    addMark(side, 'bottom', cut, roundMillimeters(bottom + MARK_GAP_MM), paper.height - bottom - MARK_GAP_MM, false, 1, true)
+  }
 }
 
 function intersectsBleed(mark: MarkSegment, boxes: ImpositionPlacement['bleedBox'][]): boolean {
@@ -134,15 +78,7 @@ function intersectsBleed(mark: MarkSegment, boxes: ImpositionPlacement['bleedBox
   )
 }
 
-interface MarkRay {
-  start: number
-  cut: number
-  horizontal: boolean
-  direction: -1 | 1
-  boxes: ImpositionPlacement['bleedBox'][]
-}
-
-function rayRoom({ start, cut, horizontal, direction, boxes }: MarkRay): number {
+function rayRoom(start: number, cut: number, horizontal: boolean, direction: -1 | 1, boxes: ImpositionPlacement['bleedBox'][]): number {
   const obstacles = boxes
     .filter((box) => {
       const acrossStart = horizontal ? box.y : box.x
@@ -185,15 +121,15 @@ function cornerMarks(side: ImpositionSideMarks, placements: ImpositionPlacement[
     }
     for (const [edge, cut, start, horizontal, direction] of candidates) {
       const before = side.marks.length
-      addMark({
-        result: side,
+      addMark(
+        side,
         edge,
-        cutPosition: roundMillimeters(cut),
-        start: roundMillimeters(start),
-        available: rayRoom({ start, cut, horizontal, direction, boxes }),
+        roundMillimeters(cut),
+        roundMillimeters(start),
+        rayRoom(start, cut, horizontal, direction, boxes),
         horizontal,
         direction,
-      })
+      )
       const mark = side.marks.at(-1)
       if (side.marks.length > before && mark && intersectsBleed(mark, boxes)) {
         side.marks.pop()
@@ -210,10 +146,7 @@ function foldCutPositions(placements: ImpositionPlacement[]): Set<number> {
 }
 
 /** Computes physical crop-mark geometry without changing the fixed paper size. */
-export function impositionMarks(
-  imposition: Imposition,
-  press: { bleed?: number | undefined; safe?: number | undefined } = {},
-): ImpositionSideMarks[] {
+export function impositionMarks(imposition: Imposition, press: { bleed?: number; safe?: number } = {}): ImpositionSideMarks[] {
   if (!imposition.marks) return []
   const { paper, placements: frontPlacements } = gridPlacements(imposition, press)
   const foldCuts = imposition.fold ? foldCutPositions(frontPlacements) : new Set<number>()

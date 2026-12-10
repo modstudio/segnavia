@@ -5,7 +5,7 @@ export const MEASURE_KIND_MODEL = {
   block: { unit: 'px' },
   'line-count': { unit: '' },
 } as const
-export const MEASURE_KINDS = ['max-content-inline:children', 'block', 'line-count'] as const
+export const MEASURE_KINDS = Object.keys(MEASURE_KIND_MODEL) as [keyof typeof MEASURE_KIND_MODEL, ...(keyof typeof MEASURE_KIND_MODEL)[]]
 export const MeasureKind = z.enum(MEASURE_KINDS)
 export type MeasureKind = z.infer<typeof MeasureKind>
 

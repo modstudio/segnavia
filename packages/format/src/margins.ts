@@ -12,10 +12,10 @@ export const LogicalMargin = closedObject({
 export type LogicalMargin = z.infer<typeof LogicalMargin>
 
 const requiredLogicalMarginShape = {
-  blockStart: LogicalMargin.shape.blockStart.unwrap(),
-  blockEnd: LogicalMargin.shape.blockEnd.unwrap(),
-  inlineStart: LogicalMargin.shape.inlineStart.unwrap(),
-  inlineEnd: LogicalMargin.shape.inlineEnd.unwrap(),
+  blockStart: LogicalMargin.shape.blockStart.removeDefault(),
+  blockEnd: LogicalMargin.shape.blockEnd.removeDefault(),
+  inlineStart: LogicalMargin.shape.inlineStart.removeDefault(),
+  inlineEnd: LogicalMargin.shape.inlineEnd.removeDefault(),
 }
 
 /** The complete logical margin required for a content area. */

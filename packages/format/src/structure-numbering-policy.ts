@@ -13,26 +13,22 @@ function isChapter(section: BookSectionEntry): boolean {
   return !('record' in section.entry && section.entry.record !== undefined)
 }
 
-interface StructureNumberingLimit {
-  path: (string | number)[]
-  node: string
-  field: string
-  value: number
-  style: NumberSystem
-  maximum: number
-}
-
-function issue({ path, node, field, value, style, maximum }: StructureNumberingLimit): StructureNumberingIssue {
+function issue(
+  path: (string | number)[],
+  node: string,
+  field: string,
+  value: number,
+  style: NumberSystem,
+  maximum: number,
+): StructureNumberingIssue {
   return {
     path,
-    message:
-      `${node} at ${path.slice(0, -1).join('.')} sets ${field} ${String(value)}, outside the ${style} maximum ${String(maximum)}; ` +
-      `set ${field} to at most ${String(maximum)} or change its effective style to clear this refusal`,
+    message: `${node} at ${path.slice(0, -1).join('.')} sets ${field} ${value}, outside the ${style} maximum ${maximum}; set ${field} to at most ${maximum} or change its effective style to clear this refusal`,
   }
 }
 
 type StructureNumberingBook = BookDivisions & {
-  lang?: string | undefined
+  lang?: string
   numbering: Pick<StructureNumberSettings, 'parts' | 'chapters'>
 }
 
@@ -52,16 +48,7 @@ function partEntries(book: BookDivisions): BookSectionEntry[] {
         entry.children,
         division,
         [...path, 'children'],
-        [
-          ...ancestry,
-          {
-            name: entry.name,
-            id: entry.id,
-            ...(entry.title === undefined ? {} : { title: entry.title }),
-            ...(entry.number === undefined ? {} : { number: entry.number }),
-            ...(entry.numbering === undefined ? {} : { numbering: entry.numbering }),
-          },
-        ],
+        [...ancestry, { name: entry.name, title: entry.title, id: entry.id, number: entry.number, numbering: entry.numbering }],
       )
     })
   }
@@ -76,35 +63,27 @@ function authoredNumberIssue(
   level: 'part' | 'chapter',
   settings: StructureNumberSettings,
 ): StructureNumberingIssue[] {
-  const entry = section.entry
-  const number = 'number' in entry ? entry.number : undefined
-  if (typeof number !== 'number') return []
+  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false }
+  if (typeof entry.number !== 'number') return []
   const style = structureNumberStyle(section, level, settings)
   const maximum = numberSystemMaximum(style)
-  if (maximum === undefined || number <= maximum) return []
+  if (maximum === undefined || entry.number <= maximum) return []
   return [
-    issue({
-      path: [...section.path, 'number'],
-      node: `${level} ${JSON.stringify(plainText(entry.title) ?? section.id)}`,
-      field: 'number',
-      value: number,
+    issue(
+      [...section.path, 'number'],
+      `${level} ${JSON.stringify(plainText(entry.title) ?? section.id)}`,
+      'number',
+      entry.number,
       style,
       maximum,
-    }),
+    ),
   ]
 }
 
 function restartIssues(section: BookSectionEntry, settings: StructureNumberSettings): StructureNumberingIssue[] {
   if (!isPart(section.entry) || section.entry.numbering === undefined) return []
   const entry = section.entry
-  const ancestryEntry = {
-    name: entry.name,
-    id: section.id,
-    ...(entry.title === undefined ? {} : { title: entry.title }),
-    ...(entry.number === undefined ? {} : { number: entry.number }),
-    ...(entry.numbering === undefined ? {} : { numbering: entry.numbering }),
-  }
-  const descendant = { ...section, ancestry: [...section.ancestry, ancestryEntry] }
+  const descendant = { ...section, ancestry: [...section.ancestry, { ...entry, id: section.id }] }
   return (['parts', 'chapters'] as const).flatMap((level) => {
     const restart = entry.numbering?.[level]?.restart
     if (restart === undefined) return []
@@ -112,14 +91,14 @@ function restartIssues(section: BookSectionEntry, settings: StructureNumberSetti
     const maximum = numberSystemMaximum(style)
     if (maximum === undefined || restart <= maximum) return []
     return [
-      issue({
-        path: [...section.path, 'numbering', level, 'restart'],
-        node: `part ${JSON.stringify(plainText(entry.title) ?? section.id)}`,
-        field: `${level} restart`,
-        value: restart,
+      issue(
+        [...section.path, 'numbering', level, 'restart'],
+        `part ${JSON.stringify(plainText(entry.title) ?? section.id)}`,
+        `${level} restart`,
+        restart,
         style,
         maximum,
-      }),
+      ),
     ]
   })
 }

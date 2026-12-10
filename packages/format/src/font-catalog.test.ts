@@ -7,8 +7,8 @@ describe('FontCatalog', () => {
     const catalog = FontCatalog.parse({
       body: { family: 'Body', faces: [{ src: 'body.woff2', format: 'woff2', script: 'hebrew' }] },
     })
-    expect(catalog['body']?.faces[0]?.unicodeRange).toBe(HEBREW_UNICODE_RANGE)
-    expect(catalog['body']?.faces[0]).not.toHaveProperty('script')
+    expect(catalog.body?.faces[0]?.unicodeRange).toBe(HEBREW_UNICODE_RANGE)
+    expect(catalog.body?.faces[0]).not.toHaveProperty('script')
   })
 
   test('refuses invalid face fields at the family and face path', () => {
@@ -20,7 +20,7 @@ describe('FontCatalog', () => {
 
   test('keeps range weights so parsed catalogs can be parsed again', () => {
     const catalog = FontCatalog.parse({ body: { family: 'Body', faces: [{ src: 'body.woff2', format: 'woff2', weight: [400, 700] }] } })
-    expect(catalog['body']?.faces[0]?.weight).toEqual([400, 700])
+    expect(catalog.body?.faces[0]?.weight).toEqual([400, 700])
     expect(FontCatalog.parse(catalog)).toEqual(catalog)
   })
 

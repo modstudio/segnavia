@@ -16,14 +16,12 @@ const board: Board = {
 
 describe('boardShapes', () => {
   test('reports whether a label shape was stored, measured or estimated', () => {
-    const [stored, measured, estimated] = board.labels
-    if (stored === undefined || measured === undefined || estimated === undefined) throw new Error('the shape fixture needs three labels')
-    expect(labelShape(stored)).toEqual({ shape: { width: 60, height: 20 }, source: 'stored' })
-    expect(labelShape(measured, () => ({ width: 80, height: 21 }))).toEqual({
+    expect(labelShape(board.labels[0] as Board['labels'][number])).toEqual({ shape: { width: 60, height: 20 }, source: 'stored' })
+    expect(labelShape(board.labels[1] as Board['labels'][number], () => ({ width: 80, height: 21 }))).toEqual({
       shape: { width: 80, height: 21 },
       source: 'measured',
     })
-    expect(labelShape(estimated)).toEqual({
+    expect(labelShape(board.labels[2] as Board['labels'][number])).toEqual({
       shape: { width: 64, height: 19 },
       source: 'estimated',
     })

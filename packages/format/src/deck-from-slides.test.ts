@@ -108,7 +108,8 @@ describe('deckFromSlides', () => {
     const deck = deckFromSlides([{ id: 'cover', kind: 'shot', src: 'cover.png', shot, ...optionalValues }], {
       title: 'Optional shot content',
     })
-    for (const [key, value] of Object.entries(optionalValues)) expect(deck.children[0]).toHaveProperty(`content.${key}`, value)
+    for (const key of optionalKeys)
+      expect(deck.children[0]).toHaveProperty(`content.${key}`, optionalValues[key as keyof typeof optionalValues])
   })
 
   test('can omit notes for a public projection', () => {

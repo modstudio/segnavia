@@ -21,7 +21,5 @@ export const LIBRARY_HEAD_TEMPLATES: HeadTemplate[] = [
 
 export const HeadTemplates = z
   .array(HeadTemplate)
-  .superRefine((templates, ctx) => {
-    refineLibraryNames('head template', templates, ctx)
-  })
+  .superRefine((templates, ctx) => refineLibraryNames('head template', templates, ctx))
   .default([])

@@ -15,8 +15,6 @@ const typeAwareRules = {
   '@typescript-eslint/require-await': 'off',
   '@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
   '@typescript-eslint/consistent-type-imports': 'error',
-  // ESLint's package projects do not inherit the strict probe's noPropertyAccessFromIndexSignature flag.
-  '@typescript-eslint/dot-notation': ['error', { allowIndexSignaturePropertyAccess: true }],
   '@typescript-eslint/explicit-module-boundary-types': 'error',
   '@typescript-eslint/naming-convention': [
     'error',
