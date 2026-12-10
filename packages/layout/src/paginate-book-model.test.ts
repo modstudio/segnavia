@@ -2,9 +2,28 @@ import { describe, expect, test } from 'bun:test'
 import { block, flow, input, settings, win } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 import { paginateSequence } from './paginate-sequence.ts'
+import type { PaginateBookPage, PaginatePageFill, PaginatePageRequest } from './paginate-types.ts'
 import { pageFace } from './printed-pages.ts'
 
+const continuedNote = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
+
+function windowLineCount(page: PaginateBookPage): number | undefined {
+  const window = page.windows[0]
+  return window === undefined ? undefined : (window.end - window.start) / 10
+}
+
+function continuedPageFill(request: PaginatePageRequest): PaginatePageFill {
+  const { units, index, pending } = request
+  const unit = units[index]
+  if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], index: index + 1, pending: [continuedNote] }
+  if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], index, pending, done: true }
+  if (pending.length > 0) return { placed: [], fragments: [continuedNote], index, pending: [] }
+  if (unit) return { placed: [unit], fragments: [], index: index + 1, pending: [] }
+  return { placed: [], fragments: [], index, pending: [], done: true }
+}
+
 describe('paginateBook model', () => {
+  const deep = 'deep'
   test('uses the opener height only for the opening page', () => {
     const sample = input({
       flows: [
@@ -18,11 +37,11 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    sample.parents.deep = { width: 100, height: 30 }
+    sample.parents[deep] = { width: 100, height: 30 }
 
     const pages = paginateBook(sample).pages
 
-    expect(pages.map((page) => page.windows[0] && (page.windows[0].end - page.windows[0].start) / 10)).toEqual([3, 5, 3])
+    expect(pages.map(windowLineCount)).toEqual([3, 5, 3])
     expect(pages.map((page) => page.parent)).toEqual(['deep', 'segnavia:verso', 'segnavia:recto'])
   })
 
@@ -39,7 +58,7 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    first.parents.deep = { width: 100, height: 30 }
+    first.parents[deep] = { width: 100, height: 30 }
     expect(paginateBook(first).pages[0]).toMatchObject({ parent: 'deep', sectionOpening: true })
 
     const tooTall = input({
@@ -54,7 +73,7 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    tooTall.parents.deep = { width: 100, height: 30 }
+    tooTall.parents[deep] = { width: 100, height: 30 }
     const refused = paginateBook(tooTall)
     expect(refused.pages).toEqual([])
     expect(refused.refusals[0]?.message).toContain('the "deep" opener parent\'s 30px text area')
@@ -74,20 +93,8 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    sample.parents.deep = { width: 100, height: 30 }
-    const continued = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
-    const result = paginateSequence(
-      sample,
-      (units, index, pending) => {
-        const unit = units[index]
-        if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], index: index + 1, pending: [continued] }
-        if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], index, pending, done: true }
-        if (pending.length > 0) return { placed: [], fragments: [continued], index, pending: [] }
-        if (unit) return { placed: [unit], fragments: [], index: index + 1, pending: [] }
-        return { placed: [], fragments: [], index, pending: [], done: true }
-      },
-      pageFace,
-    )
+    sample.parents[deep] = { width: 100, height: 30 }
+    const result = paginateSequence(sample, continuedPageFill, pageFace)
     expect(result.refusals).toEqual([])
     expect(
       result.pages.filter((page) => page.flow === 'c2').map((page) => ({ parent: page.parent, opening: page.sectionOpening })),

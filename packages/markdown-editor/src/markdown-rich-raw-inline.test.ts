@@ -1,20 +1,14 @@
 import './prosemirror-environment.test-helper.ts'
 import { expect, test } from 'bun:test'
+import type { JSONContent } from '@tiptap/core'
 import { marked } from 'marked'
 
 const { richMarkdownManager } = await import('./markdown-rich-extensions.ts')
 const { parseRichDocument, saveRichDocument } = await import('./markdown-rich-save.ts')
 
-interface Content {
-  type?: string
-  text?: string
-  attrs?: Record<string, unknown>
-  content?: Content[]
-}
-
-function appendToLastText(nodes: Content[], suffix = ' EDIT') {
-  const texts: Content[] = []
-  const visit = (node: Content) => {
+function appendToLastText(nodes: JSONContent[], suffix = ' EDIT') {
+  const texts: JSONContent[] = []
+  const visit = (node: JSONContent) => {
     if (node.type === 'text') texts.push(node)
     for (const child of node.content ?? []) visit(child)
   }
@@ -24,8 +18,8 @@ function appendToLastText(nodes: Content[], suffix = ' EDIT') {
   last.text += suffix
 }
 
-function editedRoundTrip(markdown: string): { nodes: Content[]; saved: string } {
-  const nodes = structuredClone(parseRichDocument(markdown)) as Content[]
+function editedRoundTrip(markdown: string): { nodes: JSONContent[]; saved: string } {
+  const nodes = structuredClone(parseRichDocument(markdown))
   appendToLastText(nodes)
   return { nodes, saved: saveRichDocument(markdown, nodes) }
 }
@@ -49,35 +43,53 @@ const inlineCases = [
   ['inline comment', 'Keep <!-- marker --> here.', '<!-- marker -->'],
 ] as const
 
-test('opaque inline constructs keep their exact source when their block is edited', () => {
-  for (const [name, source, expected] of inlineCases) {
-    const { saved } = editedRoundTrip(`${source}\n`)
-    expect(saved, name).toContain(expected)
-  }
+test.each(inlineCases)('keeps the exact source of %s when its block is edited', (_name, source, expected) => {
+  const { saved } = editedRoundTrip(`${source}\n`)
+  expect(saved).toContain(expected)
 })
 
-test('opaque inline families keep exact source beside Hebrew text', () => {
-  const cases = [
-    String.raw`עברית \# סימן.`,
-    'עברית &nbsp; רווח.',
-    'עברית הערה[^א].\n\n[^א]: הגדרה.',
-    'עברית [טקסט][קישור].\n\n[קישור]: /target',
-    'עברית ![תמונה][קישור].\n\n[קישור]: /image.png',
-    'עברית <kbd>מקש</kbd> כאן.',
-    'עברית <a\nhref="x">קישור</a> כאן.',
-  ]
-  for (const source of cases) {
-    const expected = source.includes('\n\n')
-      ? /(?:\\.|&[^ ]+;|\[\^[^\]]+\]|!?\[[^\]]+\]\[[^\]]+\]|<kbd>.*<\/kbd>)/.exec(source.slice(0, source.indexOf('\n\n')))?.[0]
-      : /(?:\\.|&[^ ]+;|<kbd>.*<\/kbd>|<a\nhref="x">.*<\/a>)/.exec(source)?.[0]
-    if (!expected) throw new Error(`missing expected construct in ${source}`)
-    expect(editedRoundTrip(`${source}\n`).saved, source).toContain(expected)
-  }
+function expectedConstruct(source: string): string {
+  const beforeDefinition = source.slice(0, source.indexOf('\n\n'))
+  const expression = source.includes('\n\n')
+    ? /(?:\\.|&[^ ]+;|\[\^[^\]]+\]|!?\[[^\]]+\]\[[^\]]+\]|<kbd>.*<\/kbd>)/
+    : /(?:\\.|&[^ ]+;|<kbd>.*<\/kbd>|<a\nhref="x">.*<\/a>)/
+  const expected = expression.exec(source.includes('\n\n') ? beforeDefinition : source)?.[0]
+  if (!expected) throw new Error(`missing expected construct in ${source}`)
+  return expected
+}
+
+function firstContent(nodes: JSONContent[]): JSONContent[] {
+  return nodes[0]?.content ?? []
+}
+
+function nodesOfType(nodes: JSONContent[], type: string): JSONContent[] {
+  return firstContent(nodes).filter((node) => node.type === type)
+}
+
+function hasNodeType(nodes: JSONContent[], type: string): boolean {
+  return firstContent(nodes).some((node) => node.type === type)
+}
+
+function hasLink(nodes: JSONContent[]): boolean {
+  return firstContent(nodes).some((node) => node.marks?.some((mark) => mark.type === 'link'))
+}
+
+const hebrewCases = [
+  String.raw`עברית \# סימן.`,
+  'עברית &nbsp; רווח.',
+  'עברית הערה[^א].\n\n[^א]: הגדרה.',
+  'עברית [טקסט][קישור].\n\n[קישור]: /target',
+  'עברית ![תמונה][קישור].\n\n[קישור]: /image.png',
+  'עברית <kbd>מקש</kbd> כאן.',
+  'עברית <a\nhref="x">קישור</a> כאן.',
+]
+
+test.each(hebrewCases)('keeps exact opaque source beside Hebrew text: %s', (source) => {
+  expect(editedRoundTrip(`${source}\n`).saved).toContain(expectedConstruct(source))
 })
 
 test('raw inline nodes expose exact source and display attributes', () => {
-  const [paragraph] = parseRichDocument(String.raw`A \# &amp; <kbd>x</kbd>.`)
-  const raw = paragraph?.content?.filter((node) => node.type === 'rawInline') ?? []
+  const raw = nodesOfType(parseRichDocument(String.raw`A \# &amp; <kbd>x</kbd>.`), 'rawInline')
   expect(raw.map((node) => node.attrs)).toEqual([
     { source: String.raw`\#`, display: '#' },
     { source: '&amp;', display: '&amp;' },
@@ -88,20 +100,19 @@ test('raw inline nodes expose exact source and display attributes', () => {
 
 test('reference labels are normalized and scoped to one parse', () => {
   const defined = parseRichDocument('A [Label].\n\n[ label ]: /target\n')
-  expect(defined[0]?.content?.some((node) => node.type === 'rawInline')).toBe(true)
+  expect(hasNodeType(defined, 'rawInline')).toBe(true)
   const undefinedReference = parseRichDocument('A [missing].\n')
-  expect(undefinedReference[0]?.content?.some((node) => node.type === 'rawInline')).toBe(false)
+  expect(hasNodeType(undefinedReference, 'rawInline')).toBe(false)
   parseRichDocument('A [leak].\n\n[leak]: /target\n')
   const later = parseRichDocument('A [leak].\n')
-  expect(later[0]?.content?.some((node) => node.type === 'rawInline')).toBe(false)
+  expect(hasNodeType(later, 'rawInline')).toBe(false)
 })
 
 test('inline links and images stay native when their text is also a definition label', () => {
   const nodes = parseRichDocument('A [label](/inline) and ![label](/image.png).\n\n[label]: /reference\n')
-  const content = nodes[0]?.content ?? []
-  expect(content.some((node) => node.type === 'rawInline')).toBe(false)
-  expect(content.some((node) => node.type === 'image')).toBe(true)
-  expect(content.some((node) => node.marks?.some((mark) => mark.type === 'link'))).toBe(true)
+  expect(hasNodeType(nodes, 'rawInline')).toBe(false)
+  expect(hasNodeType(nodes, 'image')).toBe(true)
+  expect(hasLink(nodes)).toBe(true)
 })
 
 test('building and using rich managers does not mutate global marked', () => {
@@ -111,11 +122,9 @@ test('building and using rich managers does not mutate global marked', () => {
   expect(marked.defaults.extensions).toBe(before)
 })
 
-test('escaped list and heading markers retain paragraph meaning', () => {
-  for (const markdown of [String.raw`5786\. A year`, String.raw`\# x`]) {
-    const saved = editedRoundTrip(`${markdown}\n`).saved
-    expect(parseRichDocument(saved)[0]?.type).toBe('paragraph')
-  }
+test.each([String.raw`5786\. A year`, String.raw`\# x`])('escaped marker %s retains paragraph meaning', (markdown) => {
+  const saved = editedRoundTrip(`${markdown}\n`).saved
+  expect(parseRichDocument(saved)[0]?.type).toBe('paragraph')
 })
 
 test('footnote definitions are locked with indented continuations', () => {

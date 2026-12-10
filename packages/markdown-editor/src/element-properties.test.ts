@@ -3,12 +3,14 @@ import { MARKDOWN_EDITOR_PROPERTIES } from './element-properties.ts'
 import { markdownEditorModel } from './markdown-editor-model.ts'
 import { updateMarkdownEditorTitle } from './markdown-editor-title.ts'
 
-test('every declared editor property has a setter', async () => {
-  // Loading the element also loads CodeMirror, which requires a browser document.
-  const source = await Bun.file(new URL('./markdown-editor.ts', import.meta.url)).text()
-  for (const property of MARKDOWN_EDITOR_PROPERTIES.properties) {
-    expect(source, `${MARKDOWN_EDITOR_PROPERTIES.tag}.${property}`).toMatch(new RegExp(`\\bset\\s+${property}\\s*\\(`))
-  }
+// Loading the element also loads CodeMirror, which requires a browser document.
+const elementSource = await Promise.all([
+  Bun.file(new URL('./markdown-editor.ts', import.meta.url)).text(),
+  Bun.file(new URL('./markdown-editor-options-element.ts', import.meta.url)).text(),
+]).then((sources) => sources.join('\n'))
+
+test.each([...MARKDOWN_EDITOR_PROPERTIES.properties])('declares a setter for %s', (property: string) => {
+  expect(elementSource).toMatch(new RegExp(`\\bset\\s+${property}\\s*\\(`))
 })
 
 function titleChange(value: string, source: 'attribute' | 'property') {

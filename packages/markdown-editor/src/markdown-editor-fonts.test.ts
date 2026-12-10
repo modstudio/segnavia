@@ -7,34 +7,61 @@ const data = new Uint8Array([1])
 const face: FontFaceData = { family: 'Body', data, format: 'truetype' }
 const font: AppFont = { family: 'Body', faces: [face] }
 
-function restoreGlobal(name: 'document' | 'FontFace', descriptor: PropertyDescriptor | undefined) {
+function restoreGlobal(name: 'document' | 'FontFace', descriptor: PropertyDescriptor | undefined): void {
   if (descriptor) Object.defineProperty(globalThis, name, descriptor)
   else Reflect.deleteProperty(globalThis, name)
 }
 
-function elementStyle() {
+async function rejection(promise: Promise<unknown>): Promise<Error> {
+  const error = await promise.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  )
+  if (!(error instanceof Error)) throw new Error('expected registration to reject with an error')
+  return error
+}
+
+function finish(load: (() => void) | undefined): void {
+  load?.()
+}
+
+function htmlElement(value: unknown): HTMLElement
+function htmlElement(value: unknown): unknown {
+  return value
+}
+
+function elementStyle(): { element: HTMLElement; values: Map<string, string> } {
   const values = new Map<string, string>()
   return {
-    element: {
+    element: htmlElement({
       style: {
-        setProperty: (name: string, value: string) => values.set(name, value),
-        removeProperty: (name: string) => values.delete(name),
+        setProperty: (name: string, value: string) => {
+          values.set(name, value)
+        },
+        removeProperty: (name: string) => {
+          values.delete(name)
+        },
       },
-    } as unknown as HTMLElement,
+    }),
     values,
   }
 }
 
 test('font registration follows the page app-name refusal', async () => {
   const { element } = elementStyle()
-  await expect(
-    registerMarkdownEditorFonts(element, [{ app: 'My Font' }], { source: { font: async () => font } }, new AbortController().signal),
-  ).rejects.toThrow(FontRefusedError)
+  const registration = registerMarkdownEditorFonts(
+    element,
+    [{ app: 'My Font' }],
+    { source: { font: async () => font } },
+    new AbortController().signal,
+  )
+  expect((await rejection(registration)).constructor).toBe(FontRefusedError)
 })
 
 test('font registration converts references before refusing a missing source', async () => {
   const { element } = elementStyle()
-  await expect(registerMarkdownEditorFonts(element, [{ app: 'body' }], undefined, new AbortController().signal)).rejects.toThrow(
+  const registration = registerMarkdownEditorFonts(element, [{ app: 'body' }], undefined, new AbortController().signal)
+  expect((await rejection(registration)).message).toBe(
     'markdown editor could not establish app font "body"; supply a FontSource to clear this refusal.',
   )
 })
@@ -55,14 +82,13 @@ test('font registration rolls back properties and faces after a partial failure'
   })
   const { element, values } = elementStyle()
   try {
-    await expect(
-      registerMarkdownEditorFonts(
-        element,
-        [{ app: 'body' }, { app: 'body' }],
-        { source: { font: async () => font } },
-        new AbortController().signal,
-      ),
-    ).rejects.toThrow('face load failed')
+    const registration = registerMarkdownEditorFonts(
+      element,
+      [{ app: 'body' }, { app: 'body' }],
+      { source: { font: async () => font } },
+      new AbortController().signal,
+    )
+    expect((await rejection(registration)).message).toBe('face load failed')
     expect(values.size).toBe(0)
     expect(added.size).toBe(0)
   } finally {
@@ -78,7 +104,9 @@ test('font registration rolls back work when aborted during a face load', async 
   class TestFontFace {
     load() {
       return new Promise<TestFontFace>((resolve) => {
-        finishLoad = () => resolve(this)
+        finishLoad = () => {
+          resolve(this)
+        }
       })
     }
   }
@@ -91,8 +119,8 @@ test('font registration rolls back work when aborted during a face load', async 
     await Promise.resolve()
     await Promise.resolve()
     controller.abort()
-    finishLoad?.()
-    await expect(registration).rejects.toThrow()
+    finish(finishLoad)
+    expect((await rejection(registration)).name).toBe('AbortError')
     expect(values.size).toBe(0)
   } finally {
     restoreGlobal('FontFace', originalFontFace)

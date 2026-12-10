@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { Measurements, Plan } from '@segnavia/format'
-import { lineKeyedLabels, numberLines, resolveMarginSide } from './line-numbers.ts'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
+import { layoutScript } from './layout-script.ts'
+import { defined, flowingAt } from './layout-test-values.test-helper.ts'
+import { lineKeyedLabels, lineKeyedLabelsScript, numberLines, resolveMarginSide } from './line-numbers.ts'
 
 function fixtures() {
   const blocks = [
@@ -21,7 +24,7 @@ function fixtures() {
       direction: 'ltr' as const,
     },
   ]
-  const measurements = {
+  const measurements: Measurements = {
     fits: [],
     properties: [],
     variables: [],
@@ -30,8 +33,8 @@ function fixtures() {
     geometry: { notesGap: 0 },
     settings: { rectoOpenings: false, direction: 'ltr' as const, endnotePlacement: 'book' as const },
     flows: [{ id: 'one', kind: 'chapter' as const, blocks }],
-  } as Measurements
-  const page = (start: number, end: number, top: number, sectionOpening: boolean) => ({
+  }
+  const page = (start: number, end: number, top: number, sectionOpening: boolean): Plan['pages'][number] => ({
     kind: 'body' as const,
     number: 1,
     sequence: 'body' as const,
@@ -47,7 +50,7 @@ function fixtures() {
     side: 'right' as const,
     fingerprint: '',
   })
-  const plan = {
+  const plan: Plan = {
     version: 9,
     fingerprint: '',
     breaks: [],
@@ -60,16 +63,23 @@ function fixtures() {
     documentTotal: '2',
     recordTotals: {},
     records: {},
-  } as Plan
+  }
   return { measurements, plan }
 }
 
 describe('numberLines', () => {
-  test('counts text lines across page windows and formats only interval values', () => {
+  test('counts text lines across page windows and formats only interval values', async () => {
     const { measurements, plan } = fixtures()
-    expect(
-      numberLines(measurements, plan, { interval: 5, start: 1, restart: 'section', area: 'text', side: 'outer', system: 'hebrew' }),
-    ).toEqual([
+    const settings = {
+      interval: 5,
+      start: 1,
+      restart: 'section' as const,
+      area: 'text' as const,
+      side: 'outer' as const,
+      system: 'hebrew' as const,
+    }
+    const expected = numberLines(measurements, plan, settings)
+    expect(expected).toEqual([
       { page: 0, lines: [{ value: 5, label: 'ה', top: 50, height: 10, column: 0, columns: 1, side: 'right' }] },
       {
         page: 1,
@@ -79,6 +89,22 @@ describe('numberLines', () => {
         ],
       },
     ])
+    const embedded = await evaluateScript(layoutScript(), { numberLines })
+    expect(embedded.numberLines(measurements, plan, settings)).toEqual(expected)
+  })
+
+  test('serialized line-keyed labels match the module', async () => {
+    const { measurements, plan } = fixtures()
+    const settings = {
+      interval: 1,
+      start: 1,
+      restart: 'never' as const,
+      area: 'text' as const,
+      side: 'outer' as const,
+      system: 'arabic' as const,
+    }
+    const embedded = await evaluateScript(lineKeyedLabelsScript(), { lineKeyedLabels })
+    expect(embedded.lineKeyedLabels(measurements, plan, settings)).toEqual(lineKeyedLabels(measurements, plan, settings))
   })
 
   test('restarts page counters while never continues across flows', () => {
@@ -87,8 +113,7 @@ describe('numberLines', () => {
       numberLines(measurements, plan, { interval: 1, start: 3, restart: 'page', area: 'text', side: 'start', system: 'arabic' })[1]
         ?.lines[0]?.value,
     ).toBe(3)
-    const flow = measurements.flows[0]
-    if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
+    const flow = flowingAt(measurements, 0)
     flow.blocks.push({
       kind: 'text',
       tag: 'p',
@@ -104,14 +129,15 @@ describe('numberLines', () => {
         { kind: 'text', tag: 'p', position: { chapter: 2, block: 0 }, lines: [{ top: 0, bottom: 10 }], numbered: true, direction: 'ltr' },
       ],
     })
+    const secondPage = defined(plan.pages[1], 'The fixture has no second page.')
     plan.pages.push({
-      ...plan.pages[1],
+      ...secondPage,
       flow: 'two',
       windows: [
         { flow: 'one', start: 170, end: 180, top: 0, column: 0, columns: 1 },
         { flow: 'two', start: 0, end: 10, top: 10, column: 0, columns: 1 },
       ],
-    } as Plan['pages'][number])
+    })
     expect(
       numberLines(measurements, plan, { interval: 1, start: 3, restart: 'never', area: 'text', side: 'start', system: 'arabic' }).map(
         (page) => page.lines.map((line) => line.value),
@@ -125,8 +151,7 @@ describe('numberLines', () => {
 
   test('restarts a section counter when the chapter changes within one flow', () => {
     const { measurements, plan } = fixtures()
-    const flow = measurements.flows[0]
-    if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
+    const flow = flowingAt(measurements, 0)
     flow.blocks.push({
       kind: 'text',
       tag: 'p',
@@ -137,9 +162,9 @@ describe('numberLines', () => {
     })
     plan.pages = [
       {
-        ...plan.pages[0],
+        ...defined(plan.pages[0], 'The fixture has no first page.'),
         windows: [{ flow: 'one', start: 0, end: 180, top: 0, column: 0, columns: 1 }],
-      } as Plan['pages'][number],
+      },
     ]
 
     const lines = numberLines(measurements, plan, {
@@ -155,12 +180,9 @@ describe('numberLines', () => {
 
   test('skips uncounted lines measured inside a numbered container', () => {
     const { measurements, plan } = fixtures()
-    const flow = measurements.flows[0]
-    if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
-    const text = flow.blocks[1]
-    if (!text) throw new Error('The fixture has no text block.')
-    const headingLine = text.lines[0]
-    if (!headingLine) throw new Error('The fixture text block has no first line.')
+    const flow = flowingAt(measurements, 0)
+    const text = defined(flow.blocks[1], 'The fixture has no text block.')
+    const headingLine = defined(text.lines[0], 'The fixture text block has no first line.')
     text.lines[0] = { ...headingLine, counted: false }
     const lines = numberLines(measurements, plan, {
       interval: 1,
@@ -191,59 +213,49 @@ describe('numberLines', () => {
     expect(() =>
       numberLines(measurements, plan, { interval: 1, start: 4000, restart: 'never', area: 'text', side: 'outer', system: 'roman-lower' }),
     ).toThrow(
-      'settings.lineNumbers value 4000 exceeds the roman-lower numbering system maximum of 3999; use arabic numbering or restart line numbers by section or page to clear this refusal',
+      'settings.lineNumbers value 4000 exceeds the roman-lower numbering system maximum of 3999; ' +
+        'use arabic numbering or restart line numbers by section or page to clear this refusal',
     )
   })
 })
 
 describe('lineKeyedLabels', () => {
-  test('uses restart policy, repeats shared lines and keys a wrapping lemma to its start', () => {
-    for (const [restart, expected] of [
-      ['never', 8],
-      ['section', 8],
-      ['page', 1],
-    ] as const) {
-      const { measurements, plan } = fixtures()
-      const flow = measurements.flows[0]
-      if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
-      flow.lineNoteAnchors = [
-        { id: 'first', top: 80, block: 1 },
-        { id: 'second', top: 80, block: 1 },
-      ]
-      expect(
-        lineKeyedLabels(measurements, plan, { interval: 5, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' }),
-      ).toEqual([
-        { id: 'first', value: expected },
-        { id: 'second', value: expected },
-      ])
-    }
+  test.each([
+    ['never', 8],
+    ['section', 8],
+    ['page', 1],
+  ] as const)('uses $0 restart policy, repeats shared lines and keys a wrapping lemma to its start', (restart, expected) => {
+    const { measurements, plan } = fixtures()
+    const flow = flowingAt(measurements, 0)
+    flow.lineNoteAnchors = [
+      { id: 'first', top: 80, block: 1 },
+      { id: 'second', top: 80, block: 1 },
+    ]
+    expect(lineKeyedLabels(measurements, plan, { interval: 5, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' })).toEqual([
+      { id: 'first', value: expected },
+      { id: 'second', value: expected },
+    ])
   })
 
-  test('labels a split block on its first page and continuation under page and never restarts', () => {
-    for (const [restart, expected] of [
-      ['never', [7, 8]],
-      ['page', [7, 1]],
-    ] as const) {
-      const { measurements, plan } = fixtures()
-      const flow = measurements.flows[0]
-      if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
-      flow.lineNoteAnchors = [
-        { id: 'first-page', top: 70, block: 1 },
-        { id: 'continuation', top: 80, block: 1 },
-      ]
-      expect(
-        lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' }),
-      ).toEqual([
-        { id: 'first-page', value: expected[0] },
-        { id: 'continuation', value: expected[1] },
-      ])
-    }
+  test.each([
+    ['never', [7, 8]],
+    ['page', [7, 1]],
+  ] as const)('labels a split block on its first page and continuation under $0 restarts', (restart, expected) => {
+    const { measurements, plan } = fixtures()
+    const flow = flowingAt(measurements, 0)
+    flow.lineNoteAnchors = [
+      { id: 'first-page', top: 70, block: 1 },
+      { id: 'continuation', top: 80, block: 1 },
+    ]
+    expect(lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' })).toEqual([
+      { id: 'first-page', value: expected[0] },
+      { id: 'continuation', value: expected[1] },
+    ])
   })
 
   test('keys a lemma whose start falls inside a line to that containing line', () => {
     const { measurements, plan } = fixtures()
-    const flow = measurements.flows[0]
-    if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
+    const flow = flowingAt(measurements, 0)
     flow.lineNoteAnchors = [{ id: 'spanning', top: 85, block: 1 }]
     expect(
       lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart: 'never', area: 'text', side: 'outer', system: 'arabic' }),
@@ -252,17 +264,17 @@ describe('lineKeyedLabels', () => {
 
   test('refuses an anchor on an uncounted line', () => {
     const { measurements, plan } = fixtures()
-    const flow = measurements.flows[0]
-    if (!flow || !('blocks' in flow)) throw new Error('The fixture flow has no blocks.')
-    const block = flow.blocks[1]
-    if (!block) throw new Error('The fixture has no text block.')
+    const flow = flowingAt(measurements, 0)
+    const block = defined(flow.blocks[1], 'The fixture has no text block.')
     block.lines[0] = { top: 10, bottom: 20, counted: false }
     flow.lineNoteAnchors = [{ id: 'held', top: 10, block: 1 }]
     expect(
       lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart: 'never', area: 'text', side: 'outer', system: 'arabic' })[0],
     ).toMatchObject({
       id: 'held',
-      refusal: expect.stringContaining('line numbering does not count'),
+      refusal:
+        'line-keyed note held starts on a line that line numbering does not count; ' +
+        'move its lemma to a counted text line or remove line keying to clear this refusal',
     })
   })
 })

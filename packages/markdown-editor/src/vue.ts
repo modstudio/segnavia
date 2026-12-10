@@ -15,18 +15,21 @@ export interface MarkdownEditorVueEventDetails {
 }
 
 type EventName = (typeof MARKDOWN_EDITOR_PROPERTIES.events)[number]
-type _EveryPropertyExists = Assert<
-  (typeof MARKDOWN_EDITOR_PROPERTIES.properties)[number] extends keyof SegnaviaMarkdownEditor ? true : false
->
-type _EveryEventHasDetail = Assert<EventName extends keyof MarkdownEditorVueEventDetails ? true : false>
-type _EveryDetailIsAnEvent = Assert<keyof MarkdownEditorVueEventDetails extends EventName ? true : false>
 type MarkdownEditorComponent = Partial<Pick<SegnaviaMarkdownEditor, (typeof MARKDOWN_EDITOR_PROPERTIES.properties)[number]>> &
   EventProps<typeof MARKDOWN_EDITOR_PROPERTIES.events, MarkdownEditorVueEventDetails>
-type MarkdownEditorGlobalComponents = {
-  [Tag in typeof MARKDOWN_EDITOR_PROPERTIES.tag]: DefineComponent<MarkdownEditorComponent>
-} & (_EveryPropertyExists extends true ? unknown : never) &
-  (_EveryEventHasDetail extends true ? unknown : never) &
-  (_EveryDetailIsAnEvent extends true ? unknown : never)
+type CheckedComponent<Properties extends true, EventDetails extends true, Events extends true> = Properties &
+  EventDetails &
+  Events extends true
+  ? DefineComponent<MarkdownEditorComponent>
+  : never
+type MarkdownEditorGlobalComponents = Record<
+  typeof MARKDOWN_EDITOR_PROPERTIES.tag,
+  CheckedComponent<
+    Assert<(typeof MARKDOWN_EDITOR_PROPERTIES.properties)[number] extends keyof SegnaviaMarkdownEditor ? true : false>,
+    Assert<EventName extends keyof MarkdownEditorVueEventDetails ? true : false>,
+    Assert<keyof MarkdownEditorVueEventDetails extends EventName ? true : false>
+  >
+>
 
 declare module 'vue' {
   interface GlobalComponents extends MarkdownEditorGlobalComponents {}

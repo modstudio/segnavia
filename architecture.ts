@@ -262,4 +262,6 @@ export const STRICT_SOURCE_ROOTS: readonly StrictSourceRoot[] = [
   'packages/capture',
   'packages/voice',
   'packages/html-editor',
+  'packages/markdown-editor',
+  'packages/layout',
 ]

@@ -111,7 +111,9 @@ export function resolveRegionHeadsImplementation(
   resolve: typeof resolveHeadTemplate,
 ): Record<string, string> {
   const declared = direction === 'ltr' || direction === 'rtl' || direction === 'auto' ? direction : undefined
-  return Object.fromEntries(templates.map((template) => [template.name, resolve(template, variables, recordSlots, declared, lang)]))
+  return Object.fromEntries(
+    templates.map((template) => [template.name, resolve(template, { variables, recordSlots, direction: declared, lang })]),
+  )
 }
 
 export interface RegionExcess {

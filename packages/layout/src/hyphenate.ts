@@ -2,7 +2,7 @@ import { HYPHENATION_EN_US_EXCEPTIONS, HYPHENATION_EN_US_PATTERNS } from './hyph
 
 interface TrieNode {
   children: Map<string, TrieNode>
-  weights?: number[]
+  weights?: number[] | undefined
 }
 
 interface Hyphenator {
@@ -73,12 +73,13 @@ function hyphenator(
 ): Hyphenator | undefined {
   const primary = language.toLowerCase().split('-')[0] ?? ''
   const data = dataByLanguage[primary]
-  if (!data || data.patterns === null) return undefined
+  const patterns = data?.patterns
+  if (data === undefined || patterns === undefined || patterns === null || !('exceptions' in data)) return undefined
   const cached = cache.get(primary)
   if (cached) return cached
   const built = {
     exceptions: new Map(data.exceptions.trim().split(/\s+/).map(exceptionPoints)),
-    root: buildTrie(data.patterns),
+    root: buildTrie(patterns),
   }
   cache.set(primary, built)
   return built
@@ -90,7 +91,9 @@ function patternPoints(word: string, root: TrieNode, leftMinimum: number, rightM
   for (let start = 0; start < decorated.length; start += 1) {
     let node: TrieNode | undefined = root
     for (let index = start; index < decorated.length && node; index += 1) {
-      node = node.children.get(decorated[index] as string)
+      const character = decorated[index]
+      if (character === undefined) break
+      node = node.children.get(character)
       if (!node?.weights) continue
       for (let offset = 0; offset < node.weights.length; offset += 1) {
         scores[start + offset] = Math.max(scores[start + offset] ?? 0, node.weights[offset] ?? 0)
@@ -102,14 +105,16 @@ function patternPoints(word: string, root: TrieNode, leftMinimum: number, rightM
   )
 }
 
-function pointsForSegment(
-  word: string,
-  language: string,
-  dataByLanguage: Record<string, LanguageData>,
-  cache: Map<string, Hyphenator>,
-  leftMinimum: number,
-  rightMinimum: number,
-): HyphenationPoint[] {
+interface HyphenationContext {
+  dataByLanguage: Record<string, LanguageData>
+  cache: Map<string, Hyphenator>
+  leftMinimum: number
+  rightMinimum: number
+  letter: RegExp
+}
+
+function pointsForSegment(word: string, language: string, context: HyphenationContext): HyphenationPoint[] {
+  const { dataByLanguage, cache, leftMinimum, rightMinimum } = context
   const built = hyphenator(language, dataByLanguage, cache)
   if (!built || word.length < leftMinimum + rightMinimum) return []
   const normalized = word.toLowerCase()
@@ -132,21 +137,14 @@ export interface HyphenationPoint {
   hyphen: boolean
 }
 
-function hyphenationPointsWith(
-  word: string,
-  language: string,
-  dataByLanguage: Record<string, LanguageData>,
-  cache: Map<string, Hyphenator>,
-  leftMinimum: number,
-  rightMinimum: number,
-  letter: RegExp,
-): HyphenationPoint[] {
+function hyphenationPointsWith(word: string, language: string, context: HyphenationContext): HyphenationPoint[] {
+  const { letter } = context
   const points: HyphenationPoint[] = []
   let segmentStart = 0
   for (let index = 0; index <= word.length; index += 1) {
     if (word[index] !== '\u05be' && index !== word.length) continue
     points.push(
-      ...pointsForSegment(word.slice(segmentStart, index), language, dataByLanguage, cache, leftMinimum, rightMinimum).map((point) => ({
+      ...pointsForSegment(word.slice(segmentStart, index), language, context).map((point) => ({
         index: segmentStart + point.index,
         hyphen: point.hyphen,
       })),
@@ -158,12 +156,18 @@ function hyphenationPointsWith(
 }
 
 export function hyphenationPoints(word: string, language: string): HyphenationPoint[] {
-  return hyphenationPointsWith(word, language, languageData, hyphenators, LEFT_MINIMUM, RIGHT_MINIMUM, LETTER)
+  return hyphenationPointsWith(word, language, {
+    dataByLanguage: languageData,
+    cache: hyphenators,
+    leftMinimum: LEFT_MINIMUM,
+    rightMinimum: RIGHT_MINIMUM,
+    letter: LETTER,
+  })
 }
 
 /** Embeds the language hyphenator in an author-document frame. */
 export function hyphenationScript(): string {
-  return `var LEFT_MINIMUM=${LEFT_MINIMUM};var RIGHT_MINIMUM=${RIGHT_MINIMUM};var LETTER=/^\\p{Letter}$/u;
+  return `var LEFT_MINIMUM=${String(LEFT_MINIMUM)};var RIGHT_MINIMUM=${String(RIGHT_MINIMUM)};var LETTER=/^\\p{Letter}$/u;
 var languageData=${JSON.stringify(languageData)};
 var hyphenators=new Map();
 ${patternParts.toString()}
@@ -174,5 +178,7 @@ ${patternPoints.toString()}
 ${pointsForSegment.toString()}
 ${isMaqafBreak.toString()}
 ${hyphenationPointsWith.toString()}
-var hyphenationPoints=function(word,language){return ${hyphenationPointsWith.name}(word,language,languageData,hyphenators,LEFT_MINIMUM,RIGHT_MINIMUM,LETTER)};`
+var hyphenationPoints=function(word,language){return ${hyphenationPointsWith.name}(
+  word,language,{dataByLanguage:languageData,cache:hyphenators,leftMinimum:LEFT_MINIMUM,rightMinimum:RIGHT_MINIMUM,letter:LETTER}
+)};`
 }

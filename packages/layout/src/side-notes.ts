@@ -18,10 +18,10 @@ export interface PageSideNotes {
 function placePageSideNotes(
   measurements: Measurements,
   page: Plan['pages'][number],
-  pageIndex: number,
   settings: SideNotes,
-  result: PageSideNotes[],
+  output: { pageIndex: number; result: PageSideNotes[] },
 ): void {
+  const { pageIndex, result } = output
   for (const window of page.windows) {
     const flow = measurements.flows.find((candidate) => candidate.id === window.flow)
     for (const note of flow?.sideNotes ?? []) {
@@ -39,8 +39,8 @@ function placePageSideNotes(
 }
 
 export function placeSideNotes(measurements: Measurements, plan: Plan, settings: SideNotes): readonly PageSideNotes[] {
-  const result = plan.pages.map((_page, page) => ({ page, notes: [] as PlacedSideNote[] }))
-  for (const [pageIndex, page] of plan.pages.entries()) placePageSideNotes(measurements, page, pageIndex, settings, result)
+  const result: PageSideNotes[] = plan.pages.map((_page, page) => ({ page, notes: [] }))
+  for (const [pageIndex, page] of plan.pages.entries()) placePageSideNotes(measurements, page, settings, { pageIndex, result })
   return result
 }
 
@@ -54,5 +54,9 @@ export function stackDownward(items: readonly { top: number; height: number }[],
 }
 
 export function placeSideNotesScript(): string {
-  return `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n${placeSideNotes.toString()}\n${stackDownward.toString()}\nvar placeSideNotes=${placeSideNotes.name};var stackDownward=${stackDownward.name};`
+  return (
+    `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n` +
+    `${placeSideNotes.toString()}\n${stackDownward.toString()}\n` +
+    `var placeSideNotes=${placeSideNotes.name};var stackDownward=${stackDownward.name};`
+  )
 }

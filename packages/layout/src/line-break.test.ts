@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 import type { Box, Glue, Penalty } from './line-break.ts'
 import { breakLines, breakLinesScript } from './line-break.ts'
 
@@ -11,6 +12,43 @@ const paragraph = (widths: readonly number[]): (Box | Glue | Penalty)[] => {
   )
   items.push(penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY))
   return items
+}
+
+function generatedBreakFixtures() {
+  let state = 0x5e67a577
+  const random = () => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
+    return state / 0x1_0000_0000
+  }
+  const generated = Array.from({ length: 80 }, (_, caseIndex) => {
+    const items: (Box | Glue | Penalty)[] = []
+    const words = 6 + Math.floor(random() * 18)
+    for (let index = 0; index < words; index++) {
+      const first = 2 + Math.floor(random() * 5)
+      const second = 1 + Math.floor(random() * 4)
+      items.push(box(first))
+      if (index % 4 === 2) items.push(penalty(25, true, 1), box(second))
+      if (index < words - 1) items.push(glue(2, 8, 1))
+      if (caseIndex % 9 === 0 && index === Math.floor(words / 2)) items.push(penalty(Number.NEGATIVE_INFINITY))
+    }
+    items.push(penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY))
+    const firstMeasure = 15 + Math.floor(random() * 15)
+    const widths = caseIndex % 3 === 0 ? [firstMeasure, firstMeasure + 3, firstMeasure - 2] : [firstMeasure]
+    return { items, widths }
+  })
+  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [box(1 + (index % 3)), glue(1, 8, 1)]).flat()
+  chunked.push(box(2), penalty(Number.NEGATIVE_INFINITY))
+  return { generated, chunked }
+}
+
+function frozenBreakResults(
+  generated: ReturnType<typeof generatedBreakFixtures>['generated'],
+  frozen: ReadonlyMap<number, readonly number[]>,
+) {
+  return [...frozen].map(([index, expected]) => ({
+    expected,
+    result: breakLines(generated[index]?.items ?? [], generated[index]?.widths ?? []),
+  }))
 }
 
 test('chooses a total-fit optimum for synthetic uneven word widths', () => {
@@ -154,46 +192,28 @@ test('does not invent a line at the two-thousand-item chunk boundary', () => {
   expect(result.violations).toHaveLength(result.breaks.length)
 })
 
-test('active-node deactivation preserves frozen generated breaks', () => {
-  let state = 0x5e67a577
-  const random = () => {
-    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
-    return state / 0x1_0000_0000
-  }
-  const generated = Array.from({ length: 80 }, (_, caseIndex) => {
-    const items: (Box | Glue | Penalty)[] = []
-    const words = 6 + Math.floor(random() * 18)
-    for (let index = 0; index < words; index++) {
-      const first = 2 + Math.floor(random() * 5)
-      const second = 1 + Math.floor(random() * 4)
-      items.push(box(first))
-      if (index % 4 === 2) items.push(penalty(25, true, 1), box(second))
-      if (index < words - 1) items.push(glue(2, 8, 1))
-      if (caseIndex % 9 === 0 && index === Math.floor(words / 2)) items.push(penalty(Number.NEGATIVE_INFINITY))
-    }
-    items.push(penalty(Number.POSITIVE_INFINITY), glue(0, 100_000, 0), penalty(Number.NEGATIVE_INFINITY))
-    const firstMeasure = 15 + Math.floor(random() * 15)
-    const widths = caseIndex % 3 === 0 ? [firstMeasure, firstMeasure + 3, firstMeasure - 2] : [firstMeasure]
-    return { items, widths }
-  })
-  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [box(1 + (index % 3)), glue(1, 8, 1)]).flat()
-  chunked.push(box(2), penalty(Number.NEGATIVE_INFINITY))
+test('active-node deactivation preserves frozen generated breaks', async () => {
+  const { generated, chunked } = generatedBreakFixtures()
 
-  const frozen = new Map([
+  const frozen = new Map<number, readonly number[]>([
     [0, [9, 20, 28, 36]],
     [1, [9, 19, 29, 43]],
     [2, [11, 21, 33, 45]],
     [9, [7, 18, 28, 34]],
     [23, [3, 11, 17, 21, 27, 33, 41]],
   ])
-  for (const [index, breaks] of frozen) {
-    const result = breakLines(generated[index]?.items ?? [], generated[index]?.widths ?? [])
-    expect(result.breaks).toEqual(breaks)
-    expect(result.violations).not.toContain(true)
-  }
-  const chunkedBreakLines = new Function(
-    `${breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20')};return breakLines`,
-  )() as typeof breakLines
+  const frozenResults = frozenBreakResults(generated, frozen)
+  expect(frozenResults.map(({ result }) => result.breaks)).toEqual(frozenResults.map(({ expected }) => [...expected]))
+  expect(frozenResults.flatMap(({ result }) => result.violations)).not.toContain(true)
+  const serializedBreakLines = (
+    items: Parameters<typeof breakLines>[0],
+    widths: Parameters<typeof breakLines>[1],
+    options?: Parameters<typeof breakLines>[2],
+  ): ReturnType<typeof breakLines> => breakLines(items, widths, options)
+  const embedded = await evaluateScript(breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20'), {
+    breakLines: serializedBreakLines,
+  })
+  const chunkedBreakLines = embedded.breakLines
   expect(chunkedBreakLines(chunked, [18, 20]).breaks).toEqual([9, 19, 29, 39, 49, 59, 61])
 })
 

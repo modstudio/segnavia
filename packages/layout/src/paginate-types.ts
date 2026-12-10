@@ -50,8 +50,8 @@ export interface PaginateUnit extends PaginateLine {
   block: PaginateBlock
   index: number
   refs: string[]
-  previousEdge?: number
-  nextEdge?: number
+  previousEdge?: number | undefined
+  nextEdge?: number | undefined
 }
 
 export interface PaginatePageFill {
@@ -59,15 +59,23 @@ export interface PaginatePageFill {
   fragments: PaginatePageNote[]
   index: number
   pending: PaginatePageNote[]
-  refusal?: PaginateBookRefusal
-  done?: boolean
+  refusal?: PaginateBookRefusal | undefined
+  done?: boolean | undefined
+}
+
+export interface PaginatePageRequest {
+  units: PaginateUnit[]
+  index: number
+  pending: PaginatePageNote[]
+  textHeight: number
+  textArea?: string | undefined
 }
 
 export type PaginateNotesUsed = (placed: PaginateUnit[], fragments: PaginatePageNote[]) => number
 
 interface PaginateNotesBase {
   notes: PaginateNote[]
-  geometry: { textHeight: number; notesGap: number; noteSeries?: PaginateNoteSeriesGeometry[] }
+  geometry: { textHeight: number; notesGap: number; noteSeries?: PaginateNoteSeriesGeometry[] | undefined }
 }
 
 export type PaginateNotesOp =

@@ -13,14 +13,14 @@ function equalValue(left: unknown, right: unknown): boolean {
     return left.length === right.length && left.every((value, index) => equalValue(value, right[index]))
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false
   const leftEntries = Object.entries(left)
-  const rightRecord = right as Record<string, unknown>
+  const rightRecord = Object.fromEntries(Object.entries(right))
   return (
     leftEntries.length === Object.keys(rightRecord).length &&
     leftEntries.every(([key, value]) => Object.hasOwn(rightRecord, key) && equalValue(value, rightRecord[key]))
   )
 }
 
-export function normalizeLockedFences(value: Record<string, string> | undefined): Record<string, string> {
+export function normalizeLockedFences(value: Readonly<Record<string, unknown>> | undefined): Record<string, string> {
   return Object.fromEntries(Object.entries(value ?? {}).map(([name, label]) => [name.toLowerCase(), String(label)]))
 }
 
@@ -32,7 +32,7 @@ export function equalAlertLabels(left: Partial<AlertLabels> | undefined, right: 
   return equalValue(left, right)
 }
 
-export function normalizeAlertLabels(value: Partial<AlertLabels> | undefined): Partial<AlertLabels> | undefined {
+export function normalizeAlertLabels(value: Partial<Record<keyof AlertLabels, unknown>> | undefined): Partial<AlertLabels> | undefined {
   return value && Object.fromEntries(Object.entries(value).map(([kind, label]) => [kind, String(label)]))
 }
 

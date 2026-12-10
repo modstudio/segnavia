@@ -12,14 +12,14 @@ export class MarkdownEditorFontRegistration {
     this.element = element
   }
 
-  clear() {
+  clear(): void {
     this.loadController?.abort()
     this.loadController = undefined
     this.remove?.()
     this.remove = undefined
   }
 
-  load(references: FontReference[], fonts: FontsOptions | undefined) {
+  load(references: FontReference[], fonts: FontsOptions | undefined): void {
     this.clear()
     if (!this.element.isConnected || references.length === 0) return
     const controller = new AbortController()
@@ -28,7 +28,7 @@ export class MarkdownEditorFontRegistration {
       .then((remove) => {
         if (!controller.signal.aborted) this.remove = remove
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         if (!controller.signal.aborted)
           this.element.dispatchEvent(new ErrorEvent('error', { error, message: error instanceof Error ? error.message : String(error) }))
       })

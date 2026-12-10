@@ -6,34 +6,46 @@ import {
   type RenderContext,
   renderNestedMarkdownContent,
 } from '@tiptap/core'
-import { meaningfulAttributes } from './markdown-rich-source-attrs.ts'
+import { type RichJsonAttrs, richJsonAttr, richJsonAttrs } from './markdown-rich-json.ts'
+
+export { tableRowSourceAttributes, tableSourceExtension } from './markdown-rich-table-source.ts'
 
 interface Token {
-  raw?: string
-  type?: string
-  depth?: number
-  lang?: string
-  text?: string
-  tokens?: Token[]
-  items?: Token[]
+  raw?: string | undefined
+  type?: string | undefined
+  depth?: number | undefined
+  lang?: string | undefined
+  text?: string | undefined
+  tokens?: Token[] | undefined
+  items?: Token[] | undefined
 }
-type FormAttrs = Record<string, unknown>
+type FormAttrs = RichJsonAttrs
 interface AttributeContext {
-  parent?: () => Record<string, unknown>
+  parent?: (() => Record<string, unknown>) | undefined
 }
 interface ParseContext {
-  parent?: (token: Token, helpers: MarkdownParseHelpers) => unknown
-}
-interface MarkdownRenderContext {
-  parent?: (node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) => string
+  parent?: ((token: Token, helpers: MarkdownParseHelpers) => unknown) | undefined
 }
 
 const hidden = (defaultValue: unknown = null) => ({ default: defaultValue, renderHTML: () => ({}) })
 
-function withAttrs(value: unknown, attrs: FormAttrs): unknown {
-  if (!value || Array.isArray(value) || typeof value !== 'object') return value
-  const node = value as JSONContent
-  return { ...node, attrs: { ...node.attrs, ...attrs } }
+function isJsonContent(value: unknown): value is JSONContent {
+  return Boolean(value) && !Array.isArray(value) && typeof value === 'object'
+}
+
+function withAttrs(value: unknown, attrs: FormAttrs): JSONContent {
+  if (!isJsonContent(value)) throw new Error('Markdown parser returned a non-object node.')
+  return { ...value, attrs: { ...value.attrs, ...attrs } }
+}
+
+function nodeAttrs(node: JSONContent): FormAttrs {
+  return richJsonAttrs(node.attrs)
+}
+
+function parentAttrs(context: RenderContext): RichJsonAttrs {
+  const meta: unknown = context.meta
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return {}
+  return richJsonAttrs(Object.entries(meta).find(([key]) => key === 'parentAttrs')?.[1])
 }
 
 function sourceFormAttrs(names: readonly string[]) {
@@ -61,8 +73,8 @@ function safeTitleQuote(value: unknown, quote: unknown): string {
 }
 
 function fenceCloseRegex(fence: string, flags = ''): RegExp {
-  const character = fence[0] === '~' ? '~' : '`'
-  return new RegExp(`^ {0,3}${character}{${fence.length},}[ \\t]*$`, flags)
+  const character = fence.startsWith('~') ? '~' : '`'
+  return new RegExp(`^ {0,3}${character}{${String(fence.length)},}[ \\t]*$`, flags)
 }
 
 function fenceAttrs(token: Token): FormAttrs {
@@ -93,66 +105,12 @@ function longestFenceRun(content: string, character: string): number {
 }
 
 function safeFallbackFence(content: string, recorded: string): string {
-  const firstCharacter = recorded[0] === '~' ? '~' : '`'
+  const firstCharacter = recorded.startsWith('~') ? '~' : '`'
   for (const character of [firstCharacter, firstCharacter === '~' ? '`' : '~']) {
     const fence = character.repeat(Math.max(3, longestFenceRun(content, character) + 1))
     if (fenceIsSafe(content, fence)) return fence
   }
   throw new Error('Unable to choose a safe Markdown code fence.')
-}
-
-// Row signatures retain empty arrays because they describe the exact table-cell content shape.
-const stable = (value: unknown) => meaningfulAttributes(value, { keepEmptyArrays: true, omitDefaultTableSpans: true })
-const rowSignature = (row: JSONContent) => JSON.stringify(stable(row))
-
-function rowCells(line: string): { start: number; end: number }[] {
-  const pipes: number[] = []
-  for (let index = 0; index < line.length; index++) {
-    if (line[index] !== '|') continue
-    let escapes = 0
-    for (let before = index - 1; before >= 0 && line[before] === '\\'; before--) escapes++
-    if (escapes % 2 === 0) pipes.push(index)
-  }
-  const bounds = [-1, ...pipes, line.length]
-  const cells = bounds.slice(0, -1).map((left, index) => ({ start: left + 1, end: bounds[index + 1] ?? line.length }))
-  if (cells[0] && !line.slice(cells[0].start, cells[0].end).trim()) cells.shift()
-  if (cells.at(-1) && !line.slice(cells.at(-1)?.start, cells.at(-1)?.end).trim()) cells.pop()
-  return cells
-}
-
-function changedRow(source: string, normalized: string, signature: string, row: JSONContent): string {
-  let old: JSONContent
-  try {
-    old = JSON.parse(signature) as JSONContent
-  } catch {
-    return normalized
-  }
-  const sourceCells = rowCells(source)
-  const normalizedCells = rowCells(normalized)
-  if (sourceCells.length !== row.content?.length || normalizedCells.length !== row.content.length) return normalized
-  let output = source
-  for (let index = sourceCells.length - 1; index >= 0; index--) {
-    if (JSON.stringify(stable(old.content?.[index])) === JSON.stringify(stable(row.content?.[index]))) continue
-    const target = sourceCells[index]
-    const replacement = normalizedCells[index]
-    if (!target || !replacement) return normalized
-    const original = source.slice(target.start, target.end)
-    const leading = /^\s*/.exec(original)?.[0] ?? ''
-    const trailing = /\s*$/.exec(original)?.[0] ?? ''
-    const content = normalized.slice(replacement.start, replacement.end).trim()
-    output = `${output.slice(0, target.start)}${leading}${content}${trailing}${output.slice(target.end)}`
-  }
-  return output
-}
-
-function tableLines(raw: string): { rows: string[]; delimiter: string; columns: number } {
-  const lines = raw.replace(/\n$/, '').split('\n')
-  const delimiter = lines[1] ?? ''
-  const columns = delimiter
-    .replace(/^\s*\|/, '')
-    .replace(/\|\s*$/, '')
-    .split('|').length
-  return { rows: [lines[0] ?? '', ...lines.slice(2)], delimiter, columns }
 }
 
 function extendInlineForm(extension: AnyExtension): AnyExtension {
@@ -164,11 +122,11 @@ function extendInlineForm(extension: AnyExtension): AnyExtension {
     },
     parseMarkdown(this: ParseContext, token: Token, helpers: MarkdownParseHelpers): JSONContent {
       const parsed: unknown = this.parent?.(token, helpers)
-      return withAttrs(parsed, { [attrName]: emphasisMarker(token) }) as JSONContent
+      return withAttrs(parsed, { [attrName]: emphasisMarker(token) })
     },
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers) {
       const count = extension.name === 'bold' ? 2 : 1
-      const recorded = node.attrs?.[attrName]
+      const recorded = richJsonAttr(nodeAttrs(node), attrName)
       const marker = recorded === '_' || recorded === '*' ? recorded.repeat(count) : '*'.repeat(count)
       return `${marker}${helpers.renderChildren(node)}${marker}`
     },
@@ -185,14 +143,15 @@ function extendHeading(extension: AnyExtension): AnyExtension {
       const parsed: unknown = this.parent?.(token, helpers)
       const lines = token.raw?.replace(/\n$/, '').split('\n') ?? []
       const underline = lines.length > 1 && /^ {0,3}(?:=+|-+)[ \t]*$/.test(lines.at(-1) ?? '') ? lines.at(-1) : null
-      return withAttrs(parsed, { sourceHeadingStyle: underline ? 'setext' : 'atx', sourceSetextUnderline: underline }) as JSONContent
+      return withAttrs(parsed, { sourceHeadingStyle: underline ? 'setext' : 'atx', sourceSetextUnderline: underline })
     },
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers) {
       const content = helpers.renderChildren(node.content ?? [])
-      if (node.attrs?.sourceHeadingStyle === 'setext' && typeof node.attrs.sourceSetextUnderline === 'string') {
-        return `${content}\n${node.attrs.sourceSetextUnderline}`
+      const attrs = nodeAttrs(node)
+      if (attrs.sourceHeadingStyle === 'setext' && typeof attrs.sourceSetextUnderline === 'string') {
+        return `${content}\n${attrs.sourceSetextUnderline}`
       }
-      const level = typeof node.attrs?.level === 'number' ? node.attrs.level : 1
+      const level = typeof attrs.level === 'number' ? attrs.level : 1
       return `${'#'.repeat(level)} ${content}`
     },
   })
@@ -208,7 +167,7 @@ function extendHardBreak(extension: AnyExtension): AnyExtension {
       return { type: 'hardBreak', attrs: { sourceHardBreak: token.raw?.slice(0, -1) ?? null } }
     },
     renderMarkdown(node: JSONContent) {
-      const form = node.attrs?.sourceHardBreak
+      const form = nodeAttrs(node).sourceHardBreak
       return `${form === '\\' || (typeof form === 'string' && /^ {2,}$/.test(form)) ? form : '  '}\n`
     },
   })
@@ -224,16 +183,17 @@ function extendCodeBlock(extension: AnyExtension): AnyExtension {
       }
     },
     parseMarkdown(this: ParseContext, token: Token, helpers: MarkdownParseHelpers): JSONContent {
-      return withAttrs(this.parent?.(token, helpers), fenceAttrs(token)) as JSONContent
+      return withAttrs(this.parent?.(token, helpers), fenceAttrs(token))
     },
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers) {
       const content = helpers.renderChildren(node.content ?? [])
-      const recorded = typeof node.attrs?.sourceFence === 'string' ? node.attrs.sourceFence : ''
+      const attrs = nodeAttrs(node)
+      const recorded = typeof attrs.sourceFence === 'string' ? attrs.sourceFence : ''
       const fence = fenceIsSafe(content, recorded) ? recorded : safeFallbackFence(content, recorded)
-      const closing = fence === recorded && typeof node.attrs?.sourceClosingFence === 'string' ? node.attrs.sourceClosingFence : fence
-      const language = typeof node.attrs?.language === 'string' ? node.attrs.language : ''
-      const before = fence === recorded && typeof node.attrs?.sourceInfoBefore === 'string' ? node.attrs.sourceInfoBefore : ''
-      const after = fence === recorded && typeof node.attrs?.sourceInfoAfter === 'string' ? node.attrs.sourceInfoAfter : ''
+      const closing = fence === recorded && typeof attrs.sourceClosingFence === 'string' ? attrs.sourceClosingFence : fence
+      const language = typeof attrs.language === 'string' ? attrs.language : ''
+      const before = fence === recorded && typeof attrs.sourceInfoBefore === 'string' ? attrs.sourceInfoBefore : ''
+      const after = fence === recorded && typeof attrs.sourceInfoAfter === 'string' ? attrs.sourceInfoAfter : ''
       return `${fence}${language ? `${before}${language}${after}` : ''}\n${content}\n${closing}`
     },
   })
@@ -246,14 +206,15 @@ function extendLink(extension: AnyExtension): AnyExtension {
       return { ...this.parent?.(), ...sourceFormAttrs(['sourceTitleQuote']) }
     },
     parseMarkdown(this: ParseContext, token: Token, helpers: MarkdownParseHelpers): JSONContent {
-      return withAttrs(this.parent?.(token, helpers), { sourceTitleQuote: titleQuote(token.raw) }) as JSONContent
+      return withAttrs(this.parent?.(token, helpers), { sourceTitleQuote: titleQuote(token.raw) })
     },
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers) {
-      const href = node.attrs?.href ?? ''
-      const title = node.attrs?.title
+      const attrs = nodeAttrs(node)
+      const href = attrs.href ?? ''
+      const title = attrs.title
       const content = helpers.renderChildren(node)
       if (typeof title !== 'string' || !title) return `[${content}](${href})`
-      const quote = safeTitleQuote(title, node.attrs?.sourceTitleQuote)
+      const quote = safeTitleQuote(title, attrs.sourceTitleQuote)
       const close = quote === '(' ? ')' : quote
       return `[${content}](${href} ${quote}${title}${close})`
     },
@@ -277,16 +238,15 @@ function extendListItem(extension: AnyExtension): AnyExtension {
     },
     parseMarkdown(this: ParseContext, token: Token, helpers: MarkdownParseHelpers): JSONContent {
       const parsed: unknown = this.parent?.(token, helpers)
-      return withAttrs(parsed, { sourceNumber: /^\s*(\d+)[.)]/.exec(token.raw ?? '')?.[1] ?? null }) as JSONContent
+      return withAttrs(parsed, { sourceNumber: /^\s*(\d+)[.)]/.exec(token.raw ?? '')?.[1] ?? null })
     },
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) {
       return renderNestedMarkdownContent(
         node,
         helpers,
         () => {
-          if (context.parentType === 'bulletList') return `${context.meta?.parentAttrs?.sourceBulletMarker ?? '-'} `
-          if (context.parentType === 'orderedList')
-            return orderedMarker({ ...context.meta?.parentAttrs, ...node.attrs }, context.index ?? 0)
+          if (context.parentType === 'bulletList') return `${parentAttrs(context).sourceBulletMarker ?? '-'} `
+          if (context.parentType === 'orderedList') return orderedMarker({ ...parentAttrs(context), ...nodeAttrs(node) }, context.index)
           return '- '
         },
         context,
@@ -328,51 +288,9 @@ export const listSourceAttributes = {
 export function taskItemSourceExtension(extension: AnyExtension): AnyExtension {
   return extension.extend({
     renderMarkdown(node: JSONContent, helpers: MarkdownRendererHelpers, context) {
-      const checked = node.attrs?.checked ? 'x' : ' '
-      const marker = context.meta?.parentAttrs?.sourceBulletMarker ?? '-'
+      const checked = nodeAttrs(node).checked ? 'x' : ' '
+      const marker = parentAttrs(context).sourceBulletMarker ?? '-'
       return renderNestedMarkdownContent(node, helpers, `${marker} [${checked}] `)
     },
   })
-}
-
-export function tableSourceExtension(extension: AnyExtension): AnyExtension {
-  if (extension.name !== 'table') return extension
-  return extension.extend({
-    addAttributes(this: AttributeContext) {
-      return { ...this.parent?.(), ...sourceFormAttrs(['sourceDelimiter', 'sourceColumns']) }
-    },
-    parseMarkdown(this: ParseContext, token: Token, helpers: MarkdownParseHelpers): JSONContent {
-      const parsed = this.parent?.(token, helpers) as JSONContent
-      const source = tableLines(token.raw ?? '')
-      const content = parsed.content?.map((row, index) => ({
-        ...row,
-        attrs: { ...row.attrs, sourceRow: source.rows[index] ?? null, sourceSignature: rowSignature(row) },
-      }))
-      return { ...parsed, attrs: { ...parsed.attrs, sourceDelimiter: source.delimiter, sourceColumns: source.columns }, content }
-    },
-    renderMarkdown(this: MarkdownRenderContext, node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) {
-      const normalized = this.parent?.(node, helpers, context) ?? ''
-      const lines = normalized.trim().split('\n')
-      const rows = node.content ?? []
-      const bodyLines = [lines[0] ?? '', ...lines.slice(2)]
-      for (const [index, row] of rows.entries()) {
-        if (typeof row.attrs?.sourceRow === 'string' && row.attrs.sourceSignature === rowSignature(row))
-          bodyLines[index] = row.attrs.sourceRow
-        else if (typeof row.attrs?.sourceRow === 'string' && typeof row.attrs.sourceSignature === 'string') {
-          bodyLines[index] = changedRow(row.attrs.sourceRow, bodyLines[index] ?? '', row.attrs.sourceSignature, row)
-        }
-      }
-      const columns = rows[0]?.content?.length ?? 0
-      const delimiter =
-        node.attrs?.sourceColumns === columns && typeof node.attrs.sourceDelimiter === 'string'
-          ? node.attrs.sourceDelimiter
-          : (lines[1] ?? '')
-      return [bodyLines[0] ?? '', delimiter, ...bodyLines.slice(1)].join('\n')
-    },
-  })
-}
-
-export const tableRowSourceAttributes = {
-  sourceRow: hidden(),
-  sourceSignature: hidden(),
 }

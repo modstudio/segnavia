@@ -64,27 +64,59 @@ function taskSelector(declaration: string): string {
   return selector.slice(start + rich.length, -1)
 }
 
+interface TaskNodeView {
+  dom: unknown
+}
+
+type TaskNodeViewFactory = (properties: Record<string, unknown>) => TaskNodeView
+
+function nodeViewBuilder(value: unknown): () => TaskNodeViewFactory
+function nodeViewBuilder(value: unknown): unknown {
+  if (typeof value !== 'function') throw new Error('expected TaskItem to provide a node view')
+  return value
+}
+
+function recordingElement(value: unknown): RecordingElement
+function recordingElement(value: unknown): unknown {
+  return value
+}
+
+function taskListSelectors(selector: string): [string, string] {
+  const match = /^([a-z]+):has\(> (.+)\)$/.exec(selector)
+  const list = match?.[1]
+  const child = match?.[2]
+  if (!list || !child) throw new Error('expected the task-list rule to select a list by its direct task-item child')
+  return [list, child]
+}
+
+function someChildMatches(element: RecordingElement, selector: string): boolean {
+  return element.children.some((child) => child.matches(selector))
+}
+
+function restoreDocument(descriptor: PropertyDescriptor | undefined): void {
+  if (descriptor) Object.defineProperty(globalThis, 'document', descriptor)
+  else Reflect.deleteProperty(globalThis, 'document')
+}
+
+const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)].map((match) => (match[1] ?? '').trim()).filter(Boolean)
+const selectorParts = selectors.flatMap((selector) => selector.split(','))
+const colors = EDITOR_CSS.match(/#[0-9a-f]{3,8}\b|rgb\(/gi) ?? []
+
 describe('markdown editor styles', () => {
-  test('every selector sits wholly inside :where()', () => {
-    const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)].map((match) => (match[1] ?? '').trim()).filter(Boolean)
+  test('has a representative set of selectors', () => {
     expect(selectors.length).toBeGreaterThan(5)
-    for (const selector of selectors) {
-      for (const part of selector.split(',')) expect(part.trim()).toMatch(/^:where\(.*\)$/)
-    }
   })
 
-  test('every selector is scoped to a styled markdown editor', () => {
-    const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)].map((match) => (match[1] ?? '').trim()).filter(Boolean)
-    expect(selectors.length).toBeGreaterThan(5)
-    for (const selector of selectors) {
-      for (const part of selector.split(',')) expect(part).toContain(':host(segnavia-markdown-editor:not([unstyled]))')
-    }
+  test.each(selectorParts)('keeps selector part %s wholly inside :where()', (part) => {
+    expect(part.trim()).toMatch(/^:where\(.*\)$/)
   })
 
-  test('color literals appear only as custom-property defaults', () => {
-    for (const color of EDITOR_CSS.match(/#[0-9a-f]{3,8}\b|rgb\(/gi) ?? []) {
-      expect(EDITOR_CSS).toMatch(new RegExp(`var\\(--segnavia-[a-z-]+,${color.replace('(', '\\(')}`))
-    }
+  test.each(selectorParts)('scopes selector part %s to a styled markdown editor', (part) => {
+    expect(part).toContain(':host(segnavia-markdown-editor:not([unstyled]))')
+  })
+
+  test.each(colors)('uses color literal %s only as a custom-property default', (color) => {
+    expect(EDITOR_CSS).toMatch(new RegExp(`var\\(--segnavia-[a-z-]+,${color.replace('(', '\\(')}`))
   })
 
   test('task selectors match the attributes written by the live task-item node view', async () => {
@@ -97,16 +129,13 @@ describe('markdown editor styles', () => {
     try {
       const { TaskItem } = await import('@tiptap/extension-list')
       const taskItem = TaskItem.configure({ nested: true })
-      const addNodeView = taskItem.config.addNodeView as unknown as
-        | (() => (properties: Record<string, unknown>) => { dom: unknown })
-        | undefined
-      if (!addNodeView) throw new Error('expected TaskItem to provide a node view')
+      const addNodeView = nodeViewBuilder(taskItem.config.addNodeView)
       const nodeView = addNodeView.call(taskItem)({
         node: { attrs: { checked: false }, textContent: 'Pending' },
         HTMLAttributes: { dir: 'auto' },
         editor: {},
       })
-      const item = nodeView.dom as RecordingElement
+      const item = recordingElement(nodeView.dom)
       expect(item.localName).toBe('li')
       expect(item.getAttribute('data-checked')).toBe('false')
       expect(item.getAttribute('data-type')).toBeNull()
@@ -114,16 +143,11 @@ describe('markdown editor styles', () => {
 
       const list = new RecordingElement('ul')
       list.append(item)
-      const listSelector = /^([a-z]+):has\(> (.+)\)$/.exec(taskSelector('list-style:none'))
-      if (!listSelector) throw new Error('expected the task-list rule to select a list by its direct task-item child')
-      const listName = listSelector[1]
-      const childSelector = listSelector[2]
-      if (!listName || !childSelector) throw new Error('expected names for the task list and task item selectors')
+      const [listName, childSelector] = taskListSelectors(taskSelector('list-style:none'))
       expect(list.localName).toBe(listName)
-      expect(list.children.some((child) => child.matches(childSelector))).toBe(true)
+      expect(someChildMatches(list, childSelector)).toBe(true)
     } finally {
-      if (previousDocument) Object.defineProperty(globalThis, 'document', previousDocument)
-      else Reflect.deleteProperty(globalThis, 'document')
+      restoreDocument(previousDocument)
     }
   })
 })

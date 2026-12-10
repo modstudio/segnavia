@@ -7,8 +7,15 @@ export {
   bookPlanFolios,
 } from './book-plan-folios.ts'
 export { type ConvergedLayout, convergeLayout, type LayoutStep, type LayoutWarning } from './converge-layout.ts'
-export { type FitProbe, type FitSearchResult, type FitSearchStrategy, fitSearch, reduceFitGroups } from './fit-search.ts'
-export { resolveHeadTemplate } from './head-template.ts'
+export {
+  FIT_SEARCH_HELPER_FUNCTIONS,
+  type FitProbe,
+  type FitSearchResult,
+  type FitSearchStrategy,
+  fitSearch,
+  reduceFitGroups,
+} from './fit-search.ts'
+export { type ResolveHeadTemplateContext, resolveHeadTemplate } from './head-template.ts'
 export { hyphenationPoints, hyphenationScript } from './hyphenate.ts'
 export { layoutScript } from './layout-script.ts'
 export { type Box, breakLines, breakLinesScript, type Glue, type Penalty } from './line-break.ts'

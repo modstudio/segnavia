@@ -53,11 +53,20 @@ function windowLines(
 }
 
 export function numberLinesScript(): string {
-  return `${windowAnchorTop.toString()}\n${windowLines.toString()}\n${countedPlanLines.toString()}\n${resolveMarginSide.toString()}\n${numberLabel.toString()}\n${numberLines.toString()}\nvar numberLines=${numberLines.name};`
+  return (
+    `${windowAnchorTop.toString()}\n${windowLines.toString()}\n${restartLineCounter.toString()}\n` +
+    `${appendCountedWindowLines.toString()}\n` +
+    `${countedPlanLines.toString()}\n${resolveMarginSide.toString()}\n${numberLabel.toString()}\n` +
+    `${emptyPageLineNumbers.toString()}\n${numberLines.toString()}\nvar numberLines=${numberLines.name};`
+  )
 }
 
 export function lineKeyedLabelsScript(): string {
-  return `${windowLines.toString()}\n${countedPlanLines.toString()}\n${lineKeyedLabels.toString()}\nvar lineKeyedLabels=${lineKeyedLabels.name};`
+  return (
+    `${windowLines.toString()}\n${restartLineCounter.toString()}\n${appendCountedWindowLines.toString()}\n` +
+    `${countedPlanLines.toString()}\n` +
+    `${lineKeyedLabels.toString()}\nvar lineKeyedLabels=${lineKeyedLabels.name};`
+  )
 }
 
 export function resolveMarginSide(
@@ -75,27 +84,55 @@ function numberLabel(value: number, system: ResolvedLineNumbers['system']): stri
   const maximum = numberSystemMaximum(system)
   if (maximum !== undefined && value > maximum) {
     throw new RangeError(
-      `settings.lineNumbers value ${value} exceeds the ${system} numbering system maximum of ${maximum}; use arabic numbering or restart line numbers by section or page to clear this refusal`,
+      `settings.lineNumbers value ${String(value)} exceeds the ${system} numbering system maximum of ` +
+        `${String(maximum)}; use arabic numbering or restart line numbers by section or page to clear this refusal`,
     )
   }
   return formatNumber(value, system)
 }
 
+function restartLineCounter(
+  settings: ResolvedLineNumbers,
+  flow: string,
+  chapter: number,
+  previous: { flow: string | undefined; chapter: number | undefined },
+): boolean {
+  return settings.restart === 'section' && (flow !== previous.flow || chapter !== previous.chapter)
+}
+
+function appendCountedWindowLines(
+  result: CountedPlanLine[],
+  measurements: Measurements,
+  window: NumberWindow,
+  context: {
+    pageIndex: number
+    settings: ResolvedLineNumbers
+    state: { counter: number; previousFlow: string | undefined; previousChapter: number | undefined }
+  },
+): void {
+  const { pageIndex, settings, state } = context
+  for (const held of windowLines(measurements, window)) {
+    if (restartLineCounter(settings, window.flow, held.chapter, { flow: state.previousFlow, chapter: state.previousChapter })) {
+      state.counter = settings.start
+    }
+    result.push({ value: state.counter, page: pageIndex, window, ...held })
+    state.counter += 1
+    state.previousFlow = window.flow
+    state.previousChapter = held.chapter
+  }
+}
+
 function countedPlanLines(measurements: Measurements, plan: Plan, settings: ResolvedLineNumbers): CountedPlanLine[] {
   const result: CountedPlanLine[] = []
-  let counter = settings.start
-  let previousFlow: string | undefined
-  let previousChapter: number | undefined
+  const state: { counter: number; previousFlow: string | undefined; previousChapter: number | undefined } = {
+    counter: settings.start,
+    previousFlow: undefined,
+    previousChapter: undefined,
+  }
   for (const [pageIndex, page] of plan.pages.entries()) {
-    if (settings.restart === 'page') counter = settings.start
+    if (settings.restart === 'page') state.counter = settings.start
     for (const window of page.windows) {
-      for (const held of windowLines(measurements, window)) {
-        if (settings.restart === 'section' && (window.flow !== previousFlow || held.chapter !== previousChapter)) counter = settings.start
-        result.push({ value: counter, page: pageIndex, window, ...held })
-        counter += 1
-        previousFlow = window.flow
-        previousChapter = held.chapter
-      }
+      appendCountedWindowLines(result, measurements, window, { pageIndex, settings, state })
     }
   }
   return result
@@ -113,14 +150,20 @@ export function lineKeyedLabels(measurements: Measurements, plan: Plan, settings
       if (matched) return { id: anchor.id, value: matched.value }
       return {
         id: anchor.id,
-        refusal: `line-keyed note ${anchor.id} starts on a line that line numbering does not count; move its lemma to a counted text line or remove line keying to clear this refusal`,
+        refusal:
+          `line-keyed note ${anchor.id} starts on a line that line numbering does not count; ` +
+          'move its lemma to a counted text line or remove line keying to clear this refusal',
       }
     }),
   )
 }
 
+function emptyPageLineNumbers(page: number): PageLineNumbers {
+  return { page, lines: [] }
+}
+
 export function numberLines(measurements: Measurements, plan: Plan, settings: ResolvedLineNumbers): readonly PageLineNumbers[] {
-  const result = plan.pages.map((_page, page) => ({ page, lines: [] as NumberedLine[] }))
+  const result = plan.pages.map((_page, page) => emptyPageLineNumbers(page))
   for (const { value, page: pageIndex, window, line, direction } of countedPlanLines(measurements, plan, settings)) {
     if (value % settings.interval !== 0) continue
     const page = plan.pages[pageIndex]

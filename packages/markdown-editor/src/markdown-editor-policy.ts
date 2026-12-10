@@ -63,7 +63,7 @@ export const MARKDOWN_EDITOR_KEYS = [
 ] as const satisfies readonly Readonly<{ key: string; action: MarkdownEditorKeyAction }>[]
 
 export function availableMarkdownMode(requested: unknown): MarkdownEditorMode {
-  return MARKDOWN_EDITOR_MODES.includes(requested as MarkdownEditorMode) ? (requested as MarkdownEditorMode) : MARKDOWN_EDITOR_MODES[0]
+  return MARKDOWN_EDITOR_MODES.find((mode) => mode === requested) ?? MARKDOWN_EDITOR_MODES[0]
 }
 
 export function markdownEditorKeyAction(

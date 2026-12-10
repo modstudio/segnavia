@@ -17,6 +17,17 @@ function nativeFace(face: FontFaceData): FontFace {
   return new FontFace(face.family, source, descriptors)
 }
 
+function missingAppFont(name: string): FontRefusedError {
+  return new FontRefusedError(
+    `markdown editor could not establish app font ${JSON.stringify(name)}; make that font available from the source to clear this refusal.`,
+  )
+}
+
+function removeRegisteredFonts(element: HTMLElement, loaded: readonly FontFace[], properties: readonly string[]): void {
+  for (const face of loaded) document.fonts.delete(face)
+  for (const property of properties) element.style.removeProperty(property)
+}
+
 export async function registerMarkdownEditorFonts(
   element: HTMLElement,
   references: FontReference[],
@@ -29,15 +40,14 @@ export async function registerMarkdownEditorFonts(
     refuseMissingFontSource(converted.manifest, converted.undeclared, 'markdown editor')
     return () => undefined
   }
-  const app = new Map<string, AppFont>()
-  const loaded: FontFace[] = []
-  const properties: string[] = []
+  const app = new Map<string, AppFont>(),
+    loaded: FontFace[] = [],
+    properties: string[] = []
   let cleaned = false
   const cleanup = () => {
     if (cleaned) return
     cleaned = true
-    for (const face of loaded) document.fonts.delete(face)
-    for (const property of properties) element.style.removeProperty(property)
+    removeRegisteredFonts(element, loaded, properties)
   }
   signal.addEventListener('abort', cleanup, { once: true })
   try {
@@ -45,10 +55,7 @@ export async function registerMarkdownEditorFonts(
       requireAppFontName(name, 'markdown editor')
       const resolved = await fonts.source.font(name, { signal })
       signal.throwIfAborted()
-      if (!resolved)
-        throw new FontRefusedError(
-          `markdown editor could not establish app font ${JSON.stringify(name)}; make that font available from the source to clear this refusal.`,
-        )
+      if (!resolved) throw missingAppFont(name)
       app.set(name, resolved)
       const property = `--segnavia-font-${name}`
       element.style.setProperty(property, `${JSON.stringify(resolved.family)},${resolved.generic ?? 'sans-serif'}`)

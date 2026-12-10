@@ -17,14 +17,14 @@ export class MarkdownEditorTitleInput {
     this.options = options
   }
 
-  connect() {
+  connect(): void {
     const { field } = this.options
     field.addEventListener('input', this.input)
     field.addEventListener('keydown', this.keyDown)
     field.addEventListener('paste', this.paste)
   }
 
-  disconnect() {
+  disconnect(): void {
     const { field } = this.options
     field.removeEventListener('input', this.input)
     field.removeEventListener('keydown', this.keyDown)

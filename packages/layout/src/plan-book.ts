@@ -24,21 +24,23 @@ export function numberVariableValue(
   variable: Exclude<Variable, { kind: 'text' }>,
   page: PaginateBookPage,
   index: number,
-  recordFolio: string | null,
-  record: { index: number; count: number } | undefined,
-  folios: BookPlanFolioResult,
-  documents: BookPlanDocumentNumbers,
-  document: VariableDocumentFacts,
+  context: {
+    recordFolio: string | null
+    record: { index: number; count: number } | undefined
+    folios: BookPlanFolioResult
+    documents: BookPlanDocumentNumbers
+    document: VariableDocumentFacts
+  },
 ): string {
+  const { recordFolio, record, folios, documents, document } = context
   return variableValue(variable, {
-    folio: folios.folios[index],
-    documentFolio: documents.documentFolios[index],
+    ...(folios.folios[index] === undefined ? {} : { folio: folios.folios[index] }),
+    ...(documents.documentFolios[index] === undefined ? {} : { documentFolio: documents.documentFolios[index] }),
     numberingTotal: folios.numberingTotals[index] ?? '',
     documentTotal: documents.documentTotal,
-    recordIndex: record?.index,
-    recordCount: record?.count,
+    ...(record === undefined ? {} : { recordIndex: record.index, recordCount: record.count }),
     recordFolio: recordFolio ?? '',
-    recordTotal: documents.recordTotals[page.flow],
+    ...(documents.recordTotals[page.flow] === undefined ? {} : { recordTotal: documents.recordTotals[page.flow] }),
     document,
   })
 }
@@ -47,11 +49,14 @@ export function pagesWithNumberVariables(
   pages: PaginateBookPage[],
   variables: readonly Variable[],
   numbering: BookPlanNumbering,
-  folios: BookPlanFolioResult,
-  documents: BookPlanDocumentNumbers,
-  sections: readonly BookPlanSection[] = [],
-  document: VariableDocumentFacts = {},
+  context: {
+    folios: BookPlanFolioResult
+    documents: BookPlanDocumentNumbers
+    sections?: readonly BookPlanSection[] | undefined
+    document?: VariableDocumentFacts | undefined
+  },
 ): PaginateBookPage[] {
+  const { folios, documents, sections = [], document = {} } = context
   const countedByFlow = new Map(sections.map((section) => [section.id, section.numbering?.counted !== false]))
   const recordsByFlow = new Map(sections.flatMap((section) => (section.record ? [[section.id, section.record] as const] : [])))
   const numberPages = bookVariablePageNumbers(
@@ -67,16 +72,13 @@ export function pagesWithNumberVariables(
     const resolved = { ...page.variables }
     for (const variable of variables) {
       if (variable.kind === 'text') continue
-      const value = numberVariableValue(
-        variable,
-        page,
-        index,
-        numberPages.recordFolios[index] ?? null,
-        recordsByFlow.get(page.flow),
+      const value = numberVariableValue(variable, page, index, {
+        recordFolio: numberPages.recordFolios[index] ?? null,
+        record: recordsByFlow.get(page.flow),
         folios,
         documents,
         document,
-      )
+      })
       if (value) resolved[variable.name] = value
     }
     return { ...page, variables: resolved }
@@ -92,15 +94,12 @@ function planBookWithVersion(
   if (paginated.refusals.length > 0) return { ok: false, refusals: paginated.refusals }
   const numbered = bookPlanFolios(paginated.pages, numbering, measurements.flows)
   const documentNumbers = bookPlanDocumentNumbers(paginated.pages, numbering, measurements.flows)
-  const pages = pagesWithNumberVariables(
-    paginated.pages,
-    measurements.variables,
-    numbering,
-    numbered,
-    documentNumbers,
-    measurements.flows,
-    measurements.document,
-  )
+  const pages = pagesWithNumberVariables(paginated.pages, measurements.variables, numbering, {
+    folios: numbered,
+    documents: documentNumbers,
+    sections: measurements.flows,
+    document: measurements.document,
+  })
   return { ok: true, plan: { version, pages, ...numbered, ...documentNumbers } }
 }
 
@@ -116,6 +115,10 @@ export function planBook(
 }
 
 export function planBookScript(): string {
-  return `var planBookImplementation=${planBookWithVersion.toString()};
-var planBook=function(measurements,numbering){return planBookImplementation({...measurements,variables:withLibraryEntries(LIBRARY_VARIABLES,measurements.variables)},numbering,${PLAN_VERSION});};`
+  return (
+    `var planBookImplementation=${planBookWithVersion.toString()};\n` +
+    'var planBook=function(measurements,numbering){return planBookImplementation({...measurements,' +
+    'variables:withLibraryEntries(LIBRARY_VARIABLES,measurements.variables)},numbering,' +
+    `${String(PLAN_VERSION)});};`
+  )
 }

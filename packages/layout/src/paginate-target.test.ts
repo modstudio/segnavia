@@ -2,18 +2,23 @@ import { describe, expect, test } from 'bun:test'
 import { heldPageNumber, pageIndexForTarget } from './paginate-target.ts'
 
 const flowPage = (
-  flow: string,
-  role: 'opener' | 'body' | 'blank' | 'fixed',
-  sectionOpening: boolean,
-  windows: { flow: string; start: number; end: number; top: number; column: number; columns: number }[] = [],
-  blank = false,
-) => ({
-  blank,
-  flow,
-  role,
-  sectionOpening,
-  windows,
-})
+  ...args: [
+    flow: string,
+    role: 'opener' | 'body' | 'blank' | 'fixed',
+    sectionOpening: boolean,
+    windows?: { flow: string; start: number; end: number; top: number; column: number; columns: number }[],
+    blank?: boolean,
+  ]
+) => {
+  const [flow, role, sectionOpening, windows = [], blank = false] = args
+  return {
+    blank,
+    flow,
+    role,
+    sectionOpening,
+    windows,
+  }
+}
 
 describe('pageIndexForTarget', () => {
   const pages = [

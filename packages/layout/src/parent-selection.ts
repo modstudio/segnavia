@@ -67,17 +67,19 @@ export function initialParentSelection(
 }
 
 export function selectParent(rules: ParentRules, facts: ParentFacts): string {
-  for (const rule of rules) {
-    const when = rule.when
-    if (when?.position === 'documentFirst' && !facts.documentFirst) continue
-    if (when?.position === 'documentLast' && !facts.documentLast) continue
-    if (when?.position === 'sectionFirst' && !facts.sectionFirst) continue
-    if (when?.position === 'sectionLast' && !facts.sectionLast) continue
-    if (when?.face !== undefined && when.face !== facts.face) continue
-    if (when?.blank !== undefined && when.blank !== facts.blank) continue
-    return rule.parent
-  }
+  const selected = rules.find((rule) => parentRuleMatches(rule, facts))
+  if (selected) return selected.parent
   throw new Error('parentRules could not select a parent; add an unconditional last rule to clear this refusal')
+}
+
+export function parentRuleMatches(rule: ParentRules[number], facts: ParentFacts): boolean {
+  const when = rule.when
+  if (when?.position === 'documentFirst' && !facts.documentFirst) return false
+  if (when?.position === 'documentLast' && !facts.documentLast) return false
+  if (when?.position === 'sectionFirst' && !facts.sectionFirst) return false
+  if (when?.position === 'sectionLast' && !facts.sectionLast) return false
+  if (when?.face !== undefined && when.face !== facts.face) return false
+  return when?.blank === undefined || when.blank === facts.blank
 }
 
 export interface SelectedParentPage {
@@ -87,45 +89,54 @@ export interface SelectedParentPage {
   sectionLast: boolean
 }
 
+export function validatedParentSelection(
+  page: SelectedParentPage,
+  index: number,
+  pageCount: number,
+  areas: Readonly<Record<string, TextArea>> | undefined,
+): string {
+  const selected = selectParent(page.rules, {
+    ...page.facts,
+    documentLast: index === pageCount - 1,
+    sectionLast: page.sectionLast,
+  })
+  const before = areas?.[page.parent]
+  const after = areas?.[selected]
+  if (!before) {
+    throw Object.assign(
+      new Error(
+        `page ${String(index + 1)} could not establish a text area for parent "${page.parent}" ` +
+          "before the finished-page pass; define that parent's text area to clear this refusal",
+      ),
+      { pageIndex: index },
+    )
+  }
+  if (!after) {
+    throw Object.assign(
+      new Error(
+        `page ${String(index + 1)} could not establish a text area for parent "${selected}" ` +
+          "after the finished-page pass; define that parent's text area to clear this refusal",
+      ),
+      { pageIndex: index },
+    )
+  }
+  if (page.parent !== selected && (before.width !== after.width || before.height !== after.height)) {
+    throw Object.assign(
+      new Error(
+        `page ${String(index + 1)} changes from parent "${page.parent}" to "${selected}" after pagination and ` +
+          'could not keep one text area; give both parents the same text area to clear this refusal',
+      ),
+      { pageIndex: index },
+    )
+  }
+  return selected
+}
+
 export function finalParentSelections(
   pages: readonly SelectedParentPage[],
   textAreas: readonly Readonly<Record<string, TextArea>>[],
 ): string[] {
-  return pages.map((page, index) => {
-    const selected = selectParent(page.rules, {
-      ...page.facts,
-      documentLast: index === pages.length - 1,
-      sectionLast: page.sectionLast,
-    })
-    const areas = textAreas[index]
-    const before = areas?.[page.parent]
-    const after = areas?.[selected]
-    if (!before) {
-      throw Object.assign(
-        new Error(
-          `page ${index + 1} could not establish a text area for parent "${page.parent}" before the finished-page pass; define that parent's text area to clear this refusal`,
-        ),
-        { pageIndex: index },
-      )
-    }
-    if (!after) {
-      throw Object.assign(
-        new Error(
-          `page ${index + 1} could not establish a text area for parent "${selected}" after the finished-page pass; define that parent's text area to clear this refusal`,
-        ),
-        { pageIndex: index },
-      )
-    }
-    if (page.parent !== selected && (before.width !== after.width || before.height !== after.height)) {
-      throw Object.assign(
-        new Error(
-          `page ${index + 1} changes from parent "${page.parent}" to "${selected}" after pagination and could not keep one text area; give both parents the same text area to clear this refusal`,
-        ),
-        { pageIndex: index },
-      )
-    }
-    return selected
-  })
+  return pages.map((page, index) => validatedParentSelection(page, index, pages.length, textAreas[index]))
 }
 
 type FinishedPage = Pick<PaginateBookPage, 'flow' | 'parent' | 'face' | 'blank' | 'sectionOpening' | 'role' | 'pageGeometry'>

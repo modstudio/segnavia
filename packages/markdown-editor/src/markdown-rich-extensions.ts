@@ -15,6 +15,7 @@ import { MarkdownManager } from '@tiptap/markdown'
 import type { Schema } from '@tiptap/pm/model'
 import StarterKit from '@tiptap/starter-kit'
 import { Marked, type marked } from 'marked'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 import { LockedBlock } from './markdown-rich-locked.ts'
 import { rawInline } from './markdown-rich-raw-inline.ts'
 import {
@@ -30,16 +31,72 @@ const listAttributes = {
   loose: {
     default: false,
     parseHTML: (element: HTMLElement) => element.getAttribute('data-loose') === 'true',
-    renderHTML: (attrs: Record<string, unknown>) => (attrs.loose ? { 'data-loose': 'true' } : {}),
+    renderHTML: (attrs: Record<string, unknown>) => (richJsonAttrs(attrs).loose ? { 'data-loose': 'true' } : {}),
   },
 }
-const listSeparator = (node: JSONContent) => (node.attrs?.loose ? '\n\n' : '\n')
+const listSeparator = (node: JSONContent) => (richJsonAttrs(node.attrs).loose ? '\n\n' : '\n')
 const listItemPattern = /^(\s*)([-+*]|\d+[.)])(\s+)(?:\[[ xX]\]\s+)?/
 interface ListState {
   baseIndent: number
   contentIndent: number
-  fence?: { marker: string; length: number; indent: number }
-  nestedIndent?: number
+  fence: { marker: string; length: number; indent: number } | undefined
+  nestedIndent: number | undefined
+}
+interface TaskListItemToken {
+  raw: string
+  text: string
+  checked?: boolean | undefined
+  task: boolean
+}
+interface TaskListToken {
+  type: 'list'
+  ordered?: false | undefined
+  raw: string
+  items: TaskListItemToken[]
+}
+
+function objectValue(value: object, name: string): unknown {
+  return Object.entries(value).find(([key]) => key === name)?.[1]
+}
+
+function isTaskListItemToken(value: unknown): value is TaskListItemToken {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  return (
+    typeof objectValue(value, 'raw') === 'string' && typeof objectValue(value, 'text') === 'string' && objectValue(value, 'task') === true
+  )
+}
+
+function isTaskListToken(value: unknown): value is TaskListToken {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const items = objectValue(value, 'items')
+  return (
+    objectValue(value, 'type') === 'list' &&
+    objectValue(value, 'ordered') !== true &&
+    typeof objectValue(value, 'raw') === 'string' &&
+    Array.isArray(items) &&
+    items.every(isTaskListItemToken)
+  )
+}
+
+function isExtension(value: unknown): value is AnyExtension {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) && typeof objectValue(value, 'name') === 'string'
+}
+
+function isExtensionFactory(value: unknown): value is () => unknown {
+  return typeof value === 'function'
+}
+
+function childExtensions(extension: AnyExtension): AnyExtension[] {
+  const options: unknown = extension.options
+  const storage: unknown = extension.storage
+  const field: unknown = getExtensionField(extension, 'addExtensions', {
+    name: extension.name,
+    options,
+    storage,
+  })
+  if (!isExtensionFactory(field)) return []
+  const children: unknown = field()
+  return Array.isArray(children) ? children.filter(isExtension) : []
 }
 
 const indentWidth = (value: string) => value.replace(/\t/g, '    ').length
@@ -94,7 +151,7 @@ export function listIsLoose(raw: string): boolean {
   const firstMatch = listItemPattern.exec(lines.find((line) => listItemPattern.test(line)) ?? '')
   if (!firstMatch) return false
   const baseIndent = indentWidth(firstMatch[1] ?? '')
-  const state: ListState = { baseIndent, contentIndent: itemContentIndent(firstMatch) }
+  const state: ListState = { baseIndent, contentIndent: itemContentIndent(firstMatch), fence: undefined, nestedIndent: undefined }
   for (let index = 0; index < lines.length; index++) if (listLineIsLoose(lines, index, state)) return true
   return false
 }
@@ -104,7 +161,7 @@ const LooseBulletList = BulletList.extend({
     return { ...this.parent?.(), ...listAttributes, ...listSourceAttributes }
   },
   parseMarkdown(token, helpers: MarkdownParseHelpers) {
-    if (token.type !== 'list' || token.ordered) return []
+    if (token.type !== 'list' || objectValue(token, 'ordered')) return []
     return {
       type: 'bulletList',
       attrs: { loose: listIsLoose(token.raw ?? ''), ...sourceListAttrs(token.raw ?? '') },
@@ -121,12 +178,14 @@ const LooseOrderedList = OrderedList.extend({
     return { ...this.parent?.(), ...listAttributes, ...listSourceAttributes }
   },
   parseMarkdown(token, helpers: MarkdownParseHelpers) {
-    if (token.type !== 'list' || !token.ordered) return []
+    if (token.type !== 'list' || !objectValue(token, 'ordered')) return []
+    const start = objectValue(token, 'start')
+    const typeMarker = objectValue(token, 'typeMarker')
     return {
       type: 'orderedList',
       attrs: {
-        start: token.start || 1,
-        type: token.typeMarker ?? null,
+        start: typeof start === 'number' ? start : 1,
+        type: typeof typeMarker === 'string' ? typeMarker : null,
         loose: listIsLoose(token.raw ?? ''),
         ...sourceListAttrs(token.raw ?? '', true),
       },
@@ -135,11 +194,11 @@ const LooseOrderedList = OrderedList.extend({
   },
   renderMarkdown(node, helpers: MarkdownRendererHelpers) {
     if (!node.content) return ''
-    const recorded = node.attrs?.sourceOrderedNumbers
+    const recorded = richJsonAttrs(node.attrs).sourceOrderedNumbers
     const keepsWrittenNumbers =
       Array.isArray(recorded) &&
       recorded.length === node.content.length &&
-      node.content.every((item, index) => item.attrs?.sourceNumber === recorded[index])
+      node.content.every((item, index) => richJsonAttrs(item.attrs).sourceNumber === recorded[index])
     const content = node.content.map((item) => ({
       ...item,
       attrs: { ...item.attrs, sourceKeepWrittenNumbers: keepsWrittenNumbers },
@@ -167,9 +226,9 @@ const LooseTaskList = TaskList.extend({
     level: 'block',
     start: (src: string) => src.search(/^\s*[-+*]\s+\[[ xX]\]\s+/m),
     tokenize(src: string, _tokens: unknown[], lexer: MarkdownLexerConfiguration) {
-      const token = new Marked().lexer(src)[0]
-      if (token?.type !== 'list' || token.ordered || !token.items?.every((item: { task?: boolean }) => item.task)) return undefined
-      const items = token.items.map((item: { raw: string; text: string; checked?: boolean }) => {
+      const token: unknown = new Marked().lexer(src)[0]
+      if (!isTaskListToken(token)) return undefined
+      const items = token.items.map((item) => {
         const lines = item.text.split('\n')
         const mainContent = lines.shift() ?? ''
         const nested = lines.join('\n').trim()
@@ -213,16 +272,14 @@ const directionalBlocks = Extension.create({
 
 export function richExtensions(definitionLabels: ReadonlySet<string> = new Set()): AnyExtension[] {
   const starter = StarterKit.configure({ trailingNode: false, link: { openOnClick: false }, bulletList: false, orderedList: false })
-  const starterChildren =
-    getExtensionField(starter, 'addExtensions', { name: starter.name, options: starter.options, storage: starter.storage })?.() ?? []
+  const starterChildren = childExtensions(starter)
   const tables = TableKit.configure()
-  const tableChildren =
-    getExtensionField(tables, 'addExtensions', { name: tables.name, options: tables.options, storage: tables.storage })?.() ?? []
+  const tableChildren = childExtensions(tables)
   return [
     ...sourceFormStarterExtensions(starterChildren),
     LooseBulletList,
     LooseOrderedList,
-    ...tableChildren.map((extension: AnyExtension) => {
+    ...tableChildren.map((extension) => {
       if (extension.name === 'tableRow') {
         return extension.extend({
           addAttributes(this: { parent?: () => Record<string, unknown> }) {
@@ -242,7 +299,10 @@ export function richExtensions(definitionLabels: ReadonlySet<string> = new Set()
 }
 
 let manager: MarkdownManager | undefined
-const isolatedMarked = () => new Marked() as unknown as typeof marked
+function isolatedMarked(): typeof marked
+function isolatedMarked(): unknown {
+  return new Marked()
+}
 export function richMarkdownManager(): MarkdownManager {
   manager ??= new MarkdownManager({ marked: isolatedMarked(), extensions: richExtensions(), markedOptions: { gfm: true } })
   return manager

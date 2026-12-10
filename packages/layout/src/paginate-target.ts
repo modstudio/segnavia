@@ -14,7 +14,7 @@ export function heldPageNumber(pages: PaginateTargetPage[], index: number): numb
   let seen = 0
   for (let i = 0; i <= index; i++) {
     const held = pages[i]
-    if (!held || held.flow !== page.flow || held.blank) continue
+    if (held?.flow !== page.flow || held.blank) continue
     if (held.role !== 'fixed' && !(held.role === 'body' && held.windows.length === 0)) continue
     seen += 1
   }

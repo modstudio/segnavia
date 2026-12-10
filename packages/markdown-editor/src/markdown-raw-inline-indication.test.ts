@@ -15,7 +15,33 @@ import {
   RAW_INLINE_SOURCE_ATTRIBUTE,
 } from './markdown-rich-raw-inline.ts'
 
-function atom(source = '[מוצג][מקור]', display = 'מוצג', parentElement: Element | null = null) {
+const StructuralElement = {
+  [Symbol.hasInstance](value: unknown): boolean {
+    return value !== null && typeof value === 'object' && 'getAttribute' in value
+  },
+}
+
+function StructuralShadowRoot(): void {}
+
+Object.defineProperty(globalThis, 'Element', { configurable: true, value: StructuralElement })
+Object.defineProperty(globalThis, 'ShadowRoot', { configurable: true, value: StructuralShadowRoot })
+
+function htmlElement(value: unknown): HTMLElement
+function htmlElement(value: unknown): unknown {
+  return value
+}
+
+function element(value: unknown): Element
+function element(value: unknown): unknown {
+  return value
+}
+
+function nodeSelection(value: unknown): NodeSelection
+function nodeSelection(value: unknown): unknown {
+  return value
+}
+
+function atom(source = '[מוצג][מקור]', display = 'מוצג', parentElement: Element | null = null): HTMLElement {
   const attributes = new Map<string, string>([
     [RAW_INLINE_ATTRIBUTE, ''],
     [RAW_INLINE_SOURCE_ATTRIBUTE, source],
@@ -30,7 +56,20 @@ function atom(source = '[מוצג][מקור]', display = 'מוצג', parentEleme
     parentElement,
     setAttribute: (name: string, content: string) => attributes.set(name, content),
   }
-  return value as unknown as HTMLElement
+  return htmlElement(value)
+}
+
+function directionContext(dir: string): Element {
+  const context = { getAttribute: (name: string) => (name === 'dir' ? dir : null), getRootNode: () => context, parentElement: null }
+  return element(context)
+}
+
+function indicationSources(events: (RawInlineIndicationDetail | null)[]): (string | null)[] {
+  return events.map((event) => event?.source ?? null)
+}
+
+function indicationWays(events: (RawInlineIndicationDetail | null)[]): (string | null)[] {
+  return events.map((event) => event?.via ?? null)
 }
 
 test('raw-inline accessibility names the display and isolated source without a title', () => {
@@ -44,15 +83,16 @@ test('raw-inline accessibility names the display and isolated source without a t
 })
 
 test('a neutral source uses the inherited RTL direction in its accessible name', () => {
-  const context = { getAttribute: (name: string) => (name === 'dir' ? 'rtl' : null), getRootNode: () => context, parentElement: null }
-  const element = atom('&amp;', '&', context as unknown as Element)
+  const element = atom('&amp;', '&', directionContext('rtl'))
   labelRawInline(element, ENGLISH_MARKDOWN_EDITOR_LABELS)
   expect(element.getAttribute('aria-label')).toContain('\u2067&amp;\u2069')
 })
 
 test('pointer indication enters, suppresses an identical state, and leaves', () => {
   const events: (RawInlineIndicationDetail | null)[] = []
-  const indicator = new RawInlineIndicator((detail) => events.push(detail))
+  const indicator = new RawInlineIndicator((detail) => {
+    events.push(detail)
+  })
   const element = atom()
   indicator.pointerEnter(element)
   indicator.pointerEnter(element)
@@ -62,7 +102,7 @@ test('pointer indication enters, suppresses an identical state, and leaves', () 
 
 test('a raw-inline node selection is found and leaving it clears', () => {
   const element = atom()
-  const selection = Object.create(NodeSelection.prototype) as NodeSelection
+  const selection = nodeSelection(Object.create(NodeSelection.prototype))
   Object.defineProperties(selection, {
     from: { value: 5 },
     node: { value: { type: { name: RAW_INLINE_NAME } } },
@@ -70,31 +110,41 @@ test('a raw-inline node selection is found and leaving it clears', () => {
   const editor = { state: { selection }, view: { nodeDOM: () => element } }
   expect(selectedRawInlineAtom(editor)).toBe(element)
   const events: (RawInlineIndicationDetail | null)[] = []
-  const indicator = new RawInlineIndicator((detail) => events.push(detail))
+  const indicator = new RawInlineIndicator((detail) => {
+    events.push(detail)
+  })
   indicator.selectionSelect(selectedRawInlineAtom(editor))
   indicator.selectionSelect(null)
-  expect(events.map((event) => event?.via ?? null)).toEqual(['selection', null])
+  expect(indicationWays(events)).toEqual(['selection', null])
 })
 
 test('selection indication wins while pointer indication continues to hold', () => {
   const events: (RawInlineIndicationDetail | null)[] = []
-  const indicator = new RawInlineIndicator((detail) => events.push(detail))
+  const indicator = new RawInlineIndicator((detail) => {
+    events.push(detail)
+  })
   const pointer = atom('pointer', 'Pointer')
   const selection = atom('selection', 'Selection')
   indicator.pointerEnter(pointer)
   indicator.selectionSelect(selection)
   indicator.pointerEnter(atom('moved', 'Moved'))
   indicator.selectionSelect(null)
-  expect(events.map((event) => event?.source ?? null)).toEqual(['pointer', 'selection', 'moved'])
-  expect(events.map((event) => event?.via ?? null)).toEqual(['pointer', 'selection', 'pointer'])
+  expect(indicationSources(events)).toEqual(['pointer', 'selection', 'moved'])
+  expect(indicationWays(events)).toEqual(['pointer', 'selection', 'pointer'])
 })
 
 test('destroying a hovered node view ends its pointer indication', () => {
   const events: (RawInlineIndicationDetail | null)[] = []
-  const indicator = new RawInlineIndicator((detail) => events.push(detail))
+  const indicator = new RawInlineIndicator((detail) => {
+    events.push(detail)
+  })
   const element = atom()
   indicator.pointerEnter(element)
-  const view = { destroy: () => indicator.pointerLeave(element) }
+  const view = {
+    destroy: () => {
+      indicator.pointerLeave(element)
+    },
+  }
   view.destroy()
   expect(events.at(-1)).toBeNull()
 })
