@@ -56,7 +56,7 @@ describe('urlFontSource', () => {
       { fetch: async () => new Response('', { status: 403 }) },
     )
     const error = await source.font('body', { signal }).catch((reason: unknown) => reason)
-    expect(error).toBeInstanceOf(Error)
+    expect(error instanceof Error).toBe(true)
     expect(errorMessage(error)).toContain('https://fonts.example/body.woff2')
     expect(errorMessage(error)).not.toMatch(/user|pass|token|secret|#face/)
   })

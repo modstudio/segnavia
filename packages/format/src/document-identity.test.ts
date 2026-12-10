@@ -70,12 +70,12 @@ test('duplicate and unminted ids are structured refusals', () => {
       { newId: () => 'minted' },
     ),
   )
-  expect(duplicate).toBeInstanceOf(DocumentIdRefusedError)
+  expect(duplicate instanceof DocumentIdRefusedError).toBe(true)
   expect(duplicate).toMatchObject({ code: 'duplicate-id', subject: 'same' })
 
   const unminted = caught(() =>
     Document.parse({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '' } }] }, { newId: () => '' }),
   )
-  expect(unminted).toBeInstanceOf(DocumentIdRefusedError)
+  expect(unminted instanceof DocumentIdRefusedError).toBe(true)
   expect(unminted).toMatchObject({ code: 'unminted-id', subject: 'document at document' })
 })

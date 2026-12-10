@@ -110,7 +110,7 @@ describe('lowered document checks', () => {
     })
     expect(result.success).toBe(false)
     if (result.success) return
-    expect(result.error).toBeInstanceOf(ZodError)
+    expect(result.error instanceof ZodError).toBe(true)
     if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
     expect(result.error.issues).toContainEqual(
       expect.objectContaining({ message: expect.stringContaining('the document needs a page body') }),

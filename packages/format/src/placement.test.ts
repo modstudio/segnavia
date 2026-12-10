@@ -101,7 +101,7 @@ describe('Placement', () => {
       Placement.parse({ kind: 'media', address: 'image', crop: { top: '40%', bottom: '60%' } }, 'page')
       throw new Error('expected placement to be refused')
     } catch (error) {
-      expect(error).toBeInstanceOf(PlacementRefusedError)
+      expect(error instanceof PlacementRefusedError).toBe(true)
       expect(String(error).match(/to clear this refusal/g)).toHaveLength(1)
     }
   })

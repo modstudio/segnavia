@@ -205,7 +205,7 @@ describe('cover digest', () => {
   test('refuses an invalid input through the returned promise', async () => {
     const invalid: CoverInput = { page: { type: 'document', kind: 'printed', children: [] } }
     const digest = coverDigest(invalid, { stamp: 'renderer' })
-    expect(digest).toBeInstanceOf(Promise)
+    expect(digest instanceof Promise).toBe(true)
     const failure: unknown = await digest.catch((error: unknown) => error)
     expect(failure).toHaveProperty('message', expect.stringContaining('page'))
   })

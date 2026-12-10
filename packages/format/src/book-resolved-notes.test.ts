@@ -56,7 +56,7 @@ test('Book keeps the note placement refusal wording', () => {
   expect(result.success).toBeFalse()
   if (!result.success) {
     const placementIssue = result.error.issues.find((issue) => issue.path.at(-1) === 'placement')
-    expect(placementIssue).toBeDefined()
+    expect(placementIssue === undefined).toBe(false)
     expect(placementIssue?.message.startsWith('notes[')).toBeFalse()
   }
 })
