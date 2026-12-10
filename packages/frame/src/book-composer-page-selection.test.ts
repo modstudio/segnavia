@@ -48,6 +48,6 @@ test('keeps the selected page folio and refuses a selection beyond the composed 
 
 test.each([0, -1, 1.5])('refuses invalid selected page %p within the composed plan bound', (only) => {
   expect(selectedPageRefusal(only, 3)).toBe(
-    `page ${only} is outside the composed run's 3 pages; pass a page from 1 through 3 to clear this refusal`,
+    `page ${String(only)} is outside the composed run's 3 pages; pass a page from 1 through 3 to clear this refusal`,
   )
 })
