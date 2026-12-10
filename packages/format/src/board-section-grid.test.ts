@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
+import { alignTallGridItem, insertLooseAtGridTarget } from './board-section-grid-test-helper.ts'
 import {
   deriveSectionCells,
   type GridInsertion,
@@ -82,7 +83,7 @@ describe('auto section grid geometry', () => {
     const aligned = {
       ...withoutCells,
       direction: 'rtl' as const,
-      items: withoutCells.items.map((item) => (item.id === 'tall' ? { ...item, y: 40 } : item)),
+      items: withoutCells.items.map(alignTallGridItem),
     }
     expect(deriveSectionCells(aligned, shapes, 'grid').map((cell) => cell.id)).toEqual(['tall', 'wide', 'small'])
   })
@@ -200,7 +201,7 @@ describe('auto section grid edits', () => {
     expectDefined(extra)
     const target = gridDropTarget(laidOut, shapes, 'grid', { x: SECTION_PADDING + 50, y: extra.y + 50 })
     expect(target).toEqual({ row: 2, column: 0, axis: 'cell' })
-    const filled = target ? insert(laidOut, ['loose'], target) : laidOut
+    const filled = insertLooseAtGridTarget(laidOut, shapes, target)
     expect(filled.sections[0]?.cells).toContainEqual({ id: 'loose', row: 2, column: 0 })
     expect(filled.sections[0]?.cells).toContainEqual({ id: 'extra', row: 2, column: 1 })
   })

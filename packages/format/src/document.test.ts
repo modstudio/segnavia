@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Document } from './document.ts'
+import { BOARD_SETTING_CASES, firstDocumentChildId } from './document-test-helper.ts'
 
 function ids(prefix = 'id') {
   let value = 0
@@ -29,7 +30,7 @@ test('mints stable ids for every node and definition while preserving supplied i
   expect(parsed.id).toBe('document-id')
   expect(parsed.children[0]?.id).toBe('id-1')
   const division = parsed.children[0]
-  expect(division && 'children' in division && division.children !== undefined ? division.children[0]?.id : undefined).toBe('id-2')
+  expect(firstDocumentChildId(division)).toBe('id-2')
   expect(parsed.parentPages[0]?.id).toBe('id-4')
   expect(parsed.templates[0]?.id).toBe('id-5')
   expect(parsed.noteSeries[0]?.id).toBe('id-6')
@@ -92,8 +93,7 @@ describe('Document', () => {
     )
   })
 
-  test.each(['scripts', 'lang'] as const)('refuses unused board settings.%s through its profile', (field) => {
-    const value = field === 'scripts' ? 'refuse' : 'he'
+  test.each(BOARD_SETTING_CASES)('refuses unused board settings.%s through its profile', (field, value) => {
     expect(() => Document.parse({ type: 'document', kind: 'board', settings: { dir: 'rtl', [field]: value }, children: [] })).toThrow(
       `settings field ${field} is not allowed in a board document; use one of dir to clear this refusal`,
     )

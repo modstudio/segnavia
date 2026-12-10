@@ -40,6 +40,31 @@ function success(result: ReturnType<typeof editBoard>) {
   return result
 }
 
+type SuccessfulEdit = ReturnType<typeof success>
+
+function hasAdjustment(result: SuccessfulEdit, kind: SuccessfulEdit['adjustments'][number]['kind'], id: string): boolean {
+  return result.adjustments.some((adjustment) => adjustment.kind === kind && adjustment.id === id)
+}
+
+function sectionStartEdge(section: Board['sections'][number] | undefined, direction: Board['direction']): number | undefined {
+  if (section === undefined) return undefined
+  return direction === 'ltr' ? section.rectangle.x : section.rectangle.x + section.rectangle.width
+}
+
+const automaticStart = (direction: Board['direction']): number => (direction === 'ltr' ? 600 : 820)
+const defaultSectionX = (direction: Board['direction']): number => (direction === 'ltr' ? 616 : 244)
+
+function opPrior(op: SuccessfulEdit['batch']['ops'][number] | undefined): unknown {
+  return op !== undefined && 'prior' in op ? op.prior : {}
+}
+
+function opFields(op: SuccessfulEdit['batch']['ops'][number] | undefined): unknown {
+  return op?.type === 'setFields' ? op.fields : {}
+}
+
+const editRefusal = (result: ReturnType<typeof editBoard>): string => (result.ok ? '' : result.refusal)
+const changesOldSection = (op: SuccessfulEdit['batch']['ops'][number]): boolean => op.type === 'setFields' && op.id === 'old'
+
 describe('board section commands', () => {
   for (const direction of ['ltr', 'rtl'] as const) {
     test(`adds, edits and releases a section in ${direction}`, () => {
@@ -97,9 +122,7 @@ describe('board section commands', () => {
         editBoard(before, [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }, { id: 'b' }] }], shapes),
       )
       const section = result.board.sections[0]
-      expect(direction === 'ltr' ? section?.rectangle.x : (section?.rectangle.x ?? 0) + (section?.rectangle.width ?? 0)).toBe(
-        direction === 'ltr' ? 600 : 820,
-      )
+      expect(sectionStartEdge(section, direction)).toBe(automaticStart(direction))
     })
 
     test(`places an empty section after existing content by default in ${direction}`, () => {
@@ -107,15 +130,15 @@ describe('board section commands', () => {
       before.items = [{ id: 'a', kind: 'page', address: 'a', x: 500, y: 400, width: 100 }]
       before.sections = []
       const result = success(editBoard(before, [{ type: 'section-add', id: 'new', title: 'New' }], shapes))
-      expect(result.board.sections[0]?.rectangle).toMatchObject({ x: direction === 'ltr' ? 616 : 244, y: 400 })
-      expect(result.adjustments).toContainEqual(expect.objectContaining({ kind: 'default-target', id: 'new' }))
+      expect(result.board.sections[0]?.rectangle).toMatchObject({ x: defaultSectionX(direction), y: 400 })
+      expect(hasAdjustment(result, 'default-target', 'new')).toBe(true)
     })
   }
 
   test('switches manual to auto with layout and auto to manual without moving members', () => {
     const automatic = success(editBoard(fixture(), [{ type: 'section-set', section: { id: 'old' }, layout: 'auto' }], shapes))
     expect(automatic.board.sections[0]?.cells).toHaveLength(2)
-    expect(automatic.adjustments).toContainEqual(expect.objectContaining({ kind: 'auto-layout', id: 'old' }))
+    expect(hasAdjustment(automatic, 'auto-layout', 'old')).toBe(true)
     const positions = automatic.board.items.map(({ id, x, y }) => ({ id, x, y }))
     const manual = success(editBoard(automatic.board, [{ type: 'section-set', section: { id: 'old' }, layout: 'manual' }], shapes))
     expect(manual.board.sections[0]?.cells).toBeUndefined()
@@ -129,9 +152,9 @@ describe('board section commands', () => {
     delete section.layout
     const result = success(editBoard(before, [{ type: 'section-set', section: { id: 'old' }, title: 'Renamed' }], shapes))
     expect(result.board.sections[0]?.layout).toBeUndefined()
-    const op = result.batch.ops.find((entry) => entry.type === 'setFields' && entry.id === 'old')
+    const op = result.batch.ops.find(changesOldSection)
     expect(op).toMatchObject({ prior: { title: 'Old' }, fields: { title: 'Renamed' } })
-    expect(op && 'prior' in op ? op.prior : {}).not.toHaveProperty('layout')
+    expect(opPrior(op)).not.toHaveProperty('layout')
   })
 
   for (const layout of ['auto', 'manual'] as const) {
@@ -150,7 +173,7 @@ describe('board section commands', () => {
 
       expect(renamed.batch.ops).toHaveLength(1)
       expect(renamed.batch.ops[0]).toMatchObject({ type: 'setFields', id: 'old' })
-      expect(renamed.batch.ops[0]?.type === 'setFields' ? renamed.batch.ops[0].fields : {}).toEqual({ title: 'Renamed' })
+      expect(opFields(renamed.batch.ops[0])).toEqual({ title: 'Renamed' })
       expect({
         rectangle: renamed.board.sections[0]?.rectangle,
         items: renamed.board.items.map(({ id, x, y, width }) => ({ id, x, y, width })),
@@ -215,7 +238,7 @@ describe('board section commands', () => {
         computed,
       ),
     )
-    expect(result.adjustments).toContainEqual(expect.objectContaining({ kind: 'estimated-shape', id: 'estimate' }))
+    expect(hasAdjustment(result, 'estimated-shape', 'estimate')).toBe(true)
   })
 
   test('refuses every section ambiguity and leaves the batch atomic', () => {
@@ -256,7 +279,7 @@ describe('board section commands', () => {
     const incomplete = structuredClone(shapes)
     delete incomplete.shapes.items['a']
     const missingShape = editBoard(fixture(), [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }] }], incomplete)
-    expect(missingShape.ok ? '' : missingShape.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
+    expect(editRefusal(missingShape)).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
     for (const [board, command, expected, options] of cases) {
       const result = refusedBoardEditForBoard(board, [command], shapes, options)
       expect(result.refusal).toMatch(expected)
