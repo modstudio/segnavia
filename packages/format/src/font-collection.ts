@@ -95,7 +95,10 @@ function faceTables(bytes: Uint8Array, offset: number): TableRecord[] {
   const view = collectionView(bytes)
   const count = view.getUint16(offset + 4)
   if (count > MAX_FACE_TABLES)
-    refuse(`font face declares ${String(count)} tables, above the limit ${String(MAX_FACE_TABLES)}`, `supply a face with at most ${String(MAX_FACE_TABLES)} tables`)
+    refuse(
+      `font face declares ${String(count)} tables, above the limit ${String(MAX_FACE_TABLES)}`,
+      `supply a face with at most ${String(MAX_FACE_TABLES)} tables`,
+    )
   requireFaceRange(bytes, offset + 12, count * 16)
   const tables: TableRecord[] = []
   for (let index = 0; index < count; index += 1) {

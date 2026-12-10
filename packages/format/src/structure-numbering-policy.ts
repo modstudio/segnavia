@@ -25,7 +25,9 @@ interface StructureNumberingLimit {
 function issue({ path, node, field, value, style, maximum }: StructureNumberingLimit): StructureNumberingIssue {
   return {
     path,
-    message: `${node} at ${path.slice(0, -1).join('.')} sets ${field} ${String(value)}, outside the ${style} maximum ${String(maximum)}; set ${field} to at most ${String(maximum)} or change its effective style to clear this refusal`,
+    message:
+      `${node} at ${path.slice(0, -1).join('.')} sets ${field} ${String(value)}, outside the ${style} maximum ${String(maximum)}; ` +
+      `set ${field} to at most ${String(maximum)} or change its effective style to clear this refusal`,
   }
 }
 

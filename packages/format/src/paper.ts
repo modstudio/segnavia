@@ -187,7 +187,10 @@ export const PX_PER_PT = PX_PER_MM * MM_PER_PT
 export const paperPixels = (millimeters: number): number => Math.ceil(millimeters * PX_PER_MM - 1e-9)
 
 export function printProperties(print: Pick<Print, 'bleed' | 'safe'>, unit: 'mm' | 'in' | 'pt' = 'mm'): string {
-  return `:root{--segnavia-bleed:${String(roundMillimeters(toMillimeters(print.bleed, unit)))}mm;--segnavia-safe:${String(roundMillimeters(toMillimeters(print.safe, unit)))}mm}`
+  return (
+    `:root{--segnavia-bleed:${String(roundMillimeters(toMillimeters(print.bleed, unit)))}mm;--segnavia-safe:` +
+    `${String(roundMillimeters(toMillimeters(print.safe, unit)))}mm}`
+  )
 }
 
 export function printPadding(edges: { top: number; right: number; bottom: number; left: number }): string {

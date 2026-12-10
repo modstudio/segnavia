@@ -17,7 +17,10 @@ export function parentPaperIssues(facts: readonly ParentPaperFact[]): ParentPape
     return [
       {
         path: fact.path,
-        message: `Section "${fact.section}" names parent page "${fact.parent}", whose ${String(fact.textArea.width)}mm by ${String(fact.textArea.height)}mm text area does not fit on ${String(fact.paper.width)}mm by ${String(fact.paper.height)}mm paper; reduce the parent margins, use larger paper, or remove that parent to clear this refusal.`,
+        message:
+          `Section "${fact.section}" names parent page "${fact.parent}", whose ${String(fact.textArea.width)}mm by ` +
+          `${String(fact.textArea.height)}mm text area does not fit on ${String(fact.paper.width)}mm by ${String(fact.paper.height)}mm ` +
+          `paper; reduce the parent margins, use larger paper, or remove that parent to clear this refusal.`,
       },
     ]
   })

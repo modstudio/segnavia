@@ -7,9 +7,15 @@ export function hjViolationMessage(wordSpacing: number, minimum: number, maximum
     return `The worst line is overfull even at the ${percent(minimum)} minimum word spacing; no word spacing can set it. ${remedy}`
   }
   if (ratio === Number.POSITIVE_INFINITY) {
-    return `The worst line is too short and has no space to stretch within the ${percent(minimum)}–${percent(maximum)} word-spacing limits; no word spacing can set it. ${remedy}`
+    return (
+      `The worst line is too short and has no space to stretch within the ${percent(minimum)}–${percent(maximum)} word-spacing ` +
+      `limits; no word spacing can set it. ${remedy}`
+    )
   }
-  return `The worst line uses ${percent(wordSpacing)} word spacing, outside the ${percent(minimum)}–${percent(maximum)} limits (adjustment ratio ${ratio.toFixed(2)}). ${remedy}`
+  return (
+    `The worst line uses ${percent(wordSpacing)} word spacing, outside the ${percent(minimum)}–${percent(maximum)} limits ` +
+    `(adjustment ratio ${ratio.toFixed(2)}). ${remedy}`
+  )
 }
 
 export function cssVarInvalidMessage(subject: string): string {
@@ -26,12 +32,18 @@ export function cssVarInvalidMessage(subject: string): string {
 
 export function coverageIncompleteMessage(measured: number, total: number, unit: PreflightCoverageUnit): string {
   const subject = total === 1 ? unit : `${unit}s`
-  return `Preflight measured ${String(measured)} of ${String(total)} ${subject}; a ${unit} that is never laid out cannot be checked. Lay out every ${unit} to clear this.`
+  return (
+    `Preflight measured ${String(measured)} of ${String(total)} ${subject}; a ${unit} that is never laid out cannot be checked. ` +
+    `Lay out every ${unit} to clear this.`
+  )
 }
 
 export function slotCoverageIncompleteMessage(measured: number, total: number): string {
   const subject = total === 1 ? 'marked slot' : 'marked slots'
-  return `Preflight measured ${String(measured)} of ${String(total)} ${subject}; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.`
+  return (
+    `Preflight measured ${String(measured)} of ${String(total)} ${subject}; a slot that is never laid out cannot be checked. Lay ` +
+    `out every marked slot to clear this.`
+  )
 }
 
 export function coverageIncompleteEntries(coverage: PreflightCoverage, unit: PreflightCoverageUnit): PreflightEntry[] {

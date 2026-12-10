@@ -57,7 +57,10 @@ export function foldCellPages(fold: FoldKind, columns: number): { front: number;
 
 export function foldPageCountMessage(fold: FoldKind, pageCount: number, columns: number): string {
   const need = columns * 2
-  return `this ${fold} fold has ${String(pageCount)} pages and needs ${String(need)} (2 × ${String(columns)} panels); pass ${String(need)} pages to clear this refusal`
+  return (
+    `this ${fold} fold has ${String(pageCount)} pages and needs ${String(need)} (2 × ${String(columns)} panels); pass ` +
+    `${String(need)} pages to clear this refusal`
+  )
 }
 
 function splitSum(available: number, count: number): number[] {
@@ -127,7 +130,8 @@ function refuseShape(draft: FoldDraft, ctx: IssueCtx, columns: number): void {
     issue(
       ctx,
       ['columns'],
-      `columns is ${String(draft.columns)}, but a ${fold} fold has ${String(columns)} panels; set columns to ${String(columns)} or omit it to clear this refusal`,
+      `columns is ${String(draft.columns)}, but a ${fold} fold has ${String(columns)} panels; set columns to ${String(columns)} or ` +
+        `omit it to clear this refusal`,
     )
   }
 }
@@ -148,7 +152,8 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
     issue(
       ctx,
       ['panels'],
-      `panels has ${String(draft.panels.length)} widths and a ${fold} fold has ${String(columns)} columns; give ${String(columns)} widths or omit panels to use the preset`,
+      `panels has ${String(draft.panels.length)} widths and a ${fold} fold has ${String(columns)} columns; give ${String(columns)} ` +
+        `widths or omit panels to use the preset`,
     )
     return
   }
@@ -164,7 +169,8 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
     issue(
       ctx,
       ['panels'],
-      `a ${fold} fold has a non-positive panel after the ${String(FOLD_TUCK_IN_MM)}mm tuck-in allowance; use a wider paper or override panels to clear this refusal`,
+      `a ${fold} fold has a non-positive panel after the ${String(FOLD_TUCK_IN_MM)}mm tuck-in allowance; use a wider paper or ` +
+        `override panels to clear this refusal`,
     )
     return
   }
@@ -175,7 +181,8 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
     issue(
       ctx,
       ['panels'],
-      `the panels and horizontal margins sum to ${String(sum)}mm and the paper is ${String(paper.width)}mm wide; change panels or margins so they sum to ${String(paper.width)}mm to clear this refusal`,
+      `the panels and horizontal margins sum to ${String(sum)}mm and the paper is ${String(paper.width)}mm wide; change panels or ` +
+        `margins so they sum to ${String(paper.width)}mm to clear this refusal`,
     )
   }
   const height =

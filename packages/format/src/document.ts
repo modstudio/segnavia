@@ -250,14 +250,18 @@ function refineChildCount(document: DocumentShapeValue, profile: DocumentProfile
     ctx.addIssue({
       code: 'custom',
       path: ['children'],
-      message: `a ${document.kind} document needs exactly ${String(profile.childCount.exact)} ${profile.childCount.node} node; provide it to clear this refusal`,
+      message:
+        `a ${document.kind} document needs exactly ${String(profile.childCount.exact)} ${profile.childCount.node} node; provide it to ` +
+        `clear this refusal`,
     })
   }
   if (profile.childCount && 'min' in profile.childCount && document.children.length < profile.childCount.min) {
     ctx.addIssue({
       code: 'custom',
       path: ['children'],
-      message: `a ${document.kind} document needs at least ${String(profile.childCount.min)} ${profile.childCount.node}; add one to clear this refusal`,
+      message:
+        `a ${document.kind} document needs at least ${String(profile.childCount.min)} ${profile.childCount.node}; add one to clear ` +
+        `this refusal`,
     })
   }
 }

@@ -86,28 +86,36 @@ function structurallyConsistentPlan(plan: z.infer<typeof PlanShape>, ctx: z.Refi
     ctx.addIssue({
       code: 'custom',
       path: ['folios'],
-      message: `folios has ${String(plan.folios.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
+      message:
+        `folios has ${String(plan.folios.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear ` +
+        `this refusal`,
     })
   }
   if (plan.folioPrints.length !== plan.pages.length) {
     ctx.addIssue({
       code: 'custom',
       path: ['folioPrints'],
-      message: `folioPrints has ${String(plan.folioPrints.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
+      message:
+        `folioPrints has ${String(plan.folioPrints.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to ` +
+        `clear this refusal`,
     })
   }
   if (plan.numberingTotals.length !== plan.pages.length) {
     ctx.addIssue({
       code: 'custom',
       path: ['numberingTotals'],
-      message: `numberingTotals has ${String(plan.numberingTotals.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
+      message:
+        `numberingTotals has ${String(plan.numberingTotals.length)} entries but pages has ${String(plan.pages.length)}; compute a new ` +
+        `plan to clear this refusal`,
     })
   }
   if (plan.documentFolios.length !== plan.pages.length) {
     ctx.addIssue({
       code: 'custom',
       path: ['documentFolios'],
-      message: `documentFolios has ${String(plan.documentFolios.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
+      message:
+        `documentFolios has ${String(plan.documentFolios.length)} entries but pages has ${String(plan.pages.length)}; compute a new ` +
+        `plan to clear this refusal`,
     })
   }
 }

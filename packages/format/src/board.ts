@@ -104,7 +104,9 @@ export const Board = BoardShape.superRefine((board, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['labels', index, 'width'],
-        message: `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at least ${String(LABEL_MIN_WIDTH)}`,
+        message:
+          `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at ` +
+          `least ${String(LABEL_MIN_WIDTH)}`,
       })
     }
   })
@@ -116,7 +118,9 @@ export const Board = BoardShape.superRefine((board, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['items', index, 'address'],
-        message: `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
+        message:
+          `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one ` +
+          `address names one asset, so give each kind its own address`,
       })
     } else if (!shared) itemsByAddress.set(item.address, item)
   })
@@ -155,7 +159,9 @@ export const Board = BoardShape.superRefine((board, ctx) => {
         ctx.addIssue({
           code: 'custom',
           path,
-          message: `section "${section.id}" cell "${cell.id}" shares position (${String(cell.row)}, ${String(cell.column)}); give every cell a unique position`,
+          message:
+            `section "${section.id}" cell "${cell.id}" shares position (${String(cell.row)}, ${String(cell.column)}); give every cell a ` +
+            `unique position`,
         })
       positions.add(position)
       if (cellIds.has(cell.id))

@@ -29,7 +29,8 @@ function fontUrl(src: string, baseUrl: string | URL | undefined): URL {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error(
-      `The font URL ${JSON.stringify(displayUrl(url))} uses the ${JSON.stringify(url.protocol)} scheme; use an http: or https: src to clear this refusal.`,
+      `The font URL ${JSON.stringify(displayUrl(url))} uses the ${JSON.stringify(url.protocol)} scheme; use an http: or https: src ` +
+        `to clear this refusal.`,
     )
   return url
 }
@@ -81,7 +82,8 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
       const response = await fetchFont(url, { signal: AbortSignal.any([signal, controller.signal]) })
       if (!response.ok)
         throw new Error(
-          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a successful response to clear this refusal.`,
+          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a ` +
+            `successful response to clear this refusal.`,
         )
       return responseBytes(response, displayedUrl, limit, () => controller.abort())
     },

@@ -317,14 +317,18 @@ function templatedPageIssues(section: NamedSection, knownTemplates: Set<string>)
   if (!knownTemplates.has(entry.template)) {
     issues.push({
       path: [...section.path, 'template'],
-      message: `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear this refusal`,
+      message:
+        `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear this ` +
+        `refusal`,
     })
   }
   entry.pages.forEach((page, index) => {
     if (page.template !== undefined && !knownTemplates.has(page.template)) {
       issues.push({
         path: [...section.path, 'pages', index, 'template'],
-        message: `section ${section.label} page ${String(index + 1)} names unknown template "${page.template}"; add that template or name an existing one to clear this refusal`,
+        message:
+          `section ${section.label} page ${String(index + 1)} names unknown template "${page.template}"; add that template or name an ` +
+          `existing one to clear this refusal`,
       })
     }
     for (const key of Object.keys(page.regions)) {

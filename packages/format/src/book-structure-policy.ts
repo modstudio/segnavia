@@ -78,7 +78,9 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
     if (depth > MAX_PART_DEPTH) {
       issues.push({
         path: current.path,
-        message: `part ${current.path.join('.')} exceeds the maximum part depth of ${String(MAX_PART_DEPTH)}; reduce the nesting to clear this refusal`,
+        message:
+          `part ${current.path.join('.')} exceeds the maximum part depth of ${String(MAX_PART_DEPTH)}; reduce the nesting to clear this ` +
+          `refusal`,
       })
       continue
     }

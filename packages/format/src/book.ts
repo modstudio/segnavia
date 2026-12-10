@@ -314,7 +314,9 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
       ctx.addIssue({
         code: 'custom',
         path,
-        message: `parent page "${parent.name}" has top and bottom margins totaling ${String(total)}mm on paper ${String(trim.height)}mm high; reduce the vertical margins to leave a text area`,
+        message:
+          `parent page "${parent.name}" has top and bottom margins totaling ${String(total)}mm on paper ${String(trim.height)}mm high; ` +
+          `reduce the vertical margins to leave a text area`,
       })
     }
     if (area.width <= 0) {
@@ -322,7 +324,9 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
       ctx.addIssue({
         code: 'custom',
         path,
-        message: `parent page "${parent.name}" has inner and outer margins totaling ${String(total)}mm on paper ${String(trim.width)}mm wide; reduce the horizontal margins to leave a text area`,
+        message:
+          `parent page "${parent.name}" has inner and outer margins totaling ${String(total)}mm on paper ${String(trim.width)}mm wide; ` +
+          `reduce the horizontal margins to leave a text area`,
       })
     }
   }
@@ -352,7 +356,10 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
     ctx.addIssue({
       code: 'custom',
       path,
-      message: `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear this refusal`,
+      message:
+        `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (` +
+        `${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear ` +
+        `this refusal`,
     })
   })
 }
@@ -407,7 +414,9 @@ export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx
     ctx.addIssue({
       code: 'custom',
       path: ['numbering'],
-      message: `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their folios, or set numbering.printed.frontMatter or numbering.printed.body to false to share the system`,
+      message:
+        `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their folios, ` +
+        `or set numbering.printed.frontMatter or numbering.printed.body to false to share the system`,
     })
   }
   for (const issue of bookParentIssues(book)) ctx.addIssue({ code: 'custom', ...issue })

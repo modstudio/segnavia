@@ -245,7 +245,9 @@ function textDurationIssue(narration: Narration, deck: NarrationPacing, duration
   if (deck.readingSpeed !== undefined && (!Number.isFinite(deck.readingSpeed) || deck.readingSpeed <= 0)) return null
   if (durationMs <= MAX_SLIDE_TIMING_MS) return null
   return {
-    message: `the text narration computes to ${String(durationMs)} ms, above the ${String(MAX_SLIDE_TIMING_MS)} ms cap; shorten the text or raise readingSpeed to clear this refusal`,
+    message:
+      `the text narration computes to ${String(durationMs)} ms, above the ${String(MAX_SLIDE_TIMING_MS)} ms cap; shorten the text ` +
+      `or raise readingSpeed to clear this refusal`,
   }
 }
 
@@ -308,7 +310,9 @@ function reportDeviceShotAnnotationIssues(slide: Slide, index: number, report: (
   for (const issue of deviceShotAnnotationIssues(slide)) {
     report(
       ['slides', index, 'content', 'deviceShots', issue.device, 'shot', 'annotations'],
-      `slide ${String(index + 1)} (index ${String(index)}, id "${slide.id}") device ${issue.device} has ${String(issue.actual)} annotations, but its desktop shot has ${String(issue.expected)}; recapture the ${issue.device} shot with ${String(issue.expected)} annotations or remove it to use the desktop fallback to clear this refusal`,
+      `slide ${String(index + 1)} (index ${String(index)}, id "${slide.id}") device ${issue.device} has ${String(issue.actual)} ` +
+        `annotations, but its desktop shot has ${String(issue.expected)}; recapture the ${issue.device} shot with ` +
+        `${String(issue.expected)} annotations or remove it to use the desktop fallback to clear this refusal`,
     )
   }
 }

@@ -30,7 +30,10 @@ const HeadingNoteNumbering = closedObject({
       if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
         ctx.addIssue({
           code: 'custom',
-          message: `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`,
+          message:
+            `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
+            `${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
+            `${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`,
         })
       }
     }),
@@ -376,7 +379,9 @@ export function noteSeriesIssues(
     if (mode === 'continuous' && (item.placement === 'chapter' || item.placement === 'part')) {
       issues.push({
         path: ['notes', index, 'placement'],
-        message: `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or paginated mode`,
+        message:
+          `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or ` +
+          `paginated mode`,
       })
     }
   })

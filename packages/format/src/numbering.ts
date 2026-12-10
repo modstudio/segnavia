@@ -13,7 +13,10 @@ export function divisionPrints(numbering: { printed?: BookPrinted | undefined },
 }
 
 export function pageNotPrintedRefusal(id: string, division: BookNumberingDivision): string {
-  return `Page reference target ${id} lands on a page whose number is not printed; point the reference at a printed page or set numbering.printed.${division} to true to clear this refusal.`
+  return (
+    `Page reference target ${id} lands on a page whose number is not printed; point the reference at a printed page or set ` +
+    `numbering.printed.${division} to true to clear this refusal.`
+  )
 }
 
 export function isHebrew(lang: string | undefined): boolean {
@@ -174,7 +177,10 @@ export function formatNumber(value: number, system: NumberSystem): string {
 
 export function numberingScript(): string {
   const functions = [positiveInteger, inRange, numberSystemMaximum, roman, hebrewBelowThousand, hebrew, formatNumber]
-  return `${functions.map((fn) => fn.toString()).join('\n')}\nvar numberSystemMaximum=${numberSystemMaximum.name};\nvar formatNumber=${formatNumber.name};`
+  return (
+    `${functions.map((fn) => fn.toString()).join('\n')}\nvar numberSystemMaximum=${numberSystemMaximum.name};\nvar formatNumber=` +
+    `${formatNumber.name};`
+  )
 }
 
 export function noteMarker(index: number, marker: NoteMarker): string {

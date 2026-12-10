@@ -90,7 +90,9 @@ export const FontManifest = z.record(AppFontName, FontManifestEntry).superRefine
         ctx.addIssue({
           code: 'custom',
           path: [font, 'faces', index],
-          message: `font ${JSON.stringify(font)} face ${String(index)} duplicates face ${String(previous.index)} by overlapping weight, style and unicodeRange; change or remove that face to clear this refusal`,
+          message:
+            `font ${JSON.stringify(font)} face ${String(index)} duplicates face ${String(previous.index)} by overlapping weight, style ` +
+            `and unicodeRange; change or remove that face to clear this refusal`,
         })
       }
     }

@@ -51,7 +51,10 @@ export function slotFitCoverage(slots: Readonly<Record<string, unknown>>, marked
 }
 
 export function unmeasuredSlotsRefusalMessage(keys: readonly string[]): string {
-  return `Output was refused because overflow could not be measured for slots: ${keys.map((key) => `"${key}"`).join(', ')}. Ensure each filled slot frame becomes ready before the output deadline, or change the slot's overflow from 'refuse'.`
+  return (
+    `Output was refused because overflow could not be measured for slots: ${keys.map((key) => `"${key}"`).join(', ')}. Ensure ` +
+    `each filled slot frame becomes ready before the output deadline, or change the slot's overflow from 'refuse'.`
+  )
 }
 
 export function appendSlotOversetEntries(

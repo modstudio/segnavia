@@ -165,7 +165,12 @@ function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrang
   const adjustments = shapeAdjustments(context, section.items)
   if (command.columns === undefined)
     adjustments.push({ command: context.command, kind: 'default-columns', id: section.id, detail: `Used ${String(columns)} grid columns.` })
-  adjustments.push({ command: context.command, kind: 'default-gap', id: section.id, detail: `Used the board section gap ${String(SECTION_GAP)}.` })
+  adjustments.push({
+    command: context.command,
+    kind: 'default-gap',
+    id: section.id,
+    detail: `Used the board section gap ${String(SECTION_GAP)}.`,
+  })
   if (section.layout === 'manual')
     adjustments.push({
       command: context.command,

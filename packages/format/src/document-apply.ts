@@ -261,11 +261,13 @@ export function parseDocumentBatch(batch: DocumentBatch): DocumentBatch {
     const op = candidate
     if ('content' in op && 'unset' in op)
       throw new Error(
-        `document op ${String(index)} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild the batch`,
+        `document op ${String(index)} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild ` +
+          `the batch`,
       )
     if ('prior' in op && 'priorAbsent' in op)
       throw new Error(
-        `document op ${String(index)} (setContent) refused: keys "prior" and "priorAbsent" cannot both be present; remove one and rebuild the batch`,
+        `document op ${String(index)} (setContent) refused: keys "prior" and "priorAbsent" cannot both be present; remove one and ` +
+          `rebuild the batch`,
       )
   }
   const result = DocumentBatch.safeParse(batch)
@@ -287,7 +289,8 @@ function stale(document: HeldDocument, batch: DocumentBatch, actual: string): ne
   })
   if (mismatches.length > 0) throw new Error(`document batch stale: ${mismatches.join('; ')}; ${clearance}`)
   throw new Error(
-    `document batch stale: document changed outside the batch's targets (expected fingerprint ${batch.base}, found ${actual}); ${clearance}`,
+    `document batch stale: document changed outside the batch's targets (expected fingerprint ${batch.base}, found ${actual}); ` +
+      `${clearance}`,
   )
 }
 

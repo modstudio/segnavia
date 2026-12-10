@@ -64,7 +64,9 @@ export const Imposition = z
         ctx.addIssue({
           code: 'custom',
           path: ['panels'],
-          message: `the fold has ${String(panelCount)} panels and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer panels clears this refusal`,
+          message:
+            `the fold has ${String(panelCount)} panels and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer panels clears this ` +
+            `refusal`,
         })
         return
       }
@@ -86,7 +88,9 @@ export const Imposition = z
       ctx.addIssue({
         code: 'custom',
         path: ['columns'],
-        message: `the grid has ${String(cellCount)} cells and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer columns or rows clears this refusal`,
+        message:
+          `the grid has ${String(cellCount)} cells and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer columns or rows clears ` +
+          `this refusal`,
       })
       return
     }
