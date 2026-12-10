@@ -63,7 +63,7 @@ describe('book view', () => {
   })
 
   test('exports its unresolved JSON Schema', () => {
-    const schema = jsonSchemas().bookView as { required?: string[]; properties?: Record<string, unknown> }
+    const schema = jsonSchemas()['bookView'] as { required?: string[] | undefined; properties?: Record<string, unknown> | undefined }
     expect(schema.required).toEqual(['html'])
     expect(schema.properties).toHaveProperty('scripts')
     expect(schema.properties).toHaveProperty('pagination')

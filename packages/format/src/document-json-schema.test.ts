@@ -6,8 +6,8 @@ import { jsonSchemas } from './json-schemas.ts'
 
 type JsonObject = Record<string, unknown>
 
-const schema = jsonSchemas().document as JsonObject
-const definitions = schema.$defs as JsonObject
+const schema = jsonSchemas()['document'] as JsonObject
+const definitions = schema['$defs'] as JsonObject
 
 function object(value: unknown): JsonObject {
   expect(value).toBeObject()
@@ -16,35 +16,35 @@ function object(value: unknown): JsonObject {
 
 function resolve(value: unknown): JsonObject {
   const held = object(value)
-  const reference = held.$ref
+  const reference = held['$ref']
   if (typeof reference !== 'string') return held
   return object(definitions[reference.replace('#/$defs/', '')])
 }
 
 function branch(kind: DocumentKind): JsonObject {
-  const branches = schema.oneOf as JsonObject[]
-  const found = branches.find((candidate) => object(object(candidate.properties).kind).const === kind)
+  const branches = schema['oneOf'] as JsonObject[]
+  const found = branches.find((candidate) => object(object(candidate['properties'])['kind'])['const'] === kind)
   expect(found).toBeDefined()
   return object(found)
 }
 
 function properties(value: JsonObject): JsonObject {
-  return object(value.properties)
+  return object(value['properties'])
 }
 
 function childNodeBranches(value: JsonObject): JsonObject[] {
-  const children = object(properties(value).children)
-  return resolve(children.items).oneOf as JsonObject[]
+  const children = object(properties(value)['children'])
+  return resolve(children['items'])['oneOf'] as JsonObject[]
 }
 
 function node(value: JsonObject, type: string): JsonObject {
-  const found = childNodeBranches(value).find((candidate) => object(properties(candidate).type).const === type)
+  const found = childNodeBranches(value).find((candidate) => object(properties(candidate)['type'])['const'] === type)
   expect(found).toBeDefined()
   return object(found)
 }
 
 function nodeTypes(value: JsonObject): string[] {
-  return childNodeBranches(value).map((candidate) => object(properties(candidate).type).const as string)
+  return childNodeBranches(value).map((candidate) => object(properties(candidate)['type'])['const'] as string)
 }
 
 function rootFields(kind: DocumentKind): string[] {
@@ -54,9 +54,9 @@ function rootFields(kind: DocumentKind): string[] {
 
 describe('document JSON Schema', () => {
   test('is one branch per profile kind in profile order', () => {
-    const branches = schema.oneOf as JsonObject[]
+    const branches = schema['oneOf'] as JsonObject[]
     expect(branches).toHaveLength(5)
-    expect(branches.map((candidate) => object(properties(candidate).kind).const)).toEqual(Object.keys(DOCUMENT_PROFILES))
+    expect(branches.map((candidate) => object(properties(candidate)['kind'])['const'])).toEqual(Object.keys(DOCUMENT_PROFILES))
   })
 
   test('selects node types recursively from each profile', () => {
@@ -92,29 +92,29 @@ describe('document JSON Schema', () => {
     expect(bookPart).toHaveProperty('contentsLabel')
     expect(bookPart).toHaveProperty('name')
     expect(bookPart).toHaveProperty('conditions')
-    expect(node(branch('book'), 'part').required).toContain('name')
+    expect(node(branch('book'), 'part')['required']).toContain('name')
     expect(properties(node(branch('printed'), 'page'))).not.toHaveProperty('template')
 
-    const noteSeries = properties(resolve(object(properties(branch('book')).noteSeries).items))
+    const noteSeries = properties(resolve(object(properties(branch('book'))['noteSeries'])['items']))
     expect(noteSeries).toHaveProperty('contents')
     expect(noteSeries).toHaveProperty('contentsLabel')
   })
 
   test('publishes profile required fields and restricted root objects', () => {
-    expect(branch('book').required).toEqual(['type', 'kind', 'children', 'mode'])
-    expect(branch('printed').required).toEqual(['type', 'kind', 'children', 'parentPages', 'parentRules'])
-    expect(properties(branch('printed')).parentPages).toMatchObject({ minItems: 1 })
-    for (const kind of Object.keys(DOCUMENT_PROFILES) as DocumentKind[]) expect(branch(kind).required).not.toContain('title')
+    expect(branch('book')['required']).toEqual(['type', 'kind', 'children', 'mode'])
+    expect(branch('printed')['required']).toEqual(['type', 'kind', 'children', 'parentPages', 'parentRules'])
+    expect(properties(branch('printed'))['parentPages']).toMatchObject({ minItems: 1 })
+    for (const kind of Object.keys(DOCUMENT_PROFILES) as DocumentKind[]) expect(branch(kind)['required']).not.toContain('title')
 
-    expect(Object.keys(properties(resolve(properties(branch('deck')).metadata)))).toEqual(['title'])
-    const boardSettings = properties(resolve(properties(branch('board')).settings))
+    expect(Object.keys(properties(resolve(properties(branch('deck'))['metadata'])))).toEqual(['title'])
+    const boardSettings = properties(resolve(properties(branch('board'))['settings']))
     expect(Object.keys(boardSettings)).toEqual(['dir'])
-    expect(object(boardSettings.dir).enum).not.toContain('auto')
+    expect(object(boardSettings['dir'])['enum']).not.toContain('auto')
   })
 
   test('publishes profile child count limits', () => {
-    expect(properties(branch('page')).children).toMatchObject({ minItems: 1, maxItems: 1 })
-    expect(properties(branch('deck')).children).toMatchObject({ minItems: 1 })
+    expect(properties(branch('page'))['children']).toMatchObject({ minItems: 1, maxItems: 1 })
+    expect(properties(branch('deck'))['children']).toMatchObject({ minItems: 1 })
   })
 
   test('keeps every branch root field set aligned with its profile', () => {

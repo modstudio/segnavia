@@ -23,8 +23,8 @@ function unknownKeyRemedy(keys: readonly string[], remedies: UnknownKeyRemedies)
 
 interface UnknownKeyIssue {
   code: string
-  keys?: string[]
-  path?: PropertyKey[]
+  keys?: string[] | undefined
+  path?: PropertyKey[] | undefined
 }
 
 function unknownKeyMessage(issue: UnknownKeyIssue, remedies: UnknownKeyRemedies): string | undefined {

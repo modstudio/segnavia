@@ -8,7 +8,7 @@ export type PlacedPdfPageFailure = 'no-page'
 
 export interface PlacedPdfPage {
   page: number
-  name?: string
+  name?: string | undefined
   box: PageBoxName
   sourceBounds: { x: number; y: number; width: number; height: number }
   bounds: { x: number; y: number; width: number; height: number }

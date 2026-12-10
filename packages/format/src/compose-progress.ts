@@ -7,7 +7,7 @@ export interface ComposeProgress {
 
 export function boundComposeProgress(value: unknown): ComposeProgress | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
-  const { pages, total } = value as { pages?: unknown; total?: unknown }
+  const { pages, total } = value as { pages?: unknown | undefined; total?: unknown | undefined }
   if (!Number.isInteger(pages) || (pages as number) < 0 || (pages as number) > COMPOSE_PROGRESS_PAGES_LIMIT) return undefined
   if (
     !Number.isInteger(total) ||

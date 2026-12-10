@@ -52,6 +52,6 @@ describe('pronunciation lexicon', () => {
   })
 
   test('is available to non-TypeScript hosts as JSON Schema', () => {
-    expect(jsonSchemas().lexicon).toMatchObject({ type: 'object', required: ['entries'] })
+    expect(jsonSchemas()['lexicon']).toMatchObject({ type: 'object', required: ['entries'] })
   })
 })

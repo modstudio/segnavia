@@ -3,7 +3,7 @@ import type { Print } from './print.ts'
 
 type PiecePaper = Pick<Print, 'paper' | 'orientation'>
 
-export function mixedImpositionGeometryRefusal(pieces: readonly { print?: PiecePaper }[]): string | undefined {
+export function mixedImpositionGeometryRefusal(pieces: readonly { print?: PiecePaper | undefined }[]): string | undefined {
   const geometries = pieces.flatMap((piece, index) => (piece.print ? [{ index, paper: sheetMm(piece.print) }] : []))
   const first = geometries[0]
   if (!first) return undefined

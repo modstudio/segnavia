@@ -18,7 +18,7 @@ export interface OriginEntry<T> {
 }
 
 export interface MergedStyleSheet {
-  logo?: BrandLogo
+  logo?: BrandLogo | undefined
   tokens: {
     colors: Record<string, OriginEntry<HexColor>>
     dimensions: Record<string, OriginEntry<Dimension>>
@@ -28,7 +28,7 @@ export interface MergedStyleSheet {
   pageGeometries: Record<string, OriginEntry<PageGeometry>>
   motifs: OriginEntry<Motif>[]
   fonts: FontManifest
-  css: { brand?: string; document?: string }
+  css: { brand?: string | undefined; document?: string | undefined }
 }
 
 export type MergeStyleSheetsResult = { ok: true; sheet: MergedStyleSheet } | { ok: false; refusal: string }

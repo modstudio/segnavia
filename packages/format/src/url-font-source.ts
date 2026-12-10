@@ -4,9 +4,9 @@ import type { FontSource } from './fonts.ts'
 import { LimitExceededError } from './limits.ts'
 
 export interface UrlFontSourceOptions {
-  baseUrl?: string | URL
-  fetch?: FontFetch
-  limits?: FontSourceLimits
+  baseUrl?: string | URL | undefined
+  fetch?: FontFetch | undefined
+  limits?: FontSourceLimits | undefined
 }
 
 export type FontFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>

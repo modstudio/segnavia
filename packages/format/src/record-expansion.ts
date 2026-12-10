@@ -4,15 +4,15 @@ import type { RecordFacts, RecordValues } from './record-facts.ts'
 import { recordBodyFlow } from './record-refinement.ts'
 
 export interface ExpandedRecordSection {
-  id?: string
-  title?: string
+  id?: string | undefined
+  title?: string | undefined
   opens: 'any'
   numbering: { restart: 1 }
   html: string
-  values?: RecordValues
+  values?: RecordValues | undefined
   record: RecordFacts
-  recordTemplate?: { name: string; slots: NonNullable<TemplateNode['slots']> }
-  recordBody?: string
+  recordTemplate?: { name: string; slots: NonNullable<TemplateNode['slots']> } | undefined
+  recordBody?: string | undefined
 }
 
 function expandRecord(

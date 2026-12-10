@@ -221,8 +221,8 @@ export type DocumentField = (typeof DOCUMENT_PROFILES)[DocumentKind]['fields'][n
 
 interface ChildForm {
   nodes: readonly string[]
-  exact?: number
-  min?: number
+  exact?: number | undefined
+  min?: number | undefined
 }
 
 export function matchesChildForms(children: readonly { type: string }[], forms: readonly ChildForm[]): boolean {

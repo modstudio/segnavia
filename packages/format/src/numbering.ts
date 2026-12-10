@@ -6,9 +6,9 @@ export type NumberSystem = z.infer<typeof NumberSystem>
 
 export type BookNumberingDivision = 'frontMatter' | 'body'
 
-type BookPrinted = Partial<Record<BookNumberingDivision, boolean>>
+type BookPrinted = Partial<Record<BookNumberingDivision, boolean | undefined>>
 
-export function divisionPrints(numbering: { printed?: BookPrinted }, division: BookNumberingDivision): boolean {
+export function divisionPrints(numbering: { printed?: BookPrinted | undefined }, division: BookNumberingDivision): boolean {
   return numbering.printed?.[division] ?? true
 }
 
@@ -29,18 +29,18 @@ export function defaultPageNumbering(lang: string | undefined): NumberSystem {
 export function divisionNumbering(
   lang: string | undefined,
   configured: {
-    frontMatter?: NumberSystem
-    body?: NumberSystem
-    printed?: BookPrinted
-    parts?: { style?: NumberSystem }
-    chapters?: { style?: NumberSystem }
+    frontMatter?: NumberSystem | undefined
+    body?: NumberSystem | undefined
+    printed?: BookPrinted | undefined
+    parts?: { style?: NumberSystem | undefined } | undefined
+    chapters?: { style?: NumberSystem | undefined } | undefined
   } = {},
 ): {
   frontMatter: NumberSystem
   body: NumberSystem
   printed: { frontMatter: boolean; body: boolean }
-  parts?: { style?: NumberSystem }
-  chapters?: { style?: NumberSystem }
+  parts?: { style?: NumberSystem | undefined } | undefined
+  chapters?: { style?: NumberSystem | undefined } | undefined
 } {
   const hebrew = isHebrew(lang)
   return {

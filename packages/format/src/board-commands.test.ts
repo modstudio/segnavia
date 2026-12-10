@@ -25,7 +25,7 @@ describe('BoardCommand', () => {
     expect(BoardTarget.safeParse({ section: { id: 's' }, after: { id: 'a' }, before: { id: 'b' } }).success).toBe(false)
   })
 
-  test('publishes the command input schema', () => expect(jsonSchemas().boardCommand).toHaveProperty('oneOf'))
+  test('publishes the command input schema', () => expect(jsonSchemas()['boardCommand']).toHaveProperty('oneOf'))
 
   test('parses section, label and board verbs with their settled shapes', () => {
     const commands = [

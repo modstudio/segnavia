@@ -9,10 +9,10 @@ import type { BoardItemFact, BoardShapesOptions } from './board-shapes.ts'
 import { defaultNewId } from './document-identity.ts'
 
 export interface BoardCommandOptions {
-  newId?: () => string
-  detail?: 'concise' | 'full'
-  facts?: Readonly<Record<string, BoardItemFact>>
-  measureLabel?: BoardShapesOptions['measureLabel']
+  newId?: (() => string) | undefined
+  detail?: 'concise' | 'full' | undefined
+  facts?: Readonly<Record<string, BoardItemFact>> | undefined
+  measureLabel?: BoardShapesOptions['measureLabel'] | undefined
 }
 
 export interface CommandContext {
@@ -36,7 +36,7 @@ export function newEntityId(
   context: CommandContext,
   supplied: string | undefined,
   description: string,
-): { id: string; adjustment?: BoardEditAdjustment } {
+): { id: string; adjustment?: BoardEditAdjustment | undefined } {
   const id = supplied ?? (context.options.newId ?? defaultNewId)()
   if (!id) throw new BoardCommandRefusal(`the new ${description} has no id`, 'supply an id or return a non-empty id from newId')
   if ([...context.board.items, ...context.board.labels, ...context.board.sections].some((entry) => entry.id === id))

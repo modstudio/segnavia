@@ -37,7 +37,7 @@ export interface OutlineEntry {
   title: string
   level: number
   depth: number
-  page?: number
+  page?: number | undefined
 }
 
 function headingPages(source: OutlineSource, plan?: Plan): Map<string, number> {

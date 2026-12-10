@@ -4,7 +4,13 @@ import type { TemplateNode } from './document-nodes-book.ts'
 import type { Slots } from './slots.ts'
 
 export function refineRecords(
-  document: { kind: string; mode?: string; children: DocumentNode[]; templates: TemplateNode[]; data?: { slots?: Slots } },
+  document: {
+    kind: string
+    mode?: string | undefined
+    children: DocumentNode[]
+    templates: TemplateNode[]
+    data?: { slots?: Slots | undefined } | undefined
+  },
   ctx: z.RefinementCtx,
 ): void {
   const templates = new Map(document.templates.map((template) => [template.name, template]))

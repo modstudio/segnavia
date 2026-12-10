@@ -82,8 +82,8 @@ export interface CoverDigestMaterial {
 
 export interface CoverDigestOptions {
   stamp: string
-  fonts?: readonly string[]
-  motifs?: readonly Motif[]
+  fonts?: readonly string[] | undefined
+  motifs?: readonly Motif[] | undefined
 }
 
 function canonicalValue(value: unknown): unknown {

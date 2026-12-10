@@ -8,7 +8,7 @@ export type BoardChangedKind = 'item' | 'section' | 'label'
 export interface BoardChangedEntity {
   kind: BoardChangedKind
   id: string
-  box?: Box
+  box?: Box | undefined
 }
 
 export interface BoardEditAdjustment {
@@ -16,7 +16,7 @@ export interface BoardEditAdjustment {
   kind: BoardEditAdjustmentKind
   id: string
   detail: string
-  box?: Box
+  box?: Box | undefined
 }
 
 export type BoardEditAdjustmentKind =

@@ -346,8 +346,8 @@ test('the schema-derived candidate generator covers every currently parseable mo
 })
 
 test('publishes document operation JSON Schemas', () => {
-  expect(jsonSchemas().documentOp).toHaveProperty('anyOf')
-  expect(jsonSchemas().documentBatch).toMatchObject({ type: 'object', required: ['base', 'ops'] })
+  expect(jsonSchemas()['documentOp']).toHaveProperty('anyOf')
+  expect(jsonSchemas()['documentBatch']).toMatchObject({ type: 'object', required: ['base', 'ops'] })
 })
 
 describe('board document operations', () => {

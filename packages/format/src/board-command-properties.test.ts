@@ -69,7 +69,7 @@ describe('board property commands', () => {
       /board-set requires at least one of title or direction.*pass a command matching BoardCommand.*Nothing was changed/,
     )
     const incomplete = structuredClone(shapes)
-    delete incomplete.shapes.items.a
+    delete incomplete.shapes.items['a']
     const missing = editBoard(fixture(), [{ type: 'board-set', direction: 'rtl' }], incomplete)
     expect(missing.ok ? '' : missing.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape.*Nothing was changed/)
   })

@@ -14,15 +14,15 @@ export interface BoardView {
 }
 
 export interface ZoomBounds {
-  minZoom?: number
-  maxZoom?: number
+  minZoom?: number | undefined
+  maxZoom?: number | undefined
 }
 
 export interface ArrangeOptions {
   layout: 'grid' | 'row'
   gap: number
-  columns?: number
-  sectionPadding?: number
+  columns?: number | undefined
+  sectionPadding?: number | undefined
 }
 
 export const MIN_BOARD_ZOOM = 0.05

@@ -155,7 +155,7 @@ function boardSection(document: HeldDocument, id: string, op: DocumentOp, index:
 
 function applyMember(document: HeldDocument, op: Extract<DocumentOp, { type: 'setMember' }>, index: number): void {
   const section = boardSection(document, op.section, op, index)
-  const held = section.items as string[]
+  const held = section['items'] as string[]
   const actual = held.includes(op.item) ? { after: predecessor(held, op.item, (id) => id) } : null
   if (!sameValue(actual, op.from)) refuse(index, op, `section "${op.section}" member "${op.item}" does not match from`)
   let items = held.filter((id) => id !== op.item)
@@ -170,14 +170,14 @@ function applyMember(document: HeldDocument, op: Extract<DocumentOp, { type: 'se
       (reason) => refuse(index, op, `section "${op.section}" item "${op.item}": ${reason}`),
     )
   }
-  section.items = items
+  section['items'] = items
 }
 
 function applyCells(document: HeldDocument, op: Extract<DocumentOp, { type: 'setCells' }>, index: number): void {
   const section = boardSection(document, op.section, op, index)
-  if (!sameValue(section.cells ?? null, op.from)) refuse(index, op, `section "${op.section}" cells do not match from`)
-  if (op.to === null) delete section.cells
-  else section.cells = structuredClone(op.to)
+  if (!sameValue(section['cells'] ?? null, op.from)) refuse(index, op, `section "${op.section}" cells do not match from`)
+  if (op.to === null) delete section['cells']
+  else section['cells'] = structuredClone(op.to)
 }
 
 export function applyDocumentOp(document: OperationDocument, op: DocumentOp, index: number): void {
@@ -221,8 +221,8 @@ export function finishDocumentOps(working: OperationDocument): DocumentValue {
 }
 
 export function parseDocumentBatch(batch: DocumentBatch): DocumentBatch {
-  for (const [index, candidate] of ((batch as unknown as { ops?: unknown[] }).ops ?? []).entries()) {
-    if (typeof candidate !== 'object' || candidate === null || (candidate as { type?: unknown }).type !== 'setContent') continue
+  for (const [index, candidate] of ((batch as unknown as { ops?: unknown[] | undefined }).ops ?? []).entries()) {
+    if (typeof candidate !== 'object' || candidate === null || (candidate as { type?: unknown | undefined }).type !== 'setContent') continue
     const op = candidate as Record<string, unknown>
     if ('content' in op && 'unset' in op)
       throw new Error(

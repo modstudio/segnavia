@@ -415,7 +415,7 @@ describe('book', () => {
     let parent = root
     for (let index = 0; index < 9_999; index += 1) {
       const child: Record<string, unknown> = { name: 'part', html: '<p>Opening</p>', children: [] }
-      parent.children = [child]
+      parent['children'] = [child]
       parent = child
     }
     const result = Book.safeParse({ title: 'Book', mode: 'continuous', body: [root as never] })

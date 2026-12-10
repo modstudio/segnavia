@@ -133,14 +133,14 @@ function schemaMessage(
 
 function narrationUnionMessage(input: unknown): string {
   const value = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : null
-  if (value?.kind === 'text') return schemaMessage(TextNarration, input, VOICED_ONLY_KEYS)
+  if (value?.['kind'] === 'text') return schemaMessage(TextNarration, input, VOICED_ONLY_KEYS)
   const result = VoicedNarration.safeParse(input)
   if (!result.success && value) {
     const missing = result.error.issues
       .filter((issue) => issue.code === 'invalid_type' && issue.input === undefined && issue.path.length === 1)
       .map((issue) => String(issue.path[0]))
     if (missing.length > 0) {
-      const alternative = value.kind === undefined ? ", or set kind: 'text' and supply text" : ''
+      const alternative = value['kind'] === undefined ? ", or set kind: 'text' and supply text" : ''
       return `a voiced narration requires ${missing.join(', ')}; supply ${missing.join(', ')}${alternative} to clear this refusal`
     }
   }
@@ -238,7 +238,7 @@ export function annotationCueIssues(narration: Slide['narration'], annotations: 
 }
 
 interface NarrationIssue {
-  field?: 'cues'
+  field?: 'cues' | undefined
   message: string
 }
 

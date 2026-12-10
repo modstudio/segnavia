@@ -6,24 +6,28 @@ import type { PageGeometry, StyleSheet } from './style-sheet.ts'
 const ZERO_MARGIN = { blockStart: 0, blockEnd: 0, inlineStart: 0, inlineEnd: 0 }
 
 export interface ResolvedPrintedPageGeometry {
-  name?: string
+  name?: string | undefined
   paper: { width: number; height: number }
   columns: { count: number; gap: number }
   parents: ResolvedParentPage[]
 }
 
 export interface PrintedGeometrySource {
-  print?: Print
-  style?: StyleSheet
-  printedPages?: {
-    parents: ParentPage[]
-    sections?: readonly { id: string; title?: string; pageGeometry?: string; pages?: readonly unknown[] }[]
-  }
+  print?: Print | undefined
+  style?: StyleSheet | undefined
+  printedPages?:
+    | {
+        parents: ParentPage[]
+        sections?:
+          | readonly { id: string; title?: string | undefined; pageGeometry?: string | undefined; pages?: readonly unknown[] | undefined }[]
+          | undefined
+      }
+    | undefined
 }
 
 export interface PrintedSectionPaper {
   section: string
-  pageGeometry?: string
+  pageGeometry?: string | undefined
   paper: { width: number; height: number }
   print: Print
 }

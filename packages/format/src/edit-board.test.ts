@@ -283,7 +283,7 @@ describe('editBoard item commands', () => {
     const title = editBoard(repeated, [{ type: 'arrange', section: { title: 'Pages' } }], shapes)
     expect(title.ok ? '' : title.refusal).toMatch(/matches s, t.*title that names exactly one section/)
     const incomplete = structuredClone(shapes)
-    delete incomplete.shapes.items.a
+    delete incomplete.shapes.items['a']
     const missing = editBoard(board(), [{ type: 'item-move', items: [{ id: 'a' }], target: { free: true } }], incomplete)
     expect(missing.ok ? '' : missing.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
   })

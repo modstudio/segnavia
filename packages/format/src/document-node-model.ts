@@ -28,7 +28,7 @@ export interface NodeModel {
   content: ReadonlySet<string>
   settable: ReadonlySet<string>
   children: boolean
-  collection?: 'parentPages' | 'templates' | 'noteSeries' | 'variables' | 'headTemplates' | 'conditions' | 'editions'
+  collection?: 'parentPages' | 'templates' | 'noteSeries' | 'variables' | 'headTemplates' | 'conditions' | 'editions' | undefined
 }
 
 const schemaFields = (schema: ObjectSchema): string[] => schema.keyof().options

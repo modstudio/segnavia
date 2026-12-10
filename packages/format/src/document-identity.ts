@@ -13,7 +13,7 @@ export class DocumentIdRefusedError extends Refusal {
 export type NewId = (owner?: string) => string
 
 export interface DocumentParseOptions {
-  newId?: NewId
+  newId?: NewId | undefined
 }
 
 export const defaultNewId = (): string => {
@@ -51,14 +51,14 @@ interface IdentifiedSectionNode extends Omit<SectionNode, 'id' | 'children'> {
   children: IdentifiedNode[]
 }
 
-type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; children?: IdentifiedNode[] }
+type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; children?: IdentifiedNode[] | undefined }
 
 export type IdentifiedNode = IdentifiedLeaf | IdentifiedDivisionNode | IdentifiedPartNode | IdentifiedSectionNode | IdentifiedRecordNode
 
 interface DefinitionNode {
   type: string
   id?: string | undefined
-  name?: string
+  name?: string | undefined
 }
 
 export type IdentifiedDocument<
@@ -85,7 +85,7 @@ export type IdentifiedDocument<
   editions: (T['editions'][number] & { id: string })[]
 }
 
-function describe(node: { type: string; name?: string }, path: string): string {
+function describe(node: { type: string; name?: string | undefined }, path: string): string {
   return `${node.type}${node.name ? ` "${node.name}"` : ''} at ${path}`
 }
 
@@ -105,7 +105,10 @@ export function identifyDocument<
 >(document: T, options: DocumentParseOptions = {}): IdentifiedDocument<T> {
   const newId = options.newId ?? defaultNewId
   const seen = new Map<string, string>()
-  const claim = <N extends { type: string; id?: string; name?: string }>(node: N, path: string): N & { id: string } => {
+  const claim = <N extends { type: string; id?: string | undefined; name?: string | undefined }>(
+    node: N,
+    path: string,
+  ): N & { id: string } => {
     const id = node.id ?? newId()
     if (!id) {
       const subject = describe(node, path)

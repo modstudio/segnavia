@@ -48,7 +48,7 @@ function readAttributeValue(html: string, from: number): { next: number; value: 
 }
 
 interface HtmlTag {
-  attributes: { name: string; value?: string }[]
+  attributes: { name: string; value?: string | undefined }[]
   name: string
   next: number
 }
@@ -57,7 +57,7 @@ function tagAttributes(html: string, start: number): HtmlTag {
   let index = start + 1
   while (/[\w:.-]/.test(html[index] ?? '')) index += 1
   const name = html.slice(start + 1, index)
-  const attributes: { name: string; value?: string }[] = []
+  const attributes: { name: string; value?: string | undefined }[] = []
   while (index < html.length) {
     index = skipSpace(html, index)
     if (html[index] === '>') return { attributes, name, next: index + 1 }
@@ -98,7 +98,7 @@ function nextTagAttributes(html: string, from: number): HtmlTag | undefined {
 
 interface MotifFormIssue {
   element: string
-  attribute?: string
+  attribute?: string | undefined
   kind: 'field-without-placement' | 'malformed-attribute' | 'element'
 }
 
@@ -147,7 +147,7 @@ const RETIRED_SLOT_PATHS = new Map(
 const AS_OF_SLOT_PATHS: ReadonlySet<string> = new Set(AS_OF_SLOT_KEYS)
 
 function refineHtmlReferences(
-  location: { html: string; path: PropertyKey[]; region?: boolean },
+  location: { html: string; path: PropertyKey[]; region?: boolean | undefined },
   declared: ReadonlySet<string>,
   recordSlots: ReadonlySet<string>,
   ctx: z.RefinementCtx,
@@ -229,13 +229,13 @@ export function refineDocumentVariables(
     variables: (Variable | VariableNode)[]
     headTemplates: (Omit<HeadTemplateNode, 'type'> | HeadTemplateNode)[]
     parentPages: { regions: Record<string, { html: string }> }[]
-    children?: DocumentNode[]
-    partNames?: string[]
-    templates?: (Omit<TemplateNode, 'type'> | TemplateNode)[]
-    recordSlotNames?: string[]
-    metadata?: { extra?: Record<string, string> }
-    kind?: DocumentKind
-    lang?: string
+    children?: DocumentNode[] | undefined
+    partNames?: string[] | undefined
+    templates?: (Omit<TemplateNode, 'type'> | TemplateNode)[] | undefined
+    recordSlotNames?: string[] | undefined
+    metadata?: { extra?: Record<string, string> | undefined } | undefined
+    kind?: DocumentKind | undefined
+    lang?: string | undefined
   },
   ctx: z.RefinementCtx,
 ): void {

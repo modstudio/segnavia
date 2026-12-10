@@ -4,7 +4,7 @@ import { bookParents, type ParentPage, resolveParentPages } from './printed-page
 import type { PageGeometry, StyleSheet } from './style-sheet.ts'
 
 export interface ResolvedBookPageGeometry {
-  name?: string
+  name?: string | undefined
   paper: { width: number; height: number }
   margin: BookPage['margin']
   columns: { count: number; gap: number }
@@ -30,9 +30,9 @@ function resolved(
 }
 
 interface BookGeometrySource {
-  page?: BookPage
-  style?: StyleSheet
-  parentPages?: ParentPage[]
+  page?: BookPage | undefined
+  style?: StyleSheet | undefined
+  parentPages?: ParentPage[] | undefined
 }
 
 export function resolveBookPageGeometry(book: BookGeometrySource, name?: string): ResolvedBookPageGeometry | undefined {

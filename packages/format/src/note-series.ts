@@ -60,14 +60,14 @@ export interface ResolvedNoteSeries {
   name: string
   key: 'counter' | 'line'
   lemmaSeparator: string
-  lineNumberSystem?: NumberSystem
+  lineNumberSystem?: NumberSystem | undefined
   placement: NotePlacement
   numbering: NoteNumbering
   marker: NoteMarkerValue
   title: string
   /** Whether to list the series section; present only on a book-placed series. */
-  contents?: boolean
-  contentsLabel?: RunText
+  contents?: boolean | undefined
+  contentsLabel?: RunText | undefined
   idStem: string
   idScope: 'chapter' | 'numbering'
   blockClass: string
@@ -119,16 +119,16 @@ function withoutResolvedPresentation(value: unknown): unknown {
 export const NoteSeriesEntries = z.array(z.preprocess(withoutResolvedPresentation, NoteSeries))
 
 type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents'> & {
-  marker?: NoteMarkerValue
-  preferredMarker?: NoteMarkerValue
-  contents?: boolean
+  marker?: NoteMarkerValue | undefined
+  preferredMarker?: NoteMarkerValue | undefined
+  contents?: boolean | undefined
 }
 
 interface NoteSeriesSettings {
-  lang?: string
-  lineNumberSystem?: NumberSystem
-  footnotes: { marker?: NoteMarkerValue; restart: NoteNumbering }
-  endnotes: { marker?: NoteMarkerValue; placement: 'book' | 'chapter'; title?: string }
+  lang?: string | undefined
+  lineNumberSystem?: NumberSystem | undefined
+  footnotes: { marker?: NoteMarkerValue | undefined; restart: NoteNumbering }
+  endnotes: { marker?: NoteMarkerValue | undefined; placement: 'book' | 'chapter'; title?: string | undefined }
   notes: NoteSeriesInput[]
 }
 
@@ -300,30 +300,34 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     markerConflictSuffixes: {},
     markBlockSeries: true,
   }
-  const footnote: ResolvableNoteSeries = {
-    name: 'footnote',
-    key: DEFAULT_NOTE_KEY,
-    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-    placement: 'page',
-    numbering: settings.footnotes.restart,
-    marker: settings.footnotes.marker,
-    preferredMarker: markerOrder(settings.lang)[0],
-    title: hebrew ? 'מקורות' : 'Footnotes',
-    ...footnotePresentation,
-    ...declared.get('footnote'),
-  }
-  const endnote: ResolvableNoteSeries = {
-    name: 'endnote',
-    key: DEFAULT_NOTE_KEY,
-    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-    placement: settings.endnotes.placement,
-    numbering: 'book',
-    marker: settings.endnotes.marker,
-    preferredMarker: ENDNOTE_PREFERRED_MARKER,
-    title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
-    ...endnotePresentation,
-    ...declared.get('endnote'),
-  }
+  const footnote: ResolvableNoteSeries = Object.assign(
+    {
+      name: 'footnote',
+      key: DEFAULT_NOTE_KEY,
+      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+      placement: 'page' as const,
+      numbering: settings.footnotes.restart,
+      marker: settings.footnotes.marker,
+      preferredMarker: markerOrder(settings.lang)[0],
+      title: hebrew ? 'מקורות' : 'Footnotes',
+      ...footnotePresentation,
+    },
+    declared.get('footnote'),
+  )
+  const endnote: ResolvableNoteSeries = Object.assign(
+    {
+      name: 'endnote',
+      key: DEFAULT_NOTE_KEY,
+      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+      placement: settings.endnotes.placement,
+      numbering: 'book' as const,
+      marker: settings.endnotes.marker,
+      preferredMarker: ENDNOTE_PREFERRED_MARKER,
+      title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
+      ...endnotePresentation,
+    },
+    declared.get('endnote'),
+  )
   const inputs: ResolvableNoteSeries[] = [
     footnote,
     endnote,

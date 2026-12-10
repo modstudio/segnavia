@@ -4,9 +4,9 @@ import { plainText } from './text-run.ts'
 
 export interface DocumentPageGeometryFacts {
   kind: string
-  mode?: string
+  mode?: string | undefined
   children: DocumentNode[]
-  style?: { pageGeometries?: Record<string, PageGeometry> }
+  style?: { pageGeometries?: Record<string, PageGeometry> | undefined } | undefined
 }
 
 export interface DocumentPageGeometryIssue {
@@ -19,7 +19,7 @@ export interface PageGeometryFact {
   path: (string | number)[]
   pageGeometry: string
   declaredNames: readonly string[]
-  mode?: string
+  mode?: string | undefined
 }
 
 export function pageGeometryIssues(facts: readonly PageGeometryFact[]): DocumentPageGeometryIssue[] {

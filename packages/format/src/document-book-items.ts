@@ -21,7 +21,7 @@ function defined<T extends object>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
 }
 
-function nodeId(node: { id?: string; title?: RunText }, path: Path): string {
+function nodeId(node: { id?: string | undefined; title?: RunText | undefined }, path: Path): string {
   return node.id ?? (node.title === undefined ? path.join('.') : plainText(node.title))
 }
 
@@ -134,7 +134,7 @@ function bookItem(
 
 export function documentBookProjection(document: {
   children: DocumentNode[]
-  templates?: Parameters<typeof recordExpansion>[0]['templates']
+  templates?: Parameters<typeof recordExpansion>[0]['templates'] | undefined
 }): DocumentBookProjection {
   const sourcePaths = new Map<string, Path>()
   const expanded = recordExpansion({ children: document.children, templates: document.templates ?? [] })
@@ -162,7 +162,7 @@ export function documentBookProjection(document: {
 
 export function documentBookDivisions(document: {
   children: DocumentNode[]
-  templates?: Parameters<typeof recordExpansion>[0]['templates']
+  templates?: Parameters<typeof recordExpansion>[0]['templates'] | undefined
 }): BookDivisions {
   return documentBookProjection(document).divisions
 }

@@ -147,7 +147,7 @@ export function resolveParentPages(parents: ParentPage[]): ResolvedParentPage[] 
 
 export function parentListIssues(
   parents: ParentPage[],
-  options: { path?: (string | number)[]; known?: Iterable<string> } = {},
+  options: { path?: (string | number)[] | undefined; known?: Iterable<string> | undefined } = {},
 ): { path: (string | number)[]; message: string }[] {
   const issues: { path: (string | number)[]; message: string }[] = []
   const root = options.path ?? ['parents']
@@ -210,8 +210,8 @@ export function printedPagesIssues(value: PrintedPages): { path: (string | numbe
 
 export function pagePrintedPagesIssues(page: {
   scripts: 'refuse' | 'sandboxed'
-  print?: { margin?: unknown; bleed: number; marks: boolean }
-  printedPages?: PrintedPages
+  print?: { margin?: unknown | undefined; bleed: number; marks: boolean } | undefined
+  printedPages?: PrintedPages | undefined
 }): { path: (string | number)[]; message: string }[] {
   if (!page.printedPages) return []
   const issues = printedPagesIssues(page.printedPages).map((issue) => ({ ...issue, path: ['printedPages', ...issue.path] }))

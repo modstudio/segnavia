@@ -8,14 +8,14 @@ export const DECK_VIDEO_DEFAULTS = { fps: 30, untimedHoldMs: 5000 } as const
 
 export interface DeckVideoBasisOptions {
   size: { width: number; height: number }
-  fps?: number
-  captions?: boolean
-  untimedHoldMs?: number
-  device?: Device
-  css?: string
-  playerCss?: string
-  day?: AsOfDay
-  playerStyle?: Record<string, string>
+  fps?: number | undefined
+  captions?: boolean | undefined
+  untimedHoldMs?: number | undefined
+  device?: Device | undefined
+  css?: string | undefined
+  playerCss?: string | undefined
+  day?: AsOfDay | undefined
+  playerStyle?: Record<string, string> | undefined
 }
 
 function withoutNotes(deck: Deck): Deck {
@@ -31,10 +31,10 @@ export interface DeckVideoBasisInputs {
   captions: boolean
   untimedHoldMs: number
   device: Device
-  css?: string
-  playerCss?: string
-  day?: AsOfDay
-  playerStyle?: Record<string, string>
+  css?: string | undefined
+  playerCss?: string | undefined
+  day?: AsOfDay | undefined
+  playerStyle?: Record<string, string> | undefined
 }
 
 export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {

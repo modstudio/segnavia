@@ -77,7 +77,7 @@ export function headTemplatePlacements(
   return placements
 }
 
-const uniqueChoices = (field: { choices?: string[]; default?: string }, ctx: z.RefinementCtx) => {
+const uniqueChoices = (field: { choices?: string[] | undefined; default?: string | undefined }, ctx: z.RefinementCtx) => {
   if (field.choices && new Set(field.choices).size !== field.choices.length) {
     ctx.addIssue({ code: 'custom', path: ['choices'], message: 'choices must be unique' })
   }
@@ -180,13 +180,16 @@ export interface MotifPlacement {
 }
 
 export interface MotifSource {
-  motif(key: string, options: { revision?: string; signal: AbortSignal }): Promise<Motif | undefined>
-  data?(placement: MotifPlacement, options: { signal: AbortSignal; day?: AsOfDay }): Promise<Record<string, unknown>>
+  motif(key: string, options: { revision?: string | undefined; signal: AbortSignal }): Promise<Motif | undefined>
+  data?(placement: MotifPlacement, options: { signal: AbortSignal; day?: AsOfDay | undefined }): Promise<Record<string, unknown>>
 }
 
 export type MotifVersionChoice = { ok: true; version: MotifVersion; index: number } | { ok: false; reason: string }
 
-export function chooseMotifVersion(motif: Motif, values: { lang?: string } & Record<string, string | undefined>): MotifVersionChoice {
+export function chooseMotifVersion(
+  motif: Motif,
+  values: { lang?: string | undefined } & Record<string, string | undefined>,
+): MotifVersionChoice {
   const suppliedLang = values.lang
   const langs = new Map(motif.versions.map((version) => [version.lang.toLowerCase(), version.lang]))
   const lang = suppliedLang ?? (langs.size === 1 ? langs.values().next().value : undefined)

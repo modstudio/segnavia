@@ -6,16 +6,16 @@ import type { ParentRules } from './parent-rules.ts'
 
 export interface SectionOpensFact {
   id: string
-  title?: string
+  title?: string | undefined
   path: (string | number)[]
   sequence: string
   flowing: boolean
-  opens?: BookOpens
-  numbering?: SectionNumbering
-  parentRules?: ParentRules
-  pageGeometry?: string
-  geometry?: ResolvedBookPageGeometry
-  subject?: 'Section' | 'Part'
+  opens?: BookOpens | undefined
+  numbering?: SectionNumbering | undefined
+  parentRules?: ParentRules | undefined
+  pageGeometry?: string | undefined
+  geometry?: ResolvedBookPageGeometry | undefined
+  subject?: 'Section' | 'Part' | undefined
 }
 
 export interface SectionOpensIssue {

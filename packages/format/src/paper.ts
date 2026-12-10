@@ -219,7 +219,7 @@ export interface MarkSegment {
   y1: number
   x2: number
   y2: number
-  dashed?: boolean
+  dashed?: boolean | undefined
 }
 
 export interface PrintBoxes {

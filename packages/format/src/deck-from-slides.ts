@@ -12,9 +12,9 @@ export type DeckFromSlidesOptions = Pick<
   DocumentInput,
   'id' | 'title' | 'size' | 'layout' | 'fit' | 'frame' | 'transition' | 'playback' | 'captions' | 'readingSpeed' | 'style'
 > & {
-  settings?: DocumentInput['settings']
-  data?: DocumentInput['data']
-  omitNotes?: boolean
+  settings?: DocumentInput['settings'] | undefined
+  data?: DocumentInput['data'] | undefined
+  omitNotes?: boolean | undefined
 }
 
 export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions) {

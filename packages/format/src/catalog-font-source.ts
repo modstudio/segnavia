@@ -7,8 +7,8 @@ const DEFAULT_EACH_LIMIT = 16 * 1024 * 1024
 const DEFAULT_FAMILY_LIMIT = 32 * 1024 * 1024
 
 export interface FontSourceLimits {
-  each?: number
-  bytes?: number
+  each?: number | undefined
+  bytes?: number | undefined
 }
 
 export interface CatalogFontLoadOptions {
@@ -87,7 +87,7 @@ async function loadCatalogFont(
 export function catalogFontSource(
   catalogInput: FontCatalog,
   load: CatalogFontLoad,
-  options: { limits?: FontSourceLimits } = {},
+  options: { limits?: FontSourceLimits | undefined } = {},
 ): FontSource {
   const catalog = FontCatalog.parse(catalogInput)
   const limits = resolvedLimits(options.limits)

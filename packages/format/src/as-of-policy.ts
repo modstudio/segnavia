@@ -4,8 +4,8 @@ import { zonedParts } from './zoned-parts.ts'
 
 export interface AsOfFacts {
   moment: number
-  hostMoment?: number
-  hostZone?: Zone
+  hostMoment?: number | undefined
+  hostZone?: Zone | undefined
 }
 
 export type AsOfResolution = { kind: 'day'; day: AsOfDay } | { kind: 'anchor'; anchor: string; today: CalendarDate; zone: Zone }

@@ -2,9 +2,9 @@ import { type NoteSeriesInput, resolveLineKeyedNoteSystem } from './note-series.
 import { defaultPageNumbering, type NumberSystem } from './numbering.ts'
 
 interface LineKeyedSeriesSettings {
-  lang?: string
+  lang?: string | undefined
   mode: 'continuous' | 'paginated'
-  lineNumbers?: { system?: NumberSystem }
+  lineNumbers?: { system?: NumberSystem | undefined } | undefined
   notes: NoteSeriesInput[]
 }
 

@@ -26,7 +26,12 @@ function percentage(edge: string | undefined): number | undefined {
 
 type CropSide = 'top' | 'right' | 'bottom' | 'left'
 
-function addCropAxisIssue(crop: Partial<Record<CropSide, string>>, first: CropSide, second: CropSide, ctx: z.RefinementCtx): void {
+function addCropAxisIssue(
+  crop: Partial<Record<CropSide, string | undefined>>,
+  first: CropSide,
+  second: CropSide,
+  ctx: z.RefinementCtx,
+): void {
   const one = percentage(crop[first])
   const two = percentage(crop[second])
   const overfull = one !== undefined && one > 100 ? first : two !== undefined && two > 100 ? second : undefined

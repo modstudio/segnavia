@@ -11,7 +11,7 @@ import { fingerprintDocument } from './document-fingerprint.ts'
 import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
 
 function commandType(value: unknown): string {
-  if (typeof value !== 'object' || value === null || typeof (value as { type?: unknown }).type !== 'string') return 'unknown'
+  if (typeof value !== 'object' || value === null || typeof (value as { type?: unknown | undefined }).type !== 'string') return 'unknown'
   return (value as { type: string }).type
 }
 

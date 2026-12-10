@@ -36,7 +36,7 @@ export type AssetRefusalReason =
 
 export interface AssetRefusal {
   url: string
-  origin?: string
+  origin?: string | undefined
   kind: FetchKind
   reason: AssetRefusalReason
   message: string

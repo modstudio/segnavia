@@ -139,9 +139,9 @@ export function persistedFontManifestWithReferences(fonts: FontManifest | undefi
 export interface FontFailure {
   font: string
   family: string
-  weight?: FontWeight
-  style?: string
-  unicodeRange?: string
+  weight?: FontWeight | undefined
+  style?: string | undefined
+  unicodeRange?: string | undefined
   reason: 'unsupplied' | 'unloaded'
 }
 
@@ -191,16 +191,16 @@ interface FontFaceBase {
   family: string
   format: FontFormat
   // A CSS font-weight: 'normal' or 'bold', an integer 1-1000, or two such integers low then high separated by one space (a variable-font range).
-  weight?: number | string
-  style?: 'normal' | 'italic'
-  unicodeRange?: string
+  weight?: number | string | undefined
+  style?: 'normal' | 'italic' | undefined
+  unicodeRange?: string | undefined
 }
 
 export type FontFace = FontFaceBase &
   (
     | {
         data: Uint8Array
-        postscriptName?: string
+        postscriptName?: string | undefined
       }
     | {
         url: string
@@ -212,8 +212,8 @@ export type ByteFontFace = Extract<FontFace, { data: Uint8Array }>
 export interface AppFont {
   family: string
   faces: FontFace[]
-  generic?: FontGeneric
-  present?: true
+  generic?: FontGeneric | undefined
+  present?: true | undefined
 }
 
 export interface FontSource {

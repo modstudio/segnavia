@@ -300,10 +300,12 @@ test('part-title variables name an existing document part', () => {
 
 test('content variable node schema excludes part', () => {
   const schema = z.toJSONSchema(VariableNode, { io: 'input' }) as {
-    oneOf?: { oneOf?: { properties?: Record<string, unknown> }[] }[]
+    oneOf?: { oneOf?: { properties?: Record<string, unknown> | undefined }[] | undefined }[] | undefined
   }
-  const content = schema.oneOf?.[0]?.oneOf?.find((arm) => (arm.properties?.from as { const?: string } | undefined)?.const === 'content')
-  expect(content?.properties?.part).toEqual({ not: {} })
+  const content = schema.oneOf?.[0]?.oneOf?.find(
+    (arm) => (arm.properties?.['from'] as { const?: string | undefined } | undefined)?.const === 'content',
+  )
+  expect(content?.properties?.['part']).toEqual({ not: {} })
 })
 
 test('parses declared metadata variables and refuses invalid declarations with remedies', () => {

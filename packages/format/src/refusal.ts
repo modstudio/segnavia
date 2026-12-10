@@ -2,15 +2,15 @@ export type AdviceFor = 'author' | 'host'
 
 export interface RefusalCause {
   code: string
-  subject?: string
+  subject?: string | undefined
   message: string
-  adviceFor?: AdviceFor
+  adviceFor?: AdviceFor | undefined
 }
 
 export interface RefusalOptions {
-  subject?: string
-  refusals?: readonly RefusalCause[]
-  cause?: unknown
+  subject?: string | undefined
+  refusals?: readonly RefusalCause[] | undefined
+  cause?: unknown | undefined
 }
 
 export class Refusal extends Error {

@@ -1,19 +1,19 @@
 export interface FontCoverageDeclaration {
-  weight?: number | readonly [number, number]
-  style?: 'normal' | 'italic'
-  unicodeRange?: string
+  weight?: number | readonly [number, number] | undefined
+  style?: 'normal' | 'italic' | undefined
+  unicodeRange?: string | undefined
 }
 
 export interface FontCoverageFace {
-  weight?: number | string | readonly [number, number]
-  style?: string
-  unicodeRange?: string
+  weight?: number | string | readonly [number, number] | undefined
+  style?: string | undefined
+  unicodeRange?: string | undefined
 }
 
 export interface FontCoverageGap {
   weight: number | [number, number]
-  style?: 'normal' | 'italic'
-  unicodeRange?: string
+  style?: 'normal' | 'italic' | undefined
+  unicodeRange?: string | undefined
 }
 
 /**

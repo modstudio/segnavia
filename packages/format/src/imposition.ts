@@ -76,11 +76,11 @@ function columnXMm(imposition: Imposition, column: number, widths: number[], pap
 }
 
 export interface PiecePress {
-  bleed?: number
-  safe?: number
+  bleed?: number | undefined
+  safe?: number | undefined
 }
 
-export function sharedImpositionPress(pieces: readonly { print?: PiecePress }[]): PiecePress {
+export function sharedImpositionPress(pieces: readonly { print?: PiecePress | undefined }[]): PiecePress {
   const first = { bleed: pieces[0]?.print?.bleed ?? 0, safe: pieces[0]?.print?.safe ?? 0 }
   for (let index = 1; index < pieces.length; index++) {
     const current = { bleed: pieces[index]?.print?.bleed ?? 0, safe: pieces[index]?.print?.safe ?? 0 }
@@ -297,14 +297,14 @@ export function impose(imposition: Imposition, pageCount: number, press: PiecePr
   return { paper, papers, sides, placements }
 }
 
-function trimDiffers(page: { print?: Print }, placement: ImpositionPlacement): boolean {
+function trimDiffers(page: { print?: Print | undefined }, placement: ImpositionPlacement): boolean {
   if (!page.print) return false
   const trim = sheetMm(page.print)
   return Math.abs(trim.width - placement.trim.width) > 0.01 || Math.abs(trim.height - placement.trim.height) > 0.01
 }
 
 export function fitPage(
-  page: { size: Page['size']; print?: Print },
+  page: { size: Page['size']; print?: Print | undefined },
   placement: ImpositionPlacement,
   fit: 'contain' | 'cover',
   pageWidths?: PageWidths,

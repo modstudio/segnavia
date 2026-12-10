@@ -160,8 +160,8 @@ function setDefinitionSample(
 ): void {
   candidate[collection] = [DOCUMENT_NODE_SAMPLES[type](seed)]
   if (collection !== 'conditions') return
-  candidate.editions = [{ type: 'edition', id: `condition-edition-${seed}`, name: 'default', conditions: ['edition'] }]
-  candidate.defaultEdition = 'default'
+  candidate['editions'] = [{ type: 'edition', id: `condition-edition-${seed}`, name: 'default', conditions: ['edition'] }]
+  candidate['defaultEdition'] = 'default'
 }
 
 export function generatedCandidateDocuments(seed: number): DocumentValue[] {
@@ -173,7 +173,7 @@ export function generatedCandidateDocuments(seed: number): DocumentValue[] {
       if (collection && (profile.definitions as readonly string[]).includes(collection)) {
         setDefinitionSample(candidate, collection, type, seed)
       } else if (!collection && (profile.children as readonly string[]).includes(type)) {
-        candidate.children =
+        candidate['children'] =
           kind === 'book' && type === 'contents'
             ? [
                 { type: 'division', name: 'front', children: [DOCUMENT_NODE_SAMPLES.contents(seed)] },
@@ -287,7 +287,7 @@ function styleEdit(edited: DocumentValue, remove: boolean): boolean {
 
 function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'within' | 'across', seed: number): boolean {
   if (edited.kind !== 'book') return false
-  const root = edited.children as (Record<string, unknown> & { type: string; id: string; children?: unknown[] })[]
+  const root = edited.children as (Record<string, unknown> & { type: string; id: string; children?: unknown[] | undefined })[]
   const held = root.length > 0 && root.every((node) => node.type === 'division') ? (root[0]?.children as typeof root) : root
   if (mode === 'insert') {
     held.push(DOCUMENT_NODE_SAMPLES.part(seed + 20_000) as never)

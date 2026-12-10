@@ -116,4 +116,4 @@ export const Imposition = z
   })
   .transform(({ bleed: _bleed, safe: _safe, ...imposition }) => resolveImposition(imposition))
 export type Imposition = z.infer<typeof Imposition>
-export type ImpositionInput = z.input<typeof Imposition> & { bleed?: never; safe?: never }
+export type ImpositionInput = z.input<typeof Imposition> & { bleed?: never | undefined; safe?: never | undefined }

@@ -13,9 +13,9 @@ export interface AnchorSource {
 
 export interface DocumentDayOptions {
   moment: number
-  hostMoment?: number
-  hostZone?: Zone
-  anchors?: AnchorSource
+  hostMoment?: number | undefined
+  hostZone?: Zone | undefined
+  anchors?: AnchorSource | undefined
   signal: AbortSignal
 }
 

@@ -110,15 +110,15 @@ function documentLimits(value: unknown, ctx: z.RefinementCtx): unknown {
         : unknownMessage('document', REMOVED_LIMIT_NAMES[key] ? key : field),
     })
   }
-  if (source.pages !== undefined && invalidInteger(source.pages)) {
+  if (source['pages'] !== undefined && invalidInteger(source['pages'])) {
     ctx.addIssue({ code: 'custom', path: ['pages'], message: integerMessage('document', 'limits.pages') })
   }
-  if (source.descriptionTextChars !== undefined && invalidInteger(source.descriptionTextChars)) {
+  if (source['descriptionTextChars'] !== undefined && invalidInteger(source['descriptionTextChars'])) {
     ctx.addIssue({ code: 'custom', path: ['descriptionTextChars'], message: integerMessage('document', 'limits.descriptionTextChars') })
   }
   return {
-    ...(source.pages === undefined ? {} : { pages: source.pages }),
-    ...(source.descriptionTextChars === undefined ? {} : { descriptionTextChars: source.descriptionTextChars }),
+    ...(source['pages'] === undefined ? {} : { pages: source['pages'] }),
+    ...(source['descriptionTextChars'] === undefined ? {} : { descriptionTextChars: source['descriptionTextChars'] }),
   }
 }
 
@@ -155,7 +155,7 @@ export function resolveLimits(document: DocumentLimits | undefined, host: Limits
 
 interface UnknownKeysIssue {
   code: string
-  keys?: string[]
+  keys?: string[] | undefined
 }
 
 function limitsUnknownMessage(issue: UnknownKeysIssue, subject: string, prefix = ''): string | undefined {
@@ -236,7 +236,7 @@ const TEXT = Object.fromEntries(
     ...INPUT_LIMITS.map(({ measure, ...text }) => ({ measure: `input.${measure}`, ...text })),
     ...FONT_SOURCE_LIMITS.map(({ measure, ...text }) => ({ measure: `fontSource.${measure}`, ...text })),
   ].map(({ measure, ...text }) => [measure, text]),
-) as Record<LimitMeasure, { subject: string; unit: string; clearing?: string }>
+) as Record<LimitMeasure, { subject: string; unit: string; clearing?: string | undefined }>
 
 const PAGE_CLEAR: Record<PageLimitSource, string> = {
   document: 'declare a higher limits.pages on the document, or shorten the content',
@@ -245,18 +245,18 @@ const PAGE_CLEAR: Record<PageLimitSource, string> = {
 }
 
 export interface LimitRefusalOptions {
-  where?: string
-  pagesSource?: PageLimitSource
-  setting?: string
+  where?: string | undefined
+  pagesSource?: PageLimitSource | undefined
+  setting?: string | undefined
   /** The actual is a lower bound: the measurement stopped once it passed the limit. */
-  atLeast?: boolean
+  atLeast?: boolean | undefined
 }
 
 export interface LimitExceeded {
   measure: LimitMeasure
   limit: number
   actual: number
-  where?: string
+  where?: string | undefined
   message: string
 }
 

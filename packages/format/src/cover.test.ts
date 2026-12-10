@@ -17,19 +17,21 @@ import {
 } from './index.ts'
 
 interface PageDocumentFields {
-  html?: string
-  id?: string
-  lang?: string
-  dir?: 'ltr' | 'rtl'
-  scripts?: 'refuse' | 'sandboxed'
-  brand?: string
-  print?: {
-    paper: { width: number; height: number; unit: 'mm' | 'pt' }
-    orientation?: 'portrait' | 'landscape'
-    bleed?: number
-    safe?: number
-    marks?: boolean
-  }
+  html?: string | undefined
+  id?: string | undefined
+  lang?: string | undefined
+  dir?: 'ltr' | 'rtl' | undefined
+  scripts?: 'refuse' | 'sandboxed' | undefined
+  brand?: string | undefined
+  print?:
+    | {
+        paper: { width: number; height: number; unit: 'mm' | 'pt' }
+        orientation?: 'portrait' | 'landscape' | undefined
+        bleed?: number | undefined
+        safe?: number | undefined
+        marks?: boolean | undefined
+      }
+    | undefined
 }
 
 const pageDocument = ({ html = '', id, lang, dir, scripts, brand, print }: PageDocumentFields = {}) => ({
@@ -153,7 +155,7 @@ describe('Cover', () => {
   })
 
   test('publishes the page Document input in the cover JSON Schema', () => {
-    const schema = jsonSchemas().cover as { properties?: { page?: unknown } }
+    const schema = jsonSchemas()['cover'] as { properties?: { page?: unknown | undefined } | undefined }
     expect(schema.properties?.page).toMatchObject({
       type: 'object',
       properties: { type: { const: 'document' }, kind: expect.any(Object) },

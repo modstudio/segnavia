@@ -150,10 +150,10 @@ export type BookDivision = 'front' | 'body' | 'end'
 interface BookSectionLocation {
   ancestry: {
     name: string
-    title?: RunTextValue
+    title?: RunTextValue | undefined
     id: string
-    number?: z.infer<typeof StructureNumber>
-    numbering?: z.infer<typeof PartNumbering>
+    number?: z.infer<typeof StructureNumber> | undefined
+    numbering?: z.infer<typeof PartNumbering> | undefined
   }[]
   depth: number
   path: (string | number)[]
@@ -168,7 +168,7 @@ export function isPart(entry: BookItem): entry is Part {
 export interface BookDivisions {
   frontMatter: BookItem[]
   body: BookItem[]
-  bodyKey?: 'body' | 'chapters'
+  bodyKey?: 'body' | 'chapters' | undefined
   endMatter: BookItem[]
 }
 
@@ -246,9 +246,9 @@ export function isChapter(entry: BookChapterEntry): entry is Chapter {
 interface NamedSection {
   label: string
   path: (string | number)[]
-  parentRules?: ParentRules
-  legacyParents?: unknown
-  templated?: TemplatedSection
+  parentRules?: ParentRules | undefined
+  legacyParents?: unknown | undefined
+  templated?: TemplatedSection | undefined
 }
 
 interface Issue {
@@ -347,7 +347,7 @@ export function bookParentIssues(
   book: BookDivisions & {
     mode: 'continuous' | 'paginated'
     parentPages: ParentPage[]
-    parentRules?: ParentRules
+    parentRules?: ParentRules | undefined
     templates: BookTemplate[]
   },
 ): { path: (string | number)[]; message: string }[] {

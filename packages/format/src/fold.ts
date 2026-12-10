@@ -20,15 +20,15 @@ interface Edges {
 }
 
 export interface FoldDraft {
-  fold?: FoldKind
-  panels?: number[]
-  columns?: number
-  rows?: number
-  sides?: 'one' | 'two'
+  fold?: FoldKind | undefined
+  panels?: number[] | undefined
+  columns?: number | undefined
+  rows?: number | undefined
+  sides?: 'one' | 'two' | undefined
   fill: 'sequence' | 'repeat'
   skip: number
   gap: { column: number; row: number }
-  cell: { width?: number; height: number }
+  cell: { width?: number | undefined; height: number }
   paper: Paper
   orientation: Orientation
   unit: PaperUnit

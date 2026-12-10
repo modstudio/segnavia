@@ -57,10 +57,10 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
   if (typeof value !== 'object' || value === null) return []
   const input = value as Record<string, unknown>
   const roots = [
-    ['frontMatter', input.frontMatter],
-    ['body', input.body],
-    ['chapters', input.chapters],
-    ['endMatter', input.endMatter],
+    ['frontMatter', input['frontMatter']],
+    ['body', input['body']],
+    ['chapters', input['chapters']],
+    ['endMatter', input['endMatter']],
   ] as const
   const stack: { value: unknown; path: (string | number)[]; depth: number }[] = []
   for (const [key, entries] of roots) {
@@ -81,7 +81,7 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
       })
       continue
     }
-    const children = (current.value as Record<string, unknown>).children
+    const children = (current.value as Record<string, unknown>)['children']
     if (!Array.isArray(children)) continue
     children.forEach((child, index) => {
       stack.push({ value: child, path: [...current.path, 'children', index], depth })

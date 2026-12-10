@@ -12,7 +12,7 @@ export type BoardItemFact =
   | { kind: 'shot'; size: MeasuredSize }
 
 export interface BoardShapesOptions {
-  measureLabel?: (text: string, direction: Board['direction'], width: number | undefined) => MeasuredSize | undefined
+  measureLabel?: ((text: string, direction: Board['direction'], width: number | undefined) => MeasuredSize | undefined) | undefined
 }
 
 export interface ComputedBoardShapes {

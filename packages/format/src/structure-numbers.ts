@@ -4,13 +4,13 @@ import { formatNumber, isHebrew, type NumberSystem } from './numbering.ts'
 export interface StructureNumberValue {
   level: 'part' | 'chapter'
   count: number
-  text?: string
+  text?: string | undefined
 }
 
 export interface StructureNumberSettings {
-  lang?: string
-  parts?: { style?: NumberSystem }
-  chapters?: { style?: NumberSystem }
+  lang?: string | undefined
+  parts?: { style?: NumberSystem | undefined } | undefined
+  chapters?: { style?: NumberSystem | undefined } | undefined
 }
 
 type Level = StructureNumberValue['level']
@@ -68,7 +68,7 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
 
 function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSettings, state: NumberState): void {
   if (!isChapterSection(section)) return
-  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false }
+  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false | undefined }
   if (entry.number === false) return
   const owner = [...section.ancestry].reverse().find((part) => part.numbering?.chapters?.restart !== undefined)
   if (owner && !state.restartedParts.has(owner.id)) {

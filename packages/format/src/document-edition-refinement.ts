@@ -9,7 +9,7 @@ interface EditionDocument {
   children: DocumentNode[]
   conditions: { name: string }[]
   editions: { name: string; conditions: string[] }[]
-  defaultEdition?: string
+  defaultEdition?: string | undefined
   parentPages: ParentPageNode[]
   templates: TemplateNode[]
 }

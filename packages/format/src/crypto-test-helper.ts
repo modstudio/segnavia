@@ -5,6 +5,6 @@ export async function withCrypto<T>(crypto: Crypto | undefined, run: () => T | P
     return await run()
   } finally {
     if (descriptor) Object.defineProperty(globalThis, 'crypto', descriptor)
-    else delete (globalThis as { crypto?: Crypto }).crypto
+    else delete (globalThis as { crypto?: Crypto | undefined }).crypto
   }
 }

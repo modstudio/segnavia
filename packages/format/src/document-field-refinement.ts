@@ -2,8 +2,8 @@ import type { z } from 'zod'
 import { renamedParentRulesFieldIssue } from './parent-rules.ts'
 
 interface UnsupportedDocumentFields {
-  rules?: unknown
-  templates: readonly { parents?: unknown }[]
+  rules?: unknown | undefined
+  templates: readonly { parents?: unknown | undefined }[]
 }
 
 export function refineUnsupportedDocumentFields(document: UnsupportedDocumentFields, ctx: z.RefinementCtx): void {

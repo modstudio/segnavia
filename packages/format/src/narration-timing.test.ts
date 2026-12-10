@@ -11,7 +11,7 @@ const textNarration = { kind: 'text' as const, text: 'Hello there' }
 
 describe('text narration timing', () => {
   test('publishes the narration union as JSON Schema', () => {
-    expect(jsonSchemas().narration).toHaveProperty('anyOf')
+    expect(jsonSchemas()['narration']).toHaveProperty('anyOf')
   })
 
   test('keeps an existing voiced narration unchanged when kind is absent', () => {

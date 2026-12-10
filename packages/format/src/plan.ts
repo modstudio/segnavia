@@ -78,7 +78,7 @@ const PlanShape = z.object({
 })
 
 export interface PlanParseOptions {
-  limits?: Pick<Limits, 'pages'> & { pagesSource?: PageLimitSource }
+  limits?: (Pick<Limits, 'pages'> & { pagesSource?: PageLimitSource | undefined }) | undefined
 }
 
 function structurallyConsistentPlan(plan: z.infer<typeof PlanShape>, ctx: z.RefinementCtx): void {

@@ -14,6 +14,6 @@ function rootDirection(html: string): Direction | undefined {
 }
 
 /** Resolves a page from its authored root dir, page dir, language, visible text, then an ltr fallback. */
-export function pageDirection(page: { dir?: Direction; lang?: string; html: string }): TextDirection {
+export function pageDirection(page: { dir?: Direction | undefined; lang?: string | undefined; html: string }): TextDirection {
   return resolveDirection(rootDirection(page.html) ?? page.dir, page.lang, htmlTextSample(page.html))
 }

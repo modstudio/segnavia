@@ -33,7 +33,7 @@ const SlotDeclarationShape = {
 } as const
 
 function validateOverflow(
-  slot: { type: SlotType; overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number },
+  slot: { type: SlotType; overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number | undefined },
   ctx: z.RefinementCtx,
 ) {
   if ((slot.type === 'qr' || slot.type === 'image') && slot.overflow !== 'wrap') {
@@ -47,11 +47,13 @@ function validateOverflow(
   }
 }
 
-const withOverflowDefaults = <T extends { overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number }>(slot: T) =>
+const withOverflowDefaults = <T extends { overflow: 'shrink' | 'truncate' | 'wrap' | 'refuse'; minSize?: number | undefined }>(slot: T) =>
   slot.overflow === 'shrink' ? { ...slot, minSize: slot.minSize ?? 6 } : slot
 
 export const SlotDeclaration = closedObject(SlotDeclarationShape).superRefine(validateOverflow).transform(withOverflowDefaults)
-export type SlotDeclaration = Omit<z.infer<typeof SlotDeclaration>, 'overflow'> & { overflow?: z.infer<typeof SlotDeclaration>['overflow'] }
+export type SlotDeclaration = Omit<z.infer<typeof SlotDeclaration>, 'overflow'> & {
+  overflow?: z.infer<typeof SlotDeclaration>['overflow'] | undefined
+}
 export const SlotDeclarationInput = closedObject(SlotDeclarationShape).superRefine(validateOverflow).transform(withOverflowDefaults)
 export type SlotDeclarationInput = z.input<typeof SlotDeclarationInput>
 
@@ -81,7 +83,7 @@ export type FillValues = z.infer<typeof FillValues>
 
 export interface Fill {
   id: string
-  label?: string
+  label?: string | undefined
   values: FillValues
 }
 
@@ -109,16 +111,16 @@ export interface SlotReport {
 
 export interface SlotsOptions {
   /** Values belonging only to this design; they override the selected fill per declared key. */
-  overrides?: FillValues
+  overrides?: FillValues | undefined
   /** The fill selected from a host data source; fill values override it per declared key. */
-  source?: Fill
+  source?: Fill | undefined
   /** Resolves source values for the document's established day. Mutually exclusive with source. */
-  resolve?: (context: { day: AsOfDay; signal: AbortSignal }) => Promise<Fill | undefined>
-  fill?: Fill
-  declarations?: SlotDeclarationInput[]
+  resolve?: ((context: { day: AsOfDay; signal: AbortSignal }) => Promise<Fill | undefined>) | undefined
+  fill?: Fill | undefined
+  declarations?: SlotDeclarationInput[] | undefined
   /** Resolve an asset without network access. Hosts should honor the signal so timed-out renders stop this work promptly. */
-  resolveAsset?: (ref: string, options: { signal: AbortSignal }) => Promise<string>
-  report?: (report: SlotReport) => void
+  resolveAsset?: ((ref: string, options: { signal: AbortSignal }) => Promise<string>) | undefined
+  report?: ((report: SlotReport) => void) | undefined
 }
 
 export function mergeSlotDeclarations(...groups: readonly (readonly SlotDeclaration[])[]): SlotDeclaration[] {

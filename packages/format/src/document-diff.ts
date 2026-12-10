@@ -137,12 +137,12 @@ function placeBoardMembers(current: string[], desired: readonly string[], sectio
 }
 
 function appendBoardSectionChanges(old: Node, node: Node, ops: DocumentOp[]): void {
-  const current = [...(old.items as string[])]
-  const desired = node.items as string[]
+  const current = [...(old['items'] as string[])]
+  const desired = node['items'] as string[]
   removeBoardMembers(current, desired, node.id, ops)
   placeBoardMembers(current, desired, node.id, ops)
-  const from = (old.cells as Extract<DocumentOp, { type: 'setCells' }>['from'] | undefined) ?? null
-  const to = (node.cells as Extract<DocumentOp, { type: 'setCells' }>['to'] | undefined) ?? null
+  const from = (old['cells'] as Extract<DocumentOp, { type: 'setCells' }>['from'] | undefined) ?? null
+  const to = (node['cells'] as Extract<DocumentOp, { type: 'setCells' }>['to'] | undefined) ?? null
   if (!sameValue(from, to)) ops.push({ type: 'setCells', section: node.id, from: structuredClone(from), to: structuredClone(to) })
 }
 

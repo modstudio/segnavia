@@ -10,16 +10,16 @@ const GRID_WIDTH_REMEDY = 'reduce the horizontal margins, columns, cell width or
 const GRID_HEIGHT_REMEDY = 'reduce the vertical margins, rows, cell height or row gap'
 
 export interface OverflowAxis {
-  path?: (string | number)[]
-  subject?: string
-  remedy?: string
+  path?: (string | number)[] | undefined
+  subject?: string | undefined
+  remedy?: string | undefined
 }
 
 export function refuseOverflow(
   ctx: IssueCtx,
   paper: { width: number; height: number },
-  used: { width?: number; height?: number },
-  axis: { width?: OverflowAxis; height?: OverflowAxis } = {},
+  used: { width?: number | undefined; height?: number | undefined },
+  axis: { width?: OverflowAxis | undefined; height?: OverflowAxis | undefined } = {},
 ): void {
   const width = used.width
   if (width !== undefined && width - paper.width > PAPER_FIT_TOLERANCE_MM) {

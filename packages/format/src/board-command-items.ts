@@ -30,7 +30,7 @@ function addShape(
   context: CommandContext,
   command: BoardCommandOf<'item-add'>,
   id: string,
-): { shapes: BoardShapes; provisionalId?: string } {
+): { shapes: BoardShapes; provisionalId?: string | undefined } {
   const sameAddress = context.board.items.find((item) => item.address === command.address)
   if (sameAddress && sameAddress.kind !== command.kind)
     throw new BoardCommandRefusal(

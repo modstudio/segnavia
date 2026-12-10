@@ -37,7 +37,7 @@ export const PageSize = z.union([LegacyFluidPageSize, PixelSize, FlowingPageSize
 export type PageSize = z.infer<typeof PageSize>
 
 export interface ResolvedPageWidth {
-  measure?: number
+  measure?: number | undefined
   viewportWidth: number
 }
 
@@ -99,9 +99,9 @@ const BODY_SHORTHANDS = [
 ] as const
 
 function bodyChoices(page: {
-  body?: PageBody
-  html?: string
-  markdown?: string
+  body?: PageBody | undefined
+  html?: string | undefined
+  markdown?: string | undefined
 }): { field: 'body' | 'html' | 'markdown'; body: PageBody }[] {
   return [
     ...(page.body === undefined ? [] : [{ field: 'body' as const, body: page.body }]),

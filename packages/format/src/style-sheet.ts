@@ -151,7 +151,7 @@ export function readCompositionStyle(properties: CompositionCustomProperties): P
 type TextStyleProperty = Exclude<keyof typeof TextStyleShape, 'kind' | 'basedOn'>
 interface TextStylePropertyFact {
   kinds: readonly TextStyleKind[]
-  tokenGroup?: TextStyleTokenGroup
+  tokenGroup?: TextStyleTokenGroup | undefined
   cssProperty: string
 }
 
