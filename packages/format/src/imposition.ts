@@ -1,5 +1,6 @@
 import { foldCellPages, foldPageCountMessage } from './fold.ts'
 import { refuseSafe } from './imposition-fit.ts'
+import { impositionPlacementBoxes } from './imposition-placement-boxes.ts'
 import type { PiecePress } from './imposition-press.ts'
 import type { Imposition } from './imposition-schema.ts'
 import { type Page, type PageWidths, resolvePageWidth } from './page.ts'
@@ -128,18 +129,7 @@ function placementAt({ imposition, paper, cell, page, paperSize, press }: Placem
     row,
     trim,
     bleed: roundedBleed,
-    bleedBox: {
-      x: roundMillimeters(x - bleed.left),
-      y: roundMillimeters(y - bleed.top),
-      width: roundMillimeters(cellWidth + bleed.left + bleed.right),
-      height: roundMillimeters(cellHeight + bleed.top + bleed.bottom),
-    },
-    safeBox: {
-      x: roundMillimeters(x + safe),
-      y: roundMillimeters(y + safe),
-      width: roundMillimeters(cellWidth - safe * 2),
-      height: roundMillimeters(cellHeight - safe * 2),
-    },
+    ...impositionPlacementBoxes({ x, y, width: cellWidth, height: cellHeight, bleed, safe }),
     clipped,
   }
 }

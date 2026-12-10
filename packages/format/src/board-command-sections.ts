@@ -53,9 +53,33 @@ function membershipAdjustments(context: CommandContext, ids: readonly string[], 
   )
 }
 
-function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-add'>): CommandResult {
+interface AddedSectionInput {
+  context: CommandContext
+  command: BoardCommandOf<'section-add'>
+  id: string
+  ids: string[]
+  start: { x: number; y: number }
+  layout: BoardSection['layout']
+}
+
+function addedSection({ context, command, id, ids, start, layout }: AddedSectionInput): BoardSection {
+  return {
+    id,
+    title: command.title,
+    layout,
+    items: ids,
+    rectangle: { x: boardStartX(context.board.direction, start.x, SECTION_MIN_SIZE.width), y: start.y, ...SECTION_MIN_SIZE },
+    ...(layout === 'auto' ? { cells: cellsInOrder(ids, defaultGridColumns(ids.length)) } : {}),
+  }
+}
+
+function addedSectionIdentity(context: CommandContext, command: BoardCommandOf<'section-add'>): ReturnType<typeof newEntityId> {
   requireUniqueTitle(context.board, command.title)
-  const identity = newEntityId(context, command.id, 'section')
+  return newEntityId(context, command.id, 'section')
+}
+
+function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-add'>): CommandResult {
+  const identity = addedSectionIdentity(context, command)
   const members = resolveItems(context.board, command.items ?? [])
   const ids = members.map((item) => item.id)
   for (const id of ids) requireItemShape(context.shapes, id)
@@ -67,15 +91,7 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
   adjustments.push(...membershipAdjustments(context, ids, identity.id))
   const removed = removeFromGrid(context.board, context.shapes, ids)
   const start = ids.length ? memberStart(removed, context, ids) : { x: 0, y: 0 }
-  const columns = defaultGridColumns(ids.length)
-  const section: BoardSection = {
-    id: identity.id,
-    title: command.title,
-    layout,
-    items: ids,
-    rectangle: { x: boardStartX(context.board.direction, start.x, SECTION_MIN_SIZE.width), y: start.y, ...SECTION_MIN_SIZE },
-    ...(layout === 'auto' ? { cells: cellsInOrder(ids, columns) } : {}),
-  }
+  const section = addedSection({ context, command, id: identity.id, ids, start, layout })
   let intended: Board = { ...removed, sections: [...removed.sections, section] }
   intended = layout === 'auto' ? layoutSection(intended, context.shapes, identity.id) : fitSection(intended, context.shapes, identity.id)
   if (ids.length > 0 && !command.target && context.board.direction === 'rtl') {
