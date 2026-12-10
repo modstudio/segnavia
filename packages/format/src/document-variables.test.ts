@@ -77,7 +77,10 @@ test('refuses a data-motif field on an element without data-motif', () => {
       children: [{ type: 'page', body: { html: '<h1 data-motif-title="Held">Title</h1>' } }],
     }),
   ).toThrow(
-    /children\[0\]: <h1> \\"data-motif-title\\" needs data-motif on the same element; add data-motif or remove \\"data-motif-title\\" to clear this refusal/,
+    new RegExp(
+      'children\\[0\\]: <h1> \\\\"data-motif-title\\\\" needs data-motif on the same element; add data-motif or remove ' +
+        '\\\\"data-motif-title\\\\" to clear this refusal',
+    ),
   )
 })
 
@@ -95,7 +98,10 @@ test('refuses retired slot paths while leaving host-declared paths for the merge
   expect(() =>
     Document.parse({ ...base, children: [{ type: 'flow', title: 'Section', html: '<p data-slot-value="printedPage.number">Body</p>' }] }),
   ).toThrow(
-    /retired slot path.*printedPage\.number.*printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal/,
+    new RegExp(
+      'retired slot path.*printedPage\\.number.*printed-page paths were replaced by folio and pages variables placed through ' +
+        'head templates; declare a variable and place it to clear this refusal',
+    ),
   )
   expect(() =>
     Document.parse({
@@ -324,7 +330,8 @@ test('parses declared metadata variables and refuses invalid declarations with r
   for (const field of ['lang', 'Title']) {
     expect(() => Document.parse({ ...base, variables: [{ type: 'variable', name: 'reserved', kind: 'meta', field }] })).toThrow(
       new RegExp(
-        `unknown metadata field.*${field}.*choose a metadata.extra key accepted by DocumentMetadata, or remove the variable.*clear this refusal`,
+        `unknown metadata field.*${field}.*choose a metadata.extra key accepted by DocumentMetadata, or remove the variable.*` +
+          'clear this refusal',
       ),
     )
   }

@@ -113,7 +113,8 @@ describe('limitRefusal', () => {
 
   test('names a lower-bound actual as at least', () => {
     expect(limitRefusal('sheets', 3, 2, { atLeast: true })).toBe(
-      "The PDF is at least 3 sheets, above the sheets limit of 2; raise the host's limits.sheets, or reduce the content to clear this refusal.",
+      "The PDF is at least 3 sheets, above the sheets limit of 2; raise the host's limits.sheets, or reduce the content to clear " +
+        'this refusal.',
     )
   })
 

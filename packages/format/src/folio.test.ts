@@ -164,7 +164,10 @@ describe('folio computation', () => {
           setup(builder) {
             builder.onResolve({ filter: /^virtual:folio-script$/ }, () => ({ path: 'folio-script', namespace: 'virtual' }))
             builder.onLoad({ filter: /.*/, namespace: 'virtual' }, () => ({
-              contents: `import { folioScript } from ${JSON.stringify(`${import.meta.dir}/folio.ts`)}; export const script = folioScript();`,
+              contents: [
+                `import { folioScript } from ${JSON.stringify(`${import.meta.dir}/folio.ts`)}; `,
+                'export const script = folioScript();',
+              ].join(''),
               loader: 'ts',
             }))
           },

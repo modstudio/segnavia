@@ -14,7 +14,8 @@ test('slotless templates name the record values and slots that clear the refusal
   if (result.success) throw new Error('expected the slotless record template to be refused')
   if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
   expect(result.error.issues[0]?.message).toBe(
-    'template row has no slots, so record entry\'s values "name", "role" cannot be placed; declare slots "name", "role" on template row to clear this refusal',
+    'template row has no slots, so record entry\'s values "name", "role" cannot be placed; declare slots "name", "role" on ' +
+      'template row to clear this refusal',
   )
 })
 
@@ -59,7 +60,8 @@ test.each([
   ['comment-only marker', '<article><!-- <div data-record-body></div> --></article>', 'has no data-record-body elements'],
   [
     'script and style markers',
-    '<article><script>const marker = "<div data-record-body></div>"</script><style>.x::after { content: "<div data-record-body></div>" }</style></article>',
+    '<article><script>const marker = "<div data-record-body></div>"</script>' +
+      '<style>.x::after { content: "<div data-record-body></div>" }</style></article>',
     'has no data-record-body elements',
   ],
   ['several markers', '<div data-record-body></div><div data-record-body></div>', 'has 2 data-record-body elements'],

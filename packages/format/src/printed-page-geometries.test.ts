@@ -41,6 +41,7 @@ test('refuses an undeclared printed section geometry by section and name', () =>
   expect(() =>
     printedSectionPapers({ ...source, printedPages: { parents: [], sections: [{ id: 'missing', pageGeometry: 'large' }] } }),
   ).toThrow(
-    'Section "missing" names unknown page geometry "large"; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.',
+    'Section "missing" names unknown page geometry "large"; declare it in style.pageGeometries, or remove pageGeometry to clear ' +
+      'this refusal.',
   )
 })

@@ -19,7 +19,8 @@ describe('placement cycles', () => {
   test('refuses with the full chain and the remedy', () => {
     expect(() => checkPlacementCycles({ a: ['b'], b: ['c'], c: ['a'] })).toThrow(PlacementRefusedError)
     expect(() => checkPlacementCycles({ a: ['b'], b: ['c'], c: ['a'] })).toThrow(
-      'address could not be accepted because the placement chain a → b → c → a is a cycle; remove any one placement in the chain to clear this refusal',
+      'address could not be accepted because the placement chain a → b → c → a is a cycle; remove any one placement in the chain ' +
+        'to clear this refusal',
     )
   })
 })

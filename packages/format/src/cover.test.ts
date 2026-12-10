@@ -153,7 +153,8 @@ describe('Cover', () => {
         },
       }),
     ).toThrow(
-      'a cover page body must be stored HTML in body.html; pass the Document through @segnavia/html parseDocument first, or give the page an html body, to clear this refusal',
+      'a cover page body must be stored HTML in body.html; pass the Document through @segnavia/html parseDocument first, or give ' +
+        'the page an html body, to clear this refusal',
     )
   })
 

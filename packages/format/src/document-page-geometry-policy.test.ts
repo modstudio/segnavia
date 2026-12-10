@@ -11,7 +11,8 @@ describe('page geometry policy', () => {
       {
         path: ['body', 0, 'pageGeometry'],
         message:
-          'Section "Chapter (chapter)" names unknown page geometry "missing"; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.',
+          'Section "Chapter (chapter)" names unknown page geometry "missing"; declare it in style.pageGeometries, or remove ' +
+          'pageGeometry to clear this refusal.',
       },
     ])
   })

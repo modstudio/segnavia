@@ -45,10 +45,12 @@ test('every resolved parent page must leave a positive text area', () => {
   expect(result.success).toBe(false)
   if (!result.success) {
     expect(result.error.issues.map((issue) => issue.message)).toContain(
-      'parent page "closed" has top and bottom margins totaling 210mm on paper 210mm high; reduce the vertical margins to leave a text area',
+      'parent page "closed" has top and bottom margins totaling 210mm on paper 210mm high; reduce the vertical margins to leave ' +
+        'a text area',
     )
     expect(result.error.issues.map((issue) => issue.message)).toContain(
-      'parent page "closed" has inner and outer margins totaling 148mm on paper 148mm wide; reduce the horizontal margins to leave a text area',
+      'parent page "closed" has inner and outer margins totaling 148mm on paper 148mm wide; reduce the horizontal margins to ' +
+        'leave a text area',
     )
   }
 })

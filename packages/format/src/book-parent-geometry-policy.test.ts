@@ -16,7 +16,8 @@ test('a named parent whose text area does not fit names the section, parent, pap
     {
       path: ['body', 1],
       message:
-        'Section "Wide" names parent page "narrow", whose -20.6mm by 195.9mm text area does not fit on 279.4mm by 215.9mm paper; reduce the parent margins, use larger paper, or remove that parent to clear this refusal.',
+        'Section "Wide" names parent page "narrow", whose -20.6mm by 195.9mm text area does not fit on 279.4mm by 215.9mm paper; ' +
+        'reduce the parent margins, use larger paper, or remove that parent to clear this refusal.',
     },
   ])
 })
