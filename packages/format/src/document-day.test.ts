@@ -9,6 +9,11 @@ const source = (resolve: AnchorSource['resolve'], choices = ['shabbos']): Anchor
   resolve,
 })
 
+function errorMessage(value: unknown): string {
+  if (!(value instanceof Error)) throw new Error('expected document day resolution to fail')
+  return value.message
+}
+
 describe('resolveDocumentDay', () => {
   test('returns fixed and current days without an anchor source', async () => {
     expect(await resolveDocumentDay({ kind: 'fixed', date: '2026-11-10' }, { moment, signal })).toEqual({
@@ -64,10 +69,10 @@ describe('resolveDocumentDay', () => {
   ])('refuses a %s with the anchor and requested day', async (_case, anchors, remedy) => {
     const result = resolveDocumentDay({ kind: 'anchor', anchor: 'shabbos' }, { moment, anchors, signal })
     const failure: unknown = await result.catch((error: unknown) => error)
-    expect(failure).toBeInstanceOf(AsOfRefusedError)
-    expect(failure).toHaveProperty('message', expect.stringContaining('shabbos'))
-    expect(failure).toHaveProperty('message', expect.stringContaining('2026-11-14'))
-    expect(failure).toHaveProperty('message', expect.stringContaining(remedy))
+    expect(failure instanceof AsOfRefusedError).toBe(true)
+    expect(errorMessage(failure)).toContain('shabbos')
+    expect(errorMessage(failure)).toContain('2026-11-14')
+    expect(errorMessage(failure)).toContain(remedy)
   })
 
   test('honors an already-aborted signal without calling the source', async () => {
