@@ -1,13 +1,7 @@
-import { Document, type Document as DocumentValue, definitionCollections } from './document.ts'
-import {
-  DOCUMENT_NODE_MODEL,
-  type DocumentNodeType,
-  type OperationDocument,
-  documentEntries,
-  nodeModel,
-} from './document-op-model.ts'
-import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
 import { includes, isRecord } from './closed-object.ts'
+import { Document, type Document as DocumentValue, definitionCollections } from './document.ts'
+import { DOCUMENT_NODE_MODEL, type DocumentNodeType, documentEntries, nodeModel, type OperationDocument } from './document-op-model.ts'
+import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
 
 export const HEBREW = 'בְּרֵאשִׁ֖ית בָּרָ֣א'
 
@@ -183,7 +177,7 @@ export function generatedCandidateDocuments(seed: number): DocumentValue[] {
     for (const kind of DOCUMENT_KINDS) {
       const profile = DOCUMENT_PROFILES[kind]
       const candidate = base(kind, seed)
-      if (collection && includes(profile.definitions, collection)) {
+      if (collection !== undefined && includes(profile.definitions, collection)) {
         setDefinitionSample(candidate, collection, type, seed)
       } else if (!collection && includes(profile.children, type)) {
         candidate['children'] =
@@ -310,43 +304,51 @@ function styleEdit(edited: DocumentValue, remove: boolean): boolean {
   return false
 }
 
+type IdentifiedNodes = DocumentValue['children']
+
+function insertBookStructure(held: IdentifiedNodes, seed: number): boolean {
+  const sample = generatedDocumentOfKind('book', seed + 20_000).children[0]
+  if (sample?.type !== 'part') return false
+  held.push({ ...sample, id: `part-${String(seed + 20_000)}`, name: 'part', children: [] })
+  return true
+}
+
+function removeBookStructure(held: IdentifiedNodes): boolean {
+  if (held.length < 2) return false
+  const index = held.findIndex((node) => 'children' in node && Array.isArray(node.children) && node.children.length > 0)
+  if (index >= 0) held.splice(index, 1)
+  return index >= 0
+}
+
+function reorderBookStructure(held: IdentifiedNodes): boolean {
+  if (held.length <= 1) return false
+  const first = held[0]
+  const second = held[1]
+  if (first === undefined || second === undefined) return false
+  held.splice(0, 2, second, first)
+  return true
+}
+
+function moveAcrossBookStructure(held: IdentifiedNodes, seed: number): boolean {
+  const source = held.find((node) => node.type === 'part')
+  if (!source || !('children' in source) || source.children.length < 2) return false
+  const parent = generatedDocumentOfKind('book', seed + 30_000).children.find((node) => node.type === 'part')
+  if (parent === undefined || !('children' in parent)) return false
+  const child = source.children.shift()
+  if (child === undefined) return false
+  held.push({ ...parent, id: `part-${String(seed + 30_000)}`, name: 'part', children: [child] })
+  return true
+}
+
 function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'within' | 'across', seed: number): boolean {
   if (edited.kind !== 'book') return false
   const root = edited.children
   const firstRoot = root[0]
   const held = firstRoot?.type === 'division' && root.every((node) => node.type === 'division') ? firstRoot.children : root
-  if (mode === 'insert') {
-    const sample = generatedDocumentOfKind('book', seed + 20_000).children[0]
-    if (sample === undefined || sample.type !== 'part') return false
-    held.push({ ...sample, id: `part-${seed + 20_000}`, name: 'part', children: [] })
-    return true
-  }
-  if (mode === 'remove') {
-    if (held.length < 2) return false
-    const index = held.findIndex((node) => 'children' in node && node.children.length > 0)
-    if (index >= 0) held.splice(index, 1)
-    return index >= 0
-  }
-  if (mode === 'within' && held.length > 1) {
-    const first = held[0]
-    const second = held[1]
-    if (first === undefined || second === undefined) return false
-    held.splice(0, 2, second, first)
-    return true
-  }
-  if (mode === 'across') {
-    const source = held.find((node) => node.type === 'part')
-    if (!source || !('children' in source) || source.children.length < 2) return false
-    const parent = generatedDocumentOfKind('book', seed + 30_000).children.find(
-      (node) => node.type === 'part',
-    )
-    if (parent === undefined || !('children' in parent)) return false
-    const child = source.children.shift()
-    if (child === undefined) return false
-    held.push({ ...parent, id: `part-${seed + 30_000}`, name: 'part', children: [child] })
-    return true
-  }
-  return false
+  if (mode === 'insert') return insertBookStructure(held, seed)
+  if (mode === 'remove') return removeBookStructure(held)
+  if (mode === 'within') return reorderBookStructure(held)
+  return moveAcrossBookStructure(held, seed)
 }
 
 function definitionEdit(edited: DocumentValue, seed: number): boolean {
@@ -354,9 +356,9 @@ function definitionEdit(edited: DocumentValue, seed: number): boolean {
   if (seed % 2 === 0) {
     const sample = generatedDocumentOfKind('book', seed + 40_000).noteSeries[0]
     if (sample === undefined) return false
-    edited.noteSeries.push({ ...sample, id: `notes-${seed + 40_000}`, name: `notes-${seed + 40_000}` })
-  }
-  else {
+    const id = `notes-${String(seed + 40_000)}`
+    edited.noteSeries.push({ ...sample, id, name: id })
+  } else {
     if (edited.noteSeries.length === 0) return false
     edited.noteSeries.pop()
   }
@@ -378,7 +380,7 @@ export function randomEdit(document: DocumentValue, seed: number): DocumentValue
     (action === 7 && definitionEdit(edited, seed)) ||
     (action === 8 && contentEdit(edited, seed, false))
   if (!changed && !contentEdit(edited, seed, false) && !structuralEdit(edited, seed, false))
-    throw new Error(`seed ${seed} produced no valid edit`)
+    throw new Error(`seed ${String(seed)} produced no valid edit`)
   return Document.parse(edited)
 }
 

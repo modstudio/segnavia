@@ -212,7 +212,14 @@ describe('document operation refusals', () => {
 
   test('refuses setting a document kind', () => {
     const before = generatedDocumentOfKind('book', 1)
-    const op = DocumentOp.parse({ type: 'setFields', id: before.id, fields: { kind: 'page' }, unset: [], prior: { kind: 'book' }, priorAbsent: [] })
+    const op = DocumentOp.parse({
+      type: 'setFields',
+      id: before.id,
+      fields: { kind: 'page' },
+      unset: [],
+      prior: { kind: 'book' },
+      priorAbsent: [],
+    })
     expect(() => applyOps(before, batch(before, [op]))).toThrow(/field "kind" is not settable by this operation/)
   })
 
@@ -228,7 +235,9 @@ describe('document operation refusals', () => {
     expect(() => Reflect.apply(applyOps, undefined, [unparsed, { base: fingerprintDocument(parsed), ops: [] }])).toThrow(
       /applyOps refused:.*parse it first/,
     )
-    expect(() => Reflect.apply(diffDocuments, undefined, [unparsed, parsed])).toThrow(/diffDocuments first document refused:.*parse it first/)
+    expect(() => Reflect.apply(diffDocuments, undefined, [unparsed, parsed])).toThrow(
+      /diffDocuments first document refused:.*parse it first/,
+    )
   })
 
   test('refuses a final result that Document.parse would change', () => {

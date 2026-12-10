@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { isRecord } from './closed-object.ts'
 import { computeFolios, computeNumberingRuns, folioScript, type Numbering, sequenceFolios } from './folio.ts'
 import { numberingScript } from './numbering.ts'
 
@@ -6,6 +7,26 @@ const arabic: Numbering = { system: 'arabic', start: 1, restart: false, counted:
 
 function evaluateScript(source: string): unknown {
   return new Function('source', 'return eval(source)')(source)
+}
+
+function embeddedFolioFunctions(source: string) {
+  const value = evaluateScript(source)
+  if (!isRecord(value)) throw new Error('the folio script needs to return an object')
+  const embeddedComputeFolios = value['computeFolios']
+  const embeddedComputeNumberingRuns = value['computeNumberingRuns']
+  const embeddedSequenceFolios = value['sequenceFolios']
+  if (
+    typeof embeddedComputeFolios !== 'function' ||
+    typeof embeddedComputeNumberingRuns !== 'function' ||
+    typeof embeddedSequenceFolios !== 'function'
+  )
+    throw new Error('the folio script needs to return its three functions')
+  return {
+    computeFolios: (...args: Parameters<typeof computeFolios>): unknown => Reflect.apply(embeddedComputeFolios, undefined, args),
+    computeNumberingRuns: (...args: Parameters<typeof computeNumberingRuns>): unknown =>
+      Reflect.apply(embeddedComputeNumberingRuns, undefined, args),
+    sequenceFolios: (...args: Parameters<typeof sequenceFolios>): unknown => Reflect.apply(embeddedSequenceFolios, undefined, args),
+  }
 }
 
 describe('folio computation', () => {
@@ -103,11 +124,7 @@ describe('folio computation', () => {
   })
 
   test('embeds the same folio computation in a script', () => {
-    const embedded = evaluateScript(`${folioScript()};({computeFolios,computeNumberingRuns,sequenceFolios})`) as {
-      computeFolios: typeof computeFolios
-      computeNumberingRuns: typeof computeNumberingRuns
-      sequenceFolios: typeof sequenceFolios
-    }
+    const embedded = embeddedFolioFunctions(`${folioScript()};({computeFolios,computeNumberingRuns,sequenceFolios})`)
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'roman-upper', start: 4 } }])).toEqual([
       { number: 4, text: 'IV', printed: true },
     ])
@@ -115,7 +132,9 @@ describe('folio computation', () => {
       { number: 1, text: 'i', printed: true },
       { number: 2, text: 'ii', printed: true },
     ])
-    expect(embedded.computeNumberingRuns([{ numbering: arabic }]).totals).toEqual(['1'])
+    const runs = embedded.computeNumberingRuns([{ numbering: arabic }])
+    if (!isRecord(runs)) throw new Error('the embedded numbering runs need an object result')
+    expect(runs['totals']).toEqual(['1'])
   })
 
   test('embedded numbering source runs on its own', () => {
@@ -146,12 +165,9 @@ describe('folio computation', () => {
     expect(built.success).toBe(true)
     const bundle = await built.outputs[0]?.text()
     expect(bundle).toBeDefined()
-    const script = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}) as string
-    const embedded = new Function(`${script};return {computeFolios,computeNumberingRuns,sequenceFolios}`)() as {
-      computeFolios: typeof computeFolios
-      computeNumberingRuns: typeof computeNumberingRuns
-      sequenceFolios: typeof sequenceFolios
-    }
+    const script: unknown = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {})
+    if (typeof script !== 'string') throw new Error('the built folio module needs to export a script')
+    const embedded = embeddedFolioFunctions(`${script};({computeFolios,computeNumberingRuns,sequenceFolios})`)
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([
       { number: 15, text: 'טו', printed: true },
     ])

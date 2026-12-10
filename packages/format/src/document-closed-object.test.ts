@@ -112,6 +112,7 @@ describe('Document closed objects', () => {
     const schemas = jsonSchemas()
     expect(schemas).toHaveProperty('document')
     const objects = (value: unknown): Record<string, unknown>[] => {
+      if (Array.isArray(value)) return value.flatMap(objects)
       if (!isRecord(value)) return []
       return [value, ...Object.values(value).flatMap(objects)]
     }

@@ -71,7 +71,7 @@ function dayKey(day: AsOfDay): string {
 }
 
 export async function resolveDocumentDayContexts(
-  records: readonly { asOf?: AsOf }[],
+  records: readonly { asOf?: AsOf | undefined }[],
   options: DocumentDayContextOptions,
 ): Promise<DocumentDayContexts> {
   const resolutions = new Map<string, Promise<AsOfDay>>()
@@ -108,7 +108,7 @@ export async function resolveDocumentDayContexts(
 }
 
 export async function resolveDayContextsFor(
-  records: readonly { asOf?: AsOf }[],
+  records: readonly { asOf?: AsOf | undefined }[],
   inputs: AsOfInputs,
   slots: SlotsOptions | undefined,
   signal: AbortSignal,

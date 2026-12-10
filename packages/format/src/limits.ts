@@ -132,7 +132,7 @@ export function resolveLimits(document: DocumentLimits | undefined, host: Limits
   const hostBinds = host?.pages !== undefined && host.pages < documentPages
   return {
     ...host,
-    pages: hostBinds && host?.pages !== undefined ? host.pages : documentPages,
+    pages: hostBinds && host.pages !== undefined ? host.pages : documentPages,
     pagesSource: hostBinds ? 'host' : document?.pages === undefined ? 'default' : 'document',
     descriptionTextChars: Math.min(
       document?.descriptionTextChars ?? DEFAULT_LIMITS.descriptionTextChars,
@@ -228,7 +228,11 @@ export function parseLimits(input: unknown, subject: string): Limits | undefined
   return result.data
 }
 
-type LimitText = { subject: string; unit: string; clearing?: string }
+interface LimitText {
+  subject: string
+  unit: string
+  clearing?: string
+}
 
 function isLimitTextMap(value: unknown): value is Record<LimitMeasure, LimitText> {
   return (

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { documentOutline, type OutlineSource } from './outline.ts'
-import type { Plan } from './plan.ts'
+import { PLAN_VERSION, Plan, type Plan as PlanValue } from './plan.ts'
 
 const heading = (id: string, level: number, listed = { contents: true, outline: true }) => ({ id, title: id, level, listed, block: id })
 const source = (headings: OutlineSource['headings'], depth = 6): OutlineSource => ({
@@ -9,9 +9,41 @@ const source = (headings: OutlineSource['headings'], depth = 6): OutlineSource =
   headings,
   blocks: ['one', 'text', 'three', 'four'],
 })
-const plan = {
-  pages: [{ start: { id: 'one' } }, { start: { id: 'three' } }],
-} as unknown as Plan
+function outlinePlan(ids: (string | undefined)[]): PlanValue {
+  const pages = ids.map((id, index) => ({
+    kind: 'body' as const,
+    number: index + 1,
+    sequence: 'body' as const,
+    flow: 'body',
+    role: 'body' as const,
+    windows: [],
+    notes: [],
+    blank: false,
+    sectionOpening: false,
+    variables: {},
+    parent: 'body',
+    face: 'recto' as const,
+    side: 'right' as const,
+    start: { flow: 'body', block: index, line: 0, ...(id === undefined ? {} : { id }) },
+    fingerprint: `page-${index}`,
+  }))
+  return Plan.parseStructure({
+    version: PLAN_VERSION,
+    fingerprint: 'outline',
+    breaks: [],
+    pages,
+    folios: pages.map(() => null),
+    folioPrints: pages.map(() => null),
+    numberingTotals: pages.map(() => ''),
+    total: '',
+    documentFolios: pages.map(() => null),
+    documentTotal: '',
+    recordTotals: {},
+    records: {},
+  })
+}
+
+const plan = outlinePlan(['one', 'three'])
 
 test('outline depth follows nesting and skips absent heading ranks', () => {
   const outline = documentOutline(source([heading('one', 1), heading('three', 3), heading('four', 4)]))
@@ -40,9 +72,7 @@ test('outline pages follow each physical page first block through document order
 })
 
 test('an id-less page start is a barrier instead of guessing the previous page (mutation: ignore the barrier)', () => {
-  const barrierPlan = {
-    pages: [{ start: { id: 'one' } }, { start: {} }, { start: { id: 'three' } }],
-  } as unknown as Plan
+  const barrierPlan = outlinePlan(['one', undefined, 'three'])
   expect(documentOutline(source([heading('one', 1), heading('text', 2), heading('three', 2)]), barrierPlan)).toEqual([
     { id: 'one', title: 'one', level: 1, depth: 1, page: 1 },
     { id: 'text', title: 'text', level: 2, depth: 2 },

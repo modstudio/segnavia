@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import type { BoardCommand } from './board-commands.ts'
-import { editBoardForBoard as editBoard } from './board-document-test-helper.ts'
+import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
 
 const shapes: ComputedBoardShapes = {
@@ -64,8 +63,8 @@ describe('board property commands', () => {
   })
 
   test('refuses an empty command and a missing auto-section shape', () => {
-    const empty = editBoard(fixture(), [{ type: 'board-set' }] as BoardCommand[], shapes)
-    expect(empty.ok ? '' : empty.refusal).toMatch(
+    const empty = refusedBoardEditForBoard(fixture(), [{ type: 'board-set' }], shapes)
+    expect(empty.refusal).toMatch(
       /board-set requires at least one of title or direction.*pass a command matching BoardCommand.*Nothing was changed/,
     )
     const incomplete = structuredClone(shapes)

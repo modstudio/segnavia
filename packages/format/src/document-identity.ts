@@ -67,6 +67,19 @@ interface IdentifiableNode {
   name?: string | undefined
 }
 
+interface DocumentIdentityInput {
+  type: 'document'
+  id?: string | undefined
+  children: DocumentNode[]
+  parentPages: DefinitionNode[]
+  templates: DefinitionNode[]
+  noteSeries: DefinitionNode[]
+  variables: DefinitionNode[]
+  headTemplates: DefinitionNode[]
+  conditions: DefinitionNode[]
+  editions: DefinitionNode[]
+}
+
 export type IdentifiedDocument<
   T extends {
     id?: string | undefined
@@ -99,20 +112,7 @@ function isIdentifiedWithoutChildren(node: DocumentNode & { id: string }): node 
   return !('children' in node) || node.children === undefined
 }
 
-export function identifyDocument<
-  T extends {
-    type: 'document'
-    id?: string | undefined
-    children: DocumentNode[]
-    parentPages: DefinitionNode[]
-    templates: DefinitionNode[]
-    noteSeries: DefinitionNode[]
-    variables: DefinitionNode[]
-    headTemplates: DefinitionNode[]
-    conditions: DefinitionNode[]
-    editions: DefinitionNode[]
-  },
->(document: T, options: DocumentParseOptions = {}): IdentifiedDocument<T> {
+export function identifyDocument<T extends DocumentIdentityInput>(document: T, options: DocumentParseOptions = {}): IdentifiedDocument<T> {
   const newId = options.newId ?? defaultNewId
   const seen = new Map<string, string>()
   const claim = <N extends IdentifiableNode>(node: N, path: string): N & { id: string } => {

@@ -54,9 +54,7 @@ describe('text narration timing', () => {
   test('a higher deck reading speed shortens the computed narration', () => {
     const slow = Deck.parse({ title: 'Slow', readingSpeed: 120, slides: [{ id: 'one', content, narration: textNarration }] })
     const fast = Deck.parse({ title: 'Fast', readingSpeed: 240, slides: [{ id: 'one', content, narration: textNarration }] })
-    expect(narrationTiming(firstNarration(fast), fast).durationMs).toBeLessThan(
-      narrationTiming(firstNarration(slow), slow).durationMs,
-    )
+    expect(narrationTiming(firstNarration(fast), fast).durationMs).toBeLessThan(narrationTiming(firstNarration(slow), slow).durationMs)
   })
 
   test('refuses an implicit voiced narration with one actionable message', () => {

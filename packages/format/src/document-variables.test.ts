@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
-import { z, ZodError } from 'zod'
+import { ZodError, z } from 'zod'
 import { Book } from './book.ts'
+import { isRecord } from './closed-object.ts'
 import { Document } from './document.ts'
 import { bookFromDocument } from './document-lowering.ts'
 import { VariableNode } from './document-nodes-book.ts'
@@ -300,11 +301,17 @@ test('part-title variables name an existing document part', () => {
 })
 
 test('content variable node schema excludes part', () => {
-  const schema = z.toJSONSchema(VariableNode, { io: 'input' }) as {
-    oneOf?: { oneOf?: { properties?: Record<string, unknown> }[] }[]
-  }
-  const content = schema.oneOf?.[0]?.oneOf?.find((arm) => (arm.properties?.['from'] as { const?: string } | undefined)?.const === 'content')
-  expect(content?.properties?.['part']).toEqual({ not: {} })
+  const schema = z.toJSONSchema(VariableNode, { io: 'input' })
+  if (!isRecord(schema) || !Array.isArray(schema['oneOf'])) throw new Error('the variable schema needs union branches')
+  const outer = schema['oneOf'].find((branch) => isRecord(branch) && Array.isArray(branch['oneOf']))
+  if (!isRecord(outer) || !Array.isArray(outer['oneOf'])) throw new Error('the variable schema needs a nested union')
+  const content = outer['oneOf'].find((arm) => {
+    if (!isRecord(arm) || !isRecord(arm['properties'])) return false
+    const from = arm['properties']['from']
+    return isRecord(from) && from['const'] === 'content'
+  })
+  if (!isRecord(content) || !isRecord(content['properties'])) throw new Error('the variable schema needs a content branch')
+  expect(content['properties']['part']).toEqual({ not: {} })
 })
 
 test('parses declared metadata variables and refuses invalid declarations with remedies', () => {

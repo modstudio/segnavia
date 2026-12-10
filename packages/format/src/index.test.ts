@@ -292,7 +292,8 @@ describe('direction', () => {
     if (typeof embedded !== 'function') throw new Error('the direction script did not return a function')
     const run = (dir: Direction | undefined, lang: string | undefined, sample: string): string => {
       const result: unknown = Reflect.apply(embedded, undefined, [dir, lang, sample])
-      if (result !== null && result !== undefined && typeof result !== 'string') throw new Error('the direction script returned an invalid value')
+      if (result !== null && result !== undefined && typeof result !== 'string')
+        throw new Error('the direction script returned an invalid value')
       return result ?? 'ltr'
     }
     expect(run('ltr', 'he', 'שלום')).toBe(resolveDirection('ltr', 'he', 'שלום'))
