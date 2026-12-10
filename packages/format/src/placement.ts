@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { closedObject } from './closed-object.ts'
+import { closedObject, includes } from './closed-object.ts'
 import { ImageFit } from './image-fit.ts'
 import { MEDIA_FORMATS, type Media, MediaText, PAGE_BOXES, PageBoxName, PageSelector } from './media.ts'
 import { PlacementRefusedError } from './placement-refusal.ts'
@@ -26,7 +26,12 @@ function percentage(edge: string | undefined): number | undefined {
 
 type CropSide = 'top' | 'right' | 'bottom' | 'left'
 
-function addCropAxisIssue(crop: Partial<Record<CropSide, string>>, first: CropSide, second: CropSide, ctx: z.RefinementCtx): void {
+function addCropAxisIssue(
+  crop: Partial<Record<CropSide, string | undefined>>,
+  first: CropSide,
+  second: CropSide,
+  ctx: z.RefinementCtx,
+): void {
   const one = percentage(crop[first])
   const two = percentage(crop[second])
   const overfull = one !== undefined && one > 100 ? first : two !== undefined && two > 100 ? second : undefined
@@ -90,10 +95,12 @@ const FIELD_REMEDIES: Record<keyof Placement, string> = {
   fit: 'pass contain, cover, width or focus',
   alt: 'pass non-empty alt text with an optional language and direction',
 }
+const PLACEMENT_FIELDS = ['kind', 'address', 'page', 'box', 'crop', 'fit', 'alt'] as const
 
 function shapeRefusal(error: z.ZodError): PlacementRefusedError {
   const issue = error.issues[0]
-  const field = String(issue?.path[0] ?? 'kind') as keyof Placement
+  const reportedField = issue?.path[0]
+  const field = includes(PLACEMENT_FIELDS, reportedField) ? reportedField : 'kind'
   const detail = issue?.message ?? 'the value is invalid'
   // This module's refinements state their own remedy; Zod's built-in issues do not.
   if (issue?.code === 'custom') return new PlacementRefusedError(`${field} could not be accepted: ${detail}`)
@@ -110,7 +117,7 @@ function parsePlacement(input: PlacementInput, container: PlacementContainer, pl
   const parsed = PlacementShape.safeParse(input)
   if (!parsed.success) throw shapeRefusal(parsed.error)
   const placement = parsed.data
-  const accepted: readonly AssetKind[] = PLACEMENT_ACCEPTS[container]
+  const accepted: readonly AssetKind[] | undefined = PLACEMENT_ACCEPTS[container]
   if (accepted === undefined) {
     throw new PlacementRefusedError(
       `container could not be accepted: ${container}; place into one of ${Object.keys(PLACEMENT_ACCEPTS).join(', ')} to clear this refusal`,
@@ -118,10 +125,11 @@ function parsePlacement(input: PlacementInput, container: PlacementContainer, pl
   }
   if (!accepted.includes(placement.kind)) {
     throw new PlacementRefusedError(
-      `kind could not be accepted: ${container} does not accept ${placement.kind}; place one of ${accepted.join(', ')} to clear this refusal`,
+      `kind could not be accepted: ${container} does not accept ${placement.kind}; ` +
+        `place one of ${accepted.join(', ')} to clear this refusal`,
     )
   }
-  for (const field of Object.keys(PLACEMENT_SETTING_NEEDS) as (keyof typeof PLACEMENT_SETTING_NEEDS)[]) {
+  for (const field of ['page', 'box', 'crop'] as const) {
     const need = PLACEMENT_SETTING_NEEDS[field]
     if (placement[field] !== undefined && placement.kind !== 'media') {
       throw new PlacementRefusedError(

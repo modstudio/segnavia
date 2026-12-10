@@ -1,3 +1,4 @@
+import { isRecord } from './closed-object.ts'
 import { DOCUMENT_NODE_MODEL, type DocumentNodeType } from './document-node-model.ts'
 import { walkDocumentNodes } from './document-node-refinement.ts'
 import type { DocumentNode } from './document-nodes.ts'
@@ -20,9 +21,9 @@ export function htmlValues(node: { type: DocumentNodeType } & Record<string, unk
 
 export function contentHtml(nodes: DocumentNode[]): HtmlLocation[] {
   const result: HtmlLocation[] = []
-  walkDocumentNodes(nodes, (node, path) =>
-    result.push(...htmlValues(node as typeof node & Record<string, unknown>).map((html) => ({ html, path }))),
-  )
+  walkDocumentNodes(nodes, (node, path) => {
+    if (isRecord(node)) result.push(...htmlValues(node).map((html) => ({ html, path })))
+  })
   return result
 }
 

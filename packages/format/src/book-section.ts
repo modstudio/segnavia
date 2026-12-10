@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { BookOpens } from './book-opens.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, defined } from './closed-object.ts'
 import { Direction } from './direction.ts'
 import { NumberingRestart, SectionNumbering } from './folio.ts'
 import { NumberSystem } from './numbering.ts'
@@ -194,7 +194,7 @@ export function bookSections(book: BookDivisions): BookSectionEntry[] {
         entry.children,
         division,
         [...path, 'children'],
-        [...ancestry, { name: entry.name, title: entry.title, id, number: entry.number, numbering: entry.numbering }],
+        [...ancestry, defined({ name: entry.name, title: entry.title, id, number: entry.number, numbering: entry.numbering })],
       )
     })
   }
@@ -225,18 +225,20 @@ export function flowingSection(entry: BookItem): boolean {
 }
 
 export function bookSectionOpensFacts(book: BookDivisions): SectionOpensFact[] {
-  return bookSections(book).map(({ entry, id, path }) => ({
-    id,
-    title: plainText(entry.title),
-    path,
-    sequence: path.slice(0, -1).join('.'),
-    flowing: flowingSection(entry) || (isPart(entry) && (entry.html !== undefined || entry.opens === 'continue')),
-    ...(isPart(entry) ? { subject: 'Part' as const } : {}),
-    opens: entry.opens,
-    ...(!isPart(entry) && 'numbering' in entry ? { numbering: entry.numbering } : {}),
-    parentRules: entry.parentRules,
-    ...('pageGeometry' in entry ? { pageGeometry: entry.pageGeometry } : {}),
-  }))
+  return bookSections(book).map(({ entry, id, path }) =>
+    defined({
+      id,
+      title: plainText(entry.title),
+      path,
+      sequence: path.slice(0, -1).join('.'),
+      flowing: flowingSection(entry) || (isPart(entry) && (entry.html !== undefined || entry.opens === 'continue')),
+      subject: isPart(entry) ? ('Part' as const) : undefined,
+      opens: entry.opens,
+      numbering: !isPart(entry) && 'numbering' in entry ? entry.numbering : undefined,
+      parentRules: entry.parentRules,
+      pageGeometry: 'pageGeometry' in entry ? entry.pageGeometry : undefined,
+    }),
+  )
 }
 
 export function isChapter(entry: BookChapterEntry): entry is Chapter {
@@ -261,23 +263,16 @@ function pathLabel(path: (string | number)[]): string {
 }
 
 function namedSections(book: BookDivisions): NamedSection[] {
-  return bookSections(book).map(({ entry, path }): NamedSection => {
-    if (isDesignedSection(entry) || isTemplatedSection(entry)) {
-      return {
+  return bookSections(book).map(
+    ({ entry, path }): NamedSection =>
+      defined({
         label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
         path,
         parentRules: entry.parentRules,
         legacyParents: entry.parents,
         templated: isTemplatedSection(entry) ? entry : undefined,
-      }
-    }
-    return {
-      label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
-      path,
-      parentRules: entry.parentRules,
-      legacyParents: entry.parents,
-    }
-  })
+      }),
+  )
 }
 
 function hasKind(book: BookDivisions, match: (entry: BookItem) => boolean): boolean {
@@ -322,21 +317,25 @@ function templatedPageIssues(section: NamedSection, knownTemplates: Set<string>)
   if (!knownTemplates.has(entry.template)) {
     issues.push({
       path: [...section.path, 'template'],
-      message: `section ${section.label} names unknown template "${entry.template}"; add that template or name an existing one to clear this refusal`,
+      message:
+        `section ${section.label} names unknown template "${entry.template}"; ` +
+        'add that template or name an existing one to clear this refusal',
     })
   }
   entry.pages.forEach((page, index) => {
     if (page.template !== undefined && !knownTemplates.has(page.template)) {
       issues.push({
         path: [...section.path, 'pages', index, 'template'],
-        message: `section ${section.label} page ${index + 1} names unknown template "${page.template}"; add that template or name an existing one to clear this refusal`,
+        message:
+          `section ${section.label} page ${String(index + 1)} names unknown template "${page.template}"; add that template or name an ` +
+          `existing one to clear this refusal`,
       })
     }
     for (const key of Object.keys(page.regions)) {
       if (REGION_NAME.test(key)) continue
       issues.push({
         path: [...section.path, 'pages', index, 'regions', key],
-        message: `section ${section.label} page ${index + 1} region "${key}" is not an HTML name token; ${regionNameClear}`,
+        message: `section ${section.label} page ${String(index + 1)} region "${key}" is not an HTML name token; ${regionNameClear}`,
       })
     }
   })
@@ -347,7 +346,7 @@ export function bookParentIssues(
   book: BookDivisions & {
     mode: 'continuous' | 'paginated'
     parentPages: ParentPage[]
-    parentRules?: ParentRules
+    parentRules?: ParentRules | undefined
     templates: BookTemplate[]
   },
 ): { path: (string | number)[]; message: string }[] {

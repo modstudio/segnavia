@@ -2,6 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { LimitExceededError, resolveLimits } from './limits.ts'
 import { Plan, type Plan as PlanValue } from './plan.ts'
 
+function caughtErrorMessage(error: unknown): string {
+  if (!(error instanceof Error)) throw new Error('expected a plan limit error', { cause: error })
+  return error.message
+}
+
 function page(): PlanValue['pages'][number] {
   return {
     kind: 'body',
@@ -81,7 +86,7 @@ describe('Plan', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(LimitExceededError)
       expect(error).toMatchObject({ exceeded: [{ measure: 'pages', actual: 510, limit: 400 }] })
-      expect((error as Error).message).toContain("raise the host's limits.pages")
+      expect(caughtErrorMessage(error)).toContain("raise the host's limits.pages")
     }
     expect(() => Plan.parse(value, { limits: resolveLimits(undefined, undefined) })).toThrow(
       'declare a higher limits.pages on the document',

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, isRecord } from './closed-object.ts'
+import type { DeviceShotAnnotationIssue, NarrationIssue } from './deck-refinement-types.ts'
 import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
@@ -54,10 +55,7 @@ export type Shot = z.infer<typeof Shot>
 const PublishedShotValue = closedObject({ src: z.string(), shot: Shot })
 
 function deviceShotRecord<Value extends z.ZodType>(value: Value, remedies: Readonly<Record<string, string>> = {}) {
-  const shape = Object.fromEntries(DEVICE_SHOT_DEVICES.map((device) => [device, value.optional()])) as Record<
-    DeviceShotDevice,
-    z.ZodOptional<Value>
-  >
+  const shape: Record<DeviceShotDevice, z.ZodOptional<Value>> = { tablet: value.optional(), phone: value.optional() }
   return closedObject(shape, remedies)
 }
 
@@ -112,7 +110,7 @@ export type VoicedNarration = z.infer<typeof VoicedNarration>
 const VOICED_ONLY_KEYS = Object.keys(VoicedNarration.shape).filter((key) => !(key in TextNarration.shape))
 
 function issueMessage(issue: z.core.$ZodIssue): string {
-  const path = issue.path?.map(String).join('.')
+  const path = issue.path.map(String).join('.')
   if (issue.code === 'invalid_type' && path)
     return `${path}: expected ${issue.expected}; supply ${path} as ${issue.expected} to clear this refusal`
   return path ? `${path}: ${issue.message}` : issue.message
@@ -128,19 +126,20 @@ function schemaMessage(
   const preferred = result.error.issues.find(
     (issue) => issue.code === 'unrecognized_keys' && issue.keys.some((key) => preferredKeys.includes(key)),
   )
-  return issueMessage(preferred ?? (result.error.issues[0] as z.core.$ZodIssue))
+  const issue = preferred ?? result.error.issues[0]
+  return issue === undefined ? 'the narration does not match its kind; correct its fields to clear this refusal' : issueMessage(issue)
 }
 
 function narrationUnionMessage(input: unknown): string {
-  const value = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : null
-  if (value?.kind === 'text') return schemaMessage(TextNarration, input, VOICED_ONLY_KEYS)
+  const value = isRecord(input) ? input : null
+  if (value?.['kind'] === 'text') return schemaMessage(TextNarration, input, VOICED_ONLY_KEYS)
   const result = VoicedNarration.safeParse(input)
   if (!result.success && value) {
     const missing = result.error.issues
       .filter((issue) => issue.code === 'invalid_type' && issue.input === undefined && issue.path.length === 1)
       .map((issue) => String(issue.path[0]))
     if (missing.length > 0) {
-      const alternative = value.kind === undefined ? ", or set kind: 'text' and supply text" : ''
+      const alternative = value['kind'] === undefined ? ", or set kind: 'text' and supply text" : ''
       return `a voiced narration requires ${missing.join(', ')}; supply ${missing.join(', ')}${alternative} to clear this refusal`
     }
   }
@@ -177,7 +176,7 @@ export const Slide = closedObject({
   title: z
     .string()
     .refine((title) => title.trim().length > 0, {
-      message: 'a slide title needs visible text; give it text or remove title to clear this refusal',
+      error: 'a slide title needs visible text; give it text or remove title to clear this refusal',
     })
     .optional(),
   content: SlideContent,
@@ -216,7 +215,7 @@ export const DeckShape = closedObject({
   layout: z.enum(['fixed', 'responsive']).default('fixed'),
   fit: ImageFit.default('contain'),
   frame: z.boolean().default(false),
-  readingSpeed: z.number().finite().positive().optional(),
+  readingSpeed: z.number().positive().optional(),
   scripts: Scripts.default('refuse'),
   dir: Direction.optional(),
   lang: z.string().optional(),
@@ -234,21 +233,17 @@ export function annotationCueIssues(narration: Slide['narration'], annotations: 
   if (!narration) return []
   return narration.cues
     .filter((cue) => cue.annotation >= annotations)
-    .map((cue) => `a cue names annotation ${cue.annotation}, but the slide has ${annotations}`)
-}
-
-interface NarrationIssue {
-  field?: 'cues'
-  message: string
+    .map((cue) => `a cue names annotation ${String(cue.annotation)}, but the slide has ${String(annotations)}`)
 }
 
 function textDurationIssue(narration: Narration, deck: NarrationPacing, durationMs: number | undefined): NarrationIssue | null {
   if (narration.kind !== 'text' || durationMs === undefined) return null
   if (deck.readingSpeed !== undefined && (!Number.isFinite(deck.readingSpeed) || deck.readingSpeed <= 0)) return null
   if (durationMs <= MAX_SLIDE_TIMING_MS) return null
-  return {
-    message: `the text narration computes to ${durationMs} ms, above the ${MAX_SLIDE_TIMING_MS} ms cap; shorten the text or raise readingSpeed to clear this refusal`,
-  }
+  const message =
+    `the text narration computes to ${String(durationMs)} ms, above the ${String(MAX_SLIDE_TIMING_MS)} ms cap; shorten the text ` +
+    `or raise readingSpeed to clear this refusal`
+  return { message }
 }
 
 function slideAnnotationCount(content: SlideContent): number | null {
@@ -260,7 +255,10 @@ function slideAnnotationCount(content: SlideContent): number | null {
 
 function annotationCarrierIssue(content: SlideContent): string | null {
   if ('kind' in content && content.kind === 'url' && content.annotationCount === undefined)
-    return 'a cue names an annotation, but the url slide does not declare annotationCount; declare annotationCount on the url slide to clear this refusal'
+    return (
+      'a cue names an annotation, but the url slide does not declare annotationCount; ' +
+      'declare annotationCount on the url slide to clear this refusal'
+    )
   if ('kind' in content && (content.kind === 'shot' || content.kind === 'shot-ref' || content.kind === 'url')) return null
   return 'a cue names an annotation, but only a shot or url slide with annotationCount carries annotations'
 }
@@ -278,7 +276,7 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
   for (const cue of narration.cues) {
     for (const word of [cue.word, cue.untilWord]) {
       if (word !== undefined && words !== null && word >= words)
-        issues.push({ field: 'cues', message: `a cue names word ${word}, but the narration has ${words} words` })
+        issues.push({ field: 'cues', message: `a cue names word ${String(word)}, but the narration has ${String(words)} words` })
     }
     if (carrierIssue) issues.push({ field: 'cues', message: carrierIssue })
   }
@@ -287,12 +285,6 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
   const durationIssue = textDurationIssue(narration, deck, timing?.durationMs)
   if (durationIssue) issues.push(durationIssue)
   return issues
-}
-
-interface DeviceShotAnnotationIssue {
-  readonly device: DeviceShotDevice
-  readonly actual: number
-  readonly expected: number
 }
 
 function deviceShotAnnotationIssues(slide: Slide): DeviceShotAnnotationIssue[] {
@@ -308,10 +300,11 @@ function deviceShotAnnotationIssues(slide: Slide): DeviceShotAnnotationIssue[] {
 
 function reportDeviceShotAnnotationIssues(slide: Slide, index: number, report: (path: PropertyKey[], message: string) => void): void {
   for (const issue of deviceShotAnnotationIssues(slide)) {
-    report(
-      ['slides', index, 'content', 'deviceShots', issue.device, 'shot', 'annotations'],
-      `slide ${index + 1} (index ${index}, id "${slide.id}") device ${issue.device} has ${issue.actual} annotations, but its desktop shot has ${issue.expected}; recapture the ${issue.device} shot with ${issue.expected} annotations or remove it to use the desktop fallback to clear this refusal`,
-    )
+    const message =
+      `slide ${String(index + 1)} (index ${String(index)}, id "${slide.id}") device ${issue.device} has ${String(issue.actual)} ` +
+      `annotations, but its desktop shot has ${String(issue.expected)}; recapture the ${issue.device} shot with ` +
+      `${String(issue.expected)} annotations or remove it to use the desktop fallback to clear this refusal`
+    report(['slides', index, 'content', 'deviceShots', issue.device, 'shot', 'annotations'], message)
   }
 }
 
@@ -338,7 +331,9 @@ export const Deck = DeckShape.superRefine((deck, ctx) => {
       const kind = field === 'holdMs' ? 'without' : 'with'
       ctx.addIssue({ code: 'custom', path: ['slides', index, field], message: `${field} is allowed only ${kind} narration` })
     }
-    reportDeviceShotAnnotationIssues(slide, index, (path, message) => ctx.addIssue({ code: 'custom', path, message }))
+    reportDeviceShotAnnotationIssues(slide, index, (path, message) => {
+      ctx.addIssue({ code: 'custom', path, message })
+    })
   })
   const ids = new Set<string>()
   deck.slides.forEach((slide, index) => {
@@ -371,12 +366,12 @@ export function deckLimitsExceeded(deck: Deck, limits: Limits): LimitExceeded[] 
       bytes(slide.content.html) > limits.slideBytes
     ) {
       const actual = bytes(slide.content.html)
-      const where = `slide ${index + 1}`
+      const where = `slide ${String(index + 1)}`
       exceeded.push(limitExceeded('slideBytes', actual, limits.slideBytes, { where }))
     }
     if (limits.notesBytes !== undefined && slide.notes && bytes(slide.notes) > limits.notesBytes) {
       const actual = bytes(slide.notes)
-      const where = `slide ${index + 1}`
+      const where = `slide ${String(index + 1)}`
       exceeded.push(limitExceeded('notesBytes', actual, limits.notesBytes, { where }))
     }
   })

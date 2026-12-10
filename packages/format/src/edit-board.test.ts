@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import type { BoardCommand } from './board-commands.ts'
-import { documentForBoard, editBoardForBoard as editBoard } from './board-document-test-helper.ts'
+import { documentForBoard, editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
 import { applyOps } from './document-apply.ts'
 import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
+import { seededEdit } from './edit-board-seeded-test-helper.ts'
 
 const item = (id: string, address = id, x = 0) => ({ id, kind: 'page' as const, address, x, y: 0, width: 100 })
 const board = (direction: Board['direction'] = 'ltr'): Board => ({
@@ -265,13 +265,11 @@ describe('editBoard item commands', () => {
       [{ type: 'wat' }, /pass a command matching BoardCommand/],
     ]
     for (const [command, expected] of cases) {
-      const result = editBoard(board(), [command] as BoardCommand[], shapes)
+      const result = refusedBoardEditForBoard(board(), [command], shapes)
       expect(result.ok).toBe(false)
-      if (!result.ok) {
-        expect(result.refusal).toMatch(expected)
-        expect(result.refusal).toMatch(/^board command 0 \(.+\) refused:/)
-        expect(result.refusal.endsWith('Nothing was changed.')).toBe(true)
-      }
+      expect(result.refusal).toMatch(expected)
+      expect(result.refusal).toMatch(/^board command 0 \(.+\) refused:/)
+      expect(result.refusal.endsWith('Nothing was changed.')).toBe(true)
     }
   })
 
@@ -283,7 +281,7 @@ describe('editBoard item commands', () => {
     const title = editBoard(repeated, [{ type: 'arrange', section: { title: 'Pages' } }], shapes)
     expect(title.ok ? '' : title.refusal).toMatch(/matches s, t.*title that names exactly one section/)
     const incomplete = structuredClone(shapes)
-    delete incomplete.shapes.items.a
+    delete incomplete.shapes.items['a']
     const missing = editBoard(board(), [{ type: 'item-move', items: [{ id: 'a' }], target: { free: true } }], incomplete)
     expect(missing.ok ? '' : missing.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
   })
@@ -313,41 +311,9 @@ describe('editBoard item commands', () => {
     }
     for (let index = 0; index < 35; index += 1) {
       const before = board(index % 2 ? 'rtl' : 'ltr')
-      const id = ['a', 'b', 'c'][Math.floor(random() * 3)] as string
-      let command: BoardCommand
-      let suppliedShapes = shapes
-      switch (index % 7) {
-        case 0:
-          command = { type: 'item-move', items: [{ id }], target: { at: { x: random() * 300, y: random() * 150 } } }
-          break
-        case 1:
-          command = {
-            type: 'section-add',
-            id: 'new',
-            title: 'New',
-            items: [{ id: 'a' }, { id: 'b' }],
-            layout: index % 2 ? 'manual' : 'auto',
-          }
-          break
-        case 2:
-          command = { type: 'label-add', id: 'label', text: `Label ${index}`, target: { at: { x: random() * 300, y: random() * 150 } } }
-          break
-        case 3:
-          command = { type: 'board-set', direction: before.direction === 'ltr' ? 'rtl' : 'ltr' }
-          break
-        case 4:
-          before.labels = [{ id: 'label', text: 'Old', x: 10, y: 10, size: { width: 24, height: 19 } }]
-          suppliedShapes = { ...shapes, shapes: { ...shapes.shapes, labels: { label: { width: 24, height: 19 } } } }
-          command = { type: 'label-set', label: { id: 'label' }, text: `Changed ${index}` }
-          break
-        case 5:
-          if (!before.sections[0]) throw new Error('test board has no section')
-          before.sections[0] = { ...before.sections[0], items: ['a', 'b'], layout: 'manual' }
-          command = { type: 'section-set', section: { id: 's' }, layout: 'auto' }
-          break
-        default:
-          command = { type: 'section-remove', section: { id: 's' }, members: 'release' }
-      }
+      const id = ['a', 'b', 'c'][Math.floor(random() * 3)]
+      if (id === undefined) throw new Error('the seeded command fixture needs an item id')
+      const { command, suppliedShapes } = seededEdit({ before, index, id, random, shapes })
       const result = success(editBoard(before, [command], suppliedShapes))
       expect(boardFromDocument(applyOps(documentForBoard(before), result.batch))).toEqual(result.board)
       const changed = new Set(result.changed.map((entry) => entry.id))

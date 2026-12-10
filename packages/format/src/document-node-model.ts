@@ -28,7 +28,7 @@ export interface NodeModel {
   content: ReadonlySet<string>
   settable: ReadonlySet<string>
   children: boolean
-  collection?: 'parentPages' | 'templates' | 'noteSeries' | 'variables' | 'headTemplates' | 'conditions' | 'editions'
+  collection?: 'parentPages' | 'templates' | 'noteSeries' | 'variables' | 'headTemplates' | 'conditions' | 'editions' | undefined
 }
 
 const schemaFields = (schema: ObjectSchema): string[] => schema.keyof().options
@@ -87,5 +87,5 @@ export const DOCUMENT_NODE_MODEL: Readonly<Record<DocumentNodeType, NodeModel>> 
 }
 
 export function nodeModel(type: string): NodeModel | undefined {
-  return DOCUMENT_NODE_MODEL[type as DocumentNodeType]
+  return Object.entries(DOCUMENT_NODE_MODEL).find(([name]) => name === type)?.[1]
 }

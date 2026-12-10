@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { type Board, LABEL_MIN_WIDTH } from './board.ts'
-import type { BoardCommand } from './board-commands.ts'
-import { editBoardForBoard as editBoard } from './board-document-test-helper.ts'
+import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import { boardShapes, type ComputedBoardShapes } from './board-shapes.ts'
 
 function fixture(direction: Board['direction'] = 'ltr'): Board {
@@ -145,9 +144,9 @@ describe('board label commands', () => {
       ],
     ]
     for (const [command, expected, supplied, options] of cases) {
-      const result = editBoard(before, [command] as BoardCommand[], supplied, options)
-      expect(result.ok ? '' : result.refusal).toMatch(expected)
-      expect(result.ok ? '' : result.refusal).toMatch(/^board command 0 .*Nothing was changed\.$/)
+      const result = refusedBoardEditForBoard(before, [command], supplied, options)
+      expect(result.refusal).toMatch(expected)
+      expect(result.refusal).toMatch(/^board command 0 .*Nothing was changed\.$/)
     }
   })
 })

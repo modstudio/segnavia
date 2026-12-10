@@ -46,7 +46,7 @@ describe('mergeStyleSheets', () => {
         css: { brand: '.brand{color:red}', document: '.author{color:blue}' },
       },
     })
-    if (result.ok) expect(result.sheet.textStyles.body?.value).not.toHaveProperty('color')
+    if (result.ok) expect(result.sheet.textStyles['body']?.value).not.toHaveProperty('color')
   })
 
   test('refuses unknown and cross-kind basedOn with paths and remedies', () => {

@@ -91,7 +91,7 @@ const CustomPaper = PaperSize.superRefine((paper, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: [side],
-        message: `${side} must be between ${CUSTOM_PAPER_MIN_MM}mm and ${CUSTOM_PAPER_MAX_MM}mm`,
+        message: `${side} must be between ${String(CUSTOM_PAPER_MIN_MM)}mm and ${String(CUSTOM_PAPER_MAX_MM)}mm`,
       })
     }
   }
@@ -113,7 +113,7 @@ export const MARK_GAP_MM = 1
 export const FOLD_DASH_ON_MM = 2
 export const FOLD_DASH_OFF_MM = 1
 
-export const roundMillimeters = (mm: number) => Math.round(mm * 100) / 100
+export const roundMillimeters = (mm: number): number => Math.round(mm * 100) / 100
 
 export function toMillimeters(value: number, unit: PaperUnit): number {
   return value * (unit === 'in' ? 25.4 : unit === 'pt' ? MM_PER_PT : 1)
@@ -154,12 +154,14 @@ const PAPER_SIZE = {
 } satisfies Record<NamedPaper, PaperSize>
 
 const paperMillimeters = (): Record<NamedPaper, { width: number; height: number }> =>
-  Object.fromEntries(
-    NAMED_PAPERS.map((paper) => {
-      const { width, height, unit } = PAPER_SIZE[paper]
-      return [paper, { width: roundMillimeters(toMillimeters(width, unit)), height: roundMillimeters(toMillimeters(height, unit)) }]
-    }),
-  ) as Record<NamedPaper, { width: number; height: number }>
+  z.record(z.enum(NAMED_PAPERS), z.object({ width: z.number(), height: z.number() })).parse(
+    Object.fromEntries(
+      NAMED_PAPERS.map((paper) => {
+        const { width, height, unit } = PAPER_SIZE[paper]
+        return [paper, { width: roundMillimeters(toMillimeters(width, unit)), height: roundMillimeters(toMillimeters(height, unit)) }]
+      }),
+    ),
+  )
 
 // Millimeters per named paper, portrait.
 export const PAPER_MM: Record<Extract<Paper, string>, { width: number; height: number }> = paperMillimeters()
@@ -185,13 +187,16 @@ export const PX_PER_PT = PX_PER_MM * MM_PER_PT
 export const paperPixels = (millimeters: number): number => Math.ceil(millimeters * PX_PER_MM - 1e-9)
 
 export function printProperties(print: Pick<Print, 'bleed' | 'safe'>, unit: 'mm' | 'in' | 'pt' = 'mm'): string {
-  return `:root{--segnavia-bleed:${roundMillimeters(toMillimeters(print.bleed, unit))}mm;--segnavia-safe:${roundMillimeters(toMillimeters(print.safe, unit))}mm}`
+  return (
+    `:root{--segnavia-bleed:${String(roundMillimeters(toMillimeters(print.bleed, unit)))}mm;--segnavia-safe:` +
+    `${String(roundMillimeters(toMillimeters(print.safe, unit)))}mm}`
+  )
 }
 
 export function printPadding(edges: { top: number; right: number; bottom: number; left: number }): string {
   // Padding uses physical sides because these are edges on paper, independent
   // of the page's reading direction.
-  return `:where(html){padding:${[edges.top, edges.right, edges.bottom, edges.left].map((value) => `${value}mm`).join(' ')}}`
+  return `:where(html){padding:${[edges.top, edges.right, edges.bottom, edges.left].map((value) => `${String(value)}mm`).join(' ')}}`
 }
 
 export interface PaperBox {
@@ -219,7 +224,7 @@ export interface MarkSegment {
   y1: number
   x2: number
   y2: number
-  dashed?: boolean
+  dashed?: boolean | undefined
 }
 
 export interface PrintBoxes {

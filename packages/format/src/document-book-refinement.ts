@@ -84,13 +84,15 @@ function refineBookSection(
   refineBookPages(section, path, ctx)
 }
 
-function refineBookEntries(
-  nodes: DocumentNode[],
-  division: Division,
-  path: (string | number)[],
-  contentsOptions: { count: number },
-  ctx: z.RefinementCtx,
-): void {
+interface BookEntryRefinement {
+  nodes: DocumentNode[]
+  division: Division
+  path: (string | number)[]
+  contentsOptions: { count: number }
+  ctx: z.RefinementCtx
+}
+
+function refineBookEntries({ nodes, division, path, contentsOptions, ctx }: BookEntryRefinement): void {
   nodes.forEach((node, index) => {
     const nodePath = [...path, index]
     if (node.type === 'division') {
@@ -102,24 +104,26 @@ function refineBookEntries(
       return
     }
     if (node.type === 'part') {
-      refineBookEntries(node.children, division, [...nodePath, 'children'], contentsOptions, ctx)
+      refineBookEntries({ nodes: node.children, division, path: [...nodePath, 'children'], contentsOptions, ctx })
       return
     }
     if (node.type === 'section') {
       refineBookSection(node, division, nodePath, ctx)
       return
     }
-    refineBookLeaf(node, division, nodePath, contentsOptions, ctx)
+    refineBookLeaf({ node, division, nodePath, contentsOptions, ctx })
   })
 }
 
-function refineBookLeaf(
-  node: DocumentNode,
-  division: Division,
-  nodePath: (string | number)[],
-  contentsOptions: { count: number },
-  ctx: z.RefinementCtx,
-): void {
+interface BookLeafRefinement {
+  node: DocumentNode
+  division: Division
+  nodePath: (string | number)[]
+  contentsOptions: { count: number }
+  ctx: z.RefinementCtx
+}
+
+function refineBookLeaf({ node, division, nodePath, contentsOptions, ctx }: BookLeafRefinement): void {
   if (!['contents', 'flow', 'placed', 'record'].includes(node.type)) {
     ctx.addIssue({
       code: 'custom',
@@ -161,18 +165,25 @@ export function refineBookNodes(document: BookDocument, ctx: z.RefinementCtx): v
       code: 'custom',
       path: ['children'],
       message:
-        'a book document cannot mix division nodes with other top-level nodes; move every top-level entry into a division or remove the divisions to clear this refusal',
+        'a book document cannot mix division nodes with other top-level nodes; ' +
+        'move every top-level entry into a division or remove the divisions to clear this refusal',
     })
   }
   const contentsOptions = { count: 0 }
   if (divisions.length === 0) {
-    refineBookEntries(document.children, 'body', ['children'], contentsOptions, ctx)
+    refineBookEntries({ nodes: document.children, division: 'body', path: ['children'], contentsOptions, ctx })
     return
   }
   divisions.forEach((division, index) => {
     if (division.settings?.numbering !== undefined) {
       unsupported(['children', index, 'settings', 'numbering'], 'division field settings.numbering', ctx)
     }
-    refineBookEntries(division.children, division.name, ['children', index, 'children'], contentsOptions, ctx)
+    refineBookEntries({
+      nodes: division.children,
+      division: division.name,
+      path: ['children', index, 'children'],
+      contentsOptions,
+      ctx,
+    })
   })
 }

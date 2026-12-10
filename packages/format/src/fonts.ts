@@ -21,9 +21,9 @@ function unicodeRangeParts(value: string): UnicodeRangePart[] | null {
   for (const part of value.split(',')) {
     const match = /^U\+([\dA-F?]{1,6})(?:-([\dA-F]{1,6}))?$/i.exec(part.trim())
     const source = match?.[1]
-    if (!source || (source.includes('?') && match?.[2] !== undefined)) return null
+    if (!source || (source.includes('?') && match[2] !== undefined)) return null
     const start = Number.parseInt(source.replace(/\?/g, '0'), 16)
-    const end = Number.parseInt(match?.[2] ?? source.replace(/\?/g, 'F'), 16)
+    const end = Number.parseInt(match[2] ?? source.replace(/\?/g, 'F'), 16)
     if (start > end || end > 0x10ffff) return null
     parsed.push({ start, end })
   }
@@ -90,7 +90,9 @@ export const FontManifest = z.record(AppFontName, FontManifestEntry).superRefine
         ctx.addIssue({
           code: 'custom',
           path: [font, 'faces', index],
-          message: `font ${JSON.stringify(font)} face ${index} duplicates face ${previous.index} by overlapping weight, style and unicodeRange; change or remove that face to clear this refusal`,
+          message:
+            `font ${JSON.stringify(font)} face ${String(index)} duplicates face ${String(previous.index)} by overlapping weight, style ` +
+            `and unicodeRange; change or remove that face to clear this refusal`,
         })
       }
     }
@@ -123,8 +125,8 @@ export function fontManifestWithReferences(fonts: FontManifest | undefined, refe
     )
       continue
     let index = 0
-    while (`local-${index}` in manifest) index++
-    manifest[`local-${index}`] = reference
+    while (`local-${String(index)}` in manifest) index++
+    manifest[`local-${String(index)}`] = reference
   }
   return { manifest, undeclared }
 }
@@ -155,8 +157,12 @@ export type FontReferencesSource = readonly FontReference[] | FontManifest | und
 export const FontReferenceInput = z.union([closedObject(AppFontShape), closedObject(LocalFontShape)])
 export type FontReferenceInput = z.input<typeof FontReferenceInput>
 
+function isFontReferenceList(fonts: FontReferencesSource): fonts is readonly FontReference[] {
+  return Array.isArray(fonts)
+}
+
 export function localFontReferences(fonts: FontReferencesSource): LocalFontDeclaration[] {
-  const references = Array.isArray(fonts) ? fonts : fontManifestReferences(fonts as FontManifest | undefined)
+  const references = isFontReferenceList(fonts) ? fonts : fontManifestReferences(fonts)
   const seen = new Set<string>()
   const locals: LocalFontDeclaration[] = []
   for (const reference of references) {
@@ -190,17 +196,18 @@ export type LocalFacesInput = LocalFaceTransport[]
 interface FontFaceBase {
   family: string
   format: FontFormat
-  // A CSS font-weight: 'normal' or 'bold', an integer 1-1000, or two such integers low then high separated by one space (a variable-font range).
-  weight?: number | string
-  style?: 'normal' | 'italic'
-  unicodeRange?: string
+  // A CSS font-weight: 'normal' or 'bold', an integer 1-1000, or two such integers
+  // low then high separated by one space (a variable-font range).
+  weight?: number | string | undefined
+  style?: 'normal' | 'italic' | undefined
+  unicodeRange?: string | undefined
 }
 
 export type FontFace = FontFaceBase &
   (
     | {
         data: Uint8Array
-        postscriptName?: string
+        postscriptName?: string | undefined
       }
     | {
         url: string
@@ -212,8 +219,8 @@ export type ByteFontFace = Extract<FontFace, { data: Uint8Array }>
 export interface AppFont {
   family: string
   faces: FontFace[]
-  generic?: FontGeneric
-  present?: true
+  generic?: FontGeneric | undefined
+  present?: true | undefined
 }
 
 export interface FontSource {
@@ -271,8 +278,10 @@ export function matchFaces(
     // This spelling-based match only orders emitted faces; fontCoverageGaps decides coverage.
     const index = supplied.findIndex((face) => faceMatches(declaration, face))
     if (index >= 0 && !used.has(index)) {
+      const face = supplied[index]
+      if (face === undefined) continue
       used.add(index)
-      faces.push(supplied[index] as FontFace)
+      faces.push(face)
     }
   }
   return { faces: [...faces, ...supplied.filter((_, index) => !used.has(index))], unsupplied }

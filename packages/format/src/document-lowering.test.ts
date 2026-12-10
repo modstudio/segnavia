@@ -14,6 +14,7 @@ import {
   pageFromDocument,
   printedFromDocument,
 } from './document-lowering.ts'
+import type { DocumentNode } from './document-nodes.ts'
 import { Page } from './page.ts'
 
 const hebrewPageFixture = {
@@ -99,28 +100,27 @@ describe('Document lowering', () => {
   })
 
   test('projects parts and multiple flow children through the same book opens facts', () => {
-    const document = {
-      children: [
-        {
-          type: 'part',
-          id: 'part',
-          name: 'part',
-          title: 'Part',
-          contents: true,
-          children: [{ type: 'section', id: 'inside', title: 'Inside', children: [{ type: 'flow', html: '<p>Inside</p>' }] }],
-        },
-        {
-          type: 'section',
-          id: 'many',
-          title: 'Many',
-          children: [
-            { type: 'flow', html: '<p>First</p>' },
-            { type: 'flow', html: '<p>Second</p>' },
-          ],
-        },
-        { type: 'section', id: 'after', title: 'After', opens: 'continue', children: [{ type: 'flow', html: '<p>After</p>' }] },
-      ],
-    } as Parameters<typeof documentBookDivisions>[0]
+    const children: DocumentNode[] = [
+      {
+        type: 'part',
+        id: 'part',
+        name: 'part',
+        title: 'Part',
+        contents: true,
+        children: [{ type: 'section', id: 'inside', title: 'Inside', children: [{ type: 'flow', html: '<p>Inside</p>' }] }],
+      },
+      {
+        type: 'section',
+        id: 'many',
+        title: 'Many',
+        children: [
+          { type: 'flow', html: '<p>First</p>' },
+          { type: 'flow', html: '<p>Second</p>' },
+        ],
+      },
+      { type: 'section', id: 'after', title: 'After', opens: 'continue', children: [{ type: 'flow', html: '<p>After</p>' }] },
+    ]
+    const document = { children }
     const divisions = documentBookDivisions(document)
     const book = Book.parse({ title: 'Book', mode: 'continuous', ...divisions })
     expect(bookSectionOpensFacts(divisions)).toEqual(bookSectionOpensFacts(book))

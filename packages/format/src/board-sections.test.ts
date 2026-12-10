@@ -48,21 +48,21 @@ describe('section fitting and membership', () => {
   })
 
   test('joins, leaves and moves between the topmost sections while preserving order', () => {
-    const joined = assignMembership(board(), shapes, ['three'], { x: 200, y: 100 })
+    const joined = assignMembership(board(), shapes, { ids: ['three'], point: { x: 200, y: 100 } })
     expect(joined.sections.map((section) => section.items)).toEqual([['one', 'two', 'three'], []])
-    const moved = assignMembership(joined, shapes, ['one'], { x: 520, y: 100 })
+    const moved = assignMembership(joined, shapes, { ids: ['one'], point: { x: 520, y: 100 } })
     expect(moved.sections.map((section) => section.items)).toEqual([['two', 'three'], ['one']])
-    expect(assignMembership(moved, shapes, ['one'], { x: 900, y: 900 }).sections[1]?.items).toEqual([])
+    expect(assignMembership(moved, shapes, { ids: ['one'], point: { x: 900, y: 900 } }).sections[1]?.items).toEqual([])
     const stacked = {
       ...board(),
       sections: board().sections.map((section) => ({ ...section, rectangle: { x: 0, y: 0, width: 600, height: 300 } })),
     }
-    expect(assignMembership(stacked, shapes, ['one'], { x: 520, y: 100 }).sections[1]?.items).toEqual(['three', 'one'])
+    expect(assignMembership(stacked, shapes, { ids: ['one'], point: { x: 520, y: 100 } }).sections[1]?.items).toEqual(['three', 'one'])
   })
 
   test('judges a dragged-out item against the section fitted without it', () => {
     const value = board()
-    const assigned = assignMembership(value, shapes, ['two'], { x: 300, y: 130 })
+    const assigned = assignMembership(value, shapes, { ids: ['two'], point: { x: 300, y: 130 } })
     expect(assigned.sections[0]?.items).toEqual(['one'])
   })
 
@@ -72,8 +72,12 @@ describe('section fitting and membership', () => {
       ...value,
       items: value.items.map((item) => (item.id === 'two' ? { ...item, x: 500 } : item)),
     }
-    expect(assignMembership(live, shapes, ['two'], { x: 300, y: 130 }, value.sections).sections[0]?.items).toEqual(['one', 'two'])
-    expect(assignMembership(live, shapes, ['two'], { x: 800, y: 130 }, value.sections).sections[0]?.items).toEqual(['one'])
+    expect(
+      assignMembership(live, shapes, { ids: ['two'], point: { x: 300, y: 130 }, startingSections: value.sections }).sections[0]?.items,
+    ).toEqual(['one', 'two'])
+    expect(
+      assignMembership(live, shapes, { ids: ['two'], point: { x: 800, y: 130 }, startingSections: value.sections }).sections[0]?.items,
+    ).toEqual(['one'])
   })
 
   test('lets a sole member leave when membership is assigned on the moved, unfitted board', () => {
@@ -85,13 +89,17 @@ describe('section fitting and membership', () => {
       sections: [{ ...first, items: ['one'] }],
     }
     const moved = moveItems(value, ['one'], { x: 800, y: 800 })
-    const assigned = assignMembership(moved, shapes, ['one'], { x: 950, y: 925 }, value.sections)
+    const assigned = assignMembership(moved, shapes, { ids: ['one'], point: { x: 950, y: 925 }, startingSections: value.sections })
     expect(assigned.sections[0]?.items).toEqual([])
   })
 
   test('uses the same physical coordinates on right-to-left boards', () => {
     expect(fitSection(board('rtl'), shapes, 'first')).toEqual({ ...fitSection(board(), shapes, 'first'), direction: 'rtl' })
-    expect(assignMembership(board('rtl'), shapes, ['three'], { x: 200, y: 100 }).sections[0]?.items).toEqual(['one', 'two', 'three'])
+    expect(assignMembership(board('rtl'), shapes, { ids: ['three'], point: { x: 200, y: 100 } }).sections[0]?.items).toEqual([
+      'one',
+      'two',
+      'three',
+    ])
   })
 })
 
@@ -196,7 +204,7 @@ describe('section room', () => {
 
   test('settles a section that lost a touched member', () => {
     const value = board()
-    const assigned = assignMembership(value, shapes, ['two'], { x: 900, y: 900 })
+    const assigned = assignMembership(value, shapes, { ids: ['two'], point: { x: 900, y: 900 } })
     expect(settleBoard(value, assigned, shapes, ['two']).sections[0]?.rectangle.width).toBe(100 + SECTION_PADDING * 2)
   })
 })

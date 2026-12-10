@@ -24,7 +24,7 @@ function sizedLabel(
   if (result.source === 'measured') {
     if (!(result.shape.width > 0 && result.shape.height > 0))
       throw new BoardCommandRefusal(
-        `label "${label.id}" measured ${result.shape.width}x${result.shape.height}`,
+        `label "${label.id}" measured ${String(result.shape.width)}x${String(result.shape.height)}`,
         'return a positive width and height from measureLabel',
       )
     return {
@@ -62,7 +62,11 @@ function labelAdd(context: CommandContext, command: BoardCommandOf<'label-add'>)
       id: identity.id,
       detail: 'Placed the label at the first free spot.',
     })
-  return settled(context, intended, shapes, [identity.id], adjustments, placementEstimatedLabels(placement))
+  return settled(context, intended, shapes, {
+    touched: [identity.id],
+    adjustments,
+    usedEstimatedLabels: placementEstimatedLabels(placement),
+  })
 }
 
 function labelRemove(context: CommandContext, command: BoardCommandOf<'label-remove'>): CommandResult {
@@ -72,17 +76,19 @@ function labelRemove(context: CommandContext, command: BoardCommandOf<'label-rem
   const removed = new Set(labels.map((label) => label.id))
   const intended = { ...context.board, labels: context.board.labels.filter((label) => !removed.has(label.id)) }
   const shapes = { ...context.shapes, labels: Object.fromEntries(Object.entries(context.shapes.labels).filter(([id]) => !removed.has(id))) }
-  return settled(context, intended, shapes, [...removed], [])
+  return settled(context, intended, shapes, { touched: [...removed], adjustments: [] })
 }
 
 function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>): CommandResult {
   const current = resolveLabel(context.board, command.label)
-  const textChanged = command.text !== undefined && command.text !== current.text
+  const text = command.text
+  const textChanged = text !== undefined && text !== current.text
   const clampedWidth = typeof command.width === 'number' ? Math.max(LABEL_MIN_WIDTH, command.width) : command.width
-  const width = clampedWidth === null ? undefined : clampedWidth === undefined ? current.width : clampedWidth
+  let width = current.width
+  if (clampedWidth === null) width = undefined
+  else if (clampedWidth !== undefined) width = clampedWidth
   const widthChanged = width !== current.width
-  let label: BoardLabel =
-    textChanged || widthChanged ? withLabelWidth({ ...current, ...(textChanged ? { text: command.text as string } : {}) }, width) : current
+  let label: BoardLabel = textChanged || widthChanged ? withLabelWidth({ ...current, ...(textChanged ? { text } : {}) }, width) : current
   let shapes = context.shapes
   const adjustments: BoardEditAdjustment[] = []
   if (typeof command.width === 'number' && clampedWidth !== command.width)
@@ -90,7 +96,7 @@ function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>)
       command: context.command,
       kind: 'width-clamped',
       id: current.id,
-      detail: `Clamped label "${current.id}" width to ${LABEL_MIN_WIDTH}.`,
+      detail: `Clamped label "${current.id}" width to ${String(LABEL_MIN_WIDTH)}.`,
     })
   if (textChanged || widthChanged) {
     const sized = sizedLabel(context, label)
@@ -103,16 +109,29 @@ function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>)
     const placement = placeBoardEntityTarget(intended, shapes, { kind: 'label', id: label.id }, command.target)
     intended = placement.board
     adjustments.push(...placementAdjustments(context, placement))
-    return settled(context, intended, shapes, [label.id], adjustments, placementEstimatedLabels(placement))
+    return settled(context, intended, shapes, {
+      touched: [label.id],
+      adjustments,
+      usedEstimatedLabels: placementEstimatedLabels(placement),
+    })
   }
-  return settled(context, intended, shapes, [label.id], adjustments)
+  return settled(context, intended, shapes, { touched: [label.id], adjustments })
 }
 
 export const LABEL_COMMAND_HANDLERS: Record<
   Extract<BoardCommand['type'], 'label-add' | 'label-remove' | 'label-set'>,
   BoardCommandHandler
 > = {
-  'label-add': (context, command) => labelAdd(context, command as BoardCommandOf<'label-add'>),
-  'label-remove': (context, command) => labelRemove(context, command as BoardCommandOf<'label-remove'>),
-  'label-set': (context, command) => labelSet(context, command as BoardCommandOf<'label-set'>),
+  'label-add': (context, command) => {
+    if (command.type !== 'label-add') throw new BoardCommandRefusal('label-add received another command', 'pass label-add')
+    return labelAdd(context, command)
+  },
+  'label-remove': (context, command) => {
+    if (command.type !== 'label-remove') throw new BoardCommandRefusal('label-remove received another command', 'pass label-remove')
+    return labelRemove(context, command)
+  },
+  'label-set': (context, command) => {
+    if (command.type !== 'label-set') throw new BoardCommandRefusal('label-set received another command', 'pass label-set')
+    return labelSet(context, command)
+  },
 }

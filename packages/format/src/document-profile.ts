@@ -82,17 +82,22 @@ export const DOCUMENT_PROFILES = {
     sectionFields: ['title', 'opens', 'numbering', 'parentRules', 'pageGeometry'],
     sectionFieldRemedies: {
       contentsDepth:
-        'section field contentsDepth is not allowed in a printed document; remove it because a printed document has no contents to clear this refusal',
+        'section field contentsDepth is not allowed in a printed document; ' +
+        'remove it because a printed document has no contents to clear this refusal',
       contents: 'section field contents is not allowed in a printed document; remove it to clear this refusal',
       contentsLabel:
-        'section field contentsLabel is not allowed in a printed document; remove it because a printed document has no contents to clear this refusal',
+        'section field contentsLabel is not allowed in a printed document; ' +
+        'remove it because a printed document has no contents to clear this refusal',
       subtitle:
-        'section field subtitle is not allowed in a printed document; remove it because a printed document has no contents to clear this refusal',
+        'section field subtitle is not allowed in a printed document; ' +
+        'remove it because a printed document has no contents to clear this refusal',
       template: 'section field template is not allowed in a printed document; remove it to clear this refusal',
       number:
-        'section field number is not allowed in a printed document; remove it because a printed document has no chapters to clear this refusal',
+        'section field number is not allowed in a printed document; ' +
+        'remove it because a printed document has no chapters to clear this refusal',
       orientation:
-        'section field orientation is not allowed in a printed document; name a pageGeometry declared in style.pageGeometries to clear this refusal',
+        'section field orientation is not allowed in a printed document; ' +
+        'name a pageGeometry declared in style.pageGeometries to clear this refusal',
     },
     sectionChildren: {
       forms: [
@@ -214,15 +219,15 @@ export const DOCUMENT_PROFILES = {
 } as const
 
 export type DocumentKind = keyof typeof DOCUMENT_PROFILES
-export const DOCUMENT_KINDS = Object.keys(DOCUMENT_PROFILES) as [DocumentKind, ...DocumentKind[]]
+export const DOCUMENT_KINDS = ['book', 'printed', 'deck', 'page', 'board'] as const
 export type DocumentNodeType = (typeof DOCUMENT_PROFILES)[DocumentKind]['children'][number]
 export type DocumentDefinition = (typeof DOCUMENT_PROFILES)[DocumentKind]['definitions'][number]
 export type DocumentField = (typeof DOCUMENT_PROFILES)[DocumentKind]['fields'][number]
 
 interface ChildForm {
   nodes: readonly string[]
-  exact?: number
-  min?: number
+  exact?: number | undefined
+  min?: number | undefined
 }
 
 export function matchesChildForms(children: readonly { type: string }[], forms: readonly ChildForm[]): boolean {

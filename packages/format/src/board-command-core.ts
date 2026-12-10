@@ -9,10 +9,10 @@ import type { BoardItemFact, BoardShapesOptions } from './board-shapes.ts'
 import { defaultNewId } from './document-identity.ts'
 
 export interface BoardCommandOptions {
-  newId?: () => string
-  detail?: 'concise' | 'full'
-  facts?: Readonly<Record<string, BoardItemFact>>
-  measureLabel?: BoardShapesOptions['measureLabel']
+  newId?: (() => string) | undefined
+  detail?: 'concise' | 'full' | undefined
+  facts?: Readonly<Record<string, BoardItemFact>> | undefined
+  measureLabel?: BoardShapesOptions['measureLabel'] | undefined
 }
 
 export interface CommandContext {
@@ -75,19 +75,23 @@ export function placementEstimatedLabels(placement: BoardTargetPlacement): strin
   return [...placement.usedEstimatedLabels, ...placement.nudges.filter((entry) => entry.kind === 'label').map((entry) => entry.id)]
 }
 
+interface SettlementDetails {
+  touched: readonly string[]
+  adjustments: BoardEditAdjustment[]
+  usedEstimatedLabels?: readonly string[]
+}
+
 export function settled(
   context: CommandContext,
   intended: Board,
   shapes: BoardShapes,
-  touched: readonly string[],
-  adjustments: BoardEditAdjustment[],
-  usedEstimatedLabels: readonly string[] = [],
+  { touched, adjustments, usedEstimatedLabels = [] }: SettlementDetails,
 ): CommandResult {
   requireShapes(intended, shapes)
   const board = settleBoard(context.board, intended, shapes, touched)
   const intendedPositions = new Map([
-    ...intended.items.map((item) => [item.id, `${item.x}:${item.y}:${item.width}`] as const),
-    ...intended.labels.map((label) => [label.id, `${label.x}:${label.y}`] as const),
+    ...intended.items.map((item) => [item.id, `${String(item.x)}:${String(item.y)}:${String(item.width)}`] as const),
+    ...intended.labels.map((label) => [label.id, `${String(label.x)}:${String(label.y)}`] as const),
     ...intended.sections.map((section) => [section.id, JSON.stringify(section.rectangle)] as const),
   ])
   const settledIds = new Set<string>()
@@ -96,8 +100,8 @@ export function settled(
       'rectangle' in entity
         ? JSON.stringify(entity.rectangle)
         : 'width' in entity
-          ? `${entity.x}:${entity.y}:${entity.width}`
-          : `${entity.x}:${entity.y}`
+          ? `${String(entity.x)}:${String(entity.y)}:${String(entity.width)}`
+          : `${String(entity.x)}:${String(entity.y)}`
     if (intendedPositions.get(entity.id) !== value) {
       adjustments.push({
         command: context.command,

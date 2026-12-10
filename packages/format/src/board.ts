@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { closedObject } from './closed-object.ts'
+import { closedObject, isRecord, isUnknownArray } from './closed-object.ts'
 import { Box, MeasuredSize } from './deck.ts'
 import { TextDirection } from './direction.ts'
 import { AssetKind } from './placement.ts'
@@ -54,24 +54,24 @@ export const BoardProperties = closedObject({
 
 const BoardShape = z.preprocess(
   (value) => {
-    if (typeof value !== 'object' || value === null) return value
-    const board = value as { sections?: unknown }
+    if (!isRecord(value)) return value
+    const board = value
     return {
       ...board,
-      sections: Array.isArray(board.sections)
-        ? board.sections.map((section) => {
-            if (typeof section !== 'object' || section === null || !Array.isArray((section as { items?: unknown }).items)) return section
+      sections: isUnknownArray(board['sections'])
+        ? board['sections'].map((section) => {
+            if (!isRecord(section) || !isUnknownArray(section['items'])) return section
             const seen = new Set<unknown>()
             return {
               ...section,
-              items: (section as { items: unknown[] }).items.filter((id) => {
+              items: section['items'].filter((id) => {
                 if (seen.has(id)) return false
                 seen.add(id)
                 return true
               }),
             }
           })
-        : board.sections,
+        : board['sections'],
     }
   },
   BoardProperties.extend({
@@ -80,6 +80,14 @@ const BoardShape = z.preprocess(
     sections: z.array(BoardSection),
   }),
 )
+
+function refineLabelWidth(label: { id: string; width?: number | undefined }, index: number, ctx: z.RefinementCtx): void {
+  if (label.width === undefined || label.width >= LABEL_MIN_WIDTH) return
+  const message =
+    `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at ` +
+    `least ${String(LABEL_MIN_WIDTH)}`
+  ctx.addIssue({ code: 'custom', path: ['labels', index, 'width'], message })
+}
 
 export const Board = BoardShape.superRefine((board, ctx) => {
   const ids = new Set<string>()
@@ -100,13 +108,7 @@ export const Board = BoardShape.superRefine((board, ctx) => {
   checkIds(board.sections, 'sections')
 
   board.labels.forEach((label, index) => {
-    if (label.width !== undefined && label.width < LABEL_MIN_WIDTH) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['labels', index, 'width'],
-        message: `label "${label.id}" width ${label.width} is below the minimum ${LABEL_MIN_WIDTH}; provide a width of at least ${LABEL_MIN_WIDTH}`,
-      })
-    }
+    refineLabelWidth(label, index, ctx)
   })
 
   const itemsByAddress = new Map<string, (typeof board.items)[number]>()
@@ -116,7 +118,9 @@ export const Board = BoardShape.superRefine((board, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['items', index, 'address'],
-        message: `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
+        message:
+          `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ` +
+          `${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
       })
     } else if (!shared) itemsByAddress.set(item.address, item)
   })
@@ -150,13 +154,13 @@ export const Board = BoardShape.superRefine((board, ctx) => {
           path,
           message: `section "${section.id}" cell "${cell.id}" has an invalid track index; use non-negative integer row and column indexes`,
         })
-      const position = `${cell.row}:${cell.column}`
-      if (positions.has(position))
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message: `section "${section.id}" cell "${cell.id}" shares position (${cell.row}, ${cell.column}); give every cell a unique position`,
-        })
+      const position = `${String(cell.row)}:${String(cell.column)}`
+      if (positions.has(position)) {
+        const message =
+          `section "${section.id}" cell "${cell.id}" shares position (${String(cell.row)}, ${String(cell.column)}); give every cell a ` +
+          `unique position`
+        ctx.addIssue({ code: 'custom', path, message })
+      }
       positions.add(position)
       if (cellIds.has(cell.id))
         ctx.addIssue({

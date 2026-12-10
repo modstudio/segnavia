@@ -59,7 +59,7 @@ describe('book', () => {
     })
     expect(Book.parse(input()).authors).toBeUndefined()
     expect(Book.parse(input()).subject).toBeUndefined()
-    expect(Book.safeParse(input({ authors: ['Ada', 3] as never })).success).toBe(false)
+    expect(Book.safeParse(input({ authors: ['Ada', 3] })).success).toBe(false)
     expect(Book.safeParse(input({ subject: 3 })).success).toBe(false)
   })
 
@@ -415,10 +415,10 @@ describe('book', () => {
     let parent = root
     for (let index = 0; index < 9_999; index += 1) {
       const child: Record<string, unknown> = { name: 'part', html: '<p>Opening</p>', children: [] }
-      parent.children = [child]
+      parent['children'] = [child]
       parent = child
     }
-    const result = Book.safeParse({ title: 'Book', mode: 'continuous', body: [root as never] })
+    const result = Book.safeParse({ title: 'Book', mode: 'continuous', body: [root] })
     expect(result.success).toBe(false)
     expect(result.error?.issues[0]?.message).toContain('body.0.children.0.children.0')
     expect(result.error?.issues[0]?.message).toContain('maximum part depth of 6')

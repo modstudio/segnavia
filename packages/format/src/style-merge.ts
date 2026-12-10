@@ -8,7 +8,6 @@ import {
   type StyleSheet,
   TEXT_STYLE_PROPERTIES,
   type TextStyle,
-  type TextStyleTokenGroup,
 } from './style-sheet.ts'
 
 export type StyleOrigin = 'brand' | 'document'
@@ -98,8 +97,9 @@ function tokenReference(value: unknown): string | undefined {
 function validateTokens(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
-      const token = tokenReference(entry.value[property as keyof TextStyle])
-      const tokenGroup = 'tokenGroup' in fact ? (fact.tokenGroup as TextStyleTokenGroup) : undefined
+      const value = Object.entries(entry.value).find(([field]) => field === property)?.[1]
+      const token = tokenReference(value)
+      const tokenGroup = 'tokenGroup' in fact ? fact.tokenGroup : undefined
       if (token === undefined || tokenGroup === undefined || sheet.tokens[tokenGroup][token] !== undefined) continue
       return refusal(
         `textStyles.${name}.${property}.token`,
@@ -112,8 +112,9 @@ function validateTokens(sheet: MergedStyleSheet): MergeStyleSheetsResult | undef
 }
 
 export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleSheet): MergeStyleSheetsResult {
+  const logo = brandLogo(document, brand)
   const sheet: MergedStyleSheet = {
-    logo: brandLogo(document, brand),
+    ...(logo === undefined ? {} : { logo }),
     tokens: {
       colors: mergeRecord(brand?.tokens?.colors, document.tokens?.colors),
       dimensions: mergeRecord(brand?.tokens?.dimensions, document.tokens?.dimensions),
@@ -123,7 +124,10 @@ export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleS
     pageGeometries: mergeRecord(brand?.pageGeometries, document.pageGeometries),
     motifs: Object.values(mergeRecord(motifRecord(brand?.motifs), motifRecord(document.motifs))),
     fonts: { ...brand?.fonts, ...document.fonts },
-    css: { brand: brand?.css, document: document.css },
+    css: {
+      ...(brand?.css === undefined ? {} : { brand: brand.css }),
+      ...(document.css === undefined ? {} : { document: document.css }),
+    },
   }
   return validateBasedOn(sheet.textStyles) ?? validateTokens(sheet) ?? { ok: true, sheet }
 }

@@ -99,9 +99,9 @@ const BODY_SHORTHANDS = [
 ] as const
 
 function bodyChoices(page: {
-  body?: PageBody
-  html?: string
-  markdown?: string
+  body?: PageBody | undefined
+  html?: string | undefined
+  markdown?: string | undefined
 }): { field: 'body' | 'html' | 'markdown'; body: PageBody }[] {
   return [
     ...(page.body === undefined ? [] : [{ field: 'body' as const, body: page.body }]),
@@ -109,9 +109,12 @@ function bodyChoices(page: {
   ]
 }
 
-export const Page = PageShape.transform(({ html, markdown, ...page }) => ({
-  ...page,
-  // A sectioned printed page carries no body, and resolvePageHtml refuses it in favor of the printed resolver.
-  body: bodyChoices({ ...page, html, markdown })[0]?.body as PageBody,
-}))
+export const Page = PageShape.transform(({ html, markdown, ...page }) => {
+  const body = bodyChoices({ ...page, html, markdown })[0]?.body
+  return {
+    ...page,
+    // A sectioned printed page carries no body, and resolvePageHtml refuses it in favor of the printed resolver.
+    ...(body === undefined ? {} : { body }),
+  }
+})
 export type Page = z.infer<typeof Page>

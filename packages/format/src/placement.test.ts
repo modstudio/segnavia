@@ -3,6 +3,7 @@ import { jsonSchemas } from './index.ts'
 import { Media } from './media.ts'
 import { Placement } from './placement.ts'
 import { PlacementRefusedError } from './placement-refusal.ts'
+import { reflectCall } from './reflect-call-test-helper.ts'
 
 describe('Placement', () => {
   test.each([
@@ -37,10 +38,9 @@ describe('Placement', () => {
   })
 
   test('refuses a container absent from the acceptance table', () => {
-    expect(() => Placement.parse({ kind: 'media', address: 'image' }, 'canvas' as 'page')).toThrow(PlacementRefusedError)
-    expect(() => Placement.parse({ kind: 'media', address: 'image' }, 'canvas' as 'page')).toThrow(
-      /container could not be accepted: canvas.*board, book, page, deck, paper.*clear this refusal/,
-    )
+    const parse = () => reflectCall(Placement.parse, Placement, [{ kind: 'media', address: 'image' }, 'canvas'])
+    expect(parse).toThrow(PlacementRefusedError)
+    expect(parse).toThrow(/container could not be accepted: canvas.*board, book, page, deck, paper.*clear this refusal/)
   })
 
   test.each(['page', 'box', 'crop'] as const)('refuses %s on an asset kind other than media', (field) => {
@@ -107,13 +107,13 @@ describe('Placement', () => {
   })
 
   test('publishes media and placement input schemas with their required fields', () => {
-    expect(jsonSchemas().media).toMatchObject({
+    expect(jsonSchemas()['media']).toMatchObject({
       oneOf: [
         { type: 'object', required: ['format', 'size'] },
         { type: 'object', required: ['format', 'size'] },
       ],
     })
-    expect(jsonSchemas().placement).toMatchObject({ type: 'object', required: ['kind', 'address'] })
+    expect(jsonSchemas()['placement']).toMatchObject({ type: 'object', required: ['kind', 'address'] })
   })
 
   test('accepts fit and direction-bearing alternate text', () => {

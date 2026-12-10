@@ -36,7 +36,7 @@ export type AssetRefusalReason =
 
 export interface AssetRefusal {
   url: string
-  origin?: string
+  origin?: string | undefined
   kind: FetchKind
   reason: AssetRefusalReason
   message: string
@@ -97,7 +97,9 @@ function readOrigins(values: Iterable<string> | undefined, bare: boolean): Set<s
       const url = new URL(value)
       const origin = authoredOrigin(url)
       if (origin && potentiallyTrustworthy(url) && (!bare || (url.pathname === '/' && !url.search && !url.hash))) result.add(origin)
-    } catch {}
+    } catch {
+      // Invalid URLs are absent from the readable origin set.
+    }
   }
   return result
 }
@@ -123,14 +125,21 @@ function readablePathname(value: string, origin: string): string | undefined {
   return value === '/' ? undefined : value.replace(/\/+$/, '')
 }
 
+function readableApproval(approval: OriginApproval): { origin: string; pathname: string | undefined } | undefined {
+  const origin = [...strictOriginSet([approval.origin])][0]
+  if (origin === undefined) return undefined
+  const pathname = approval.pathname === undefined ? undefined : readablePathname(approval.pathname, origin)
+  if (approval.pathname !== undefined && pathname === undefined && approval.pathname !== '/') return undefined
+  return { origin, pathname }
+}
+
 function readableApprovals(approvals: Iterable<OriginApproval> | undefined): OriginApproval[] {
   const result: OriginApproval[] = []
   const seen = new Set<string>()
   for (const approval of [...DEFAULT_ORIGINS, ...(approvals ?? [])]) {
-    const origin = [...strictOriginSet([approval.origin])][0]
-    if (!origin) continue
-    const pathname = approval.pathname === undefined ? undefined : readablePathname(approval.pathname, origin)
-    if (approval.pathname !== undefined && pathname === undefined && approval.pathname !== '/') continue
+    const readable = readableApproval(approval)
+    if (readable === undefined) continue
+    const { origin, pathname } = readable
     for (const kind of approval.kinds) {
       const key = JSON.stringify([origin, kind, pathname])
       if (seen.has(key)) continue
@@ -186,13 +195,26 @@ function readableRequestPrefix(pathname: string, origin: string): string | undef
   return undefined
 }
 
-function pathRefusal(value: string, url: URL, origin: string, kind: FetchKind, candidates: OriginApproval[]): AssetRefusal | undefined {
+interface PathRefusalInput {
+  value: string
+  url: URL
+  origin: string
+  kind: FetchKind
+  candidates: OriginApproval[]
+}
+
+function pathRefusal({ value, url, origin, kind, candidates }: PathRefusalInput): AssetRefusal | undefined {
   const prefixes = candidates.map((approval) => approval.pathname).filter((pathname): pathname is string => pathname !== undefined)
   if (prefixes.length !== candidates.length) return undefined
   const separator = ENCODED_SEPARATOR.exec(url.pathname)?.[0]
   const matches = prefixes.some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))
   if (!separator && matches) return undefined
   const suggestedPathname = readableRequestPrefix(url.pathname, origin)
+  const prefixList = prefixes.map((prefix) => JSON.stringify(prefix)).join(', ')
+  const suggestedApproval =
+    suggestedPathname === undefined
+      ? `{ origin: ${JSON.stringify(origin)}, kinds: [${JSON.stringify(kind)}] }`
+      : `{ origin: ${JSON.stringify(origin)}, kinds: [${JSON.stringify(kind)}], pathname: ${JSON.stringify(suggestedPathname)} }`
   return {
     url: value,
     origin,
@@ -200,12 +222,10 @@ function pathRefusal(value: string, url: URL, origin: string, kind: FetchKind, c
     reason: 'outside-approved-path',
     message: separator
       ? `${url.href} contains encoded path separator ${separator}`
-      : `${url.href} is outside the approved ${kind} path prefixes at ${origin}: ${prefixes.map((prefix) => JSON.stringify(prefix)).join(', ')}`,
+      : `${url.href} is outside the approved ${kind} path prefixes at ${origin}: ${prefixList}`,
     advice: separator
       ? 'use literal path separators instead of encoded separators to clear this refusal'
-      : suggestedPathname
-        ? `add { origin: ${JSON.stringify(origin)}, kinds: [${JSON.stringify(kind)}], pathname: ${JSON.stringify(suggestedPathname)} } to origins to clear this refusal`
-        : `add { origin: ${JSON.stringify(origin)}, kinds: [${JSON.stringify(kind)}] } to origins to clear this refusal`,
+      : `add ${suggestedApproval} to origins to clear this refusal`,
     adviceFor: separator ? 'author' : 'host',
   }
 }
@@ -270,7 +290,7 @@ export function originDecision(
   if (!origin || !potentiallyTrustworthy(url) || candidates.length === 0) {
     return { allowed: false, refusal: unapprovedOriginRefusal(value, url, origin, kind) }
   }
-  const outsidePath = pathRefusal(value, url, origin, kind, candidates)
+  const outsidePath = pathRefusal({ value, url, origin, kind, candidates })
   if (outsidePath) return { allowed: false, refusal: outsidePath }
   const shape = kind === 'script' ? VERSIONED_SCRIPT_PATHS[origin] : undefined
   if (shape && !shape.test(url.pathname)) {

@@ -31,8 +31,14 @@ function resolvedEntityBox(board: Board, shapes: BoardShapes, target: ReturnType
 
 export type BoardPlacementSubject = { kind: 'items'; ids: readonly string[] } | { kind: 'section' | 'label'; id: string }
 
+function firstSubjectItem(ids: readonly string[]): string {
+  const id = ids[0]
+  if (id === undefined) throw new BoardCommandRefusal('no items were supplied for placement', 'pass at least one item')
+  return id
+}
+
 function subjectBox(board: Board, shapes: BoardShapes, subject: BoardPlacementSubject): Box {
-  if (subject.kind === 'items') return itemBox(board, shapes, subject.ids[0] as string)
+  if (subject.kind === 'items') return itemBox(board, shapes, firstSubjectItem(subject.ids))
   if (subject.kind === 'section') {
     const section = resolveSection(board, { id: subject.id })
     return section.rectangle
@@ -94,12 +100,13 @@ function sectionTarget(
   const removed = removeFromGrid(board, shapes, ids)
   if (section.layout !== 'manual') {
     const remaining = removed.sections.find((entry) => entry.id === section.id)?.items ?? []
+    const last = remaining.at(-1)
     const gridTarget = anchor
       ? { anchor: anchor.id, side: target.before ? ('before' as const) : ('after' as const), axis: 'row' as const }
-      : remaining.length
-        ? { anchor: remaining.at(-1) as string, side: 'after' as const, axis: 'row' as const }
+      : last !== undefined
+        ? { anchor: last, side: 'after' as const, axis: 'row' as const }
         : { row: 0, column: 0, axis: 'cell' as const }
-    return insertIntoGrid(removed, shapes, section.id, ids, gridTarget)
+    return insertIntoGrid(removed, shapes, { section: section.id, ids, target: gridTarget })
   }
   const members = removed.sections.find((entry) => entry.id === section.id)?.items ?? []
   const index = anchor ? Math.max(0, members.indexOf(anchor.id) + (target.after ? 1 : 0)) : members.length
@@ -108,16 +115,16 @@ function sectionTarget(
     ...removed,
     sections: removed.sections.map((entry) => (entry.id === section.id ? { ...entry, items: nextMembers } : entry)),
   }
-  return moveSubjectTo(assigned, shapes, { kind: 'items', ids }, appendPoint(assigned, shapes, ids[0] as string, section.id))
+  return moveSubjectTo(assigned, shapes, { kind: 'items', ids }, appendPoint(assigned, shapes, firstSubjectItem(ids), section.id))
 }
 
 function pointTarget(board: Board, shapes: BoardShapes, ids: readonly string[], point: Point): Board {
   const moved = moveSubjectTo(unsection(board, shapes, ids), shapes, { kind: 'items', ids }, point)
-  const assigned = assignMembership(moved, shapes, ids, point, board.sections)
+  const assigned = assignMembership(moved, shapes, { ids, point, startingSections: board.sections })
   const section = [...assigned.sections].reverse().find((entry) => entry.items.some((id) => ids.includes(id)))
   if (!section || section.layout === 'manual') return assigned
   const drop = gridDropTarget(board, shapes, section.id, point)
-  return drop ? insertIntoGrid(moved, shapes, section.id, ids, drop) : assigned
+  return drop ? insertIntoGrid(moved, shapes, { section: section.id, ids, target: drop }) : assigned
 }
 
 type PhysicalSide = 'left' | 'right' | 'above' | 'below'
@@ -164,17 +171,24 @@ function collisionEntities(board: Board, shapes: BoardShapes, subject: BoardPlac
   ]
 }
 
-function clearBeside(
-  board: Board,
-  shapes: BoardShapes,
-  subject: BoardPlacementSubject,
-  reference: ReturnType<typeof resolveEntity>,
-  side: PhysicalSide,
-): { board: Board; nudges: BoardTargetPlacement['nudges'] } {
+interface ClearBesideInput {
+  board: Board
+  shapes: BoardShapes
+  subject: BoardPlacementSubject
+  reference: ReturnType<typeof resolveEntity>
+  side: PhysicalSide
+}
+
+function clearBeside({ board, shapes, subject, reference, side }: ClearBesideInput): {
+  board: Board
+  nudges: BoardTargetPlacement['nudges']
+} {
   const entities = collisionEntities(board, shapes, subject, reference)
   const nudges: BoardTargetPlacement['nudges'] = []
   let next = board
-  for (let step = 0; step < entities.length; step += 1) {
+  let attempts = entities.length
+  while (attempts > 0) {
+    attempts -= 1
     const collision = entities.find((entity) => subjectBoxes(next, shapes, subject).some((box) => overlaps(box, entity.box)))
     if (!collision) break
     const delta =
@@ -236,7 +250,7 @@ export function placeBoardEntityTarget(
           ? { x: startX, y: beside.y - SECTION_GAP - moving.height }
           : { x: startX, y: beside.y + beside.height + SECTION_GAP }
   const placed = moveSubjectTo(board, shapes, subject, point)
-  const cleared = clearBeside(placed, shapes, subject, reference, side)
+  const cleared = clearBeside({ board: placed, shapes, subject, reference, side })
   return {
     board: cleared.board,
     nudges: cleared.nudges,

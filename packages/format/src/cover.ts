@@ -26,14 +26,20 @@ const CoverPage = DocumentField.superRefine((document, ctx) => {
 })
   .transform((document) => pageFromDocument(document))
   .superRefine((page, ctx) => {
-    if (!('html' in page.body)) {
+    if (page.body === undefined || !('html' in page.body)) {
       ctx.addIssue({
         code: 'custom',
         path: ['body'],
         message:
-          'a cover page body must be stored HTML in body.html; pass the Document through @segnavia/html parseDocument first, or give the page an html body, to clear this refusal',
+          'a cover page body must be stored HTML in body.html; pass the Document through @segnavia/html parseDocument first, ' +
+          'or give the page an html body, to clear this refusal',
       })
     }
+  })
+  .transform((page) => {
+    const body = page.body
+    if (body === undefined || !('html' in body)) throw new Error('a refined cover page unexpectedly has no stored HTML body')
+    return { ...page, body }
   })
 
 const CoverShape = z.object({
@@ -82,8 +88,8 @@ export interface CoverDigestMaterial {
 
 export interface CoverDigestOptions {
   stamp: string
-  fonts?: readonly string[]
-  motifs?: readonly Motif[]
+  fonts?: readonly string[] | undefined
+  motifs?: readonly Motif[] | undefined
 }
 
 function canonicalValue(value: unknown): unknown {
@@ -121,7 +127,8 @@ export async function digestCoverMaterial(material: CoverDigestMaterial): Promis
       'SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.',
     )
   }
-  const { id: _pageId, ...page } = material.page
+  const page = { ...material.page }
+  delete page.id
   const canonical = canonicalJson({
     ...material,
     page,

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import type { BoardCommand } from './board-commands.ts'
-import { editBoardForBoard as editBoard } from './board-document-test-helper.ts'
+import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
 
 const shapes: ComputedBoardShapes = {
@@ -254,13 +253,13 @@ describe('board section commands', () => {
       ],
     ]
     const incomplete = structuredClone(shapes)
-    delete incomplete.shapes.items.a
+    delete incomplete.shapes.items['a']
     const missingShape = editBoard(fixture(), [{ type: 'section-add', id: 'new', title: 'New', items: [{ id: 'a' }] }], incomplete)
     expect(missingShape.ok ? '' : missingShape.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape/)
     for (const [board, command, expected, options] of cases) {
-      const result = editBoard(board, [command] as BoardCommand[], shapes, options)
-      expect(result.ok ? '' : result.refusal).toMatch(expected)
-      expect(result.ok ? '' : result.refusal).toMatch(/^board command 0 .*Nothing was changed\.$/)
+      const result = refusedBoardEditForBoard(board, [command], shapes, options)
+      expect(result.refusal).toMatch(expected)
+      expect(result.refusal).toMatch(/^board command 0 .*Nothing was changed\.$/)
     }
   })
 })

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import {
   deriveSectionCells,
+  type GridInsertion,
   gridDropMarkerBox,
   gridDropTarget,
   insertIntoGrid,
@@ -19,6 +20,10 @@ const shapes = {
     loose: { width: 100, height: 100 },
   },
   labels: {},
+}
+
+function insert(board: Board, ids: readonly string[], target: GridInsertion['target']): Board {
+  return insertIntoGrid(board, shapes, { section: 'grid', ids, target })
 }
 
 function fixture(direction: Board['direction'] = 'ltr'): Board {
@@ -170,7 +175,7 @@ describe('auto section grid geometry', () => {
 
 describe('auto section grid edits', () => {
   test('inserts several ids together and shifts only the target row', () => {
-    const inserted = insertIntoGrid(fixture(), shapes, 'grid', ['extra', 'small'], { anchor: 'tall', side: 'before', axis: 'row' })
+    const inserted = insert(fixture(), ['extra', 'small'], { anchor: 'tall', side: 'before', axis: 'row' })
     expect(inserted.sections[0]?.cells).toEqual([
       { id: 'wide', row: 0, column: 0 },
       { id: 'extra', row: 0, column: 1 },
@@ -180,7 +185,7 @@ describe('auto section grid edits', () => {
   })
 
   test('column insertion leaves cells in other rows alone', () => {
-    const inserted = insertIntoGrid(fixture(), shapes, 'grid', ['extra'], { row: 1, column: 1, axis: 'cell' })
+    const inserted = insert(fixture(), ['extra'], { row: 1, column: 1, axis: 'cell' })
     expect(inserted.sections[0]?.cells).toContainEqual({ id: 'wide', row: 0, column: 0 })
     expect(inserted.sections[0]?.cells).toContainEqual({ id: 'tall', row: 0, column: 1 })
     expect(inserted.sections[0]?.cells).toContainEqual({ id: 'small', row: 1, column: 0 })
@@ -188,13 +193,13 @@ describe('auto section grid edits', () => {
   })
 
   test('fills a vacant cell without shifting a later cell in that row', () => {
-    const withHole = insertIntoGrid(fixture(), shapes, 'grid', ['extra'], { row: 2, column: 1, axis: 'cell' })
+    const withHole = insert(fixture(), ['extra'], { row: 2, column: 1, axis: 'cell' })
     const laidOut = layoutSection(withHole, shapes, 'grid')
     const extra = laidOut.items.find((item) => item.id === 'extra')
     if (!extra) throw new Error('fixture item is missing')
     const target = gridDropTarget(laidOut, shapes, 'grid', { x: SECTION_PADDING + 50, y: extra.y + 50 })
     expect(target).toEqual({ row: 2, column: 0, axis: 'cell' })
-    const filled = target ? insertIntoGrid(laidOut, shapes, 'grid', ['loose'], target) : laidOut
+    const filled = target ? insert(laidOut, ['loose'], target) : laidOut
     expect(filled.sections[0]?.cells).toContainEqual({ id: 'loose', row: 2, column: 0 })
     expect(filled.sections[0]?.cells).toContainEqual({ id: 'extra', row: 2, column: 1 })
   })
@@ -210,7 +215,7 @@ describe('auto section grid edits', () => {
   })
 
   test('removes an empty column from a grid containing vacant cells', () => {
-    const withHole = insertIntoGrid(fixture(), shapes, 'grid', ['extra'], { row: 2, column: 1, axis: 'cell' })
+    const withHole = insert(fixture(), ['extra'], { row: 2, column: 1, axis: 'cell' })
     const withoutSecondColumn = removeFromGrid(withHole, shapes, ['tall', 'extra'])
     expect(withoutSecondColumn.sections[0]?.cells).toEqual([
       { id: 'wide', row: 0, column: 0 },
@@ -237,24 +242,19 @@ describe('auto section grid edits', () => {
   }
 
   test('reorders forwards within a row from an item anchor', () => {
-    expect(
-      insertIntoGrid(singleRow(), shapes, 'grid', ['wide'], { anchor: 'small', side: 'before', axis: 'row' }).sections[0]?.items,
-    ).toEqual(['tall', 'wide', 'small'])
+    const reordered = insert(singleRow(), ['wide'], { anchor: 'small', side: 'before', axis: 'row' })
+    expect(reordered.sections[0]?.items).toEqual(['tall', 'wide', 'small'])
   })
 
   test('reorders backwards within a row from an item anchor', () => {
-    expect(
-      insertIntoGrid(singleRow(), shapes, 'grid', ['small'], { anchor: 'tall', side: 'before', axis: 'row' }).sections[0]?.items,
-    ).toEqual(['wide', 'small', 'tall'])
+    const reordered = insert(singleRow(), ['small'], { anchor: 'tall', side: 'before', axis: 'row' })
+    expect(reordered.sections[0]?.items).toEqual(['wide', 'small', 'tall'])
   })
 
   test('a drop on a member own edge preserves row order', () => {
-    expect(
-      insertIntoGrid(singleRow(), shapes, 'grid', ['wide'], { anchor: 'wide', side: 'after', axis: 'row' }).sections[0]?.items,
-    ).toEqual(['wide', 'tall', 'small'])
-    expect(
-      insertIntoGrid(singleRow(), shapes, 'grid', ['wide'], { anchor: 'wide', side: 'before', axis: 'column' }).sections[0]?.cells,
-    ).toEqual([
+    const reordered = insert(singleRow(), ['wide'], { anchor: 'wide', side: 'after', axis: 'row' })
+    expect(reordered.sections[0]?.items).toEqual(['wide', 'tall', 'small'])
+    expect(insert(singleRow(), ['wide'], { anchor: 'wide', side: 'before', axis: 'column' }).sections[0]?.cells).toEqual([
       { id: 'wide', row: 0, column: 0 },
       { id: 'tall', row: 0, column: 1 },
       { id: 'small', row: 0, column: 2 },
@@ -269,9 +269,8 @@ describe('auto section grid edits', () => {
       ...value,
       sections: [{ ...section, items: ['wide', 'tall', 'small'], cells: section.items.map((id, row) => ({ id, row, column: 0 })) }],
     }
-    expect(
-      insertIntoGrid(column, shapes, 'grid', ['wide'], { anchor: 'small', side: 'before', axis: 'column' }).sections[0]?.items,
-    ).toEqual(['tall', 'wide', 'small'])
+    const reordered = insert(column, ['wide'], { anchor: 'small', side: 'before', axis: 'column' })
+    expect(reordered.sections[0]?.items).toEqual(['tall', 'wide', 'small'])
   })
 
   test('places a row member directly below its anchor after removal', () => {
@@ -279,7 +278,7 @@ describe('auto section grid edits', () => {
     const section = value.sections[0]
     if (!section) throw new Error('fixture section is missing')
     const pair = { ...value, sections: [{ ...section, items: ['wide', 'tall'], cells: section.cells?.slice(0, 2) }] }
-    expect(insertIntoGrid(pair, shapes, 'grid', ['wide'], { anchor: 'tall', side: 'after', axis: 'column' }).sections[0]?.cells).toEqual([
+    expect(insert(pair, ['wide'], { anchor: 'tall', side: 'after', axis: 'column' }).sections[0]?.cells).toEqual([
       { id: 'tall', row: 0, column: 0 },
       { id: 'wide', row: 1, column: 0 },
     ])
@@ -304,7 +303,7 @@ describe('auto section grid edits', () => {
         },
       ],
     }
-    expect(insertIntoGrid(grid, shapes, 'grid', ['wide'], { anchor: 'small', side: 'after', axis: 'column' }).sections[0]?.cells).toEqual([
+    expect(insert(grid, ['wide'], { anchor: 'small', side: 'after', axis: 'column' }).sections[0]?.cells).toEqual([
       { id: 'tall', row: 0, column: 0 },
       { id: 'small', row: 1, column: 0 },
       { id: 'extra', row: 1, column: 1 },
@@ -330,7 +329,7 @@ describe('auto section grid edits', () => {
         },
       ],
     }
-    expect(insertIntoGrid(grid, shapes, 'grid', ['wide'], { anchor: 'extra', side: 'after', axis: 'row' }).sections[0]?.cells).toEqual([
+    expect(insert(grid, ['wide'], { anchor: 'extra', side: 'after', axis: 'row' }).sections[0]?.cells).toEqual([
       { id: 'small', row: 0, column: 0 },
       { id: 'extra', row: 0, column: 1 },
       { id: 'wide', row: 0, column: 2 },

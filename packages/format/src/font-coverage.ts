@@ -1,13 +1,13 @@
 export interface FontCoverageDeclaration {
-  weight?: number | readonly [number, number]
-  style?: 'normal' | 'italic'
-  unicodeRange?: string
+  weight?: number | readonly [number, number] | undefined
+  style?: 'normal' | 'italic' | undefined
+  unicodeRange?: string | undefined
 }
 
 export interface FontCoverageFace {
-  weight?: number | string | readonly [number, number]
-  style?: string
-  unicodeRange?: string
+  weight?: number | string | readonly [number, number] | undefined
+  style?: string | undefined
+  unicodeRange?: string | undefined
 }
 
 export interface FontCoverageGap {
@@ -16,19 +16,68 @@ export interface FontCoverageGap {
   unicodeRange?: string
 }
 
+type FontRange = [number, number]
+
+function formatFontRanges(value: readonly FontRange[]): string {
+  const point = (codePoint: number): string => codePoint.toString(16).toUpperCase().padStart(4, '0')
+  return value.map(([start, end]) => (start === end ? `U+${point(start)}` : `U+${point(start)}-${point(end)}`)).join(',')
+}
+
+function isFontRange(value: unknown): value is FontRange {
+  return Array.isArray(value) && value.length === 2 && value.every((entry) => typeof entry === 'number')
+}
+
+function coverageGap(
+  declaration: FontCoverageDeclaration,
+  fullRange: FontRange,
+  slice: { weight: FontRange; ranges: FontRange[] },
+): FontCoverageGap {
+  const { weight, ranges: uncovered } = slice
+  return {
+    weight: weight[0] === weight[1] ? weight[0] : weight,
+    ...(declaration.style === undefined ? {} : { style: declaration.style }),
+    ...(declaration.unicodeRange === undefined &&
+    uncovered.length === 1 &&
+    uncovered.at(0)?.[0] === 0 &&
+    uncovered.at(0)?.[1] === fullRange[1]
+      ? {}
+      : { unicodeRange: formatFontRanges(uncovered) }),
+  }
+}
+
+function fontCoverageAdjacentRange(cuts: readonly number[], index: number): [number, number] | undefined {
+  const [start, after] = cuts.slice(index, index + 2)
+  return start === undefined || after === undefined ? undefined : [start, after - 1]
+}
+
+function fontCoverageTextWeight(weight: string): [number, number] | null {
+  const match = /^([1-9]\d{0,2}|1000)(?: ([1-9]\d{0,2}|1000))?$/.exec(weight)
+  if (!match?.[1]) return null
+  const range: [number, number] = [Number(match[1]), Number(match[2] ?? match[1])]
+  return range[0] <= range[1] ? range : null
+}
+
+export const FONT_COVERAGE_HELPER_FUNCTIONS = [
+  formatFontRanges,
+  isFontRange,
+  coverageGap,
+  fontCoverageAdjacentRange,
+  fontCoverageTextWeight,
+] as const
+
 /**
  * Its source text is embedded in frames by declaredFontLoadExpression, so this function must remain self-contained.
  * An unreadable declaration fails closed as one gap over its whole declared region.
  */
 export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: readonly FontCoverageFace[]): FontCoverageGap[] {
-  type Range = [number, number]
+  type Range = FontRange
   const fullRange: Range = [0, 0x10ffff]
   const parseRange = (raw: string): Range | null => {
     const match = /^\s*U\+([\dA-F?]{1,6})(?:-([\dA-F]{1,6}))?\s*$/i.exec(raw)
     const source = match?.[1]
-    if (!source || (source.includes('?') && match?.[2] !== undefined)) return null
+    if (!source || (source.includes('?') && match[2] !== undefined)) return null
     const start = Number.parseInt(source.replace(/\?/g, '0'), 16)
-    const end = Number.parseInt(match?.[2] ?? source.replace(/\?/g, 'F'), 16)
+    const end = Number.parseInt(match[2] ?? source.replace(/\?/g, 'F'), 16)
     return start <= end && end <= fullRange[1] ? [start, end] : null
   }
   const weightRange = (weight: FontCoverageDeclaration['weight'] | FontCoverageFace['weight']): Range | null => {
@@ -37,9 +86,8 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
     if (weight === undefined || weight === 'normal') return [400, 400]
     if (weight === 'bold') return [700, 700]
     if (typeof weight === 'number') return checked(weight, weight)
-    if (Array.isArray(weight)) return checked(weight[0], weight[1])
-    const match = /^([1-9]\d{0,2}|1000)(?: ([1-9]\d{0,2}|1000))?$/.exec(weight as string)
-    return match?.[1] ? checked(Number(match[1]), Number(match[2] ?? match[1])) : null
+    if (isFontRange(weight)) return checked(weight[0], weight[1])
+    return typeof weight === 'string' ? fontCoverageTextWeight(weight) : null
   }
   const ranges = (value: string | undefined): Range[] | null => {
     if (value === undefined) return [fullRange]
@@ -74,14 +122,10 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
     }
     return remaining
   }
-  const formatRanges = (value: readonly Range[]): string => {
-    const point = (codePoint: number) => codePoint.toString(16).toUpperCase().padStart(4, '0')
-    return value.map(([start, end]) => (start === end ? `U+${point(start)}` : `U+${point(start)}-${point(end)}`)).join(',')
-  }
   const unreadableGap = (weight: Range | null, parsedRanges: Range[] | null): FontCoverageGap => {
     const gapWeight: FontCoverageGap['weight'] = weight === null ? [1, 1000] : weight[0] === weight[1] ? weight[0] : weight
     const unicodeRange =
-      declaration.unicodeRange === undefined ? undefined : parsedRanges === null ? declaration.unicodeRange : formatRanges(parsedRanges)
+      declaration.unicodeRange === undefined ? undefined : parsedRanges === null ? declaration.unicodeRange : formatFontRanges(parsedRanges)
     return {
       weight: gapWeight,
       ...(declaration.style === undefined ? {} : { style: declaration.style }),
@@ -111,22 +155,17 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
   const cuts = [...boundaries].sort((left, right) => left - right)
   const slices: { weight: Range; ranges: Range[] }[] = []
   for (let index = 0; index < cuts.length - 1; index++) {
-    const weight: Range = [cuts[index] as number, (cuts[index + 1] as number) - 1]
+    const weight = fontCoverageAdjacentRange(cuts, index)
+    if (weight === undefined) continue
     const covered = candidates.flatMap((candidate) =>
       candidate.weight[0] <= weight[0] && candidate.weight[1] >= weight[1] ? candidate.ranges : [],
     )
     const uncovered = subtract(declaredRanges, covered)
     if (uncovered.length === 0) continue
     const previous = slices[slices.length - 1]
-    if (previous && previous.weight[1] + 1 === weight[0] && formatRanges(previous.ranges) === formatRanges(uncovered))
+    if (previous && previous.weight[1] + 1 === weight[0] && formatFontRanges(previous.ranges) === formatFontRanges(uncovered))
       previous.weight[1] = weight[1]
     else slices.push({ weight, ranges: uncovered })
   }
-  return slices.map(({ weight, ranges: uncovered }) => ({
-    weight: weight[0] === weight[1] ? weight[0] : weight,
-    ...(declaration.style === undefined ? {} : { style: declaration.style }),
-    ...(declaration.unicodeRange === undefined && uncovered.length === 1 && uncovered[0]?.[0] === 0 && uncovered[0]?.[1] === fullRange[1]
-      ? {}
-      : { unicodeRange: formatRanges(uncovered) }),
-  }))
+  return slices.map((slice) => coverageGap(declaration, fullRange, slice))
 }

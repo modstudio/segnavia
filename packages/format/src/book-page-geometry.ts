@@ -30,9 +30,9 @@ function resolved(
 }
 
 interface BookGeometrySource {
-  page?: BookPage
-  style?: StyleSheet
-  parentPages?: ParentPage[]
+  page?: BookPage | undefined
+  style?: StyleSheet | undefined
+  parentPages?: ParentPage[] | undefined
 }
 
 export function resolveBookPageGeometry(book: BookGeometrySource, name?: string): ResolvedBookPageGeometry | undefined {
@@ -43,7 +43,7 @@ export function resolveBookPageGeometry(book: BookGeometrySource, name?: string)
 }
 
 export function bookPageName(index: number): string {
-  return `segnavia-page-${index + 1}`
+  return `segnavia-page-${String(index + 1)}`
 }
 
 export function sectionPageGeometry(

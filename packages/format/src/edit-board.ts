@@ -5,18 +5,19 @@ import { BoardCommandRefusal } from './board-command-resolvers.ts'
 import { BoardCommand } from './board-commands.ts'
 import { type BoardEditAdjustment, type BoardEditResult, changedEntities, entityAt } from './board-edit-result.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { isRecord } from './closed-object.ts'
 import type { Document } from './document.ts'
 import { diffDocuments } from './document-diff.ts'
 import { fingerprintDocument } from './document-fingerprint.ts'
 import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
 
 function commandType(value: unknown): string {
-  if (typeof value !== 'object' || value === null || typeof (value as { type?: unknown }).type !== 'string') return 'unknown'
-  return (value as { type: string }).type
+  if (!isRecord(value) || typeof value['type'] !== 'string') return 'unknown'
+  return value['type']
 }
 
 function refusal(index: number, type: string, problem: string, clearing: string): BoardEditResult {
-  return { ok: false, refusal: `board command ${index} (${type}) refused: ${problem}; ${clearing}. Nothing was changed.` }
+  return { ok: false, refusal: `board command ${String(index)} (${type}) refused: ${problem}; ${clearing}. Nothing was changed.` }
 }
 
 function fullAdjustments(board: Board, shapes: ComputedBoardShapes['shapes'], adjustments: BoardEditAdjustment[]): BoardEditAdjustment[] {
@@ -80,7 +81,7 @@ export function editBoard(
     board: current,
     document: editedDocument,
     batch: { base: fingerprintDocument(document), ops: diffDocuments(document, editedDocument) },
-    changed: changedEntities(board, current, currentShapes, detail, shapes.shapes),
+    changed: changedEntities({ before: board, after: current, shapes: currentShapes, detail, previousShapes: shapes.shapes }),
     adjustments: detail === 'full' ? fullAdjustments(current, currentShapes, uniqueAdjustments) : uniqueAdjustments,
     detail,
   }

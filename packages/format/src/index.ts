@@ -152,12 +152,7 @@ export {
 } from './folio.ts'
 export { type CatalogFontFace, FontCatalog } from './font-catalog.ts'
 export { collectionFaces, type ExtractedFontFace, extractFace } from './font-collection.ts'
-export {
-  type FontCoverageDeclaration,
-  type FontCoverageFace,
-  type FontCoverageGap,
-  fontCoverageGaps,
-} from './font-coverage.ts'
+export * from './font-coverage.ts'
 export { type ResolvedFontFace, resolveFontFace } from './font-face.ts'
 export { FontFaceRefusedError } from './font-refusal.ts'
 export { COLLECTION_TAG, classifyFont } from './font-signature.ts'

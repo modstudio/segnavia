@@ -6,14 +6,17 @@ export type NumberSystem = z.infer<typeof NumberSystem>
 
 export type BookNumberingDivision = 'frontMatter' | 'body'
 
-type BookPrinted = Partial<Record<BookNumberingDivision, boolean>>
+type BookPrinted = Partial<Record<BookNumberingDivision, boolean | undefined>>
 
-export function divisionPrints(numbering: { printed?: BookPrinted }, division: BookNumberingDivision): boolean {
+export function divisionPrints(numbering: { printed?: BookPrinted | undefined }, division: BookNumberingDivision): boolean {
   return numbering.printed?.[division] ?? true
 }
 
 export function pageNotPrintedRefusal(id: string, division: BookNumberingDivision): string {
-  return `Page reference target ${id} lands on a page whose number is not printed; point the reference at a printed page or set numbering.printed.${division} to true to clear this refusal.`
+  return (
+    `Page reference target ${id} lands on a page whose number is not printed; point the reference at a printed page or ` +
+    `set numbering.printed.${division} to true to clear this refusal.`
+  )
 }
 
 export function isHebrew(lang: string | undefined): boolean {
@@ -29,11 +32,11 @@ export function defaultPageNumbering(lang: string | undefined): NumberSystem {
 export function divisionNumbering(
   lang: string | undefined,
   configured: {
-    frontMatter?: NumberSystem
-    body?: NumberSystem
-    printed?: BookPrinted
-    parts?: { style?: NumberSystem }
-    chapters?: { style?: NumberSystem }
+    frontMatter?: NumberSystem | undefined
+    body?: NumberSystem | undefined
+    printed?: BookPrinted | undefined
+    parts?: { style?: NumberSystem | undefined } | undefined
+    chapters?: { style?: NumberSystem | undefined } | undefined
   } = {},
 ): {
   frontMatter: NumberSystem
@@ -47,8 +50,10 @@ export function divisionNumbering(
     frontMatter: configured.frontMatter ?? (hebrew ? 'arabic' : 'roman-lower'),
     body: configured.body ?? defaultPageNumbering(lang),
     printed: { frontMatter: divisionPrints(configured, 'frontMatter'), body: divisionPrints(configured, 'body') },
-    ...(configured.parts === undefined ? {} : { parts: configured.parts }),
-    ...(configured.chapters === undefined ? {} : { chapters: configured.chapters }),
+    ...(configured.parts === undefined ? {} : { parts: configured.parts.style === undefined ? {} : { style: configured.parts.style } }),
+    ...(configured.chapters === undefined
+      ? {}
+      : { chapters: configured.chapters.style === undefined ? {} : { style: configured.chapters.style } }),
   }
 }
 
@@ -91,16 +96,20 @@ export type NoteMarkerSource =
 export function noteMarkerSource(marker: NoteMarker): NoteMarkerSource {
   if (marker === 'symbols') return { kind: 'sequence', entries: DEFAULT_NOTE_SYMBOLS }
   if (typeof marker === 'string') return { kind: 'number', system: marker }
-  if ('symbols' in marker) return { kind: 'sequence', entries: marker.symbols as [string, ...string[]] }
+  if ('symbols' in marker) {
+    const [first, ...rest] = marker.symbols
+    if (first === undefined) throw new Error('a note symbol sequence needs at least one symbol')
+    return { kind: 'sequence', entries: [first, ...rest] }
+  }
   return { kind: 'fixed', mark: marker.mark }
 }
 
 function positiveInteger(value: number): void {
-  if (!Number.isInteger(value) || value < 1) throw new RangeError(`value ${value} must be a positive integer`)
+  if (!Number.isInteger(value) || value < 1) throw new RangeError(`value ${String(value)} must be a positive integer`)
 }
 
 function inRange(value: number, maximum: number, system: NumberSystem): void {
-  if (value > maximum) throw new RangeError(`${system} value ${value} is outside the range 1 to ${maximum}`)
+  if (value > maximum) throw new RangeError(`${system} value ${String(value)} is outside the range 1 to ${String(maximum)}`)
 }
 
 export function numberSystemMaximum(system: NumberSystem): number | undefined {
@@ -142,16 +151,16 @@ function hebrewBelowThousand(value: number): string {
   const underFourHundred = value % 400
   const hundredsLetter = ['', 'ק', 'ר', 'ש'][Math.floor(underFourHundred / 100)]
   const remainder = underFourHundred % 100
-  if (remainder === 15) return `${hundreds}${hundredsLetter}טו`
-  if (remainder === 16) return `${hundreds}${hundredsLetter}טז`
-  return `${hundreds}${hundredsLetter}${tens[Math.floor(remainder / 10)]}${ones[remainder % 10]}`
+  if (remainder === 15) return `${hundreds}${String(hundredsLetter)}טו`
+  if (remainder === 16) return `${hundreds}${String(hundredsLetter)}טז`
+  return `${hundreds}${String(hundredsLetter)}${String(tens[Math.floor(remainder / 10)])}${String(ones[remainder % 10])}`
 }
 
 function hebrew(value: number): string {
   const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'] as const
   const thousands = Math.floor(value / 1000)
   const rest = value % 1000
-  return `${thousands === 0 ? '' : `${ones[thousands]}׳`}${hebrewBelowThousand(rest)}`
+  return `${thousands === 0 ? '' : `${String(ones[thousands])}׳`}${hebrewBelowThousand(rest)}`
 }
 
 export function formatNumber(value: number, system: NumberSystem): string {
@@ -168,7 +177,10 @@ export function formatNumber(value: number, system: NumberSystem): string {
 
 export function numberingScript(): string {
   const functions = [positiveInteger, inRange, numberSystemMaximum, roman, hebrewBelowThousand, hebrew, formatNumber]
-  return `${functions.map((fn) => fn.toString()).join('\n')}\nvar numberSystemMaximum=${numberSystemMaximum.name};\nvar formatNumber=${formatNumber.name};`
+  return (
+    `${functions.map((fn) => fn.toString()).join('\n')}\nvar numberSystemMaximum=${numberSystemMaximum.name};\nvar formatNumber=` +
+    `${formatNumber.name};`
+  )
 }
 
 export function noteMarker(index: number, marker: NoteMarker): string {

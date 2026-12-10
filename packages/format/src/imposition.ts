@@ -1,5 +1,6 @@
 import { foldCellPages, foldPageCountMessage } from './fold.ts'
 import { refuseSafe } from './imposition-fit.ts'
+import type { PiecePress } from './imposition-press.ts'
 import type { Imposition } from './imposition-schema.ts'
 import { type Page, type PageWidths, resolvePageWidth } from './page.ts'
 import { type PaperBox, PX_PER_MM, roundMillimeters, sheetMm, toMillimeters } from './paper.ts'
@@ -75,34 +76,18 @@ function columnXMm(imposition: Imposition, column: number, widths: number[], pap
   return x
 }
 
-export interface PiecePress {
-  bleed?: number
-  safe?: number
+export { type PiecePress, sharedImpositionPress } from './imposition-press.ts'
+
+interface PlacementInput {
+  imposition: Imposition
+  paper: number
+  cell: number
+  page: number
+  paperSize: Imposed['paper']
+  press: PiecePress
 }
 
-export function sharedImpositionPress(pieces: readonly { print?: PiecePress }[]): PiecePress {
-  const first = { bleed: pieces[0]?.print?.bleed ?? 0, safe: pieces[0]?.print?.safe ?? 0 }
-  for (let index = 1; index < pieces.length; index++) {
-    const current = { bleed: pieces[index]?.print?.bleed ?? 0, safe: pieces[index]?.print?.safe ?? 0 }
-    for (const field of ['bleed', 'safe'] as const) {
-      if (current[field] !== first[field]) {
-        throw new RangeError(
-          `piece ${index + 1} has print.${field} ${current[field]}mm but piece 1 has ${first[field]}mm; pieces on one imposition share one bleed and one safe; give the pieces one print.${field}, or print them without imposition, to clear this refusal`,
-        )
-      }
-    }
-  }
-  return first
-}
-
-function placementAt(
-  imposition: Imposition,
-  paper: number,
-  cell: number,
-  page: number,
-  paperSize: Imposed['paper'],
-  press: PiecePress,
-): ImpositionPlacement {
+function placementAt({ imposition, paper, cell, page, paperSize, press }: PlacementInput): ImpositionPlacement {
   const mm = (value: number) => toMillimeters(value, imposition.unit)
   const column = cell % imposition.columns
   const row = Math.floor(cell / imposition.columns)
@@ -220,13 +205,15 @@ function assignPieces(imposition: Imposition, pieces: number, papers: number): P
   return assignments
 }
 
-function expandAssignments(
-  imposition: Imposition,
-  assignments: PieceAssignment[],
-  pageCount: number,
-  paper: Imposed['paper'],
-  press: PiecePress,
-): ImpositionPlacement[] {
+interface AssignmentExpansion {
+  imposition: Imposition
+  assignments: PieceAssignment[]
+  pageCount: number
+  paper: Imposed['paper']
+  press: PiecePress
+}
+
+function expandAssignments({ imposition, assignments, pageCount, paper, press }: AssignmentExpansion): ImpositionPlacement[] {
   const placements: ImpositionPlacement[] = []
   let currentPaper = -1
   let fronts: ImpositionPlacement[] = []
@@ -242,7 +229,7 @@ function expandAssignments(
       currentPaper = assignment.paper
     }
     const frontPage = imposition.sides === 'two' ? assignment.piece * 2 : assignment.piece
-    const front = placementAt(imposition, assignment.paper, assignment.cell, frontPage, paper, press)
+    const front = placementAt({ imposition, paper: assignment.paper, cell: assignment.cell, page: frontPage, paperSize: paper, press })
     fronts.push(front)
     if (imposition.sides === 'two' && frontPage + 1 < pageCount) backs.push(mirrorPlacement(front, paper, imposition.flip, frontPage + 1))
   }
@@ -259,8 +246,7 @@ function imposeFold(imposition: Imposition, pageCount: number, paper: Imposed['p
   const fronts: ImpositionPlacement[] = []
   const backs: ImpositionPlacement[] = []
   for (const [cell, pages] of cells.entries()) {
-    if (!pages) continue
-    const front = placementAt(imposition, 0, cell, pages.front, paper, press)
+    const front = placementAt({ imposition, paper: 0, cell, page: pages.front, paperSize: paper, press })
     fronts.push(front)
     backs.push(mirrorPlacement(front, paper, imposition.flip, pages.back))
   }
@@ -273,7 +259,10 @@ export function gridPlacements(
 ): { paper: Imposed['paper']; placements: ImpositionPlacement[] } {
   const paper = sheetMm({ paper: imposition.paper, orientation: imposition.orientation })
   const cells = imposition.columns * imposition.rows
-  return { paper, placements: Array.from({ length: cells }, (_, cell) => placementAt(imposition, 0, cell, 0, paper, press)) }
+  return {
+    paper,
+    placements: Array.from({ length: cells }, (_, cell) => placementAt({ imposition, paper: 0, cell, page: 0, paperSize: paper, press })),
+  }
 }
 
 export function impose(imposition: Imposition, pageCount: number, press: PiecePress = {}): Imposed {
@@ -293,18 +282,24 @@ export function impose(imposition: Imposition, pageCount: number, press: PiecePr
   const cells = imposition.columns * imposition.rows
   const pieces = imposition.sides === 'two' ? Math.ceil(pageCount / 2) : pageCount
   const papers = imposition.fill === 'repeat' ? pieces : Math.ceil((pieces + imposition.skip) / cells)
-  const placements = expandAssignments(imposition, assignPieces(imposition, pieces, papers), pageCount, paper, press)
+  const placements = expandAssignments({
+    imposition,
+    assignments: assignPieces(imposition, pieces, papers),
+    pageCount,
+    paper,
+    press,
+  })
   return { paper, papers, sides, placements }
 }
 
-function trimDiffers(page: { print?: Print }, placement: ImpositionPlacement): boolean {
+function trimDiffers(page: { print?: Print | undefined }, placement: ImpositionPlacement): boolean {
   if (!page.print) return false
   const trim = sheetMm(page.print)
   return Math.abs(trim.width - placement.trim.width) > 0.01 || Math.abs(trim.height - placement.trim.height) > 0.01
 }
 
 export function fitPage(
-  page: { size: Page['size']; print?: Print },
+  page: { size: Page['size']; print?: Print | undefined },
   placement: ImpositionPlacement,
   fit: 'contain' | 'cover',
   pageWidths?: PageWidths,
