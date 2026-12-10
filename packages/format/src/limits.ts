@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { closedObject, includes, isRecord } from './closed-object.ts'
+import { isLimitTextMap, PAGE_CLEAR } from './limit-text.ts'
 
 const TOP_LEVEL_LIMITS = [
   { measure: 'pages', subject: 'composed flow', unit: 'papers' },
@@ -228,19 +229,6 @@ export function parseLimits(input: unknown, subject: string): Limits | undefined
   return result.data
 }
 
-interface LimitText {
-  subject: string
-  unit: string
-  clearing?: string
-}
-
-function isLimitTextMap(value: unknown): value is Record<LimitMeasure, LimitText> {
-  return (
-    isRecord(value) &&
-    Object.values(value).every((text) => isRecord(text) && typeof text['subject'] === 'string' && typeof text['unit'] === 'string')
-  )
-}
-
 const limitTextEntries = Object.fromEntries(
   [
     ...TOP_LEVEL_LIMITS,
@@ -252,12 +240,6 @@ const limitTextEntries = Object.fromEntries(
 )
 if (!isLimitTextMap(limitTextEntries)) throw new Error('limit refusal text is incomplete')
 const TEXT = limitTextEntries
-
-const PAGE_CLEAR: Record<PageLimitSource, string> = {
-  document: 'declare a higher limits.pages on the document, or shorten the content',
-  default: 'declare a higher limits.pages on the document, or shorten the content',
-  host: "raise the host's limits.pages, or shorten the content",
-}
 
 export interface LimitRefusalOptions {
   where?: string | undefined

@@ -13,6 +13,7 @@ import {
   preflightRefusal,
   resolvePreflightProfile,
 } from './preflight.ts'
+import { preflightEntry as entry } from './preflight-test-helper.ts'
 import { reflectCall } from './reflect-call-test-helper.ts'
 
 const facts = {
@@ -21,12 +22,6 @@ const facts = {
   fits: [{ subject: 'held', group: 'sidebar', values: { size: '9px' } }],
   regions: [],
 }
-const entry = (check: 'region-overset' | 'furniture-overset', subject = 'body') => ({
-  check,
-  subject,
-  message: `Shorten ${subject} to clear it.`,
-})
-
 describe('preflight profiles', () => {
   test('resolves presets and fills a partial map with warnings', () => {
     expect(resolvePreflightProfile('strict')).toEqual(PREFLIGHT_PRESETS.strict)

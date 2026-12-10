@@ -86,6 +86,14 @@ export type AssetPlacementsOptions = PlacementsOptions<ResolvedAsset>
 type CheckedResolvedBase = Omit<ResolvedBase, 'designedCover'> & { designedCover?: ParsedDesignedCover }
 type LoweredPage = ReturnType<typeof pageOrPrintedFromDocument>
 
+function checkedResolvedBase(resolved: ResolvedBase, designedCover: ParsedDesignedCover | undefined): CheckedResolvedBase {
+  return {
+    ...(resolved.title === undefined ? {} : { title: resolved.title }),
+    ...(resolved.cover === undefined ? {} : { cover: resolved.cover }),
+    ...(designedCover === undefined ? {} : { designedCover }),
+  }
+}
+
 export type CheckedResolvedBoardItem =
   | (CheckedResolvedBase & { kind: 'deck'; deck: Deck; resolveSlide?: ControllerOptions['resolveSlide']; base?: string })
   | (CheckedResolvedBase & { kind: 'page'; page: LoweredPage; size: PixelSize })
@@ -148,14 +156,26 @@ export function checkResolved(
   if (resolved.kind === 'image' || resolved.kind === 'shot') checkSize(resolved.kind, { width: resolved.width, height: resolved.height })
   else if (resolved.kind !== 'deck' && resolved.kind !== 'sound') checkSize(resolved.kind, resolved.size)
   const designedCover = resolved.designedCover && parseDesignedCover(resolved.designedCover, `The resolved board item "${item.id}"`)
+  const base = checkedResolvedBase(resolved, designedCover)
   if (resolved.kind === 'deck') {
     const document = resolvedDocument(item, resolved.deck, ['deck'])
-    const lower = (brand?: Brand) => ({ ...resolved, deck: deckFromDocument(document, brand), designedCover })
+    const lower = (brand?: Brand) => ({
+      ...base,
+      kind: resolved.kind,
+      deck: deckFromDocument(document, brand),
+      ...(resolved.resolveSlide === undefined ? {} : { resolveSlide: resolved.resolveSlide }),
+      ...(resolved.base === undefined ? {} : { base: resolved.base }),
+    })
     return resolveItemBrand ? resolveItemBrand(document).then(lower) : lower()
   }
   if (resolved.kind === 'page') {
     const document = resolvedDocument(item, resolved.page, PAGE_OR_PRINTED_KINDS)
-    const lower = (brand?: Brand) => ({ ...resolved, page: pageOrPrintedFromDocument(document, brand), designedCover })
+    const lower = (brand?: Brand) => ({
+      ...base,
+      kind: resolved.kind,
+      page: pageOrPrintedFromDocument(document, brand),
+      size: resolved.size,
+    })
     return resolveItemBrand ? resolveItemBrand(document).then(lower) : lower()
   }
   if (resolved.kind === 'paper') {
@@ -163,13 +183,21 @@ export function checkResolved(
     if (resolveItemBrand) {
       return Promise.all(documents.map(async (document) => pageOrPrintedFromDocument(document, await resolveItemBrand(document)))).then(
         (pages) => ({
-          ...resolved,
+          ...base,
+          kind: resolved.kind,
           pages,
-          designedCover,
+          imposition: resolved.imposition,
+          size: resolved.size,
         }),
       )
     }
-    return { ...resolved, pages: documents.map((document) => pageOrPrintedFromDocument(document)), designedCover }
+    return {
+      ...base,
+      kind: resolved.kind,
+      pages: documents.map((document) => pageOrPrintedFromDocument(document)),
+      imposition: resolved.imposition,
+      size: resolved.size,
+    }
   }
   const checked = { ...resolved, designedCover } as CheckedResolvedBoardItem
   if (checked.kind === 'book' && checked.view.brand === undefined && resolveItemBrand) {

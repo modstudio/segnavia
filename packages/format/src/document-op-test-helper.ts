@@ -1,5 +1,6 @@
 import { includes, isRecord } from './closed-object.ts'
 import { Document, type Document as DocumentValue, definitionCollections } from './document.ts'
+import { bookStructureEdit } from './document-op-book-edit-test-helper.ts'
 import { DOCUMENT_NODE_MODEL, type DocumentNodeType, documentEntries, nodeModel, type OperationDocument } from './document-op-model.ts'
 import { DOCUMENT_KINDS, DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
 
@@ -177,7 +178,7 @@ function candidateDocument(type: DocumentNodeType, kind: DocumentKind, seed: num
     setDefinitionSample(candidate, collection, type, seed)
     return candidate
   }
-  if (collection !== undefined || !includes(profile.children, type)) return undefined
+  if (!includes(profile.children, type)) return undefined
   candidate['children'] =
     kind === 'book' && type === 'contents'
       ? [
@@ -309,53 +310,6 @@ function styleEdit(edited: DocumentValue, remove: boolean): boolean {
   return false
 }
 
-type IdentifiedNodes = DocumentValue['children']
-
-function insertBookStructure(held: IdentifiedNodes, seed: number): boolean {
-  const sample = generatedDocumentOfKind('book', seed + 20_000).children[0]
-  if (sample?.type !== 'part') return false
-  held.push({ ...sample, id: `part-${String(seed + 20_000)}`, name: 'part', children: [] })
-  return true
-}
-
-function removeBookStructure(held: IdentifiedNodes): boolean {
-  if (held.length < 2) return false
-  const index = held.findIndex((node) => 'children' in node && Array.isArray(node.children) && node.children.length > 0)
-  if (index >= 0) held.splice(index, 1)
-  return index >= 0
-}
-
-function reorderBookStructure(held: IdentifiedNodes): boolean {
-  if (held.length <= 1) return false
-  const first = held[0]
-  const second = held[1]
-  if (first === undefined || second === undefined) return false
-  held.splice(0, 2, second, first)
-  return true
-}
-
-function moveAcrossBookStructure(held: IdentifiedNodes, seed: number): boolean {
-  const source = held.find((node) => node.type === 'part')
-  if (!source || !('children' in source) || source.children.length < 2) return false
-  const parent = generatedDocumentOfKind('book', seed + 30_000).children.find((node) => node.type === 'part')
-  if (parent === undefined || !('children' in parent)) return false
-  const child = source.children.shift()
-  if (child === undefined) return false
-  held.push({ ...parent, id: `part-${String(seed + 30_000)}`, name: 'part', children: [child] })
-  return true
-}
-
-function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'within' | 'across', seed: number): boolean {
-  if (edited.kind !== 'book') return false
-  const root = edited.children
-  const firstRoot = root[0]
-  const held = firstRoot?.type === 'division' && root.every((node) => node.type === 'division') ? firstRoot.children : root
-  if (mode === 'insert') return insertBookStructure(held, seed)
-  if (mode === 'remove') return removeBookStructure(held)
-  if (mode === 'within') return reorderBookStructure(held)
-  return moveAcrossBookStructure(held, seed)
-}
-
 function definitionEdit(edited: DocumentValue, seed: number): boolean {
   if (edited.kind !== 'book') return false
   if (seed % 2 === 0) {
@@ -378,10 +332,10 @@ export function randomEdit(document: DocumentValue, seed: number): DocumentValue
     (action === 0 && contentEdit(edited, seed, remove)) ||
     (action === 1 && structuralEdit(edited, seed, remove)) ||
     (action === 2 && styleEdit(edited, remove)) ||
-    (action === 3 && bookStructureEdit(edited, 'insert', seed)) ||
-    (action === 4 && bookStructureEdit(edited, 'remove', seed)) ||
-    (action === 5 && bookStructureEdit(edited, 'within', seed)) ||
-    (action === 6 && bookStructureEdit(edited, 'across', seed)) ||
+    (action === 3 && bookStructureEdit(edited, 'insert', seed, (sampleSeed) => generatedDocumentOfKind('book', sampleSeed))) ||
+    (action === 4 && bookStructureEdit(edited, 'remove', seed, (sampleSeed) => generatedDocumentOfKind('book', sampleSeed))) ||
+    (action === 5 && bookStructureEdit(edited, 'within', seed, (sampleSeed) => generatedDocumentOfKind('book', sampleSeed))) ||
+    (action === 6 && bookStructureEdit(edited, 'across', seed, (sampleSeed) => generatedDocumentOfKind('book', sampleSeed))) ||
     (action === 7 && definitionEdit(edited, seed)) ||
     (action === 8 && contentEdit(edited, seed, false))
   if (!changed && !contentEdit(edited, seed, false) && !structuralEdit(edited, seed, false))
