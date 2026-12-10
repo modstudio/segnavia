@@ -15,8 +15,8 @@ import {
 } from './limits.ts'
 import { Page } from './page.ts'
 
-function optionWhere(options: object): string | undefined {
-  return 'where' in options && typeof options.where === 'string' ? options.where : undefined
+function optionWhere(options: object): { where: string } | Record<never, never> {
+  return 'where' in options && typeof options.where === 'string' ? { where: options.where } : {}
 }
 
 describe('resolveLimits', () => {
@@ -139,7 +139,7 @@ describe('limitRefusal', () => {
         measure,
         limit: 5,
         actual: 6,
-        where: optionWhere(options),
+        ...optionWhere(options),
         message: limitRefusal(measure, 6, 5, options),
       },
     ])
