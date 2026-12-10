@@ -120,7 +120,7 @@ export const NoteSeriesEntries = z.array(z.preprocess(withoutResolvedPresentatio
 
 type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents' | 'contentsLabel'> &
   Partial<Pick<NoteSeriesInput, 'marker' | 'contents' | 'contentsLabel'>> & {
-    preferredMarker?: NoteMarkerValue | undefined
+    preferredMarker?: NoteMarkerValue
   }
 
 interface NoteSeriesSettings {
@@ -131,7 +131,7 @@ interface NoteSeriesSettings {
   notes: NoteSeriesInput[]
 }
 
-function markerOrder(lang: string | undefined): NoteMarkerValue[] {
+function markerOrder(lang: string | undefined): [NoteMarkerValue, ...NoteMarkerValue[]] {
   return isHebrew(lang) ? ['hebrew', 'arabic', 'symbols', 'roman-lower'] : ['symbols', 'arabic', 'roman-lower', 'hebrew']
 }
 

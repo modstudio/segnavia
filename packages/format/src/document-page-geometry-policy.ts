@@ -19,7 +19,7 @@ export interface PageGeometryFact {
   path: (string | number)[]
   pageGeometry: string
   declaredNames: readonly string[]
-  mode?: string | undefined
+  mode?: string
 }
 
 export function pageGeometryIssues(facts: readonly PageGeometryFact[]): DocumentPageGeometryIssue[] {
@@ -41,10 +41,15 @@ export function pageGeometryIssues(facts: readonly PageGeometryFact[]): Document
   })
 }
 
+function pageGeometryMode(document: DocumentPageGeometryFacts): Pick<PageGeometryFact, 'mode'> {
+  return document.kind === 'book' && document.mode !== undefined ? { mode: document.mode } : {}
+}
+
 export function documentPageGeometryIssues(document: DocumentPageGeometryFacts): DocumentPageGeometryIssue[] {
   if (document.kind !== 'book' && document.kind !== 'printed') return []
   const facts: PageGeometryFact[] = []
   const declaredNames = Object.keys(document.style?.pageGeometries ?? {})
+  const mode = pageGeometryMode(document)
   const visit = (nodes: DocumentNode[], path: (string | number)[]): void => {
     nodes.forEach((node, index) => {
       const nodePath = [...path, index]
@@ -55,7 +60,7 @@ export function documentPageGeometryIssues(document: DocumentPageGeometryFacts):
           path: nodePath,
           pageGeometry: node.pageGeometry,
           declaredNames,
-          mode: document.kind === 'book' ? document.mode : undefined,
+          ...mode,
         })
       }
       if ('children' in node && node.children !== undefined) visit(node.children, [...nodePath, 'children'])

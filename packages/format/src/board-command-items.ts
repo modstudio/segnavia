@@ -30,7 +30,7 @@ function addShape(
   context: CommandContext,
   command: BoardCommandOf<'item-add'>,
   id: string,
-): { shapes: BoardShapes; provisionalId?: string | undefined } {
+): { shapes: BoardShapes; provisionalId?: string } {
   const sameAddress = context.board.items.find((item) => item.address === command.address)
   if (sameAddress && sameAddress.kind !== command.kind)
     throw new BoardCommandRefusal(
@@ -52,9 +52,10 @@ function addShape(
       `address "${command.address}" has no resolved shape`,
       `pass its resolved fact in options.facts["${command.address}"]`,
     )
+  const provisionalId = context.provisional.has(sameAddress?.id ?? '') ? id : undefined
   return {
     shapes: { ...context.shapes, items: { ...context.shapes.items, [id]: shape } },
-    provisionalId: context.provisional.has(sameAddress?.id ?? '') ? id : undefined,
+    ...(provisionalId === undefined ? {} : { provisionalId }),
   }
 }
 

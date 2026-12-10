@@ -221,7 +221,7 @@ export function finishDocumentOps(working: OperationDocument): DocumentValue {
 }
 
 export function parseDocumentBatch(batch: DocumentBatch): DocumentBatch {
-  for (const [index, candidate] of ((batch as unknown as { ops?: unknown[] | undefined }).ops ?? []).entries()) {
+  for (const [index, candidate] of ((batch as unknown as { ops?: unknown[] }).ops ?? []).entries()) {
     if (typeof candidate !== 'object' || candidate === null || (candidate as { type?: unknown }).type !== 'setContent') continue
     const op = candidate as Record<string, unknown>
     if ('content' in op && 'unset' in op)

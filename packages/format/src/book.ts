@@ -379,16 +379,16 @@ export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx
   const sections = bookSections(book)
   const geometryByPath = new Map(sections.map((section) => [section.path.join('.'), sectionPageGeometry(book as Book, section)]))
   refineNamedPageGeometries(book, ctx)
-  const opensFacts = bookSectionOpensFacts(book).map((fact) => ({
-    ...fact,
-    geometry: geometryByPath.get(fact.path.join('.')),
-  }))
+  const opensFacts = bookSectionOpensFacts(book).map((fact) => {
+    const geometry = geometryByPath.get(fact.path.join('.'))
+    return { ...fact, ...(geometry === undefined ? {} : { geometry }) }
+  })
   for (const issue of sectionOpensIssues(opensFacts)) {
     ctx.addIssue({ code: 'custom', ...issue })
   }
   const numberedSections = sections.flatMap(({ entry, division, id, path }) =>
     !isPart(entry) && 'numbering' in entry && entry.numbering !== undefined
-      ? [{ id, title: plainText(entry.title), division, path, numbering: entry.numbering }]
+      ? [{ id, ...(entry.title === undefined ? {} : { title: plainText(entry.title) }), division, path, numbering: entry.numbering }]
       : [],
   )
   for (const issue of sectionNumberingIssues({ mode: book.mode, systems: book.numbering, sections: numberedSections })) {

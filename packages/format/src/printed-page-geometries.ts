@@ -6,7 +6,7 @@ import type { PageGeometry, StyleSheet } from './style-sheet.ts'
 const ZERO_MARGIN = { blockStart: 0, blockEnd: 0, inlineStart: 0, inlineEnd: 0 }
 
 export interface ResolvedPrintedPageGeometry {
-  name?: string | undefined
+  name?: string
   paper: { width: number; height: number }
   columns: { count: number; gap: number }
   parents: ResolvedParentPage[]
@@ -27,7 +27,7 @@ export interface PrintedGeometrySource {
 
 export interface PrintedSectionPaper {
   section: string
-  pageGeometry?: string | undefined
+  pageGeometry?: string
   paper: { width: number; height: number }
   print: Print
 }

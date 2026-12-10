@@ -48,7 +48,7 @@ function readAttributeValue(html: string, from: number): { next: number; value: 
 }
 
 interface HtmlTag {
-  attributes: { name: string; value?: string | undefined }[]
+  attributes: { name: string; value?: string }[]
   name: string
   next: number
 }
@@ -57,7 +57,7 @@ function tagAttributes(html: string, start: number): HtmlTag {
   let index = start + 1
   while (/[\w:.-]/.test(html[index] ?? '')) index += 1
   const name = html.slice(start + 1, index)
-  const attributes: { name: string; value?: string | undefined }[] = []
+  const attributes: { name: string; value?: string }[] = []
   while (index < html.length) {
     index = skipSpace(html, index)
     if (html[index] === '>') return { attributes, name, next: index + 1 }
@@ -98,7 +98,7 @@ function nextTagAttributes(html: string, from: number): HtmlTag | undefined {
 
 interface MotifFormIssue {
   element: string
-  attribute?: string | undefined
+  attribute?: string
   kind: 'field-without-placement' | 'malformed-attribute' | 'element'
 }
 

@@ -37,7 +37,7 @@ export const PageSize = z.union([LegacyFluidPageSize, PixelSize, FlowingPageSize
 export type PageSize = z.infer<typeof PageSize>
 
 export interface ResolvedPageWidth {
-  measure?: number | undefined
+  measure?: number
   viewportWidth: number
 }
 

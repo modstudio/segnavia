@@ -153,16 +153,16 @@ interface PreflightBounds {
   readonly fitGroup: number
   readonly fitSize: number
   readonly fitValues: number
-  readonly regions?: number | undefined
-  readonly droppedIds?: number | undefined
-  readonly regionCount?: number | undefined
-  readonly regionId?: number | undefined
-  readonly slots?: number | undefined
+  readonly regions?: number
+  readonly droppedIds?: number
+  readonly regionCount?: number
+  readonly regionId?: number
+  readonly slots?: number
 }
 
 interface BoundPreflightOptions {
-  readonly unit?: PreflightCoverageUnit | undefined
-  readonly bounds?: PreflightBounds | undefined
+  readonly unit?: PreflightCoverageUnit
+  readonly bounds?: PreflightBounds
 }
 
 export function boundPreflightReport(

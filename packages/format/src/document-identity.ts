@@ -51,7 +51,7 @@ interface IdentifiedSectionNode extends Omit<SectionNode, 'id' | 'children'> {
   children: IdentifiedNode[]
 }
 
-type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; children?: IdentifiedNode[] | undefined }
+type IdentifiedRecordNode = Omit<RecordNode, 'id' | 'children'> & { id: string; children?: IdentifiedNode[] }
 
 export type IdentifiedNode = IdentifiedLeaf | IdentifiedDivisionNode | IdentifiedPartNode | IdentifiedSectionNode | IdentifiedRecordNode
 

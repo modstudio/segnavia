@@ -287,7 +287,7 @@ function styleEdit(edited: DocumentValue, remove: boolean): boolean {
 
 function bookStructureEdit(edited: DocumentValue, mode: 'insert' | 'remove' | 'within' | 'across', seed: number): boolean {
   if (edited.kind !== 'book') return false
-  const root = edited.children as (Record<string, unknown> & { type: string; id: string; children?: unknown[] | undefined })[]
+  const root = edited.children as (Record<string, unknown> & { type: string; id: string; children?: unknown[] })[]
   const held = root.length > 0 && root.every((node) => node.type === 'division') ? (root[0]?.children as typeof root) : root
   if (mode === 'insert') {
     held.push(DOCUMENT_NODE_SAMPLES.part(seed + 20_000) as never)

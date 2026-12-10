@@ -39,16 +39,18 @@ export function divisionNumbering(
   frontMatter: NumberSystem
   body: NumberSystem
   printed: { frontMatter: boolean; body: boolean }
-  parts?: { style?: NumberSystem | undefined } | undefined
-  chapters?: { style?: NumberSystem | undefined } | undefined
+  parts?: { style?: NumberSystem }
+  chapters?: { style?: NumberSystem }
 } {
   const hebrew = isHebrew(lang)
   return {
     frontMatter: configured.frontMatter ?? (hebrew ? 'arabic' : 'roman-lower'),
     body: configured.body ?? defaultPageNumbering(lang),
     printed: { frontMatter: divisionPrints(configured, 'frontMatter'), body: divisionPrints(configured, 'body') },
-    ...(configured.parts === undefined ? {} : { parts: configured.parts }),
-    ...(configured.chapters === undefined ? {} : { chapters: configured.chapters }),
+    ...(configured.parts === undefined ? {} : { parts: configured.parts.style === undefined ? {} : { style: configured.parts.style } }),
+    ...(configured.chapters === undefined
+      ? {}
+      : { chapters: configured.chapters.style === undefined ? {} : { style: configured.chapters.style } }),
   }
 }
 

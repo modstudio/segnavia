@@ -22,14 +22,14 @@ export interface BoardDescriptionMember {
   id: string
   address: string
   kind: AssetKind
-  cell?: BoardDescriptionCell | undefined
+  cell?: BoardDescriptionCell
 }
 
 export interface BoardDescriptionSection {
   id: string
   title: string
   layout: 'auto' | 'manual'
-  box?: Box | undefined
+  box?: Box
   members: BoardDescriptionMember[]
 }
 
@@ -37,13 +37,13 @@ export interface BoardDescriptionItem {
   id: string
   address: string
   kind: AssetKind
-  box?: Box | undefined
+  box?: Box
 }
 
 export interface BoardDescriptionLabel {
   id: string
   text: string
-  box?: Box | undefined
+  box?: Box
 }
 
 export interface BoardDescriptionOverlap {
@@ -61,12 +61,12 @@ export interface BoardDescription {
   overlaps: BoardDescriptionOverlap[]
   provisional: string[]
   estimated: string[]
-  next?: string | undefined
+  next?: string
 }
 
 export interface DescribeBoardOptions {
-  section?: string | undefined
-  region?: Box | undefined
+  section?: string
+  region?: Box
   detail?: 'concise' | 'full' | undefined
   cursor?: string | undefined
   limit?: number | undefined
@@ -91,7 +91,7 @@ type PageEntity =
 
 interface GeometryEntity extends BoardDescriptionEntity {
   box: Box
-  memberOf?: string | undefined
+  memberOf?: string
 }
 
 function sectionMembers(board: Board, shapes: ComputedBoardShapes, section: BoardSection): BoardDescriptionMember[] {

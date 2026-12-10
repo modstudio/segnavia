@@ -3,7 +3,7 @@ import type { NumberSystem } from './numbering.ts'
 
 export interface SectionNumberingFact {
   id: string
-  title?: string | undefined
+  title?: string
   division: 'front' | 'body' | 'end'
   path: (string | number)[]
   numbering: SectionNumbering

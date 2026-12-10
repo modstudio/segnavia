@@ -44,6 +44,6 @@ export function documentHasId(input: unknown): input is { id: string } {
     typeof input === 'object' &&
     input !== null &&
     typeof (input as { id?: unknown }).id === 'string' &&
-    Boolean((input as { id?: string | undefined }).id)
+    Boolean((input as { id?: string }).id)
   )
 }

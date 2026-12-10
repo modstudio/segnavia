@@ -34,5 +34,13 @@ export function bookVariableDocumentFacts(book: {
   authors?: string[] | undefined
   extra?: Record<string, string> | undefined
 }): VariableDocumentFacts {
-  return { lang: book.lang, metadata: { title: book.title, subject: book.subject, authors: book.authors, extra: book.extra } }
+  return {
+    ...(book.lang === undefined ? {} : { lang: book.lang }),
+    metadata: {
+      title: book.title,
+      ...(book.subject === undefined ? {} : { subject: book.subject }),
+      ...(book.authors === undefined ? {} : { authors: book.authors }),
+      ...(book.extra === undefined ? {} : { extra: book.extra }),
+    },
+  }
 }

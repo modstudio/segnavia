@@ -37,7 +37,7 @@ export interface OutlineEntry {
   title: string
   level: number
   depth: number
-  page?: number | undefined
+  page?: number
 }
 
 function headingPages(source: OutlineSource, plan?: Plan): Map<string, number> {
@@ -76,12 +76,13 @@ export function documentOutline(source: OutlineSource, plan?: Plan): OutlineEntr
     while ((levels.at(-1) ?? 0) >= heading.level) levels.pop()
     const depth = levels.length + 1
     if (depth > source.depth) continue
+    const page = pages.get(heading.id)
     entries.push({
       id: heading.id,
       title: heading.title,
       level: heading.level,
       depth,
-      ...(pages.has(heading.id) ? { page: pages.get(heading.id) } : {}),
+      ...(page === undefined ? {} : { page }),
     })
     levels.push(heading.level)
   }

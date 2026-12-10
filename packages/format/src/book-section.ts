@@ -150,10 +150,10 @@ export type BookDivision = 'front' | 'body' | 'end'
 interface BookSectionLocation {
   ancestry: {
     name: string
-    title?: RunTextValue | undefined
+    title?: RunTextValue
     id: string
-    number?: z.infer<typeof StructureNumber> | undefined
-    numbering?: z.infer<typeof PartNumbering> | undefined
+    number?: z.infer<typeof StructureNumber>
+    numbering?: z.infer<typeof PartNumbering>
   }[]
   depth: number
   path: (string | number)[]
@@ -194,7 +194,16 @@ export function bookSections(book: BookDivisions): BookSectionEntry[] {
         entry.children,
         division,
         [...path, 'children'],
-        [...ancestry, { name: entry.name, title: entry.title, id, number: entry.number, numbering: entry.numbering }],
+        [
+          ...ancestry,
+          {
+            name: entry.name,
+            id,
+            ...(entry.title === undefined ? {} : { title: entry.title }),
+            ...(entry.number === undefined ? {} : { number: entry.number }),
+            ...(entry.numbering === undefined ? {} : { numbering: entry.numbering }),
+          },
+        ],
       )
     })
   }
@@ -225,18 +234,21 @@ export function flowingSection(entry: BookItem): boolean {
 }
 
 export function bookSectionOpensFacts(book: BookDivisions): SectionOpensFact[] {
-  return bookSections(book).map(({ entry, id, path }) => ({
-    id,
-    title: plainText(entry.title),
-    path,
-    sequence: path.slice(0, -1).join('.'),
-    flowing: flowingSection(entry) || (isPart(entry) && (entry.html !== undefined || entry.opens === 'continue')),
-    ...(isPart(entry) ? { subject: 'Part' as const } : {}),
-    opens: entry.opens,
-    ...(!isPart(entry) && 'numbering' in entry ? { numbering: entry.numbering } : {}),
-    parentRules: entry.parentRules,
-    ...('pageGeometry' in entry ? { pageGeometry: entry.pageGeometry } : {}),
-  }))
+  return bookSections(book).map(({ entry, id, path }) => {
+    const title = plainText(entry.title)
+    return {
+      id,
+      ...(title === undefined ? {} : { title }),
+      path,
+      sequence: path.slice(0, -1).join('.'),
+      flowing: flowingSection(entry) || (isPart(entry) && (entry.html !== undefined || entry.opens === 'continue')),
+      ...(isPart(entry) ? { subject: 'Part' as const } : {}),
+      ...(entry.opens === undefined ? {} : { opens: entry.opens }),
+      ...(!isPart(entry) && 'numbering' in entry && entry.numbering !== undefined ? { numbering: entry.numbering } : {}),
+      ...(entry.parentRules === undefined ? {} : { parentRules: entry.parentRules }),
+      ...('pageGeometry' in entry && entry.pageGeometry !== undefined ? { pageGeometry: entry.pageGeometry } : {}),
+    }
+  })
 }
 
 export function isChapter(entry: BookChapterEntry): entry is Chapter {
@@ -246,9 +258,9 @@ export function isChapter(entry: BookChapterEntry): entry is Chapter {
 interface NamedSection {
   label: string
   path: (string | number)[]
-  parentRules?: ParentRules | undefined
+  parentRules?: ParentRules
   legacyParents?: unknown
-  templated?: TemplatedSection | undefined
+  templated?: TemplatedSection
 }
 
 interface Issue {
@@ -263,18 +275,19 @@ function pathLabel(path: (string | number)[]): string {
 function namedSections(book: BookDivisions): NamedSection[] {
   return bookSections(book).map(({ entry, path }): NamedSection => {
     if (isDesignedSection(entry) || isTemplatedSection(entry)) {
+      const templated = isTemplatedSection(entry) ? entry : undefined
       return {
         label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
         path,
-        parentRules: entry.parentRules,
+        ...(entry.parentRules === undefined ? {} : { parentRules: entry.parentRules }),
         legacyParents: entry.parents,
-        templated: isTemplatedSection(entry) ? entry : undefined,
+        ...(templated === undefined ? {} : { templated }),
       }
     }
     return {
       label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
       path,
-      parentRules: entry.parentRules,
+      ...(entry.parentRules === undefined ? {} : { parentRules: entry.parentRules }),
       legacyParents: entry.parents,
     }
   })

@@ -48,7 +48,16 @@ function partEntries(book: BookDivisions): BookSectionEntry[] {
         entry.children,
         division,
         [...path, 'children'],
-        [...ancestry, { name: entry.name, title: entry.title, id: entry.id, number: entry.number, numbering: entry.numbering }],
+        [
+          ...ancestry,
+          {
+            name: entry.name,
+            id: entry.id,
+            ...(entry.title === undefined ? {} : { title: entry.title }),
+            ...(entry.number === undefined ? {} : { number: entry.number }),
+            ...(entry.numbering === undefined ? {} : { numbering: entry.numbering }),
+          },
+        ],
       )
     })
   }
@@ -63,7 +72,7 @@ function authoredNumberIssue(
   level: 'part' | 'chapter',
   settings: StructureNumberSettings,
 ): StructureNumberingIssue[] {
-  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false | undefined }
+  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false }
   if (typeof entry.number !== 'number') return []
   const style = structureNumberStyle(section, level, settings)
   const maximum = numberSystemMaximum(style)
@@ -83,7 +92,14 @@ function authoredNumberIssue(
 function restartIssues(section: BookSectionEntry, settings: StructureNumberSettings): StructureNumberingIssue[] {
   if (!isPart(section.entry) || section.entry.numbering === undefined) return []
   const entry = section.entry
-  const descendant = { ...section, ancestry: [...section.ancestry, { ...entry, id: section.id }] }
+  const ancestryEntry = {
+    name: entry.name,
+    id: section.id,
+    ...(entry.title === undefined ? {} : { title: entry.title }),
+    ...(entry.number === undefined ? {} : { number: entry.number }),
+    ...(entry.numbering === undefined ? {} : { numbering: entry.numbering }),
+  }
+  const descendant = { ...section, ancestry: [...section.ancestry, ancestryEntry] }
   return (['parts', 'chapters'] as const).flatMap((level) => {
     const restart = entry.numbering?.[level]?.restart
     if (restart === undefined) return []

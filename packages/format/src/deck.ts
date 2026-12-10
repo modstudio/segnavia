@@ -238,7 +238,7 @@ export function annotationCueIssues(narration: Slide['narration'], annotations: 
 }
 
 interface NarrationIssue {
-  field?: 'cues' | undefined
+  field?: 'cues'
   message: string
 }
 

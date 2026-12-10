@@ -174,7 +174,7 @@ function documentNumberedSections(document: DocumentShapeValue): SectionNumberin
       if ((node.type === 'section' || node.type === 'contents') && node.numbering !== undefined) {
         const title = plainText(node.title)
         const id = node.id ?? title ?? nodePath.join('.')
-        sections.push({ id, title, division: heldDivision, path: nodePath, numbering: node.numbering })
+        sections.push({ id, ...(title === undefined ? {} : { title }), division: heldDivision, path: nodePath, numbering: node.numbering })
       }
       if ('children' in node && node.children !== undefined) collect(node.children, heldDivision, [...nodePath, 'children'])
     })

@@ -139,9 +139,9 @@ export function persistedFontManifestWithReferences(fonts: FontManifest | undefi
 export interface FontFailure {
   font: string
   family: string
-  weight?: FontWeight | undefined
-  style?: string | undefined
-  unicodeRange?: string | undefined
+  weight?: FontWeight
+  style?: string
+  unicodeRange?: string
   reason: 'unsupplied' | 'unloaded'
 }
 

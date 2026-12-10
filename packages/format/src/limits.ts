@@ -236,7 +236,7 @@ const TEXT = Object.fromEntries(
     ...INPUT_LIMITS.map(({ measure, ...text }) => ({ measure: `input.${measure}`, ...text })),
     ...FONT_SOURCE_LIMITS.map(({ measure, ...text }) => ({ measure: `fontSource.${measure}`, ...text })),
   ].map(({ measure, ...text }) => [measure, text]),
-) as Record<LimitMeasure, { subject: string; unit: string; clearing?: string | undefined }>
+) as Record<LimitMeasure, { subject: string; unit: string; clearing?: string }>
 
 const PAGE_CLEAR: Record<PageLimitSource, string> = {
   document: 'declare a higher limits.pages on the document, or shorten the content',
@@ -256,7 +256,7 @@ export interface LimitExceeded {
   measure: LimitMeasure
   limit: number
   actual: number
-  where?: string | undefined
+  where?: string
   message: string
 }
 

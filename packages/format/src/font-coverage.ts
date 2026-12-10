@@ -12,8 +12,8 @@ export interface FontCoverageFace {
 
 export interface FontCoverageGap {
   weight: number | [number, number]
-  style?: 'normal' | 'italic' | undefined
-  unicodeRange?: string | undefined
+  style?: 'normal' | 'italic'
+  unicodeRange?: string
 }
 
 /**
