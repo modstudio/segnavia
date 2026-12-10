@@ -43,7 +43,12 @@ export function withoutRecordedSourceAttrs(value: JSONContent): JSONContent {
   const attrs = value.attrs
     ? Object.fromEntries(Object.entries(value.attrs).filter(([key]) => !isRecordedSourceAttr(key, value.type)))
     : value.attrs
-  const marks = value.marks?.map((mark) => withoutRecordedSourceAttrs(mark))
+  const marks = value.marks?.map((mark) => {
+    const markAttrs = mark.attrs
+      ? Object.fromEntries(Object.entries(mark.attrs).filter(([key]) => !isRecordedSourceAttr(key, mark.type)))
+      : mark.attrs
+    return { ...mark, ...(markAttrs === undefined ? {} : { attrs: markAttrs }) }
+  })
   const content = value.content?.map(withoutRecordedSourceAttrs)
   return {
     ...value,

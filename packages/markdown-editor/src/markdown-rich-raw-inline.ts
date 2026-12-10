@@ -87,7 +87,6 @@ export function rawInline(labels: ReadonlySet<string> = new Set()): Node {
       start(src: string) {
         const candidates = labels.size ? /\\|&|!?\[|</g : /\\|&|\[\^|</g
         for (const match of src.matchAll(candidates)) {
-          if (match.index === undefined) continue
           if (rawSource(src.slice(match.index), labels)) return match.index
         }
         return -1

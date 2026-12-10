@@ -22,7 +22,7 @@ export interface RichJsonAttrs extends Record<string, unknown> {
   sourceInfoAfter?: string | undefined
   sourceInfoBefore?: string | undefined
   sourceKeepWrittenNumbers?: boolean | undefined
-  sourceNumber?: string | undefined
+  sourceNumber?: string | null | undefined
   sourceOrderedDelimiter?: string | null | undefined
   sourceOrderedNumbers?: (string | undefined)[] | undefined
   sourceRow?: string | null | undefined

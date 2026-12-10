@@ -6,7 +6,7 @@ import { updateMarkdownEditorTitle } from './markdown-editor-title.ts'
 // Loading the element also loads CodeMirror, which requires a browser document.
 const elementSource = await Bun.file(new URL('./markdown-editor.ts', import.meta.url)).text()
 
-test.each(MARKDOWN_EDITOR_PROPERTIES.properties)('declares a setter for %s', (property) => {
+test.each([...MARKDOWN_EDITOR_PROPERTIES.properties])('declares a setter for %s', (property: string) => {
   expect(elementSource).toMatch(new RegExp(`\\bset\\s+${property}\\s*\\(`))
 })
 

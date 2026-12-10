@@ -12,6 +12,16 @@ function restoreGlobal(name: 'document' | 'FontFace', descriptor: PropertyDescri
   else Reflect.deleteProperty(globalThis, name)
 }
 
+async function rejection(promise: Promise<unknown>): Promise<Error> {
+  const error = await promise.then(() => undefined, (reason: unknown) => reason)
+  if (!(error instanceof Error)) throw new Error('expected registration to reject with an error')
+  return error
+}
+
+function finish(load: (() => void) | undefined): void {
+  load?.()
+}
+
 function htmlElement(value: unknown): HTMLElement
 function htmlElement(value: unknown): unknown {
   return value
@@ -42,17 +52,15 @@ test('font registration follows the page app-name refusal', async () => {
     { source: { font: async () => font } },
     new AbortController().signal,
   )
-  expect(registration).rejects.toThrow(FontRefusedError)
-  await registration.catch(() => undefined)
+  expect((await rejection(registration)).constructor).toBe(FontRefusedError)
 })
 
 test('font registration converts references before refusing a missing source', async () => {
   const { element } = elementStyle()
   const registration = registerMarkdownEditorFonts(element, [{ app: 'body' }], undefined, new AbortController().signal)
-  expect(registration).rejects.toThrow(
+  expect((await rejection(registration)).message).toBe(
     'markdown editor could not establish app font "body"; supply a FontSource to clear this refusal.',
   )
-  await registration.catch(() => undefined)
 })
 
 test('font registration rolls back properties and faces after a partial failure', async () => {
@@ -77,8 +85,7 @@ test('font registration rolls back properties and faces after a partial failure'
       { source: { font: async () => font } },
       new AbortController().signal,
     )
-    expect(registration).rejects.toThrow('face load failed')
-    await registration.catch(() => undefined)
+    expect((await rejection(registration)).message).toBe('face load failed')
     expect(values.size).toBe(0)
     expect(added.size).toBe(0)
   } finally {
@@ -94,7 +101,9 @@ test('font registration rolls back work when aborted during a face load', async 
   class TestFontFace {
     load() {
       return new Promise<TestFontFace>((resolve) => {
-        finishLoad = () => resolve(this)
+        finishLoad = () => {
+          resolve(this)
+        }
       })
     }
   }
@@ -107,9 +116,8 @@ test('font registration rolls back work when aborted during a face load', async 
     await Promise.resolve()
     await Promise.resolve()
     controller.abort()
-    if (finishLoad) finishLoad()
-    expect(registration).rejects.toThrow()
-    await registration.catch(() => undefined)
+    finish(finishLoad)
+    expect((await rejection(registration)).name).toBe('AbortError')
     expect(values.size).toBe(0)
   } finally {
     restoreGlobal('FontFace', originalFontFace)

@@ -1,6 +1,7 @@
 import './prosemirror-environment.test-helper.ts'
 import { expect, test } from 'bun:test'
 import type { JSONContent } from '@tiptap/core'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 
 const { chooseBracketEscapes, parseRichDocument, saveRichDocument } = await import('./markdown-rich-save.ts')
 
@@ -29,12 +30,13 @@ function orderedItems(nodes: JSONContent[]): [JSONContent, JSONContent] {
   return [first, second]
 }
 
-function linkMark(nodes: JSONContent[]): { attrs: Record<string, unknown> } {
+function linkMark(nodes: JSONContent[]): { attrs: ReturnType<typeof richJsonAttrs> } {
   const mark = nodes[0]?.content
     ?.find((node) => node.marks?.some((item) => item.type === 'link'))
     ?.marks?.find((item) => item.type === 'link')
-  if (!mark?.attrs || typeof mark.attrs['title'] !== 'string') throw new Error('missing link title')
-  return { attrs: mark.attrs }
+  const attrs = richJsonAttrs(mark?.attrs)
+  if (typeof attrs.title !== 'string') throw new Error('missing link title')
+  return { attrs }
 }
 
 function containsLink(nodes: JSONContent[]): boolean {
@@ -45,6 +47,14 @@ function leadingText(nodes: JSONContent[]): JSONContent {
   const leading = nodes[0]?.content?.[0]
   if (leading?.text !== 'A ') throw new Error('missing leading text')
   return leading
+}
+
+function firstContent(nodes: JSONContent[]): JSONContent[] {
+  return nodes[0]?.content ?? []
+}
+
+function displayedText(nodes: JSONContent[]): string {
+  return nodes.map((node) => node.text ?? richJsonAttrs(node.attrs).display ?? '').join('')
 }
 
 test('underscore emphasis and strong delimiters survive a paragraph edit', () => {
@@ -106,11 +116,11 @@ test.each([
 ] as const)('unsafe recorded link-title quote in %s falls back to a reparseable quote', (source, punctuation) => {
   const nodes = structuredClone(parseRichDocument(source))
   const mark = linkMark(nodes)
-  const title = `${String(mark.attrs['title'])}${punctuation}`
-  mark.attrs['title'] = title
+  const title = `${String(mark.attrs.title)}${punctuation}`
+  mark.attrs.title = title
   const saved = saveRichDocument(source, nodes)
   expect(saved).toContain(`"${title}"`)
-  expect(containsLink(parseRichDocument(saved)[0]?.content ?? [])).toBe(true)
+  expect(containsLink(firstContent(parseRichDocument(saved)))).toBe(true)
 })
 
 test('entities do not discard recorded forms during Hebrew paragraph edits', () => {
@@ -132,9 +142,9 @@ test('brackets are escaped when plain output would read back as a link', () => {
   const nodes = structuredClone(parseRichDocument(source))
   nodes[0] = { type: 'paragraph', content: [{ type: 'text', text: '[link](/target)' }] }
   const saved = saveRichDocument(source, nodes)
-  const reparsed = parseRichDocument(saved)[0]?.content ?? []
+  const reparsed = firstContent(parseRichDocument(saved))
   expect(containsLink(reparsed)).toBe(false)
-  expect(reparsed.map((node) => node.text ?? node.attrs?.display ?? '').join('')).toBe('[link](/target)')
+  expect(displayedText(reparsed)).toBe('[link](/target)')
   expect(saved.match(/\\(?:\[|\])/g)).toHaveLength(1)
 })
 

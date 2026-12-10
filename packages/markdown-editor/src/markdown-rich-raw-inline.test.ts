@@ -1,20 +1,14 @@
 import './prosemirror-environment.test-helper.ts'
 import { expect, test } from 'bun:test'
+import type { JSONContent } from '@tiptap/core'
 import { marked } from 'marked'
 
 const { richMarkdownManager } = await import('./markdown-rich-extensions.ts')
 const { parseRichDocument, saveRichDocument } = await import('./markdown-rich-save.ts')
 
-interface Content {
-  type?: string
-  text?: string
-  attrs?: Record<string, unknown>
-  content?: Content[]
-}
-
-function appendToLastText(nodes: Content[], suffix = ' EDIT') {
-  const texts: Content[] = []
-  const visit = (node: Content) => {
+function appendToLastText(nodes: JSONContent[], suffix = ' EDIT') {
+  const texts: JSONContent[] = []
+  const visit = (node: JSONContent) => {
     if (node.type === 'text') texts.push(node)
     for (const child of node.content ?? []) visit(child)
   }
@@ -24,7 +18,7 @@ function appendToLastText(nodes: Content[], suffix = ' EDIT') {
   last.text += suffix
 }
 
-function editedRoundTrip(markdown: string): { nodes: Content[]; saved: string } {
+function editedRoundTrip(markdown: string): { nodes: JSONContent[]; saved: string } {
   const nodes = structuredClone(parseRichDocument(markdown))
   appendToLastText(nodes)
   return { nodes, saved: saveRichDocument(markdown, nodes) }
@@ -64,6 +58,22 @@ function expectedConstruct(source: string): string {
   return expected
 }
 
+function firstContent(nodes: JSONContent[]): JSONContent[] {
+  return nodes[0]?.content ?? []
+}
+
+function nodesOfType(nodes: JSONContent[], type: string): JSONContent[] {
+  return firstContent(nodes).filter((node) => node.type === type)
+}
+
+function hasNodeType(nodes: JSONContent[], type: string): boolean {
+  return firstContent(nodes).some((node) => node.type === type)
+}
+
+function hasLink(nodes: JSONContent[]): boolean {
+  return firstContent(nodes).some((node) => node.marks?.some((mark) => mark.type === 'link'))
+}
+
 const hebrewCases = [
   String.raw`עברית \# סימן.`,
   'עברית &nbsp; רווח.',
@@ -79,8 +89,7 @@ test.each(hebrewCases)('keeps exact opaque source beside Hebrew text: %s', (sour
 })
 
 test('raw inline nodes expose exact source and display attributes', () => {
-  const [paragraph] = parseRichDocument(String.raw`A \# &amp; <kbd>x</kbd>.`)
-  const raw = paragraph?.content?.filter((node) => node.type === 'rawInline') ?? []
+  const raw = nodesOfType(parseRichDocument(String.raw`A \# &amp; <kbd>x</kbd>.`), 'rawInline')
   expect(raw.map((node) => node.attrs)).toEqual([
     { source: String.raw`\#`, display: '#' },
     { source: '&amp;', display: '&amp;' },
@@ -91,20 +100,19 @@ test('raw inline nodes expose exact source and display attributes', () => {
 
 test('reference labels are normalized and scoped to one parse', () => {
   const defined = parseRichDocument('A [Label].\n\n[ label ]: /target\n')
-  expect(defined[0]?.content?.some((node) => node.type === 'rawInline')).toBe(true)
+  expect(hasNodeType(defined, 'rawInline')).toBe(true)
   const undefinedReference = parseRichDocument('A [missing].\n')
-  expect(undefinedReference[0]?.content?.some((node) => node.type === 'rawInline')).toBe(false)
+  expect(hasNodeType(undefinedReference, 'rawInline')).toBe(false)
   parseRichDocument('A [leak].\n\n[leak]: /target\n')
   const later = parseRichDocument('A [leak].\n')
-  expect(later[0]?.content?.some((node) => node.type === 'rawInline')).toBe(false)
+  expect(hasNodeType(later, 'rawInline')).toBe(false)
 })
 
 test('inline links and images stay native when their text is also a definition label', () => {
   const nodes = parseRichDocument('A [label](/inline) and ![label](/image.png).\n\n[label]: /reference\n')
-  const content = nodes[0]?.content ?? []
-  expect(content.some((node) => node.type === 'rawInline')).toBe(false)
-  expect(content.some((node) => node.type === 'image')).toBe(true)
-  expect(content.some((node) => node.marks?.some((mark) => mark.type === 'link'))).toBe(true)
+  expect(hasNodeType(nodes, 'rawInline')).toBe(false)
+  expect(hasNodeType(nodes, 'image')).toBe(true)
+  expect(hasLink(nodes)).toBe(true)
 })
 
 test('building and using rich managers does not mutate global marked', () => {

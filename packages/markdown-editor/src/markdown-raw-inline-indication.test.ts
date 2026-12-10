@@ -53,6 +53,14 @@ function directionContext(dir: string): Element {
   return element(context)
 }
 
+function indicationSources(events: (RawInlineIndicationDetail | null)[]): (string | null)[] {
+  return events.map((event) => event?.source ?? null)
+}
+
+function indicationWays(events: (RawInlineIndicationDetail | null)[]): (string | null)[] {
+  return events.map((event) => event?.via ?? null)
+}
+
 test('raw-inline accessibility names the display and isolated source without a title', () => {
   const element = atom()
   labelRawInline(element, ENGLISH_MARKDOWN_EDITOR_LABELS)
@@ -96,7 +104,7 @@ test('a raw-inline node selection is found and leaving it clears', () => {
   })
   indicator.selectionSelect(selectedRawInlineAtom(editor))
   indicator.selectionSelect(null)
-  expect(events.map((event) => event?.via ?? null)).toEqual(['selection', null])
+  expect(indicationWays(events)).toEqual(['selection', null])
 })
 
 test('selection indication wins while pointer indication continues to hold', () => {
@@ -110,8 +118,8 @@ test('selection indication wins while pointer indication continues to hold', () 
   indicator.selectionSelect(selection)
   indicator.pointerEnter(atom('moved', 'Moved'))
   indicator.selectionSelect(null)
-  expect(events.map((event) => event?.source ?? null)).toEqual(['pointer', 'selection', 'moved'])
-  expect(events.map((event) => event?.via ?? null)).toEqual(['pointer', 'selection', 'pointer'])
+  expect(indicationSources(events)).toEqual(['pointer', 'selection', 'moved'])
+  expect(indicationWays(events)).toEqual(['pointer', 'selection', 'pointer'])
 })
 
 test('destroying a hovered node view ends its pointer indication', () => {

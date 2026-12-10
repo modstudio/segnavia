@@ -3,21 +3,21 @@ import type { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
 import { richMarkdownManager, richSchema, scopedRichMarkdownManager } from './markdown-rich-extensions.ts'
 import { isLockedToken, isSilentToken, lockedFenceLabel, lockedNode, type MarkedToken } from './markdown-rich-locked.ts'
-import { normalizeReferenceLabel, RAW_INLINE_NAME } from './markdown-rich-raw-inline.ts'
-import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-rich-source-attrs.ts'
-import { richJsonAttrs, type RichJsonAttrs } from './markdown-rich-json.ts'
+import { normalizeReferenceLabel } from './markdown-rich-raw-inline.ts'
+import { asJson, serializeRichNodes, type RichDocumentNode } from './markdown-rich-serialize.ts'
+export { chooseBracketEscapes } from './markdown-rich-serialize.ts'
 
 interface Json {
   type: string
   text?: string
-  attrs?: RichJsonAttrs
+  attrs?: Record<string, unknown>
   marks?: JsonMark[]
   content?: Json[]
 }
 interface JsonMark extends Json {
   type: string
 }
-export type RichDocumentNode = JSONContent | Node
+export type { RichDocumentNode } from './markdown-rich-serialize.ts'
 interface Block {
   raw: string
   sep: string
@@ -51,21 +51,12 @@ const objectKeys = new WeakMap<object, string>()
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
-interface SemanticRecord {
-  type?: unknown
-  text?: unknown
-  marks?: unknown
-  attrs?: unknown
-}
 interface CanonicalRecord {
   type: string
   text?: string | undefined
   attrs?: Record<string, unknown> | undefined
   marks?: unknown[] | undefined
   content?: unknown[] | undefined
-}
-function isSemanticRecord(value: unknown): value is SemanticRecord {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
 function recordValue(record: object, name: string): unknown {
   return Object.entries(record).find(([key]) => key === name)?.[1]
@@ -113,11 +104,6 @@ function canonical(node: Json): unknown {
   if (content.length) next.content = content.map(canonical)
   return next
 }
-function asJson(node: RichDocumentNode): Json {
-  const json: unknown = node instanceof Node ? node.toJSON() : node
-  if (!isJson(json)) throw new Error('Rich Markdown node did not serialize to an object.')
-  return json
-}
 function nodeKey(node: RichDocumentNode): string {
   const cached = objectKeys.get(node)
   if (cached !== undefined) return cached
@@ -133,11 +119,12 @@ const dropTrailingEmptyParagraph = <T extends RichDocumentNode>(nodes: readonly 
   const last = nodes.at(-1)
   return last && isEmptyParagraph(last) ? nodes.slice(0, -1) : nodes
 }
-const restoreAmpersands = (markdown: string) => markdown.replace(/&amp;(?![a-zA-Z][a-zA-Z0-9]*;)/g, '&')
-
 function parseBlock(manager: MarkdownManager, token: MarkedToken, raw: string, lockedFences: Record<string, string>): Json[] {
   if (isSilentToken(token)) return []
-  if (isLockedToken(token, lockedFences)) return [lockedNode(raw, lockedFenceLabel(lockedFences, token.lang))]
+  if (isLockedToken(token, lockedFences)) {
+    const node: unknown = lockedNode(raw, lockedFenceLabel(lockedFences, token.lang))
+    return isJson(node) ? [node] : []
+  }
   const parsed = manager.parse(raw)
   const json: unknown = Node.fromJSON(richSchema(), parsed).toJSON()
   return isJson(json) ? json.content ?? [] : []
@@ -222,151 +209,6 @@ function firstAtOrAfter(indices: readonly number[], minimum: number): number {
   return indices[low] ?? -1
 }
 
-function semantic(value: unknown, attrNodeType?: unknown): unknown {
-  if (Array.isArray(value)) {
-    const values = value.map((item) => semantic(item))
-    const merged: unknown[] = []
-    for (const item of values) {
-      const previous = merged.at(-1)
-      if (
-        isSemanticRecord(item) &&
-        item.type === 'text' &&
-        typeof item.text === 'string' &&
-        isSemanticRecord(previous) &&
-        previous.type === 'text' &&
-        typeof previous.text === 'string' &&
-        JSON.stringify(previous.marks) === JSON.stringify(item.marks)
-      ) {
-        previous.text += item.text
-      } else merged.push(item)
-    }
-    return merged
-  }
-  if (!isRecord(value)) return value
-  const semanticValue = isSemanticRecord(value) ? value : {}
-  const attrs = richJsonAttrs(semanticValue.attrs)
-  if (semanticValue.type === RAW_INLINE_NAME && /^\\(?:\[|\])$/.test(String(attrs.source))) {
-    return { type: 'text', text: attrs.display }
-  }
-  return meaningfulAttributes(
-    Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, semantic(item, key === 'attrs' ? semanticValue.type : undefined)]),
-    ),
-    {},
-    attrNodeType,
-  )
-}
-
-function sameDocument(markdown: string, nodes: Json[], manager: MarkdownManager): boolean {
-  const document: unknown = Node.fromJSON(richSchema(), manager.parse(markdown)).toJSON()
-  const parsed = isJson(document) ? document.content ?? [] : []
-  return JSON.stringify(semantic(parsed)) === JSON.stringify(semantic(nodes))
-}
-
-export function chooseBracketEscapes(
-  markdown: string,
-  readsSame: (candidate: string) => boolean,
-  dangerousOffsets: (candidate: string) => number[],
-): { markdown: string; same: boolean } {
-  if (!/\\(?:\[|\])/.test(markdown)) {
-    return { markdown, same: readsSame(markdown) }
-  }
-  const all = markdown.replace(/\\(\[|\])/g, '$1')
-  if (readsSame(all)) return { markdown: all, same: true }
-  let selective = all
-  for (const offset of dangerousOffsets(all).sort((left, right) => right - left))
-    selective = `${selective.slice(0, offset)}\\${selective.slice(offset)}`
-  if (selective !== all && readsSame(selective)) return { markdown: selective, same: true }
-  return { markdown, same: readsSame(markdown) }
-}
-
-function dangerousBracketOffsets(markdown: string, manager: MarkdownManager): number[] {
-  const sources: string[] = []
-  const seen = new Set<object>()
-  const pending: unknown[] = [manager.instance.lexer(markdown)]
-  while (pending.length) {
-    const value = pending.pop()
-    if (!value || typeof value !== 'object' || seen.has(value)) continue
-    seen.add(value)
-    if (Array.isArray(value)) {
-      pending.push(...[...value].reverse())
-      continue
-    }
-    const token = Object.fromEntries(Object.entries(value))
-    const rawValue = recordValue(token, 'raw')
-    const raw = typeof rawValue === 'string' ? rawValue : ''
-    const type = recordValue(token, 'type')
-    const sourceValue = recordValue(token, 'source')
-    const source = typeof sourceValue === 'string' ? sourceValue : raw
-    if ((type === 'link' || type === 'image' || type === RAW_INLINE_NAME) && source.includes('[')) {
-      sources.push(raw || source)
-      continue
-    }
-    const children = Object.entries(token)
-      .filter(([key]) => key !== 'raw' && key !== 'text' && key !== 'source')
-      .map(([, child]) => child)
-      .reverse()
-    pending.push(...children)
-  }
-  const offsets: number[] = []
-  let cursor = 0
-  for (const source of sources) {
-    const at = markdown.indexOf(source, cursor)
-    const bracket = source.indexOf('[')
-    if (at < 0 || bracket < 0) continue
-    offsets.push(at + bracket)
-    cursor = at + source.length
-  }
-  return offsets
-}
-
-function serializeNodes(nodes: readonly RichDocumentNode[], definitionLabels: ReadonlySet<string>): string {
-  const json = nodes.map(asJson)
-  let marker = '\uE000raw-inline-amp\uE001'
-  const source = JSON.stringify(json)
-  while (source.includes(marker)) marker += '-'
-  const openMarker = `${marker}open`
-  const closeMarker = `${marker}close`
-  let textMarkerCode = 0xe100
-  while (source.includes(String.fromCodePoint(textMarkerCode)) || source.includes(String.fromCodePoint(textMarkerCode + 1)))
-    textMarkerCode += 2
-  const textOpenMarker = String.fromCodePoint(textMarkerCode)
-  const textCloseMarker = String.fromCodePoint(textMarkerCode + 1)
-  const restoreProtected = (value: string) => value.replaceAll(openMarker, '\\[').replaceAll(closeMarker, '\\]').replaceAll(marker, '&')
-  const protect = (node: Json): Json => ({
-    ...node,
-    text:
-      node.type === 'text' &&
-      typeof node.text === 'string' &&
-      !jsonMarks(node.marks).some((mark) => mark.type === 'link')
-        ? node.text.replaceAll('[', textOpenMarker).replaceAll(']', textCloseMarker)
-        : node.text,
-    attrs:
-      node.type === RAW_INLINE_NAME && typeof node.attrs?.source === 'string'
-        ? {
-            ...node.attrs,
-            source: node.attrs.source.replaceAll('&', marker).replaceAll('\\[', openMarker).replaceAll('\\]', closeMarker),
-          }
-        : node.attrs,
-    ...(node.content === undefined ? {} : { content: node.content.map(protect) }),
-  })
-  const manager = scopedRichMarkdownManager(definitionLabels)
-  const render = (content: Json[]) =>
-    restoreAmpersands(manager.serialize({ type: 'doc', content: content.map(protect) }).replace(/^\n+|\n+$/g, ''))
-      .replaceAll(textOpenMarker, '\\[')
-      .replaceAll(textCloseMarker, '\\]')
-  const meaningful = (candidate: string) => {
-    return chooseBracketEscapes(
-      candidate,
-      (value) => sameDocument(restoreProtected(value), json, manager),
-      (value) => dangerousBracketOffsets(value, manager),
-    )
-  }
-  let result = meaningful(render(json))
-  if (!result.same) result = meaningful(render(json.map(withoutRecordedSourceAttrs)))
-  return restoreProtected(result.markdown)
-}
-
 function matchingBlockIndex(entry: CachedOriginal, keys: readonly string[], keyIndex: number, blockIndex: number): number {
   const currentKey = keys[keyIndex]
   if (currentKey === undefined) return -1
@@ -389,12 +231,12 @@ function stitch(entry: CachedOriginal, edited: readonly RichDocumentNode[], keys
   const pending: RichDocumentNode[] = []
   const emitNew = () => {
     if (!pending.length) return
-    out += (out ? '\n\n' : (bs[blockIndex]?.sep ?? '')) + serializeNodes(pending.splice(0), entry.definitionLabels)
+    out += (out ? '\n\n' : (bs[blockIndex]?.sep ?? '')) + serializeRichNodes(pending.splice(0), entry.definitionLabels)
     last = -1
   }
   const emitOld = (hit: number) => {
     const block = bs[hit]
-    if (!block) throw new Error(`Cannot stitch missing rich Markdown block ${hit}.`)
+    if (!block) throw new Error(`Cannot stitch missing rich Markdown block ${String(hit)}.`)
     out += out ? (last === hit - 1 ? block.sep : '\n\n') : block.sep
     out += block.raw
     last = hit

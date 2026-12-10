@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import type { JSONContent } from '@tiptap/core'
 import { Node } from '@tiptap/pm/model'
 import { Marked } from 'marked'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 import { joinLeadingHeading, splitLeadingHeading } from './markdown-title.ts'
 
 const { listIsLoose, richSchema } = await import('./markdown-rich-extensions.ts')
@@ -50,18 +51,61 @@ function setParagraphText(nodes: JSONContent[], text: string) {
   paragraph.content = [{ type: 'text', text }]
 }
 
+function isJsonContent(value: unknown): value is JSONContent {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function documentContent(value: unknown): JSONContent[] {
+  if (!isJsonContent(value) || !Array.isArray(value.content)) throw new Error('expected JSON document content')
+  return value.content.filter(isJsonContent)
+}
+
 function secondParagraph(nodes: JSONContent[]): JSONContent {
   const paragraph = nodes.filter((node) => node.type === 'paragraph')[1]
   if (!paragraph) throw new Error('expected the second paragraph')
   return paragraph
 }
 
-function listText(nodes: JSONContent[], item: 'first' | 'last'): JSONContent {
+interface TextContent extends JSONContent {
+  text: string
+}
+
+function isTextContent(value: JSONContent | undefined): value is TextContent {
+  return value?.type === 'text' && typeof value.text === 'string'
+}
+
+function listText(nodes: JSONContent[], item: 'first' | 'last'): TextContent {
   const list = nodes[0]
   const listItem = item === 'first' ? list?.content?.[0] : list?.content?.at(-1)
   const text = listItem?.content?.[0]?.content?.find((node) => node.type === 'text')
-  if (!text || typeof text.text !== 'string') throw new Error(`expected the ${item} list item text`)
+  if (!isTextContent(text)) throw new Error(`expected the ${item} list item text`)
   return text
+}
+
+function hasLevelOneHeading(nodes: JSONContent[]): boolean {
+  return nodes.some((node) => node.type === 'heading' && richJsonAttrs(node.attrs).level === 1)
+}
+
+function appendInline(nodes: JSONContent[], node: JSONContent): void {
+  const content = nodes[0]?.content
+  if (!content) throw new Error('expected inline content')
+  content.push(node)
+}
+
+function listLoose(nodes: JSONContent[]): boolean | undefined {
+  return richJsonAttrs(nodes[0]?.attrs).loose
+}
+
+function markedListLoose(token: unknown): boolean {
+  if (!token || typeof token !== 'object' || Array.isArray(token)) return false
+  const values = Object.entries(token)
+  return values.find(([key]) => key === 'type')?.[1] === 'list' && values.find(([key]) => key === 'loose')?.[1] === true
+}
+
+function secondListParagraph(nodes: JSONContent[]): JSONContent {
+  const paragraph = nodes[0]?.content?.[1]?.content?.[0]
+  if (!paragraph) throw new Error('expected the second list item paragraph')
+  return paragraph
 }
 
 const leadingHeadingCases = ['# Product pricing\n\nThe fare is public.\n', '\n# Product pricing\nThe fare is public.\n']
@@ -83,6 +127,16 @@ const tightCases = [
   '- a\n  ```\n  x\n\n  y\n  ```\n- b\n',
   '- Parent\n  - Child\n\n    continuation\n  - Other child\n- Sibling\n',
   '- אב\n  - ילד\n\n    המשך\n  - ילד אחר\n- אח\n',
+]
+const loosenessCases = [
+  '- Alpha\n- Beta\n',
+  '1. One\n2. Two\n',
+  '- [x] Done\n- [ ] Pending\n',
+  '- אלף\n- בית\n',
+  '- [x] Done\n\n- [ ] Pending\n',
+  '- [x] First paragraph\n\n  Second paragraph\n- [ ] Pending\n',
+  '- [x] Done\n- [ ] Pending\n\n',
+  ...tightCases.slice(0, 3),
 ]
 
 test.each(Object.entries(fixtures))('saves reference fixture %s byte-for-byte without edits', (_name, markdown) => {
@@ -118,14 +172,14 @@ test('deleting and inserting blocks preserves their neighbors', () => {
 test('ampersands and schema-default nodes survive an edit', () => {
   const rest = `${table}\nSee [the spec](https://example.com/spec).\n\n1. one\n2. two\n`
   const markdown = `A & B together.\n\n${rest}`
-  const nodes = Node.fromJSON(richSchema(), { type: 'doc', content: parseRichDocument(markdown) }).toJSON().content as JSONContent[]
+  const nodes = documentContent(Node.fromJSON(richSchema(), { type: 'doc', content: parseRichDocument(markdown) }).toJSON())
   setParagraphText(nodes, 'A & B together still.')
   expect(saveRichDocument(markdown, nodes)).toBe(`A & B together still.\n\n${rest}`)
 })
 
 test.each(leadingHeadingCases)('keeps a repository leading heading outside the document for %s', (markdown) => {
   const nodes = parseRichDocument(markdown, { bodyTransform })
-  expect(nodes.some((node) => node.type === 'heading' && node.attrs?.['level'] === 1)).toBe(false)
+  expect(hasLevelOneHeading(nodes)).toBe(false)
   const edited = clone(nodes)
   setParagraphText(edited, 'The fare is public now.')
   expect(saveRichDocument(markdown, edited, { bodyTransform })).toContain('# Product pricing\n')
@@ -134,7 +188,7 @@ test.each(leadingHeadingCases)('keeps a repository leading heading outside the d
 test('an inline image survives editing its paragraph', () => {
   const markdown = 'Before ![alt](https://example.com/p.png) after.\n'
   const nodes = clone(parseRichDocument(markdown))
-  nodes[0]?.content?.push({ type: 'text', text: ' More.' })
+  appendInline(nodes, { type: 'text', text: ' More.' })
   expect(saveRichDocument(markdown, nodes)).toContain('![alt](https://example.com/p.png)')
 })
 
@@ -147,49 +201,34 @@ test.each(silentCases)('keeps a silent block in position for %s', (markdown, exp
 test('editing one list item preserves its untouched siblings', () => {
   const markdown = '- Alpha\n- Beta\n- Gamma\n'
   const nodes = clone(parseRichDocument(markdown))
-  const second = nodes[0]?.content?.[1]?.content?.[0]
-  if (!second) throw new Error('expected the second list item paragraph')
+  const second = secondListParagraph(nodes)
   second.content = [{ type: 'text', text: 'Beta changed' }]
   expect(saveRichDocument(markdown, nodes)).toBe('- Alpha\n- Beta changed\n- Gamma\n')
 })
 
 test.each(looseCases)('keeps loose list %s loose when edited', (markdown) => {
   const nodes = clone(parseRichDocument(markdown))
-  expect(nodes[0]?.attrs?.['loose']).toBe(true)
+  expect(listLoose(nodes)).toBe(true)
   const firstText = listText(nodes, 'first')
   firstText.text += ' changed'
   const saved = saveRichDocument(markdown, nodes)
   expect(saved).toContain('\n\n')
-  expect(parseRichDocument(saved)[0]?.attrs?.['loose']).toBe(true)
+  expect(listLoose(parseRichDocument(saved))).toBe(true)
 })
 
-test('one list-looseness rule matches marked for ordinary and task lists', () => {
-  const fixtures = [
-    '- Alpha\n- Beta\n',
-    '1. One\n2. Two\n',
-    '- [x] Done\n- [ ] Pending\n',
-    '- אלף\n- בית\n',
-    '- [x] Done\n\n- [ ] Pending\n',
-    '- [x] First paragraph\n\n  Second paragraph\n- [ ] Pending\n',
-    '- [x] Done\n- [ ] Pending\n\n',
-    '1. a\n   ```\n   x\n\n   y\n   ```\n2. b\n',
-    '- a\n  ```\n  x\n\n  y\n  ```\n- b\n',
-    '- Parent\n  - Child\n\n    continuation\n  - Other child\n- Sibling\n',
-  ]
+test.each(loosenessCases)('matches marked list looseness for %s', (source) => {
   const lexer = new Marked()
-  for (const source of fixtures) {
-    const ordinary = source.replace(/(\s*[-+*]\s+)\[[ xX]\]\s+/g, '$1')
-    const token = lexer.lexer(ordinary)[0]
-    expect(listIsLoose(source), source).toBe(token?.type === 'list' && token.loose)
-  }
+  const ordinary = source.replace(/(\s*[-+*]\s+)\[[ xX]\]\s+/g, '$1')
+  const token = lexer.lexer(ordinary)[0]
+  expect(listIsLoose(source)).toBe(markedListLoose(token))
 })
 
 test.each(tightCases)('keeps blank lines in nested list %s tight', (markdown) => {
   const nodes = clone(parseRichDocument(markdown))
-  expect(nodes[0]?.attrs?.['loose']).toBe(false)
+  expect(listLoose(nodes)).toBe(false)
   const lastText = listText(nodes, 'last')
   lastText.text += ' changed'
   const saved = saveRichDocument(markdown, nodes)
   expect(saved).not.toMatch(/(?:```\n|- Other child\n)\n(?:2\. b|- Sibling)/)
-  expect(parseRichDocument(saved)[0]?.attrs?.['loose']).toBe(false)
+  expect(listLoose(parseRichDocument(saved))).toBe(false)
 })

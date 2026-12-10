@@ -1,19 +1,13 @@
 import { redo, undo } from '@codemirror/commands'
 import type { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import type { FontReference } from '@segnavia/format'
 import { upgradeProperties } from '@segnavia/frame/element-properties'
 import type { FontsOptions } from '@segnavia/frame/fonts'
-import { type AlertLabels, sanitizeBookCss } from '@segnavia/html'
 import type { Editor } from '@tiptap/core'
 import { ensureEditorStyle } from './editor-style.ts'
 import { MARKDOWN_EDITOR_TAG } from './element-properties.ts'
-import { MarkdownEditorFontRegistration } from './markdown-editor-font-registration.ts'
 import {
   ENGLISH_MARKDOWN_EDITOR_LABELS,
-  type MarkdownEditorLabels,
-  type MarkdownEditorLabelsInput,
-  markdownEditorLabels,
 } from './markdown-editor-labels.ts'
 import { validateMarkdownLink } from './markdown-editor-link.ts'
 import {
@@ -24,15 +18,7 @@ import {
   setModelMarkdown,
   setModelTitleSource,
 } from './markdown-editor-model.ts'
-import {
-  equalAlertLabels,
-  equalFontReferences,
-  equalFonts,
-  equalLockedFences,
-  normalizeAlertLabels,
-  normalizeFontReferences,
-  normalizeLockedFences,
-} from './markdown-editor-options.ts'
+import { MarkdownEditorOptionsElement } from './markdown-editor-options-element.ts'
 import {
   availableMarkdownMode,
   MARKDOWN_EDITOR_COMMANDS,
@@ -45,10 +31,9 @@ import { MarkdownEditorStateEmitter } from './markdown-editor-state.ts'
 import { renderMarkdownEditorTitle, updateMarkdownEditorTitle } from './markdown-editor-title.ts'
 import { MarkdownEditorTitleInput } from './markdown-editor-title-input.ts'
 import type { SegnaviaMarkdownEditor as SegnaviaMarkdownEditorInterface } from './markdown-editor-types.ts'
-import { labelRawInline, RawInlineIndicator } from './markdown-raw-inline-indication.ts'
+import { RawInlineIndicator } from './markdown-raw-inline-indication.ts'
 import { lockedBlockSourceOffset, RICH_COMMANDS, selectedLockedBlock } from './markdown-rich-commands.ts'
 import { mountRichEditor } from './markdown-rich-editor.ts'
-import { RAW_INLINE_ATTRIBUTE } from './markdown-rich-raw-inline.ts'
 import { parseRichDocument, type RichDocumentNode, saveRichDocument } from './markdown-rich-save.ts'
 import { markdownSourceState } from './markdown-source.ts'
 
@@ -61,7 +46,7 @@ function elementTitle(value: string | null): unknown {
   return value
 }
 
-class MarkdownEditorElement extends HTMLElement {
+class MarkdownEditorElement extends MarkdownEditorOptionsElement {
   static observedAttributes = ['markdown', 'mode', 'title', 'title-source']
   private readonly root = this.attachShadow({ mode: 'open' })
   private readonly container = document.createElement('div')
@@ -75,17 +60,9 @@ class MarkdownEditorElement extends HTMLElement {
   private modeValue: MarkdownEditorMode = 'rich'
   private reflecting = false
   private richOriginal = ''
-  private lockedFenceOptions: Record<string, string> = {}
-  private cssValue = ''
-  private fontOptions: FontsOptions | undefined
-  private fontReferenceOptions: FontReference[] = []
-  private linkOriginOptions: Iterable<string> | undefined
-  private alertLabelOptions: Partial<AlertLabels> | undefined
-  private words = ENGLISH_MARKDOWN_EDITOR_LABELS
   private readonly rawInlineIndicator = new RawInlineIndicator((detail) => {
     this.emit('segnavia-raw-inline-indicate', detail)
   })
-  private readonly fontRegistration = new MarkdownEditorFontRegistration(this)
   private readonly state = new MarkdownEditorStateEmitter((detail) => {
     this.emit('segnavia-editor-state', detail)
   })
@@ -199,87 +176,16 @@ class MarkdownEditorElement extends HTMLElement {
     this.resetVisibleEditor()
   }
 
-  get lockedFences(): Record<string, string> {
-    return this.lockedFenceOptions
+  protected get optionMode(): MarkdownEditorMode {
+    return this.modeValue
   }
 
-  set lockedFences(value: Record<string, string>) {
-    const next = normalizeLockedFences(value)
-    if (equalLockedFences(this.lockedFenceOptions, next)) return
-    this.lockedFenceOptions = next
-    if (this.modeValue === 'rich') this.resetRich()
+  protected get optionRichMount(): HTMLElement {
+    return this.richMount
   }
 
-  get css(): string {
-    return this.cssValue
-  }
-
-  set css(value: string) {
-    const next = value
-    if (next === this.cssValue) return
-    const sanitized = sanitizeBookCss(next).css
-    this.cssValue = next
-    this.richStyle.textContent = sanitized
-    for (const page of this.richMount.querySelectorAll<HTMLElement & { css: string }>('segnavia-page')) page.css = next
-  }
-
-  get fonts(): FontsOptions | undefined {
-    return this.fontOptions
-  }
-
-  set fonts(value: FontsOptions | undefined) {
-    if (equalFonts(this.fontOptions, value)) return
-    this.fontOptions = value
-    this.fontRegistration.load(this.fontReferenceOptions, this.fontOptions)
-    if (this.modeValue === 'rich') this.resetRich()
-  }
-
-  get fontReferences(): FontReference[] {
-    return this.fontReferenceOptions
-  }
-
-  set fontReferences(value: FontReference[]) {
-    const next = normalizeFontReferences(value)
-    if (equalFontReferences(this.fontReferenceOptions, next)) return
-    this.fontReferenceOptions = next
-    this.fontRegistration.load(this.fontReferenceOptions, this.fontOptions)
-    if (this.modeValue === 'rich') this.resetRich()
-  }
-
-  get linkOrigins(): Iterable<string> | undefined {
-    return this.linkOriginOptions
-  }
-
-  set linkOrigins(value: Iterable<string> | undefined) {
-    this.linkOriginOptions = value
-  }
-
-  get alertLabels(): Partial<AlertLabels> | undefined {
-    return this.alertLabelOptions
-  }
-
-  set alertLabels(value: Partial<AlertLabels> | undefined) {
-    const next = normalizeAlertLabels(value)
-    if (equalAlertLabels(this.alertLabelOptions, next)) return
-    this.alertLabelOptions = next
-    if (this.modeValue === 'rich') this.resetRich()
-  }
-
-  get labels(): MarkdownEditorLabels {
-    return this.words
-  }
-
-  set labels(value: MarkdownEditorLabelsInput) {
-    this.words = markdownEditorLabels(value)
-    for (const atom of this.richMount.querySelectorAll<HTMLElement>(`[${RAW_INLINE_ATTRIBUTE}]`)) labelRawInline(atom, this.words)
-  }
-
-  get unstyled(): boolean {
-    return this.hasAttribute('unstyled')
-  }
-
-  set unstyled(value: boolean) {
-    this.toggleAttribute('unstyled', value)
+  protected get optionRichStyle(): HTMLStyleElement {
+    return this.richStyle
   }
 
   run(command: MarkdownEditorCommand, args?: Record<string, unknown>): boolean {
@@ -347,7 +253,7 @@ class MarkdownEditorElement extends HTMLElement {
     this.state.visible(this.modeValue, this.richView, this.sourceView)
   }
 
-  private resetRich(): void {
+  protected resetRich(): void {
     if (!this.isConnected) return
     this.rawInlineIndicator.end()
     this.richView?.destroy()

@@ -61,7 +61,11 @@ function objectValue(value: object, name: string): unknown {
 
 function isTaskListItemToken(value: unknown): value is TaskListItemToken {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  return typeof objectValue(value, 'raw') === 'string' && typeof objectValue(value, 'text') === 'string' && objectValue(value, 'task') === true
+  return (
+    typeof objectValue(value, 'raw') === 'string' &&
+    typeof objectValue(value, 'text') === 'string' &&
+    objectValue(value, 'task') === true
+  )
 }
 
 function isTaskListToken(value: unknown): value is TaskListToken {
@@ -85,10 +89,12 @@ function isExtensionFactory(value: unknown): value is () => unknown {
 }
 
 function childExtensions(extension: AnyExtension): AnyExtension[] {
+  const options: unknown = extension.options
+  const storage: unknown = extension.storage
   const field: unknown = getExtensionField(extension, 'addExtensions', {
     name: extension.name,
-    options: extension.options,
-    storage: extension.storage,
+    options,
+    storage,
   })
   if (!isExtensionFactory(field)) return []
   const children: unknown = field()
