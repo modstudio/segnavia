@@ -15,7 +15,7 @@ import {
 } from './limits.ts'
 import { Page } from './page.ts'
 
-function optionWhere(options: object): { where: string } | Record<never, never> {
+function optionWhere(options: object): { where?: string } {
   return 'where' in options && typeof options.where === 'string' ? { where: options.where } : {}
 }
 
