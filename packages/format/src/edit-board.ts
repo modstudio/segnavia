@@ -28,13 +28,18 @@ function fullAdjustments(board: Board, shapes: ComputedBoardShapes['shapes'], ad
   })
 }
 
-export function editBoard(
-  document: Document,
+interface AppliedCommands {
+  current: Board
+  currentShapes: ComputedBoardShapes['shapes']
+  adjustments: BoardEditAdjustment[]
+}
+
+function applyCommands(
+  board: Board,
   commands: BoardCommand[],
   shapes: ComputedBoardShapes,
-  options: BoardCommandOptions = {},
-): BoardEditResult {
-  const board = boardFromDocument(document)
+  options: BoardCommandOptions,
+): AppliedCommands | BoardEditResult {
   let current = board
   let currentShapes = shapes.shapes
   const adjustments: BoardEditAdjustment[] = []
@@ -69,12 +74,29 @@ export function editBoard(
       return refusal(index, parsed.data.type, message, 'correct the command or the board so the step can be established')
     }
   }
-  const detail = options.detail ?? 'concise'
-  const uniqueAdjustments = adjustments.filter(
+  return { current, currentShapes, adjustments }
+}
+
+function uniqueAdjustments(adjustments: BoardEditAdjustment[]): BoardEditAdjustment[] {
+  return adjustments.filter(
     (adjustment, index, values) =>
       values.findIndex((entry) => entry.command === adjustment.command && entry.kind === adjustment.kind && entry.id === adjustment.id) ===
       index,
   )
+}
+
+export function editBoard(
+  document: Document,
+  commands: BoardCommand[],
+  shapes: ComputedBoardShapes,
+  options: BoardCommandOptions = {},
+): BoardEditResult {
+  const board = boardFromDocument(document)
+  const applied = applyCommands(board, commands, shapes, options)
+  if ('ok' in applied) return applied
+  const { current, currentShapes } = applied
+  const detail = options.detail ?? 'concise'
+  const adjustments = uniqueAdjustments(applied.adjustments)
   const editedDocument = documentFromBoard(current, document)
   return {
     ok: true,
@@ -82,7 +104,7 @@ export function editBoard(
     document: editedDocument,
     batch: { base: fingerprintDocument(document), ops: diffDocuments(document, editedDocument) },
     changed: changedEntities({ before: board, after: current, shapes: currentShapes, detail, previousShapes: shapes.shapes }),
-    adjustments: detail === 'full' ? fullAdjustments(current, currentShapes, uniqueAdjustments) : uniqueAdjustments,
+    adjustments: detail === 'full' ? fullAdjustments(current, currentShapes, adjustments) : adjustments,
     detail,
   }
 }
