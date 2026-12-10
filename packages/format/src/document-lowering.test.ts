@@ -14,6 +14,7 @@ import {
   pageFromDocument,
   printedFromDocument,
 } from './document-lowering.ts'
+import { bookItemNumbering, expectFlowingBookItem } from './document-lowering-test-helper.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import { expectDefined } from './expect-defined.test-helper.ts'
 import { Page } from './page.ts'
@@ -164,7 +165,7 @@ describe('Document lowering', () => {
         paths.push(continueRefusalAt(held.children, held.index, held.field, divided))
       }
     }
-    expect(paths).toEqual(Array(8).fill(true))
+    expect(paths).toEqual(Array.from({ length: 8 }, () => true))
   })
 
   test('carries section contents text into a book entry', () => {
@@ -295,8 +296,7 @@ describe('Document lowering', () => {
   test('lowers the Hebrew sefer demo shape to its current parsed value', () => {
     const expected = Book.parse(identifiedBookInput(hebrewBookFixture))
     const frontFlow = expected.frontMatter[0]
-    expectDefined(frontFlow)
-    if (!('html' in frontFlow)) throw new Error('the Hebrew sefer fixture needs flowing front matter')
+    expectFlowingBookItem(frontFlow)
     const document = Document.parse({
       type: 'document',
       kind: 'book',
@@ -341,7 +341,7 @@ describe('Document lowering', () => {
           type: 'division',
           name: 'body',
           children: expected.body.map((chapter) => {
-            if (!('html' in chapter)) throw new Error('the Hebrew sefer fixture needs flowing chapters')
+            expectFlowingBookItem(chapter)
             return {
               type: 'section' as const,
               id: chapter.id,
@@ -375,10 +375,7 @@ describe('Document lowering', () => {
       ],
     })
     expect(bookFromDocument(document).frontMatter[0]).toMatchObject({ kind: 'contents', numbering: { restart: 2 } })
-    expect(bookFromDocument(document).body.map((section) => ('numbering' in section ? section.numbering : undefined))).toEqual([
-      { counted: false },
-      { restart: 4 },
-    ])
+    expect(bookFromDocument(document).body.map(bookItemNumbering)).toEqual([{ counted: false }, { restart: 4 }])
   })
 
   test('round-trips board edits through a Document with a root title', () => {
