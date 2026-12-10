@@ -75,17 +75,17 @@ function authoredNumberIssue(
   settings: StructureNumberSettings,
 ): StructureNumberingIssue[] {
   const entry = section.entry
-  if (!('number' in entry)) return []
-  if (typeof entry.number !== 'number') return []
+  const number = 'number' in entry ? entry.number : undefined
+  if (typeof number !== 'number') return []
   const style = structureNumberStyle(section, level, settings)
   const maximum = numberSystemMaximum(style)
-  if (maximum === undefined || entry.number <= maximum) return []
+  if (maximum === undefined || number <= maximum) return []
   return [
     issue({
       path: [...section.path, 'number'],
       node: `${level} ${JSON.stringify(plainText(entry.title) ?? section.id)}`,
       field: 'number',
-      value: entry.number,
+      value: number,
       style,
       maximum,
     }),

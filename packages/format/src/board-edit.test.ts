@@ -59,7 +59,9 @@ describe('board edits', () => {
 
   test('clamps a crossed label handle and centralizes width removal', () => {
     expect(resizeLabel(board, 'label', 500, 80).labels[0]).toMatchObject({ x: 380 - LABEL_MIN_WIDTH, width: LABEL_MIN_WIDTH })
-    expect(withLabelWidth(board.labels[0] as NonNullable<(typeof board.labels)[number]>, undefined)).toEqual({
+    const label = board.labels[0]
+    if (label === undefined) throw new Error('the board fixture needs a label')
+    expect(withLabelWidth(label, undefined)).toEqual({
       id: 'label',
       text: 'עברית',
       x: 300,

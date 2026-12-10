@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { z } from 'zod'
+import { isRecord } from './closed-object.ts'
 import { Document } from './document.ts'
 import { jsonSchemas } from './json-schemas.ts'
 import { FillValues } from './slots.ts'
@@ -111,20 +112,21 @@ describe('Document closed objects', () => {
     const schemas = jsonSchemas()
     expect(schemas).toHaveProperty('document')
     const objects = (value: unknown): Record<string, unknown>[] => {
-      if (typeof value !== 'object' || value === null) return []
-      const record = value as Record<string, unknown>
-      return [record, ...Object.values(record).flatMap(objects)]
+      if (!isRecord(value)) return []
+      return [value, ...Object.values(value).flatMap(objects)]
     }
     const flowNode = objects(schemas['document']).find((object) => {
-      const properties = object['properties'] as Record<string, unknown> | undefined
-      const type = properties?.['type'] as Record<string, unknown> | undefined
-      return type?.['const'] === 'flow'
+      const properties = object['properties']
+      if (!isRecord(properties)) return false
+      const type = properties['type']
+      return isRecord(type) && type['const'] === 'flow'
     })
     expect(flowNode?.['additionalProperties']).toBeFalse()
     const slideNode = objects(schemas['document']).find((object) => {
-      const properties = object['properties'] as Record<string, unknown> | undefined
-      const type = properties?.['type'] as Record<string, unknown> | undefined
-      return type?.['const'] === 'slide'
+      const properties = object['properties']
+      if (!isRecord(properties)) return false
+      const type = properties['type']
+      return isRecord(type) && type['const'] === 'slide'
     })
     expect(slideNode?.['properties']).toHaveProperty('title')
     for (const legacy of ['deck', 'page', 'book', 'board']) expect(schemas).not.toHaveProperty(legacy)

@@ -37,8 +37,9 @@ describe('Placement', () => {
   })
 
   test('refuses a container absent from the acceptance table', () => {
-    expect(() => Placement.parse({ kind: 'media', address: 'image' }, 'canvas' as 'page')).toThrow(PlacementRefusedError)
-    expect(() => Placement.parse({ kind: 'media', address: 'image' }, 'canvas' as 'page')).toThrow(
+    const parse = () => Reflect.apply(Placement.parse, Placement, [{ kind: 'media', address: 'image' }, 'canvas'])
+    expect(parse).toThrow(PlacementRefusedError)
+    expect(parse).toThrow(
       /container could not be accepted: canvas.*board, book, page, deck, paper.*clear this refusal/,
     )
   })

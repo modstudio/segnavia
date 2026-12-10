@@ -10,9 +10,9 @@ test('uses randomUUID when the secure-context source is present', async () => {
   const crypto = {
     randomUUID: () => {
       calls += 1
-      return '00000000-0000-4000-8000-000000000001'
+      return '00000000-0000-4000-8000-000000000001' as const
     },
-  } as unknown as Crypto
+  }
   expect(await withCrypto(crypto, defaultNewId)).toBe('00000000-0000-4000-8000-000000000001')
   expect(calls).toBe(1)
 })
@@ -24,7 +24,7 @@ test('builds distinct version 4 UUIDs with getRandomValues outside a secure cont
       if (array instanceof Uint8Array) for (let index = 0; index < array.length; index += 1) array[index] = next++
       return array
     },
-  } as unknown as Crypto
+  }
   const [first, second] = await withCrypto(crypto, () => [defaultNewId(), defaultNewId()])
   expect(first).toMatch(UUID_V4)
   expect(second).toMatch(UUID_V4)
@@ -33,7 +33,7 @@ test('builds distinct version 4 UUIDs with getRandomValues outside a secure cont
 
 test('parses missing document ids without randomUUID', async () => {
   const original = globalThis.crypto
-  const crypto = { getRandomValues: original.getRandomValues.bind(original) } as Crypto
+  const crypto = { getRandomValues: original.getRandomValues.bind(original) }
   const parsed = await withCrypto(crypto, () =>
     Document.parse({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: '<p>Body</p>' } }] }),
   )

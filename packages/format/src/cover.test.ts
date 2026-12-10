@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { isRecord } from './closed-object.ts'
 import { withCrypto } from './crypto-test-helper.ts'
 import {
   COVER_DRAWING_VERSION,
@@ -57,12 +58,13 @@ const motif = (key: string, revision = '1'): Motif => ({
 
 describe('Cover', () => {
   test('publishes drawing versions for cover, page and slide pictures', async () => {
-    const drawingInputRecord = (await Bun.file(new URL('../../../drawing-inputs.json', import.meta.url)).json()) as {
-      image: number
-      cover: number
-    }
-    expect(COVER_DRAWING_VERSION).toBe(drawingInputRecord.cover)
-    expect(IMAGE_DRAWING_VERSION).toBe(drawingInputRecord.image)
+    const drawingInputRecord: unknown = await Bun.file(new URL('../../../drawing-inputs.json', import.meta.url)).json()
+    if (!isRecord(drawingInputRecord)) throw new Error('drawing-inputs.json needs an object root')
+    const coverVersion = drawingInputRecord['cover']
+    const imageVersion = drawingInputRecord['image']
+    if (typeof coverVersion !== 'number' || typeof imageVersion !== 'number') throw new Error('drawing versions need numbers')
+    expect(COVER_DRAWING_VERSION).toBe(coverVersion)
+    expect(IMAGE_DRAWING_VERSION).toBe(imageVersion)
   })
 
   test('refuses a named page brand with the cover-specific remedy', () => {
@@ -117,7 +119,7 @@ describe('Cover', () => {
 
   test('resolves a Hebrew page Document without an explicit direction right to left', () => {
     const parsed = Cover.parse({ page: pageDocument({ html: '<p>שלום</p>', lang: 'he' }) })
-    if (!('html' in parsed.page.body)) throw new Error('the cover page body was not stored HTML')
+    if (parsed.page.body === undefined || !('html' in parsed.page.body)) throw new Error('the cover page body was not stored HTML')
     expect(pageDirection({ ...parsed.page, html: parsed.page.body.html })).toBe('rtl')
   })
 
@@ -155,8 +157,9 @@ describe('Cover', () => {
   })
 
   test('publishes the page Document input in the cover JSON Schema', () => {
-    const schema = jsonSchemas()['cover'] as { properties?: { page?: unknown } }
-    expect(schema.properties?.page).toMatchObject({
+    const schema = jsonSchemas()['cover']
+    if (!isRecord(schema) || !isRecord(schema['properties'])) throw new Error('the cover JSON Schema needs properties')
+    expect(schema['properties']['page']).toMatchObject({
       type: 'object',
       properties: { type: { const: 'document' }, kind: expect.any(Object) },
     })
@@ -167,7 +170,7 @@ describe('cover digest', () => {
   test('refuses without crypto.subtle and names the secure-context remedy', async () => {
     const material = coverDigestMaterial(cover(), { stamp: 'renderer' })
     const randomUUID = globalThis.crypto.randomUUID.bind(globalThis.crypto)
-    await expect(withCrypto({ randomUUID } as Crypto, () => digestCoverMaterial(material))).rejects.toThrow(
+    await expect(withCrypto({ randomUUID }, () => digestCoverMaterial(material))).rejects.toThrow(
       'SHA-256 needs crypto.subtle, which a browser exposes only in a secure context; call coverDigest on a server or over https.',
     )
   })
@@ -181,7 +184,7 @@ describe('cover digest', () => {
   })
 
   test('refuses an invalid input through the returned promise', async () => {
-    const invalid = { page: { type: 'document', kind: 'printed', children: [] } } as CoverInput
+    const invalid: CoverInput = { page: { type: 'document', kind: 'printed', children: [] } }
     const digest = coverDigest(invalid, { stamp: 'renderer' })
     expect(digest).toBeInstanceOf(Promise)
     await expect(digest).rejects.toThrow('page')

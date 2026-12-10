@@ -313,7 +313,8 @@ describe('editBoard item commands', () => {
     }
     for (let index = 0; index < 35; index += 1) {
       const before = board(index % 2 ? 'rtl' : 'ltr')
-      const id = ['a', 'b', 'c'][Math.floor(random() * 3)] as string
+      const id = ['a', 'b', 'c'][Math.floor(random() * 3)]
+      if (id === undefined) throw new Error('the seeded command fixture needs an item id')
       let command: BoardCommand
       let suppliedShapes = shapes
       switch (index % 7) {

@@ -99,7 +99,11 @@ describe('Document lowering', () => {
   })
 
   test('projects parts and multiple flow children through the same book opens facts', () => {
-    const document = {
+    const document = Document.parse({
+      type: 'document',
+      kind: 'book',
+      title: 'Book',
+      mode: 'continuous',
       children: [
         {
           type: 'part',
@@ -120,7 +124,7 @@ describe('Document lowering', () => {
         },
         { type: 'section', id: 'after', title: 'After', opens: 'continue', children: [{ type: 'flow', html: '<p>After</p>' }] },
       ],
-    } as Parameters<typeof documentBookDivisions>[0]
+    })
     const divisions = documentBookDivisions(document)
     const book = Book.parse({ title: 'Book', mode: 'continuous', ...divisions })
     expect(bookSectionOpensFacts(divisions)).toEqual(bookSectionOpensFacts(book))

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { isRecord } from './closed-object.ts'
 import { BookView, jsonSchemas } from './index.ts'
 
 describe('book view', () => {
@@ -63,10 +64,13 @@ describe('book view', () => {
   })
 
   test('exports its unresolved JSON Schema', () => {
-    const schema = jsonSchemas()['bookView'] as { required?: string[]; properties?: Record<string, unknown> }
-    expect(schema.required).toEqual(['html'])
-    expect(schema.properties).toHaveProperty('scripts')
-    expect(schema.properties).toHaveProperty('pagination')
-    expect(schema.properties).toHaveProperty('flow')
+    const schema = jsonSchemas()['bookView']
+    if (!isRecord(schema)) throw new Error('the book view JSON Schema needs an object root')
+    const properties = schema['properties']
+    if (!isRecord(properties)) throw new Error('the book view JSON Schema needs properties')
+    expect(schema['required']).toEqual(['html'])
+    expect(properties).toHaveProperty('scripts')
+    expect(properties).toHaveProperty('pagination')
+    expect(properties).toHaveProperty('flow')
   })
 })

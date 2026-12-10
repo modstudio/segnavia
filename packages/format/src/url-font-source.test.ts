@@ -43,8 +43,9 @@ describe('urlFontSource', () => {
     )
     const error = await source.font('body', { signal }).catch((reason: unknown) => reason)
     expect(error).toBeInstanceOf(Error)
-    expect((error as Error).message).toContain('https://fonts.example/body.woff2')
-    expect((error as Error).message).not.toMatch(/user|pass|token|secret|#face/)
+    if (!(error instanceof Error)) throw new Error('expected a font source error')
+    expect(error.message).toContain('https://fonts.example/body.woff2')
+    expect(error.message).not.toMatch(/user|pass|token|secret|#face/)
   })
 
   test('stops a streaming response at the per-face cap', async () => {

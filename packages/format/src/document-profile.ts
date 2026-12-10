@@ -214,7 +214,7 @@ export const DOCUMENT_PROFILES = {
 } as const
 
 export type DocumentKind = keyof typeof DOCUMENT_PROFILES
-export const DOCUMENT_KINDS = ['page', 'deck', 'book', 'printed', 'board'] as const
+export const DOCUMENT_KINDS = ['book', 'printed', 'deck', 'page', 'board'] as const
 export type DocumentNodeType = (typeof DOCUMENT_PROFILES)[DocumentKind]['children'][number]
 export type DocumentDefinition = (typeof DOCUMENT_PROFILES)[DocumentKind]['definitions'][number]
 export type DocumentField = (typeof DOCUMENT_PROFILES)[DocumentKind]['fields'][number]

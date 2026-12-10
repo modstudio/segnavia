@@ -21,7 +21,8 @@ describe('Board', () => {
   })
 
   test('parses labels with and without an authored width or stored size', () => {
-    const label = valid.labels[0] as (typeof valid.labels)[number]
+    const label = valid.labels[0]
+    if (label === undefined) throw new Error('the board fixture needs a label')
     const labels = [label, { ...label, id: 'wrapped', width: 80 }, { ...label, id: 'measured', size: { width: 72.5, height: 19.25 } }]
     expect(Board.parse({ ...valid, labels }).labels).toEqual(labels)
   })

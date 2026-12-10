@@ -131,7 +131,8 @@ describe('FontManifest', () => {
   test('matches declarations only when a supplied weight range covers them', () => {
     const variable = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const, weight: '100 900' }
     const regular = { ...variable, weight: 400 }
-    for (const declaration of [{ weight: 400 }, { weight: [100, 900] as [number, number] }, { weight: [300, 700] as [number, number] }]) {
+    const declarations: { weight: number | [number, number] }[] = [{ weight: 400 }, { weight: [100, 900] }, { weight: [300, 700] }]
+    for (const declaration of declarations) {
       expect(matchFaces([declaration], [variable])).toEqual({ faces: [variable], unsupplied: [] })
     }
     expect(matchFaces([{ weight: [100, 900] }], [regular])).toEqual({

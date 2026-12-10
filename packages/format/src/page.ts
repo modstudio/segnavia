@@ -109,9 +109,12 @@ function bodyChoices(page: {
   ]
 }
 
-export const Page = PageShape.transform(({ html, markdown, ...page }) => ({
-  ...page,
-  // A sectioned printed page carries no body, and resolvePageHtml refuses it in favor of the printed resolver.
-  body: bodyChoices({ ...page, html, markdown })[0]?.body as PageBody,
-}))
+export const Page = PageShape.transform(({ html, markdown, ...page }) => {
+  const body = bodyChoices({ ...page, html, markdown })[0]?.body
+  return {
+    ...page,
+    // A sectioned printed page carries no body, and resolvePageHtml refuses it in favor of the printed resolver.
+    ...(body === undefined ? {} : { body }),
+  }
+})
 export type Page = z.infer<typeof Page>

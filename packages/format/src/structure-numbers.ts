@@ -70,17 +70,17 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
 function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSettings, state: NumberState): void {
   if (!isChapterSection(section)) return
   const entry = section.entry
-  if (!('number' in entry)) return
-  if (entry.number === false) return
+  const number = 'number' in entry ? entry.number : undefined
+  if (number === false) return
   const owner = [...section.ancestry].reverse().find((part) => part.numbering?.chapters?.restart !== undefined)
   if (owner && !state.restartedParts.has(owner.id)) {
     state.chapterCount = owner.numbering?.chapters?.restart ?? state.chapterCount
     state.restartedParts.add(owner.id)
   } else state.chapterCount += 1
   const enabled =
-    settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || entry.number !== undefined
+    settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || number !== undefined
   const style = structureNumberStyle(section, 'chapter', settings)
-  const text = enabled ? authoredText(entry.number, state.chapterCount, style) : undefined
+  const text = enabled ? authoredText(number, state.chapterCount, style) : undefined
   state.result.set(section.id, {
     level: 'chapter',
     count: state.chapterCount,

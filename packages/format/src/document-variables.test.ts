@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { z } from 'zod'
+import { z, ZodError } from 'zod'
 import { Book } from './book.ts'
 import { Document } from './document.ts'
 import { bookFromDocument } from './document-lowering.ts'
@@ -63,8 +63,8 @@ test('names the document node holding an undeclared data-variable', () => {
   })
   expect(result.success).toBe(false)
   if (result.success) return
-  const error = result.error as { issues: { path: PropertyKey[]; message: string }[] }
-  expect(error.issues).toContainEqual(
+  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
+  expect(result.error.issues).toContainEqual(
     expect.objectContaining({
       path: ['children', 0, 'children', 0],
       message: expect.stringContaining('children[0].children[0]: data-variable names undeclared variable "missing"'),
@@ -184,7 +184,8 @@ test('names template html holding an undeclared data-variable', () => {
   })
   expect(result.success).toBe(false)
   if (result.success) return
-  expect((result.error as { issues: { path: PropertyKey[]; message: string }[] }).issues).toContainEqual(
+  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
+  expect(result.error.issues).toContainEqual(
     expect.objectContaining({
       path: ['templates', 0],
       message: expect.stringContaining('templates[0]: data-variable names undeclared variable "missing"'),

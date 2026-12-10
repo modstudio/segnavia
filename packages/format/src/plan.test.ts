@@ -81,7 +81,8 @@ describe('Plan', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(LimitExceededError)
       expect(error).toMatchObject({ exceeded: [{ measure: 'pages', actual: 510, limit: 400 }] })
-      expect((error as Error).message).toContain("raise the host's limits.pages")
+      if (!(error instanceof Error)) throw new Error('expected a plan limit error')
+      expect(error.message).toContain("raise the host's limits.pages")
     }
     expect(() => Plan.parse(value, { limits: resolveLimits(undefined, undefined) })).toThrow(
       'declare a higher limits.pages on the document',
