@@ -198,7 +198,7 @@ test('does not invent a line at the two-thousand-item chunk boundary', () => {
 test('active-node deactivation preserves frozen generated breaks', async () => {
   const { generated, chunked } = generatedBreakFixtures()
 
-  const frozen = new Map([
+  const frozen = new Map<number, readonly number[]>([
     [0, [9, 20, 28, 36]],
     [1, [9, 19, 29, 43]],
     [2, [11, 21, 33, 45]],
@@ -206,7 +206,7 @@ test('active-node deactivation preserves frozen generated breaks', async () => {
     [23, [3, 11, 17, 21, 27, 33, 41]],
   ])
   const frozenResults = frozenBreakResults(generated, frozen)
-  expect(frozenResults.map(({ result }) => result.breaks)).toEqual(frozenResults.map(({ expected }) => expected))
+  expect(frozenResults.map(({ result }) => result.breaks)).toEqual(frozenResults.map(({ expected }) => [...expected]))
   expect(frozenResults.flatMap(({ result }) => result.violations)).not.toContain(true)
   const embedded = await evaluateScript<{ breakLines: typeof breakLines }>(
     breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20'),

@@ -164,7 +164,9 @@ describe('paginateVariables', () => {
     ).values
     expect(Object.hasOwn(Object.prototype, 'first')).toBeFalse()
     expect(Object.hasOwn(Object.prototype, 'last')).toBeFalse()
-    expect(Object.getOwnPropertyDescriptor(values, '__proto__')?.value.first).toBe('first')
-    expect(Object.getOwnPropertyDescriptor(values, 'constructor')?.value.last).toBe('last')
+    const prototypeName = '__proto__'
+    const constructorName = 'constructor'
+    expect(values[prototypeName]?.first).toBe('first')
+    expect(values[constructorName]?.last).toBe('last')
   })
 })

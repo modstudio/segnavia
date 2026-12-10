@@ -104,8 +104,9 @@ describe('numberLines', () => {
         { kind: 'text', tag: 'p', position: { chapter: 2, block: 0 }, lines: [{ top: 0, bottom: 10 }], numbered: true, direction: 'ltr' },
       ],
     })
+    const secondPage = defined(plan.pages[1], 'The fixture has no second page.')
     plan.pages.push({
-      ...plan.pages[1],
+      ...secondPage,
       flow: 'two',
       windows: [
         { flow: 'one', start: 170, end: 180, top: 0, column: 0, columns: 1 },
@@ -136,7 +137,7 @@ describe('numberLines', () => {
     })
     plan.pages = [
       {
-        ...plan.pages[0],
+        ...defined(plan.pages[0], 'The fixture has no first page.'),
         windows: [{ flow: 'one', start: 0, end: 180, top: 0, column: 0, columns: 1 }],
       },
     ]

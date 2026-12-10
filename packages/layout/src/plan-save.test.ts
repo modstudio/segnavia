@@ -233,7 +233,8 @@ describe('saved book plans', () => {
     expect(replayPlan(changed, saved, numbering)).toEqual({
       ok: false,
       page: secondPage,
-      refusal: `page ${secondPage} no longer matches the plan: page geometry "wide" became undefined; compute a new plan to clear this refusal`,
+      refusal: `page ${String(secondPage)} no longer matches the plan: page geometry "wide" became undefined; ` +
+        'compute a new plan to clear this refusal',
     })
   })
 

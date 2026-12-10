@@ -14,14 +14,14 @@ export interface Penalty {
   penalty: number
   flagged?: boolean | undefined
 }
-type Item = Box | Glue | Penalty
-interface Breakpoint {
+export type Item = Box | Glue | Penalty
+export interface Breakpoint {
   index: number
   penalty: number
   flagged: boolean
   forced: boolean
 }
-interface Node {
+export interface Node {
   breakpoint: Breakpoint
   previous?: Node | undefined
   line: number
@@ -29,7 +29,7 @@ interface Node {
   demerits: number
   fitness: number
 }
-interface Options {
+export interface Options {
   minRatio?: number | undefined
   maxRatio?: number | undefined
   emergencyStretch?: number | undefined
@@ -38,9 +38,16 @@ interface Options {
   fitnessDemerits?: number | undefined
 }
 
-type Settings = Required<Options>
+export interface Settings {
+  minRatio: number
+  maxRatio: number
+  emergencyStretch: number
+  linePenalty: number
+  flaggedDemerits: number
+  fitnessDemerits: number
+}
 
-interface Pass {
+export interface Pass {
   hyphens: boolean
   settings: Settings
   enforceLimits: boolean
@@ -49,7 +56,7 @@ interface Pass {
 const CHUNK_ITEMS = 2_000
 const INFINITE_BADNESS = 10_000
 
-function breakpoints(items: readonly Item[]): Breakpoint[] {
+export function breakpoints(items: readonly Item[]): Breakpoint[] {
   const points: Breakpoint[] = []
   for (let index = 0; index < items.length; index++) {
     const item = items[index]
@@ -67,7 +74,7 @@ function breakpoints(items: readonly Item[]): Breakpoint[] {
   return points
 }
 
-function prefixes(items: readonly Item[]) {
+export function prefixes(items: readonly Item[]): { width: number[]; stretch: number[]; shrink: number[]; forced: number[] } {
   const width = [0]
   const stretch = [0]
   const shrink = [0]
@@ -81,9 +88,9 @@ function prefixes(items: readonly Item[]) {
   return { width, stretch, shrink, forced }
 }
 
-function lineStart(items: readonly Item[], previous: Breakpoint): number {
+export function lineStart(items: readonly Item[], previous: Breakpoint): number {
   let start = previous.index + 1
-  while (true) {
+  for (;;) {
     const item = items[start]
     if (item === undefined) return start
     if (item.type !== 'glue' && (item.type !== 'penalty' || item.penalty === Number.NEGATIVE_INFINITY)) return start
@@ -98,7 +105,7 @@ function breakpointStarts(items: readonly Item[], points: readonly Breakpoint[],
   return starts
 }
 
-function adjustment(
+export function adjustment(
   ...args: [
     items: readonly Item[],
     sums: ReturnType<typeof prefixes>,
@@ -250,7 +257,7 @@ function survivingNodes(
   return surviving
 }
 
-function solve(
+export function solve(
   ...args: [
     items: readonly Item[],
     widths: readonly number[],
@@ -291,112 +298,12 @@ function solve(
   return endings.reduce<Node | undefined>((best, node) => (!best || node.demerits < best.demerits ? node : best), undefined)
 }
 
-function chunkEnds(items: readonly Item[], chunkItems: number): number[] {
-  if (items.length <= chunkItems) return [items.length - 1]
-  const candidates = breakpoints(items).map((point) => point.index)
-  const ends: number[] = []
-  let start = 0
-  while (items.length - start > chunkItems) {
-    const limit = start + chunkItems
-    const before = candidates.filter((index) => index > start && index <= limit).at(-1)
-    const after = candidates.find((index) => index > limit)
-    const end = Math.min(before ?? after ?? items.length - 1, items.length - 1)
-    ends.push(end)
-    start = end + 1
-  }
-  if (start < items.length) ends.push(items.length - 1)
-  return ends
-}
-
-function chosenNodes(end: Node): Node[] {
-  const lines: Node[] = []
-  let node: Node | undefined = end
-  while (node.previous) {
-    lines.push(node)
-    node = node.previous
-  }
-  return lines.reverse()
-}
-
-function breakPasses(options: Options): { base: Settings; passes: Pass[] } {
-  const settings: Settings = {
-    minRatio: options.minRatio ?? -1,
-    maxRatio: options.maxRatio ?? 3,
-    emergencyStretch: options.emergencyStretch ?? 0,
-    linePenalty: options.linePenalty ?? 10,
-    flaggedDemerits: options.flaggedDemerits ?? 100,
-    fitnessDemerits: options.fitnessDemerits ?? 3_000,
-  }
-  const base: Settings = { ...settings, emergencyStretch: 0 }
-  return {
-    base,
-    passes: [
-      { hyphens: false, settings: base, enforceLimits: true },
-      { hyphens: true, settings: base, enforceLimits: true },
-      { hyphens: true, settings, enforceLimits: true },
-      { hyphens: true, settings, enforceLimits: false },
-    ],
-  }
-}
-
-function appendLineResults(
-  output: { breaks: number[]; ratios: number[]; violations: boolean[] },
-  ...args: [
-    chunk: readonly Item[],
-    lines: readonly Node[],
-    widths: readonly number[],
-    widthOffset: number,
-    itemOffset: number,
-    base: Settings,
-    infiniteBadness: number,
-  ]
-): void {
-  const [chunk, lines, widths, widthOffset, itemOffset, base, infiniteBadness] = args
-  const sums = prefixes(chunk)
-  for (const [index, line] of lines.entries()) {
-    const target = widths[widthOffset + index] ?? widths.at(-1) ?? 0
-    const previous = line.previous?.breakpoint ?? { index: -1, penalty: 0, flagged: false, forced: true }
-    const measured = adjustment(chunk, sums, lineStart(chunk, previous), line.breakpoint, target, 0, infiniteBadness)
-    output.breaks.push(itemOffset + line.breakpoint.index)
-    output.ratios.push(measured.ratio)
-    output.violations.push(measured.ratio < base.minRatio || measured.ratio > base.maxRatio)
-  }
-}
-
-/**
- * Chooses total-fit line breaks. Paragraphs over 2,000 items are independently
- * optimized in chunks ending at the last available breakpoint within the cap.
- * When no ratio-limited pass succeeds, a least-bad pass returns and flags the
- * best set without ratio limits.
- */
-function breakLinesWith(
-  ...args: [items: readonly Item[], widths: readonly number[], options: Options, chunkItems: number, infiniteBadness: number]
-): { breaks: number[]; ratios: number[]; violations: boolean[] } {
-  const [items, widths, options, chunkItems, infiniteBadness] = args
-  if (items.length === 0) return { breaks: [], ratios: [], violations: [] }
-  const { base, passes } = breakPasses(options)
-  const output: { breaks: number[]; ratios: number[]; violations: boolean[] } = { breaks: [], ratios: [], violations: [] }
-  let itemOffset = 0
-  let widthOffset = 0
-  let prior = { flagged: false, fitness: 1 }
-
-  for (const chunkEnd of chunkEnds(items, chunkItems)) {
-    const chunk = items.slice(itemOffset, chunkEnd + 1)
-    if (chunkEnd < items.length - 1) {
-      const boundary = chunk.at(-1)
-      chunk[chunk.length - 1] = penaltyBoundary(boundary)
-    }
-    const end = passes.map((pass) => solve(chunk, widths, widthOffset, pass, prior, infiniteBadness)).find(Boolean)
-    if (!end) break
-    const lines = chosenNodes(end)
-    appendLineResults(output, chunk, lines, widths, widthOffset, itemOffset, base, infiniteBadness)
-    widthOffset += lines.length
-    const last = lines.at(-1)
-    if (last) prior = { flagged: last.breakpoint.flagged, fitness: last.fitness }
-    itemOffset = chunkEnd + 1
-  }
-  return output
-}
+const LINE_BREAK_SOLVER_FUNCTIONS = [
+  breakpoints, prefixes, lineStart, breakpointStarts,
+  adjustment, overflowBadness, fitnessClass, adjustmentForRatio,
+  lineDemerits, hasSkippedForced, overfullPastShrink,
+  candidateNode, candidatesAtPoint, survivingNodes, solve,
+]
 
 export function breakLines(
   items: readonly Item[],
@@ -406,39 +313,12 @@ export function breakLines(
   return breakLinesWith(items, widths, options, CHUNK_ITEMS, INFINITE_BADNESS)
 }
 
-function penaltyBoundary(item: Item | undefined): Penalty {
-  const flagged = item?.type === 'penalty' ? item.flagged : undefined
-  return {
-    type: 'penalty',
-    width: item?.type === 'penalty' ? item.width : 0,
-    penalty: Number.NEGATIVE_INFINITY,
-    ...(flagged === undefined ? {} : { flagged }),
-  }
-}
-
 /** Embeds the total-fit breaker in an author-document frame. */
 export function breakLinesScript(): string {
   return `var CHUNK_ITEMS=${String(CHUNK_ITEMS)};var INFINITE_BADNESS=${String(INFINITE_BADNESS)};
-${breakpoints.toString()}
-${prefixes.toString()}
-${lineStart.toString()}
-${breakpointStarts.toString()}
-${adjustment.toString()}
-${overflowBadness.toString()}
-${fitnessClass.toString()}
-${adjustmentForRatio.toString()}
-${lineDemerits.toString()}
-${hasSkippedForced.toString()}
-${overfullPastShrink.toString()}
-${candidateNode.toString()}
-${candidatesAtPoint.toString()}
-${survivingNodes.toString()}
-${solve.toString()}
-${chunkEnds.toString()}
-${chosenNodes.toString()}
-${breakPasses.toString()}
-${appendLineResults.toString()}
-${penaltyBoundary.toString()}
-${breakLinesWith.toString()}
+${LINE_BREAK_SOLVER_FUNCTIONS.map((fn) => fn.toString()).join('\n')}
+${LINE_BREAK_ENGINE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}
 var breakLines=function(items,widths,options){return ${breakLinesWith.name}(items,widths,options||{},CHUNK_ITEMS,INFINITE_BADNESS)};`
 }
+import { LINE_BREAK_ENGINE_FUNCTIONS, breakLinesWith } from './line-break-engine.ts'
+

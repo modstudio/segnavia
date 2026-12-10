@@ -20,6 +20,13 @@ function firstPageVariables(plan: BookPlan): Record<string, string> {
   return plan.pages[0]?.variables ?? {}
 }
 
+function metadataVariables(variables: Record<string, string>): Record<string, string | undefined> {
+  const title = 'title'
+  const authors = 'authors'
+  const edition = 'edition'
+  return { title: variables[title], authors: variables[authors], edition: variables[edition] }
+}
+
 describe('planBook', () => {
   test.each([
     {
@@ -148,9 +155,9 @@ describe('planBook', () => {
       flows: [flow('chapter', 'chapter', [block('text', 'p', 1, 1, 6, 0)])],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(successfulPlan(result).pages.map(({ variables }) => variables)).toEqual([
-      expect.objectContaining({ title: 'The Book', authors: 'Ada and Ben', edition: 'Second' }),
-      expect.objectContaining({ title: 'The Book', authors: 'Ada and Ben', edition: 'Second' }),
+    expect(successfulPlan(result).pages.map(({ variables }) => metadataVariables(variables))).toEqual([
+      { title: 'The Book', authors: 'Ada and Ben', edition: 'Second' },
+      { title: 'The Book', authors: 'Ada and Ben', edition: 'Second' },
     ])
   })
 

@@ -5,6 +5,8 @@ import { pageBlockRange } from './page-block-range.ts'
 export function withoutLineBoxes(measurements: Measurements): object {
   const { fits, properties } = measurements
   const stable = { ...measurements }
+  Reflect.deleteProperty(stable, 'fits')
+  Reflect.deleteProperty(stable, 'properties')
   Reflect.deleteProperty(stable, 'geometryParents')
   Reflect.deleteProperty(stable, 'pageGeometries')
   return {

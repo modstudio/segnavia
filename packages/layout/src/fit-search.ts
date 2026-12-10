@@ -22,7 +22,7 @@ function searchEntry(
 ): { best: number; measured: ReturnType<FitProbe> } {
   const step = entry.step ?? 0.01
   let low = entry.min
-  let high = values[entry.strategy] ?? entry.authored
+  let high = entry.max ?? entry.authored
   let best = low
   let measured = probe(values)
   while (high - low > step) {

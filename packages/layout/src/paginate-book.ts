@@ -80,9 +80,11 @@ export function paginateScript(): string {
     "if(kind==='fixed'&&role!=='body')return DESIGNED_PARENT_RULES;" +
     "if(kind==='fixed')return TEMPLATED_PARENT_RULES;return FLOWING_PARENT_RULES;}"
   const sequenceFunctions = PAGINATE_SEQUENCE_FUNCTIONS.map((fn) => fn.toString()).join('\n')
-  return `${defaultLists}${embeddedDefaults}var ${defaultParentRules.name}=defaultParentRules;\n` +
+  const defaultAlias = defaultParentRules.name === 'defaultParentRules' ? '' : `var ${defaultParentRules.name}=defaultParentRules;\n`
+  const selectAlias = selectParent.name === 'selectParent' ? '' : `var selectParent=${selectParent.name};\n`
+  return `${defaultLists}${embeddedDefaults}${defaultAlias}` +
     `var pageFace=${pageFace.toString()};var ${pageFace.name}=pageFace;\n` +
-    `${PAGINATE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}\nvar selectParent=${selectParent.name};\n` +
+    `${PAGINATE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}\n${selectAlias}` +
     `${sequenceFunctions}\nvar paginateSequence=${paginateSequence.toString()};\n` +
     `var paginateBookWithPageFace=${paginateBookWithPageFace.toString()};` +
     'var paginateBook=function(input){return paginateBookWithPageFace(input,pageFace,paginateSequence);};' +

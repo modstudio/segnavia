@@ -111,9 +111,9 @@ function validateStart(measurements: Measurements, page: PlanPage, pageNumber: n
   const actual = startOf(measurements, page)
   if (
     actual?.flow !== page.start.flow ||
-    actual?.block !== page.start.block ||
-    actual?.line !== page.start.line ||
-    actual?.id !== page.start.id
+    actual.block !== page.start.block ||
+    actual.line !== page.start.line ||
+    actual.id !== page.start.id
   ) {
     return pageRefusal(pageNumber, blockName(measurements, page.start))
   }
@@ -290,5 +290,7 @@ var pageBlockRange=${pageBlockRange.name};
 var savePlanImplementation=${savePlanWithVersion.name};
 var savePlan=function(measurements,plan,numbering){return savePlanImplementation(measurements,plan,numbering,${String(PLAN_VERSION)});};
 var replayPlanImplementation=${replayPlanWithVersion.name};
-var replayPlan=function(measurements,saved,numbering){return replayPlanImplementation(measurements,saved,numbering,${String(PLAN_VERSION)});};`
+var replayPlan=function(measurements,saved,numbering){return replayPlanImplementation(
+  measurements,saved,numbering,${String(PLAN_VERSION)}
+);};`
 }

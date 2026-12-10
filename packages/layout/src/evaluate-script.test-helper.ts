@@ -1,5 +1,11 @@
 let importSequence = 0
 
+function base64Source(source: string): string {
+  let binary = ''
+  for (const byte of new TextEncoder().encode(source)) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -24,7 +30,8 @@ function moduleRecord(value: unknown, names: readonly string[], functionsOnly: b
 async function importSource(source: string): Promise<unknown> {
   importSequence += 1
   const uniqueSource = `${source}\n// evaluation ${String(importSequence)}`
-  const loaded: unknown = await import('data:application/javascript,' + encodeURIComponent(uniqueSource))
+  const moduleUrl = 'data:text/javascript;base64,' + base64Source(uniqueSource)
+  const loaded: unknown = await import(moduleUrl)
   return loaded
 }
 
