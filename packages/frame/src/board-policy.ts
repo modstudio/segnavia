@@ -139,6 +139,29 @@ export function checkUnavailable(item: BoardItem, unavailable: UnavailableBoardI
 }
 
 type ResolveBoardBrand = (document?: Document) => Promise<Brand | undefined>
+type ResolvedPaper = Extract<ResolvedBoardItem, { kind: 'paper' }>
+type CheckedPaper = Extract<CheckedResolvedBoardItem, { kind: 'paper' }>
+
+function lowerPaper(
+  resolved: ResolvedPaper,
+  documents: Document[],
+  base: CheckedResolvedBase,
+  resolveItemBrand?: ResolveBoardBrand,
+): CheckedPaper | Promise<CheckedPaper> {
+  const finish = (pages: LoweredPage[]): CheckedPaper => ({
+    ...base,
+    kind: resolved.kind,
+    pages,
+    imposition: resolved.imposition,
+    size: resolved.size,
+  })
+  if (resolveItemBrand) {
+    return Promise.all(documents.map(async (document) => pageOrPrintedFromDocument(document, await resolveItemBrand(document)))).then(
+      finish,
+    )
+  }
+  return finish(documents.map((document) => pageOrPrintedFromDocument(document)))
+}
 
 export function checkResolved(item: BoardItem, resolved: ResolvedBoardItem): CheckedResolvedBoardItem
 export function checkResolved(
@@ -180,24 +203,7 @@ export function checkResolved(
   }
   if (resolved.kind === 'paper') {
     const documents = resolved.pages.map((page) => resolvedDocument(item, page, PAGE_OR_PRINTED_KINDS))
-    if (resolveItemBrand) {
-      return Promise.all(documents.map(async (document) => pageOrPrintedFromDocument(document, await resolveItemBrand(document)))).then(
-        (pages) => ({
-          ...base,
-          kind: resolved.kind,
-          pages,
-          imposition: resolved.imposition,
-          size: resolved.size,
-        }),
-      )
-    }
-    return {
-      ...base,
-      kind: resolved.kind,
-      pages: documents.map((document) => pageOrPrintedFromDocument(document)),
-      imposition: resolved.imposition,
-      size: resolved.size,
-    }
+    return lowerPaper(resolved, documents, base, resolveItemBrand)
   }
   const checked = { ...resolved, designedCover } as CheckedResolvedBoardItem
   if (checked.kind === 'book' && checked.view.brand === undefined && resolveItemBrand) {

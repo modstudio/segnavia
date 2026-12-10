@@ -3,7 +3,7 @@ import { isRecord } from './closed-object.ts'
 import type { Document } from './document.ts'
 import { VariableNode } from './document-nodes-book.ts'
 
-export function refusalIssues(result: ReturnType<typeof Document.safeParse>): Array<{ path: PropertyKey[]; message: string }> {
+export function refusalIssues(result: ReturnType<typeof Document.safeParse>): { path: PropertyKey[]; message: string }[] {
   if (result.success || !(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
   return result.error.issues.map((issue) => ({ path: [...issue.path], message: issue.message }))
 }
