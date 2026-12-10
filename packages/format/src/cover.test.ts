@@ -64,11 +64,17 @@ function storedCoverHtml(parsed: Cover): string {
   return parsed.page.body.html
 }
 
-function coverSchemaPage(value: unknown): unknown {
+function coverSchemaPage(value: unknown) {
   if (!isRecord(value)) throw new Error('the cover JSON Schema needs an object root')
   const properties = recordField(value, 'properties')
   if (!isRecord(properties)) throw new Error('the cover JSON Schema needs properties')
-  return recordField(properties, 'page')
+  const page = recordField(properties, 'page')
+  if (!isRecord(page)) throw new Error('the cover JSON Schema needs a page')
+  const pageProperties = page['properties']
+  if (!isRecord(pageProperties)) throw new Error('the cover page JSON Schema needs properties')
+  const documentType = pageProperties['type']
+  if (!isRecord(documentType)) throw new Error('the cover page JSON Schema needs a document type')
+  return { type: page['type'], documentType: documentType['const'], hasKind: isRecord(pageProperties['kind']) }
 }
 
 const motif = (key: string, revision = '1'): Motif => ({
@@ -178,9 +184,10 @@ describe('Cover', () => {
   })
 
   test('publishes the page Document input in the cover JSON Schema', () => {
-    expect(coverSchemaPage(jsonSchemas()['cover'])).toMatchObject({
+    expect(coverSchemaPage(jsonSchemas()['cover'])).toEqual({
       type: 'object',
-      properties: { type: { const: 'document' }, kind: expect.any(Object) },
+      documentType: 'document',
+      hasKind: true,
     })
   })
 })

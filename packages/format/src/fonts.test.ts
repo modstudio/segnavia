@@ -15,6 +15,20 @@ import {
 } from './fonts.ts'
 import { Book, jsonSchemas, Page } from './index.ts'
 
+function manifestError(input: unknown) {
+  const result = FontManifest.safeParse(input)
+  expect(result.success).toBe(false)
+  if (result.success) throw new Error('expected the font manifest to be refused')
+  return result.error
+}
+
+function appDeclaration(input: unknown) {
+  const declaration = FontManifest.parse(input)['body']
+  expect(declaration !== undefined && 'faces' in declaration).toBe(true)
+  if (declaration === undefined || !('faces' in declaration)) throw new Error('expected app font declaration')
+  return declaration
+}
+
 describe('FontReference', () => {
   test('refuses unknown reference keys at every edge', () => {
     expect(FontReference.safeParse({ app: 'body', future: true }).success).toBe(false)
@@ -53,12 +67,9 @@ describe('FontManifest', () => {
       [[900, 100], 'put the lower weight first'],
       [[0, 900], 'use integers in that range'],
     ] as const) {
-      const result = FontManifest.safeParse({ body: { faces: [{ weight }] } })
-      expect(result.success).toBe(false)
-      if (!result.success) {
-        expect(result.error.toString()).toContain('body')
-        expect(result.error.toString()).toContain(message)
-      }
+      const error = manifestError({ body: { faces: [{ weight }] } })
+      expect(error.toString()).toContain('body')
+      expect(error.toString()).toContain(message)
     }
   })
 
@@ -103,19 +114,17 @@ describe('FontManifest', () => {
 
   test('refuses unknown face fields, malformed ranges, invalid weights and duplicate faces', () => {
     for (const face of [{ future: true }, { unicodeRange: 'Hebrew' }, { weight: 1001 }]) {
-      const result = FontManifest.safeParse({ body: { faces: [face] } })
-      expect(result.success).toBe(false)
-      if (!result.success) expect(result.error.toString()).toContain('body')
+      expect(manifestError({ body: { faces: [face] } }).toString()).toContain('body')
     }
-    const duplicate = FontManifest.safeParse({ body: { faces: [{ weight: 400 }, { weight: 400, style: 'normal' }] } })
-    expect(duplicate.success).toBe(false)
-    if (!duplicate.success) expect(duplicate.error.toString()).toContain('duplicates face 0')
+    expect(manifestError({ body: { faces: [{ weight: 400 }, { weight: 400, style: 'normal' }] } }).toString()).toContain(
+      'duplicates face 0',
+    )
   })
 
   test('refuses declarations whose weight ranges overlap for the same face', () => {
-    const duplicate = FontManifest.safeParse({ body: { faces: [{ weight: [100, 500] }, { weight: [500, 900] }] } })
-    expect(duplicate.success).toBe(false)
-    if (!duplicate.success) expect(duplicate.error.toString()).toContain('duplicates face 0 by overlapping weight')
+    expect(manifestError({ body: { faces: [{ weight: [100, 500] }, { weight: [500, 900] }] } }).toString()).toContain(
+      'duplicates face 0 by overlapping weight',
+    )
     expect(FontManifest.safeParse({ body: { faces: [{ weight: [100, 499] }, { weight: [500, 900] }] } }).success).toBe(true)
   })
 
@@ -157,16 +166,14 @@ describe('FontManifest', () => {
   })
 
   test('matches a ranged Hebrew declaration by weight and unicode range', () => {
-    const declaration = FontManifest.parse({ body: { faces: [{ script: 'hebrew', weight: [300, 700] }] } })['body']
-    if (!declaration || !('faces' in declaration)) throw new Error('expected app font declaration')
+    const declaration = appDeclaration({ body: { faces: [{ script: 'hebrew', weight: [300, 700] }] } })
     const supplied = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const, weight: '100 900' }
     expect(matchFaces(declaration.faces, [supplied])).toEqual({ faces: [supplied], unsupplied: [] })
   })
 
   test('matches a ranged Hebrew declaration to a supplied face with no range', () => {
     const supplied = { family: 'Body', data: new Uint8Array(), format: 'truetype' as const }
-    const declaration = FontManifest.parse({ body: { faces: [{ script: 'hebrew' }] } })['body']
-    if (!declaration || !('faces' in declaration)) throw new Error('expected app font declaration')
+    const declaration = appDeclaration({ body: { faces: [{ script: 'hebrew' }] } })
     expect(matchFaces(declaration.faces, [supplied])).toEqual({ faces: [supplied], unsupplied: [] })
   })
 

@@ -9,6 +9,10 @@ function issues(result: ReturnType<typeof Document.safeParse>): z.core.$ZodIssue
   return result.error.issues
 }
 
+function hasIssue(found: z.core.$ZodIssue[], path: PropertyKey[], message: string): boolean {
+  return found.some((issue) => JSON.stringify(issue.path) === JSON.stringify(path) && issue.message.includes(message))
+}
+
 test('refuses a chapter number on a printed section with the printed remedy', () => {
   expect(() =>
     Document.parse({
@@ -80,21 +84,16 @@ test('refuses structure numbers outside the effective style range at parse', () 
     numbering: { parts: { style: 'roman-upper' } },
     children: [{ type: 'part', name: 'one', title: 'One', number: 4000, children: [] }],
   })
-  expect(issues(result)).toContainEqual(
-    expect.objectContaining({
-      path: ['children', 0, 'number'],
-      message: expect.stringContaining('part "One" at body.0 sets number 4000, outside the roman-upper maximum 3999'),
-    }),
-  )
+  expect(
+    hasIssue(issues(result), ['children', 0, 'number'], 'part "One" at body.0 sets number 4000, outside the roman-upper maximum 3999'),
+  ).toBe(true)
 
   const chapter = Document.safeParse({
     ...root,
     numbering: { chapters: { style: 'roman-lower' } },
     children: [{ type: 'section', title: 'Chapter', number: 4000, children: [{ type: 'flow', html: '<p>Text</p>' }] }],
   })
-  expect(issues(chapter)).toContainEqual(
-    expect.objectContaining({ path: ['children', 0, 'number'], message: expect.stringContaining('roman-lower maximum 3999') }),
-  )
+  expect(hasIssue(issues(chapter), ['children', 0, 'number'], 'roman-lower maximum 3999')).toBe(true)
 
   const restart = Document.safeParse({
     ...root,
@@ -108,10 +107,5 @@ test('refuses structure numbers outside the effective style range at parse', () 
       },
     ],
   })
-  expect(issues(restart)).toContainEqual(
-    expect.objectContaining({
-      path: ['children', 0, 'numbering', 'chapters', 'restart'],
-      message: expect.stringContaining('hebrew maximum 9999'),
-    }),
-  )
+  expect(hasIssue(issues(restart), ['children', 0, 'numbering', 'chapters', 'restart'], 'hebrew maximum 9999')).toBe(true)
 })

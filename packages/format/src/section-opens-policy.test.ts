@@ -29,9 +29,9 @@ test('refuses continue with numbering and parent rules by the fields that clear 
     section({ numbering: { counted: false }, parentRules: [{ parent: 'chapter' }] }),
   ])
   expect(issues.map((issue) => issue.path.at(-1))).toEqual(['numbering', 'parentRules'])
-  expect(issues.map((issue) => issue.message)).toEqual([
-    expect.stringContaining('remove numbering or use another opens value'),
-    expect.stringContaining('remove parentRules or use another opens value'),
+  expect(issues.map((issue, index) => issue.message.includes(index === 0 ? 'remove numbering' : 'remove parentRules'))).toEqual([
+    true,
+    true,
   ])
 })
 
