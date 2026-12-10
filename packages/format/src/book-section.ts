@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { BookOpens } from './book-opens.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, defined } from './closed-object.ts'
 import { Direction } from './direction.ts'
 import { NumberingRestart, SectionNumbering } from './folio.ts'
 import { NumberSystem } from './numbering.ts'
@@ -194,16 +194,7 @@ export function bookSections(book: BookDivisions): BookSectionEntry[] {
         entry.children,
         division,
         [...path, 'children'],
-        [
-          ...ancestry,
-          {
-            name: entry.name,
-            id,
-            ...(entry.title === undefined ? {} : { title: entry.title }),
-            ...(entry.number === undefined ? {} : { number: entry.number }),
-            ...(entry.numbering === undefined ? {} : { numbering: entry.numbering }),
-          },
-        ],
+        [...ancestry, defined({ name: entry.name, title: entry.title, id, number: entry.number, numbering: entry.numbering })],
       )
     })
   }
@@ -234,21 +225,20 @@ export function flowingSection(entry: BookItem): boolean {
 }
 
 export function bookSectionOpensFacts(book: BookDivisions): SectionOpensFact[] {
-  return bookSections(book).map(({ entry, id, path }) => {
-    const title = plainText(entry.title)
-    return {
+  return bookSections(book).map(({ entry, id, path }) =>
+    defined({
       id,
-      ...(title === undefined ? {} : { title }),
+      title: plainText(entry.title),
       path,
       sequence: path.slice(0, -1).join('.'),
       flowing: flowingSection(entry) || (isPart(entry) && (entry.html !== undefined || entry.opens === 'continue')),
-      ...(isPart(entry) ? { subject: 'Part' as const } : {}),
-      ...(entry.opens === undefined ? {} : { opens: entry.opens }),
-      ...(!isPart(entry) && 'numbering' in entry && entry.numbering !== undefined ? { numbering: entry.numbering } : {}),
-      ...(entry.parentRules === undefined ? {} : { parentRules: entry.parentRules }),
-      ...('pageGeometry' in entry && entry.pageGeometry !== undefined ? { pageGeometry: entry.pageGeometry } : {}),
-    }
-  })
+      subject: isPart(entry) ? ('Part' as const) : undefined,
+      opens: entry.opens,
+      numbering: !isPart(entry) && 'numbering' in entry ? entry.numbering : undefined,
+      parentRules: entry.parentRules,
+      pageGeometry: 'pageGeometry' in entry ? entry.pageGeometry : undefined,
+    }),
+  )
 }
 
 export function isChapter(entry: BookChapterEntry): entry is Chapter {
@@ -273,24 +263,16 @@ function pathLabel(path: (string | number)[]): string {
 }
 
 function namedSections(book: BookDivisions): NamedSection[] {
-  return bookSections(book).map(({ entry, path }): NamedSection => {
-    if (isDesignedSection(entry) || isTemplatedSection(entry)) {
-      const templated = isTemplatedSection(entry) ? entry : undefined
-      return {
+  return bookSections(book).map(
+    ({ entry, path }): NamedSection =>
+      defined({
         label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
         path,
-        ...(entry.parentRules === undefined ? {} : { parentRules: entry.parentRules }),
+        parentRules: entry.parentRules,
         legacyParents: entry.parents,
-        ...(templated === undefined ? {} : { templated }),
-      }
-    }
-    return {
-      label: entry.title === undefined ? pathLabel(path) : plainText(entry.title),
-      path,
-      ...(entry.parentRules === undefined ? {} : { parentRules: entry.parentRules }),
-      legacyParents: entry.parents,
-    }
-  })
+        templated: isTemplatedSection(entry) ? entry : undefined,
+      }),
+  )
 }
 
 function hasKind(book: BookDivisions, match: (entry: BookItem) => boolean): boolean {
