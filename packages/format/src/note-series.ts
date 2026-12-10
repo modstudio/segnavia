@@ -178,55 +178,65 @@ export function resolveLineKeyedNoteSystem(marker: NoteMarkerValue | undefined, 
   return source.system
 }
 
+const FOOTNOTE_PRESENTATION: SeriesPresentation = {
+  idStem: 'fn',
+  idScope: 'chapter',
+  blockClass: 'segnavia-footnotes',
+  bodyClass: 'segnavia-footnote',
+  titleClass: 'segnavia-notes-title',
+  sectionIdPrefix: 'segnavia-notes-footnote',
+  markerLabel: 'footnote',
+  markerConflictSuffixes: { endnote: 'the two must differ when both kinds are used' },
+  markBlockSeries: false,
+}
+
+const ENDNOTE_PRESENTATION: SeriesPresentation = {
+  idStem: 'en',
+  idScope: 'numbering',
+  blockClass: 'segnavia-notes-endnote',
+  bodyClass: 'segnavia-endnote',
+  titleClass: 'segnavia-endnotes-title',
+  sectionIdPrefix: 'segnavia-endnotes',
+  markerLabel: 'endnote',
+  markerConflictSuffixes: {},
+  markBlockSeries: true,
+}
+
+type BuiltInNoteSeries = [ResolvableNoteSeries, ResolvableNoteSeries]
+type DeclaredNoteSeries = ReadonlyMap<string, NoteSeriesInput>
+
+function builtInNoteSeries(settings: NoteSeriesSettings, declared: DeclaredNoteSeries, hebrew: boolean): BuiltInNoteSeries {
+  return [
+    {
+      name: 'footnote',
+      key: DEFAULT_NOTE_KEY,
+      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+      placement: 'page',
+      numbering: settings.footnotes.restart,
+      marker: settings.footnotes.marker,
+      preferredMarker: markerOrder(settings.lang)[0],
+      title: hebrew ? 'מקורות' : 'Footnotes',
+      ...FOOTNOTE_PRESENTATION,
+      ...defined(declared.get('footnote') ?? {}),
+    },
+    {
+      name: 'endnote',
+      key: DEFAULT_NOTE_KEY,
+      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+      placement: settings.endnotes.placement,
+      numbering: 'book',
+      marker: settings.endnotes.marker,
+      preferredMarker: ENDNOTE_PREFERRED_MARKER,
+      title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
+      ...ENDNOTE_PRESENTATION,
+      ...defined(declared.get('endnote') ?? {}),
+    },
+  ]
+}
+
 export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSeries[] {
-  const hebrew = isHebrew(settings.lang)
   const declared = new Map(settings.notes.map((series) => [series.name, series]))
-  const footnotePresentation: SeriesPresentation = {
-    idStem: 'fn',
-    idScope: 'chapter',
-    blockClass: 'segnavia-footnotes',
-    bodyClass: 'segnavia-footnote',
-    titleClass: 'segnavia-notes-title',
-    sectionIdPrefix: 'segnavia-notes-footnote',
-    markerLabel: 'footnote',
-    markerConflictSuffixes: { endnote: 'the two must differ when both kinds are used' },
-    markBlockSeries: false,
-  }
-  const endnotePresentation: SeriesPresentation = {
-    idStem: 'en',
-    idScope: 'numbering',
-    blockClass: 'segnavia-notes-endnote',
-    bodyClass: 'segnavia-endnote',
-    titleClass: 'segnavia-endnotes-title',
-    sectionIdPrefix: 'segnavia-endnotes',
-    markerLabel: 'endnote',
-    markerConflictSuffixes: {},
-    markBlockSeries: true,
-  }
-  const footnote: ResolvableNoteSeries = {
-    name: 'footnote',
-    key: DEFAULT_NOTE_KEY,
-    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-    placement: 'page',
-    numbering: settings.footnotes.restart,
-    marker: settings.footnotes.marker,
-    preferredMarker: markerOrder(settings.lang)[0],
-    title: hebrew ? 'מקורות' : 'Footnotes',
-    ...footnotePresentation,
-    ...defined(declared.get('footnote') ?? {}),
-  }
-  const endnote: ResolvableNoteSeries = {
-    name: 'endnote',
-    key: DEFAULT_NOTE_KEY,
-    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-    placement: settings.endnotes.placement,
-    numbering: 'book',
-    marker: settings.endnotes.marker,
-    preferredMarker: ENDNOTE_PREFERRED_MARKER,
-    title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
-    ...endnotePresentation,
-    ...defined(declared.get('endnote') ?? {}),
-  }
+  const [footnote, endnote] = builtInNoteSeries(settings, declared, isHebrew(settings.lang))
   const inputs: ResolvableNoteSeries[] = [
     footnote,
     endnote,
