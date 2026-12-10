@@ -35,6 +35,6 @@ export function resolveHeadTemplate(
 // declared under its own, possibly minified, name so the calls inside the others resolve.
 export function headTemplateScript(): string {
   return Object.entries({ textDirection, resolveDirection, escapeHeadTemplateHtml, resolveHeadTemplate })
-    .map(([name, fn]) => `${fn.toString()}\nvar ${name}=${fn.name};`)
+    .map(([name, fn]) => `${fn.toString()}\n${fn.name === name ? '' : `var ${name}=${fn.name};`}`)
     .join('\n')
 }
