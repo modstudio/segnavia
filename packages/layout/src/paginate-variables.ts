@@ -1,6 +1,12 @@
 import type { PaginateVariable, TextVariable } from '@segnavia/format'
 import type { PaginateUnit } from './paginate-types.ts'
 
+export function nullPrototypeRecord<Value>(): Record<string, Value> {
+  const record: Record<string, Value> = {}
+  Object.setPrototypeOf(record, null)
+  return record
+}
+
 export interface PaginateVariableValues {
   start: string
   first: string
@@ -54,7 +60,7 @@ export function continuousPageVariables(
 }
 
 export function pageSetPoints(placed: PaginateUnit[]): Record<string, (PaginateVariable & { firstLine: boolean })[]> {
-  const setOnPage: Record<string, (PaginateVariable & { firstLine: boolean })[]> = { __proto__: null }
+  const setOnPage = nullPrototypeRecord<(PaginateVariable & { firstLine: boolean })[]>()
   const firstUnit = placed[0]
   for (const unit of placed) {
     for (const setPoint of unit.block.variables ?? []) {
@@ -73,8 +79,8 @@ export function paginateVariables(
   declarations: readonly TextVariable[],
 ): { values: Record<string, PaginateVariableValues>; carried: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> } {
   const setOnPage = pageSetPoints(placed)
-  const values: Record<string, PaginateVariableValues> = { __proto__: null }
-  const next: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = { __proto__: null, ...carried }
+  const values = nullPrototypeRecord<PaginateVariableValues>()
+  const next = Object.assign(nullPrototypeRecord<Pick<PaginateVariable, 'value' | 'scope'>>(), carried)
   for (const declaration of declarations) {
     const onPage = setOnPage[declaration.name] ?? []
     const carriedValue = carried[declaration.name]?.value ?? ''
@@ -93,11 +99,11 @@ export function resolveVariablesAcrossPages<Page extends { blank: boolean; flow:
   unitsForPage: (page: Page) => PaginateUnit[],
   declarations: readonly TextVariable[],
 ): Record<string, string>[] {
-  let carried: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = { __proto__: null }
+  let carried = nullPrototypeRecord<Pick<PaginateVariable, 'value' | 'scope'>>()
   let previousFlow: string | undefined
   return pages.map((page) => {
     if (page.flow !== previousFlow) {
-      const retained: Record<string, Pick<PaginateVariable, 'value' | 'scope'>> = { __proto__: null }
+      const retained = nullPrototypeRecord<Pick<PaginateVariable, 'value' | 'scope'>>()
       for (const [name, value] of Object.entries(carried)) if (value.scope !== 'flow') retained[name] = value
       carried = retained
     }

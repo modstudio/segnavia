@@ -7,7 +7,6 @@ import type {
   PaginateFlow,
   PaginatePageFill,
   PaginatePageRequest,
-  PaginatePageNote,
   PaginateSequence,
   PaginateUnit,
 } from './paginate-types.ts'

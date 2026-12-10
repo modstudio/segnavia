@@ -30,7 +30,6 @@ import type {
   PaginatePageFill,
   PaginatePageRequest,
   PaginatePageNote,
-  PaginateUnit,
   PaginateSequence as Sequence,
 } from './paginate-types.ts'
 import { finishedPaginateResult } from './parent-selection.ts'

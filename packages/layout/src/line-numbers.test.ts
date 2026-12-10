@@ -75,11 +75,16 @@ function fixtures() {
 describe('numberLines', () => {
   test('counts text lines across page windows and formats only interval values', async () => {
     const { measurements, plan } = fixtures()
-    const settings = { interval: 5, start: 1, restart: 'section' as const, area: 'text' as const, side: 'outer' as const, system: 'hebrew' as const }
+    const settings = {
+      interval: 5,
+      start: 1,
+      restart: 'section' as const,
+      area: 'text' as const,
+      side: 'outer' as const,
+      system: 'hebrew' as const,
+    }
     const expected = numberLines(measurements, plan, settings)
-    expect(
-      expected,
-    ).toEqual([
+    expect(expected).toEqual([
       { page: 0, lines: [{ value: 5, label: 'ה', top: 50, height: 10, column: 0, columns: 1, side: 'right' }] },
       {
         page: 1,
@@ -95,7 +100,14 @@ describe('numberLines', () => {
 
   test('serialized line-keyed labels match the module', async () => {
     const { measurements, plan } = fixtures()
-    const settings = { interval: 1, start: 1, restart: 'never' as const, area: 'text' as const, side: 'outer' as const, system: 'arabic' as const }
+    const settings = {
+      interval: 1,
+      start: 1,
+      restart: 'never' as const,
+      area: 'text' as const,
+      side: 'outer' as const,
+      system: 'arabic' as const,
+    }
     const embedded = await evaluateScript(lineKeyedLabelsScript(), { lineKeyedLabels })
     expect(embedded.lineKeyedLabels(measurements, plan, settings)).toEqual(lineKeyedLabels(measurements, plan, settings))
   })

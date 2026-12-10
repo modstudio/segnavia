@@ -20,6 +20,10 @@ import {
 import { labelRawInline } from './markdown-raw-inline-indication.ts'
 import { RAW_INLINE_ATTRIBUTE } from './markdown-rich-raw-inline.ts'
 
+function stringOption(value: unknown): string {
+  return String.call(undefined, value ?? '')
+}
+
 export abstract class MarkdownEditorOptionsElement extends HTMLElement {
   protected lockedFenceOptions: Record<string, string> = {}
   protected cssValue = ''
@@ -51,7 +55,7 @@ export abstract class MarkdownEditorOptionsElement extends HTMLElement {
   }
 
   set css(value: string | undefined) {
-    const next = String(value ?? '')
+    const next = stringOption(value)
     if (next === this.cssValue) return
     this.cssValue = next
     this.optionRichStyle.textContent = sanitizeBookCss(next).css

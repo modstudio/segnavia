@@ -133,7 +133,16 @@ test('layoutScript keeps its planner and composition reader names after minifica
     readCompositionStyle,
   })
   expect(typeof embedded.lineInWindow).toBe('function')
-  expect(embedded.selectParent([{ parent: 'body' }], {})).toBe('body')
+  expect(
+    embedded.selectParent([{ parent: 'body' }], {
+      documentFirst: false,
+      documentLast: false,
+      sectionFirst: false,
+      sectionLast: false,
+      face: 'recto',
+      blank: false,
+    }),
+  ).toBe('body')
   expect(
     embedded.breakLines(
       [

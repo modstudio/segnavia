@@ -6,7 +6,7 @@ import { measuredExtentFits } from './paginate-measure.ts'
 import { PAGINATE_NOTE_FUNCTIONS, paginateNotes } from './paginate-notes.ts'
 import { PAGINATE_SEQUENCE_FUNCTIONS, paginateSequence } from './paginate-sequence.ts'
 import type { PaginateBookInput, PaginateBookResult } from './paginate-types.ts'
-import { pageSetPoints, paginateVariables, resolveVariablesAcrossPages } from './paginate-variables.ts'
+import { nullPrototypeRecord, pageSetPoints, paginateVariables, resolveVariablesAcrossPages } from './paginate-variables.ts'
 import {
   DESIGNED_PARENT_RULES,
   defaultParentRules,
@@ -52,6 +52,7 @@ export const PAGINATE_FUNCTIONS = [
   paginateNotes,
   ...PAGINATE_KEEP_FUNCTIONS,
   paginateKeeps,
+  nullPrototypeRecord,
   pageSetPoints,
   paginateVariables,
   resolveVariablesAcrossPages,

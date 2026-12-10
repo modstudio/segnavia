@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { block, flow, input, settings, win } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 import { paginateSequence } from './paginate-sequence.ts'
-import type { PaginateBookPage, PaginatePageFill, PaginatePageNote, PaginateUnit } from './paginate-types.ts'
+import type { PaginateBookPage, PaginatePageFill, PaginatePageRequest } from './paginate-types.ts'
 import { pageFace } from './printed-pages.ts'
 
 const continuedNote = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
@@ -12,7 +12,8 @@ function windowLineCount(page: PaginateBookPage): number | undefined {
   return window === undefined ? undefined : (window.end - window.start) / 10
 }
 
-function continuedPageFill(units: PaginateUnit[], index: number, pending: PaginatePageNote[]): PaginatePageFill {
+function continuedPageFill(request: PaginatePageRequest): PaginatePageFill {
+  const { units, index, pending } = request
   const unit = units[index]
   if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], index: index + 1, pending: [continuedNote] }
   if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], index, pending, done: true }

@@ -185,7 +185,7 @@ export function emitFlow(
   state: PaginateSequenceState,
   request: { flow: PaginateFlow; previous: PaginateFlow | undefined; continued: PaginatePageNote[] },
 ): { continued: PaginatePageNote[]; refusal?: PaginateBookRefusal | undefined } {
-  const { flow, previous, continued } = request
+  const { flow } = request
   const held = flushBeforeFixed(context, state, request)
   if (held.refusal) return held
   if (needsOpeningBlank(openingOf(context.input, flow), state.physicalOffset + state.pages.length)) {
