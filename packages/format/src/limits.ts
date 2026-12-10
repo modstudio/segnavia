@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { closedObject, includes, isRecord } from './closed-object.ts'
+import { closedObject, includes, isRecord, isUnknownArray } from './closed-object.ts'
 import { isLimitTextMap, PAGE_CLEAR } from './limit-text.ts'
 
 const TOP_LEVEL_LIMITS = [
@@ -311,17 +311,16 @@ export class LimitExceededError extends RangeError {
 }
 
 export function isLimitExceeded(error: unknown): error is Error & { exceeded: readonly LimitExceeded[] } {
-  if (!(error instanceof Error) || !('exceeded' in error) || !Array.isArray(error.exceeded) || error.exceeded.length === 0) return false
+  if (!(error instanceof Error) || !('exceeded' in error) || !isUnknownArray(error.exceeded) || error.exceeded.length === 0) return false
   return error.exceeded.every(
     (entry) =>
-      typeof entry === 'object' &&
-      entry !== null &&
-      typeof entry.measure === 'string' &&
-      Object.hasOwn(TEXT, entry.measure) &&
-      typeof entry.limit === 'number' &&
-      typeof entry.actual === 'number' &&
-      typeof entry.message === 'string' &&
-      (entry.where === undefined || typeof entry.where === 'string'),
+      isRecord(entry) &&
+      typeof entry['measure'] === 'string' &&
+      Object.hasOwn(TEXT, entry['measure']) &&
+      typeof entry['limit'] === 'number' &&
+      typeof entry['actual'] === 'number' &&
+      typeof entry['message'] === 'string' &&
+      (entry['where'] === undefined || typeof entry['where'] === 'string'),
   )
 }
 

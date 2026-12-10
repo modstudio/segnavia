@@ -48,7 +48,8 @@ function itemShape(item: BoardItem, facts: Readonly<Record<string, BoardItemFact
   }
   if (fact.kind !== item.kind) {
     throw new Error(
-      `board item "${item.id}" at "${item.address}" has kind ${item.kind}, but its resolved fact has kind ${fact.kind}; provide a ${item.kind} fact for that address`,
+      `board item "${item.id}" at "${item.address}" has kind ${item.kind}, but its resolved fact has kind ${fact.kind}; ` +
+        `provide a ${item.kind} fact for that address`,
     )
   }
   return resolvedShape(fact)

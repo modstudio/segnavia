@@ -98,7 +98,7 @@ function readOrigins(values: Iterable<string> | undefined, bare: boolean): Set<s
       const origin = authoredOrigin(url)
       if (origin && potentiallyTrustworthy(url) && (!bare || (url.pathname === '/' && !url.search && !url.hash))) result.add(origin)
     } catch {
-      continue
+      // Invalid URLs are absent from the readable origin set.
     }
   }
   return result
@@ -125,14 +125,21 @@ function readablePathname(value: string, origin: string): string | undefined {
   return value === '/' ? undefined : value.replace(/\/+$/, '')
 }
 
+function readableApproval(approval: OriginApproval): { origin: string; pathname: string | undefined } | undefined {
+  const origin = [...strictOriginSet([approval.origin])][0]
+  if (origin === undefined) return undefined
+  const pathname = approval.pathname === undefined ? undefined : readablePathname(approval.pathname, origin)
+  if (approval.pathname !== undefined && pathname === undefined && approval.pathname !== '/') return undefined
+  return { origin, pathname }
+}
+
 function readableApprovals(approvals: Iterable<OriginApproval> | undefined): OriginApproval[] {
   const result: OriginApproval[] = []
   const seen = new Set<string>()
   for (const approval of [...DEFAULT_ORIGINS, ...(approvals ?? [])]) {
-    const origin = [...strictOriginSet([approval.origin])][0]
-    if (!origin) continue
-    const pathname = approval.pathname === undefined ? undefined : readablePathname(approval.pathname, origin)
-    if (approval.pathname !== undefined && pathname === undefined && approval.pathname !== '/') continue
+    const readable = readableApproval(approval)
+    if (readable === undefined) continue
+    const { origin, pathname } = readable
     for (const kind of approval.kinds) {
       const key = JSON.stringify([origin, kind, pathname])
       if (seen.has(key)) continue

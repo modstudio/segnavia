@@ -2,7 +2,7 @@ import { Board, type Board as BoardValue } from './board.ts'
 import { Book, type Book as BookValue } from './book.ts'
 import { defined, withoutFields } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
-import { Document, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
+import { Document, type DocumentInput, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
 import { documentBookProjection, documentSectionFields } from './document-book-items.ts'
 import { DOCUMENT_PROFILES } from './document-profile.ts'
 import { Page, type Page as PageValue } from './page.ts'
@@ -76,7 +76,7 @@ function contentsOptions(document: DocumentShapeValue) {
   return contents ? defined({ pageNumbers: contents.pageNumbers, depth: contents.contentsDepth }) : undefined
 }
 
-export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: Brand) {
+function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
   requireKind(document, 'book')
   const metadata = document.metadata
   const projection = documentBookProjection(document)
@@ -124,7 +124,11 @@ export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: B
   return { value, projection }
 }
 
-export function bookInputFromDocument(document: DocumentShapeValue, brand?: Brand) {
+export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerBookDocument> {
+  return lowerBookDocument(document, brand)
+}
+
+export function bookInputFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerBookDocument>['value'] {
   return bookLoweringFromDocument(document, brand).value
 }
 
@@ -208,7 +212,7 @@ export function printedSectionEntries(document: DocumentShapeValue): PrintedSect
   })
 }
 
-export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: Brand) {
+function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
   const printed = document.kind === 'printed'
   const singlePrintedPage =
     printed && document.children.length === 1 && document.children[0]?.type === 'page' ? document.children[0] : undefined
@@ -250,7 +254,11 @@ export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: B
   return { value, sectionPaths: sectionEntries.map((entry) => entry.path) }
 }
 
-export function pageInputFromDocument(document: DocumentShapeValue, brand?: Brand) {
+export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerPageDocument> {
+  return lowerPageDocument(document, brand)
+}
+
+export function pageInputFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerPageDocument>['value'] {
   return pageLoweringFromDocument(document, brand).value
 }
 
@@ -265,7 +273,7 @@ export function pageFromDocument(document: DocumentValue, brand?: Brand): PageVa
 }
 
 export const PAGE_OR_PRINTED_KINDS = ['page', 'printed'] as const
-export type PageOrPrintedInput = import('./document.ts').DocumentInput
+export type PageOrPrintedInput = DocumentInput
 
 export function pageOrPrintedFromDocument(document: DocumentValue, brand?: Brand): PageValue {
   if (document.kind === 'page') return pageFromDocument(document, brand)

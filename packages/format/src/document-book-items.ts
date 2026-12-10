@@ -32,7 +32,7 @@ function nodeId(node: { id?: string | undefined; title?: RunText | undefined }, 
   return node.id ?? (node.title === undefined ? path.join('.') : plainText(node.title))
 }
 
-export function documentSectionFields(section: Extract<DocumentNode, { type: 'section' }>, path: Path) {
+function sectionFields(section: Extract<DocumentNode, { type: 'section' }>, path: Path) {
   return defined({
     id: nodeId(section, path),
     title: section.title,
@@ -48,6 +48,10 @@ export function documentSectionFields(section: Extract<DocumentNode, { type: 'se
     lang: section.lang,
     dir: section.dir,
   })
+}
+
+export function documentSectionFields(section: Extract<DocumentNode, { type: 'section' }>, path: Path): ReturnType<typeof sectionFields> {
+  return sectionFields(section, path)
 }
 
 function pageHtml(node: Extract<DocumentNode, { type: 'page' }>): string {

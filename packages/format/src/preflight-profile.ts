@@ -32,7 +32,8 @@ function preflightSeverity(check: PreflightCheck) {
   return z
     .enum(PREFLIGHT_SEVERITIES, {
       error: (issue) =>
-        `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; use "off", "warning", or "error" to clear this refusal.`,
+        `Preflight severity ${JSON.stringify(issue.input)} for ${check} is invalid; ` +
+        'use "off", "warning", or "error" to clear this refusal.',
     })
     .optional()
 }
@@ -81,7 +82,10 @@ export const PreflightProfileInput = z.union(
           return `Preflight check ${JSON.stringify(unknown)} is unknown; remove it from the profile to clear this refusal.`
         const invalid = PREFLIGHT_CHECKS.find((check) => input[check] !== undefined && !preflightSeverities.has(input[check]))
         if (invalid !== undefined) {
-          return `Preflight severity ${JSON.stringify(input[invalid])} for ${invalid} is invalid; use "off", "warning", or "error" to clear this refusal.`
+          return (
+            `Preflight severity ${JSON.stringify(input[invalid])} for ${invalid} is invalid; ` +
+            'use "off", "warning", or "error" to clear this refusal.'
+          )
         }
       }
       return 'The preflight profile is invalid; use a preset name or a check-to-severity map to clear this refusal.'

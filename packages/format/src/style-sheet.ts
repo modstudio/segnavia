@@ -55,7 +55,8 @@ export type TextStyleTokenGroup = 'colors' | 'dimensions' | 'fontFamilies'
 const DimensionValue = z.union([TokenReference, Dimension])
 const WordSpacingPercentage = z.number().refine((value) => validWordSpacing({ minimum: value, desired: value, maximum: value }), {
   error:
-    'word spacing percentages must be from 0 to 1000 with no more than two decimal places; use a percentage in that range rounded to two decimal places to clear this refusal',
+    'word spacing percentages must be from 0 to 1000 with no more than two decimal places; ' +
+    'use a percentage in that range rounded to two decimal places to clear this refusal',
 })
 const WordSpacingShape = closedObject({
   minimum: WordSpacingPercentage,
@@ -64,7 +65,8 @@ const WordSpacingShape = closedObject({
 })
 export const WordSpacing = WordSpacingShape.refine((value) => validWordSpacing(value), {
   error:
-    'wordSpacing must have minimum less than or equal to desired and desired less than or equal to maximum; put the three percentages in order from minimum to maximum to clear this refusal',
+    'wordSpacing must have minimum less than or equal to desired and desired less than or equal to maximum; ' +
+    'put the three percentages in order from minimum to maximum to clear this refusal',
 })
 export type WordSpacing = z.infer<typeof WordSpacing>
 
@@ -184,7 +186,9 @@ export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) =
       ctx.addIssue({
         code: 'custom',
         path: [property],
-        message: `${property} is not allowed on a ${style.kind} text style; remove ${property} or change kind to ${fact.kinds.join(' or ')} to clear this refusal`,
+        message:
+          `${property} is not allowed on a ${style.kind} text style; remove ${property} or ` +
+          `change kind to ${fact.kinds.join(' or ')} to clear this refusal`,
       })
     }
   }

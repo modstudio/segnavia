@@ -9,7 +9,7 @@ export const MOTIF_ATTRIBUTE = 'data-motif'
 export const RECORD_CONTEXT = 'record'
 export const LIBRARY_MOTIF_PREFIX = 'segnavia:'
 export const LIBRARY_MOTIF_ELEMENT = 'segnavia-motif'
-export const motifFieldAttribute = (key: string) => `${MOTIF_ATTRIBUTE}-${key}`
+export const motifFieldAttribute = (key: string): string => `${MOTIF_ATTRIBUTE}-${key}`
 export const HEAD_TEMPLATE_MOTIF = 'segnavia:head-template'
 export const HEAD_TEMPLATE_NAME_ATTRIBUTE = motifFieldAttribute('name')
 export const LOGO_MOTIF = 'segnavia:logo'

@@ -274,9 +274,31 @@ export interface GridInsertion {
   target: GridDropTarget
 }
 
+function uniqueIds(ids: readonly string[]): string[] {
+  return [...new Set(ids)]
+}
+
+interface CellShift {
+  cells: GridCell[]
+  inserted: GridCell[]
+  axis: 'row' | 'column'
+  row: number
+  column: number
+}
+
+function shiftedCells({ cells, inserted, axis, row, column }: CellShift): GridCell[] {
+  const occupied = inserted.some((placement) => cells.some((cell) => cell.row === placement.row && cell.column === placement.column))
+  if (!occupied) return cells
+  return cells.map((cell) => {
+    if (axis === 'row' && cell.row === row && cell.column >= column) return { ...cell, column: cell.column + inserted.length }
+    if (axis === 'column' && cell.column === column && cell.row >= row) return { ...cell, row: cell.row + inserted.length }
+    return cell
+  })
+}
+
 export function insertIntoGrid(board: Board, shapes: BoardShapes, insertion: GridInsertion): Board {
   const { section: id, ids, target } = insertion
-  const unique = ids.filter((member, index) => ids.indexOf(member) === index)
+  const unique = uniqueIds(ids)
   const moved = new Set(unique)
   if (target.axis !== 'cell' && moved.has(target.anchor)) return board
   const removed = removeFromGrid(board, shapes, unique)
@@ -293,14 +315,7 @@ export function insertIntoGrid(board: Board, shapes: BoardShapes, insertion: Gri
     row: row + (axis === 'column' ? index : 0),
     column: column + (axis === 'row' ? index : 0),
   }))
-  const occupied = inserted.some((placement) => cells.some((cell) => cell.row === placement.row && cell.column === placement.column))
-  const shifted = occupied
-    ? cells.map((cell) => {
-        if (axis === 'row' && cell.row === row && cell.column >= column) return { ...cell, column: cell.column + unique.length }
-        if (axis === 'column' && cell.column === column && cell.row >= row) return { ...cell, row: cell.row + unique.length }
-        return cell
-      })
-    : cells
+  const shifted = shiftedCells({ cells, inserted, axis, row, column })
   return {
     ...removed,
     sections: removed.sections.map((entry) => (entry.id === id ? updateSection(entry, [...shifted, ...inserted]) : entry)),

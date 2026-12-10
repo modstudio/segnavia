@@ -31,7 +31,8 @@ export function checkPlacementCycles(graph: PlacementGraph): void {
   const cycle = findPlacementCycle(graph)
   if (cycle) {
     throw new PlacementRefusedError(
-      `address could not be accepted because the placement chain ${cycle.join(' → ')} is a cycle; remove any one placement in the chain to clear this refusal`,
+      `address could not be accepted because the placement chain ${cycle.join(' → ')} is a cycle; ` +
+        'remove any one placement in the chain to clear this refusal',
     )
   }
 }

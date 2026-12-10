@@ -255,7 +255,10 @@ function slideAnnotationCount(content: SlideContent): number | null {
 
 function annotationCarrierIssue(content: SlideContent): string | null {
   if ('kind' in content && content.kind === 'url' && content.annotationCount === undefined)
-    return 'a cue names an annotation, but the url slide does not declare annotationCount; declare annotationCount on the url slide to clear this refusal'
+    return (
+      'a cue names an annotation, but the url slide does not declare annotationCount; ' +
+      'declare annotationCount on the url slide to clear this refusal'
+    )
   if ('kind' in content && (content.kind === 'shot' || content.kind === 'shot-ref' || content.kind === 'url')) return null
   return 'a cue names an annotation, but only a shot or url slide with annotationCount carries annotations'
 }

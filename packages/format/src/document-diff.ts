@@ -193,7 +193,8 @@ export function diffDocuments(left: DocumentValue, right: DocumentValue): Docume
     )
   if (before.id !== after.id)
     throw new Error(
-      `diffDocuments refused: root ids "${before.id}" and "${after.id}" differ; compare documents that share a root id to clear this refusal`,
+      `diffDocuments refused: root ids "${before.id}" and "${after.id}" differ; ` +
+        'compare documents that share a root id to clear this refusal',
     )
   const beforeIds = new Set(entries(before).map(({ node }) => node.id))
   const afterIds = new Set(entries(after).map(({ node }) => node.id))

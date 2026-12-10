@@ -98,12 +98,23 @@ function objectAt(value: unknown, path: string): JsonObject {
   return value
 }
 
+function isNonemptyStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.length > 0 && value.every((entry) => typeof entry === 'string' && entry.length > 0)
+}
+
 interface TokenCollection {
   value: JsonObject
   path?: string[]
   inheritedType?: string | undefined
   held?: HeldToken[]
   namePath?: string[]
+}
+
+function heldToken(object: JsonObject, path: string[], namePath: string[], type: string | undefined): HeldToken {
+  if (type === undefined) throw new Error(`Token ${path.join('.')} has no $type; declare its supported type to clear this refusal`)
+  const name = namePath.join('-')
+  if (!STYLE_NAME.test(name)) throw new Error(`Token ${path.join('.')} flattens to invalid StyleName ${JSON.stringify(name)}`)
+  return { path: path.join('.'), name, type, value: object['$value'], extensions: object['$extensions'] }
 }
 
 function collect({ value, path = [], inheritedType, held = [], namePath = path }: TokenCollection): HeldToken[] {
@@ -120,11 +131,10 @@ function collect({ value, path = [], inheritedType, held = [], namePath = path }
     const childNamePath = path.length === 0 && Object.hasOwn(GROUPS, key) ? [] : [...namePath, key]
     const object = objectAt(child, childPath.join('.'))
     if ('$value' in object) {
-      if (!type) throw new Error(`Token ${childPath.join('.')} has no $type; declare its supported type to clear this refusal`)
-      const name = childNamePath.join('-')
-      if (!STYLE_NAME.test(name)) throw new Error(`Token ${childPath.join('.')} flattens to invalid StyleName ${JSON.stringify(name)}`)
-      held.push({ path: childPath.join('.'), name, type, value: object['$value'], extensions: object['$extensions'] })
-    } else collect({ value: object, path: childPath, inheritedType: type, held, namePath: childNamePath })
+      held.push(heldToken(object, childPath, childNamePath, type))
+      continue
+    }
+    collect({ value: object, path: childPath, inheritedType: type, held, namePath: childNamePath })
   }
   return held
 }
@@ -193,11 +203,7 @@ export function importDesignTokens(json: unknown): DesignTokens {
     if (token.type === 'dimension') dimensions[token.name] = importDimension(token)
     if (token.type === 'fontFamily') {
       const families = typeof token.value === 'string' ? [token.value] : token.value
-      if (
-        !Array.isArray(families) ||
-        families.length === 0 ||
-        families.some((family) => typeof family !== 'string' || family.length === 0)
-      ) {
+      if (!isNonemptyStringList(families)) {
         throw new Error(`Token ${token.path} has an invalid font family`)
       }
       fontFamilies[token.name] = families

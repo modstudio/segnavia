@@ -113,7 +113,7 @@ export const MARK_GAP_MM = 1
 export const FOLD_DASH_ON_MM = 2
 export const FOLD_DASH_OFF_MM = 1
 
-export const roundMillimeters = (mm: number) => Math.round(mm * 100) / 100
+export const roundMillimeters = (mm: number): number => Math.round(mm * 100) / 100
 
 export function toMillimeters(value: number, unit: PaperUnit): number {
   return value * (unit === 'in' ? 25.4 : unit === 'pt' ? MM_PER_PT : 1)

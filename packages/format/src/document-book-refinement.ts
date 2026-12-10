@@ -165,7 +165,8 @@ export function refineBookNodes(document: BookDocument, ctx: z.RefinementCtx): v
       code: 'custom',
       path: ['children'],
       message:
-        'a book document cannot mix division nodes with other top-level nodes; move every top-level entry into a division or remove the divisions to clear this refusal',
+        'a book document cannot mix division nodes with other top-level nodes; ' +
+        'move every top-level entry into a division or remove the divisions to clear this refusal',
     })
   }
   const contentsOptions = { count: 0 }

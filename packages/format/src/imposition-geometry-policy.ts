@@ -11,5 +11,8 @@ export function mixedImpositionGeometryRefusal(pieces: readonly { print?: PieceP
   if (!different) return undefined
   const label = (entry: (typeof geometries)[number]) =>
     `page ${String(entry.index + 1)} geometry ${String(entry.paper.width)}mm by ${String(entry.paper.height)}mm`
-  return `${label(first)} and ${label(different)} cannot share one imposition; use the same page geometry, or print without imposition, to clear this refusal.`
+  return (
+    `${label(first)} and ${label(different)} cannot share one imposition; ` +
+    'use the same page geometry, or print without imposition, to clear this refusal.'
+  )
 }

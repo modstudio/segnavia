@@ -289,7 +289,8 @@ function stale(document: HeldDocument, batch: DocumentBatch, actual: string): ne
   })
   if (mismatches.length > 0) throw new Error(`document batch stale: ${mismatches.join('; ')}; ${clearance}`)
   throw new Error(
-    `document batch stale: document changed outside the batch's targets (expected fingerprint ${batch.base}, found ${actual}); ${clearance}`,
+    `document batch stale: document changed outside the batch's targets ` +
+      `(expected fingerprint ${batch.base}, found ${actual}); ${clearance}`,
   )
 }
 

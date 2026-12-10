@@ -88,7 +88,9 @@ export function parentRuleIssues(
       : [
           {
             path: [...path, index, 'parent'],
-            message: `parent rule names unknown parent page "${rule.parent}"; add that parent page or name an existing one to clear this refusal`,
+            message:
+              `parent rule names unknown parent page "${rule.parent}"; ` +
+              'add that parent page or name an existing one to clear this refusal',
           },
         ],
   )

@@ -34,6 +34,30 @@ function editionHtml(document: EditionDocument): HtmlLocation[] {
   ]
 }
 
+function refineHtmlConditions(location: HtmlLocation, declared: ReadonlySet<string>, ctx: z.RefinementCtx): void {
+  const renderedPath = renderIssuePath(location.path)
+  for (const marker of dataAttributeValues(location.html, 'data-segnavia-condition')) {
+    const names = conditionNames(marker)
+    if (names.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: location.path,
+        message:
+          `${renderedPath}: data-segnavia-condition names no condition; ` +
+          'name a declared condition or remove the attribute to clear this refusal',
+      })
+    }
+    for (const name of names) {
+      if (declared.has(name)) continue
+      ctx.addIssue({
+        code: 'custom',
+        path: location.path,
+        message: `${renderedPath}: ${unknownConditionIssue('data-segnavia-condition', name)}`,
+      })
+    }
+  }
+}
+
 export function refineDocumentEditions(document: EditionDocument, ctx: z.RefinementCtx): void {
   const declared = new Set(document.conditions.map((condition) => condition.name))
   const editions = new Set(document.editions.map((edition) => edition.name))
@@ -48,7 +72,9 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     ctx.addIssue({
       code: 'custom',
       path: ['defaultEdition'],
-      message: `defaultEdition names unknown edition ${JSON.stringify(document.defaultEdition)}; declare it or name a declared edition to clear this refusal`,
+      message:
+        `defaultEdition names unknown edition ${JSON.stringify(document.defaultEdition)}; ` +
+        'declare it or name a declared edition to clear this refusal',
     })
   }
   document.editions.forEach((edition, index) => {
@@ -70,24 +96,6 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     })
   })
   for (const location of editionHtml(document)) {
-    const renderedPath = renderIssuePath(location.path)
-    for (const marker of dataAttributeValues(location.html, 'data-segnavia-condition')) {
-      const names = conditionNames(marker)
-      if (names.length === 0) {
-        ctx.addIssue({
-          code: 'custom',
-          path: location.path,
-          message: `${renderedPath}: data-segnavia-condition names no condition; name a declared condition or remove the attribute to clear this refusal`,
-        })
-      }
-      for (const name of names) {
-        if (declared.has(name)) continue
-        ctx.addIssue({
-          code: 'custom',
-          path: location.path,
-          message: `${renderedPath}: ${unknownConditionIssue('data-segnavia-condition', name)}`,
-        })
-      }
-    }
+    refineHtmlConditions(location, declared, ctx)
   }
 }

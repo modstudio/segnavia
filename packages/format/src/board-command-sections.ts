@@ -40,6 +40,19 @@ function memberStart(board: Board, context: CommandContext, ids: readonly string
   }
 }
 
+function membershipAdjustments(context: CommandContext, ids: readonly string[], sectionId: string): BoardEditAdjustment[] {
+  return context.board.sections.flatMap((section) =>
+    ids
+      .filter((id) => section.items.includes(id))
+      .map((id) => ({
+        command: context.command,
+        kind: 'membership-moved' as const,
+        id,
+        detail: `Moved item "${id}" out of section "${section.id}" into section "${sectionId}".`,
+      })),
+  )
+}
+
 function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-add'>): CommandResult {
   requireUniqueTitle(context.board, command.title)
   const identity = newEntityId(context, command.id, 'section')
@@ -51,15 +64,7 @@ function sectionAdd(context: CommandContext, command: BoardCommandOf<'section-ad
   if (identity.adjustment) adjustments.push(identity.adjustment)
   if (command.layout === undefined)
     adjustments.push({ command: context.command, kind: 'default-layout', id: identity.id, detail: 'Used auto layout for the new section.' })
-  for (const old of context.board.sections)
-    for (const id of ids)
-      if (old.items.includes(id))
-        adjustments.push({
-          command: context.command,
-          kind: 'membership-moved',
-          id,
-          detail: `Moved item "${id}" out of section "${old.id}" into section "${identity.id}".`,
-        })
+  adjustments.push(...membershipAdjustments(context, ids, identity.id))
   const removed = removeFromGrid(context.board, context.shapes, ids)
   const start = ids.length ? memberStart(removed, context, ids) : { x: 0, y: 0 }
   const columns = defaultGridColumns(ids.length)

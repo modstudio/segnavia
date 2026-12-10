@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { closedObject, isRecord } from './closed-object.ts'
+import { closedObject, isRecord, isUnknownArray } from './closed-object.ts'
 import { Box, MeasuredSize } from './deck.ts'
 import { TextDirection } from './direction.ts'
 import { AssetKind } from './placement.ts'
@@ -58,9 +58,9 @@ const BoardShape = z.preprocess(
     const board = value
     return {
       ...board,
-      sections: Array.isArray(board['sections'])
+      sections: isUnknownArray(board['sections'])
         ? board['sections'].map((section) => {
-            if (!isRecord(section) || !Array.isArray(section['items'])) return section
+            if (!isRecord(section) || !isUnknownArray(section['items'])) return section
             const seen = new Set<unknown>()
             return {
               ...section,
@@ -115,7 +115,9 @@ export const Board = BoardShape.superRefine((board, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['items', index, 'address'],
-        message: `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
+        message:
+          `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ` +
+          `${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
       })
     } else if (!shared) itemsByAddress.set(item.address, item)
   })

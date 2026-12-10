@@ -194,19 +194,31 @@ function sequenceConflict(left: SequenceSource, right: SequenceSource, marker: N
   return undefined
 }
 
+function numberSourceConflict(left: NumberSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
+  if (right.kind === 'number') return left.system === right.system ? { kind: 'same', marker } : undefined
+  return numberSymbolConflict(left, right)
+}
+
+function fixedSourceConflict(left: FixedSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
+  if (right.kind === 'number') return numberSymbolConflict(right, left)
+  if (right.kind === 'fixed') return left.mark === right.mark ? { kind: 'same', marker } : undefined
+  return fixedSequenceConflict(left, right)
+}
+
+function sequenceSourceConflict(left: SequenceSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
+  if (right.kind === 'number') return numberSymbolConflict(right, left)
+  if (right.kind === 'fixed') return fixedSequenceConflict(right, left)
+  return sequenceConflict(left, right, marker)
+}
+
 function markerConflictForSources(left: NoteMarkerSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
   switch (left.kind) {
     case 'number':
-      if (right.kind === 'number') return left.system === right.system ? { kind: 'same', marker } : undefined
-      return numberSymbolConflict(left, right)
+      return numberSourceConflict(left, right, marker)
     case 'fixed':
-      if (right.kind === 'number') return numberSymbolConflict(right, left)
-      if (right.kind === 'fixed') return left.mark === right.mark ? { kind: 'same', marker } : undefined
-      return fixedSequenceConflict(left, right)
+      return fixedSourceConflict(left, right, marker)
     case 'sequence':
-      if (right.kind === 'number') return numberSymbolConflict(right, left)
-      if (right.kind === 'fixed') return fixedSequenceConflict(right, left)
-      return sequenceConflict(left, right, marker)
+      return sequenceSourceConflict(left, right, marker)
   }
 }
 
@@ -375,7 +387,9 @@ export function noteSeriesIssues(
     if (mode === 'continuous' && (item.placement === 'chapter' || item.placement === 'part')) {
       issues.push({
         path: ['notes', index, 'placement'],
-        message: `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or paginated mode`,
+        message:
+          `note series ${item.name} uses ${item.placement} placement only available in paginated mode; ` +
+          'use page or book placement, or paginated mode',
       })
     }
   })

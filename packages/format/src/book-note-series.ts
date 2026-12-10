@@ -21,13 +21,17 @@ export function lineKeyedNoteSeriesIssues(settings: LineKeyedSeriesSettings): No
     if (settings.mode !== 'paginated') {
       issues.push({
         path: ['notes', index, 'key'],
-        message: `note series ${series.name} is keyed to lines but line-keyed series need paginated mode; use mode 'paginated' or key 'counter' to clear this refusal`,
+        message:
+          `note series ${series.name} is keyed to lines but line-keyed series need paginated mode; ` +
+          "use mode 'paginated' or key 'counter' to clear this refusal",
       })
     }
     if (settings.lineNumbers === undefined) {
       issues.push({
         path: ['notes', index, 'key'],
-        message: `note series ${series.name} is keyed to lines but the document has no lineNumbers setting; add lineNumbers to clear this refusal`,
+        message:
+          `note series ${series.name} is keyed to lines but the document has no lineNumbers setting; ` +
+          'add lineNumbers to clear this refusal',
       })
     }
     if (series.marker === undefined) return

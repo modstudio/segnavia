@@ -20,6 +20,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
+export function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value)
+}
+
 export function includes<const Values extends readonly unknown[]>(values: Values, value: unknown): value is Values[number] {
   return values.some((candidate) => candidate === value)
 }
@@ -61,7 +65,10 @@ function unknownKeyMessage(issue: UnknownKeyIssue, remedies: UnknownKeyRemedies)
   const onlyKey = keys.length === 1 ? keys[0] : undefined
   const path = onlyKey === undefined ? renderedPath : renderIssuePath([...issuePath, onlyKey])
   const location = path.length === 0 ? '' : `${path}: `
-  return `${location}${subject}; the model does not define ${keys.length === 1 ? 'it' : 'them'} here; ${unknownKeyRemedy(keys, remedies)} to clear this refusal`
+  return (
+    `${location}${subject}; the model does not define ${keys.length === 1 ? 'it' : 'them'} here; ` +
+    `${unknownKeyRemedy(keys, remedies)} to clear this refusal`
+  )
 }
 
 export function closedObject<const Shape extends z.core.$ZodShape>(shape: Shape, remedies: UnknownKeyRemedies = {}): z.ZodObject<Shape> {

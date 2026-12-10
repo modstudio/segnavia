@@ -36,6 +36,8 @@ export const FONT_COVERAGE_HELPER_FUNCTIONS = [fontCoverageAdjacentRange, fontCo
  */
 export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: readonly FontCoverageFace[]): FontCoverageGap[] {
   type Range = [number, number]
+  const isRange = (value: unknown): value is Range =>
+    Array.isArray(value) && value.length === 2 && value.every((entry) => typeof entry === 'number')
   const fullRange: Range = [0, 0x10ffff]
   const parseRange = (raw: string): Range | null => {
     const match = /^\s*U\+([\dA-F?]{1,6})(?:-([\dA-F]{1,6}))?\s*$/i.exec(raw)
@@ -51,7 +53,7 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
     if (weight === undefined || weight === 'normal') return [400, 400]
     if (weight === 'bold') return [700, 700]
     if (typeof weight === 'number') return checked(weight, weight)
-    if (Array.isArray(weight)) return checked(weight[0], weight[1])
+    if (isRange(weight)) return checked(weight[0], weight[1])
     return typeof weight === 'string' ? fontCoverageTextWeight(weight) : null
   }
   const ranges = (value: string | undefined): Range[] | null => {

@@ -71,11 +71,13 @@ function tagAttributes(html: string, start: number): HtmlTag {
       continue
     }
     index = skipSpace(html, index)
-    if (html[index] === '=') {
-      const read = readAttributeValue(html, index + 1)
-      attributes.push({ name: attributeName, value: read.value })
-      index = read.next
-    } else attributes.push({ name: attributeName })
+    if (html[index] !== '=') {
+      attributes.push({ name: attributeName })
+      continue
+    }
+    const read = readAttributeValue(html, index + 1)
+    attributes.push({ name: attributeName, value: read.value })
+    index = read.next
   }
   return { attributes, name, next: index }
 }
@@ -87,11 +89,10 @@ function nextTagAttributes(html: string, from: number): HtmlTag | undefined {
       const end = html.indexOf('-->', start + 4)
       if (end < 0) return undefined
       start = html.indexOf('<', end + 3)
-    } else if (/[A-Za-z]/.test(html[start + 1] ?? '')) {
-      return tagAttributes(html, start)
-    } else {
-      start = html.indexOf('<', start + 1)
+      continue
     }
+    if (/[A-Za-z]/.test(html[start + 1] ?? '')) return tagAttributes(html, start)
+    start = html.indexOf('<', start + 1)
   }
   return undefined
 }
@@ -102,6 +103,17 @@ interface MotifFormIssue {
   kind: 'field-without-placement' | 'malformed-attribute' | 'element'
 }
 
+function motifAttributeIssue(element: string, attribute: string, names: ReadonlySet<string>): MotifFormIssue | undefined {
+  const motifFieldPrefix = motifFieldAttribute('')
+  const field = attribute.startsWith(motifFieldPrefix) ? attribute.slice(motifFieldPrefix.length) : ''
+  if (/^[\w:.-]+$/.test(field) && attribute === motifFieldAttribute(field)) {
+    return names.has(MOTIF_ATTRIBUTE) ? undefined : { element, attribute, kind: 'field-without-placement' }
+  }
+  return attribute !== MOTIF_ATTRIBUTE && attribute.startsWith(MOTIF_ATTRIBUTE)
+    ? { element, attribute, kind: 'malformed-attribute' }
+    : undefined
+}
+
 function motifFormIssues(html: string): MotifFormIssue[] {
   const issues: MotifFormIssue[] = []
   let cursor = 0
@@ -109,15 +121,10 @@ function motifFormIssues(html: string): MotifFormIssue[] {
     const element = tag.name.toLowerCase()
     const attributes = tag.attributes.map((attribute) => attribute.name.toLowerCase())
     const names = new Set(attributes)
-    const motifFieldPrefix = motifFieldAttribute('')
     if (element === LIBRARY_MOTIF_ELEMENT) issues.push({ element, kind: 'element' })
     for (const attribute of attributes) {
-      const field = attribute.startsWith(motifFieldPrefix) ? attribute.slice(motifFieldPrefix.length) : ''
-      if (/^[\w:.-]+$/.test(field) && attribute === motifFieldAttribute(field)) {
-        if (!names.has(MOTIF_ATTRIBUTE)) issues.push({ element, attribute, kind: 'field-without-placement' })
-      } else if (attribute !== MOTIF_ATTRIBUTE && attribute.startsWith(MOTIF_ATTRIBUTE)) {
-        issues.push({ element, attribute, kind: 'malformed-attribute' })
-      }
+      const issue = motifAttributeIssue(element, attribute, names)
+      if (issue !== undefined) issues.push(issue)
     }
     cursor = tag.next
   }
@@ -140,11 +147,57 @@ const RETIRED_SLOT_PATHS = new Map(
   ['printedPage.number', 'printedPage.total', 'printedPage.documentNumber', 'printedPage.documentTotal', 'printedPage.runningHead'].map(
     (path) => [
       path,
-      'printed-page paths were replaced by folio and pages variables placed through head templates; declare a variable and place it to clear this refusal',
+      'printed-page paths were replaced by folio and pages variables placed through head templates; ' +
+        'declare a variable and place it to clear this refusal',
     ],
   ),
 )
 const AS_OF_SLOT_PATHS: ReadonlySet<string> = new Set(AS_OF_SLOT_KEYS)
+
+interface SlotReferenceRefinement {
+  path: string
+  location: { path: PropertyKey[]; region?: boolean | undefined }
+  renderedPath: string
+  recordSlots: ReadonlySet<string>
+  ctx: z.RefinementCtx
+}
+
+function refineSlotReference({ path, location, renderedPath, recordSlots, ctx }: SlotReferenceRefinement): void {
+  const remedy = RETIRED_SLOT_PATHS.get(path)
+  if (remedy !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: location.path,
+      message: `${renderedPath}: data-slot-value names retired slot path ${JSON.stringify(path)}; ${remedy}`,
+    })
+    return
+  }
+  const recordKey = path.startsWith(`${RECORD_CONTEXT}.`) ? path.slice(RECORD_CONTEXT.length + 1) : undefined
+  const definedRecord = recordKey !== undefined && recordSlots.has(recordKey)
+  if ((recordKey === undefined || definedRecord) && (!location.region || definedRecord || AS_OF_SLOT_PATHS.has(path))) return
+  ctx.addIssue({
+    code: 'custom',
+    path: location.path,
+    message:
+      `${renderedPath}: data-slot-value names undefined slot path ${JSON.stringify(path)}; ` +
+      'declare that slot or remove data-slot-value to clear this refusal',
+  })
+}
+
+function motifIssueMessage(issue: MotifFormIssue): string {
+  const element = `<${issue.element}>`
+  if (issue.kind === 'element')
+    return `${element} is not a document HTML element; place a motif with data-motif or remove ${element} to clear this refusal`
+  if (issue.kind === 'malformed-attribute')
+    return (
+      `${element} has malformed motif attribute ${JSON.stringify(issue.attribute)}; use data-motif="<key>" and ` +
+      `data-motif-<field>, or remove ${JSON.stringify(issue.attribute)} to clear this refusal`
+    )
+  return (
+    `${element} ${JSON.stringify(issue.attribute)} needs data-motif on the same element; ` +
+    `add data-motif or remove ${JSON.stringify(issue.attribute)} to clear this refusal`
+  )
+}
 
 function refineHtmlReferences(
   location: { html: string; path: PropertyKey[]; region?: boolean | undefined },
@@ -158,37 +211,16 @@ function refineHtmlReferences(
     ctx.addIssue({
       code: 'custom',
       path: location.path,
-      message: `${renderedPath}: data-variable names undeclared variable ${JSON.stringify(name)}; declare that variable or remove data-variable to clear this refusal`,
+      message:
+        `${renderedPath}: data-variable names undeclared variable ${JSON.stringify(name)}; ` +
+        'declare that variable or remove data-variable to clear this refusal',
     })
   }
   for (const path of slotPaths(location.html)) {
-    const remedy = RETIRED_SLOT_PATHS.get(path)
-    if (remedy) {
-      ctx.addIssue({
-        code: 'custom',
-        path: location.path,
-        message: `${renderedPath}: data-slot-value names retired slot path ${JSON.stringify(path)}; ${remedy}`,
-      })
-      continue
-    }
-    const recordKey = path.startsWith(`${RECORD_CONTEXT}.`) ? path.slice(RECORD_CONTEXT.length + 1) : undefined
-    const definedRecord = recordKey !== undefined && recordSlots.has(recordKey)
-    if ((recordKey !== undefined && !definedRecord) || (location.region && !definedRecord && !AS_OF_SLOT_PATHS.has(path)))
-      ctx.addIssue({
-        code: 'custom',
-        path: location.path,
-        message: `${renderedPath}: data-slot-value names undefined slot path ${JSON.stringify(path)}; declare that slot or remove data-slot-value to clear this refusal`,
-      })
+    refineSlotReference({ path, location, renderedPath, recordSlots, ctx })
   }
   for (const issue of motifFormIssues(location.html)) {
-    const element = `<${issue.element}>`
-    const message =
-      issue.kind === 'element'
-        ? `${element} is not a document HTML element; place a motif with data-motif or remove ${element} to clear this refusal`
-        : issue.kind === 'malformed-attribute'
-          ? `${element} has malformed motif attribute ${JSON.stringify(issue.attribute)}; use data-motif="<key>" and data-motif-<field>, or remove ${JSON.stringify(issue.attribute)} to clear this refusal`
-          : `${element} ${JSON.stringify(issue.attribute)} needs data-motif on the same element; add data-motif or remove ${JSON.stringify(issue.attribute)} to clear this refusal`
-    ctx.addIssue({ code: 'custom', path: location.path, message: `${renderedPath}: ${message}` })
+    ctx.addIssue({ code: 'custom', path: location.path, message: `${renderedPath}: ${motifIssueMessage(issue)}` })
   }
 }
 
@@ -204,20 +236,26 @@ function refineHeadTemplatePlacements(
         ctx.addIssue({
           code: 'custom',
           path: location.path,
-          message: `${renderedPath}: segnavia:head-template placement has no data-motif-name; add data-motif-name or remove the placement to clear this refusal`,
+          message:
+            `${renderedPath}: segnavia:head-template placement has no data-motif-name; ` +
+            'add data-motif-name or remove the placement to clear this refusal',
         })
       } else if (!heads.has(placement.name)) {
         ctx.addIssue({
           code: 'custom',
           path: location.path,
-          message: `${renderedPath}: segnavia:head-template placement names undeclared template ${JSON.stringify(placement.name)}; declare that head template or remove the placement to clear this refusal`,
+          message:
+            `${renderedPath}: segnavia:head-template placement names undeclared template ${JSON.stringify(placement.name)}; ` +
+            'declare that head template or remove the placement to clear this refusal',
         })
       }
       if (!placement.bounded) {
         ctx.addIssue({
           code: 'custom',
           path: location.path,
-          message: `${renderedPath}: segnavia:head-template placement for ${JSON.stringify(placement.name)} is unclosed; close the element to clear this refusal`,
+          message:
+            `${renderedPath}: segnavia:head-template placement for ${JSON.stringify(placement.name)} is unclosed; ` +
+            'close the element to clear this refusal',
         })
       }
     }
@@ -247,7 +285,9 @@ export function refineDocumentVariables(
     ctx.addIssue({
       code: 'custom',
       path: ['settings', 'lang'],
-      message: `document language tag ${JSON.stringify(document.lang)} is not accepted by Intl; set a valid BCP 47 lang to clear this refusal`,
+      message:
+        `document language tag ${JSON.stringify(document.lang)} is not accepted by Intl; ` +
+        'set a valid BCP 47 lang to clear this refusal',
     })
   document.variables.forEach((variable, index) => {
     const textVariable = variable.kind === 'text' ? variable : undefined
@@ -259,14 +299,18 @@ export function refineDocumentVariables(
       ctx.addIssue({
         code: 'custom',
         path: ['variables', index, 'part'],
-        message: `${textVariable.from} variable ${JSON.stringify(variable.name)} names unknown part ${JSON.stringify(textVariable.part)}; name an existing part or remove the variable to clear this refusal`,
+        message:
+          `${textVariable.from} variable ${JSON.stringify(variable.name)} names unknown part ${JSON.stringify(textVariable.part)}; ` +
+          'name an existing part or remove the variable to clear this refusal',
       })
     }
     if (variable.kind === 'meta' && document.kind && DOCUMENT_PROFILES[document.kind].metadata.length === 0) {
       ctx.addIssue({
         code: 'custom',
         path: ['variables', index],
-        message: `meta variable ${JSON.stringify(variable.name)} cannot read metadata because a ${document.kind} document has no metadata; remove the variable or use a book document to clear this refusal`,
+        message:
+          `meta variable ${JSON.stringify(variable.name)} cannot read metadata because a ${document.kind} document has no metadata; ` +
+          'remove the variable or use a book document to clear this refusal',
       })
     } else if (
       variable.kind === 'meta' &&
@@ -279,7 +323,9 @@ export function refineDocumentVariables(
       ctx.addIssue({
         code: 'custom',
         path: ['variables', index, 'field'],
-        message: `meta variable ${JSON.stringify(variable.name)} names unknown metadata field ${JSON.stringify(variable.field)}; ${remedy} to clear this refusal`,
+        message:
+          `meta variable ${JSON.stringify(variable.name)} names unknown metadata field ${JSON.stringify(variable.field)}; ` +
+          `${remedy} to clear this refusal`,
       })
     }
   })
@@ -310,13 +356,17 @@ export function refineDocumentVariables(
         ctx.addIssue({
           code: 'custom',
           path: ['headTemplates', index, 'parts', partIndex],
-          message: `head template names undeclared variable ${JSON.stringify(part.variable)}; declare that variable or remove the part to clear this refusal`,
+          message:
+            `head template names undeclared variable ${JSON.stringify(part.variable)}; ` +
+            'declare that variable or remove the part to clear this refusal',
         })
       if ('record' in part && !slots.has(part.record))
         ctx.addIssue({
           code: 'custom',
           path: ['headTemplates', index, 'parts', partIndex],
-          message: `head template names undeclared record slot ${JSON.stringify(part.record)}; declare that slot on a record template or remove the part to clear this refusal`,
+          message:
+            `head template names undeclared record slot ${JSON.stringify(part.record)}; ` +
+            'declare that slot on a record template or remove the part to clear this refusal',
         })
     })
   })

@@ -56,7 +56,8 @@ export async function resolveDocumentDayResult(resolution: AsOfResolution, optio
   if (!parsed.success) {
     throw refused(
       anchor,
-      `the day asked from was ${today} in ${zone}, but the host's anchor source returned an invalid date; make the source return a YYYY-MM-DD calendar date`,
+      `the day asked from was ${today} in ${zone}, but the host's anchor source returned an invalid date; ` +
+        'make the source return a YYYY-MM-DD calendar date',
     )
   }
   return { date: parsed.data, zone, kind: 'anchor', anchor, ...carryMoment('moment', options.hostMoment) }

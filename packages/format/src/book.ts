@@ -413,7 +413,9 @@ export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx
     ctx.addIssue({
       code: 'custom',
       path: ['numbering'],
-      message: `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their folios, or set numbering.printed.frontMatter or numbering.printed.body to false to share the system`,
+      message:
+        `front-matter and body numbering are both ${book.numbering.body}; the two must differ when both divisions print their ` +
+        'folios, or set numbering.printed.frontMatter or numbering.printed.body to false to share the system',
     })
   }
   for (const issue of bookParentIssues(book)) ctx.addIssue({ code: 'custom', ...issue })

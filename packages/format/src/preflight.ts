@@ -1,4 +1,4 @@
-import { withoutFields } from './closed-object.ts'
+import { isUnknownArray, withoutFields } from './closed-object.ts'
 import type { PreflightRegion } from './fill.ts'
 import { FIT_STRATEGIES } from './fit.ts'
 import type { FontFailure } from './fonts.ts'
@@ -52,7 +52,10 @@ export function slotFitCoverage(slots: Readonly<Record<string, unknown>>, marked
 }
 
 export function unmeasuredSlotsRefusalMessage(keys: readonly string[]): string {
-  return `Output was refused because overflow could not be measured for slots: ${keys.map((key) => `"${key}"`).join(', ')}. Ensure each filled slot frame becomes ready before the output deadline, or change the slot's overflow from 'refuse'.`
+  return (
+    `Output was refused because overflow could not be measured for slots: ${keys.map((key) => `"${key}"`).join(', ')}. ` +
+    `Ensure each filled slot frame becomes ready before the output deadline, or change the slot's overflow from 'refuse'.`
+  )
 }
 
 export function appendSlotOversetEntries(
@@ -280,7 +283,7 @@ export function boundPreflightReport(
       .flatMap(boundedPreflightRegion)
     return { pageCount: Math.min(pageCount, limits.pages), pages, fits, regions }
   }
-  const entries = Array.isArray(input.entries) ? input.entries : []
+  const entries = isUnknownArray(input.entries) ? input.entries : []
   const facts = boundedPreflightFacts(input.facts)
   const coverage = (() => {
     const countCoverage = (value: unknown, limit: number): PreflightCountCoverage | undefined => {

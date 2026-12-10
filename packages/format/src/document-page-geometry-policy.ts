@@ -28,13 +28,17 @@ export function pageGeometryIssues(facts: readonly PageGeometryFact[]): Document
     if (!fact.declaredNames.includes(fact.pageGeometry)) {
       issues.push({
         path: [...fact.path, 'pageGeometry'],
-        message: `Section "${fact.label}" names unknown page geometry "${fact.pageGeometry}"; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.`,
+        message:
+          `Section "${fact.label}" names unknown page geometry "${fact.pageGeometry}"; ` +
+          'declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.',
       })
     }
     if (fact.mode === 'continuous') {
       issues.push({
         path: [...fact.path, 'pageGeometry'],
-        message: `Section "${fact.label}" sets pageGeometry in a continuous book; use paginated layout, or remove pageGeometry to clear this refusal.`,
+        message:
+          `Section "${fact.label}" sets pageGeometry in a continuous book; ` +
+          'use paginated layout, or remove pageGeometry to clear this refusal.',
       })
     }
     return issues
