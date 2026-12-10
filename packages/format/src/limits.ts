@@ -332,4 +332,3 @@ export function fillLimitRefusal(template: string, actual: number): string {
   return template.split(LIMIT_ACTUAL_PLACEHOLDER).join(String(actual))
 }
 
-export { type LocalFontLimitFace, localFontLimitExceeded, localFontLimitRefusal } from './local-font-limits.ts'
