@@ -42,7 +42,7 @@ export interface PartNode {
   contents: boolean
   opens?: z.infer<typeof BookOpens> | undefined
   parentRules?: ParentRules | undefined
-  parents?: unknown | undefined
+  parents?: unknown
   conditions?: z.infer<(typeof NodeConditions)['conditions']> | undefined
   children: DocumentNode[]
 }
@@ -52,7 +52,7 @@ type SectionFieldValues = z.infer<z.ZodObject<typeof SectionFields>>
 export interface SectionNode extends SectionFieldValues {
   type: 'section'
   id?: string | undefined
-  orientation?: unknown | undefined
+  orientation?: unknown
   template?: string | undefined
   children: DocumentNode[]
 }

@@ -210,7 +210,7 @@ export function printedPagesIssues(value: PrintedPages): { path: (string | numbe
 
 export function pagePrintedPagesIssues(page: {
   scripts: 'refuse' | 'sandboxed'
-  print?: { margin?: unknown | undefined; bleed: number; marks: boolean } | undefined
+  print?: { margin?: unknown; bleed: number; marks: boolean } | undefined
   printedPages?: PrintedPages | undefined
 }): { path: (string | number)[]; message: string }[] {
   if (!page.printedPages) return []

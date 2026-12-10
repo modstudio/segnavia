@@ -55,13 +55,12 @@ export const BoardProperties = closedObject({
 const BoardShape = z.preprocess(
   (value) => {
     if (typeof value !== 'object' || value === null) return value
-    const board = value as { sections?: unknown | undefined }
+    const board = value as { sections?: unknown }
     return {
       ...board,
       sections: Array.isArray(board.sections)
         ? board.sections.map((section) => {
-            if (typeof section !== 'object' || section === null || !Array.isArray((section as { items?: unknown | undefined }).items))
-              return section
+            if (typeof section !== 'object' || section === null || !Array.isArray((section as { items?: unknown }).items)) return section
             const seen = new Set<unknown>()
             return {
               ...section,

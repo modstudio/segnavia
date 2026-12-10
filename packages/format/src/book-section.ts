@@ -247,7 +247,7 @@ interface NamedSection {
   label: string
   path: (string | number)[]
   parentRules?: ParentRules | undefined
-  legacyParents?: unknown | undefined
+  legacyParents?: unknown
   templated?: TemplatedSection | undefined
 }
 

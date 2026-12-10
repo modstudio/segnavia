@@ -155,7 +155,7 @@ describe('Cover', () => {
   })
 
   test('publishes the page Document input in the cover JSON Schema', () => {
-    const schema = jsonSchemas()['cover'] as { properties?: { page?: unknown | undefined } | undefined }
+    const schema = jsonSchemas()['cover'] as { properties?: { page?: unknown } | undefined }
     expect(schema.properties?.page).toMatchObject({
       type: 'object',
       properties: { type: { const: 'document' }, kind: expect.any(Object) },

@@ -10,7 +10,7 @@ export interface RefusalCause {
 export interface RefusalOptions {
   subject?: string | undefined
   refusals?: readonly RefusalCause[] | undefined
-  cause?: unknown | undefined
+  cause?: unknown
 }
 
 export class Refusal extends Error {

@@ -86,7 +86,7 @@ interface HeldToken {
   name: string
   type: string
   value: unknown
-  extensions?: unknown | undefined
+  extensions?: unknown
 }
 
 function objectAt(value: unknown, path: string): JsonObject {
