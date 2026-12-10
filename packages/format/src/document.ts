@@ -165,10 +165,6 @@ function refineNamedFields(
   }
 }
 
-function visibleTitle(document: z.infer<typeof DocumentShape>): boolean {
-  return document.metadata?.title !== undefined || document.title !== undefined
-}
-
 function documentNumberedSections(document: DocumentShapeValue): SectionNumberingFact[] {
   const sections: SectionNumberingFact[] = []
   const collect = (nodes: DocumentNodeValue[], division: 'front' | 'body' | 'end', path: (string | number)[]): void => {
@@ -221,7 +217,7 @@ function refineDefinitions(document: DocumentShapeValue, profile: DocumentProfil
 }
 
 function requirementPresent(document: DocumentShapeValue, requirement: string): boolean {
-  if (requirement === 'title') return visibleTitle(document)
+  if (requirement === 'title') return document.metadata?.title !== undefined || document.title !== undefined
   if (requirement === 'mode') return document.mode !== undefined
   if (requirement === 'page.body') return document.children[0]?.type === 'page' && document.children[0].body !== undefined
   if (requirement === 'parentPages') return document.parentPages.length > 0

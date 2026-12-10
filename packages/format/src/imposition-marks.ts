@@ -27,7 +27,7 @@ interface ImpositionMarkInput {
   available: number
   horizontal: boolean
   direction: -1 | 1
-  dashed?: boolean
+  dashed?: boolean | undefined
 }
 
 function addMark({ result, edge, cutPosition, start, available, horizontal, direction, dashed = false }: ImpositionMarkInput): void {
