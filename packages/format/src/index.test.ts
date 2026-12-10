@@ -123,16 +123,21 @@ describe('deck', () => {
   })
 
   test('url slide cues are checked against their declared annotation count', () => {
-    const slide = (annotationCount?: number, annotation = 1) => ({
+    const slide = (annotationCount: number, annotation = 1) => ({
       id: 'served',
-      content: { kind: 'url' as const, src: 'served.html', ...(annotationCount === undefined ? {} : { annotationCount }) },
+      content: { kind: 'url' as const, src: 'served.html', annotationCount },
       narration: narration([{ word: 0, annotation }]),
     })
+    const slideWithoutCount = {
+      id: 'served',
+      content: { kind: 'url' as const, src: 'served.html' },
+      narration: narration([{ word: 0, annotation: 1 }]),
+    }
     expect(Deck.safeParse({ title: 'T', slides: [slide(2)] }).success).toBe(true)
     expect(Deck.safeParse({ title: 'T', slides: [slide(1)] }).error?.issues[0]?.message).toContain(
       'names annotation 1, but the slide has 1',
     )
-    expect(Deck.safeParse({ title: 'T', slides: [slide()] }).error?.issues[0]?.message).toContain(
+    expect(Deck.safeParse({ title: 'T', slides: [slideWithoutCount] }).error?.issues[0]?.message).toContain(
       'declare annotationCount on the url slide',
     )
   })

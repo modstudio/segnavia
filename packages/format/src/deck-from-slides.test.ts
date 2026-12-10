@@ -97,11 +97,9 @@ describe('deckFromSlides', () => {
       phone: { src: 'cover-phone.png', shot: { ...shot, key: 'cover-phone', file: 'cover-phone.png' } },
     }
     const optionalValues = { deviceShots, fit: 'cover', frame: true } as const
-    const directContent = SlideContent.options[0]
-    const shotContent = directContent.options.find((option) => option.shape.kind.value === 'shot')
-    if (!shotContent) throw new Error('the slide content schema needs a shot variant')
+    const shotContent = SlideContent.options[0].options[2]
     const optionalKeys = Object.entries(shotContent.shape)
-      .filter(([, schema]) => schema.isOptional())
+      .filter(([, schema]) => schema.safeParse(undefined).success)
       .map(([key]) => key)
 
     expect(optionalKeys.sort()).toEqual(Object.keys(optionalValues).sort())

@@ -205,7 +205,8 @@ describe('bookParentPages', () => {
       },
       { name: BOOK_PARENT_NAMES.blank, regions: {} },
     ])
-    expect(parents.every((parent) => parent.margin !== margin && parent.margin?.blockStart === margin.blockStart)).toBe(true)
+    expect(parents.every((parent) => parent.margin !== margin)).toBe(true)
+    expect(parents.every((parent) => parent.margin?.blockStart === margin.blockStart)).toBe(true)
   })
 
   test('merges inherited regions by name', () => {
