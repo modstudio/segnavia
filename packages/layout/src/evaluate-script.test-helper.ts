@@ -1,16 +1,20 @@
 let importSequence = 0
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
 function moduleRecord(value: unknown, names: readonly string[], functionsOnly: boolean): object {
-  if (value === null || typeof value !== 'object' || Array.isArray(value))
-    throw new Error('Serialized script did not export a module object.')
-  const wrapperDefault = Object.entries(value).find(([key]) => key === 'default')?.[1]
+  if (!isRecord(value)) throw new Error('Serialized script did not export a module object.')
+  const wrapperDefault = value['default']
   if (Object.hasOwn(value, '__esModule') && wrapperDefault !== null && typeof wrapperDefault === 'object')
     return moduleRecord(wrapperDefault, names, functionsOnly)
   for (const name of names) {
     const entry = Object.entries(value).find(([key]) => key === name)
     if (!entry || (functionsOnly && typeof entry[1] !== 'function'))
       throw new Error(
-        `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function' : ''}; exports: ${Object.keys(value).join(',')}; default: ${typeof wrapperDefault} ${String(wrapperDefault).slice(0, 80)}.`,
+        `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function' : ''}; ` +
+          `exports: ${Object.keys(value).join(',')}; default: ${typeof wrapperDefault} ${String(wrapperDefault).slice(0, 80)}.`,
       )
   }
   return value

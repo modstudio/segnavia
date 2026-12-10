@@ -366,11 +366,12 @@ export function breakLines(
 }
 
 function penaltyBoundary(item: Item | undefined): Penalty {
+  const flagged = item?.type === 'penalty' ? item.flagged : undefined
   return {
     type: 'penalty',
     width: item?.type === 'penalty' ? item.width : 0,
     penalty: Number.NEGATIVE_INFINITY,
-    flagged: item?.type === 'penalty' && item.flagged,
+    ...(flagged === undefined ? {} : { flagged }),
   }
 }
 

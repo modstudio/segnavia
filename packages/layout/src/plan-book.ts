@@ -31,14 +31,13 @@ export function numberVariableValue(
   document: VariableDocumentFacts,
 ): string {
   return variableValue(variable, {
-    folio: folios.folios[index],
-    documentFolio: documents.documentFolios[index],
+    ...(folios.folios[index] === undefined ? {} : { folio: folios.folios[index] }),
+    ...(documents.documentFolios[index] === undefined ? {} : { documentFolio: documents.documentFolios[index] }),
     numberingTotal: folios.numberingTotals[index] ?? '',
     documentTotal: documents.documentTotal,
-    recordIndex: record?.index,
-    recordCount: record?.count,
+    ...(record === undefined ? {} : { recordIndex: record.index, recordCount: record.count }),
     recordFolio: recordFolio ?? '',
-    recordTotal: documents.recordTotals[page.flow],
+    ...(documents.recordTotals[page.flow] === undefined ? {} : { recordTotal: documents.recordTotals[page.flow] }),
     document,
   })
 }

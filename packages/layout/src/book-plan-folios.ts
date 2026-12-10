@@ -15,14 +15,14 @@ export interface BookPlanPage {
 
 export interface BookPlanSection {
   id: string
-  numbering?: SectionNumbering
-  record?: RecordFacts
+  numbering?: SectionNumbering | undefined
+  record?: RecordFacts | undefined
 }
 
 export interface BookPlanNumbering {
   frontMatter: NumberSystem
   body: NumberSystem
-  printed?: ReturnType<typeof divisionNumbering>['printed']
+  printed?: ReturnType<typeof divisionNumbering>['printed'] | undefined
 }
 
 export interface BookPlanFolioResult {
@@ -50,7 +50,7 @@ export function bookPlanFolios(
       return {
         numbering: {
           system: numbering[division],
-          printed: divisionPrints(numbering, division),
+          printed: divisionPrints(numbering.printed === undefined ? {} : { printed: numbering.printed }, division),
           start: start ?? 1,
           restart:
             start !== undefined ? firstNonBlankPage.get(page.flow) === index : index === 0 || page.sequence !== pages[index - 1]?.sequence,

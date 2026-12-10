@@ -1,8 +1,6 @@
 import {
   fingerprintValue,
   type Measurements,
-  type PaginateLine,
-  type PaginateWindow,
   PLAN_VERSION,
   type PlanPage,
   type Plan as SavedPlan,
@@ -12,128 +10,21 @@ import { pageBlockRange } from './page-block-range.ts'
 import type { PaginateUnit } from './paginate-types.ts'
 import { resolveVariablesAcrossPages } from './paginate-variables.ts'
 import type { BookPlan } from './plan-book.ts'
+import {
+  breaksOf,
+  consumedLines,
+  consumedNotes,
+  flowingFlow,
+  flowRemainders,
+  inputFingerprint,
+  lineInWindow,
+  noteRemainders,
+  pageFingerprint,
+  startOf,
+  withoutLineBoxes,
+} from './plan-save-fingerprint.ts'
 
 export type ReplayPlanResult = { ok: true; plan: BookPlan } | { ok: false; page: number; refusal: string }
-
-function withoutLineBoxes(measurements: Measurements) {
-  const { fits, properties, geometryParents: _geometryParents, pageGeometries: _pageGeometries, ...stable } = measurements
-  return {
-    ...stable,
-    ...(fits.length > 0 ? { fits } : {}),
-    ...(properties.length > 0 ? { properties } : {}),
-    flows: measurements.flows.map(({ pageGeometry: _pageGeometry, ...flow }) =>
-      flow.kind === 'fixed' ? flow : { ...flow, blocks: flow.blocks.map(({ lines: _lines, variables: _variables, ...block }) => block) },
-    ),
-    notes: measurements.notes.map(({ lines: _lines, ...note }) => note),
-  }
-}
-
-function breaksOf(measurements: Measurements): string[] {
-  return measurements.flows.flatMap((flow) =>
-    flow.kind === 'fixed' ? [] : flow.blocks.flatMap((block) => (block.breakBefore && block.id !== undefined ? [block.id] : [])),
-  )
-}
-
-function inputFingerprint(measurements: Measurements, numbering: BookPlanNumbering): string {
-  return fingerprintValue({ measurements: withoutLineBoxes(measurements), numbering })
-}
-
-function lineInWindow(line: PaginateLine, window: PaginateWindow): boolean {
-  return line.top >= window.start && line.bottom <= window.end
-}
-
-function flowingFlow(measurements: Measurements, id: string) {
-  const flow = measurements.flows.find((candidate) => candidate.id === id)
-  return flow?.kind === 'fixed' ? undefined : flow
-}
-
-function startOf(measurements: Measurements, page: Pick<PlanPage, 'windows'>): PlanPage['start'] {
-  return pageBlockRange(measurements.flows, page).first
-}
-
-function consumedLines(measurements: Measurements, page: Pick<PlanPage, 'windows'>) {
-  return page.windows.map((window) => {
-    const flow = flowingFlow(measurements, window.flow)
-    return {
-      flow: window.flow,
-      lines:
-        flow?.blocks.flatMap((block, blockIndex) =>
-          block.lines.flatMap((line, lineIndex) => (lineInWindow(line, window) ? [{ block: blockIndex, line: lineIndex, box: line }] : [])),
-        ) ?? [],
-    }
-  })
-}
-
-function consumedNotes(measurements: Measurements, page: Pick<PlanPage, 'notes'>) {
-  return page.notes.map((fragment) => {
-    const note = measurements.notes.find((candidate) => candidate.id === fragment.id)
-    return {
-      id: fragment.id,
-      series: fragment.series,
-      start: fragment.start,
-      end: fragment.end,
-      lines: note?.lines.slice(fragment.start, fragment.end) ?? [],
-    }
-  })
-}
-
-function flowRemainders(measurements: Measurements, pages: Pick<PlanPage, 'windows'>[], pageIndex: number) {
-  return measurements.flows.flatMap((flow) => {
-    if (flow.kind === 'fixed') return []
-    const last = pages.reduce((found, page, index) => (page.windows.some((window) => window.flow === flow.id) ? index : found), -1)
-    if (last !== pageIndex) return []
-    const lines = flow.blocks.flatMap((block, blockIndex) =>
-      block.lines.flatMap((line, lineIndex) =>
-        pages.every((page) => page.windows.every((window) => window.flow !== flow.id || !lineInWindow(line, window)))
-          ? [{ block: blockIndex, line: lineIndex, box: line }]
-          : [],
-      ),
-    )
-    return [{ flow: flow.id, lines }]
-  })
-}
-
-function noteRemainders(measurements: Measurements, pages: Pick<PlanPage, 'notes'>[], pageIndex: number) {
-  return measurements.notes.flatMap((note) => {
-    const last = pages.reduce((found, page, index) => (page.notes.some((fragment) => fragment.id === note.id) ? index : found), -1)
-    if (last !== pageIndex) return []
-    const lines = note.lines.flatMap((line, lineIndex) =>
-      pages.every((page) =>
-        page.notes.every((fragment) => fragment.id !== note.id || lineIndex < fragment.start || lineIndex >= fragment.end),
-      )
-        ? [{ line: lineIndex, box: line }]
-        : [],
-    )
-    return [{ id: note.id, lines }]
-  })
-}
-
-function pageFingerprint(
-  measurements: Measurements,
-  page: Pick<PlanPage, 'role' | 'blank' | 'windows' | 'notes' | 'pageGeometry' | 'parent' | 'variables'>,
-  pages: Pick<PlanPage, 'windows' | 'notes'>[],
-  pageIndex: number,
-): string {
-  return fingerprintValue({
-    ...(page.pageGeometry === undefined
-      ? {}
-      : {
-          pageGeometry: page.pageGeometry,
-          paper: measurements.pageGeometries?.[page.pageGeometry],
-          parent: measurements.geometryParents?.[page.pageGeometry]?.[page.parent],
-        }),
-    role: page.role,
-    parentName: page.parent,
-    blank: page.blank,
-    variables: page.variables,
-    lines: consumedLines(measurements, page),
-    notes: consumedNotes(measurements, page),
-    remainder: {
-      flows: flowRemainders(measurements, pages, pageIndex),
-      notes: noteRemainders(measurements, pages, pageIndex),
-    },
-  })
-}
 
 function validatePageGeometry(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
   const flow = measurements.flows.find((candidate) => candidate.id === page.flow)

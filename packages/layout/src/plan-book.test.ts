@@ -2,9 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { bookPlanDocumentNumbers } from './book-plan-document-numbers.ts'
 import { bookPlanFolios } from './book-plan-folios.ts'
 import { resolveHeadTemplate } from './head-template.ts'
+import { successfulPlan } from './layout-test-values.test-helper.ts'
 import { block, flow, input, settings } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 import { planBook } from './plan-book.ts'
+
+function expectedPageVariables(folio: string | null | undefined, total: string): Record<string, string> {
+  return { ...(folio ? { 'segnavia:folio': folio } : {}), 'segnavia:pages-total': total }
+}
 
 describe('planBook', () => {
   test.each([
@@ -14,6 +19,7 @@ describe('planBook', () => {
       frontMatter: 'roman-lower' as const,
       body: 'arabic' as const,
       expectedFolios: ['i', null, '1'],
+      expectedTotal: '1',
     },
     {
       name: 'right-to-left Hebrew',
@@ -21,8 +27,15 @@ describe('planBook', () => {
       frontMatter: 'hebrew' as const,
       body: 'hebrew' as const,
       expectedFolios: ['א', null, 'א'],
+      expectedTotal: 'א',
     },
-  ])('combines the existing pagination and folio plans for $name books', ({ direction, frontMatter, body, expectedFolios }) => {
+  ])('combines the existing pagination and folio plans for $name books', ({
+    direction,
+    frontMatter,
+    body,
+    expectedFolios,
+    expectedTotal,
+  }) => {
     const measurements = input({
       flows: [
         flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'),
@@ -34,24 +47,20 @@ describe('planBook', () => {
     const folios = bookPlanFolios(paginated.pages, { frontMatter, body })
     const documentNumbers = bookPlanDocumentNumbers(paginated.pages, { frontMatter, body }, measurements.flows)
     const result = planBook(measurements, { frontMatter, body })
-    const total = direction === 'ltr' ? '1' : 'א'
     expect(result).toEqual({
       ok: true,
       plan: {
         version: 9,
         pages: paginated.pages.map((page, index) => ({
           ...page,
-          variables: {
-            ...(expectedFolios[index] ? { 'segnavia:folio': expectedFolios[index] } : {}),
-            'segnavia:pages-total': folios.numberingTotals[index] ?? '',
-          },
+          variables: expectedPageVariables(expectedFolios[index], folios.numberingTotals[index] ?? ''),
         })),
         ...folios,
         ...documentNumbers,
       },
     })
-    expect(result.ok && result.plan.folios).toEqual([...expectedFolios])
-    expect(result.ok && result.plan.total).toBe(total)
+    expect(successfulPlan(result).folios).toEqual([...expectedFolios])
+    expect(successfulPlan(result).total).toBe(expectedTotal)
   })
 
   test('returns pagination refusals instead of a partial plan', () => {
@@ -83,7 +92,7 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(result.ok && result.plan.pages.filter((page) => page.flow === 'record').map((page) => page.variables)).toEqual([
+    expect(successfulPlan(result).pages.filter((page) => page.flow === 'record').map((page) => page.variables)).toEqual([
       {
         folio: '1',
         'document-folio': '3',
@@ -116,7 +125,7 @@ describe('planBook', () => {
       flows: [{ ...flow('record', 'chapter', [block('text', 'p', 1, 1, 1, 0)]), record: { index: 3, count: 10 } }],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'hebrew' })
-    expect(result.ok && result.plan.pages[0]?.variables).toMatchObject({ index: '3', count: 'י' })
+    expect(successfulPlan(result).pages[0]?.variables).toMatchObject({ index: '3', count: 'י' })
   })
 
   test('resolves document metadata variables identically on every page', () => {
@@ -130,7 +139,7 @@ describe('planBook', () => {
       flows: [flow('chapter', 'chapter', [block('text', 'p', 1, 1, 6, 0)])],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(result.ok && result.plan.pages.map(({ variables }) => variables)).toEqual([
+    expect(successfulPlan(result).pages.map(({ variables }) => variables)).toEqual([
       expect.objectContaining({ title: 'The Book', authors: 'Ada and Ben', edition: 'Second' }),
       expect.objectContaining({ title: 'The Book', authors: 'Ada and Ben', edition: 'Second' }),
     ])
@@ -153,8 +162,7 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    if (!result.ok) throw new Error(result.refusals[0]?.message)
-    const values = result.plan.pages[0]?.variables ?? {}
+    const values = successfulPlan(result).pages[0]?.variables ?? {}
     expect(
       resolveHeadTemplate(
         { name: 'book', parts: [{ variable: 'book-title' }], separator: '', dropEmpty: true, collapseEqual: true },
@@ -188,7 +196,7 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(result.ok && result.plan.pages.filter((page) => page.flow === 'record').map((page) => page.variables)).toEqual([
+    expect(successfulPlan(result).pages.filter((page) => page.flow === 'record').map((page) => page.variables)).toEqual([
       { 'record-pages': '2', 'segnavia:pages-total': '2' },
       { 'record-folio': '2', 'record-pages': '2', 'segnavia:folio': '1', 'segnavia:pages-total': '1' },
     ])
@@ -214,7 +222,7 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(result.ok && result.plan.pages[0]?.variables).toEqual({
+    expect(successfulPlan(result).pages[0]?.variables).toEqual({
       opening: 'First line',
       closing: 'Middle',
       'segnavia:folio': '1',

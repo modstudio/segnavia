@@ -5,12 +5,15 @@ export function escapeHeadTemplateHtml(value: string): string {
 }
 
 export function resolveHeadTemplate(
-  template: HeadTemplate,
-  variables: Readonly<Record<string, string>>,
-  recordSlots: Readonly<Record<string, string | undefined>>,
-  direction?: Direction,
-  lang?: string,
+  ...args: [
+    template: HeadTemplate,
+    variables: Readonly<Record<string, string>>,
+    recordSlots: Readonly<Record<string, string | undefined>>,
+    direction?: Direction,
+    lang?: string,
+  ]
 ): string {
+  const [template, variables, recordSlots, direction, lang] = args
   const values = template.parts.map((part) => {
     if ('variable' in part) return Object.hasOwn(variables, part.variable) ? (variables[part.variable] ?? '') : ''
     return Object.hasOwn(recordSlots, part.record) ? (recordSlots[part.record] ?? '') : ''

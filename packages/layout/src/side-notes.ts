@@ -16,12 +16,15 @@ export interface PageSideNotes {
 }
 
 function placePageSideNotes(
-  measurements: Measurements,
-  page: Plan['pages'][number],
-  pageIndex: number,
-  settings: SideNotes,
-  result: PageSideNotes[],
+  ...args: [
+    measurements: Measurements,
+    page: Plan['pages'][number],
+    pageIndex: number,
+    settings: SideNotes,
+    result: PageSideNotes[],
+  ]
 ): void {
+  const [measurements, page, pageIndex, settings, result] = args
   for (const window of page.windows) {
     const flow = measurements.flows.find((candidate) => candidate.id === window.flow)
     for (const note of flow?.sideNotes ?? []) {
@@ -54,5 +57,7 @@ export function stackDownward(items: readonly { top: number; height: number }[],
 }
 
 export function placeSideNotesScript(): string {
-  return `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n${placeSideNotes.toString()}\n${stackDownward.toString()}\nvar placeSideNotes=${placeSideNotes.name};var stackDownward=${stackDownward.name};`
+  return `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n` +
+    `${placeSideNotes.toString()}\n${stackDownward.toString()}\n` +
+    `var placeSideNotes=${placeSideNotes.name};var stackDownward=${stackDownward.name};`
 }

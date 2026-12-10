@@ -1,15 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { Plan as SavedPlan } from '@segnavia/format'
 import { block, flow, input, settings } from './paginate-book.test-helper.ts'
+import { defined, failedReplay, flowingAt, successfulPlan, successfulReplay } from './layout-test-values.test-helper.ts'
 import { planBook } from './plan-book.ts'
 import { replayPlan, savePlan } from './plan-save.ts'
 
 const numbering = { frontMatter: 'roman-lower' as const, body: 'hebrew' as const }
 
 function planned(measurements: ReturnType<typeof input>) {
-  const result = planBook(measurements, numbering)
-  if (!result.ok) throw new Error(result.refusals[0]?.message)
-  return result.plan
+  return successfulPlan(planBook(measurements, numbering))
 }
 
 function hebrewMeasurements() {
@@ -57,17 +56,15 @@ describe('saved book plans', () => {
         records: saved.records,
       },
     })
-    if (replayed.ok) expect(replayed.plan.pages).toBe(saved.pages)
+    expect(successfulReplay(replayed).pages).toBe(saved.pages)
   })
 
   test('refuses the first changed line-box page and names its block', () => {
     const measurements = hebrewMeasurements()
     const saved = savePlan(measurements, planned(measurements), numbering)
     const changed = structuredClone(measurements)
-    const chapter = changed.flows[0]
-    if (!chapter || chapter.kind === 'fixed') throw new Error('missing flowing fixture')
-    const line = chapter.blocks[0]?.lines[6]
-    if (!line) throw new Error('missing fixture line')
+    const chapter = flowingAt(changed, 0)
+    const line = defined(chapter.blocks[0]?.lines[6], 'Missing fixture line.')
     line.bottom += 1
 
     expect(replayPlan(changed, saved, numbering)).toEqual({
@@ -88,10 +85,8 @@ describe('saved book plans', () => {
     })
     const saved = savePlan(measurements, planned(measurements), numbering)
     const changed = structuredClone(measurements)
-    const chapter = changed.flows[0]
-    if (!chapter || chapter.kind === 'fixed') throw new Error('missing flowing fixture')
-    const setPoint = chapter.blocks[0]?.variables?.[0]
-    if (!setPoint) throw new Error('missing variable fixture')
+    const chapter = flowingAt(changed, 0)
+    const setPoint = defined(chapter.blocks[0]?.variables?.[0], 'Missing variable fixture.')
     setPoint.value = 'After'
 
     expect(replayPlan(changed, saved, numbering)).toEqual({
@@ -126,8 +121,7 @@ describe('saved book plans', () => {
     const measurements = hebrewMeasurements()
     const saved = savePlan(measurements, planned(measurements), numbering)
     const changed = structuredClone(measurements)
-    const chapter = changed.flows[0]
-    if (!chapter || chapter.kind === 'fixed') throw new Error('missing flowing fixture')
+    const chapter = flowingAt(changed, 0)
     chapter.blocks[0]?.lines.push({ top: 120, bottom: 130 })
 
     expect(replayPlan(changed, saved, numbering)).toEqual({
@@ -140,8 +134,7 @@ describe('saved book plans', () => {
   test('replays a flow whose saved baseline already has an unconsumed line', () => {
     const measurements = hebrewMeasurements()
     const plan = planned(measurements)
-    const chapter = measurements.flows[0]
-    if (!chapter || chapter.kind === 'fixed') throw new Error('missing flowing fixture')
+    const chapter = flowingAt(measurements, 0)
     chapter.blocks[0]?.lines.push({ top: 120, bottom: 130 })
     const saved = savePlan(measurements, plan, numbering)
     expect(replayPlan(measurements, saved, numbering)).toMatchObject({ ok: true })
@@ -230,8 +223,7 @@ describe('saved book plans', () => {
     const saved = savePlan(measurements, planned(measurements), numbering)
     expect(replayPlan(measurements, SavedPlan.parse(saved), numbering).ok).toBe(true)
     const changed = structuredClone(measurements)
-    const second = changed.flows[1]
-    if (!second) throw new Error('missing second flow')
+    const second = defined(changed.flows[1], 'Missing second flow.')
     delete second.pageGeometry
     const secondPage = saved.pages.findIndex((page) => page.flow === 'two') + 1
     expect(replayPlan(changed, saved, numbering)).toEqual({
@@ -245,23 +237,20 @@ describe('saved book plans', () => {
     const measurements = hebrewMeasurements()
     const saved = savePlan(measurements, planned(measurements), numbering)
     const stale = structuredClone(saved)
-    const start = stale.pages[1]?.start
-    if (!start) throw new Error('missing saved start')
+    const start = defined(stale.pages[1]?.start, 'Missing saved start.')
     start.block = 4
     const replayed = replayPlan(measurements, stale, numbering)
     expect(replayed.ok).toBe(false)
-    if (!replayed.ok) {
-      expect(replayed.page).toBe(2)
-      expect(replayed.refusal).toMatch(/pages.1.start.block.*outside flow.*clear this refusal/)
-    }
+    const refused = failedReplay(replayed)
+    expect(refused.page).toBe(2)
+    expect(refused.refusal).toMatch(/pages.1.start.block.*outside flow.*clear this refusal/)
   })
 
   test('refuses a saved page whose flow is not measured, before the composer selects by it', () => {
     const measurements = hebrewMeasurements()
     const saved = savePlan(measurements, planned(measurements), numbering)
     const forged = structuredClone(saved)
-    const page = forged.pages[1]
-    if (!page) throw new Error('missing saved page')
+    const page = defined(forged.pages[1], 'Missing saved page.')
     page.flow = 'other"]'
 
     expect(replayPlan(measurements, forged, numbering)).toEqual({
@@ -275,8 +264,7 @@ describe('saved book plans', () => {
     const measurements = hebrewMeasurements()
     const saved = savePlan(measurements, planned(measurements), numbering)
     const stale = structuredClone(saved)
-    const start = stale.pages[1]?.start
-    if (!start) throw new Error('missing saved start')
+    const start = defined(stale.pages[1]?.start, 'Missing saved start.')
     start.line += 1
 
     expect(replayPlan(measurements, stale, numbering)).toEqual({
