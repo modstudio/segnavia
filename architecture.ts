@@ -264,4 +264,5 @@ export const STRICT_SOURCE_ROOTS: readonly StrictSourceRoot[] = [
   'packages/html-editor',
   'packages/markdown-editor',
   'packages/layout',
+  'packages/format',
 ]
