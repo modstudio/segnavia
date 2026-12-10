@@ -85,11 +85,7 @@ function finishColumnRun(state: ColumnState, placed: PaginateUnit[], bottom: num
   if (bottom > state.lowest) state.lowest = bottom
 }
 
-function layoutColumnRun(
-  state: ColumnState,
-  placed: PaginateUnit[],
-  range: { from: number; to: number; columns: number },
-): void {
+function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], range: { from: number; to: number; columns: number }): void {
   const { from, to, columns } = range
   const startY = columnBeginY(state, placed, from)
   if (columns <= 1) {

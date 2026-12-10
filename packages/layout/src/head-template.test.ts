@@ -13,9 +13,7 @@ describe('resolveHeadTemplate', () => {
         direction: 'ltr',
         lang: 'en',
       }),
-    ).toContain(
-      'Category</bdi><span dir="ltr"> › </span><bdi dir="ltr">Article',
-    )
+    ).toContain('Category</bdi><span dir="ltr"> › </span><bdi dir="ltr">Article')
     expect(
       resolveHeadTemplate(template, {
         variables: { category: 'Category', article: '' },

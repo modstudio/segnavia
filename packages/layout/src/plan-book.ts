@@ -27,9 +27,9 @@ export function numberVariableValue(
   context: {
     recordFolio: string | null
     record: { index: number; count: number } | undefined
-    folios: BookPlanFolioResult,
-    documents: BookPlanDocumentNumbers,
-    document: VariableDocumentFacts,
+    folios: BookPlanFolioResult
+    documents: BookPlanDocumentNumbers
+    document: VariableDocumentFacts
   },
 ): string {
   const { recordFolio, record, folios, documents, document } = context
@@ -50,10 +50,10 @@ export function pagesWithNumberVariables(
   variables: readonly Variable[],
   numbering: BookPlanNumbering,
   context: {
-    folios: BookPlanFolioResult,
-    documents: BookPlanDocumentNumbers,
-    sections?: readonly BookPlanSection[] | undefined,
-    document?: VariableDocumentFacts | undefined,
+    folios: BookPlanFolioResult
+    documents: BookPlanDocumentNumbers
+    sections?: readonly BookPlanSection[] | undefined
+    document?: VariableDocumentFacts | undefined
   },
 ): PaginateBookPage[] {
   const { folios, documents, sections = [], document = {} } = context
@@ -72,18 +72,13 @@ export function pagesWithNumberVariables(
     const resolved = { ...page.variables }
     for (const variable of variables) {
       if (variable.kind === 'text') continue
-      const value = numberVariableValue(
-        variable,
-        page,
-        index,
-        {
-          recordFolio: numberPages.recordFolios[index] ?? null,
-          record: recordsByFlow.get(page.flow),
-          folios,
-          documents,
-          document,
-        },
-      )
+      const value = numberVariableValue(variable, page, index, {
+        recordFolio: numberPages.recordFolios[index] ?? null,
+        record: recordsByFlow.get(page.flow),
+        folios,
+        documents,
+        document,
+      })
       if (value) resolved[variable.name] = value
     }
     return { ...page, variables: resolved }
@@ -99,12 +94,12 @@ function planBookWithVersion(
   if (paginated.refusals.length > 0) return { ok: false, refusals: paginated.refusals }
   const numbered = bookPlanFolios(paginated.pages, numbering, measurements.flows)
   const documentNumbers = bookPlanDocumentNumbers(paginated.pages, numbering, measurements.flows)
-  const pages = pagesWithNumberVariables(
-    paginated.pages,
-    measurements.variables,
-    numbering,
-    { folios: numbered, documents: documentNumbers, sections: measurements.flows, document: measurements.document },
-  )
+  const pages = pagesWithNumberVariables(paginated.pages, measurements.variables, numbering, {
+    folios: numbered,
+    documents: documentNumbers,
+    sections: measurements.flows,
+    document: measurements.document,
+  })
   return { ok: true, plan: { version, pages, ...numbered, ...documentNumbers } }
 }
 

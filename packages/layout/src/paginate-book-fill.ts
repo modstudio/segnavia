@@ -9,8 +9,8 @@ import type {
   PaginateBookRefusal,
   PaginateBookResult,
   PaginatePageFill,
-  PaginatePageRequest,
   PaginatePageNote,
+  PaginatePageRequest,
   PaginateUnit,
 } from './paginate-types.ts'
 import { resolveVariablesAcrossPages } from './paginate-variables.ts'

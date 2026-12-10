@@ -32,9 +32,7 @@ export function equalAlertLabels(left: Partial<AlertLabels> | undefined, right: 
   return equalValue(left, right)
 }
 
-export function normalizeAlertLabels(
-  value: Partial<Record<keyof AlertLabels, unknown>> | undefined,
-): Partial<AlertLabels> | undefined {
+export function normalizeAlertLabels(value: Partial<Record<keyof AlertLabels, unknown>> | undefined): Partial<AlertLabels> | undefined {
   return value && Object.fromEntries(Object.entries(value).map(([kind, label]) => [kind, String(label)]))
 }
 

@@ -3,12 +3,7 @@ import type { Measurements, Plan } from '@segnavia/format'
 import { evaluateScript } from './evaluate-script.test-helper.ts'
 import { layoutScript } from './layout-script.ts'
 import { defined, flowingAt } from './layout-test-values.test-helper.ts'
-import {
-  lineKeyedLabels,
-  lineKeyedLabelsScript,
-  numberLines,
-  resolveMarginSide,
-} from './line-numbers.ts'
+import { lineKeyedLabels, lineKeyedLabelsScript, numberLines, resolveMarginSide } from './line-numbers.ts'
 
 function fixtures() {
   const blocks = [

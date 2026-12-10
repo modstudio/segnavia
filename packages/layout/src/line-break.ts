@@ -197,9 +197,7 @@ function candidateNode(previous: Node, point: Breakpoint, start: number, context
     previous,
     line: previous.line + 1,
     ratio: measured.ratio,
-    demerits:
-      previous.demerits +
-      lineDemerits(previous, point, { ratio: measured.ratio, adjustmentBadness: measured.badness, settings }),
+    demerits: previous.demerits + lineDemerits(previous, point, { ratio: measured.ratio, adjustmentBadness: measured.badness, settings }),
     fitness,
   }
 }

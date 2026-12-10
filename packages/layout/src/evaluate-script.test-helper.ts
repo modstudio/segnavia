@@ -10,11 +10,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function moduleRecord<Template extends Record<string, unknown>>(
-  value: unknown,
-  template: Template,
-  functionsOnly: boolean,
-): Template {
+function moduleRecord<Template extends Record<string, unknown>>(value: unknown, template: Template, functionsOnly: boolean): Template {
   if (!isRecord(value)) throw new Error('Serialized script did not export a module object.')
   const names = Object.keys(template)
   const defaultKey = 'default'
@@ -26,8 +22,7 @@ function moduleRecord<Template extends Record<string, unknown>>(
     const entry = Object.entries(value).find(([key]) => key === name)
     const expected = template[name]
     const wrongFunction =
-      functionsOnly &&
-      (typeof entry?.[1] !== 'function' || typeof expected !== 'function' || entry[1].length !== expected.length)
+      functionsOnly && (typeof entry?.[1] !== 'function' || typeof expected !== 'function' || entry[1].length !== expected.length)
     if (!entry || wrongFunction)
       throw new Error(
         `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function with matching arity' : ''}; ` +

@@ -105,9 +105,9 @@ function appendCountedWindowLines(
   measurements: Measurements,
   window: NumberWindow,
   context: {
-    pageIndex: number,
-    settings: ResolvedLineNumbers,
-    state: { counter: number; previousFlow: string | undefined; previousChapter: number | undefined },
+    pageIndex: number
+    settings: ResolvedLineNumbers
+    state: { counter: number; previousFlow: string | undefined; previousChapter: number | undefined }
   },
 ): void {
   const { pageIndex, settings, state } = context

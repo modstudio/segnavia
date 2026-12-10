@@ -28,8 +28,8 @@ import type {
   PaginateBookResult,
   PaginateFlow,
   PaginatePageFill,
-  PaginatePageRequest,
   PaginatePageNote,
+  PaginatePageRequest,
   PaginateSequence as Sequence,
 } from './paginate-types.ts'
 import { finishedPaginateResult } from './parent-selection.ts'

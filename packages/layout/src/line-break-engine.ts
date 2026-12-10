@@ -115,9 +115,7 @@ export function breakLinesWith(
   for (const chunkEnd of chunkEnds(items, chunkItems)) {
     const chunk = items.slice(itemOffset, chunkEnd + 1)
     if (chunkEnd < items.length - 1) chunk[chunk.length - 1] = penaltyBoundary(chunk.at(-1))
-    const end = passes
-      .map((pass) => solve(chunk, widths, pass, { widthOffset, initial: prior, infiniteBadness }))
-      .find(Boolean)
+    const end = passes.map((pass) => solve(chunk, widths, pass, { widthOffset, initial: prior, infiniteBadness })).find(Boolean)
     if (!end) break
     const lines = chosenNodes(end)
     appendLineResults(output, chunk, lines, { widths, widthOffset, itemOffset, base, infiniteBadness })
