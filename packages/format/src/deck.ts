@@ -16,8 +16,8 @@ import { Brand, StyleSheet } from './style-sheet.ts'
 import { MAX_SLIDE_TIMING_MS, SlideTiming, slideTimingIssues } from './timing.ts'
 import { Transition } from './transition.ts'
 
-export { Box, ImageFit, MeasuredSize, PixelSize, Point }
 export { deckLimitsExceeded, exceedsLimits } from './deck-limits.ts'
+export { Box, ImageFit, MeasuredSize, PixelSize, Point }
 
 // One annotation as measured on its element at capture time, in the shot's
 // CSS pixels. It belongs to the image it was measured on: a recapture that
@@ -349,4 +349,3 @@ export const Manifest = closedObject({
   updatedAt: z.string(),
 })
 export type Manifest = z.infer<typeof Manifest>
-
