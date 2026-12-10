@@ -242,27 +242,18 @@ describe('auto section grid edits', () => {
   }
 
   test('reorders forwards within a row from an item anchor', () => {
-    expect(insert(singleRow(), ['wide'], { anchor: 'small', side: 'before', axis: 'row' }).sections[0]?.items).toEqual([
-      'tall',
-      'wide',
-      'small',
-    ])
+    const reordered = insert(singleRow(), ['wide'], { anchor: 'small', side: 'before', axis: 'row' })
+    expect(reordered.sections[0]?.items).toEqual(['tall', 'wide', 'small'])
   })
 
   test('reorders backwards within a row from an item anchor', () => {
-    expect(insert(singleRow(), ['small'], { anchor: 'tall', side: 'before', axis: 'row' }).sections[0]?.items).toEqual([
-      'wide',
-      'small',
-      'tall',
-    ])
+    const reordered = insert(singleRow(), ['small'], { anchor: 'tall', side: 'before', axis: 'row' })
+    expect(reordered.sections[0]?.items).toEqual(['wide', 'small', 'tall'])
   })
 
   test('a drop on a member own edge preserves row order', () => {
-    expect(insert(singleRow(), ['wide'], { anchor: 'wide', side: 'after', axis: 'row' }).sections[0]?.items).toEqual([
-      'wide',
-      'tall',
-      'small',
-    ])
+    const reordered = insert(singleRow(), ['wide'], { anchor: 'wide', side: 'after', axis: 'row' })
+    expect(reordered.sections[0]?.items).toEqual(['wide', 'tall', 'small'])
     expect(insert(singleRow(), ['wide'], { anchor: 'wide', side: 'before', axis: 'column' }).sections[0]?.cells).toEqual([
       { id: 'wide', row: 0, column: 0 },
       { id: 'tall', row: 0, column: 1 },
@@ -278,11 +269,8 @@ describe('auto section grid edits', () => {
       ...value,
       sections: [{ ...section, items: ['wide', 'tall', 'small'], cells: section.items.map((id, row) => ({ id, row, column: 0 })) }],
     }
-    expect(insert(column, ['wide'], { anchor: 'small', side: 'before', axis: 'column' }).sections[0]?.items).toEqual([
-      'tall',
-      'wide',
-      'small',
-    ])
+    const reordered = insert(column, ['wide'], { anchor: 'small', side: 'before', axis: 'column' })
+    expect(reordered.sections[0]?.items).toEqual(['tall', 'wide', 'small'])
   })
 
   test('places a row member directly below its anchor after removal', () => {

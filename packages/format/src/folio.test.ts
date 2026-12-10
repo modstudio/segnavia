@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { computeFolios, computeNumberingRuns, folioScript, type Numbering, sequenceFolios } from './folio.ts'
+import { numberingScript } from './numbering.ts'
 
 const arabic: Numbering = { system: 'arabic', start: 1, restart: false, counted: true, printed: true }
+
+function evaluateScript(source: string): unknown {
+  return new Function('source', 'return eval(source)')(source)
+}
 
 describe('folio computation', () => {
   test('restarts a sequence at its configured start', () => {
@@ -98,7 +103,7 @@ describe('folio computation', () => {
   })
 
   test('embeds the same folio computation in a script', () => {
-    const embedded = new Function(`${folioScript()};return {computeFolios,computeNumberingRuns,sequenceFolios}`)() as {
+    const embedded = evaluateScript(`${folioScript()};({computeFolios,computeNumberingRuns,sequenceFolios})`) as {
       computeFolios: typeof computeFolios
       computeNumberingRuns: typeof computeNumberingRuns
       sequenceFolios: typeof sequenceFolios
@@ -111,6 +116,11 @@ describe('folio computation', () => {
       { number: 2, text: 'ii', printed: true },
     ])
     expect(embedded.computeNumberingRuns([{ numbering: arabic }]).totals).toEqual(['1'])
+  })
+
+  test('embedded numbering source runs on its own', () => {
+    const embedded = evaluateScript(`${numberingScript()};formatNumber(1994,"roman-upper")`)
+    expect(embedded).toBe('MCMXCIV')
   })
 
   test('keeps embedded formatter and folio names after minification', async () => {

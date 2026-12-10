@@ -191,19 +191,11 @@ export class BoardEditingInput implements BoardPointerDelegate {
       const itemIds = gesture.ids.filter((id) => gesture.before.items.some((item) => item.id === id))
       this.callbacks.live(fitTouchedSections(gesture.before, moved, bridge.shapes(), itemIds))
       const boardPoint = screenToBoard(bridge.view(), point)
-      const assigned = assignMembership(moved, bridge.shapes(), {
-        ids: gesture.ids,
-        point: boardPoint,
-        startingSections: gesture.before.sections,
-      })
+      const move = { ids: gesture.ids, point: boardPoint, startingSections: gesture.before.sections }
+      const assigned = assignMembership(moved, bridge.shapes(), move)
       const target = [...assigned.sections].reverse().find((section) => section.items.some((id) => gesture.ids.includes(id)))
       bridge.setDropTarget(target?.id)
-      const drop =
-        target?.layout === 'manual'
-          ? undefined
-          : target
-            ? gridDropTarget(gesture.before, bridge.shapes(), target.id, boardPoint)
-            : undefined
+      const drop = target && target.layout !== 'manual' ? gridDropTarget(gesture.before, bridge.shapes(), target.id, boardPoint) : undefined
       renderDropMarker(bridge.overlay, gesture.before, target?.id, drop, bridge.view(), bridge.shapes())
     } else if (gesture.kind === 'section' && gesture.sectionId && this.enabled.move)
       this.callbacks.live(moveSection(gesture.before, gesture.sectionId, delta))
@@ -260,18 +252,13 @@ export class BoardEditingInput implements BoardPointerDelegate {
       const itemIds = gesture.ids.filter((id) => gesture.before.items.some((item) => item.id === id))
       const release = screenToBoard(bridge.view(), point)
       const withoutGridPlacement = removeFromGrid(moved, bridge.shapes(), itemIds)
-      const assigned = assignMembership(withoutGridPlacement, bridge.shapes(), {
-        ids: itemIds,
-        point: release,
-        startingSections: gesture.before.sections,
-      })
+      const move = { ids: itemIds, point: release, startingSections: gesture.before.sections }
+      const assigned = assignMembership(withoutGridPlacement, bridge.shapes(), move)
       const target = [...assigned.sections].reverse().find((section) => section.items.some((id) => itemIds.includes(id)))
       const drop =
         target?.layout === 'manual' ? undefined : target ? gridDropTarget(gesture.before, bridge.shapes(), target.id, release) : undefined
-      const placed =
-        target && target.layout !== 'manual' && drop
-          ? insertIntoGrid(moved, bridge.shapes(), { section: target.id, ids: itemIds, target: drop })
-          : assigned
+      const insertion = target && target.layout !== 'manual' && drop ? { section: target.id, ids: itemIds, target: drop } : undefined
+      const placed = insertion ? insertIntoGrid(moved, bridge.shapes(), insertion) : assigned
       // item-move's point target cannot keep the drag offset apart from the drop point.
       this.callbacks.commit(gesture.before, settleBoard(gesture.before, placed, bridge.shapes(), gesture.ids), {
         kind: 'move',
