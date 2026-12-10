@@ -48,7 +48,7 @@ export function sectionNumberingIssues(input: SectionNumberingPolicyInput): Sect
     return [
       {
         path: [...section.path, 'numbering', 'restart'],
-        message: `Section "${label}" (${section.id}) restart ${restart} is outside the ${system} range 1 to ${maximum}; set restart within that range or change the ${section.division} division's numbering system to clear this refusal.`,
+        message: `Section "${label}" (${section.id}) restart ${String(restart)} is outside the ${system} range 1 to ${String(maximum)}; set restart within that range or change the ${section.division} division's numbering system to clear this refusal.`,
       },
     ]
   })

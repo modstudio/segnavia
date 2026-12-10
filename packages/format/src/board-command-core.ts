@@ -90,8 +90,8 @@ export function settled(
   requireShapes(intended, shapes)
   const board = settleBoard(context.board, intended, shapes, touched)
   const intendedPositions = new Map([
-    ...intended.items.map((item) => [item.id, `${item.x}:${item.y}:${item.width}`] as const),
-    ...intended.labels.map((label) => [label.id, `${label.x}:${label.y}`] as const),
+    ...intended.items.map((item) => [item.id, `${String(item.x)}:${String(item.y)}:${String(item.width)}`] as const),
+    ...intended.labels.map((label) => [label.id, `${String(label.x)}:${String(label.y)}`] as const),
     ...intended.sections.map((section) => [section.id, JSON.stringify(section.rectangle)] as const),
   ])
   const settledIds = new Set<string>()
@@ -100,8 +100,8 @@ export function settled(
       'rectangle' in entity
         ? JSON.stringify(entity.rectangle)
         : 'width' in entity
-          ? `${entity.x}:${entity.y}:${entity.width}`
-          : `${entity.x}:${entity.y}`
+          ? `${String(entity.x)}:${String(entity.y)}:${String(entity.width)}`
+          : `${String(entity.x)}:${String(entity.y)}`
     if (intendedPositions.get(entity.id) !== value) {
       adjustments.push({
         command: context.command,

@@ -55,7 +55,7 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
   const entry = section.entry
   if (!isPart(entry) || entry.number === false) return
   const parent = section.ancestry.map((part) => part.id).join('/')
-  const key = `${section.depth}:${parent}`
+  const key = `${String(section.depth)}:${parent}`
   const restart = enclosingLevelValue(section, 'part', 'restart')
   const held = state.partCounts.get(key)
   const count = held === undefined ? (restart ?? 1) : held + 1

@@ -27,11 +27,11 @@ function refuse(message: string, remedy: string): never {
 }
 
 function malformedCollection(offset: number): never {
-  refuse(`font collection header is malformed at byte ${offset}`, 'supply a complete font collection')
+  refuse(`font collection header is malformed at byte ${String(offset)}`, 'supply a complete font collection')
 }
 
 function malformedFace(offset: number): never {
-  refuse(`font face table directory is malformed at byte ${offset}`, 'supply a complete supported font face')
+  refuse(`font face table directory is malformed at byte ${String(offset)}`, 'supply a complete supported font face')
 }
 
 function collectionView(bytes: Uint8Array): DataView {
@@ -73,8 +73,8 @@ function collectionOffsets(bytes: Uint8Array): number[] {
   const count = view.getUint32(8)
   if (count > MAX_COLLECTION_FACES)
     refuse(
-      `font collection declares ${count} faces, above the limit ${MAX_COLLECTION_FACES}`,
-      `supply a collection with at most ${MAX_COLLECTION_FACES} faces`,
+      `font collection declares ${String(count)} faces, above the limit ${String(MAX_COLLECTION_FACES)}`,
+      `supply a collection with at most ${String(MAX_COLLECTION_FACES)} faces`,
     )
   requireCollectionRange(bytes, 12, count * 4)
   const offsets: number[] = []
@@ -95,7 +95,7 @@ function faceTables(bytes: Uint8Array, offset: number): TableRecord[] {
   const view = collectionView(bytes)
   const count = view.getUint16(offset + 4)
   if (count > MAX_FACE_TABLES)
-    refuse(`font face declares ${count} tables, above the limit ${MAX_FACE_TABLES}`, `supply a face with at most ${MAX_FACE_TABLES} tables`)
+    refuse(`font face declares ${String(count)} tables, above the limit ${String(MAX_FACE_TABLES)}`, `supply a face with at most ${String(MAX_FACE_TABLES)} tables`)
   requireFaceRange(bytes, offset + 12, count * 16)
   const tables: TableRecord[] = []
   for (let index = 0; index < count; index += 1) {
@@ -137,8 +137,8 @@ export function sfntPostScriptNames(bytes: Uint8Array, faceOffset = 0): string[]
   const count = view.getUint16(name.offset + 2)
   if (count > MAX_FACE_NAME_RECORDS)
     refuse(
-      `font name table declares ${count} records, above the limit ${MAX_FACE_NAME_RECORDS}`,
-      `supply a face with at most ${MAX_FACE_NAME_RECORDS} name records`,
+      `font name table declares ${String(count)} records, above the limit ${String(MAX_FACE_NAME_RECORDS)}`,
+      `supply a face with at most ${String(MAX_FACE_NAME_RECORDS)} name records`,
     )
   const strings = view.getUint16(name.offset + 4)
   if (6 + count * 12 > name.length) refuse('font table name lies outside the font file', 'supply a complete name table')
@@ -152,13 +152,13 @@ export function sfntPostScriptNames(bytes: Uint8Array, faceOffset = 0): string[]
     const relative = view.getUint16(record + 10)
     if (strings + relative + length > name.length) refuse('font table name lies outside the font file', 'supply a complete name table')
     const start = name.offset + strings + relative
-    const key = `${platform}:${start}:${length}`
+    const key = `${String(platform)}:${String(start)}:${String(length)}`
     if (records.has(key)) continue
     decodedBytes += length
     if (decodedBytes > MAX_FACE_NAME_BYTES)
       refuse(
-        `font name table requires ${decodedBytes} decoded bytes, above the limit ${MAX_FACE_NAME_BYTES}`,
-        `supply a face whose PostScript names occupy at most ${MAX_FACE_NAME_BYTES} bytes`,
+        `font name table requires ${String(decodedBytes)} decoded bytes, above the limit ${String(MAX_FACE_NAME_BYTES)}`,
+        `supply a face whose PostScript names occupy at most ${String(MAX_FACE_NAME_BYTES)} bytes`,
       )
     records.set(key, { platform, start, length })
   }
@@ -201,7 +201,7 @@ function extractAt(bytes: Uint8Array, faceOffset: number): ExtractedFontFace {
   for (const table of tables) total += Math.ceil(table.length / 4) * 4
   if (!Number.isSafeInteger(total) || total > bytes.length)
     refuse(
-      `font face extraction requires ${total} bytes, above the font file size ${bytes.length}`,
+      `font face extraction requires ${String(total)} bytes, above the font file size ${String(bytes.length)}`,
       'supply a face whose table data fits within the font file',
     )
   const data = new Uint8Array(total)

@@ -48,7 +48,7 @@ export function structuralBookIssues(book: BookStructureFacts): BookStructureIss
   if (paths.length > 1) {
     issues.push({
       path: ['frontMatter'],
-      message: `front-matter entries at ${paths[0]} and ${paths[1]} are both contents entries; one must go`,
+      message: `front-matter entries at ${String(paths[0])} and ${String(paths[1])} are both contents entries; one must go`,
     })
   }
   return issues
@@ -78,7 +78,7 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
     if (depth > MAX_PART_DEPTH) {
       issues.push({
         path: current.path,
-        message: `part ${current.path.join('.')} exceeds the maximum part depth of ${MAX_PART_DEPTH}; reduce the nesting to clear this refusal`,
+        message: `part ${current.path.join('.')} exceeds the maximum part depth of ${String(MAX_PART_DEPTH)}; reduce the nesting to clear this refusal`,
       })
       continue
     }

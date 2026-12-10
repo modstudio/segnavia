@@ -43,7 +43,7 @@ export function resolveBookPageGeometry(book: BookGeometrySource, name?: string)
 }
 
 export function bookPageName(index: number): string {
-  return `segnavia-page-${index + 1}`
+  return `segnavia-page-${String(index + 1)}`
 }
 
 export function sectionPageGeometry(

@@ -324,14 +324,14 @@ function templatedPageIssues(section: NamedSection, knownTemplates: Set<string>)
     if (page.template !== undefined && !knownTemplates.has(page.template)) {
       issues.push({
         path: [...section.path, 'pages', index, 'template'],
-        message: `section ${section.label} page ${index + 1} names unknown template "${page.template}"; add that template or name an existing one to clear this refusal`,
+        message: `section ${section.label} page ${String(index + 1)} names unknown template "${page.template}"; add that template or name an existing one to clear this refusal`,
       })
     }
     for (const key of Object.keys(page.regions)) {
       if (REGION_NAME.test(key)) continue
       issues.push({
         path: [...section.path, 'pages', index, 'regions', key],
-        message: `section ${section.label} page ${index + 1} region "${key}" is not an HTML name token; ${regionNameClear}`,
+        message: `section ${section.label} page ${String(index + 1)} region "${key}" is not an HTML name token; ${regionNameClear}`,
       })
     }
   })

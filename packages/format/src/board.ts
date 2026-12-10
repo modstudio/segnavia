@@ -104,7 +104,7 @@ export const Board = BoardShape.superRefine((board, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['labels', index, 'width'],
-        message: `label "${label.id}" width ${label.width} is below the minimum ${LABEL_MIN_WIDTH}; provide a width of at least ${LABEL_MIN_WIDTH}`,
+        message: `label "${label.id}" width ${String(label.width)} is below the minimum ${String(LABEL_MIN_WIDTH)}; provide a width of at least ${String(LABEL_MIN_WIDTH)}`,
       })
     }
   })
@@ -150,12 +150,12 @@ export const Board = BoardShape.superRefine((board, ctx) => {
           path,
           message: `section "${section.id}" cell "${cell.id}" has an invalid track index; use non-negative integer row and column indexes`,
         })
-      const position = `${cell.row}:${cell.column}`
+      const position = `${String(cell.row)}:${String(cell.column)}`
       if (positions.has(position))
         ctx.addIssue({
           code: 'custom',
           path,
-          message: `section "${section.id}" cell "${cell.id}" shares position (${cell.row}, ${cell.column}); give every cell a unique position`,
+          message: `section "${section.id}" cell "${cell.id}" shares position (${String(cell.row)}, ${String(cell.column)}); give every cell a unique position`,
         })
       positions.add(position)
       if (cellIds.has(cell.id))

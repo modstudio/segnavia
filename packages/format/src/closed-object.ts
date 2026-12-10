@@ -21,7 +21,7 @@ export function includes<const Values extends readonly unknown[]>(values: Values
 
 export function renderIssuePath(path: readonly PropertyKey[]): string {
   return path.reduce<string>((rendered, part) => {
-    if (typeof part === 'number') return `${rendered}[${part}]`
+    if (typeof part === 'number') return `${rendered}[${String(part)}]`
     const name = String(part)
     return rendered.length === 0 ? name : `${rendered}.${name}`
   }, '')
@@ -52,7 +52,7 @@ function unknownKeyMessage(issue: UnknownKeyIssue, remedies: UnknownKeyRemedies)
   const keys = issue.keys
   const issuePath = issue.path ?? []
   const renderedPath = renderIssuePath(issuePath)
-  const subject = keys.length === 1 ? `unknown key "${keys[0]}"` : `unknown keys ${keys.map((key) => `"${key}"`).join(', ')}`
+  const subject = keys.length === 1 ? `unknown key "${String(keys[0])}"` : `unknown keys ${keys.map((key) => `"${key}"`).join(', ')}`
   const onlyKey = keys.length === 1 ? keys[0] : undefined
   const path = onlyKey === undefined ? renderedPath : renderIssuePath([...issuePath, onlyKey])
   const location = path.length === 0 ? '' : `${path}: `

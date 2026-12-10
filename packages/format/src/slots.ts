@@ -138,7 +138,7 @@ export function mergeSlotDeclarations(...groups: readonly (readonly SlotDeclarat
       previous.minSize !== slot.minSize
     ) {
       throw new RangeError(
-        `Slot "${slot.key}" has conflicting declarations: type ${previous.type}, required ${previous.required}, overflow ${previous.overflow ?? 'wrap'}; type ${slot.type}, required ${slot.required}, overflow ${slot.overflow ?? 'wrap'}.`,
+        `Slot "${slot.key}" has conflicting declarations: type ${previous.type}, required ${String(previous.required)}, overflow ${previous.overflow ?? 'wrap'}; type ${slot.type}, required ${String(slot.required)}, overflow ${slot.overflow ?? 'wrap'}.`,
       )
     }
   }

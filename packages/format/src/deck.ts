@@ -232,7 +232,7 @@ export function annotationCueIssues(narration: Slide['narration'], annotations: 
   if (!narration) return []
   return narration.cues
     .filter((cue) => cue.annotation >= annotations)
-    .map((cue) => `a cue names annotation ${cue.annotation}, but the slide has ${annotations}`)
+    .map((cue) => `a cue names annotation ${String(cue.annotation)}, but the slide has ${String(annotations)}`)
 }
 
 interface NarrationIssue {
@@ -245,7 +245,7 @@ function textDurationIssue(narration: Narration, deck: NarrationPacing, duration
   if (deck.readingSpeed !== undefined && (!Number.isFinite(deck.readingSpeed) || deck.readingSpeed <= 0)) return null
   if (durationMs <= MAX_SLIDE_TIMING_MS) return null
   return {
-    message: `the text narration computes to ${durationMs} ms, above the ${MAX_SLIDE_TIMING_MS} ms cap; shorten the text or raise readingSpeed to clear this refusal`,
+    message: `the text narration computes to ${String(durationMs)} ms, above the ${String(MAX_SLIDE_TIMING_MS)} ms cap; shorten the text or raise readingSpeed to clear this refusal`,
   }
 }
 
@@ -276,7 +276,7 @@ function narrationIssues(slide: Slide, deck: NarrationPacing): NarrationIssue[] 
   for (const cue of narration.cues) {
     for (const word of [cue.word, cue.untilWord]) {
       if (word !== undefined && words !== null && word >= words)
-        issues.push({ field: 'cues', message: `a cue names word ${word}, but the narration has ${words} words` })
+        issues.push({ field: 'cues', message: `a cue names word ${String(word)}, but the narration has ${String(words)} words` })
     }
     if (carrierIssue) issues.push({ field: 'cues', message: carrierIssue })
   }
@@ -308,7 +308,7 @@ function reportDeviceShotAnnotationIssues(slide: Slide, index: number, report: (
   for (const issue of deviceShotAnnotationIssues(slide)) {
     report(
       ['slides', index, 'content', 'deviceShots', issue.device, 'shot', 'annotations'],
-      `slide ${index + 1} (index ${index}, id "${slide.id}") device ${issue.device} has ${issue.actual} annotations, but its desktop shot has ${issue.expected}; recapture the ${issue.device} shot with ${issue.expected} annotations or remove it to use the desktop fallback to clear this refusal`,
+      `slide ${String(index + 1)} (index ${String(index)}, id "${slide.id}") device ${issue.device} has ${String(issue.actual)} annotations, but its desktop shot has ${String(issue.expected)}; recapture the ${issue.device} shot with ${String(issue.expected)} annotations or remove it to use the desktop fallback to clear this refusal`,
     )
   }
 }
@@ -369,12 +369,12 @@ export function deckLimitsExceeded(deck: Deck, limits: Limits): LimitExceeded[] 
       bytes(slide.content.html) > limits.slideBytes
     ) {
       const actual = bytes(slide.content.html)
-      const where = `slide ${index + 1}`
+      const where = `slide ${String(index + 1)}`
       exceeded.push(limitExceeded('slideBytes', actual, limits.slideBytes, { where }))
     }
     if (limits.notesBytes !== undefined && slide.notes && bytes(slide.notes) > limits.notesBytes) {
       const actual = bytes(slide.notes)
-      const where = `slide ${index + 1}`
+      const where = `slide ${String(index + 1)}`
       exceeded.push(limitExceeded('notesBytes', actual, limits.notesBytes, { where }))
     }
   })

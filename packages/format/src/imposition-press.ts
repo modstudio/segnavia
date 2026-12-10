@@ -10,7 +10,7 @@ export function sharedImpositionPress(pieces: readonly { print?: PiecePress | un
     for (const field of ['bleed', 'safe'] as const) {
       if (current[field] !== first[field]) {
         throw new RangeError(
-          `piece ${index + 1} has print.${field} ${current[field]}mm but piece 1 has ${first[field]}mm; pieces on one imposition share one bleed and one safe; give the pieces one print.${field}, or print them without imposition, to clear this refusal`,
+          `piece ${String(index + 1)} has print.${field} ${String(current[field])}mm but piece 1 has ${String(first[field])}mm; pieces on one imposition share one bleed and one safe; give the pieces one print.${field}, or print them without imposition, to clear this refusal`,
         )
       }
     }

@@ -33,8 +33,8 @@ export function deterministicNewId(input: unknown): (owner?: string) => string {
   return (owner) => {
     const prefix = owner ?? rootId
     let next = nextByPrefix.get(prefix) ?? 1
-    let id = `${prefix}-${next++}`
-    while (taken.has(id)) id = `${prefix}-${next++}`
+    let id = `${prefix}-${String(next++)}`
+    while (taken.has(id)) id = `${prefix}-${String(next++)}`
     nextByPrefix.set(prefix, next)
     taken.add(id)
     return id

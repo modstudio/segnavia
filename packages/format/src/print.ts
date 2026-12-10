@@ -31,11 +31,11 @@ export type PressGeometryInput = z.input<typeof PressGeometry>
 export function pressSafeAreaIssues(press: Pick<PressGeometry, 'safe'>, trim: { width: number; height: number }): string[] {
   const issues: string[] = []
   if (press.safe * 2 >= trim.width) {
-    issues.push(`safe is ${press.safe}mm on the left and right, but the trim is ${trim.width}mm wide; safe must leave area inside the trim`)
+    issues.push(`safe is ${String(press.safe)}mm on the left and right, but the trim is ${String(trim.width)}mm wide; safe must leave area inside the trim`)
   }
   if (press.safe * 2 >= trim.height) {
     issues.push(
-      `safe is ${press.safe}mm on the top and bottom, but the trim is ${trim.height}mm high; safe must leave area inside the trim`,
+      `safe is ${String(press.safe)}mm on the top and bottom, but the trim is ${String(trim.height)}mm high; safe must leave area inside the trim`,
     )
   }
   return issues

@@ -102,11 +102,11 @@ export function noteMarkerSource(marker: NoteMarker): NoteMarkerSource {
 }
 
 function positiveInteger(value: number): void {
-  if (!Number.isInteger(value) || value < 1) throw new RangeError(`value ${value} must be a positive integer`)
+  if (!Number.isInteger(value) || value < 1) throw new RangeError(`value ${String(value)} must be a positive integer`)
 }
 
 function inRange(value: number, maximum: number, system: NumberSystem): void {
-  if (value > maximum) throw new RangeError(`${system} value ${value} is outside the range 1 to ${maximum}`)
+  if (value > maximum) throw new RangeError(`${system} value ${String(value)} is outside the range 1 to ${String(maximum)}`)
 }
 
 export function numberSystemMaximum(system: NumberSystem): number | undefined {
@@ -148,16 +148,16 @@ function hebrewBelowThousand(value: number): string {
   const underFourHundred = value % 400
   const hundredsLetter = ['', 'ק', 'ר', 'ש'][Math.floor(underFourHundred / 100)]
   const remainder = underFourHundred % 100
-  if (remainder === 15) return `${hundreds}${hundredsLetter}טו`
-  if (remainder === 16) return `${hundreds}${hundredsLetter}טז`
-  return `${hundreds}${hundredsLetter}${tens[Math.floor(remainder / 10)]}${ones[remainder % 10]}`
+  if (remainder === 15) return `${hundreds}${String(hundredsLetter)}טו`
+  if (remainder === 16) return `${hundreds}${String(hundredsLetter)}טז`
+  return `${hundreds}${String(hundredsLetter)}${String(tens[Math.floor(remainder / 10)])}${String(ones[remainder % 10])}`
 }
 
 function hebrew(value: number): string {
   const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'] as const
   const thousands = Math.floor(value / 1000)
   const rest = value % 1000
-  return `${thousands === 0 ? '' : `${ones[thousands]}׳`}${hebrewBelowThousand(rest)}`
+  return `${thousands === 0 ? '' : `${String(ones[thousands])}׳`}${hebrewBelowThousand(rest)}`
 }
 
 export function formatNumber(value: number, system: NumberSystem): string {

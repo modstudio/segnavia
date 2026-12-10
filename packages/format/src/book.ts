@@ -314,7 +314,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
       ctx.addIssue({
         code: 'custom',
         path,
-        message: `parent page "${parent.name}" has top and bottom margins totaling ${total}mm on paper ${trim.height}mm high; reduce the vertical margins to leave a text area`,
+        message: `parent page "${parent.name}" has top and bottom margins totaling ${String(total)}mm on paper ${String(trim.height)}mm high; reduce the vertical margins to leave a text area`,
       })
     }
     if (area.width <= 0) {
@@ -322,7 +322,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
       ctx.addIssue({
         code: 'custom',
         path,
-        message: `parent page "${parent.name}" has inner and outer margins totaling ${total}mm on paper ${trim.width}mm wide; reduce the horizontal margins to leave a text area`,
+        message: `parent page "${parent.name}" has inner and outer margins totaling ${String(total)}mm on paper ${String(trim.width)}mm wide; reduce the horizontal margins to leave a text area`,
       })
     }
   }
@@ -339,7 +339,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
       const parent = byName.get(name)
       return parent ? [{ name, width: textArea(parent, sectionTrim).width }] : []
     })
-    const label = flow.title === undefined ? `flow ${index + 1}` : plainText(flow.title)
+    const label = flow.title === undefined ? `flow ${String(index + 1)}` : plainText(flow.title)
     const fitFacts = names.flatMap((name) => {
       const parent = byName.get(name)
       return parent ? [{ section: label, parent: name, path, paper: sectionTrim, textArea: textArea(parent, sectionTrim) }] : []
@@ -352,7 +352,7 @@ function refineParentPageGeometry(book: ResolvedBookValue, ctx: z.RefinementCtx)
     ctx.addIssue({
       code: 'custom',
       path,
-      message: `the ${label} flow uses parent pages "${first.name}" (${first.width}mm) and "${different.name}" (${different.width}mm) with different text widths; make the widths equal or split the flow into sections to clear this refusal`,
+      message: `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear this refusal`,
     })
   })
 }

@@ -138,15 +138,15 @@ export function identifyDocument<T extends DocumentIdentityInput>(document: T, o
   }
   const nodes = (values: DocumentNode[], path: string): IdentifiedNode[] =>
     values.map((value, index) => {
-      const identified = claim(value, `${path}[${index}]`)
+      const identified = claim(value, `${path}[${String(index)}]`)
       if ('children' in identified && identified.children !== undefined) {
-        return { ...identified, children: nodes(identified.children, `${path}[${index}].children`) }
+        return { ...identified, children: nodes(identified.children, `${path}[${String(index)}].children`) }
       }
       if (!isIdentifiedWithoutChildren(identified)) throw new Error('an identified leaf unexpectedly has children')
       return identified
     })
   const definitions = <N extends DefinitionNode>(values: N[], path: string): (N & { id: string })[] =>
-    values.map((value, index) => claim(value, `${path}[${index}]`))
+    values.map((value, index) => claim(value, `${path}[${String(index)}]`))
   const root = claim(document, 'document')
   return {
     ...root,

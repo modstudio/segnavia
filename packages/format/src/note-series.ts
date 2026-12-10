@@ -30,7 +30,7 @@ const HeadingNoteNumbering = closedObject({
       if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
         ctx.addIssue({
           code: 'custom',
-          message: `heading note numbering level ${level} is outside ${MIN_NOTE_HEADING_LEVEL} to ${MAX_NOTE_HEADING_LEVEL}; set heading to a level from ${MIN_NOTE_HEADING_LEVEL} to ${MAX_NOTE_HEADING_LEVEL} to clear this refusal`,
+          message: `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`,
         })
       }
     }),

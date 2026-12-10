@@ -78,7 +78,7 @@ export function validWordSpacing(value: { minimum: number; desired: number; maxi
 }
 
 export function serializeWordSpacing(value: WordSpacing): string {
-  return `${value.minimum}% ${value.desired}% ${value.maximum}%`
+  return `${String(value.minimum)}% ${String(value.desired)}% ${String(value.maximum)}%`
 }
 
 export function parseWordSpacing(value: string): WordSpacing | undefined {
@@ -221,7 +221,7 @@ export const StyleSheet = closedObject({
       ctx.addIssue({
         code: 'custom',
         path: ['motifs', index, 'key'],
-        message: `motif key ${JSON.stringify(motif.key)} duplicates motifs.${previous}.key; give every motif a unique key to clear this refusal`,
+        message: `motif key ${JSON.stringify(motif.key)} duplicates motifs.${String(previous)}.key; give every motif a unique key to clear this refusal`,
       })
     } else seen.set(motif.key, index)
   }

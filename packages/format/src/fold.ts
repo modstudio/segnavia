@@ -57,7 +57,7 @@ export function foldCellPages(fold: FoldKind, columns: number): { front: number;
 
 export function foldPageCountMessage(fold: FoldKind, pageCount: number, columns: number): string {
   const need = columns * 2
-  return `this ${fold} fold has ${pageCount} pages and needs ${need} (2 × ${columns} panels); pass ${need} pages to clear this refusal`
+  return `this ${fold} fold has ${String(pageCount)} pages and needs ${String(need)} (2 × ${String(columns)} panels); pass ${String(need)} pages to clear this refusal`
 }
 
 function splitSum(available: number, count: number): number[] {
@@ -105,7 +105,7 @@ function issue(ctx: IssueCtx, path: (string | number)[], message: string): void 
 function refuseShape(draft: FoldDraft, ctx: IssueCtx, columns: number): void {
   const fold = String(draft.fold)
   if (draft.rows !== undefined && draft.rows !== 1) {
-    issue(ctx, ['rows'], `rows is ${draft.rows}, but a fold is one row; set rows to 1 or omit it to clear this refusal`)
+    issue(ctx, ['rows'], `rows is ${String(draft.rows)}, but a fold is one row; set rows to 1 or omit it to clear this refusal`)
   }
   if (draft.sides === 'one') {
     issue(ctx, ['sides'], 'sides is one, but a fold is two-sided; set sides to two or omit it to clear this refusal')
@@ -114,20 +114,20 @@ function refuseShape(draft: FoldDraft, ctx: IssueCtx, columns: number): void {
     issue(ctx, ['fill'], 'fill is repeat, but a fold fills in sequence; set fill to sequence or omit it to clear this refusal')
   }
   if (draft.skip !== 0) {
-    issue(ctx, ['skip'], `skip is ${draft.skip}, but a fold has no skipped cells; set skip to 0 or omit it to clear this refusal`)
+    issue(ctx, ['skip'], `skip is ${String(draft.skip)}, but a fold has no skipped cells; set skip to 0 or omit it to clear this refusal`)
   }
   if (draft.gap.column !== 0) {
     issue(
       ctx,
       ['gap', 'column'],
-      `column gap is ${draft.gap.column}, but a fold's panels touch; set gap.column to 0 or omit it to clear this refusal`,
+      `column gap is ${String(draft.gap.column)}, but a fold's panels touch; set gap.column to 0 or omit it to clear this refusal`,
     )
   }
   if (draft.columns !== undefined && draft.columns !== columns) {
     issue(
       ctx,
       ['columns'],
-      `columns is ${draft.columns}, but a ${fold} fold has ${columns} panels; set columns to ${columns} or omit it to clear this refusal`,
+      `columns is ${String(draft.columns)}, but a ${fold} fold has ${String(columns)} panels; set columns to ${String(columns)} or omit it to clear this refusal`,
     )
   }
 }
@@ -148,7 +148,7 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
     issue(
       ctx,
       ['panels'],
-      `panels has ${draft.panels.length} widths and a ${fold} fold has ${columns} columns; give ${columns} widths or omit panels to use the preset`,
+      `panels has ${String(draft.panels.length)} widths and a ${fold} fold has ${String(columns)} columns; give ${String(columns)} widths or omit panels to use the preset`,
     )
     return
   }
@@ -156,7 +156,7 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
   const paper = sheetMm({ paper: draft.paper, orientation: draft.orientation })
   const available = availableWidthMm(draft)
   if (available <= 0) {
-    issue(ctx, ['margin'], `the horizontal margins leave ${available}mm of the ${paper.width}mm paper; reduce them`)
+    issue(ctx, ['margin'], `the horizontal margins leave ${String(available)}mm of the ${String(paper.width)}mm paper; reduce them`)
     return
   }
   const widths = panelWidthsMm(draft)
@@ -164,7 +164,7 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
     issue(
       ctx,
       ['panels'],
-      `a ${fold} fold has a non-positive panel after the ${FOLD_TUCK_IN_MM}mm tuck-in allowance; use a wider paper or override panels to clear this refusal`,
+      `a ${fold} fold has a non-positive panel after the ${String(FOLD_TUCK_IN_MM)}mm tuck-in allowance; use a wider paper or override panels to clear this refusal`,
     )
     return
   }
@@ -175,7 +175,7 @@ export function refineFold(draft: FoldDraft, ctx: IssueCtx): void {
     issue(
       ctx,
       ['panels'],
-      `the panels and horizontal margins sum to ${sum}mm and the paper is ${paper.width}mm wide; change panels or margins so they sum to ${paper.width}mm to clear this refusal`,
+      `the panels and horizontal margins sum to ${String(sum)}mm and the paper is ${String(paper.width)}mm wide; change panels or margins so they sum to ${String(paper.width)}mm to clear this refusal`,
     )
   }
   const height =

@@ -17,7 +17,7 @@ function commandType(value: unknown): string {
 }
 
 function refusal(index: number, type: string, problem: string, clearing: string): BoardEditResult {
-  return { ok: false, refusal: `board command ${index} (${type}) refused: ${problem}; ${clearing}. Nothing was changed.` }
+  return { ok: false, refusal: `board command ${String(index)} (${type}) refused: ${problem}; ${clearing}. Nothing was changed.` }
 }
 
 function fullAdjustments(board: Board, shapes: ComputedBoardShapes['shapes'], adjustments: BoardEditAdjustment[]): BoardEditAdjustment[] {

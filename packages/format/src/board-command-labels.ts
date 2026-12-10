@@ -24,7 +24,7 @@ function sizedLabel(
   if (result.source === 'measured') {
     if (!(result.shape.width > 0 && result.shape.height > 0))
       throw new BoardCommandRefusal(
-        `label "${label.id}" measured ${result.shape.width}x${result.shape.height}`,
+        `label "${label.id}" measured ${String(result.shape.width)}x${String(result.shape.height)}`,
         'return a positive width and height from measureLabel',
       )
     return {
@@ -94,7 +94,7 @@ function labelSet(context: CommandContext, command: BoardCommandOf<'label-set'>)
       command: context.command,
       kind: 'width-clamped',
       id: current.id,
-      detail: `Clamped label "${current.id}" width to ${LABEL_MIN_WIDTH}.`,
+      detail: `Clamped label "${current.id}" width to ${String(LABEL_MIN_WIDTH)}.`,
     })
   if (textChanged || widthChanged) {
     const sized = sizedLabel(context, label)

@@ -177,7 +177,7 @@ function pageStart(cursor: string | undefined, length: number): number {
 
 function pageLimit(limit: number | undefined): number {
   const value = limit ?? 200
-  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`board description limit is ${value}; provide a positive integer`)
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`board description limit is ${String(value)}; provide a positive integer`)
   return value
 }
 

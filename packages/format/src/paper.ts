@@ -91,7 +91,7 @@ const CustomPaper = PaperSize.superRefine((paper, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: [side],
-        message: `${side} must be between ${CUSTOM_PAPER_MIN_MM}mm and ${CUSTOM_PAPER_MAX_MM}mm`,
+        message: `${side} must be between ${String(CUSTOM_PAPER_MIN_MM)}mm and ${String(CUSTOM_PAPER_MAX_MM)}mm`,
       })
     }
   }
@@ -187,13 +187,13 @@ export const PX_PER_PT = PX_PER_MM * MM_PER_PT
 export const paperPixels = (millimeters: number): number => Math.ceil(millimeters * PX_PER_MM - 1e-9)
 
 export function printProperties(print: Pick<Print, 'bleed' | 'safe'>, unit: 'mm' | 'in' | 'pt' = 'mm'): string {
-  return `:root{--segnavia-bleed:${roundMillimeters(toMillimeters(print.bleed, unit))}mm;--segnavia-safe:${roundMillimeters(toMillimeters(print.safe, unit))}mm}`
+  return `:root{--segnavia-bleed:${String(roundMillimeters(toMillimeters(print.bleed, unit)))}mm;--segnavia-safe:${String(roundMillimeters(toMillimeters(print.safe, unit)))}mm}`
 }
 
 export function printPadding(edges: { top: number; right: number; bottom: number; left: number }): string {
   // Padding uses physical sides because these are edges on paper, independent
   // of the page's reading direction.
-  return `:where(html){padding:${[edges.top, edges.right, edges.bottom, edges.left].map((value) => `${value}mm`).join(' ')}}`
+  return `:where(html){padding:${[edges.top, edges.right, edges.bottom, edges.left].map((value) => `${String(value)}mm`).join(' ')}}`
 }
 
 export interface PaperBox {

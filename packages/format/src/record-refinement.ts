@@ -168,7 +168,7 @@ function refineRecordBody({ template, hasBody, recordName, path, ctx }: RecordBo
     ctx.addIssue({
       code: 'custom',
       path: [...path, 'children'],
-      message: `record ${recordName} has a flow, but template ${template.name} has ${markers === 0 ? 'no' : markers} data-record-body ${markers === 1 ? 'element' : 'elements'}; add exactly one data-record-body element to template ${template.name} to clear this refusal`,
+      message: `record ${recordName} has a flow, but template ${template.name} has ${String(markers === 0 ? 'no' : markers)} data-record-body ${markers === 1 ? 'element' : 'elements'}; add exactly one data-record-body element to template ${template.name} to clear this refusal`,
     })
 }
 

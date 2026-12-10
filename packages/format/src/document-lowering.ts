@@ -157,7 +157,7 @@ export function printedSectionEntries(document: DocumentShapeValue): PrintedSect
           path,
           value: {
             ...section,
-            id: section.id ?? `children.${index}`,
+            id: section.id ?? `children.${String(index)}`,
             ...(section.recordTemplate
               ? { recordTemplate: { name: section.recordTemplate.name, slots: section.recordTemplate.slots.map(({ key }) => ({ key })) } }
               : {}),
@@ -169,7 +169,7 @@ export function printedSectionEntries(document: DocumentShapeValue): PrintedSect
       return [
         {
           path,
-          value: { id: node.id ?? `children.${index}`, pages: [{ html: printedPageHtml(node) }] },
+          value: { id: node.id ?? `children.${String(index)}`, pages: [{ html: printedPageHtml(node) }] },
         },
       ]
     }

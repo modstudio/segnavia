@@ -63,7 +63,7 @@ export const PlanPage = z
 export type PlanPage = z.infer<typeof PlanPage>
 
 const PlanShape = z.object({
-  version: z.literal(PLAN_VERSION, { error: `version must be ${PLAN_VERSION}; compute a new plan to clear this refusal` }),
+  version: z.literal(PLAN_VERSION, { error: `version must be ${String(PLAN_VERSION)}; compute a new plan to clear this refusal` }),
   fingerprint: z.string(),
   breaks: z.array(z.string()),
   pages: z.array(PlanPage),
@@ -86,28 +86,28 @@ function structurallyConsistentPlan(plan: z.infer<typeof PlanShape>, ctx: z.Refi
     ctx.addIssue({
       code: 'custom',
       path: ['folios'],
-      message: `folios has ${plan.folios.length} entries but pages has ${plan.pages.length}; compute a new plan to clear this refusal`,
+      message: `folios has ${String(plan.folios.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
     })
   }
   if (plan.folioPrints.length !== plan.pages.length) {
     ctx.addIssue({
       code: 'custom',
       path: ['folioPrints'],
-      message: `folioPrints has ${plan.folioPrints.length} entries but pages has ${plan.pages.length}; compute a new plan to clear this refusal`,
+      message: `folioPrints has ${String(plan.folioPrints.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
     })
   }
   if (plan.numberingTotals.length !== plan.pages.length) {
     ctx.addIssue({
       code: 'custom',
       path: ['numberingTotals'],
-      message: `numberingTotals has ${plan.numberingTotals.length} entries but pages has ${plan.pages.length}; compute a new plan to clear this refusal`,
+      message: `numberingTotals has ${String(plan.numberingTotals.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
     })
   }
   if (plan.documentFolios.length !== plan.pages.length) {
     ctx.addIssue({
       code: 'custom',
       path: ['documentFolios'],
-      message: `documentFolios has ${plan.documentFolios.length} entries but pages has ${plan.pages.length}; compute a new plan to clear this refusal`,
+      message: `documentFolios has ${String(plan.documentFolios.length)} entries but pages has ${String(plan.pages.length)}; compute a new plan to clear this refusal`,
     })
   }
 }

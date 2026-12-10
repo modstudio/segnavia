@@ -23,7 +23,7 @@ import { resolvedShape } from './board-shapes.ts'
 export const DEFAULT_BOARD_ITEM_WIDTH = 320
 
 function requirePositiveWidth(width: number): void {
-  if (!(width > 0)) throw new BoardCommandRefusal(`width ${width} is not positive`, 'pass a width greater than zero')
+  if (!(width > 0)) throw new BoardCommandRefusal(`width ${String(width)} is not positive`, 'pass a width greater than zero')
 }
 
 function addShape(
@@ -76,7 +76,7 @@ function itemAdd(context: CommandContext, command: BoardCommandOf<'item-add'>): 
       command: context.command,
       kind: 'default-width',
       id,
-      detail: `Used the default item width ${DEFAULT_BOARD_ITEM_WIDTH}.`,
+      detail: `Used the default item width ${String(DEFAULT_BOARD_ITEM_WIDTH)}.`,
     })
   if (supplied.provisionalId)
     adjustments.push({
@@ -142,7 +142,7 @@ function itemResize(context: CommandContext, command: BoardCommandOf<'item-resiz
       command: context.command,
       kind: 'width-clamped',
       id: item.id,
-      detail: `Clamped width ${command.width} to the minimum ${MIN_BOARD_ITEM_WIDTH}.`,
+      detail: `Clamped width ${String(command.width)} to the minimum ${String(MIN_BOARD_ITEM_WIDTH)}.`,
     })
   const intended = resizeItem(context.board, {
     id: item.id,
@@ -164,8 +164,8 @@ function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrang
   }
   const adjustments = shapeAdjustments(context, section.items)
   if (command.columns === undefined)
-    adjustments.push({ command: context.command, kind: 'default-columns', id: section.id, detail: `Used ${columns} grid columns.` })
-  adjustments.push({ command: context.command, kind: 'default-gap', id: section.id, detail: `Used the board section gap ${SECTION_GAP}.` })
+    adjustments.push({ command: context.command, kind: 'default-columns', id: section.id, detail: `Used ${String(columns)} grid columns.` })
+  adjustments.push({ command: context.command, kind: 'default-gap', id: section.id, detail: `Used the board section gap ${String(SECTION_GAP)}.` })
   if (section.layout === 'manual')
     adjustments.push({
       command: context.command,
@@ -192,7 +192,7 @@ function arrangeBoard(context: CommandContext, command: BoardCommandOf<'arrange'
       id: 'board',
       detail: "Used the board grid's automatic column count.",
     })
-  adjustments.push({ command: context.command, kind: 'default-gap', id: 'board', detail: `Used the board gap ${SECTION_GAP}.` })
+  adjustments.push({ command: context.command, kind: 'default-gap', id: 'board', detail: `Used the board gap ${String(SECTION_GAP)}.` })
   return settled(context, intended, context.shapes, { touched: context.board.items.map((item) => item.id), adjustments })
 }
 

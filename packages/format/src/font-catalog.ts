@@ -46,7 +46,7 @@ const CatalogFont = closedObject({
     ctx.addIssue({
       code: 'custom',
       path: ['faces', index, 'postscriptName'],
-      message: `font catalog family ${JSON.stringify(font.family)} face ${index} is a collection and requires postscriptName; provide the face's PostScript name to clear this refusal`,
+      message: `font catalog family ${JSON.stringify(font.family)} face ${String(index)} is a collection and requires postscriptName; provide the face's PostScript name to clear this refusal`,
     })
   }
 })

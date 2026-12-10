@@ -48,7 +48,7 @@ function isDocumentNode(value: unknown): value is DocumentNode {
 }
 
 function refuse(index: number, op: DocumentOp, reason: string): never {
-  throw new Error(`document op ${index} (${op.type}) refused: ${reason}; ${clearance}`)
+  throw new Error(`document op ${String(index)} (${op.type}) refused: ${reason}; ${clearance}`)
 }
 
 function sameLocation(left: DocumentLocation, right: DocumentLocation): boolean {
@@ -117,7 +117,7 @@ function applyInsert(document: HeldDocument, op: Extract<DocumentOp, { type: 'in
   if (findDocumentNode(document, node.id)) refuse(index, op, `node "${node.id}" already exists`)
   checkNodeLocation(node, op.parent, index, op)
   const target = entries(document, op.parent, index, op)
-  if (op.index > target.length) refuse(index, op, `index ${op.index} is outside 0..${target.length}`)
+  if (op.index > target.length) refuse(index, op, `index ${String(op.index)} is outside 0..${String(target.length)}`)
   target.splice(op.index, 0, nodeWithDefaults(document, node))
 }
 
@@ -151,7 +151,7 @@ function applyMove(document: HeldDocument, op: Extract<DocumentOp, { type: 'move
   checkNodeLocation(found.node, op.parent, index, op)
   entries(document, found.parent, index, op).splice(found.index, 1)
   const target = entries(document, op.parent, index, op)
-  if (op.index > target.length) refuse(index, op, `index ${op.index} is outside 0..${target.length}`)
+  if (op.index > target.length) refuse(index, op, `index ${String(op.index)} is outside 0..${String(target.length)}`)
   target.splice(op.index, 0, found.node)
 }
 
@@ -261,11 +261,11 @@ export function parseDocumentBatch(batch: DocumentBatch): DocumentBatch {
     const op = candidate
     if ('content' in op && 'unset' in op)
       throw new Error(
-        `document op ${index} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild the batch`,
+        `document op ${String(index)} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild the batch`,
       )
     if ('prior' in op && 'priorAbsent' in op)
       throw new Error(
-        `document op ${index} (setContent) refused: keys "prior" and "priorAbsent" cannot both be present; remove one and rebuild the batch`,
+        `document op ${String(index)} (setContent) refused: keys "prior" and "priorAbsent" cannot both be present; remove one and rebuild the batch`,
       )
   }
   const result = DocumentBatch.safeParse(batch)

@@ -38,7 +38,7 @@ function requireShape(shapes: BoardShapes, kind: 'items' | 'labels', id: string)
 }
 
 function requireView(view: BoardView): void {
-  if (!(view.zoom > 0)) throw new Error(`board view zoom is ${view.zoom}; provide a zoom greater than zero`)
+  if (!(view.zoom > 0)) throw new Error(`board view zoom is ${String(view.zoom)}; provide a zoom greater than zero`)
 }
 
 export function itemHeight(item: BoardItem, shape: MeasuredSize): number {
@@ -143,7 +143,7 @@ export function revealView(bounds: Box, viewport: MeasuredSize, padding: number,
 
 export function zoomAt(view: BoardView, point: Point, factor: number, options: ZoomBounds = {}): BoardView {
   requireView(view)
-  if (!(factor > 0)) throw new Error(`zoom factor is ${factor}; provide a factor greater than zero`)
+  if (!(factor > 0)) throw new Error(`zoom factor is ${String(factor)}; provide a factor greater than zero`)
   const minZoom = options.minZoom ?? MIN_BOARD_ZOOM
   const maxZoom = options.maxZoom ?? MAX_BOARD_ZOOM
   if (!(minZoom > 0 && maxZoom >= minZoom)) throw new Error('zoom bounds are invalid; provide a positive minZoom no greater than maxZoom')
@@ -193,7 +193,7 @@ function arrangedItems(board: Board, shapes: BoardShapes, options: ArrangeOption
     options.columns !== undefined &&
     (!Number.isFinite(options.columns) || !Number.isInteger(options.columns) || options.columns <= 0)
   ) {
-    throw new Error(`grid columns is ${options.columns}; provide a positive integer`)
+    throw new Error(`grid columns is ${String(options.columns)}; provide a positive integer`)
   }
   const columns = options.layout === 'row' ? Math.max(1, board.items.length) : (options.columns ?? defaultGridColumns(board.items.length))
   const columnWidths = Array.from({ length: columns }, () => 0)

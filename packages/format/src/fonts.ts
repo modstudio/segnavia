@@ -90,7 +90,7 @@ export const FontManifest = z.record(AppFontName, FontManifestEntry).superRefine
         ctx.addIssue({
           code: 'custom',
           path: [font, 'faces', index],
-          message: `font ${JSON.stringify(font)} face ${index} duplicates face ${previous.index} by overlapping weight, style and unicodeRange; change or remove that face to clear this refusal`,
+          message: `font ${JSON.stringify(font)} face ${String(index)} duplicates face ${String(previous.index)} by overlapping weight, style and unicodeRange; change or remove that face to clear this refusal`,
         })
       }
     }
@@ -123,8 +123,8 @@ export function fontManifestWithReferences(fonts: FontManifest | undefined, refe
     )
       continue
     let index = 0
-    while (`local-${index}` in manifest) index++
-    manifest[`local-${index}`] = reference
+    while (`local-${String(index)}` in manifest) index++
+    manifest[`local-${String(index)}`] = reference
   }
   return { manifest, undeclared }
 }

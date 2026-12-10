@@ -121,7 +121,7 @@ const validateMotif = (motif: { fields: MotifField[]; versions: MotifVersion[] }
     }
     const previous = fieldCases.get(normalized)
     if (previous !== undefined) {
-      ctx.addIssue({ code: 'custom', path: ['fields', index, 'key'], message: `field key differs only by case from field ${previous + 1}` })
+      ctx.addIssue({ code: 'custom', path: ['fields', index, 'key'], message: `field key differs only by case from field ${String(previous + 1)}` })
     } else fieldCases.set(normalized, index)
   })
   const seen = new Map<string, number>()
@@ -145,7 +145,7 @@ const validateMotif = (motif: { fields: MotifField[]; versions: MotifVersion[] }
       ctx.addIssue({
         code: 'custom',
         path: ['versions', index],
-        message: `version duplicates version ${previous + 1} for the same lang and when values`,
+        message: `version duplicates version ${String(previous + 1)} for the same lang and when values`,
       })
     } else seen.set(signature, index)
   })

@@ -81,7 +81,7 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
       const response = await fetchFont(url, { signal: AbortSignal.any([signal, controller.signal]) })
       if (!response.ok)
         throw new Error(
-          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${response.status}; make the font available with a successful response to clear this refusal.`,
+          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a successful response to clear this refusal.`,
         )
       return responseBytes(response, displayedUrl, limit, () => controller.abort())
     },
