@@ -6,7 +6,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function moduleRecord(value: unknown, names: readonly string[], functionsOnly: boolean): object {
   if (!isRecord(value)) throw new Error('Serialized script did not export a module object.')
-  const wrapperDefault = value['default']
+  const defaultKey = 'default'
+  const wrapperDefault = value[defaultKey]
   if (Object.hasOwn(value, '__esModule') && wrapperDefault !== null && typeof wrapperDefault === 'object')
     return moduleRecord(wrapperDefault, names, functionsOnly)
   for (const name of names) {

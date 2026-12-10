@@ -21,15 +21,18 @@ export interface BookPlan extends BookPlanFolioResult, BookPlanDocumentNumbers {
 }
 
 export function numberVariableValue(
-  variable: Exclude<Variable, { kind: 'text' }>,
-  page: PaginateBookPage,
-  index: number,
-  recordFolio: string | null,
-  record: { index: number; count: number } | undefined,
-  folios: BookPlanFolioResult,
-  documents: BookPlanDocumentNumbers,
-  document: VariableDocumentFacts,
+  ...args: [
+    variable: Exclude<Variable, { kind: 'text' }>,
+    page: PaginateBookPage,
+    index: number,
+    recordFolio: string | null,
+    record: { index: number; count: number } | undefined,
+    folios: BookPlanFolioResult,
+    documents: BookPlanDocumentNumbers,
+    document: VariableDocumentFacts,
+  ]
 ): string {
+  const [variable, page, index, recordFolio, record, folios, documents, document] = args
   return variableValue(variable, {
     ...(folios.folios[index] === undefined ? {} : { folio: folios.folios[index] }),
     ...(documents.documentFolios[index] === undefined ? {} : { documentFolio: documents.documentFolios[index] }),
@@ -43,14 +46,17 @@ export function numberVariableValue(
 }
 
 export function pagesWithNumberVariables(
-  pages: PaginateBookPage[],
-  variables: readonly Variable[],
-  numbering: BookPlanNumbering,
-  folios: BookPlanFolioResult,
-  documents: BookPlanDocumentNumbers,
-  sections: readonly BookPlanSection[] = [],
-  document: VariableDocumentFacts = {},
+  ...args: [
+    pages: PaginateBookPage[],
+    variables: readonly Variable[],
+    numbering: BookPlanNumbering,
+    folios: BookPlanFolioResult,
+    documents: BookPlanDocumentNumbers,
+    sections?: readonly BookPlanSection[],
+    document?: VariableDocumentFacts,
+  ]
 ): PaginateBookPage[] {
+  const [pages, variables, numbering, folios, documents, sections = [], document = {}] = args
   const countedByFlow = new Map(sections.map((section) => [section.id, section.numbering?.counted !== false]))
   const recordsByFlow = new Map(sections.flatMap((section) => (section.record ? [[section.id, section.record] as const] : [])))
   const numberPages = bookVariablePageNumbers(

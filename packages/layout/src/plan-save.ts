@@ -33,7 +33,8 @@ function validatePageGeometry(measurements: Measurements, page: PlanPage, pageNu
     return {
       ok: false,
       page: pageNumber,
-      refusal: `page ${pageNumber} no longer matches the plan: page geometry ${JSON.stringify(page.pageGeometry)} became ${JSON.stringify(actual)}; compute a new plan to clear this refusal`,
+      refusal: `page ${String(pageNumber)} no longer matches the plan: page geometry ` +
+        `${JSON.stringify(page.pageGeometry)} became ${JSON.stringify(actual)}; compute a new plan to clear this refusal`,
     }
   }
   return undefined
@@ -72,14 +73,15 @@ export function savePlan(measurements: Measurements, plan: BookPlan, numbering: 
 
 function blockName(measurements: Measurements, start: NonNullable<PlanPage['start']>): string {
   const flow = flowingFlow(measurements, start.flow)
-  return flow?.blocks[start.block]?.id ?? `${start.flow} block ${start.block}`
+  return flow?.blocks[start.block]?.id ?? `${start.flow} block ${String(start.block)}`
 }
 
 function pageRefusal(page: number, block: string): ReplayPlanResult {
   return {
     ok: false,
     page,
-    refusal: `page ${page} no longer matches the plan: block ${block} laid out differently; compute a new plan to clear this refusal`,
+    refusal: `page ${String(page)} no longer matches the plan: block ${block} laid out differently; ` +
+      'compute a new plan to clear this refusal',
   }
 }
 
@@ -87,7 +89,7 @@ function fieldRefusal(page: number, path: string, problem: string): ReplayPlanRe
   return {
     ok: false,
     page,
-    refusal: `pages.${page - 1}.${path} ${problem}; compute a new plan to clear this refusal`,
+    refusal: `pages.${String(page - 1)}.${path} ${problem}; compute a new plan to clear this refusal`,
   }
 }
 
@@ -95,7 +97,8 @@ function noteRefusal(page: number, id: string): ReplayPlanResult {
   return {
     ok: false,
     page,
-    refusal: `page ${page} no longer matches the plan: note ${id} laid out differently; compute a new plan to clear this refusal`,
+    refusal: `page ${String(page)} no longer matches the plan: note ${id} laid out differently; ` +
+      'compute a new plan to clear this refusal',
   }
 }
 
@@ -103,7 +106,8 @@ function variableRefusal(page: number, name: string): ReplayPlanResult {
   return {
     ok: false,
     page,
-    refusal: `page ${page} no longer matches the plan: variable ${JSON.stringify(name)} resolved differently; compute a new plan to clear this refusal`,
+    refusal: `page ${String(page)} no longer matches the plan: variable ${JSON.stringify(name)} resolved differently; ` +
+      'compute a new plan to clear this refusal',
   }
 }
 
@@ -129,9 +133,17 @@ function validateStart(measurements: Measurements, page: PlanPage, pageNumber: n
   const block = flow.blocks[page.start.block]
   if (!block) return fieldRefusal(pageNumber, 'start.block', `is outside flow ${JSON.stringify(flow.id)}`)
   if (!block.lines[page.start.line])
-    return fieldRefusal(pageNumber, 'start.line', `is outside block ${JSON.stringify(block.id ?? `${flow.id}:${page.start.block}`)}`)
+    return fieldRefusal(
+      pageNumber,
+      'start.line',
+      `is outside block ${JSON.stringify(block.id ?? `${flow.id}:${String(page.start.block)}`)}`,
+    )
   if (page.start.id !== block.id)
-    return fieldRefusal(pageNumber, 'start.id', `does not match block ${JSON.stringify(block.id ?? `${flow.id}:${page.start.block}`)}`)
+    return fieldRefusal(
+      pageNumber,
+      'start.id',
+      `does not match block ${JSON.stringify(block.id ?? `${flow.id}:${String(page.start.block)}`)}`,
+    )
   const actual = startOf(measurements, page)
   if (
     !actual ||
@@ -148,9 +160,15 @@ function validateStart(measurements: Measurements, page: PlanPage, pageNumber: n
 function validateWindows(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
   for (const [index, window] of page.windows.entries()) {
     const flow = flowingFlow(measurements, window.flow)
-    if (!flow) return fieldRefusal(pageNumber, `windows.${index}.flow`, `names missing or non-flowing flow ${JSON.stringify(window.flow)}`)
+    if (!flow) {
+      return fieldRefusal(
+        pageNumber,
+        `windows.${String(index)}.flow`,
+        `names missing or non-flowing flow ${JSON.stringify(window.flow)}`,
+      )
+    }
     if (consumedLines(measurements, { windows: [window] })[0]?.lines.length === 0) {
-      return fieldRefusal(pageNumber, `windows.${index}`, `is outside flow ${JSON.stringify(window.flow)} line boxes`)
+      return fieldRefusal(pageNumber, `windows.${String(index)}`, `is outside flow ${JSON.stringify(window.flow)} line boxes`)
     }
   }
   return undefined
@@ -160,28 +178,29 @@ function validateNotes(measurements: Measurements, page: PlanPage, pageNumber: n
   for (const [index, fragment] of page.notes.entries()) {
     const note = measurements.notes.find((candidate) => candidate.id === fragment.id)
     if (!note || fragment.start > fragment.end || fragment.end > note.lines.length) {
-      return fieldRefusal(pageNumber, `notes.${index}`, `is outside note ${JSON.stringify(fragment.id)} line boxes`)
+      return fieldRefusal(pageNumber, `notes.${String(index)}`, `is outside note ${JSON.stringify(fragment.id)} line boxes`)
     }
   }
   return undefined
 }
 
 function fingerprintRefusal(
-  measurements: Measurements,
-  saved: SavedPlan,
-  page: PlanPage,
-  pageNumber: number,
-  pageIndex: number,
+  ...args: [measurements: Measurements, saved: SavedPlan, page: PlanPage, pageNumber: number, pageIndex: number]
 ): ReplayPlanResult {
+  const [measurements, saved, page, pageNumber, pageIndex] = args
   const note = noteRemainders(measurements, saved.pages, pageIndex).find((remainder) => remainder.lines.length > 0)
   if (note) return noteRefusal(pageNumber, note.id)
   const remainder = flowRemainders(measurements, saved.pages, pageIndex).flatMap((flow) =>
     flow.lines.map((line) => ({ flow: flow.flow, block: line.block })),
   )[0]
-  const flow = remainder && flowingFlow(measurements, remainder.flow)
+  const flow = flowingFlow(measurements, remainder?.flow ?? '')
   const name =
     flow?.blocks[remainder?.block ?? -1]?.id ??
-    (remainder ? `${remainder.flow} block ${remainder.block}` : page.start ? blockName(measurements, page.start) : page.flow)
+    (remainder
+      ? `${remainder.flow} block ${String(remainder.block)}`
+      : page.start
+        ? blockName(measurements, page.start)
+        : page.flow)
   return pageRefusal(pageNumber, name)
 }
 
@@ -205,9 +224,9 @@ function textVariablesForReplay(measurements: Measurements, pages: PlanPage[]): 
   const declarations = measurements.variables.filter((variable) => variable.kind === 'text')
   const textVariables = resolveVariablesAcrossPages(pages, (page) => pageUnits(measurements, page), declarations)
   return pages.map((page, index) => {
-    const variables = { ...page.variables }
+    const declarationNames = new Set(declarations.map((declaration) => declaration.name))
+    const variables = Object.fromEntries(Object.entries(page.variables).filter(([name]) => !declarationNames.has(name)))
     for (const declaration of declarations) {
-      delete variables[declaration.name]
       const value = textVariables[index]?.[declaration.name]
       if (value) variables[declaration.name] = value
     }
@@ -306,7 +325,7 @@ export function savedPlanScript(): string {
 var lineInWindow=${lineInWindow.name};
 var pageBlockRange=${pageBlockRange.name};
 var savePlanImplementation=${savePlanWithVersion.name};
-var savePlan=function(measurements,plan,numbering){return savePlanImplementation(measurements,plan,numbering,${PLAN_VERSION});};
+var savePlan=function(measurements,plan,numbering){return savePlanImplementation(measurements,plan,numbering,${String(PLAN_VERSION)});};
 var replayPlanImplementation=${replayPlanWithVersion.name};
-var replayPlan=function(measurements,saved,numbering){return replayPlanImplementation(measurements,saved,numbering,${PLAN_VERSION});};`
+var replayPlan=function(measurements,saved,numbering){return replayPlanImplementation(measurements,saved,numbering,${String(PLAN_VERSION)});};`
 }

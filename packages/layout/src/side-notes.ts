@@ -42,7 +42,7 @@ function placePageSideNotes(
 }
 
 export function placeSideNotes(measurements: Measurements, plan: Plan, settings: SideNotes): readonly PageSideNotes[] {
-  const result = plan.pages.map((_page, page) => ({ page, notes: [] as PlacedSideNote[] }))
+  const result: PageSideNotes[] = plan.pages.map((_page, page) => ({ page, notes: [] }))
   for (const [pageIndex, page] of plan.pages.entries()) placePageSideNotes(measurements, page, pageIndex, settings, result)
   return result
 }

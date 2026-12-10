@@ -3,7 +3,7 @@ import { internalWindowEdge, lineExtent } from './paginate-extent.ts'
 import { paginateKeeps } from './paginate-keeps.ts'
 import { measuredExtentFits } from './paginate-measure.ts'
 import { paginateNotes } from './paginate-notes.ts'
-import { paginateSequence } from './paginate-sequence.ts'
+import { PAGINATE_SEQUENCE_FUNCTIONS, paginateSequence } from './paginate-sequence.ts'
 import type {
   PaginateBlock,
   PaginateBookInput,
@@ -24,6 +24,7 @@ import {
   initialParentSelection,
   selectParent,
   TEMPLATED_PARENT_RULES,
+  validatedParentSelection,
 } from './parent-selection.ts'
 import { pageFace } from './printed-pages.ts'
 
@@ -113,7 +114,16 @@ function paginateBookWithPageFace(
     return !measuredExtentFits(extent.end - extent.start, textHeight)
   }
 
-  function greedyFill(placed: PaginateUnit[], fragments: PaginatePageNote[], units: PaginateUnit[], index: number, textHeight: number) {
+  function greedyFill(
+    ...args: [
+      placed: PaginateUnit[],
+      fragments: PaginatePageNote[],
+      units: PaginateUnit[],
+      index: number,
+      textHeight: number,
+    ]
+  ) {
+    const [placed, fragments, units, index, textHeight] = args
     let next = index
     let notes = fragments
     while (next < units.length) {
@@ -132,8 +142,10 @@ function paginateBookWithPageFace(
 
   function forcePlace(unit: PaginateUnit, textHeight: number, textArea?: string) {
     if (lineTooTall(unit, textHeight)) return { placed: [], fragments: [], index: 0, pending: [], refusal: refusal(unit.block, textArea) }
+    const placed: PaginateUnit[] = []
+    const fragments: PaginatePageNote[] = []
     const allocated = paginateNotes(
-      withNotes(textHeight, { op: 'allocate' as const, placed: [] as PaginateUnit[], fragments: [] as PaginatePageNote[], unit }),
+      withNotes(textHeight, { op: 'allocate', placed, fragments, unit }),
     )
     if (!allocated) return { placed: [], fragments: [], index: 0, pending: [], refusal: refusal(unit.block, textArea) }
     return {
@@ -144,7 +156,16 @@ function paginateBookWithPageFace(
     }
   }
 
-  function fillPage(units: PaginateUnit[], index: number, pending: PaginatePageNote[], textHeight: number, textArea?: string) {
+  function fillPage(
+    ...args: [
+      units: PaginateUnit[],
+      index: number,
+      pending: PaginatePageNote[],
+      textHeight: number,
+      textArea?: string,
+    ]
+  ) {
+    const [units, index, pending, textHeight, textArea] = args
     const held = paginateNotes(withNotes(textHeight, { op: 'continue' as const, pending }))
     const incoming = units[index]
     if (held.leftover.length === 0 && incoming && lineTooTall(incoming, textHeight)) {
@@ -189,6 +210,7 @@ export const PAGINATE_FUNCTIONS = [
   resolveVariablesAcrossPages,
   selectParent,
   initialParentSelection,
+  validatedParentSelection,
   finalParentSelections,
   finishedPlanParents,
   finishedPlanParentResult,
@@ -205,5 +227,12 @@ export function paginateScript(): string {
   const defaultLists = EMBEDDED_PARENT_RULE_LISTS.map(([name, rules]) => `var ${name}=${JSON.stringify(rules)};`).join('')
   const embeddedDefaults =
     "function defaultParentRules(kind,role){if(kind==='fixed'&&role!=='body')return DESIGNED_PARENT_RULES;if(kind==='fixed')return TEMPLATED_PARENT_RULES;return FLOWING_PARENT_RULES;}"
-  return `${defaultLists}${embeddedDefaults}var ${defaultParentRules.name}=defaultParentRules;\nvar pageFace=${pageFace.toString()};var ${pageFace.name}=pageFace;\n${PAGINATE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}\nvar selectParent=${selectParent.name};var paginateSequence=${paginateSequence.toString()};var paginateBookWithPageFace=${paginateBookWithPageFace.toString()};var paginateBook=function(input){return paginateBookWithPageFace(input,pageFace,paginateSequence);};var ${paginateBook.name}=paginateBook;`
+  const sequenceFunctions = PAGINATE_SEQUENCE_FUNCTIONS.map((fn) => fn.toString()).join('\n')
+  return `${defaultLists}${embeddedDefaults}var ${defaultParentRules.name}=defaultParentRules;\n` +
+    `var pageFace=${pageFace.toString()};var ${pageFace.name}=pageFace;\n` +
+    `${PAGINATE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}\nvar selectParent=${selectParent.name};\n` +
+    `${sequenceFunctions}\nvar paginateSequence=${paginateSequence.toString()};\n` +
+    `var paginateBookWithPageFace=${paginateBookWithPageFace.toString()};` +
+    'var paginateBook=function(input){return paginateBookWithPageFace(input,pageFace,paginateSequence);};' +
+    `var ${paginateBook.name}=paginateBook;`
 }

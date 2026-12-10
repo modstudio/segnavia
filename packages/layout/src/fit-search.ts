@@ -53,7 +53,6 @@ export function fitSearch(strategies: readonly FitSearchStrategy[], probe: FitPr
       continue
     }
     const searched = searchEntry(entry, values, probe)
-    measured = searched.measured
     values[entry.strategy] = searched.best
     return { values }
   }

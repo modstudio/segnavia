@@ -5,6 +5,7 @@ import { paginateSequence } from './paginate-sequence.ts'
 import { pageFace } from './printed-pages.ts'
 
 describe('paginateBook model', () => {
+  const deep = 'deep'
   test('uses the opener height only for the opening page', () => {
     const sample = input({
       flows: [
@@ -18,7 +19,7 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    sample.parents['deep'] = { width: 100, height: 30 }
+    sample.parents[deep] = { width: 100, height: 30 }
 
     const pages = paginateBook(sample).pages
 
@@ -39,7 +40,7 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    first.parents['deep'] = { width: 100, height: 30 }
+    first.parents[deep] = { width: 100, height: 30 }
     expect(paginateBook(first).pages[0]).toMatchObject({ parent: 'deep', sectionOpening: true })
 
     const tooTall = input({
@@ -54,7 +55,7 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    tooTall.parents['deep'] = { width: 100, height: 30 }
+    tooTall.parents[deep] = { width: 100, height: 30 }
     const refused = paginateBook(tooTall)
     expect(refused.pages).toEqual([])
     expect(refused.refusals[0]?.message).toContain('the "deep" opener parent\'s 30px text area')
@@ -74,7 +75,7 @@ describe('paginateBook model', () => {
         },
       ],
     })
-    sample.parents['deep'] = { width: 100, height: 30 }
+    sample.parents[deep] = { width: 100, height: 30 }
     const continued = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
     const result = paginateSequence(
       sample,

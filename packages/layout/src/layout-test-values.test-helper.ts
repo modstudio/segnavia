@@ -1,6 +1,5 @@
 import type { Measurements } from '@segnavia/format'
-import type { BookPlan } from './plan-book.ts'
-import { planBook } from './plan-book.ts'
+import type { BookPlan, planBook } from './plan-book.ts'
 import type { ReplayPlanResult } from './plan-save.ts'
 
 export function defined<T>(value: T | undefined, message = 'Expected fixture value.'): T {

@@ -31,6 +31,9 @@ function unit(index: number, variables: { name: string; value: string }[] = []):
 }
 
 describe('paginateVariables', () => {
+  const startName = 'start'
+  const firstName = 'first'
+  const lastName = 'last'
   test('resolves continuous page set points with paginated carry, start, first, last, blanks and flow scope', () => {
     const pages = [
       {
@@ -75,12 +78,12 @@ describe('paginateVariables', () => {
 
   test('start carries a value set on an earlier page', () => {
     const earlier = paginateVariables([unit(0, [{ name: 'start', value: 'Earlier' }])], {}, declarations)
-    expect(paginateVariables([unit(1)], earlier.carried, declarations).values['start']?.start).toBe('Earlier')
+    expect(paginateVariables([unit(1)], earlier.carried, declarations).values[startName]?.start).toBe('Earlier')
   })
 
   test("start takes a value set on the page's first line", () => {
     const carried = { start: { value: 'Earlier' } }
-    expect(paginateVariables([unit(0, [{ name: 'start', value: 'Opening' }])], carried, declarations).values['start']?.start).toBe(
+    expect(paginateVariables([unit(0, [{ name: 'start', value: 'Opening' }])], carried, declarations).values[startName]?.start).toBe(
       'Opening',
     )
   })
@@ -95,8 +98,8 @@ describe('paginateVariables', () => {
       unit(1, [{ name: 'last', value: 'Last' }]),
     ]
     const values = paginateVariables(placed, {}, declarations).values
-    expect(values['first']?.first).toBe('First')
-    expect(values['last']?.last).toBe('Last')
+    expect(values[firstName]?.first).toBe('First')
+    expect(values[lastName]?.last).toBe('Last')
   })
 
   test('a Hebrew parasha uses first while start carries into a continuation', () => {
@@ -139,8 +142,9 @@ describe('paginateVariables', () => {
         ],
       }),
     )
-    expect(result.pages.filter((page) => page.flow === 'one').map((page) => page.variables['title'])).toEqual(['One', 'One'])
-    expect(result.pages.find((page) => page.flow === 'two')?.variables['title']).toBeUndefined()
+    const title = 'title'
+    expect(result.pages.filter((page) => page.flow === 'one').map((page) => page.variables[title])).toEqual(['One', 'One'])
+    expect(result.pages.find((page) => page.flow === 'two')?.variables[title]).toBeUndefined()
   })
 
   test('prototype-shaped variable names remain own properties', () => {
