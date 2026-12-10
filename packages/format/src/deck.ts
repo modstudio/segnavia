@@ -54,10 +54,7 @@ export type Shot = z.infer<typeof Shot>
 const PublishedShotValue = closedObject({ src: z.string(), shot: Shot })
 
 function deviceShotRecord<Value extends z.ZodType>(value: Value, remedies: Readonly<Record<string, string>> = {}) {
-  const shape: Record<DeviceShotDevice, z.ZodOptional<Value>> = {
-    tablet: value.optional(),
-    phone: value.optional(),
-  }
+  const shape: Record<DeviceShotDevice, z.ZodOptional<Value>> = { tablet: value.optional(), phone: value.optional() }
   return closedObject(shape, remedies)
 }
 

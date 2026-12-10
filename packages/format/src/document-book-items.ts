@@ -1,5 +1,5 @@
 import type { BookDivisions, BookItem } from './book-section.ts'
-import { defined } from './closed-object.ts'
+import { defined, isRecord } from './closed-object.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import { type ExpandedRecordSection, recordExpansion } from './record-expansion.ts'
 import { plainText, type RunText } from './text-run.ts'
@@ -16,6 +16,16 @@ export interface DocumentBookProjection {
 
 function pathKey(path: Path): string {
   return JSON.stringify(path)
+}
+
+function isFlowingBookItem(value: unknown): value is BookItem {
+  return isRecord(value) && typeof value['id'] === 'string' && typeof value['html'] === 'string'
+}
+
+function withoutContents<T extends { contents?: unknown }>(value: T): Omit<T, 'contents'> {
+  const result = { ...value }
+  delete result.contents
+  return result
 }
 
 function nodeId(node: { id?: string | undefined; title?: RunText | undefined }, path: Path): string {
@@ -72,7 +82,7 @@ function sectionItem(section: Extract<DocumentNode, { type: 'section' }>, divisi
     const flowFields = defined({ ...fields, title, html: flow.html })
     if (division !== 'body') return flowFields
     if (title === undefined) throw new Error('a body chapter needs a title; provide a section or flow title to clear this refusal')
-    const { contents: _contents, ...chapterFields } = flowFields
+    const chapterFields = withoutContents(flowFields)
     return { ...chapterFields, title }
   }
   throw new Error('a section needs a flow, page or placed child; add one to clear this refusal')
@@ -135,7 +145,9 @@ function bookItem(node: DocumentNode, context: BookItemContext): BookItem {
       if (node.title === undefined) throw new Error('a body chapter needs a title; provide a flow title to clear this refusal')
       return { id: nodeId(node, bookPath), title: node.title, html: node.html }
     }
-    return defined({ id: nodeId(node, bookPath), title: node.title, html: node.html })
+    const item = defined({ id: nodeId(node, bookPath), title: node.title, html: node.html })
+    if (!isFlowingBookItem(item)) throw new Error('a flowing book item needs an id and HTML')
+    return item
   }
   if (node.type === 'placed') return { id: nodeId(node, bookPath), kind: 'placed', contents: true, placement: placement(node) }
   throw new Error(`node ${node.type} cannot lower to a book entry; put it inside a section to clear this refusal`)

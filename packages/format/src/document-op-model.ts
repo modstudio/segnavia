@@ -1,3 +1,4 @@
+import { isRecord } from './closed-object.ts'
 import { DocumentShape, definitionCollections } from './document.ts'
 import { nodeModel } from './document-node-model.ts'
 import type { DocumentLocation } from './document-op.ts'
@@ -24,6 +25,10 @@ const ROOT_RESERVED = new Set(['id', 'type', 'kind', 'children', 'style', ...def
 export const DOCUMENT_ROOT_FIELDS = new Set(schemaFields(DocumentShape).filter((field) => !ROOT_RESERVED.has(field)))
 export const DOCUMENT_STYLE_FIELDS = new Set(schemaFields(DocumentShape.shape.style.unwrap()))
 
+function isOperationNodeList(value: unknown): value is OperationNode[] {
+  return Array.isArray(value) && value.every((node) => isRecord(node) && typeof node['id'] === 'string' && typeof node['type'] === 'string')
+}
+
 export function documentEntries(document: OperationDocument): DocumentEntry[] {
   const result: DocumentEntry[] = []
   const visit = (nodes: OperationNode[], parent: DocumentLocation, depth: number): void => {
@@ -35,7 +40,7 @@ export function documentEntries(document: OperationDocument): DocumentEntry[] {
   visit(document.children, { kind: 'node', id: document.id }, 0)
   for (const name of definitionCollections) {
     const nodes = document[name]
-    if (!Array.isArray(nodes)) continue
+    if (!isOperationNodeList(nodes)) continue
     nodes.forEach((node, index) => {
       result.push({ node, parent: { kind: 'collection', name }, index, depth: 0 })
     })
@@ -54,7 +59,7 @@ export function documentContainer(
 ): OperationNode[] {
   if (location.kind === 'collection') {
     const collection = document[location.name]
-    return Array.isArray(collection) ? collection : refuse(`definition collection "${location.name}" is missing`)
+    return isOperationNodeList(collection) ? collection : refuse(`definition collection "${location.name}" is missing`)
   }
   if (location.id === document.id) return document.children
   const parent = findDocumentNode(document, location.id)?.node

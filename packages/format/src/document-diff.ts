@@ -2,7 +2,7 @@ import { GridCell } from './board.ts'
 import { isRecord } from './closed-object.ts'
 import type { Document as DocumentValue } from './document.ts'
 import { requireParsedDocument } from './document-fingerprint.ts'
-import { type DocumentLocation, DocumentOp } from './document-op.ts'
+import type { DocumentLocation, DocumentOp } from './document-op.ts'
 import { sameValue } from './document-op-equal.ts'
 import {
   DOCUMENT_ROOT_FIELDS,
@@ -143,9 +143,7 @@ function removeBoardMembers(current: string[], desired: readonly string[], secti
 }
 
 function placeBoardMembers(current: string[], desired: readonly string[], section: string, ops: DocumentOp[]): void {
-  for (let at = 0; at < desired.length; at += 1) {
-    const item = desired[at]
-    if (item === undefined) continue
+  for (const [at, item] of desired.entries()) {
     const desiredAfter = at === 0 ? null : (desired[at - 1] ?? null)
     const currentAt = current.indexOf(item)
     const actualAfter = currentAt < 0 ? null : currentAt === 0 ? null : (current[currentAt - 1] ?? null)

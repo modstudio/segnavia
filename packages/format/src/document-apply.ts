@@ -35,7 +35,7 @@ function heldNode(value: unknown): HeldNode {
 }
 
 function isHeldDocument(value: unknown): value is HeldDocument {
-  return isHeldNode(value) && typeof value['kind'] === 'string' && Array.isArray(value['children'])
+  return isHeldNode(value) && typeof value['kind'] === 'string' && Array.isArray(value.children)
 }
 
 function heldDocument(value: unknown): HeldDocument {

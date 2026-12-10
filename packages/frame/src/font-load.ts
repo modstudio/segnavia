@@ -1,4 +1,12 @@
-import { type FontFailure, type FontManifest, type FontWeight, fontCoverageGaps, HEBREW_UNICODE_RANGE, rangeSample } from '@segnavia/format'
+import {
+  FONT_COVERAGE_HELPER_FUNCTIONS,
+  type FontFailure,
+  type FontManifest,
+  type FontWeight,
+  fontCoverageGaps,
+  HEBREW_UNICODE_RANGE,
+  rangeSample,
+} from '@segnavia/format'
 
 export const FONT_FAILURE_ATTRIBUTE = 'data-segnavia-font-failures'
 export const FONT_FAILURE_LIMIT = 64
@@ -87,7 +95,16 @@ export async function loadDeclaredFonts(
 
 /** Builds the shared in-frame expression that loads every declared face. */
 export function declaredFontLoadExpression(declarations: string): string {
-  return `(!document.fonts||!${declarations}.length?Promise.resolve([]):(${loadDeclaredFonts.toString()})(${declarations},document.fonts,document.documentElement,function(font){var value=getComputedStyle(document.documentElement).getPropertyValue('--segnavia-font-'+font).trim();var family=(value.split(',')[0]||font).trim();return family.replace(/^['"]|['"]$/g,'');},'${FONT_FAILURE_ATTRIBUTE}',${FONT_FAILURE_LIMIT},${FONT_FAILURE_FIELD_LIMIT},(${fontCoverageGaps.toString()})))`
+  const helpers = FONT_COVERAGE_HELPER_FUNCTIONS.map((helper) => helper.toString()).join(';')
+  return [
+    `(function(){${helpers};return !document.fonts||!${declarations}.length?Promise.resolve([]):`,
+    `(${loadDeclaredFonts.toString()})(${declarations},document.fonts,document.documentElement,`,
+    'function(font){var value=getComputedStyle(document.documentElement)',
+    ".getPropertyValue('--segnavia-font-'+font).trim();",
+    "var family=(value.split(',')[0]||font).trim();",
+    `return family.replace(/^['"]|['"]$/g,'');},'${FONT_FAILURE_ATTRIBUTE}',`,
+    `${String(FONT_FAILURE_LIMIT)},${String(FONT_FAILURE_FIELD_LIMIT)},(${fontCoverageGaps.toString()}))})()`,
+  ].join('')
 }
 
 function boundedField(value: unknown, optional = false): boolean {
