@@ -97,6 +97,7 @@ export function fontMissingEntries(failures: readonly FontFailure[], location?: 
 }
 
 export {
+  BOUND_PREFLIGHT_REPORT_HELPER_FUNCTIONS,
   boundPreflightReport,
   PREFLIGHT_BLOCK_LIMIT,
   PREFLIGHT_DROPPED_IDS_LIMIT,
