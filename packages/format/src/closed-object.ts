@@ -30,7 +30,8 @@ export function renderIssuePath(path: readonly PropertyKey[]): string {
 type UnknownKeyRemedies = Readonly<Record<string, string>>
 
 function unknownKeyRemedy(keys: readonly string[], remedies: UnknownKeyRemedies): string {
-  if (keys.length === 1) return remedies[keys[0] as string] ?? 'remove it'
+  const onlyKey = keys.length === 1 ? keys[0] : undefined
+  if (onlyKey !== undefined) return remedies[onlyKey] ?? 'remove it'
   if (!keys.some((key) => remedies[key] !== undefined)) return 'remove them'
   return keys
     .map((key) => {
@@ -52,7 +53,8 @@ function unknownKeyMessage(issue: UnknownKeyIssue, remedies: UnknownKeyRemedies)
   const issuePath = issue.path ?? []
   const renderedPath = renderIssuePath(issuePath)
   const subject = keys.length === 1 ? `unknown key "${keys[0]}"` : `unknown keys ${keys.map((key) => `"${key}"`).join(', ')}`
-  const path = keys.length === 1 ? renderIssuePath([...issuePath, keys[0] as string]) : renderedPath
+  const onlyKey = keys.length === 1 ? keys[0] : undefined
+  const path = onlyKey === undefined ? renderedPath : renderIssuePath([...issuePath, onlyKey])
   const location = path.length === 0 ? '' : `${path}: `
   return `${location}${subject}; the model does not define ${keys.length === 1 ? 'it' : 'them'} here; ${unknownKeyRemedy(keys, remedies)} to clear this refusal`
 }

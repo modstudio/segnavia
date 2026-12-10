@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { closedObject } from './closed-object.ts'
+import { closedObject, includes } from './closed-object.ts'
 import { ImageFit } from './image-fit.ts'
 import { MEDIA_FORMATS, type Media, MediaText, PAGE_BOXES, PageBoxName, PageSelector } from './media.ts'
 import { PlacementRefusedError } from './placement-refusal.ts'
@@ -95,10 +95,12 @@ const FIELD_REMEDIES: Record<keyof Placement, string> = {
   fit: 'pass contain, cover, width or focus',
   alt: 'pass non-empty alt text with an optional language and direction',
 }
+const PLACEMENT_FIELDS = ['kind', 'address', 'page', 'box', 'crop', 'fit', 'alt'] as const
 
 function shapeRefusal(error: z.ZodError): PlacementRefusedError {
   const issue = error.issues[0]
-  const field = String(issue?.path[0] ?? 'kind') as keyof Placement
+  const reportedField = issue?.path[0]
+  const field = includes(PLACEMENT_FIELDS, reportedField) ? reportedField : 'kind'
   const detail = issue?.message ?? 'the value is invalid'
   // This module's refinements state their own remedy; Zod's built-in issues do not.
   if (issue?.code === 'custom') return new PlacementRefusedError(`${field} could not be accepted: ${detail}`)
@@ -126,7 +128,7 @@ function parsePlacement(input: PlacementInput, container: PlacementContainer, pl
       `kind could not be accepted: ${container} does not accept ${placement.kind}; place one of ${accepted.join(', ')} to clear this refusal`,
     )
   }
-  for (const field of Object.keys(PLACEMENT_SETTING_NEEDS) as (keyof typeof PLACEMENT_SETTING_NEEDS)[]) {
+  for (const field of ['page', 'box', 'crop'] as const) {
     const need = PLACEMENT_SETTING_NEEDS[field]
     if (placement[field] !== undefined && placement.kind !== 'media') {
       throw new PlacementRefusedError(

@@ -37,8 +37,10 @@ export function placedPdfPage(
   const index = selectedPage(media.pages, selector)
   const source = media.pages[index]
   if (!source) return 'no-page'
-  const box = fallback[requested].find((name) => source.boxes[name] !== undefined) as PageBoxName
-  const sourceBounds = source.boxes[box] as PlacedPdfPage['sourceBounds']
+  const box = fallback[requested].find((name) => source.boxes[name] !== undefined)
+  if (box === undefined) return 'no-page'
+  const sourceBounds = source.boxes[box]
+  if (sourceBounds === undefined) return 'no-page'
   const displayed = displayedPdfPage(sourceBounds, source.rotate, source.userUnit)
   return {
     page: index + 1,

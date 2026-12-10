@@ -31,8 +31,14 @@ function resolvedEntityBox(board: Board, shapes: BoardShapes, target: ReturnType
 
 export type BoardPlacementSubject = { kind: 'items'; ids: readonly string[] } | { kind: 'section' | 'label'; id: string }
 
+function firstSubjectItem(ids: readonly string[]): string {
+  const id = ids[0]
+  if (id === undefined) throw new BoardCommandRefusal('no items were supplied for placement', 'pass at least one item')
+  return id
+}
+
 function subjectBox(board: Board, shapes: BoardShapes, subject: BoardPlacementSubject): Box {
-  if (subject.kind === 'items') return itemBox(board, shapes, subject.ids[0] as string)
+  if (subject.kind === 'items') return itemBox(board, shapes, firstSubjectItem(subject.ids))
   if (subject.kind === 'section') {
     const section = resolveSection(board, { id: subject.id })
     return section.rectangle
@@ -94,10 +100,11 @@ function sectionTarget(
   const removed = removeFromGrid(board, shapes, ids)
   if (section.layout !== 'manual') {
     const remaining = removed.sections.find((entry) => entry.id === section.id)?.items ?? []
+    const last = remaining.at(-1)
     const gridTarget = anchor
       ? { anchor: anchor.id, side: target.before ? ('before' as const) : ('after' as const), axis: 'row' as const }
-      : remaining.length
-        ? { anchor: remaining.at(-1) as string, side: 'after' as const, axis: 'row' as const }
+      : last !== undefined
+        ? { anchor: last, side: 'after' as const, axis: 'row' as const }
         : { row: 0, column: 0, axis: 'cell' as const }
     return insertIntoGrid(removed, shapes, { section: section.id, ids, target: gridTarget })
   }
@@ -108,7 +115,7 @@ function sectionTarget(
     ...removed,
     sections: removed.sections.map((entry) => (entry.id === section.id ? { ...entry, items: nextMembers } : entry)),
   }
-  return moveSubjectTo(assigned, shapes, { kind: 'items', ids }, appendPoint(assigned, shapes, ids[0] as string, section.id))
+  return moveSubjectTo(assigned, shapes, { kind: 'items', ids }, appendPoint(assigned, shapes, firstSubjectItem(ids), section.id))
 }
 
 function pointTarget(board: Board, shapes: BoardShapes, ids: readonly string[], point: Point): Board {

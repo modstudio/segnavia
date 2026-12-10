@@ -214,7 +214,8 @@ export function chooseMotifVersion(
 
   if (matches.length === 0) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
   matches.sort((left, right) => Number(right.exact) - Number(left.exact) || right.specificity - left.specificity)
-  const best = matches[0] as (typeof matches)[number]
+  const best = matches[0]
+  if (best === undefined) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
   const tied = matches.filter((match) => match.exact === best.exact && match.specificity === best.specificity)
   if (tied.length > 1)
     return { ok: false, reason: `versions ${tied.map((match) => match.index + 1).join(', ')} match equally specifically` }

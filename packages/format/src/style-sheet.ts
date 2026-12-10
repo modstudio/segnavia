@@ -179,7 +179,8 @@ export const TEXT_STYLE_PROPERTIES = {
 
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
-    if (style[property as keyof typeof style] !== undefined && !fact.kinds.some((kind) => kind === style.kind)) {
+    const supplied = Object.entries(style).some(([field, value]) => field === property && value !== undefined)
+    if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
       ctx.addIssue({
         code: 'custom',
         path: [property],

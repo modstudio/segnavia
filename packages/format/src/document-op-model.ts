@@ -34,7 +34,8 @@ export function documentEntries(document: OperationDocument): DocumentEntry[] {
   }
   visit(document.children, { kind: 'node', id: document.id }, 0)
   for (const name of definitionCollections) {
-    const nodes = document[name] as OperationNode[]
+    const nodes = document[name]
+    if (!Array.isArray(nodes)) continue
     nodes.forEach((node, index) => {
       result.push({ node, parent: { kind: 'collection', name }, index, depth: 0 })
     })
@@ -51,7 +52,10 @@ export function documentContainer(
   location: DocumentLocation,
   refuse: (reason: string) => never,
 ): OperationNode[] {
-  if (location.kind === 'collection') return document[location.name] as OperationNode[]
+  if (location.kind === 'collection') {
+    const collection = document[location.name]
+    return Array.isArray(collection) ? collection : refuse(`definition collection "${location.name}" is missing`)
+  }
   if (location.id === document.id) return document.children
   const parent = findDocumentNode(document, location.id)?.node
   if (!parent) return refuse(`parent node "${location.id}" is missing`)

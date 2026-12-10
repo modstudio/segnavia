@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { BookMode, BookPage, BookShape } from './book.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, includes } from './closed-object.ts'
 import { DeckShape, deckTrim } from './deck.ts'
 import { SECTION_CONTENTS_DEFAULT } from './document-book-items.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
@@ -129,7 +129,7 @@ function refineSettings(
   profile: (typeof DOCUMENT_PROFILES)[DocumentKind],
   ctx: z.RefinementCtx,
 ): void {
-  if (document.settings?.dir !== undefined && !(profile.settingsDir as readonly string[]).includes(document.settings.dir)) {
+  if (document.settings?.dir !== undefined && !includes(profile.settingsDir, document.settings.dir)) {
     ctx.addIssue({
       code: 'custom',
       path: ['settings', 'dir'],
@@ -137,7 +137,7 @@ function refineSettings(
     })
   }
   for (const [field, value] of Object.entries(document.settings ?? {})) {
-    if (value !== undefined && !(profile.settings as readonly string[]).includes(field)) {
+    if (value !== undefined && !includes(profile.settings, field)) {
       ctx.addIssue({
         code: 'custom',
         path: ['settings', field],
@@ -201,7 +201,7 @@ type DocumentProfile = (typeof DOCUMENT_PROFILES)[DocumentKind]
 
 function refineRootFields(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   for (const [field, value] of Object.entries(document)) {
-    if (value !== undefined && !structuralFields.has(field) && !(profile.fields as readonly string[]).includes(field)) {
+    if (value !== undefined && !structuralFields.has(field) && !includes(profile.fields, field)) {
       ctx.addIssue({ code: 'custom', path: [field], message: profileRefusal(field, document.kind, profile.fields, 'root field') })
     }
   }
@@ -210,7 +210,7 @@ function refineRootFields(document: DocumentShapeValue, profile: DocumentProfile
 function refineDefinitions(document: DocumentShapeValue, profile: DocumentProfile, ctx: z.RefinementCtx): void {
   for (const collection of definitionCollections) {
     const values = document[collection]
-    if (values.length > 0 && !(profile.definitions as readonly string[]).includes(collection)) {
+    if (values.length > 0 && !includes(profile.definitions, collection)) {
       ctx.addIssue({ code: 'custom', path: [collection], message: profileRefusal(collection, document.kind, profile.definitions) })
     }
   }
@@ -283,7 +283,7 @@ function refineProfileShape(document: DocumentShapeValue, profile: DocumentProfi
   refineRequirements(document, profile, ctx)
   refineChildCount(document, profile, ctx)
   if (
-    (profile.required as readonly string[]).includes('page.body') &&
+    includes(profile.required, 'page.body') &&
     document.children[0]?.type === 'page' &&
     document.children[0].body === undefined
   ) {
@@ -361,10 +361,10 @@ function normalizedDocument(document: DocumentShapeValue): DocumentShapeValue {
     ...((document.kind === 'book' || document.kind === 'printed') && document.outline === undefined
       ? { outline: { depth: DEFAULT_OUTLINE_DEPTH } }
       : {}),
-    children: defaultSectionContents(document.children, (profile.sectionFields as readonly string[]).includes('contents')),
+    children: defaultSectionContents(document.children, includes(profile.sectionFields, 'contents')),
   }
   const withScripts =
-    withSectionDefaults.settings === undefined || !(profile.settings as readonly string[]).includes('scripts')
+    withSectionDefaults.settings === undefined || !includes(profile.settings, 'scripts')
       ? withSectionDefaults
       : { ...withSectionDefaults, settings: { scripts: 'refuse' as const, ...withSectionDefaults.settings } }
   if (!profile.canonicalChildren) return withScripts

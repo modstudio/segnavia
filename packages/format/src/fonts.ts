@@ -155,8 +155,12 @@ export type FontReferencesSource = readonly FontReference[] | FontManifest | und
 export const FontReferenceInput = z.union([closedObject(AppFontShape), closedObject(LocalFontShape)])
 export type FontReferenceInput = z.input<typeof FontReferenceInput>
 
+function isFontReferenceList(fonts: FontReferencesSource): fonts is readonly FontReference[] {
+  return Array.isArray(fonts)
+}
+
 export function localFontReferences(fonts: FontReferencesSource): LocalFontDeclaration[] {
-  const references = Array.isArray(fonts) ? fonts : fontManifestReferences(fonts as FontManifest | undefined)
+  const references = isFontReferenceList(fonts) ? fonts : fontManifestReferences(fonts)
   const seen = new Set<string>()
   const locals: LocalFontDeclaration[] = []
   for (const reference of references) {
@@ -271,8 +275,10 @@ export function matchFaces(
     // This spelling-based match only orders emitted faces; fontCoverageGaps decides coverage.
     const index = supplied.findIndex((face) => faceMatches(declaration, face))
     if (index >= 0 && !used.has(index)) {
+      const face = supplied[index]
+      if (face === undefined) continue
       used.add(index)
-      faces.push(supplied[index] as FontFace)
+      faces.push(face)
     }
   }
   return { faces: [...faces, ...supplied.filter((_, index) => !used.has(index))], unsupplied }

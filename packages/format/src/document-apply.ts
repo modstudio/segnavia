@@ -1,6 +1,7 @@
 import { Document, type Document as DocumentValue, defaultSectionContents } from './document.ts'
+import { includes, isRecord } from './closed-object.ts'
 import { fingerprintDocument, requireParsedDocument } from './document-fingerprint.ts'
-import type { DocumentNode } from './document-nodes.ts'
+import { DocumentNode } from './document-nodes.ts'
 import { DocumentBatch, type DocumentLocation, type DocumentOp } from './document-op.ts'
 import { insertAfter, predecessor } from './document-op-anchor.ts'
 import { sameValue } from './document-op-equal.ts'
@@ -14,7 +15,7 @@ import {
   type OperationDocument,
   type OperationNode,
 } from './document-op-model.ts'
-import { DOCUMENT_PROFILES, type DocumentKind } from './document-profile.ts'
+import { DOCUMENT_KINDS, DOCUMENT_PROFILES } from './document-profile.ts'
 import { shownValue } from './shown-value.ts'
 
 type Held = Record<string, unknown>
@@ -23,6 +24,24 @@ type HeldDocument = OperationDocument
 type Found = DocumentEntry
 
 const clearance = 'rebuild the batch against the current document'
+
+function isHeldNode(value: unknown): value is HeldNode {
+  return isRecord(value) && typeof value['id'] === 'string' && typeof value['type'] === 'string'
+}
+
+function heldNode(value: unknown): HeldNode {
+  if (!isHeldNode(value)) throw new Error(`document batch refused: a node is missing its id or type; ${clearance}`)
+  return value
+}
+
+function isHeldDocument(value: unknown): value is HeldDocument {
+  return isHeldNode(value) && typeof value['kind'] === 'string' && Array.isArray(value['children'])
+}
+
+function heldDocument(value: unknown): HeldDocument {
+  if (!isHeldDocument(value)) throw new Error(`document batch refused: the document is missing its kind or children; ${clearance}`)
+  return value
+}
 
 function refuse(index: number, op: DocumentOp, reason: string): never {
   throw new Error(`document op ${index} (${op.type}) refused: ${reason}; ${clearance}`)
@@ -46,8 +65,10 @@ function checkNodeLocation(node: HeldNode, location: DocumentLocation, index: nu
 }
 
 function nodeWithDefaults(document: HeldDocument, node: HeldNode): HeldNode {
-  const defaultsContents = (DOCUMENT_PROFILES[document.kind as DocumentKind].sectionFields as readonly string[]).includes('contents')
-  return defaultSectionContents([structuredClone(node) as DocumentNode], defaultsContents)[0] as HeldNode
+  if (!includes(DOCUMENT_KINDS, document.kind)) throw new Error(`document batch refused: unknown document kind "${document.kind}"; ${clearance}`)
+  const defaultsContents = includes(DOCUMENT_PROFILES[document.kind].sectionFields, 'contents')
+  const defaulted = defaultSectionContents([DocumentNode.parse(structuredClone(node))], defaultsContents)[0]
+  return heldNode(defaulted)
 }
 
 function checkedChange(op: Extract<DocumentOp, { type: 'setFields' | 'setStyle' }>, allowed: ReadonlySet<string>, index: number): string[] {
@@ -84,7 +105,7 @@ function applyChange(target: Held, op: Extract<DocumentOp, { type: 'setFields' |
 }
 
 function applyInsert(document: HeldDocument, op: Extract<DocumentOp, { type: 'insert' }>, index: number): void {
-  const node = op.node as HeldNode
+  const node = heldNode(op.node)
   if (!node.id) refuse(index, op, 'inserted node has no id')
   if (findDocumentNode(document, node.id)) refuse(index, op, `node "${node.id}" already exists`)
   checkNodeLocation(node, op.parent, index, op)
@@ -112,7 +133,7 @@ function applyRoot(document: HeldDocument, op: Extract<DocumentOp, { id: string 
 function applyRemove(document: HeldDocument, op: Extract<DocumentOp, { type: 'remove' }>, found: Found, index: number): void {
   if (!sameLocation(found.parent, op.parent) || found.index !== op.index)
     refuse(index, op, `node "${op.id}" is not at its prior parent and index`)
-  if (!sameValue(found.node, nodeWithDefaults(document, op.prior as HeldNode)))
+  if (!sameValue(found.node, nodeWithDefaults(document, heldNode(op.prior))))
     refuse(index, op, `node "${op.id}" does not match its prior value`)
   entries(document, found.parent, index, op).splice(found.index, 1)
 }
@@ -157,7 +178,10 @@ function boardSection(document: HeldDocument, id: string, op: DocumentOp, index:
 
 function applyMember(document: HeldDocument, op: Extract<DocumentOp, { type: 'setMember' }>, index: number): void {
   const section = boardSection(document, op.section, op, index)
-  const held = section['items'] as string[]
+  const held = section['items']
+  if (!Array.isArray(held) || !held.every((item): item is string => typeof item === 'string')) {
+    refuse(index, op, `section "${op.section}" has invalid members`)
+  }
   const actual = held.includes(op.item) ? { after: predecessor(held, op.item, (id) => id) } : null
   if (!sameValue(actual, op.from)) refuse(index, op, `section "${op.section}" member "${op.item}" does not match from`)
   let items = held.filter((id) => id !== op.item)
@@ -223,9 +247,11 @@ export function finishDocumentOps(working: OperationDocument): DocumentValue {
 }
 
 export function parseDocumentBatch(batch: DocumentBatch): DocumentBatch {
-  for (const [index, candidate] of ((batch as unknown as { ops?: unknown[] }).ops ?? []).entries()) {
-    if (typeof candidate !== 'object' || candidate === null || (candidate as { type?: unknown }).type !== 'setContent') continue
-    const op = candidate as Record<string, unknown>
+  const raw: unknown = batch
+  const candidates = isRecord(raw) && Array.isArray(raw['ops']) ? raw['ops'] : []
+  for (const [index, candidate] of candidates.entries()) {
+    if (!isRecord(candidate) || candidate['type'] !== 'setContent') continue
+    const op = candidate
     if ('content' in op && 'unset' in op)
       throw new Error(
         `document op ${index} (setContent) refused: keys "content" and "unset" cannot both be present; remove one and rebuild the batch`,
@@ -262,7 +288,7 @@ export function applyOps(document: DocumentValue, input: DocumentBatch): Documen
   requireParsedDocument(document, 'applyOps')
   const batch = parseDocumentBatch(input)
   const actual = fingerprintDocument(document)
-  const working = structuredClone(document) as unknown as HeldDocument
+  const working = heldDocument(structuredClone(document))
   if (actual !== batch.base) stale(working, batch, actual)
   batch.ops.forEach((op, index) => {
     applyDocumentOp(working, op, index)

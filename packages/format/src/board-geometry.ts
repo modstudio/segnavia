@@ -225,7 +225,13 @@ export function arrange(board: Board, shapes: BoardShapes, options: ArrangeOptio
   const padding = options.sectionPadding ?? options.gap
   const sections = board.sections.map((section) => {
     if (section.items.length === 0) return section
-    const rectangle = union(section.items.map((id) => itemRectangle(byId.get(id) as BoardItem, shapes)))
+    const rectangle = union(
+      section.items.map((id) => {
+        const item = byId.get(id)
+        if (item === undefined) throw new Error(`section member "${id}" is missing from the board`)
+        return itemRectangle(item, shapes)
+      }),
+    )
     return {
       ...section,
       rectangle: {

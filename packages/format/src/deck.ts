@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
-import { closedObject } from './closed-object.ts'
+import { closedObject, isRecord } from './closed-object.ts'
 import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
@@ -54,10 +54,10 @@ export type Shot = z.infer<typeof Shot>
 const PublishedShotValue = closedObject({ src: z.string(), shot: Shot })
 
 function deviceShotRecord<Value extends z.ZodType>(value: Value, remedies: Readonly<Record<string, string>> = {}) {
-  const shape = Object.fromEntries(DEVICE_SHOT_DEVICES.map((device) => [device, value.optional()])) as Record<
-    DeviceShotDevice,
-    z.ZodOptional<Value>
-  >
+  const shape: Record<DeviceShotDevice, z.ZodOptional<Value>> = {
+    tablet: value.optional(),
+    phone: value.optional(),
+  }
   return closedObject(shape, remedies)
 }
 
@@ -128,11 +128,12 @@ function schemaMessage(
   const preferred = result.error.issues.find(
     (issue) => issue.code === 'unrecognized_keys' && issue.keys.some((key) => preferredKeys.includes(key)),
   )
-  return issueMessage(preferred ?? (result.error.issues[0] as z.core.$ZodIssue))
+  const issue = preferred ?? result.error.issues[0]
+  return issue === undefined ? 'the narration does not match its kind; correct its fields to clear this refusal' : issueMessage(issue)
 }
 
 function narrationUnionMessage(input: unknown): string {
-  const value = typeof input === 'object' && input !== null ? (input as Record<string, unknown>) : null
+  const value = isRecord(input) ? input : null
   if (value?.['kind'] === 'text') return schemaMessage(TextNarration, input, VOICED_ONLY_KEYS)
   const result = VoicedNarration.safeParse(input)
   if (!result.success && value) {

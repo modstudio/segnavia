@@ -5,7 +5,8 @@ import type { DocumentBatch, DocumentOp } from './document-op.ts'
 function invertOp(op: DocumentOp): DocumentOp {
   switch (op.type) {
     case 'insert':
-      return { type: 'remove', id: op.node.id as string, prior: op.node, parent: op.parent, index: op.index }
+      if (op.node.id === undefined) throw new Error('an inserted document node needs an id before it can be inverted')
+      return { type: 'remove', id: op.node.id, prior: op.node, parent: op.parent, index: op.index }
     case 'remove':
       return { type: 'insert', node: op.prior, parent: op.parent, index: op.index }
     case 'move':

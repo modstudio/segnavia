@@ -3,6 +3,7 @@ import type { BoardCommandOptions } from './board-command-core.ts'
 import { BOARD_COMMAND_HANDLERS } from './board-command-handlers.ts'
 import { BoardCommandRefusal } from './board-command-resolvers.ts'
 import { BoardCommand } from './board-commands.ts'
+import { isRecord } from './closed-object.ts'
 import { type BoardEditAdjustment, type BoardEditResult, changedEntities, entityAt } from './board-edit-result.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
 import type { Document } from './document.ts'
@@ -11,8 +12,8 @@ import { fingerprintDocument } from './document-fingerprint.ts'
 import { boardFromDocument, documentFromBoard } from './document-lowering.ts'
 
 function commandType(value: unknown): string {
-  if (typeof value !== 'object' || value === null || typeof (value as { type?: unknown }).type !== 'string') return 'unknown'
-  return (value as { type: string }).type
+  if (!isRecord(value) || typeof value['type'] !== 'string') return 'unknown'
+  return value['type']
 }
 
 function refusal(index: number, type: string, problem: string, clearing: string): BoardEditResult {

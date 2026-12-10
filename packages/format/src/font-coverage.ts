@@ -38,7 +38,8 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
     if (weight === 'bold') return [700, 700]
     if (typeof weight === 'number') return checked(weight, weight)
     if (Array.isArray(weight)) return checked(weight[0], weight[1])
-    const match = /^([1-9]\d{0,2}|1000)(?: ([1-9]\d{0,2}|1000))?$/.exec(weight as string)
+    if (typeof weight !== 'string') return null
+    const match = /^([1-9]\d{0,2}|1000)(?: ([1-9]\d{0,2}|1000))?$/.exec(weight)
     return match?.[1] ? checked(Number(match[1]), Number(match[2] ?? match[1])) : null
   }
   const ranges = (value: string | undefined): Range[] | null => {
@@ -111,7 +112,10 @@ export function fontCoverageGaps(declaration: FontCoverageDeclaration, faces: re
   const cuts = [...boundaries].sort((left, right) => left - right)
   const slices: { weight: Range; ranges: Range[] }[] = []
   for (let index = 0; index < cuts.length - 1; index++) {
-    const weight: Range = [cuts[index] as number, (cuts[index + 1] as number) - 1]
+    const start = cuts[index]
+    const after = cuts[index + 1]
+    if (start === undefined || after === undefined) continue
+    const weight: Range = [start, after - 1]
     const covered = candidates.flatMap((candidate) =>
       candidate.weight[0] <= weight[0] && candidate.weight[1] >= weight[1] ? candidate.ranges : [],
     )
