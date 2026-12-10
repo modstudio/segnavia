@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { FOLD_TUCK_IN_MM, foldPanelMap, Imposition, type ImpositionPlacement, impose, MAX_IMPOSITION_CELLS } from './index.ts'
 
 const foldInput = (overrides: Record<string, unknown> = {}) => ({
@@ -12,6 +13,39 @@ const parseFold = (overrides: Record<string, unknown> = {}) => Imposition.parse(
 
 const byColumn = (placements: ImpositionPlacement[], side: ImpositionPlacement['side']) =>
   placements.filter((placement) => placement.side === side).sort((left, right) => left.column - right.column)
+
+function placementAt(placements: ImpositionPlacement[], index: number): ImpositionPlacement {
+  const placement = placements[index]
+  expectDefined(placement)
+  return placement
+}
+
+function numberAt(values: readonly number[], index: number): number {
+  const value = values[index]
+  expectDefined(value)
+  return value
+}
+
+function panelWidths(value: Imposition): number[] {
+  expectDefined(value.panels)
+  return value.panels
+}
+
+function ordered(first: number, second: number, direction: Imposition['dir']): boolean {
+  return direction === 'ltr' ? first < second : first > second
+}
+
+function issueMessages(result: ReturnType<typeof Imposition.safeParse>): string {
+  expect(result.success).toBe(false)
+  if (result.success) throw new Error('expected the imposition to be refused')
+  return result.error.issues.map((issue) => issue.message).join(' ')
+}
+
+function issuePaths(result: ReturnType<typeof Imposition.safeParse>): PropertyKey[][] {
+  expect(result.success).toBe(false)
+  if (result.success) throw new Error('expected the imposition to be refused')
+  return result.error.issues.map((issue) => issue.path)
+}
 
 describe('foldPanelMap', () => {
   test.each([
@@ -28,26 +62,25 @@ describe('foldPanelMap', () => {
 describe('folded imposition', () => {
   test.each(['ltr', 'rtl'] as const)('letter, z, gate, half and custom pair a0 with b-last in %s', (dir) => {
     const folds = [
-      ['half', undefined],
-      ['letter', undefined],
-      ['z', undefined],
-      ['gate', undefined],
-      ['custom', [40, 80, 80, 100]],
+      ['half', {}],
+      ['letter', {}],
+      ['z', {}],
+      ['gate', {}],
+      ['custom', { panels: [40, 80, 80, 100] }],
     ] as const
-    for (const [fold, panels] of folds) {
-      const value = parseFold({ fold, dir, ...(panels ? { panels } : {}) })
+    for (const [fold, overrides] of folds) {
+      const value = parseFold({ fold, dir, ...overrides })
       const map = foldPanelMap(fold, value.columns)
       const imposed = impose(value, value.columns * 2)
       const fronts = byColumn(imposed.placements, 'front')
       const backs = byColumn(imposed.placements, 'back')
       expect(fronts.map((placement) => placement.page + 1)).toEqual(map.front)
-      expect(backs[0]?.page).toBe((map.back.at(-1) ?? 0) - 1)
+      expect(placementAt(backs, 0).page).toBe(numberAt(map.back, map.back.length - 1) - 1)
       expect(backs.map((placement) => placement.page + 1)).toEqual([...map.back].reverse())
-      expect(fronts[0]?.column).toBe(0)
-      expect(backs[0]?.column).toBe(0)
-      expect(fronts[0]?.trim.x).toBe(backs[0]?.trim.x)
-      if (dir === 'ltr') expect(fronts[0]?.trim.x).toBeLessThan(fronts[1]?.trim.x ?? 0)
-      else expect(fronts[0]?.trim.x).toBeGreaterThan(fronts[1]?.trim.x ?? 0)
+      expect(placementAt(fronts, 0).column).toBe(0)
+      expect(placementAt(backs, 0).column).toBe(0)
+      expect(placementAt(fronts, 0).trim.x).toBe(placementAt(backs, 0).trim.x)
+      expect(ordered(placementAt(fronts, 0).trim.x, placementAt(fronts, 1).trim.x, dir)).toBe(true)
     }
   })
 
@@ -57,27 +90,33 @@ describe('folded imposition', () => {
     expect(value.sides).toBe('two')
     expect(value.rows).toBe(1)
     expect(value.panels).toHaveLength(3)
-    const [tuck, middle, end] = value.panels ?? []
+    const panels = panelWidths(value)
+    const tuck = numberAt(panels, 0)
+    const middle = numberAt(panels, 1)
+    const end = numberAt(panels, 2)
     expect(tuck).toBeCloseTo(300 / 3 - FOLD_TUCK_IN_MM)
-    expect((middle ?? 0) + (end ?? 0) + (tuck ?? 0)).toBeCloseTo(300)
-    expect(tuck).toBeLessThan(middle ?? 0)
+    expect(middle + end + tuck).toBeCloseTo(300)
+    expect(tuck).toBeLessThan(middle)
     const trims = byColumn(impose(value, 6).placements, 'front').map((placement) => placement.trim.width)
-    expect(trims[0]).toBeCloseTo(tuck ?? 0)
-    expect(trims[1]).toBeCloseTo(middle ?? 0)
-    expect(trims[2]).toBeCloseTo(end ?? 0)
+    expect(trims[0]).toBeCloseTo(tuck)
+    expect(trims[1]).toBeCloseTo(middle)
+    expect(trims[2]).toBeCloseTo(end)
   })
 
   test('a gate fold narrows both outer flaps', () => {
     const value = parseFold({ fold: 'gate' })
-    const [left, center, right] = value.panels ?? []
+    const panels = panelWidths(value)
+    const left = numberAt(panels, 0)
+    const center = numberAt(panels, 1)
+    const right = numberAt(panels, 2)
     expect(left).toBe(right)
     expect(left).toBeCloseTo(300 / 4 - FOLD_TUCK_IN_MM)
-    expect((left ?? 0) + (center ?? 0) + (right ?? 0)).toBeCloseTo(300)
-    expect(center).toBeGreaterThan((left ?? 0) * 2)
+    expect(left + center + right).toBeCloseTo(300)
+    expect(center).toBeGreaterThan(left * 2)
     const trims = byColumn(impose(value, 6).placements, 'front').map((placement) => placement.trim.width)
-    expect(trims[0]).toBeCloseTo(left ?? 0)
-    expect(trims[1]).toBeCloseTo(center ?? 0)
-    expect(trims[2]).toBeCloseTo(right ?? 0)
+    expect(trims[0]).toBeCloseTo(left)
+    expect(trims[1]).toBeCloseTo(center)
+    expect(trims[2]).toBeCloseTo(right)
   })
 
   test('a letter fold in inches still fills the sheet', () => {
@@ -107,8 +146,8 @@ describe('folded imposition', () => {
     expect(result.success).toBe(false)
     expect(result.error?.issues).toHaveLength(1)
     expect(result.error?.issues[0]?.message).toContain('the fold has')
-    expect(result.error?.issues[0]?.message).toContain(`${MAX_IMPOSITION_CELLS + 1} panels`)
-    expect(result.error?.issues[0]?.message).toContain(`ceiling is ${MAX_IMPOSITION_CELLS}`)
+    expect(result.error?.issues[0]?.message).toContain(`${String(MAX_IMPOSITION_CELLS + 1)} panels`)
+    expect(result.error?.issues[0]?.message).toContain(`ceiling is ${String(MAX_IMPOSITION_CELLS)}`)
   })
 
   test('parse refuses panels without fold', () => {
@@ -135,7 +174,7 @@ describe('folded imposition', () => {
       panels: Array.from({ length: MAX_IMPOSITION_CELLS + 1 }, () => 0.01),
     })
     expect(result.success).toBe(false)
-    const messages = result.error?.issues.map((issue) => issue.message).join(' ') ?? ''
+    const messages = issueMessages(result)
     expect(messages).toContain('panels needs fold; set fold or remove panels')
     expect(messages).not.toContain('the fold has')
   })
@@ -203,8 +242,9 @@ describe('folded imposition', () => {
   })
 
   test('a grid still requires columns, rows and cell.width', () => {
-    expect(Imposition.safeParse({ paper: 'a4', cell: { height: 20 } }).error?.issues.map((issue) => issue.path)).toEqual(
-      expect.arrayContaining([['columns'], ['rows'], ['cell', 'width']]),
-    )
+    const paths = issuePaths(Imposition.safeParse({ paper: 'a4', cell: { height: 20 } }))
+    expect(paths).toContainEqual(['columns'])
+    expect(paths).toContainEqual(['rows'])
+    expect(paths).toContainEqual(['cell', 'width'])
   })
 })

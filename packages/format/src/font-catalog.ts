@@ -29,7 +29,7 @@ const CatalogFontFace = closedObject({
   script: z.enum(['hebrew']).optional(),
 })
   .refine((face) => face.unicodeRange === undefined || face.script === undefined, {
-    message: 'a font catalog face may have unicodeRange or script, but not both',
+    error: 'a font catalog face may have unicodeRange or script, but not both',
   })
   .transform(({ script, ...face }) => ({
     ...face,
@@ -46,7 +46,9 @@ const CatalogFont = closedObject({
     ctx.addIssue({
       code: 'custom',
       path: ['faces', index, 'postscriptName'],
-      message: `font catalog family ${JSON.stringify(font.family)} face ${index} is a collection and requires postscriptName; provide the face's PostScript name to clear this refusal`,
+      message:
+        `font catalog family ${JSON.stringify(font.family)} face ${String(index)} is a collection and requires postscriptName; ` +
+        `provide the face's PostScript name to clear this refusal`,
     })
   }
 })

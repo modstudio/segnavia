@@ -1,4 +1,5 @@
 import type { AsOfDay } from './as-of.ts'
+import { withoutFields } from './closed-object.ts'
 import type { Deck } from './deck.ts'
 import { DEVICES, type Device, deviceForWidth } from './device.ts'
 import { fingerprintValue } from './document-fingerprint.ts'
@@ -8,20 +9,20 @@ export const DECK_VIDEO_DEFAULTS = { fps: 30, untimedHoldMs: 5000 } as const
 
 export interface DeckVideoBasisOptions {
   size: { width: number; height: number }
-  fps?: number
-  captions?: boolean
-  untimedHoldMs?: number
-  device?: Device
-  css?: string
-  playerCss?: string
-  day?: AsOfDay
-  playerStyle?: Record<string, string>
+  fps?: number | undefined
+  captions?: boolean | undefined
+  untimedHoldMs?: number | undefined
+  device?: Device | undefined
+  css?: string | undefined
+  playerCss?: string | undefined
+  day?: AsOfDay | undefined
+  playerStyle?: Readonly<Record<string, string | undefined>> | undefined
 }
 
 function withoutNotes(deck: Deck): Deck {
   return {
     ...deck,
-    slides: deck.slides.map(({ notes: _notes, ...slide }) => slide),
+    slides: deck.slides.map((slide) => withoutFields(slide, ['notes'])),
   }
 }
 
@@ -38,6 +39,11 @@ export interface DeckVideoBasisInputs {
 }
 
 export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions): DeckVideoBasisInputs {
+  const playerStyle = options.playerStyle
+    ? Object.fromEntries(
+        Object.entries(options.playerStyle).flatMap(([key, value]) => (value === undefined ? [] : [[key, value] as const])),
+      )
+    : undefined
   return {
     size: options.size,
     fps: options.fps ?? DECK_VIDEO_DEFAULTS.fps,
@@ -47,7 +53,7 @@ export function deckVideoBasisInputs(deck: Deck, options: DeckVideoBasisOptions)
     ...(options.css ? { css: options.css } : {}),
     ...(options.playerCss ? { playerCss: options.playerCss } : {}),
     ...(options.day === undefined ? {} : { day: options.day }),
-    ...(options.playerStyle && Object.keys(options.playerStyle).length > 0 ? { playerStyle: options.playerStyle } : {}),
+    ...(playerStyle && Object.keys(playerStyle).length > 0 ? { playerStyle } : {}),
   }
 }
 

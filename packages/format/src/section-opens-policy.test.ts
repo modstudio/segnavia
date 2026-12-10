@@ -29,10 +29,8 @@ test('refuses continue with numbering and parent rules by the fields that clear 
     section({ numbering: { counted: false }, parentRules: [{ parent: 'chapter' }] }),
   ])
   expect(issues.map((issue) => issue.path.at(-1))).toEqual(['numbering', 'parentRules'])
-  expect(issues.map((issue) => issue.message)).toEqual([
-    expect.stringContaining('remove numbering or use another opens value'),
-    expect.stringContaining('remove parentRules or use another opens value'),
-  ])
+  expect(issues[0]?.message).toContain('remove numbering or use another opens value')
+  expect(issues[1]?.message).toContain('remove parentRules or use another opens value')
 })
 
 test('accepts continue between adjacent flowing sections in one sequence', () => {

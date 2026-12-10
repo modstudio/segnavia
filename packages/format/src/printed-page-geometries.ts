@@ -13,12 +13,16 @@ export interface ResolvedPrintedPageGeometry {
 }
 
 export interface PrintedGeometrySource {
-  print?: Print
-  style?: StyleSheet
-  printedPages?: {
-    parents: ParentPage[]
-    sections?: readonly { id: string; title?: string; pageGeometry?: string; pages?: readonly unknown[] }[]
-  }
+  print?: Print | undefined
+  style?: StyleSheet | undefined
+  printedPages?:
+    | {
+        parents: ParentPage[]
+        sections?:
+          | readonly { id: string; title?: string | undefined; pageGeometry?: string | undefined; pages?: readonly unknown[] | undefined }[]
+          | undefined
+      }
+    | undefined
 }
 
 export interface PrintedSectionPaper {
@@ -83,7 +87,10 @@ export function printedPageGeometryByName(source: PrintedGeometrySource, name?: 
 export function unknownPrintedPageGeometryRefusal(source: PrintedGeometrySource, name: string): string {
   const section = source.printedPages?.sections?.find((candidate) => candidate.pageGeometry === name)
   const label = section?.title ?? section?.id ?? name
-  return `Section ${JSON.stringify(label)} names unknown page geometry ${JSON.stringify(name)}; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.`
+  return (
+    `Section ${JSON.stringify(label)} names unknown page geometry ${JSON.stringify(name)}; ` +
+    'declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.'
+  )
 }
 
 export function printedSectionPapers(source: PrintedGeometrySource): PrintedSectionPaper[] {

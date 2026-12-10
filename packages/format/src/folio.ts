@@ -88,5 +88,13 @@ export function sequenceFolios(count: number, system: NumberSystem, printed = tr
 }
 
 export function folioScript(): string {
-  return `${numberingScript()}\n${computeNumberingRuns.toString()}\nvar computeNumberingRuns=${computeNumberingRuns.name};\n${computeFolios.toString()}\nvar computeFolios=${computeFolios.name};\n${sequenceFolios.toString()}\nvar sequenceFolios=${sequenceFolios.name};`
+  return [
+    numberingScript(),
+    computeNumberingRuns.toString(),
+    `var computeNumberingRuns=${computeNumberingRuns.name};`,
+    computeFolios.toString(),
+    `var computeFolios=${computeFolios.name};`,
+    sequenceFolios.toString(),
+    `var sequenceFolios=${sequenceFolios.name};`,
+  ].join('\n')
 }

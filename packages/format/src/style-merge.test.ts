@@ -4,6 +4,17 @@ import { StyleSheet } from './style-sheet.ts'
 
 const sheet = (value: unknown) => StyleSheet.parse(value)
 
+const chainedTextStyle = (index: number) => ({
+  kind: 'paragraph' as const,
+  ...(index < 9 ? { basedOn: `s${String(index + 1)}` } : {}),
+})
+
+function mergedSheet(result: ReturnType<typeof mergeStyleSheets>) {
+  expect(result.ok).toBe(true)
+  if (!result.ok) throw new Error('expected the style sheets to merge')
+  return result.sheet
+}
+
 function refusal(brand: unknown, document: unknown): string {
   const result = mergeStyleSheets(sheet(brand), sheet(document))
   expect(result.ok).toBe(false)
@@ -19,7 +30,7 @@ describe('mergeStyleSheets', () => {
       sheet({ logo: { src: 'data:image/png;base64,AAAA', alt: 'Document' } }),
     )
     expect(result).toMatchObject({ ok: true, sheet: { logo: { src: 'data:image/png;base64,AAAA', alt: 'Document' } } })
-    if (result.ok) expect(result.sheet.logo?.versions).toBeUndefined()
+    expect(mergedSheet(result).logo?.versions).toBeUndefined()
   })
 
   test('replaces keyed values whole, preserves origins and unions fonts', () => {
@@ -46,7 +57,7 @@ describe('mergeStyleSheets', () => {
         css: { brand: '.brand{color:red}', document: '.author{color:blue}' },
       },
     })
-    if (result.ok) expect(result.sheet.textStyles.body?.value).not.toHaveProperty('color')
+    expect(mergedSheet(result).textStyles['body']?.value).not.toHaveProperty('color')
   })
 
   test('refuses unknown and cross-kind basedOn with paths and remedies', () => {
@@ -63,9 +74,7 @@ describe('mergeStyleSheets', () => {
       /textStyles\.a\.basedOn.*cycle a -> b -> a.*remove a basedOn link.*clear this refusal/,
     )
 
-    const textStyles = Object.fromEntries(
-      Array.from({ length: 10 }, (_, index) => [`s${index}`, { kind: 'paragraph', ...(index < 9 ? { basedOn: `s${index + 1}` } : {}) }]),
-    )
+    const textStyles = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`s${String(index)}`, chainedTextStyle(index)]))
     expect(refusal({}, { textStyles })).toMatch(/textStyles\.s0\.basedOn.*deeper than 8.*at most 8 links.*clear this refusal/)
   })
 

@@ -70,7 +70,6 @@ export {
   deckVideoBasisInputs,
 } from './deck-video-basis.ts'
 export { type DesignTokens, exportDesignTokens, importBrandLogo, importDesignTokens } from './design-tokens.ts'
-export { deterministicNewId, documentHasId } from './deterministic-id.ts'
 export {
   DEVICE_SHOT_DEVICES,
   DEVICE_SIZES,
@@ -94,41 +93,8 @@ export {
   TextDirection,
   textDirection,
 } from './direction.ts'
-export { Document, type DocumentInput, type DocumentKind, type DocumentParseOptions } from './document.ts'
-export { applyOps } from './document-apply.ts'
-export { type AnchorSource, type DocumentDayOptions, resolveDocumentDay, resolveDocumentDayResult } from './document-day.ts'
-export { diffDocuments } from './document-diff.ts'
-export { fingerprintDocument, fingerprintScript, fingerprintValue, requireParsedDocument } from './document-fingerprint.ts'
-export { DocumentIdRefusedError, defaultNewId, type NewId } from './document-identity.ts'
-export { inverseBatch, invertOps } from './document-invert.ts'
-export {
-  boardFromDocument,
-  bookFromDocument,
-  deckFromDocument,
-  documentFromBoard,
-  PAGE_OR_PRINTED_KINDS,
-  type PageOrPrintedInput,
-  pageFromDocument,
-  pageOrPrintedFromDocument,
-  printedFromDocument,
-} from './document-lowering.ts'
-export * from './document-metadata.ts'
-export { DocumentNodeInput } from './document-node-input.ts'
-export { EditionNode, HeadTemplateNode, VariableNode } from './document-nodes-book.ts'
-export { DocumentBatch, DocumentCollection, DocumentLocation, DocumentOp } from './document-op.ts'
-export {
-  DOCUMENT_NODE_MODEL,
-  type DocumentEntry,
-  type DocumentNodeType,
-  documentEntries,
-  type OperationDocument,
-  type OperationNode,
-} from './document-op-model.ts'
-export { DOCUMENT_PROFILES } from './document-profile.ts'
-export { type RebaseResult, rebaseOps } from './document-rebase.ts'
-export { COVER_DRAWING_VERSION, IMAGE_DRAWING_VERSION } from './drawing-version.ts'
+export * from './document-exports.ts'
 export { formatDuration } from './duration.ts'
-export { editBoard } from './edit-board.ts'
 export { EXPORTED_SCHEMAS } from './exported-schema-manifest.ts'
 export {
   FILL_MAX_DEFAULT,
@@ -152,12 +118,7 @@ export {
 } from './folio.ts'
 export { type CatalogFontFace, FontCatalog } from './font-catalog.ts'
 export { collectionFaces, type ExtractedFontFace, extractFace } from './font-collection.ts'
-export {
-  type FontCoverageDeclaration,
-  type FontCoverageFace,
-  type FontCoverageGap,
-  fontCoverageGaps,
-} from './font-coverage.ts'
+export * from './font-coverage.ts'
 export { type ResolvedFontFace, resolveFontFace } from './font-face.ts'
 export { FontFaceRefusedError } from './font-refusal.ts'
 export { COLLECTION_TAG, classifyFont } from './font-signature.ts'
@@ -197,31 +158,6 @@ export {
   rangeSample,
 } from './fonts.ts'
 export { HeadTemplate, HeadTemplatePart, LIBRARY_HEAD_TEMPLATES } from './head-template.ts'
-export {
-  fitPage,
-  type Imposed,
-  type ImpositionPlacement,
-  impose,
-  type MillimeterEdges,
-  mirrorPlacement,
-  type PageFit,
-  type PagePlacementKind,
-  type PagePlacementLayout,
-  type PiecePress,
-  pagePlacementLayout,
-  sharedImpositionPress,
-} from './imposition.ts'
-export { type ImpositionSideBoxes, impositionBoxes } from './imposition-boxes.ts'
-export { PAPER_FIT_TOLERANCE_MM } from './imposition-fit.ts'
-export { mixedImpositionGeometryRefusal } from './imposition-geometry-policy.ts'
-export {
-  type ImpositionMarkEdge,
-  type ImpositionSideMarks,
-  impositionMarks,
-  MIN_MARK_LENGTH_MM,
-  type OmittedImpositionMark,
-} from './imposition-marks.ts'
-export { Imposition, type ImpositionInput, MAX_IMPOSITION_CELLS } from './imposition-schema.ts'
 export { jsonSchemas } from './json-schemas.ts'
 export { Lexicon, lexiconVersion, PronunciationEntry } from './lexicon.ts'
 export { withLibraryEntries } from './library-names.ts'
@@ -285,46 +221,6 @@ export {
   resolvePageWidth,
 } from './page.ts'
 export { pageDirection } from './page-direction.ts'
-export {
-  CUSTOM_PAPER_MAX_MM,
-  CUSTOM_PAPER_MIN_MM,
-  FOLD_DASH_OFF_MM,
-  FOLD_DASH_ON_MM,
-  fromMillimeters,
-  MARK_GAP_MM,
-  MARK_LENGTH_MM,
-  MARK_THICKNESS_PT,
-  type MarkSegment,
-  MM_PER_PT,
-  NAMED_PAPERS,
-  type NamedPaper,
-  type NamedPaperMetadata,
-  ORIENTATIONS,
-  Orientation,
-  PAPER_GROUPS,
-  PAPER_METADATA,
-  PAPER_MM,
-  PAPER_UNITS,
-  Paper,
-  type PaperBox,
-  type PaperGroup,
-  PaperSize,
-  PaperUnit,
-  type PrintBoxes,
-  PrintSetting,
-  PrintSettingInput,
-  PX_PER_MM,
-  PX_PER_PT,
-  paperPixels,
-  pressBoxes,
-  printBoxes,
-  printPadding,
-  printProperties,
-  roundMillimeters,
-  sheetMm,
-  toMillimeters,
-} from './paper.ts'
-export { paperViewport, usesPressLayout } from './paper-viewport.ts'
 export * from './parent-regions.ts'
 export * from './parent-rules.ts'
 export * from './placed-pdf-page.ts'
@@ -342,16 +238,7 @@ export { PlacementRefusedError } from './placement-refusal.ts'
 export { PaginatePageNote, PaginateWindow, PLAN_VERSION, Plan, PlanPage, type PlanParseOptions } from './plan.ts'
 export { PLAYER_STYLE_PROPERTIES } from './player-style-properties.ts'
 export * from './preflight.ts'
-export {
-  MarkColor,
-  PRESS_GEOMETRY_FIELDS,
-  PressGeometry,
-  type PressGeometryField,
-  type PressGeometryInput,
-  Print,
-  type PrintInput,
-  pressSafeAreaIssues,
-} from './print.ts'
+export * from './print-exports.ts'
 export * from './printed-page-geometries.ts'
 export { isPrintedPageIdentityImposition } from './printed-page-imposition.ts'
 export * from './printed-pages.ts'

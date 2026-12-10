@@ -2,15 +2,23 @@ import { type NoteSeriesInput, resolveLineKeyedNoteSystem } from './note-series.
 import { defaultPageNumbering, type NumberSystem } from './numbering.ts'
 
 interface LineKeyedSeriesSettings {
-  lang?: string
+  lang?: string | undefined
   mode: 'continuous' | 'paginated'
-  lineNumbers?: { system?: NumberSystem }
+  lineNumbers?: { system?: NumberSystem | undefined } | undefined
   notes: NoteSeriesInput[]
 }
 
 interface NoteSeriesIssue {
   path: (string | number)[]
   message: string
+}
+
+export function resolvedLineNumberSystem(
+  lineNumbers: { system?: NumberSystem | undefined } | undefined,
+  body: NumberSystem | undefined,
+  lang: string | undefined,
+): NumberSystem {
+  return lineNumbers?.system ?? body ?? defaultPageNumbering(lang)
 }
 
 /** Validates the book settings required to resolve line-keyed note labels. */
@@ -21,13 +29,17 @@ export function lineKeyedNoteSeriesIssues(settings: LineKeyedSeriesSettings): No
     if (settings.mode !== 'paginated') {
       issues.push({
         path: ['notes', index, 'key'],
-        message: `note series ${series.name} is keyed to lines but line-keyed series need paginated mode; use mode 'paginated' or key 'counter' to clear this refusal`,
+        message:
+          `note series ${series.name} is keyed to lines but line-keyed series need paginated mode; ` +
+          "use mode 'paginated' or key 'counter' to clear this refusal",
       })
     }
     if (settings.lineNumbers === undefined) {
       issues.push({
         path: ['notes', index, 'key'],
-        message: `note series ${series.name} is keyed to lines but the document has no lineNumbers setting; add lineNumbers to clear this refusal`,
+        message:
+          `note series ${series.name} is keyed to lines but the document has no lineNumbers setting; ` +
+          'add lineNumbers to clear this refusal',
       })
     }
     if (series.marker === undefined) return

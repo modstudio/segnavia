@@ -13,6 +13,7 @@
     "packages/voice",
     "packages/html-editor",
     "packages/markdown-editor",
-    "packages/layout"
+    "packages/layout",
+    "packages/format"
   ]
 }

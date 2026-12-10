@@ -4,8 +4,8 @@ import { zonedParts } from './zoned-parts.ts'
 
 export interface AsOfFacts {
   moment: number
-  hostMoment?: number
-  hostZone?: Zone
+  hostMoment?: number | undefined
+  hostZone?: Zone | undefined
 }
 
 export type AsOfResolution = { kind: 'day'; day: AsOfDay } | { kind: 'anchor'; anchor: string; today: CalendarDate; zone: Zone }
@@ -30,7 +30,10 @@ export function resolveAsOfDay(asOf: AsOf | undefined, facts: AsOfFacts): AsOfRe
 }
 
 export function asOfRefusal(anchor: string, reason: string): string {
-  return `As-of anchor ${JSON.stringify(anchor)} could not resolve to a calendar date: ${reason}; resolve the anchor to a calendar date to clear this refusal.`
+  return (
+    `As-of anchor ${JSON.stringify(anchor)} could not resolve to a calendar date: ${reason}; ` +
+    'resolve the anchor to a calendar date to clear this refusal.'
+  )
 }
 
 export class AsOfRefusedError extends Refusal {

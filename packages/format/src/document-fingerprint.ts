@@ -7,7 +7,9 @@ export function requireParsedDocument(document: DocumentValue, subject: string):
     parsed = Document.parse(document)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(`${subject} refused: document is not a parsed Document; parse it first to clear this refusal (${reason})`)
+    throw new Error(`${subject} refused: document is not a parsed Document; parse it first to clear this refusal (${reason})`, {
+      cause: error,
+    })
   }
   if (!sameValue(parsed, document))
     throw new Error(`${subject} refused: document is not a parsed Document; parse it first to clear this refusal`)
@@ -17,7 +19,7 @@ export function requireParsedDocument(document: DocumentValue, subject: string):
 function canonical(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
-  const entries = Object.entries(value as Record<string, unknown>)
+  const entries = Object.entries(value)
     .filter(([, held]) => held !== undefined)
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
   return `{${entries.map(([key, held]) => `${JSON.stringify(key)}:${canonical(held)}`).join(',')}}`

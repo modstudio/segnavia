@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { Media, mediaTextDirection } from './media.ts'
 
 const input = (format: string) => ({ format, size: { width: 640, height: 480 } })
+
+function expectHebrewCaption(
+  value: Parameters<typeof mediaTextDirection>[0] | undefined,
+): asserts value is Parameters<typeof mediaTextDirection>[0] {
+  expect(value).toEqual({ text: 'שלום' })
+  expectDefined(value)
+}
 
 describe('Media', () => {
   test.each(['png', 'jpeg', 'gif', 'webp', 'svg', 'pdf', 'ai'])('accepts the %s source format', (format) => {
@@ -67,7 +75,8 @@ describe('Media', () => {
 
   test('resolves caption direction from declared direction, language, then text', () => {
     const hebrew = Media.parse({ ...input('png'), caption: { text: 'שלום' } })
-    expect(hebrew.caption && mediaTextDirection(hebrew.caption)).toBe('rtl')
+    expectHebrewCaption(hebrew.caption)
+    expect(mediaTextDirection(hebrew.caption)).toBe('rtl')
     expect(mediaTextDirection({ text: 'שלום', dir: 'ltr' })).toBe('ltr')
     expect(mediaTextDirection({ text: 'Hello', lang: 'he' })).toBe('rtl')
   })

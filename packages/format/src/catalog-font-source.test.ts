@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { catalogFontSource, fontSources } from './catalog-font-source.ts'
 import type { FontCatalog } from './font-catalog.ts'
 import { type FontSource, HEBREW_UNICODE_RANGE } from './fonts.ts'
+import { LimitExceededError } from './limits.ts'
 
 const signal = AbortSignal.any([])
 const woff2 = (size = 4) => new Uint8Array([...Buffer.from('wOF2'), ...new Uint8Array(Math.max(0, size - 4))])
@@ -12,6 +13,20 @@ const catalog = {
     generic: 'serif' as const,
   },
 } satisfies FontCatalog
+
+function retryLoader(loads: { count: number }) {
+  return async () => {
+    loads.count += 1
+    if (loads.count === 1) throw new Error('offline')
+    return woff2()
+  }
+}
+
+function limitError(value: unknown): LimitExceededError {
+  expect(value instanceof LimitExceededError).toBe(true)
+  if (!(value instanceof LimitExceededError)) throw new Error('expected a font source limit refusal')
+  return value
+}
 
 describe('catalogFontSource', () => {
   test('loads a family once under concurrent calls', async () => {
@@ -45,7 +60,8 @@ describe('catalogFontSource', () => {
     const second = source.font('body', { signal: secondController.signal })
     const reason = new Error('cancelled first caller')
     firstController.abort(reason)
-    await expect(first).rejects.toBe(reason)
+    const firstFailure: unknown = await first.catch((error: unknown) => error)
+    expect(firstFailure).toBe(reason)
     expect(loadSignal).not.toBe(firstController.signal)
     expect(loadSignal?.aborted).toBe(false)
     finish?.(woff2())
@@ -54,29 +70,34 @@ describe('catalogFontSource', () => {
   })
 
   test('evicts a rejected load and retries', async () => {
-    let loads = 0
-    const source = catalogFontSource(catalog, async () => {
-      if (++loads === 1) throw new Error('offline')
-      return woff2()
-    })
-    await expect(source.font('body', { signal })).rejects.toThrow('offline')
-    expect(await source.font('body', { signal })).toBeDefined()
-    expect(loads).toBe(2)
+    const loads = { count: 0 }
+    const source = catalogFontSource(catalog, retryLoader(loads))
+    expect(async () => {
+      await source.font('body', { signal })
+    }).toThrow('offline')
+    expect((await source.font('body', { signal }))?.family).toBe('Catalog Body')
+    expect(loads.count).toBe(2)
   })
 
   test('refuses non-font bytes and a declared format mismatch with the family and src', async () => {
     const invalid = catalogFontSource(catalog, async () => new Uint8Array([1, 2, 3, 4]))
-    await expect(invalid.font('body', { signal })).rejects.toThrow(/Catalog Body.*body\.woff2.*not a supported font/)
+    expect(async () => {
+      await invalid.font('body', { signal })
+    }).toThrow(/Catalog Body.*body\.woff2.*not a supported font/)
     const mismatch = catalogFontSource(catalog, async () => new Uint8Array(Buffer.from('wOFF')))
-    await expect(mismatch.font('body', { signal })).rejects.toThrow(/Catalog Body.*body\.woff2.*declares woff2.*woff/)
+    expect(async () => {
+      await mismatch.font('body', { signal })
+    }).toThrow(/Catalog Body.*body\.woff2.*declares woff2.*woff/)
   })
 
   test('refuses each and family limits one byte over', async () => {
     const each = catalogFontSource(catalog, async () => woff2(5), { limits: { each: 4 } })
-    await expect(each.font('body', { signal })).rejects.toMatchObject({
-      message: expect.stringContaining("raise the font source's limits.each option, or use a smaller font"),
-      exceeded: [{ measure: 'fontSource.each', actual: 5, limit: 4, message: expect.any(String), where: expect.any(String) }],
-    })
+    const eachFailure = limitError(await each.font('body', { signal }).catch((error: unknown) => error))
+    expect(eachFailure.message).toContain("raise the font source's limits.each option, or use a smaller font")
+    expect(eachFailure.exceeded).toHaveLength(1)
+    expect(eachFailure.exceeded[0]).toMatchObject({ measure: 'fontSource.each', actual: 5, limit: 4 })
+    expect(typeof eachFailure.exceeded[0]?.message).toBe('string')
+    expect(typeof eachFailure.exceeded[0]?.where).toBe('string')
     const twoFaces = {
       body: {
         family: 'Body',
@@ -87,10 +108,12 @@ describe('catalogFontSource', () => {
       },
     }
     const family = catalogFontSource(twoFaces, async () => woff2(4), { limits: { each: 4, bytes: 7 } })
-    await expect(family.font('body', { signal })).rejects.toMatchObject({
-      message: expect.stringContaining("raise the font source's limits.bytes option, or use a smaller font family"),
-      exceeded: [{ measure: 'fontSource.bytes', actual: 8, limit: 7, message: expect.any(String), where: expect.any(String) }],
-    })
+    const familyFailure = limitError(await family.font('body', { signal }).catch((error: unknown) => error))
+    expect(familyFailure.message).toContain("raise the font source's limits.bytes option, or use a smaller font family")
+    expect(familyFailure.exceeded).toHaveLength(1)
+    expect(familyFailure.exceeded[0]).toMatchObject({ measure: 'fontSource.bytes', actual: 8, limit: 7 })
+    expect(typeof familyFailure.exceeded[0]?.message).toBe('string')
+    expect(typeof familyFailure.exceeded[0]?.where).toBe('string')
   })
 
   test('refuses invalid source limits at construction', () => {
@@ -141,7 +164,9 @@ describe('fontSources', () => {
         return undefined
       },
     }
-    await expect(fontSources(rejected, unused).font('body', { signal })).rejects.toThrow('refused')
+    expect(async () => {
+      await fontSources(rejected, unused).font('body', { signal })
+    }).toThrow('refused')
     expect(later).toBe(false)
   })
 })

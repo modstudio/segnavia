@@ -1,9 +1,10 @@
 import { foldCellPages, foldPageCountMessage } from './fold.ts'
 import { refuseSafe } from './imposition-fit.ts'
+import { impositionPlacementBoxes } from './imposition-placement-boxes.ts'
+import type { PiecePress } from './imposition-press.ts'
 import type { Imposition } from './imposition-schema.ts'
-import { type Page, type PageWidths, resolvePageWidth } from './page.ts'
-import { type PaperBox, PX_PER_MM, roundMillimeters, sheetMm, toMillimeters } from './paper.ts'
-import type { Print } from './print.ts'
+import type { PaperBox } from './paper.ts'
+import { roundMillimeters, sheetMm, toMillimeters } from './paper.ts'
 
 export interface MillimeterEdges {
   top: number
@@ -32,29 +33,7 @@ export interface Imposed {
   placements: ImpositionPlacement[]
 }
 
-export interface PageFit {
-  flow: boolean
-  width: number
-  height: number | null
-  scale: number
-  x: number
-  y: number
-  // Inline is horizontal and block is vertical in this physical paper geometry.
-  bands: { inline: number; block: number }
-  crop: MillimeterEdges
-  differs: boolean
-}
-
-export type PagePlacementKind = 'fluid' | 'growing' | 'fixed'
-
-export interface PagePlacementLayout {
-  kind: PagePlacementKind
-  piece: { width: number; height: number }
-  inset: boolean
-  paper: PaperBox
-}
-
-const zeroCrop = () => ({ top: 0, right: 0, bottom: 0, left: 0 })
+export { fitPage, type PageFit, type PagePlacementKind, type PagePlacementLayout, pagePlacementLayout } from './imposition-page-fit.ts'
 
 function columnWidthsMm(imposition: Imposition): number[] {
   if (imposition.fold) return (imposition.panels ?? []).map((width) => toMillimeters(width, imposition.unit))
@@ -75,34 +54,18 @@ function columnXMm(imposition: Imposition, column: number, widths: number[], pap
   return x
 }
 
-export interface PiecePress {
-  bleed?: number
-  safe?: number
+export { type PiecePress, sharedImpositionPress } from './imposition-press.ts'
+
+interface PlacementInput {
+  imposition: Imposition
+  paper: number
+  cell: number
+  page: number
+  paperSize: Imposed['paper']
+  press: PiecePress
 }
 
-export function sharedImpositionPress(pieces: readonly { print?: PiecePress }[]): PiecePress {
-  const first = { bleed: pieces[0]?.print?.bleed ?? 0, safe: pieces[0]?.print?.safe ?? 0 }
-  for (let index = 1; index < pieces.length; index++) {
-    const current = { bleed: pieces[index]?.print?.bleed ?? 0, safe: pieces[index]?.print?.safe ?? 0 }
-    for (const field of ['bleed', 'safe'] as const) {
-      if (current[field] !== first[field]) {
-        throw new RangeError(
-          `piece ${index + 1} has print.${field} ${current[field]}mm but piece 1 has ${first[field]}mm; pieces on one imposition share one bleed and one safe; give the pieces one print.${field}, or print them without imposition, to clear this refusal`,
-        )
-      }
-    }
-  }
-  return first
-}
-
-function placementAt(
-  imposition: Imposition,
-  paper: number,
-  cell: number,
-  page: number,
-  paperSize: Imposed['paper'],
-  press: PiecePress,
-): ImpositionPlacement {
+function placementAt({ imposition, paper, cell, page, paperSize, press }: PlacementInput): ImpositionPlacement {
   const mm = (value: number) => toMillimeters(value, imposition.unit)
   const column = cell % imposition.columns
   const row = Math.floor(cell / imposition.columns)
@@ -143,18 +106,7 @@ function placementAt(
     row,
     trim,
     bleed: roundedBleed,
-    bleedBox: {
-      x: roundMillimeters(x - bleed.left),
-      y: roundMillimeters(y - bleed.top),
-      width: roundMillimeters(cellWidth + bleed.left + bleed.right),
-      height: roundMillimeters(cellHeight + bleed.top + bleed.bottom),
-    },
-    safeBox: {
-      x: roundMillimeters(x + safe),
-      y: roundMillimeters(y + safe),
-      width: roundMillimeters(cellWidth - safe * 2),
-      height: roundMillimeters(cellHeight - safe * 2),
-    },
+    ...impositionPlacementBoxes({ x, y, width: cellWidth, height: cellHeight, bleed, safe }),
     clipped,
   }
 }
@@ -220,13 +172,15 @@ function assignPieces(imposition: Imposition, pieces: number, papers: number): P
   return assignments
 }
 
-function expandAssignments(
-  imposition: Imposition,
-  assignments: PieceAssignment[],
-  pageCount: number,
-  paper: Imposed['paper'],
-  press: PiecePress,
-): ImpositionPlacement[] {
+interface AssignmentExpansion {
+  imposition: Imposition
+  assignments: PieceAssignment[]
+  pageCount: number
+  paper: Imposed['paper']
+  press: PiecePress
+}
+
+function expandAssignments({ imposition, assignments, pageCount, paper, press }: AssignmentExpansion): ImpositionPlacement[] {
   const placements: ImpositionPlacement[] = []
   let currentPaper = -1
   let fronts: ImpositionPlacement[] = []
@@ -242,7 +196,7 @@ function expandAssignments(
       currentPaper = assignment.paper
     }
     const frontPage = imposition.sides === 'two' ? assignment.piece * 2 : assignment.piece
-    const front = placementAt(imposition, assignment.paper, assignment.cell, frontPage, paper, press)
+    const front = placementAt({ imposition, paper: assignment.paper, cell: assignment.cell, page: frontPage, paperSize: paper, press })
     fronts.push(front)
     if (imposition.sides === 'two' && frontPage + 1 < pageCount) backs.push(mirrorPlacement(front, paper, imposition.flip, frontPage + 1))
   }
@@ -259,8 +213,7 @@ function imposeFold(imposition: Imposition, pageCount: number, paper: Imposed['p
   const fronts: ImpositionPlacement[] = []
   const backs: ImpositionPlacement[] = []
   for (const [cell, pages] of cells.entries()) {
-    if (!pages) continue
-    const front = placementAt(imposition, 0, cell, pages.front, paper, press)
+    const front = placementAt({ imposition, paper: 0, cell, page: pages.front, paperSize: paper, press })
     fronts.push(front)
     backs.push(mirrorPlacement(front, paper, imposition.flip, pages.back))
   }
@@ -273,7 +226,10 @@ export function gridPlacements(
 ): { paper: Imposed['paper']; placements: ImpositionPlacement[] } {
   const paper = sheetMm({ paper: imposition.paper, orientation: imposition.orientation })
   const cells = imposition.columns * imposition.rows
-  return { paper, placements: Array.from({ length: cells }, (_, cell) => placementAt(imposition, 0, cell, 0, paper, press)) }
+  return {
+    paper,
+    placements: Array.from({ length: cells }, (_, cell) => placementAt({ imposition, paper: 0, cell, page: 0, paperSize: paper, press })),
+  }
 }
 
 export function impose(imposition: Imposition, pageCount: number, press: PiecePress = {}): Imposed {
@@ -293,127 +249,12 @@ export function impose(imposition: Imposition, pageCount: number, press: PiecePr
   const cells = imposition.columns * imposition.rows
   const pieces = imposition.sides === 'two' ? Math.ceil(pageCount / 2) : pageCount
   const papers = imposition.fill === 'repeat' ? pieces : Math.ceil((pieces + imposition.skip) / cells)
-  const placements = expandAssignments(imposition, assignPieces(imposition, pieces, papers), pageCount, paper, press)
+  const placements = expandAssignments({
+    imposition,
+    assignments: assignPieces(imposition, pieces, papers),
+    pageCount,
+    paper,
+    press,
+  })
   return { paper, papers, sides, placements }
-}
-
-function trimDiffers(page: { print?: Print }, placement: ImpositionPlacement): boolean {
-  if (!page.print) return false
-  const trim = sheetMm(page.print)
-  return Math.abs(trim.width - placement.trim.width) > 0.01 || Math.abs(trim.height - placement.trim.height) > 0.01
-}
-
-export function fitPage(
-  page: { size: Page['size']; print?: Print },
-  placement: ImpositionPlacement,
-  fit: 'contain' | 'cover',
-  pageWidths?: PageWidths,
-): PageFit {
-  const differs = trimDiffers(page, placement)
-  const size = page.size
-  if (size.height === 'auto') {
-    const resolved = resolvePageWidth(size, pageWidths)
-    if (size.width !== 'full') {
-      const named = typeof size.width === 'string'
-      const width = named ? Math.min(resolved.viewportWidth, placement.trim.width * PX_PER_MM) : resolved.viewportWidth
-      const scale = named ? 1 : (placement.trim.width * PX_PER_MM) / width
-      const inline = named ? (placement.trim.width - width / PX_PER_MM) / 2 : 0
-      return {
-        flow: true,
-        width,
-        height: null,
-        scale,
-        x: roundMillimeters(placement.trim.x + inline),
-        y: placement.trim.y,
-        bands: { inline: 0, block: 0 },
-        crop: zeroCrop(),
-        differs,
-      }
-    }
-    return {
-      flow: true,
-      width: placement.bleedBox.width * PX_PER_MM,
-      height: null,
-      scale: 1,
-      x: placement.bleedBox.x,
-      y: placement.bleedBox.y,
-      bands: { inline: 0, block: 0 },
-      crop: zeroCrop(),
-      differs,
-    }
-  }
-  if (fit === 'contain') {
-    const scale = Math.min((placement.trim.width * PX_PER_MM) / size.width, (placement.trim.height * PX_PER_MM) / size.height)
-    const width = (size.width * scale) / PX_PER_MM
-    const height = (size.height * scale) / PX_PER_MM
-    const inline = (placement.trim.width - width) / 2
-    const block = (placement.trim.height - height) / 2
-    return {
-      flow: false,
-      width: size.width,
-      height: size.height,
-      scale,
-      x: roundMillimeters(placement.trim.x + inline),
-      y: roundMillimeters(placement.trim.y + block),
-      bands: { inline: roundMillimeters(inline), block: roundMillimeters(block) },
-      crop: zeroCrop(),
-      differs,
-    }
-  }
-  const horizontalBleed = Math.max(placement.bleed.left, placement.bleed.right)
-  const verticalBleed = Math.max(placement.bleed.top, placement.bleed.bottom)
-  const scale = Math.max(
-    ((placement.trim.width + horizontalBleed * 2) * PX_PER_MM) / size.width,
-    ((placement.trim.height + verticalBleed * 2) * PX_PER_MM) / size.height,
-  )
-  const width = (size.width * scale) / PX_PER_MM
-  const height = (size.height * scale) / PX_PER_MM
-  const x = placement.trim.x + (placement.trim.width - width) / 2
-  const y = placement.trim.y + (placement.trim.height - height) / 2
-  return {
-    flow: false,
-    width: size.width,
-    height: size.height,
-    scale,
-    x: roundMillimeters(x),
-    y: roundMillimeters(y),
-    bands: { inline: 0, block: 0 },
-    crop: {
-      top: roundMillimeters(Math.max(0, placement.bleedBox.y - y)),
-      right: roundMillimeters(Math.max(0, x + width - placement.bleedBox.x - placement.bleedBox.width)),
-      bottom: roundMillimeters(Math.max(0, y + height - placement.bleedBox.y - placement.bleedBox.height)),
-      left: roundMillimeters(Math.max(0, placement.bleedBox.x - x)),
-    },
-    differs,
-  }
-}
-
-export function pagePlacementLayout(size: Page['size'], placement: ImpositionPlacement, fit: PageFit): PagePlacementLayout {
-  if (size.width === 'full') {
-    return {
-      kind: 'fluid',
-      piece: { width: placement.bleedBox.width * PX_PER_MM, height: placement.bleedBox.height * PX_PER_MM },
-      inset: true,
-      paper: placement.bleedBox,
-    }
-  }
-  if (size.height === 'auto') {
-    return {
-      kind: 'growing',
-      piece: { width: fit.width, height: (placement.trim.height * PX_PER_MM) / fit.scale },
-      inset: false,
-      paper: { x: fit.x, y: fit.y, width: (fit.width * fit.scale) / PX_PER_MM, height: placement.trim.height },
-    }
-  }
-  return {
-    kind: 'fixed',
-    piece: { width: size.width, height: size.height },
-    inset: false,
-    paper: {
-      x: fit.x,
-      y: fit.y,
-      width: (size.width * fit.scale) / PX_PER_MM,
-      height: (size.height * fit.scale) / PX_PER_MM,
-    },
-  }
 }

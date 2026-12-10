@@ -1,14 +1,14 @@
 import { z } from 'zod'
-import { closedObject } from './closed-object.ts'
+import { closedObject, isRecord, isUnknownArray } from './closed-object.ts'
 import { Box, MeasuredSize } from './deck.ts'
 import { TextDirection } from './direction.ts'
 import { AssetKind } from './placement.ts'
+import { refineBoard } from './refine-board.ts'
 
 const BoardKind = AssetKind
 
 // The board's minimum width is about one em: the smallest width that holds one glyph at the board's label text size, in board units.
-const BOARD_MIN_WIDTH = 16
-export const LABEL_MIN_WIDTH = BOARD_MIN_WIDTH
+export const LABEL_MIN_WIDTH = 16
 
 export const BoardItem = closedObject({
   id: z.string(),
@@ -54,24 +54,24 @@ export const BoardProperties = closedObject({
 
 const BoardShape = z.preprocess(
   (value) => {
-    if (typeof value !== 'object' || value === null) return value
-    const board = value as { sections?: unknown }
+    if (!isRecord(value)) return value
+    const board = value
     return {
       ...board,
-      sections: Array.isArray(board.sections)
-        ? board.sections.map((section) => {
-            if (typeof section !== 'object' || section === null || !Array.isArray((section as { items?: unknown }).items)) return section
+      sections: isUnknownArray(board['sections'])
+        ? board['sections'].map((section) => {
+            if (!isRecord(section) || !isUnknownArray(section['items'])) return section
             const seen = new Set<unknown>()
             return {
               ...section,
-              items: (section as { items: unknown[] }).items.filter((id) => {
+              items: section['items'].filter((id) => {
                 if (seen.has(id)) return false
                 seen.add(id)
                 return true
               }),
             }
           })
-        : board.sections,
+        : board['sections'],
     }
   },
   BoardProperties.extend({
@@ -82,97 +82,6 @@ const BoardShape = z.preprocess(
 )
 
 export const Board = BoardShape.superRefine((board, ctx) => {
-  const ids = new Set<string>()
-  const checkIds = (entries: { id: string }[], listName: 'items' | 'labels' | 'sections') => {
-    entries.forEach((entry, index) => {
-      if (ids.has(entry.id)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [listName, index, 'id'],
-          message: `id "${entry.id}" is duplicated across board items, labels and sections; use a unique id`,
-        })
-      }
-      ids.add(entry.id)
-    })
-  }
-  checkIds(board.items, 'items')
-  checkIds(board.labels, 'labels')
-  checkIds(board.sections, 'sections')
-
-  board.labels.forEach((label, index) => {
-    if (label.width !== undefined && label.width < LABEL_MIN_WIDTH) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['labels', index, 'width'],
-        message: `label "${label.id}" width ${label.width} is below the minimum ${LABEL_MIN_WIDTH}; provide a width of at least ${LABEL_MIN_WIDTH}`,
-      })
-    }
-  })
-
-  const itemsByAddress = new Map<string, (typeof board.items)[number]>()
-  board.items.forEach((item, index) => {
-    const shared = itemsByAddress.get(item.address)
-    if (shared && shared.kind !== item.kind) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['items', index, 'address'],
-        message: `board items "${shared.id}" and "${item.id}" share address "${item.address}" with kinds ${shared.kind} and ${item.kind}; one address names one asset, so give each kind its own address`,
-      })
-    } else if (!shared) itemsByAddress.set(item.address, item)
-  })
-
-  const itemIds = new Set(board.items.map((item) => item.id))
-  board.sections.forEach((section, sectionIndex) => {
-    section.items.forEach((id, itemIndex) => {
-      if (!itemIds.has(id)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['sections', sectionIndex, 'items', itemIndex],
-          message: `section member "${id}" is not a board item id; use the id of an existing item`,
-        })
-      }
-    })
-    if (section.layout === 'manual' || !section.cells) return
-    const members = new Set(section.items)
-    const positions = new Set<string>()
-    const cellIds = new Set<string>()
-    section.cells.forEach((cell, cellIndex) => {
-      const path = ['sections', sectionIndex, 'cells', cellIndex]
-      if (!members.has(cell.id))
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message: `section "${section.id}" cell "${cell.id}" is not a member; use the id of a section member`,
-        })
-      if (!Number.isInteger(cell.row) || cell.row < 0 || !Number.isInteger(cell.column) || cell.column < 0)
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message: `section "${section.id}" cell "${cell.id}" has an invalid track index; use non-negative integer row and column indexes`,
-        })
-      const position = `${cell.row}:${cell.column}`
-      if (positions.has(position))
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message: `section "${section.id}" cell "${cell.id}" shares position (${cell.row}, ${cell.column}); give every cell a unique position`,
-        })
-      positions.add(position)
-      if (cellIds.has(cell.id))
-        ctx.addIssue({
-          code: 'custom',
-          path,
-          message: `section "${section.id}" cell "${cell.id}" is duplicated; provide exactly one cell for each member`,
-        })
-      cellIds.add(cell.id)
-    })
-    for (const id of section.items)
-      if (!cellIds.has(id))
-        ctx.addIssue({
-          code: 'custom',
-          path: ['sections', sectionIndex, 'cells'],
-          message: `section "${section.id}" member "${id}" has no cell; add one cell for every member`,
-        })
-  })
+  refineBoard(board, ctx, LABEL_MIN_WIDTH)
 })
 export type Board = z.infer<typeof Board>

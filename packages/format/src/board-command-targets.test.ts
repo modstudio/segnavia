@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { applyBoardTarget } from './board-command-targets.ts'
+import { boardItemById } from './board-document-test-helper.ts'
 import type { BoardShapes } from './board-geometry.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 
 const shapes: BoardShapes = {
   items: { a: { width: 100, height: 50 }, b: { width: 100, height: 50 } },
@@ -18,18 +20,29 @@ const value = (direction: Board['direction']): Board => ({
   sections: [{ id: 's', title: 'S', rectangle: { x: 0, y: 200, width: 400, height: 200 }, items: [], layout: 'manual' }],
 })
 
+function sectionAt(board: Board, index: number): Board['sections'][number] {
+  const section = board.sections[index]
+  expectDefined(section)
+  return section
+}
+
+function onGreaterSide(value: number, pivot: number, greater: boolean): boolean {
+  return greater ? value > pivot : value < pivot
+}
+
 describe('applyBoardTarget', () => {
-  for (const direction of ['ltr', 'rtl'] as const) {
-    test(`places section, point, free and logical beside targets in ${direction}`, () => {
-      const board = value(direction)
-      expect(applyBoardTarget(board, shapes, ['a'], { section: { id: 's' } }).sections[0]?.items).toEqual(['a'])
-      expect(applyBoardTarget(board, shapes, ['a'], { at: { x: 20, y: 30 } }).items[0]).toMatchObject({ x: 20, y: 30 })
-      const free = applyBoardTarget(board, shapes, ['a'], { free: true }).items[0]
-      expect(direction === 'ltr' ? (free?.x ?? 0) > 400 : (free?.x ?? 0) < 0).toBe(true)
-      const beside = applyBoardTarget(board, shapes, ['a'], { beside: { id: 'b' }, side: 'start' }).items[0]
-      expect(direction === 'ltr' ? (beside?.x ?? 0) < 200 : (beside?.x ?? 0) > 200).toBe(true)
-    })
-  }
+  test.each([
+    ['ltr', true, 400, false],
+    ['rtl', false, 0, true],
+  ] as const)('places section, point, free and logical beside targets in %s', (direction, freeGreater, freeReference, besideGreater) => {
+    const board = value(direction)
+    expect(applyBoardTarget(board, shapes, ['a'], { section: { id: 's' } }).sections[0]?.items).toEqual(['a'])
+    expect(applyBoardTarget(board, shapes, ['a'], { at: { x: 20, y: 30 } }).items[0]).toMatchObject({ x: 20, y: 30 })
+    const free = boardItemById(applyBoardTarget(board, shapes, ['a'], { free: true }), 'a')
+    expect(onGreaterSide(free.x, freeReference, freeGreater)).toBe(true)
+    const beside = boardItemById(applyBoardTarget(board, shapes, ['a'], { beside: { id: 'b' }, side: 'start' }), 'a')
+    expect(onGreaterSide(beside.x, 200, besideGreater)).toBe(true)
+  })
 
   test('aligns an above target to the logical start edge in rtl', () => {
     const board = value('rtl')
@@ -46,22 +59,21 @@ describe('applyBoardTarget', () => {
 
   test('keeps group offsets when placing items beside a reference', () => {
     const board = value('ltr')
-    const beforeA = board.items.find((item) => item.id === 'a')
-    const beforeB = board.items.find((item) => item.id === 'b')
+    const beforeA = boardItemById(board, 'a')
+    const beforeB = boardItemById(board, 'b')
     const moved = applyBoardTarget(board, shapes, ['a', 'b'], { beside: { id: 'l' }, side: 'below' })
-    const afterA = moved.items.find((item) => item.id === 'a')
-    const afterB = moved.items.find((item) => item.id === 'b')
-    expect({ x: (afterB?.x ?? 0) - (afterA?.x ?? 0), y: (afterB?.y ?? 0) - (afterA?.y ?? 0) }).toEqual({
-      x: (beforeB?.x ?? 0) - (beforeA?.x ?? 0),
-      y: (beforeB?.y ?? 0) - (beforeA?.y ?? 0),
+    const afterA = boardItemById(moved, 'a')
+    const afterB = boardItemById(moved, 'b')
+    expect({ x: afterB.x - afterA.x, y: afterB.y - afterA.y }).toEqual({
+      x: beforeB.x - beforeA.x,
+      y: beforeB.y - beforeA.y,
     })
   })
 
   test('places ordered and point targets into an auto-layout grid', () => {
     const board = value('ltr')
-    const section = board.sections[0]
-    const first = board.items[0]
-    if (!section || !first) throw new Error('test board has no section or first item')
+    const section = sectionAt(board, 0)
+    const first = boardItemById(board, 'a')
     board.sections[0] = { ...section, layout: 'auto', items: ['a'], cells: [{ id: 'a', row: 0, column: 0 }] }
     board.items[0] = { ...first, x: 24, y: 264 }
 

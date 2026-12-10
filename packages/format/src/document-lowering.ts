@@ -1,17 +1,15 @@
 import { Board, type Board as BoardValue } from './board.ts'
 import { Book, type Book as BookValue } from './book.ts'
+import { defined, withoutFields } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
-import { Document, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
-import { documentBookProjection, documentSectionFields } from './document-book-items.ts'
-import { DOCUMENT_PROFILES } from './document-profile.ts'
+import { Document, type DocumentInput, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
+import { documentBookProjection } from './document-book-items.ts'
+import { printedSectionEntries } from './document-printed-lowering.ts'
 import { Page, type Page as PageValue } from './page.ts'
-import type { PrintedPages } from './printed-pages.ts'
-import { recordExpansion } from './record-expansion.ts'
 import type { Brand } from './style-sheet.ts'
-import { plainText } from './text-run.ts'
 
 type ParsedNode = DocumentValue['children'][number]
-type ShapeNode = DocumentShapeValue['children'][number]
+export type ShapeNode = DocumentShapeValue['children'][number]
 const PAGE_AND_DECK_SETTINGS = ['scripts', 'dir', 'lang'] as const satisfies readonly (keyof NonNullable<DocumentValue['settings']> &
   keyof PageValue &
   keyof DeckValue)[]
@@ -41,33 +39,26 @@ function title(document: DocumentShapeValue): string | undefined {
   return document.metadata?.title ?? document.title
 }
 
-function defined<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
-}
-
 function parentPage(node: DocumentShapeValue['parentPages'][number]) {
-  const { type: _type, id: _id, geometry, ...value } = node
+  const { geometry } = node
+  const value = withoutFields(node, ['type', 'id', 'geometry'])
   return defined({ ...value, margin: geometry.margin })
 }
 
 function template(node: DocumentShapeValue['templates'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function noteSeries(node: DocumentShapeValue['noteSeries'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function variable(node: DocumentShapeValue['variables'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function headTemplate(node: DocumentShapeValue['headTemplates'][number]) {
-  const { type: _type, id: _id, ...value } = node
-  return value
+  return withoutFields(node, ['type', 'id'])
 }
 
 function contentsOptions(document: DocumentShapeValue) {
@@ -82,9 +73,8 @@ function contentsOptions(document: DocumentShapeValue) {
   return contents ? defined({ pageNumbers: contents.pageNumbers, depth: contents.contentsDepth }) : undefined
 }
 
-export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: Brand) {
+function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
   requireKind(document, 'book')
-  const metadata = document.metadata
   const projection = documentBookProjection(document)
   const divisions = projection.divisions
   const simpleBody = divisions.body.every((entry) => !('name' in entry) && (!('kind' in entry) || entry.kind !== 'contents'))
@@ -97,9 +87,9 @@ export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: B
     title: title(document),
     brand,
     brandName: document.brand,
-    authors: metadata?.authors,
-    subject: metadata?.subject,
-    extra: metadata?.extra,
+    authors: document.metadata?.authors,
+    subject: document.metadata?.subject,
+    extra: document.metadata?.extra,
     limits: document.limits,
     mode: document.mode,
     outline: document.outline,
@@ -130,7 +120,11 @@ export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: B
   return { value, projection }
 }
 
-export function bookInputFromDocument(document: DocumentShapeValue, brand?: Brand) {
+export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerBookDocument> {
+  return lowerBookDocument(document, brand)
+}
+
+export function bookInputFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerBookDocument>['value'] {
   return bookLoweringFromDocument(document, brand).value
 }
 
@@ -138,83 +132,9 @@ export function bookFromDocument(document: DocumentValue, brand?: Brand): BookVa
   return Book.parse(bookInputFromDocument(document, brand))
 }
 
-export interface PrintedSectionEntry {
-  value: NonNullable<PrintedPages['sections']>[number]
-  path: (string | number)[]
-}
+export { type PrintedSectionEntry, printedSectionEntries } from './document-printed-lowering.ts'
 
-function printedPageHtml(node: Extract<DocumentShapeValue['children'][number], { type: 'page' }>): string {
-  if (node.body && 'html' in node.body) return node.body.html
-  throw new Error('a printed designed page needs an HTML body; provide body.html to clear this refusal')
-}
-
-export function printedSectionEntries(document: DocumentShapeValue): PrintedSectionEntry[] {
-  const expanded = recordExpansion(document)
-  return document.children.flatMap((node, index): PrintedSectionEntry[] => {
-    const path = ['children', index]
-    if (node.type === 'record') {
-      const section = expanded.get(node)
-      if (!section) throw new Error('record expansion was not established during lowering')
-      return [
-        {
-          path,
-          value: {
-            ...section,
-            id: section.id ?? `children.${index}`,
-            ...(section.recordTemplate
-              ? { recordTemplate: { name: section.recordTemplate.name, slots: section.recordTemplate.slots.map(({ key }) => ({ key })) } }
-              : {}),
-          },
-        },
-      ]
-    }
-    if (node.type === 'page') {
-      return [
-        {
-          path,
-          value: { id: node.id ?? `children.${index}`, pages: [{ html: printedPageHtml(node) }] },
-        },
-      ]
-    }
-    if (node.type !== 'section') return []
-    const fields = documentSectionFields(node, ['children', index])
-    const pages = node.children.filter((child): child is Extract<typeof child, { type: 'page' }> => child.type === 'page')
-    if (pages.length > 0) {
-      return [
-        {
-          path,
-          value: defined({
-            id: fields.id,
-            title: plainText(fields.title),
-            opens: fields.opens,
-            numbering: fields.numbering,
-            parentRules: fields.parentRules,
-            pageGeometry: fields.pageGeometry,
-            pages: pages.map((page) => ({ html: printedPageHtml(page) })),
-          }),
-        },
-      ]
-    }
-    const flow = node.children[0]
-    if (flow?.type !== 'flow') throw new Error(DOCUMENT_PROFILES.printed.sectionChildren.message)
-    return [
-      {
-        path,
-        value: defined({
-          id: fields.id,
-          title: plainText(fields.title),
-          opens: fields.opens,
-          numbering: fields.numbering,
-          parentRules: fields.parentRules,
-          pageGeometry: fields.pageGeometry,
-          html: flow.html,
-        }),
-      },
-    ]
-  })
-}
-
-export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: Brand) {
+function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
   const printed = document.kind === 'printed'
   const singlePrintedPage =
     printed && document.children.length === 1 && document.children[0]?.type === 'page' ? document.children[0] : undefined
@@ -256,7 +176,11 @@ export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: B
   return { value, sectionPaths: sectionEntries.map((entry) => entry.path) }
 }
 
-export function pageInputFromDocument(document: DocumentShapeValue, brand?: Brand) {
+export function pageLoweringFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerPageDocument> {
+  return lowerPageDocument(document, brand)
+}
+
+export function pageInputFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerPageDocument>['value'] {
   return pageLoweringFromDocument(document, brand).value
 }
 
@@ -271,7 +195,7 @@ export function pageFromDocument(document: DocumentValue, brand?: Brand): PageVa
 }
 
 export const PAGE_OR_PRINTED_KINDS = ['page', 'printed'] as const
-export type PageOrPrintedInput = import('./document.ts').DocumentInput
+export type PageOrPrintedInput = DocumentInput
 
 export function pageOrPrintedFromDocument(document: DocumentValue, brand?: Brand): PageValue {
   if (document.kind === 'page') return pageFromDocument(document, brand)
@@ -285,7 +209,7 @@ export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckVa
   requireKind(document, 'deck')
   const slides = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'slide' }> => node.type === 'slide')
-    .map(({ type: _type, ...slide }) => slide)
+    .map((slide) => withoutFields(slide, ['type']))
   return Deck.parse(
     defined({
       title: title(document),
@@ -313,13 +237,13 @@ export function boardFromDocument(document: DocumentValue): BoardValue {
   requireKind(document, 'board')
   const items = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'item' }> => node.type === 'item')
-    .map(({ type: _type, ...item }) => item)
+    .map((item) => withoutFields(item, ['type']))
   const labels = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'label' }> => node.type === 'label')
-    .map(({ type: _type, ...label }) => label)
+    .map((label) => withoutFields(label, ['type']))
   const sections = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'boardSection' }> => node.type === 'boardSection')
-    .map(({ type: _type, ...section }) => section)
+    .map((section) => withoutFields(section, ['type']))
   return Board.parse({ title: title(document), direction: document.settings?.dir, items, labels, sections })
 }
 

@@ -23,7 +23,8 @@ export function fillParentRegions<T extends ParentRegions>(regions: T, day: AsOf
 }
 
 function mapBookEntry<T extends BookEntry>(entry: T, apply: BookHtmlMapper): T {
-  const scope = 'recordTemplate' in entry ? { recordSlots: entry.recordTemplate?.slots.map(({ key }) => key) } : undefined
+  const recordSlots = 'recordTemplate' in entry ? entry.recordTemplate?.slots.map(({ key }) => key) : undefined
+  const scope = recordSlots === undefined ? undefined : { recordSlots }
   if (isDesignedSection(entry)) return { ...entry, pages: entry.pages.map((page) => ({ ...page, html: apply(page.html) })) }
   if (isTemplatedSection(entry)) {
     return {
@@ -71,7 +72,8 @@ export function bindBookRecordValues(book: Book, apply: BookHtmlMapper = (html) 
     book,
     (entry) => {
       if (!('html' in entry)) return mapBookEntry(entry, apply)
-      const scope = { recordSlots: entry.recordTemplate?.slots.map(({ key }) => key) }
+      const recordSlots = entry.recordTemplate?.slots.map(({ key }) => key)
+      const scope = recordSlots === undefined ? {} : { recordSlots }
       const section = bindRecordValues(entry)
       return { ...section, html: apply(section.html, scope) } as BookEntry
     },
@@ -81,7 +83,7 @@ export function bindBookRecordValues(book: Book, apply: BookHtmlMapper = (html) 
     ...bound,
     templates: bound.templates.map((template) => ({
       ...template,
-      html: apply(template.html, { recordSlots: template.slots?.map(({ key }) => key) }),
+      html: apply(template.html, template.slots === undefined ? {} : { recordSlots: template.slots.map(({ key }) => key) }),
     })),
   }
 }

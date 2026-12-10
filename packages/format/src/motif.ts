@@ -9,7 +9,7 @@ export const MOTIF_ATTRIBUTE = 'data-motif'
 export const RECORD_CONTEXT = 'record'
 export const LIBRARY_MOTIF_PREFIX = 'segnavia:'
 export const LIBRARY_MOTIF_ELEMENT = 'segnavia-motif'
-export const motifFieldAttribute = (key: string) => `${MOTIF_ATTRIBUTE}-${key}`
+export const motifFieldAttribute = (key: string): string => `${MOTIF_ATTRIBUTE}-${key}`
 export const HEAD_TEMPLATE_MOTIF = 'segnavia:head-template'
 export const HEAD_TEMPLATE_NAME_ATTRIBUTE = motifFieldAttribute('name')
 export const LOGO_MOTIF = 'segnavia:logo'
@@ -59,7 +59,7 @@ export function headTemplatePlacements(
     if (!token) continue
     const markup = token[0]
     if (markup.startsWith('</') || attribute(markup, motifAttribute) !== motif) continue
-    const start = token.index ?? 0
+    const start = token.index
     const openEnd = start + markup.length
     const tag = token[1] ?? ''
     const selfClosing = /\/\s*>$/.test(markup)
@@ -77,7 +77,7 @@ export function headTemplatePlacements(
   return placements
 }
 
-const uniqueChoices = (field: { choices?: string[]; default?: string }, ctx: z.RefinementCtx) => {
+const uniqueChoices = (field: { choices?: string[] | undefined; default?: string | undefined }, ctx: z.RefinementCtx) => {
   if (field.choices && new Set(field.choices).size !== field.choices.length) {
     ctx.addIssue({ code: 'custom', path: ['choices'], message: 'choices must be unique' })
   }
@@ -121,7 +121,11 @@ const validateMotif = (motif: { fields: MotifField[]; versions: MotifVersion[] }
     }
     const previous = fieldCases.get(normalized)
     if (previous !== undefined) {
-      ctx.addIssue({ code: 'custom', path: ['fields', index, 'key'], message: `field key differs only by case from field ${previous + 1}` })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['fields', index, 'key'],
+        message: `field key differs only by case from field ${String(previous + 1)}`,
+      })
     } else fieldCases.set(normalized, index)
   })
   const seen = new Map<string, number>()
@@ -145,7 +149,7 @@ const validateMotif = (motif: { fields: MotifField[]; versions: MotifVersion[] }
       ctx.addIssue({
         code: 'custom',
         path: ['versions', index],
-        message: `version duplicates version ${previous + 1} for the same lang and when values`,
+        message: `version duplicates version ${String(previous + 1)} for the same lang and when values`,
       })
     } else seen.set(signature, index)
   })
@@ -180,13 +184,16 @@ export interface MotifPlacement {
 }
 
 export interface MotifSource {
-  motif(key: string, options: { revision?: string; signal: AbortSignal }): Promise<Motif | undefined>
-  data?(placement: MotifPlacement, options: { signal: AbortSignal; day?: AsOfDay }): Promise<Record<string, unknown>>
+  motif(key: string, options: { revision?: string | undefined; signal: AbortSignal }): Promise<Motif | undefined>
+  data?(placement: MotifPlacement, options: { signal: AbortSignal; day?: AsOfDay | undefined }): Promise<Record<string, unknown>>
 }
 
 export type MotifVersionChoice = { ok: true; version: MotifVersion; index: number } | { ok: false; reason: string }
 
-export function chooseMotifVersion(motif: Motif, values: { lang?: string } & Record<string, string | undefined>): MotifVersionChoice {
+export function chooseMotifVersion(
+  motif: Motif,
+  values: { lang?: string | undefined } & Record<string, string | undefined>,
+): MotifVersionChoice {
   const suppliedLang = values.lang
   const langs = new Map(motif.versions.map((version) => [version.lang.toLowerCase(), version.lang]))
   const lang = suppliedLang ?? (langs.size === 1 ? langs.values().next().value : undefined)
@@ -211,7 +218,8 @@ export function chooseMotifVersion(motif: Motif, values: { lang?: string } & Rec
 
   if (matches.length === 0) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
   matches.sort((left, right) => Number(right.exact) - Number(left.exact) || right.specificity - left.specificity)
-  const best = matches[0] as (typeof matches)[number]
+  const best = matches[0]
+  if (best === undefined) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
   const tied = matches.filter((match) => match.exact === best.exact && match.specificity === best.specificity)
   if (tied.length > 1)
     return { ok: false, reason: `versions ${tied.map((match) => match.index + 1).join(', ')} match equally specifically` }

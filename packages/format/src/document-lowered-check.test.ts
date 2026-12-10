@@ -11,7 +11,14 @@ function issues(input: unknown): Issue[] {
   const result = Document.safeParse(input)
   expect(result.success).toBe(false)
   if (result.success) return []
-  return (result.error as { issues: Issue[] }).issues
+  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
+  return result.error.issues
+}
+
+function hasIssue(found: Issue[], path: PropertyKey[] | undefined, message: string): boolean {
+  return found.some(
+    (issue) => (path === undefined || JSON.stringify(issue.path) === JSON.stringify(path)) && issue.message.includes(message),
+  )
 }
 
 const flow = { type: 'flow', title: 'Body', html: '<p>Body</p>' } as const
@@ -27,29 +34,31 @@ const book = (overrides: Record<string, unknown> = {}) => ({
 describe('lowered document checks', () => {
   test('maps a printed parent basedOn refusal to the document parent page', () => {
     expect(
-      issues({
-        type: 'document',
-        kind: 'printed',
-        print: { paper: 'a4' },
-        parentPages: [{ type: 'parentPage', name: 'body', basedOn: 'missing' }],
-        parentRules: [{ parent: 'body' }],
-        children: [{ type: 'page', body: { html: '<p>Body</p>' } }],
-      }),
-    ).toContainEqual(
-      expect.objectContaining({ path: ['parentPages', 0, 'basedOn'], message: expect.stringContaining('unknown parent page "missing"') }),
-    )
+      hasIssue(
+        issues({
+          type: 'document',
+          kind: 'printed',
+          print: { paper: 'a4' },
+          parentPages: [{ type: 'parentPage', name: 'body', basedOn: 'missing' }],
+          parentRules: [{ parent: 'body' }],
+          children: [{ type: 'page', body: { html: '<p>Body</p>' } }],
+        }),
+        ['parentPages', 0, 'basedOn'],
+        'unknown parent page "missing"',
+      ),
+    ).toBe(true)
   })
 
   test('maps an unknown book parentRules parent to the document rule', () => {
-    expect(issues(book({ parentRules: [{ parent: 'missing' }] }))).toContainEqual(
-      expect.objectContaining({ path: ['parentRules', 0, 'parent'], message: expect.stringContaining('unknown parent page "missing"') }),
-    )
+    expect(
+      hasIssue(issues(book({ parentRules: [{ parent: 'missing' }] })), ['parentRules', 0, 'parent'], 'unknown parent page "missing"'),
+    ).toBe(true)
   })
 
   test('maps a body contents refusal to its document node', () => {
-    expect(issues(book({ children: [{ type: 'contents', title: 'Contents' }] }))).toContainEqual(
-      expect.objectContaining({ path: ['children', 0], message: expect.stringContaining('contents belongs in frontMatter') }),
-    )
+    expect(
+      hasIssue(issues(book({ children: [{ type: 'contents', title: 'Contents' }] })), ['children', 0], 'contents belongs in frontMatter'),
+    ).toBe(true)
   })
 
   test('maps a part-depth refusal to the nested document part', () => {
@@ -58,17 +67,18 @@ describe('lowered document checks', () => {
     const children = [
       nested('one', [nested('two', [nested('three', [nested('four', [nested('five', [nested('six', [nested('seven', [section])])])])])])]),
     ]
-    expect(issues(book({ children }))).toContainEqual(
-      expect.objectContaining({
-        path: ['children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0],
-        message: expect.stringContaining('exceeds the maximum part depth'),
-      }),
-    )
+    expect(
+      hasIssue(
+        issues(book({ children })),
+        ['children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0, 'children', 0],
+        'exceeds the maximum part depth',
+      ),
+    ).toBe(true)
   })
 
   test('maps a paginated book without a page to the document page field', () => {
-    expect(issues(book({ mode: 'paginated' }))).toContainEqual(
-      expect.objectContaining({ path: ['page'], message: 'a paginated book needs page; set page or use continuous mode' }),
+    expect(hasIssue(issues(book({ mode: 'paginated' })), ['page'], 'a paginated book needs page; set page or use continuous mode')).toBe(
+      true,
     )
   })
 
@@ -99,7 +109,7 @@ describe('lowered document checks', () => {
   })
 
   test('turns a printed page-body lowering error into a Zod issue', () => {
-    const result = Document.safeParse({
+    const found = issues({
       type: 'document',
       kind: 'printed',
       print: { paper: 'a4' },
@@ -107,12 +117,7 @@ describe('lowered document checks', () => {
       parentRules: [{ parent: 'body' }],
       children: [{ type: 'page' }],
     })
-    expect(result.success).toBe(false)
-    if (result.success) return
-    expect(result.error).toBeInstanceOf(ZodError)
-    expect((result.error as ZodError).issues).toContainEqual(
-      expect.objectContaining({ message: expect.stringContaining('the document needs a page body') }),
-    )
+    expect(hasIssue(found, undefined, 'the document needs a page body')).toBe(true)
   })
 
   test('keeps valid book and printed documents parseable', () => {

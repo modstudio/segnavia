@@ -1,5 +1,15 @@
 import { expect, test } from 'bun:test'
+import { ZodError } from 'zod'
 import { Document } from './document.ts'
+
+function documentError(input: unknown): ZodError {
+  const result = Document.safeParse(input)
+  expect(result.success).toBeFalse()
+  if (result.success) throw new Error('expected the document to be refused')
+  expect(result.error instanceof ZodError).toBe(true)
+  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
+  return result.error
+}
 
 test('requires a default edition when conditions are declared', () => {
   expect(() =>
@@ -41,7 +51,7 @@ test.each([
   ['an empty value', '', 'children[0]: data-segnavia-condition names no condition'],
   ['a whitespace-only value', '   ', 'children[0]: data-segnavia-condition names no condition'],
 ])('refuses HTML condition markers with %s through Document.parse', (_case, marker, message) => {
-  const result = Document.safeParse({
+  const error = documentError({
     type: 'document',
     kind: 'page',
     children: [{ type: 'page', body: { html: `<p data-segnavia-condition="${marker}">Hidden</p>` } }],
@@ -49,15 +59,11 @@ test.each([
     editions: [{ type: 'edition', name: 'student', conditions: ['student'] }],
     defaultEdition: 'student',
   })
-  expect(result.success).toBeFalse()
-  if (!result.success) {
-    const error = result.error as { issues: { message: string }[] }
-    expect(error.issues.map((issue) => issue.message)).toContainEqual(expect.stringContaining(message))
-  }
+  expect(error.issues.some((issue) => issue.message.includes(message))).toBe(true)
 })
 
 test('reports a duplicate variable name exactly once', () => {
-  const result = Document.safeParse({
+  const error = documentError({
     type: 'document',
     kind: 'book',
     title: 'Variables',
@@ -68,9 +74,5 @@ test('reports a duplicate variable name exactly once', () => {
       { type: 'variable', kind: 'text', name: 'v', from: 'content' },
     ],
   })
-  expect(result.success).toBeFalse()
-  if (!result.success) {
-    const error = result.error as { issues: { message: string }[] }
-    expect(error.issues.filter((issue) => issue.message.includes('variable name "v" is declared more than once'))).toHaveLength(1)
-  }
+  expect(error.issues.filter((issue) => issue.message.includes('variable name "v" is declared more than once'))).toHaveLength(1)
 })

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Deck, Manifest, PublishedShot } from './deck.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas } from './json-schemas.ts'
 
 const shot = (key: string, annotations = 1) => ({
@@ -11,6 +12,16 @@ const shot = (key: string, annotations = 1) => ({
   annotations: Array.from({ length: annotations }, () => ({ ring: null, badge: null, arrow: null })),
   capturedAt: 'now',
 })
+
+function parsedShotContent(deck: Deck) {
+  const content = deck.slides[0]?.content
+  expectDefined(content)
+  expect('kind' in content).toBe(true)
+  if (!('kind' in content)) throw new Error('expected stored slide content')
+  expect(content.kind).toBe('shot')
+  if (content.kind !== 'shot') throw new Error('expected a parsed shot slide')
+  return content
+}
 
 describe('deck device shots', () => {
   test('remain absent when omitted', () => {
@@ -39,8 +50,7 @@ describe('deck device shots', () => {
         },
       ],
     })
-    const content = parsed.slides[0]?.content
-    if (!content || !('kind' in content) || content.kind !== 'shot') throw new Error('Expected a parsed shot slide')
+    const content = parsedShotContent(parsed)
     expect(content.deviceShots?.tablet?.src).toBe('one-tablet.png')
     expect(content.deviceShots?.tablet?.shot.annotations).toHaveLength(1)
     expect(content.deviceShots?.phone?.src).toBe('one-phone.png')
@@ -110,11 +120,11 @@ describe('published and manifest device shots', () => {
       deviceShots: { tablet: { one: shot('one-tablet') }, phone: { one: shot('one-phone') } },
       updatedAt: 'now',
     })
-    expect(manifest.deviceShots?.tablet?.one?.key).toBe('one-tablet')
+    expect(manifest.deviceShots?.tablet?.['one']?.key).toBe('one-tablet')
   })
 
   test('exported JSON schemas include device shots', () => {
-    expect(JSON.stringify(jsonSchemas().manifest)).toContain('deviceShots')
-    expect(JSON.stringify(jsonSchemas().publishedShot)).toContain('deviceShots')
+    expect(JSON.stringify(jsonSchemas()['manifest'])).toContain('deviceShots')
+    expect(JSON.stringify(jsonSchemas()['publishedShot'])).toContain('deviceShots')
   })
 })

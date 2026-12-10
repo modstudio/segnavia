@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
 import { describeBoard } from './board-describe.ts'
+import { boardItemById } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
 
 function fixture(direction: Board['direction'] = 'ltr'): { board: Board; shapes: ComputedBoardShapes } {
@@ -36,6 +37,10 @@ function fixture(direction: Board['direction'] = 'ltr'): { board: Board; shapes:
   }
 }
 
+function overlapsIds(overlap: ReturnType<typeof describeBoard>['overlaps'][number], first: string, second: string): boolean {
+  return overlap.a.id === first && overlap.b.id === second
+}
+
 describe('describeBoard', () => {
   test('keeps board section and member order and reports auto cells', () => {
     const { board, shapes } = fixture()
@@ -52,8 +57,8 @@ describe('describeBoard', () => {
     const overlaps = describeBoard(board, shapes).overlaps
 
     expect(overlaps).toContainEqual({ a: { kind: 'item', id: 'loose' }, b: { kind: 'label', id: 'note' } })
-    expect(overlaps.some((overlap) => overlap.a.id === 'main' && overlap.b.id === 'first')).toBe(false)
-    expect(overlaps.some((overlap) => overlap.a.id === 'main' && overlap.b.id === 'second')).toBe(false)
+    expect(overlaps.some((overlap) => overlapsIds(overlap, 'main', 'first'))).toBe(false)
+    expect(overlaps.some((overlap) => overlapsIds(overlap, 'main', 'second'))).toBe(false)
   })
 
   test('narrows entities by region and by section id or unique title', () => {
@@ -71,8 +76,7 @@ describe('describeBoard', () => {
 
   test('reports overlaps with unselected entities when section and region filters are combined', () => {
     const { board, shapes } = fixture()
-    const loose = board.items.find((item) => item.id === 'loose')
-    if (!loose) throw new Error('fixture has no loose item')
+    const loose = boardItemById(board, 'loose')
     loose.x = 38
     loose.y = 32
 

@@ -4,9 +4,9 @@ import { plainText } from './text-run.ts'
 
 export interface DocumentPageGeometryFacts {
   kind: string
-  mode?: string
+  mode?: string | undefined
   children: DocumentNode[]
-  style?: { pageGeometries?: Record<string, PageGeometry> }
+  style?: { pageGeometries?: Record<string, PageGeometry> | undefined } | undefined
 }
 
 export interface DocumentPageGeometryIssue {
@@ -28,23 +28,32 @@ export function pageGeometryIssues(facts: readonly PageGeometryFact[]): Document
     if (!fact.declaredNames.includes(fact.pageGeometry)) {
       issues.push({
         path: [...fact.path, 'pageGeometry'],
-        message: `Section "${fact.label}" names unknown page geometry "${fact.pageGeometry}"; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.`,
+        message:
+          `Section "${fact.label}" names unknown page geometry "${fact.pageGeometry}"; ` +
+          'declare it in style.pageGeometries, or remove pageGeometry to clear this refusal.',
       })
     }
     if (fact.mode === 'continuous') {
       issues.push({
         path: [...fact.path, 'pageGeometry'],
-        message: `Section "${fact.label}" sets pageGeometry in a continuous book; use paginated layout, or remove pageGeometry to clear this refusal.`,
+        message:
+          `Section "${fact.label}" sets pageGeometry in a continuous book; ` +
+          'use paginated layout, or remove pageGeometry to clear this refusal.',
       })
     }
     return issues
   })
 }
 
+function pageGeometryMode(document: DocumentPageGeometryFacts): Pick<PageGeometryFact, 'mode'> {
+  return document.kind === 'book' && document.mode !== undefined ? { mode: document.mode } : {}
+}
+
 export function documentPageGeometryIssues(document: DocumentPageGeometryFacts): DocumentPageGeometryIssue[] {
   if (document.kind !== 'book' && document.kind !== 'printed') return []
   const facts: PageGeometryFact[] = []
   const declaredNames = Object.keys(document.style?.pageGeometries ?? {})
+  const mode = pageGeometryMode(document)
   const visit = (nodes: DocumentNode[], path: (string | number)[]): void => {
     nodes.forEach((node, index) => {
       const nodePath = [...path, index]
@@ -55,7 +64,7 @@ export function documentPageGeometryIssues(document: DocumentPageGeometryFacts):
           path: nodePath,
           pageGeometry: node.pageGeometry,
           declaredNames,
-          mode: document.kind === 'book' ? document.mode : undefined,
+          ...mode,
         })
       }
       if ('children' in node && node.children !== undefined) visit(node.children, [...nodePath, 'children'])

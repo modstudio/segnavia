@@ -12,7 +12,7 @@ export function stageDayChangesFrames(deck: Deck, slots: SlotsOptions | undefine
 }
 
 export async function prepareStageDay(
-  record: { asOf?: AsOf },
+  record: { asOf?: AsOf | undefined },
   inputs: ReturnType<typeof captureAsOfLoad>,
   declarations: readonly SlotDeclaration[] | undefined,
   slots: SlotsOptions | undefined,

@@ -23,27 +23,27 @@ import { type RunText as RunTextValue, runTextField } from './text-run.ts'
 
 export interface DivisionNode {
   type: 'division'
-  id?: string
+  id?: string | undefined
   name: z.infer<typeof DivisionName>
-  settings?: z.infer<typeof DivisionSettings>
-  conditions?: z.infer<(typeof NodeConditions)['conditions']>
+  settings?: z.infer<typeof DivisionSettings> | undefined
+  conditions?: z.infer<(typeof NodeConditions)['conditions']> | undefined
   children: DocumentNode[]
 }
 
 export interface PartNode {
   type: 'part'
-  id?: string
+  id?: string | undefined
   name: string
-  title?: RunTextValue
-  contentsLabel?: RunTextValue
-  html?: string
-  number?: z.infer<typeof StructureNumber>
-  numbering?: z.infer<typeof PartNumbering>
+  title?: RunTextValue | undefined
+  contentsLabel?: RunTextValue | undefined
+  html?: string | undefined
+  number?: z.infer<typeof StructureNumber> | undefined
+  numbering?: z.infer<typeof PartNumbering> | undefined
   contents: boolean
-  opens?: z.infer<typeof BookOpens>
-  parentRules?: ParentRules
+  opens?: z.infer<typeof BookOpens> | undefined
+  parentRules?: ParentRules | undefined
   parents?: unknown
-  conditions?: z.infer<(typeof NodeConditions)['conditions']>
+  conditions?: z.infer<(typeof NodeConditions)['conditions']> | undefined
   children: DocumentNode[]
 }
 
@@ -51,13 +51,13 @@ type SectionFieldValues = z.infer<z.ZodObject<typeof SectionFields>>
 
 export interface SectionNode extends SectionFieldValues {
   type: 'section'
-  id?: string
+  id?: string | undefined
   orientation?: unknown
-  template?: string
+  template?: string | undefined
   children: DocumentNode[]
 }
 
-export type RecordNode = z.infer<typeof RecordNodeBase> & { children?: DocumentNode[] }
+export type RecordNode = z.infer<typeof RecordNodeBase> & { children?: DocumentNode[] | undefined }
 
 export type DocumentNode =
   | DivisionNode
@@ -95,7 +95,7 @@ export const DivisionNodeFields = {
   children: z.lazy(() => z.array(DocumentNode)),
 }
 const DivisionNodeSchema = closedObject(DivisionNodeFields)
-export const DivisionNode = DivisionNodeSchema as z.ZodType<DivisionNode>
+export const DivisionNode: z.ZodType<DivisionNode> = DivisionNodeSchema
 
 export const PartNodeFields = {
   type: z.literal('part'),
@@ -114,7 +114,7 @@ export const PartNodeFields = {
   children: z.lazy(() => z.array(DocumentNode)),
 }
 const PartNodeSchema = closedObject(PartNodeFields)
-export const PartNode = PartNodeSchema as z.ZodType<PartNode>
+export const PartNode: z.ZodType<PartNode> = PartNodeSchema
 
 export const SectionNodeFields = {
   type: z.literal('section'),
@@ -125,10 +125,10 @@ export const SectionNodeFields = {
   children: z.lazy(() => z.array(DocumentNode)),
 }
 export const SectionNodeSchema = closedObject(SectionNodeFields)
-export const SectionNode = SectionNodeSchema as z.ZodType<SectionNode>
+export const SectionNode: z.ZodType<SectionNode> = SectionNodeSchema
 
 export const RecordNodeSchema = RecordNodeBase.extend({ children: z.lazy(() => z.array(DocumentNode)).optional() })
-export const RecordNode = RecordNodeSchema as z.ZodType<RecordNode>
+export const RecordNode: z.ZodType<RecordNode> = RecordNodeSchema
 
 export const DocumentNodeMembers = [
   DivisionNodeSchema,

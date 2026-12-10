@@ -3,15 +3,23 @@ import { Deck } from './deck.ts'
 import { Document } from './document.ts'
 import { applyOps } from './document-apply.ts'
 import { fingerprintDocument } from './document-fingerprint.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas } from './json-schemas.ts'
 import { DEFAULT_READING_SPEED, narrationTiming } from './narration-timing.ts'
 
 const content = { kind: 'html' as const, html: '' }
 const textNarration = { kind: 'text' as const, text: 'Hello there' }
+const voicedFieldValues = { audio: null, words: [], durationMs: 10, live: false }
+
+function firstNarration(deck: Deck) {
+  const narration = deck.slides[0]?.narration
+  expectDefined(narration)
+  return narration
+}
 
 describe('text narration timing', () => {
   test('publishes the narration union as JSON Schema', () => {
-    expect(jsonSchemas().narration).toHaveProperty('anyOf')
+    expect(jsonSchemas()['narration']).toHaveProperty('anyOf')
   })
 
   test('keeps an existing voiced narration unchanged when kind is absent', () => {
@@ -37,20 +45,18 @@ describe('text narration timing', () => {
     })
     expect(deck).not.toHaveProperty('readingSpeed')
     expect(deck.slides[0]?.narration).toEqual({ ...textNarration, cues: [] })
-    const narration = deck.slides[0]?.narration as never
+    const narration = firstNarration(deck)
     const explicit = Deck.parse({ title: 'Text', readingSpeed: 180, slides: [{ id: 'one', content, narration: textNarration }] })
     const other = Deck.parse({ title: 'Text', readingSpeed: 160, slides: [{ id: 'one', content, narration: textNarration }] })
-    expect(narrationTiming(narration, deck).durationMs).toBe(narrationTiming(explicit.slides[0]?.narration as never, explicit).durationMs)
-    expect(narrationTiming(narration, deck).durationMs).not.toBe(narrationTiming(other.slides[0]?.narration as never, other).durationMs)
+    expect(narrationTiming(narration, deck).durationMs).toBe(narrationTiming(firstNarration(explicit), explicit).durationMs)
+    expect(narrationTiming(narration, deck).durationMs).not.toBe(narrationTiming(firstNarration(other), other).durationMs)
     expect(DEFAULT_READING_SPEED).toBe(180)
   })
 
   test('a higher deck reading speed shortens the computed narration', () => {
     const slow = Deck.parse({ title: 'Slow', readingSpeed: 120, slides: [{ id: 'one', content, narration: textNarration }] })
     const fast = Deck.parse({ title: 'Fast', readingSpeed: 240, slides: [{ id: 'one', content, narration: textNarration }] })
-    expect(narrationTiming(fast.slides[0]?.narration as never, fast).durationMs).toBeLessThan(
-      narrationTiming(slow.slides[0]?.narration as never, slow).durationMs,
-    )
+    expect(narrationTiming(firstNarration(fast), fast).durationMs).toBeLessThan(narrationTiming(firstNarration(slow), slow).durationMs)
   })
 
   test('refuses an implicit voiced narration with one actionable message', () => {
@@ -67,7 +73,7 @@ describe('text narration timing', () => {
         {
           id: 'one',
           content,
-          narration: { ...textNarration, [field]: field === 'words' ? [] : field === 'live' ? false : field === 'audio' ? null : 10 },
+          narration: { ...textNarration, [field]: voicedFieldValues[field] },
         },
       ],
     })

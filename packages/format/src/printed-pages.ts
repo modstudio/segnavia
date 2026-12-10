@@ -147,7 +147,7 @@ export function resolveParentPages(parents: ParentPage[]): ResolvedParentPage[] 
 
 export function parentListIssues(
   parents: ParentPage[],
-  options: { path?: (string | number)[]; known?: Iterable<string> } = {},
+  options: { path?: (string | number)[] | undefined; known?: Iterable<string> | undefined } = {},
 ): { path: (string | number)[]; message: string }[] {
   const issues: { path: (string | number)[]; message: string }[] = []
   const root = options.path ?? ['parents']
@@ -157,7 +157,9 @@ export function parentListIssues(
     if (parent.name.startsWith('segnavia:')) {
       issues.push({
         path: [...root, index, 'name'],
-        message: `host parent page "${parent.name}" cannot use the built-in segnavia: namespace; give it a new name, set basedOn to "${parent.name}", and select the new name with parentRules to clear this refusal`,
+        message:
+          `host parent page "${parent.name}" cannot use the built-in segnavia: namespace; give it a new name, ` +
+          `set basedOn to "${parent.name}", and select the new name with parentRules to clear this refusal`,
       })
     }
     if (listed.has(parent.name))
@@ -168,20 +170,34 @@ export function parentListIssues(
     listed.set(parent.name, parent)
     known.add(parent.name)
   })
+  issues.push(...parentInheritanceIssues(parents, root, known, listed))
+  return issues
+}
+
+function parentInheritanceIssues(
+  parents: ParentPage[],
+  root: (string | number)[],
+  known: ReadonlySet<string>,
+  listed: ReadonlyMap<string, ParentPage>,
+): { path: (string | number)[]; message: string }[] {
+  const issues: { path: (string | number)[]; message: string }[] = []
   parents.forEach((parent, index) => {
     if (parent.basedOn && !known.has(parent.basedOn)) {
       issues.push({
         path: [...root, index, 'basedOn'],
-        message: `parent page "${parent.name}" is based on unknown parent page "${parent.basedOn}"; add that parent page or remove basedOn to clear this refusal`,
+        message:
+          `parent page "${parent.name}" is based on unknown parent page "${parent.basedOn}"; ` +
+          'add that parent page or remove basedOn to clear this refusal',
       })
     }
     const chain: string[] = []
     let cursor: ParentPage | undefined = parent
     while (cursor) {
       if (chain.includes(cursor.name)) {
+        const cycle = [...chain, cursor.name].join(' -> ')
         issues.push({
           path: [...root, index, 'basedOn'],
-          message: `parent page inheritance has a cycle ${[...chain, cursor.name].join(' -> ')}; remove a basedOn link to clear this refusal`,
+          message: `parent page inheritance has a cycle ${cycle}; remove a basedOn link to clear this refusal`,
         })
         break
       }
@@ -210,8 +226,8 @@ export function printedPagesIssues(value: PrintedPages): { path: (string | numbe
 
 export function pagePrintedPagesIssues(page: {
   scripts: 'refuse' | 'sandboxed'
-  print?: { margin?: unknown; bleed: number; marks: boolean }
-  printedPages?: PrintedPages
+  print?: { margin?: unknown; bleed: number; marks: boolean } | undefined
+  printedPages?: PrintedPages | undefined
 }): { path: (string | number)[]; message: string }[] {
   if (!page.printedPages) return []
   const issues = printedPagesIssues(page.printedPages).map((issue) => ({ ...issue, path: ['printedPages', ...issue.path] }))

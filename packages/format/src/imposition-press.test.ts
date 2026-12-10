@@ -3,7 +3,8 @@ import { Imposition, impose, sharedImpositionPress } from './index.ts'
 
 test('refuses the first piece whose bleed or safe differs', () => {
   expect(() => sharedImpositionPress([{ print: { bleed: 0, safe: 2 } }, { print: { bleed: 5, safe: 2 } }])).toThrow(
-    'piece 2 has print.bleed 5mm but piece 1 has 0mm; pieces on one imposition share one bleed and one safe; give the pieces one print.bleed, or print them without imposition, to clear this refusal',
+    'piece 2 has print.bleed 5mm but piece 1 has 0mm; pieces on one imposition share one bleed and one safe; give the pieces one ' +
+      'print.bleed, or print them without imposition, to clear this refusal',
   )
   expect(() => sharedImpositionPress([{ print: { bleed: 1, safe: 2 } }, { print: { bleed: 1, safe: 3 } }])).toThrow(
     'piece 2 has print.safe 3mm',

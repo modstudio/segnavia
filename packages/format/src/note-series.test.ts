@@ -122,7 +122,7 @@ describe('note series', () => {
     ).toMatchObject([{ name: 'footnote', numbering: { heading: 2 } }, { name: 'endnote' }, { name: 'sources', numbering: { heading: 6 } }])
     for (const heading of [1, 7]) {
       expect(() => Book.parse({ ...base, notes: [{ name: 'sources', placement: 'book', numbering: { heading } }] })).toThrow(
-        `heading note numbering level ${heading} is outside 2 to 6`,
+        `heading note numbering level ${String(heading)} is outside 2 to 6`,
       )
     }
   })

@@ -9,14 +9,19 @@ const source = (resolve: AnchorSource['resolve'], choices = ['shabbos']): Anchor
   resolve,
 })
 
+function errorMessage(value: unknown): string {
+  if (!(value instanceof Error)) throw new Error('expected document day resolution to fail')
+  return value.message
+}
+
 describe('resolveDocumentDay', () => {
   test('returns fixed and current days without an anchor source', async () => {
-    await expect(resolveDocumentDay({ kind: 'fixed', date: '2026-11-10' }, { moment, signal })).resolves.toEqual({
+    expect(await resolveDocumentDay({ kind: 'fixed', date: '2026-11-10' }, { moment, signal })).toEqual({
       date: '2026-11-10',
       zone: 'UTC',
       kind: 'fixed',
     })
-    await expect(resolveDocumentDay(undefined, { moment, hostZone: 'America/New_York', signal })).resolves.toEqual({
+    expect(await resolveDocumentDay(undefined, { moment, hostZone: 'America/New_York', signal })).toEqual({
       date: '2026-11-13',
       zone: 'America/New_York',
       kind: 'current',
@@ -29,7 +34,7 @@ describe('resolveDocumentDay', () => {
       calls.push({ name, ...context })
       return Promise.resolve('2026-11-14')
     })
-    await expect(resolveDocumentDay({ kind: 'anchor', anchor: 'shabbos' }, { moment, anchors, signal })).resolves.toEqual({
+    expect(await resolveDocumentDay({ kind: 'anchor', anchor: 'shabbos' }, { moment, anchors, signal })).toEqual({
       date: '2026-11-14',
       zone: 'UTC',
       kind: 'anchor',
@@ -39,16 +44,16 @@ describe('resolveDocumentDay', () => {
   })
 
   test('carries the host moment through an anchor day', async () => {
-    await expect(
-      resolveDocumentDay(
+    expect(
+      await resolveDocumentDay(
         { kind: 'anchor', anchor: 'shabbos' },
         { moment, hostMoment: moment, anchors: source(async () => '2026-11-14'), signal },
       ),
-    ).resolves.toEqual({ date: '2026-11-14', zone: 'UTC', kind: 'anchor', anchor: 'shabbos', moment })
+    ).toEqual({ date: '2026-11-14', zone: 'UTC', kind: 'anchor', anchor: 'shabbos', moment })
   })
 
   test('carries the host moment through a current day', async () => {
-    await expect(resolveDocumentDay({ kind: 'current' }, { moment, hostMoment: moment, signal })).resolves.toEqual({
+    expect(await resolveDocumentDay({ kind: 'current' }, { moment, hostMoment: moment, signal })).toEqual({
       date: '2026-11-14',
       zone: 'UTC',
       kind: 'current',
@@ -63,29 +68,29 @@ describe('resolveDocumentDay', () => {
     ['invalid result', source(async () => '2026-02-30'), 'returned an invalid date'],
   ])('refuses a %s with the anchor and requested day', async (_case, anchors, remedy) => {
     const result = resolveDocumentDay({ kind: 'anchor', anchor: 'shabbos' }, { moment, anchors, signal })
-    await expect(result).rejects.toBeInstanceOf(AsOfRefusedError)
-    await expect(result).rejects.toThrow('shabbos')
-    await expect(result).rejects.toThrow('2026-11-14')
-    await expect(result).rejects.toThrow(remedy)
+    const failure: unknown = await result.catch((error: unknown) => error)
+    expect(failure instanceof AsOfRefusedError).toBe(true)
+    expect(errorMessage(failure)).toContain('shabbos')
+    expect(errorMessage(failure)).toContain('2026-11-14')
+    expect(errorMessage(failure)).toContain(remedy)
   })
 
   test('honors an already-aborted signal without calling the source', async () => {
     const controller = new AbortController()
     controller.abort()
     let calls = 0
-    await expect(
-      resolveDocumentDay(
-        { kind: 'anchor', anchor: 'shabbos' },
-        {
-          moment,
-          anchors: source(async () => {
-            calls += 1
-            return '2026-11-14'
-          }),
-          signal: controller.signal,
-        },
-      ),
-    ).rejects.toHaveProperty('name', 'AbortError')
+    const failure: unknown = await resolveDocumentDay(
+      { kind: 'anchor', anchor: 'shabbos' },
+      {
+        moment,
+        anchors: source(async () => {
+          calls += 1
+          return '2026-11-14'
+        }),
+        signal: controller.signal,
+      },
+    ).catch((error: unknown) => error)
+    expect(failure).toHaveProperty('name', 'AbortError')
     expect(calls).toBe(0)
   })
 })

@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { jsonSchemas, mediaTextDirection, SOUND_FORMATS, Sound } from './index.ts'
+
+function expectHebrewTitle(
+  value: Parameters<typeof mediaTextDirection>[0] | undefined,
+): asserts value is Parameters<typeof mediaTextDirection>[0] {
+  expect(value).toEqual({ text: 'שלום' })
+  expectDefined(value)
+}
 
 describe('Sound', () => {
   test.each(['mp3', 'm4a', 'ogg', 'wav'] as const)('accepts the %s source format', (format) => {
@@ -17,11 +25,12 @@ describe('Sound', () => {
 
   test('accepts an image address and resolves a Hebrew title direction', () => {
     const sound = Sound.parse({ format: 'm4a', durationMs: 1_000, title: { text: 'שלום' }, image: 'images/cover' })
-    expect(sound.title && mediaTextDirection(sound.title)).toBe('rtl')
+    expectHebrewTitle(sound.title)
+    expect(mediaTextDirection(sound.title)).toBe('rtl')
     expect(sound.image).toBe('images/cover')
   })
 
   test('publishes the sound input schema', () => {
-    expect(jsonSchemas().sound).toMatchObject({ type: 'object', required: ['format', 'durationMs'], additionalProperties: false })
+    expect(jsonSchemas()['sound']).toMatchObject({ type: 'object', required: ['format', 'durationMs'], additionalProperties: false })
   })
 })

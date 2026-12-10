@@ -1,9 +1,17 @@
 import { expect, test } from 'bun:test'
-import type { ZodError } from 'zod'
+import { ZodError } from 'zod'
 import { Document } from './document.ts'
 
+function parseError(input: unknown): ZodError {
+  const result = Document.safeParse(input)
+  expect(result.success).toBe(false)
+  if (result.success) throw new Error('expected the document to be refused')
+  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
+  return result.error
+}
+
 test('slotless templates name the record values and slots that clear the refusal', () => {
-  const result = Document.safeParse({
+  const error = parseError({
     type: 'document',
     kind: 'printed',
     parentRules: [{ parent: 'body' }],
@@ -11,9 +19,9 @@ test('slotless templates name the record values and slots that clear the refusal
     templates: [{ type: 'template', name: 'row', html: '<p></p>' }],
     children: [{ type: 'record', id: 'entry', template: 'row', values: { name: 'Ada', role: 'Editor' } }],
   })
-  if (result.success) throw new Error('expected the slotless record template to be refused')
-  expect((result.error as ZodError).issues[0]?.message).toBe(
-    'template row has no slots, so record entry\'s values "name", "role" cannot be placed; declare slots "name", "role" on template row to clear this refusal',
+  expect(error.issues[0]?.message).toBe(
+    'template row has no slots, so record entry\'s values "name", "role" cannot be placed; declare slots "name", "role" on ' +
+      'template row to clear this refusal',
   )
 })
 
@@ -58,7 +66,8 @@ test.each([
   ['comment-only marker', '<article><!-- <div data-record-body></div> --></article>', 'has no data-record-body elements'],
   [
     'script and style markers',
-    '<article><script>const marker = "<div data-record-body></div>"</script><style>.x::after { content: "<div data-record-body></div>" }</style></article>',
+    '<article><script>const marker = "<div data-record-body></div>"</script>' +
+      '<style>.x::after { content: "<div data-record-body></div>" }</style></article>',
     'has no data-record-body elements',
   ],
   ['several markers', '<div data-record-body></div><div data-record-body></div>', 'has 2 data-record-body elements'],

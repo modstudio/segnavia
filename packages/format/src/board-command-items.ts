@@ -23,7 +23,7 @@ import { resolvedShape } from './board-shapes.ts'
 export const DEFAULT_BOARD_ITEM_WIDTH = 320
 
 function requirePositiveWidth(width: number): void {
-  if (!(width > 0)) throw new BoardCommandRefusal(`width ${width} is not positive`, 'pass a width greater than zero')
+  if (!(width > 0)) throw new BoardCommandRefusal(`width ${String(width)} is not positive`, 'pass a width greater than zero')
 }
 
 function addShape(
@@ -52,9 +52,10 @@ function addShape(
       `address "${command.address}" has no resolved shape`,
       `pass its resolved fact in options.facts["${command.address}"]`,
     )
+  const provisionalId = context.provisional.has(sameAddress?.id ?? '') ? id : undefined
   return {
     shapes: { ...context.shapes, items: { ...context.shapes.items, [id]: shape } },
-    provisionalId: context.provisional.has(sameAddress?.id ?? '') ? id : undefined,
+    ...(provisionalId === undefined ? {} : { provisionalId }),
   }
 }
 
@@ -75,7 +76,7 @@ function itemAdd(context: CommandContext, command: BoardCommandOf<'item-add'>): 
       command: context.command,
       kind: 'default-width',
       id,
-      detail: `Used the default item width ${DEFAULT_BOARD_ITEM_WIDTH}.`,
+      detail: `Used the default item width ${String(DEFAULT_BOARD_ITEM_WIDTH)}.`,
     })
   if (supplied.provisionalId)
     adjustments.push({
@@ -85,7 +86,11 @@ function itemAdd(context: CommandContext, command: BoardCommandOf<'item-add'>): 
       detail: `Used the provisional shape supplied for address "${command.address}".`,
     })
   adjustments.push(...placementAdjustments(context, placement))
-  return settled(context, placement.board, supplied.shapes, [id], adjustments, placementEstimatedLabels(placement))
+  return settled(context, placement.board, supplied.shapes, {
+    touched: [id],
+    adjustments,
+    usedEstimatedLabels: placementEstimatedLabels(placement),
+  })
 }
 
 function itemRemove(context: CommandContext, command: BoardCommandOf<'item-remove'>): CommandResult {
@@ -93,7 +98,7 @@ function itemRemove(context: CommandContext, command: BoardCommandOf<'item-remov
   const ids = items.map((item) => item.id)
   const intended = removeItems(removeFromGrid(context.board, context.shapes, ids), ids)
   const shapeUsers = ids.filter((id) => context.board.sections.some((section) => section.layout !== 'manual' && section.items.includes(id)))
-  return settled(context, intended, context.shapes, ids, shapeAdjustments(context, shapeUsers))
+  return settled(context, intended, context.shapes, { touched: ids, adjustments: shapeAdjustments(context, shapeUsers) })
 }
 
 function itemMove(context: CommandContext, command: BoardCommandOf<'item-move'>): CommandResult {
@@ -101,14 +106,11 @@ function itemMove(context: CommandContext, command: BoardCommandOf<'item-move'>)
   const ids = items.map((item) => item.id)
   requireShapes(context.board, context.shapes)
   const placement = placeBoardTarget(context.board, context.shapes, ids, command.target)
-  return settled(
-    context,
-    placement.board,
-    context.shapes,
-    ids,
-    [...shapeAdjustments(context, ids), ...placementAdjustments(context, placement)],
-    placementEstimatedLabels(placement),
-  )
+  return settled(context, placement.board, context.shapes, {
+    touched: ids,
+    adjustments: [...shapeAdjustments(context, ids), ...placementAdjustments(context, placement)],
+    usedEstimatedLabels: placementEstimatedLabels(placement),
+  })
 }
 
 type LogicalAnchor = NonNullable<BoardCommandOf<'item-resize'>['anchor']>
@@ -140,14 +142,20 @@ function itemResize(context: CommandContext, command: BoardCommandOf<'item-resiz
       command: context.command,
       kind: 'width-clamped',
       id: item.id,
-      detail: `Clamped width ${command.width} to the minimum ${MIN_BOARD_ITEM_WIDTH}.`,
+      detail: `Clamped width ${String(command.width)} to the minimum ${String(MIN_BOARD_ITEM_WIDTH)}.`,
     })
-  const intended = resizeItem(context.board, item.id, width, anchor, (value) => (value * shape.height) / shape.width)
-  return settled(context, intended, context.shapes, [item.id], adjustments)
+  const intended = resizeItem(context.board, {
+    id: item.id,
+    width,
+    anchor,
+    heightAt: (value) => (value * shape.height) / shape.width,
+  })
+  return settled(context, intended, context.shapes, { touched: [item.id], adjustments })
 }
 
 function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {
-  const section = resolveSection(context.board, command.section as NonNullable<typeof command.section>)
+  if (command.section === undefined) throw new BoardCommandRefusal('arrange has no section', 'pass a section to arrange one section')
+  const section = resolveSection(context.board, command.section)
   const columns = command.columns ?? defaultGridColumns(section.items.length)
   const cells = cellsInOrder(section.items, columns)
   const intended = {
@@ -156,8 +164,13 @@ function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrang
   }
   const adjustments = shapeAdjustments(context, section.items)
   if (command.columns === undefined)
-    adjustments.push({ command: context.command, kind: 'default-columns', id: section.id, detail: `Used ${columns} grid columns.` })
-  adjustments.push({ command: context.command, kind: 'default-gap', id: section.id, detail: `Used the board section gap ${SECTION_GAP}.` })
+    adjustments.push({ command: context.command, kind: 'default-columns', id: section.id, detail: `Used ${String(columns)} grid columns.` })
+  adjustments.push({
+    command: context.command,
+    kind: 'default-gap',
+    id: section.id,
+    detail: `Used the board section gap ${String(SECTION_GAP)}.`,
+  })
   if (section.layout === 'manual')
     adjustments.push({
       command: context.command,
@@ -165,7 +178,7 @@ function arrangeSection(context: CommandContext, command: BoardCommandOf<'arrang
       id: section.id,
       detail: `Changed section "${section.id}" to auto layout for its grid.`,
     })
-  return settled(context, intended, context.shapes, [section.id, ...section.items], adjustments)
+  return settled(context, intended, context.shapes, { touched: [section.id, ...section.items], adjustments })
 }
 
 function arrangeBoard(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {
@@ -184,14 +197,8 @@ function arrangeBoard(context: CommandContext, command: BoardCommandOf<'arrange'
       id: 'board',
       detail: "Used the board grid's automatic column count.",
     })
-  adjustments.push({ command: context.command, kind: 'default-gap', id: 'board', detail: `Used the board gap ${SECTION_GAP}.` })
-  return settled(
-    context,
-    intended,
-    context.shapes,
-    context.board.items.map((item) => item.id),
-    adjustments,
-  )
+  adjustments.push({ command: context.command, kind: 'default-gap', id: 'board', detail: `Used the board gap ${String(SECTION_GAP)}.` })
+  return settled(context, intended, context.shapes, { touched: context.board.items.map((item) => item.id), adjustments })
 }
 
 function arrangeCommand(context: CommandContext, command: BoardCommandOf<'arrange'>): CommandResult {
@@ -202,9 +209,24 @@ export const ITEM_COMMAND_HANDLERS: Record<
   Extract<BoardCommand['type'], 'item-add' | 'item-remove' | 'item-move' | 'item-resize' | 'arrange'>,
   BoardCommandHandler
 > = {
-  'item-add': (context, command) => itemAdd(context, command as BoardCommandOf<'item-add'>),
-  'item-remove': (context, command) => itemRemove(context, command as BoardCommandOf<'item-remove'>),
-  'item-move': (context, command) => itemMove(context, command as BoardCommandOf<'item-move'>),
-  'item-resize': (context, command) => itemResize(context, command as BoardCommandOf<'item-resize'>),
-  arrange: (context, command) => arrangeCommand(context, command as BoardCommandOf<'arrange'>),
+  'item-add': (context, command) => {
+    if (command.type !== 'item-add') throw new BoardCommandRefusal('item-add received another command', 'pass item-add')
+    return itemAdd(context, command)
+  },
+  'item-remove': (context, command) => {
+    if (command.type !== 'item-remove') throw new BoardCommandRefusal('item-remove received another command', 'pass item-remove')
+    return itemRemove(context, command)
+  },
+  'item-move': (context, command) => {
+    if (command.type !== 'item-move') throw new BoardCommandRefusal('item-move received another command', 'pass item-move')
+    return itemMove(context, command)
+  },
+  'item-resize': (context, command) => {
+    if (command.type !== 'item-resize') throw new BoardCommandRefusal('item-resize received another command', 'pass item-resize')
+    return itemResize(context, command)
+  },
+  arrange: (context, command) => {
+    if (command.type !== 'arrange') throw new BoardCommandRefusal('arrange received another command', 'pass arrange')
+    return arrangeCommand(context, command)
+  },
 }

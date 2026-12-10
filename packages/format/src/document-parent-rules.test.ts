@@ -1,13 +1,14 @@
 import { expect, test } from 'bun:test'
+import { ZodError } from 'zod'
 import { Document } from './document.ts'
 import { bookFromDocument } from './document-lowering.ts'
 
-function expectRenameIssue(input: Record<string, unknown>, path: (string | number)[], message: string): void {
+function renameIssues(input: Record<string, unknown>): unknown {
   const result = Document.safeParse(input)
   expect(result.success).toBe(false)
   if (result.success) return
-  const error = result.error as { issues: { path: (string | number)[]; message: string }[] }
-  expect(error.issues).toContainEqual(expect.objectContaining({ path, message }))
+  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
+  return result.error.issues
 }
 
 const bookDocument = (overrides: Record<string, unknown>) => ({
@@ -53,48 +54,52 @@ test('refuses parentRules on a template used by a record', () => {
   ).toThrow("remove its parentRules because record pages use the document's parent rules, to clear this refusal")
 })
 
-// vacuity-allow: expectRenameIssue asserts the exact issue path and message.
 test('refuses the renamed document rules field', () => {
-  expectRenameIssue(
-    bookDocument({ rules: { every: 'body' } }),
-    ['rules'],
-    'document field rules was renamed; use parentRules instead to clear this refusal',
+  expect(renameIssues(bookDocument({ rules: { every: 'body' } }))).toContainEqual(
+    expect.objectContaining({
+      path: ['rules'],
+      message: 'document field rules was renamed; use parentRules instead to clear this refusal',
+    }),
   )
 })
 
-// vacuity-allow: expectRenameIssue asserts the exact issue path and message.
 test('refuses the renamed template parents field', () => {
-  expectRenameIssue(
-    bookDocument({ templates: [{ type: 'template', name: 'page', html: '<main></main>', parents: { recto: 'body' } }] }),
-    ['templates', 0, 'parents'],
-    'template field parents was renamed; use parentRules instead to clear this refusal',
+  expect(
+    renameIssues(bookDocument({ templates: [{ type: 'template', name: 'page', html: '<main></main>', parents: { recto: 'body' } }] })),
+  ).toContainEqual(
+    expect.objectContaining({
+      path: ['templates', 0, 'parents'],
+      message: 'template field parents was renamed; use parentRules instead to clear this refusal',
+    }),
   )
 })
 
-// vacuity-allow: expectRenameIssue asserts each exact issue path and message.
-test('refuses renamed parents fields on document nodes', () => {
-  for (const [node, path, field] of [
-    [
-      { type: 'section', title: 'One', parents: { recto: 'body' }, children: [{ type: 'flow', html: '<p>One</p>' }] },
-      ['children', 0, 'parents'],
-      'section',
-    ],
-    [{ type: 'contents', title: 'Contents', parents: { recto: 'body' } }, ['children', 0, 'parents'], 'contents'],
-    [
-      {
-        type: 'part',
-        name: 'one',
-        parents: { recto: 'body' },
-        children: [{ type: 'section', children: [{ type: 'flow', html: '<p>One</p>' }] }],
-      },
-      ['children', 0, 'parents'],
-      'part',
-    ],
-  ] as const) {
-    expectRenameIssue(
-      bookDocument({ children: [node] }),
-      [...path],
-      `${field} field parents was renamed; use parentRules instead to clear this refusal`,
-    )
-  }
+test.each([
+  {
+    node: { type: 'section', title: 'One', parents: { recto: 'body' }, children: [{ type: 'flow', html: '<p>One</p>' }] },
+    path: ['children', 0, 'parents'],
+    field: 'section',
+  },
+  {
+    node: { type: 'contents', title: 'Contents', parents: { recto: 'body' } },
+    path: ['children', 0, 'parents'],
+    field: 'contents',
+  },
+  {
+    node: {
+      type: 'part',
+      name: 'one',
+      parents: { recto: 'body' },
+      children: [{ type: 'section', children: [{ type: 'flow', html: '<p>One</p>' }] }],
+    },
+    path: ['children', 0, 'parents'],
+    field: 'part',
+  },
+] as const)('refuses the renamed parents field on a $field node', ({ node, path, field }) => {
+  expect(renameIssues(bookDocument({ children: [node] }))).toContainEqual(
+    expect.objectContaining({
+      path: [...path],
+      message: `${field} field parents was renamed; use parentRules instead to clear this refusal`,
+    }),
+  )
 })

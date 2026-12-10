@@ -4,9 +4,9 @@ import type { FontSource } from './fonts.ts'
 import { LimitExceededError } from './limits.ts'
 
 export interface UrlFontSourceOptions {
-  baseUrl?: string | URL
-  fetch?: FontFetch
-  limits?: FontSourceLimits
+  baseUrl?: string | URL | undefined
+  fetch?: FontFetch | undefined
+  limits?: FontSourceLimits | undefined
 }
 
 export type FontFetch = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
@@ -29,7 +29,8 @@ function fontUrl(src: string, baseUrl: string | URL | undefined): URL {
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error(
-      `The font URL ${JSON.stringify(displayUrl(url))} uses the ${JSON.stringify(url.protocol)} scheme; use an http: or https: src to clear this refusal.`,
+      `The font URL ${JSON.stringify(displayUrl(url))} uses the ${JSON.stringify(url.protocol)} scheme; ` +
+        'use an http: or https: src to clear this refusal.',
     )
   return url
 }
@@ -47,7 +48,7 @@ async function responseBytes(response: Response, url: string, limit: number, abo
   const chunks: Uint8Array[] = []
   let length = 0
   try {
-    while (true) {
+    for (;;) {
       const { done, value } = await reader.read()
       if (done) break
       length += value.byteLength
@@ -81,9 +82,12 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
       const response = await fetchFont(url, { signal: AbortSignal.any([signal, controller.signal]) })
       if (!response.ok)
         throw new Error(
-          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${response.status}; make the font available with a successful response to clear this refusal.`,
+          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a ` +
+            `successful response to clear this refusal.`,
         )
-      return responseBytes(response, displayedUrl, limit, () => controller.abort())
+      return responseBytes(response, displayedUrl, limit, () => {
+        controller.abort()
+      })
     },
     { limits: options.limits },
   )

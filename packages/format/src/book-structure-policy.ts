@@ -1,4 +1,5 @@
 import { type BookItem, bookSections, isBookContents, isPart, MAX_PART_DEPTH } from './book-section.ts'
+import { isRecord } from './closed-object.ts'
 
 export interface BookStructureIssue {
   path: (string | number)[]
@@ -47,20 +48,20 @@ export function structuralBookIssues(book: BookStructureFacts): BookStructureIss
   if (paths.length > 1) {
     issues.push({
       path: ['frontMatter'],
-      message: `front-matter entries at ${paths[0]} and ${paths[1]} are both contents entries; one must go`,
+      message: `front-matter entries at ${String(paths[0])} and ${String(paths[1])} are both contents entries; one must go`,
     })
   }
   return issues
 }
 
 export function partDepthIssues(value: unknown): BookStructureIssue[] {
-  if (typeof value !== 'object' || value === null) return []
-  const input = value as Record<string, unknown>
+  if (!isRecord(value)) return []
+  const input = value
   const roots = [
-    ['frontMatter', input.frontMatter],
-    ['body', input.body],
-    ['chapters', input.chapters],
-    ['endMatter', input.endMatter],
+    ['frontMatter', input['frontMatter']],
+    ['body', input['body']],
+    ['chapters', input['chapters']],
+    ['endMatter', input['endMatter']],
   ] as const
   const stack: { value: unknown; path: (string | number)[]; depth: number }[] = []
   for (const [key, entries] of roots) {
@@ -72,16 +73,18 @@ export function partDepthIssues(value: unknown): BookStructureIssue[] {
   const issues: BookStructureIssue[] = []
   while (stack.length > 0) {
     const current = stack.pop()
-    if (!current || typeof current.value !== 'object' || current.value === null || !('name' in current.value)) continue
+    if (!current || !isRecord(current.value) || !('name' in current.value)) continue
     const depth = current.depth + 1
     if (depth > MAX_PART_DEPTH) {
       issues.push({
         path: current.path,
-        message: `part ${current.path.join('.')} exceeds the maximum part depth of ${MAX_PART_DEPTH}; reduce the nesting to clear this refusal`,
+        message:
+          `part ${current.path.join('.')} exceeds the maximum part depth of ${String(MAX_PART_DEPTH)}; reduce the nesting to clear this ` +
+          `refusal`,
       })
       continue
     }
-    const children = (current.value as Record<string, unknown>).children
+    const children = current.value['children']
     if (!Array.isArray(children)) continue
     children.forEach((child, index) => {
       stack.push({ value: child, path: [...current.path, 'children', index], depth })

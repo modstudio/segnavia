@@ -22,7 +22,11 @@ export class StyleSheetRefusedError extends Refusal {
   }
 }
 
-export function frameBrandLogo(document: { style?: StyleSheet; brand?: StyleSheet; brandName?: string }): {
+export function frameBrandLogo(document: {
+  style?: StyleSheet | undefined
+  brand?: StyleSheet | undefined
+  brandName?: string | undefined
+}): {
   logo: BrandLogo | undefined
   owner: string
 } {

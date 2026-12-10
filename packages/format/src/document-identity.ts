@@ -13,20 +13,24 @@ export class DocumentIdRefusedError extends Refusal {
 export type NewId = (owner?: string) => string
 
 export interface DocumentParseOptions {
-  newId?: NewId
+  newId?: NewId | undefined
 }
 
 export const defaultNewId = (): string => {
-  const crypto = globalThis.crypto
-  if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID()
-  if (typeof crypto?.getRandomValues !== 'function') {
-    throw new Error('crypto.randomUUID and crypto.getRandomValues are unavailable; pass newId to clear this refusal')
+  const runtimeCrypto: unknown = Reflect.get(globalThis, 'crypto')
+  if (runtimeCrypto !== null && typeof runtimeCrypto === 'object') {
+    const randomUUID: unknown = Reflect.get(runtimeCrypto, 'randomUUID')
+    if (typeof randomUUID === 'function') return globalThis.crypto.randomUUID()
+    const getRandomValues: unknown = Reflect.get(runtimeCrypto, 'getRandomValues')
+    if (typeof getRandomValues === 'function') {
+      const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16))
+      bytes[6] = 0x40 | ((bytes[6] ?? 0) & 0x0f)
+      bytes[8] = 0x80 | ((bytes[8] ?? 0) & 0x3f)
+      const hex = bytesToHex(bytes)
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+    }
   }
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = 0x40 | ((bytes[6] ?? 0) & 0x0f)
-  bytes[8] = 0x80 | ((bytes[8] ?? 0) & 0x3f)
-  const hex = bytesToHex(bytes)
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+  throw new Error('crypto.randomUUID and crypto.getRandomValues are unavailable; pass newId to clear this refusal')
 }
 
 type IdentifiedLeaf =
@@ -58,7 +62,26 @@ export type IdentifiedNode = IdentifiedLeaf | IdentifiedDivisionNode | Identifie
 interface DefinitionNode {
   type: string
   id?: string | undefined
-  name?: string
+  name?: string | undefined
+}
+
+interface IdentifiableNode {
+  type: string
+  id?: string | undefined
+  name?: string | undefined
+}
+
+interface DocumentIdentityInput {
+  type: 'document'
+  id?: string | undefined
+  children: DocumentNode[]
+  parentPages: DefinitionNode[]
+  templates: DefinitionNode[]
+  noteSeries: DefinitionNode[]
+  variables: DefinitionNode[]
+  headTemplates: DefinitionNode[]
+  conditions: DefinitionNode[]
+  editions: DefinitionNode[]
 }
 
 export type IdentifiedDocument<
@@ -85,27 +108,18 @@ export type IdentifiedDocument<
   editions: (T['editions'][number] & { id: string })[]
 }
 
-function describe(node: { type: string; name?: string }, path: string): string {
+function describe(node: { type: string; name?: string | undefined }, path: string): string {
   return `${node.type}${node.name ? ` "${node.name}"` : ''} at ${path}`
 }
 
-export function identifyDocument<
-  T extends {
-    type: 'document'
-    id?: string | undefined
-    children: DocumentNode[]
-    parentPages: DefinitionNode[]
-    templates: DefinitionNode[]
-    noteSeries: DefinitionNode[]
-    variables: DefinitionNode[]
-    headTemplates: DefinitionNode[]
-    conditions: DefinitionNode[]
-    editions: DefinitionNode[]
-  },
->(document: T, options: DocumentParseOptions = {}): IdentifiedDocument<T> {
+function isIdentifiedWithoutChildren(node: DocumentNode & { id: string }): node is IdentifiedNode {
+  return !('children' in node) || node.children === undefined
+}
+
+export function identifyDocument<T extends DocumentIdentityInput>(document: T, options: DocumentParseOptions = {}): IdentifiedDocument<T> {
   const newId = options.newId ?? defaultNewId
   const seen = new Map<string, string>()
-  const claim = <N extends { type: string; id?: string; name?: string }>(node: N, path: string): N & { id: string } => {
+  const claim = <N extends IdentifiableNode>(node: N, path: string): N & { id: string } => {
     const id = node.id ?? newId()
     if (!id) {
       const subject = describe(node, path)
@@ -128,13 +142,15 @@ export function identifyDocument<
   }
   const nodes = (values: DocumentNode[], path: string): IdentifiedNode[] =>
     values.map((value, index) => {
-      const identified = claim(value, `${path}[${index}]`)
-      return 'children' in identified && identified.children !== undefined
-        ? { ...identified, children: nodes(identified.children, `${path}[${index}].children`) }
-        : (identified as IdentifiedNode)
+      const identified = claim(value, `${path}[${String(index)}]`)
+      if ('children' in identified && identified.children !== undefined) {
+        return { ...identified, children: nodes(identified.children, `${path}[${String(index)}].children`) }
+      }
+      if (!isIdentifiedWithoutChildren(identified)) throw new Error('an identified leaf unexpectedly has children')
+      return identified
     })
   const definitions = <N extends DefinitionNode>(values: N[], path: string): (N & { id: string })[] =>
-    values.map((value, index) => claim(value, `${path}[${index}]`))
+    values.map((value, index) => claim(value, `${path}[${String(index)}]`))
   const root = claim(document, 'document')
   return {
     ...root,

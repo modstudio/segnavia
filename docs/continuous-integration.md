@@ -56,7 +56,7 @@ include that fixture.
 formatting and lint with Biome, type-aware lint with ESLint, types, every unit
 test, package shape, and a release dry run. The `lint` and `strict types` steps
 cover the source roots listed in `architecture.ts`'s strict set, currently
-capture, diagrams, html-editor, layout, markdown-editor, react and voice. The set
+capture, diagrams, format, html-editor, layout, markdown-editor, react and voice. The set
 grows as packages are brought under every strict ESLint and TypeScript rule;
 `tsconfig.strict.json` must list exactly the same roots. Strict TypeScript runs one compilation over that set and its
 dependencies, but refuses only diagnostics in strict roots or a failed run with
@@ -92,6 +92,9 @@ its new path.
 The `strict-ratchet` part of the staged check compares the working tree with
 `HEAD`. It runs strict ESLint on staged TypeScript files and strict TypeScript
 on their containing roots, and refuses only findings introduced by the change.
+A finding in a file the change does not touch, on the same line and under the
+same rule as a base finding, is that existing finding even when its message
+reads differently, because a type it names was reworded elsewhere.
 The pre-push hook runs `bun run check --changed`; that branch scope compares
 the working tree with the merge base of `origin/main`, includes transitive
 package importers, and is the same comparison used by the CI check job. A

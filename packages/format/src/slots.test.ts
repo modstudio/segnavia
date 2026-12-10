@@ -71,7 +71,8 @@ describe('slot declarations', () => {
     const parsed = SlotDeclaration.parse(name)
     expect(mergeSlotDeclarations([parsed], [parsed])).toEqual([parsed])
     expect(() => mergeSlotDeclarations([parsed], [{ ...parsed, type: 'email' }])).toThrow(
-      'Slot "person.name" has conflicting declarations: type text, required false, overflow wrap; type email, required false, overflow wrap.',
+      'Slot "person.name" has conflicting declarations: type text, required false, overflow wrap; type email, required false, ' +
+        'overflow wrap.',
     )
   })
 })

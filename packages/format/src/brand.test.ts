@@ -12,26 +12,26 @@ describe('resolveBrand', () => {
   })
 
   test('refuses a named brand without a source', async () => {
-    await expect(resolveBrand(page('house'), undefined, signal)).rejects.toThrow(/Brand "house".*BrandSource.*remove the brand name/)
+    expect(async () => {
+      await resolveBrand(page('house'), undefined, signal)
+    }).toThrow(/Brand "house".*BrandSource.*remove the brand name/)
   })
 
   test('refuses an unknown brand', async () => {
-    await expect(resolveBrand(page('house'), { brand: async () => undefined }, signal)).rejects.toThrow(
-      /Brand "house".*unknown.*return that brand/,
-    )
+    expect(async () => {
+      await resolveBrand(page('house'), { brand: async () => undefined }, signal)
+    }).toThrow(/Brand "house".*unknown.*return that brand/)
   })
 
   test('validates the returned brand and names its key path', async () => {
-    await expect(resolveBrand(page('house'), { brand: async () => ({ tokens: { colors: { Bad: '#fff' } } }) }, signal)).rejects.toThrow(
-      /Brand "house".*tokens.colors.Bad.*valid Brand/,
-    )
+    expect(async () => {
+      await resolveBrand(page('house'), { brand: async () => ({ tokens: { colors: { Bad: '#fff' } } }) }, signal)
+    }).toThrow(/Brand "house".*tokens.colors.Bad.*valid Brand/)
   })
 
   test('returns the parsed brand', async () => {
-    await expect(resolveBrand(page('house'), { brand: async () => ({ tokens: { colors: { ink: '#112233' } } }) }, signal)).resolves.toEqual(
-      {
-        tokens: { colors: { ink: '#112233' } },
-      },
-    )
+    expect(await resolveBrand(page('house'), { brand: async () => ({ tokens: { colors: { ink: '#112233' } } }) }, signal)).toEqual({
+      tokens: { colors: { ink: '#112233' } },
+    })
   })
 })

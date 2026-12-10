@@ -1,5 +1,5 @@
 import type { BoardCommandHandler, CommandContext, CommandResult } from './board-command-core.ts'
-import { requireItemShape } from './board-command-resolvers.ts'
+import { BoardCommandRefusal, requireItemShape } from './board-command-resolvers.ts'
 import type { BoardCommand, BoardCommandOf } from './board-commands.ts'
 import type { BoardEditAdjustment } from './board-edit-result.ts'
 import { layoutSection } from './board-section-grid.ts'
@@ -29,5 +29,8 @@ function boardSet(context: CommandContext, command: BoardCommandOf<'board-set'>)
 }
 
 export const PROPERTY_COMMAND_HANDLERS: Record<Extract<BoardCommand['type'], 'board-set'>, BoardCommandHandler> = {
-  'board-set': (context, command) => boardSet(context, command as BoardCommandOf<'board-set'>),
+  'board-set': (context, command) => {
+    if (command.type !== 'board-set') throw new BoardCommandRefusal('board-set received another command', 'pass board-set')
+    return boardSet(context, command)
+  },
 }

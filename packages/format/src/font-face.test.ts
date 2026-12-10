@@ -3,7 +3,7 @@ import { resolveFontFace } from './font-face.ts'
 import { FontFaceRefusedError } from './font-refusal.ts'
 
 function sfnt(name: string): Uint8Array {
-  const encoded = Uint8Array.from([...name].flatMap((character) => [0, character.charCodeAt(0)]))
+  const encoded = Uint8Array.from(Array.from(name).flatMap((character) => [0, character.charCodeAt(0)]))
   const nameData = new Uint8Array(18 + encoded.length)
   const nameView = new DataView(nameData.buffer)
   nameView.setUint16(2, 1)

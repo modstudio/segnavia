@@ -15,6 +15,10 @@ import {
 } from './limits.ts'
 import { Page } from './page.ts'
 
+function optionWhere(options: object): { where?: string } {
+  return 'where' in options && typeof options.where === 'string' ? { where: options.where } : {}
+}
+
 describe('resolveLimits', () => {
   test.each([
     [undefined, undefined, 500, 'default'],
@@ -103,7 +107,7 @@ describe('limitRefusal', () => {
     ['localFonts.count', 'faces', 'limits.localFonts.count'],
     ['localFonts.bytes', 'decoded bytes', 'limits.localFonts.bytes'],
   ] as const)('names %s, its unit and clearing setting', (measure, unit, setting) => {
-    const options = measure === 'pages' ? { where: 'slide 3', pagesSource: 'document' as const } : { where: 'slide 3' }
+    const options = { where: 'slide 3', pagesSource: 'document' as const }
     const refusal = limitRefusal(measure, 6, 5, options)
     expect(refusal).toContain(`6 ${unit}`)
     expect(refusal).toContain(`${measure} limit of 5`)
@@ -113,7 +117,8 @@ describe('limitRefusal', () => {
 
   test('names a lower-bound actual as at least', () => {
     expect(limitRefusal('sheets', 3, 2, { atLeast: true })).toBe(
-      "The PDF is at least 3 sheets, above the sheets limit of 2; raise the host's limits.sheets, or reduce the content to clear this refusal.",
+      "The PDF is at least 3 sheets, above the sheets limit of 2; raise the host's limits.sheets, or reduce the content to clear " +
+        'this refusal.',
     )
   })
 
@@ -134,11 +139,11 @@ describe('limitRefusal', () => {
         measure,
         limit: 5,
         actual: 6,
-        ...('where' in options ? { where: options.where } : {}),
+        ...optionWhere(options),
         message: limitRefusal(measure, 6, 5, options),
       },
     ])
-    expect(error).toBeInstanceOf(RangeError)
+    expect(error instanceof RangeError).toBe(true)
     expect(isLimitExceeded(error)).toBe(true)
   })
 

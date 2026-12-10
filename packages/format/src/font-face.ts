@@ -13,7 +13,8 @@ export function resolveFontFace(data: Uint8Array, format: FontFormat, postscript
   if (detected === 'collection') {
     if (!postscriptName)
       throw new FontFaceRefusedError(
-        `font collection requires a PostScript name; it holds ${collectionFaces(data).join(', ').slice(0, 1024) || '(none)'}; send one of those PostScript names to clear this refusal.`,
+        `font collection requires a PostScript name; it holds ` +
+          `${collectionFaces(data).join(', ').slice(0, 1024) || '(none)'}; send one of those PostScript names to clear this refusal.`,
       )
     return extractFace(data, postscriptName)
   }
@@ -27,6 +28,7 @@ export function resolveFontFace(data: Uint8Array, format: FontFormat, postscript
   const names = sfntPostScriptNames(data)
   if (names.includes(postscriptName) && (detected === 'opentype' || detected === 'truetype')) return { data, format: detected }
   throw new FontFaceRefusedError(
-    `font face has PostScript name ${names.join(', ').slice(0, 1024) || '(none)'}, not ${postscriptName}; send its matching PostScript name to clear this refusal.`,
+    `font face has PostScript name ${names.join(', ').slice(0, 1024) || '(none)'}, not ${postscriptName}; ` +
+      'send its matching PostScript name to clear this refusal.',
   )
 }

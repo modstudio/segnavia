@@ -29,6 +29,10 @@ describe('StyleSheet', () => {
     expect(message).toContain('remove spaceBefore or change kind to paragraph to clear this refusal')
   })
 
+  test('treats an explicitly undefined optional property as absent', () => {
+    expect(StyleSheet.safeParse({ textStyles: { emphasis: { kind: 'character', hyphenate: undefined } } }).success).toBe(true)
+  })
+
   test('accepts paragraph composition settings and refuses malformed values with their style paths', () => {
     expect(
       StyleSheet.safeParse({

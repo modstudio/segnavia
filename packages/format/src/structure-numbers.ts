@@ -8,9 +8,9 @@ export interface StructureNumberValue {
 }
 
 export interface StructureNumberSettings {
-  lang?: string
-  parts?: { style?: NumberSystem }
-  chapters?: { style?: NumberSystem }
+  lang?: string | undefined
+  parts?: { style?: NumberSystem | undefined } | undefined
+  chapters?: { style?: NumberSystem | undefined } | undefined
 }
 
 type Level = StructureNumberValue['level']
@@ -55,7 +55,7 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
   const entry = section.entry
   if (!isPart(entry) || entry.number === false) return
   const parent = section.ancestry.map((part) => part.id).join('/')
-  const key = `${section.depth}:${parent}`
+  const key = `${String(section.depth)}:${parent}`
   const restart = enclosingLevelValue(section, 'part', 'restart')
   const held = state.partCounts.get(key)
   const count = held === undefined ? (restart ?? 1) : held + 1
@@ -63,25 +63,28 @@ function addPartNumber(section: BookSectionEntry, settings: StructureNumberSetti
   const enabled =
     settings.parts !== undefined || section.ancestry.some((part) => part.numbering?.parts !== undefined) || entry.number !== undefined
   const style = structureNumberStyle(section, 'part', settings)
-  state.result.set(section.id, { level: 'part', count, ...(enabled ? { text: authoredText(entry.number, count, style) } : {}) })
+  const text = enabled ? authoredText(entry.number, count, style) : undefined
+  state.result.set(section.id, { level: 'part', count, ...(text === undefined ? {} : { text }) })
 }
 
 function addChapterNumber(section: BookSectionEntry, settings: StructureNumberSettings, state: NumberState): void {
   if (!isChapterSection(section)) return
-  const entry = section.entry as BookSectionEntry['entry'] & { number?: string | number | false }
-  if (entry.number === false) return
+  const entry = section.entry
+  const number = 'number' in entry ? entry.number : undefined
+  if (number === false) return
   const owner = [...section.ancestry].reverse().find((part) => part.numbering?.chapters?.restart !== undefined)
   if (owner && !state.restartedParts.has(owner.id)) {
     state.chapterCount = owner.numbering?.chapters?.restart ?? state.chapterCount
     state.restartedParts.add(owner.id)
   } else state.chapterCount += 1
   const enabled =
-    settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || entry.number !== undefined
+    settings.chapters !== undefined || section.ancestry.some((part) => part.numbering?.chapters !== undefined) || number !== undefined
   const style = structureNumberStyle(section, 'chapter', settings)
+  const text = enabled ? authoredText(number, state.chapterCount, style) : undefined
   state.result.set(section.id, {
     level: 'chapter',
     count: state.chapterCount,
-    ...(enabled ? { text: authoredText(entry.number, state.chapterCount, style) } : {}),
+    ...(text === undefined ? {} : { text }),
   })
 }
 

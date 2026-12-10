@@ -22,7 +22,7 @@ const LogoSource = z.string().refine(
       return false
     }
   },
-  { message: 'logo src must be a safe data:image/ or an absolute https URL' },
+  { error: 'logo src must be a safe data:image/ or an absolute https URL' },
 )
 
 const LogoText = {
@@ -54,8 +54,9 @@ export type TextStyleTokenGroup = 'colors' | 'dimensions' | 'fontFamilies'
 
 const DimensionValue = z.union([TokenReference, Dimension])
 const WordSpacingPercentage = z.number().refine((value) => validWordSpacing({ minimum: value, desired: value, maximum: value }), {
-  message:
-    'word spacing percentages must be from 0 to 1000 with no more than two decimal places; use a percentage in that range rounded to two decimal places to clear this refusal',
+  error:
+    'word spacing percentages must be from 0 to 1000 with no more than two decimal places; ' +
+    'use a percentage in that range rounded to two decimal places to clear this refusal',
 })
 const WordSpacingShape = closedObject({
   minimum: WordSpacingPercentage,
@@ -63,8 +64,9 @@ const WordSpacingShape = closedObject({
   maximum: WordSpacingPercentage,
 })
 export const WordSpacing = WordSpacingShape.refine((value) => validWordSpacing(value), {
-  message:
-    'wordSpacing must have minimum less than or equal to desired and desired less than or equal to maximum; put the three percentages in order from minimum to maximum to clear this refusal',
+  error:
+    'wordSpacing must have minimum less than or equal to desired and desired less than or equal to maximum; ' +
+    'put the three percentages in order from minimum to maximum to clear this refusal',
 })
 export type WordSpacing = z.infer<typeof WordSpacing>
 
@@ -78,7 +80,7 @@ export function validWordSpacing(value: { minimum: number; desired: number; maxi
 }
 
 export function serializeWordSpacing(value: WordSpacing): string {
-  return `${value.minimum}% ${value.desired}% ${value.maximum}%`
+  return `${String(value.minimum)}% ${String(value.desired)}% ${String(value.maximum)}%`
 }
 
 export function parseWordSpacing(value: string): WordSpacing | undefined {
@@ -119,39 +121,43 @@ export interface CompositionCustomProperties {
   getPropertyValue(name: string): string
 }
 
+export interface CompositionStyleReader {
+  composerProperty: string
+  composerValues: readonly NonNullable<TextStyle['composer']>[]
+  spacingProperty: string
+  hyphenateProperty: string
+  parseSpacing: typeof parseWordSpacing
+}
+
 export function readCompositionStyleWith(
   properties: CompositionCustomProperties,
-  composerProperty: string,
-  composerValues: readonly string[],
-  spacingProperty: string,
-  hyphenateProperty: string,
-  parseSpacing: typeof parseWordSpacing,
+  reader: CompositionStyleReader,
 ): Pick<TextStyle, 'composer' | 'wordSpacing' | 'hyphenate'> {
-  const composerValue = properties.getPropertyValue(composerProperty).trim()
-  const spacingValue = parseSpacing(properties.getPropertyValue(spacingProperty))
-  const hyphenateValue = properties.getPropertyValue(hyphenateProperty).trim()
+  const composerValue = properties.getPropertyValue(reader.composerProperty).trim()
+  const composer = reader.composerValues.find((value) => value === composerValue)
+  const spacingValue = reader.parseSpacing(properties.getPropertyValue(reader.spacingProperty))
+  const hyphenateValue = properties.getPropertyValue(reader.hyphenateProperty).trim()
   return {
-    ...(composerValues.some((value) => value === composerValue) ? { composer: composerValue as TextStyle['composer'] } : {}),
+    ...(composer === undefined ? {} : { composer }),
     ...(spacingValue ? { wordSpacing: spacingValue } : {}),
     ...(hyphenateValue === 'true' || hyphenateValue === 'false' ? { hyphenate: hyphenateValue === 'true' } : {}),
   }
 }
 
 export function readCompositionStyle(properties: CompositionCustomProperties): Pick<TextStyle, 'composer' | 'wordSpacing' | 'hyphenate'> {
-  return readCompositionStyleWith(
-    properties,
-    COMPOSER_CUSTOM_PROPERTY,
-    COMPOSER_VALUES,
-    WORD_SPACING_CUSTOM_PROPERTY,
-    HYPHENATE_CUSTOM_PROPERTY,
-    parseWordSpacing,
-  )
+  return readCompositionStyleWith(properties, {
+    composerProperty: COMPOSER_CUSTOM_PROPERTY,
+    composerValues: COMPOSER_VALUES,
+    spacingProperty: WORD_SPACING_CUSTOM_PROPERTY,
+    hyphenateProperty: HYPHENATE_CUSTOM_PROPERTY,
+    parseSpacing: parseWordSpacing,
+  })
 }
 
 type TextStyleProperty = Exclude<keyof typeof TextStyleShape, 'kind' | 'basedOn'>
 interface TextStylePropertyFact {
   kinds: readonly TextStyleKind[]
-  tokenGroup?: TextStyleTokenGroup
+  tokenGroup?: TextStyleTokenGroup | undefined
   cssProperty: string
 }
 
@@ -175,11 +181,14 @@ export const TEXT_STYLE_PROPERTIES = {
 
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
-    if (style[property as keyof typeof style] !== undefined && !fact.kinds.some((kind) => kind === style.kind)) {
+    const supplied = Reflect.get(style, property) !== undefined
+    if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
       ctx.addIssue({
         code: 'custom',
         path: [property],
-        message: `${property} is not allowed on a ${style.kind} text style; remove ${property} or change kind to ${fact.kinds.join(' or ')} to clear this refusal`,
+        message:
+          `${property} is not allowed on a ${style.kind} text style; remove ${property} or ` +
+          `change kind to ${fact.kinds.join(' or ')} to clear this refusal`,
       })
     }
   }
@@ -216,7 +225,9 @@ export const StyleSheet = closedObject({
       ctx.addIssue({
         code: 'custom',
         path: ['motifs', index, 'key'],
-        message: `motif key ${JSON.stringify(motif.key)} duplicates motifs.${previous}.key; give every motif a unique key to clear this refusal`,
+        message:
+          `motif key ${JSON.stringify(motif.key)} duplicates motifs.${String(previous)}.key; give every motif a unique key to clear ` +
+          `this refusal`,
       })
     } else seen.set(motif.key, index)
   }

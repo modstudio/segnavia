@@ -1,17 +1,10 @@
 import { z } from 'zod'
 import { ContentsLabel, REGION_NAME } from './book-section.ts'
-import { closedObject } from './closed-object.ts'
-import {
-  isHebrew,
-  NoteMarker,
-  type NoteMarkerSource,
-  type NoteMarker as NoteMarkerValue,
-  type NumberSystem,
-  noteMarkerSource,
-} from './numbering.ts'
+import { closedObject, defined } from './closed-object.ts'
+import { ENDNOTE_PREFERRED_MARKER, markerConflict, markerOrder, noteMarkerDescription, unusedMarker } from './note-marker-conflict.ts'
+import { isHebrew, NoteMarker, type NoteMarker as NoteMarkerValue, type NumberSystem, noteMarkerSource } from './numbering.ts'
 import { MAX_HEADING_LEVEL } from './outline.ts'
-import { primitiveRoot } from './repeated-mark.ts'
-import type { RunText } from './text-run.ts'
+import { type RunText, RunText as RunTextSchema } from './text-run.ts'
 
 const DEFAULT_NOTE_KEY = 'counter'
 const DEFAULT_LEMMA_SEPARATOR = ']'
@@ -21,19 +14,18 @@ export type NotePlacement = z.infer<typeof NotePlacement>
 
 export const MIN_NOTE_HEADING_LEVEL = 2
 export const MAX_NOTE_HEADING_LEVEL = MAX_HEADING_LEVEL
+const NoteHeadingLevel = z.number().int()
 
 const HeadingNoteNumbering = closedObject({
-  heading: z
-    .number()
-    .int()
-    .superRefine((level, ctx) => {
-      if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `heading note numbering level ${level} is outside ${MIN_NOTE_HEADING_LEVEL} to ${MAX_NOTE_HEADING_LEVEL}; set heading to a level from ${MIN_NOTE_HEADING_LEVEL} to ${MAX_NOTE_HEADING_LEVEL} to clear this refusal`,
-        })
-      }
-    }),
+  heading: NoteHeadingLevel.superRefine((level, ctx) => {
+    if (level < MIN_NOTE_HEADING_LEVEL || level > MAX_NOTE_HEADING_LEVEL) {
+      const message =
+        `heading note numbering level ${String(level)} is outside ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
+        `${String(MAX_NOTE_HEADING_LEVEL)}; set heading to a level from ${String(MIN_NOTE_HEADING_LEVEL)} to ` +
+        `${String(MAX_NOTE_HEADING_LEVEL)} to clear this refusal`
+      ctx.addIssue({ code: 'custom', message })
+    }
+  }),
 })
 
 export const NoteNumbering = z.union([z.enum(['chapter', 'part', 'book']), HeadingNoteNumbering])
@@ -112,132 +104,23 @@ const RESOLVED_PRESENTATION_KEYS: CompletePresentationKeys<typeof SERIES_PRESENT
 function withoutResolvedPresentation(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || !RESOLVED_PRESENTATION_KEYS.every((key) => key in value)) return value
   const authored: Record<string, unknown> = { ...value }
-  for (const key of RESOLVED_PRESENTATION_KEYS) delete authored[key]
+  for (const key of RESOLVED_PRESENTATION_KEYS) Reflect.deleteProperty(authored, key)
   return authored
 }
 
 export const NoteSeriesEntries = z.array(z.preprocess(withoutResolvedPresentation, NoteSeries))
 
-type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents'> & {
-  marker?: NoteMarkerValue
-  preferredMarker?: NoteMarkerValue
-  contents?: boolean
-}
+type ResolvableNoteSeries = Omit<ResolvedNoteSeries, 'marker' | 'contents' | 'contentsLabel'> &
+  Partial<Pick<NoteSeriesInput, 'marker' | 'contents' | 'contentsLabel'>> & {
+    preferredMarker?: NoteMarkerValue
+  }
 
 interface NoteSeriesSettings {
-  lang?: string
-  lineNumberSystem?: NumberSystem
-  footnotes: { marker?: NoteMarkerValue; restart: NoteNumbering }
-  endnotes: { marker?: NoteMarkerValue; placement: 'book' | 'chapter'; title?: string }
+  lang?: string | undefined
+  lineNumberSystem?: NumberSystem | undefined
+  footnotes: { marker?: NoteMarkerValue | undefined; restart: NoteNumbering }
+  endnotes: { marker?: NoteMarkerValue | undefined; placement: 'book' | 'chapter'; title?: string | undefined }
   notes: NoteSeriesInput[]
-}
-
-function markerOrder(lang: string | undefined): NoteMarkerValue[] {
-  return isHebrew(lang) ? ['hebrew', 'arabic', 'symbols', 'roman-lower'] : ['symbols', 'arabic', 'roman-lower', 'hebrew']
-}
-
-const ENDNOTE_PREFERRED_MARKER: NoteMarkerValue = 'arabic'
-
-type MarkerConflict = { kind: 'same'; marker: NoteMarkerValue } | { kind: 'shared'; mark: string }
-
-const NUMBER_CHARACTERS: Record<NumberSystem, RegExp> = {
-  arabic: /^[0-9]+$/u,
-  'roman-lower': /^[ivxlcdm]+$/u,
-  'roman-upper': /^[IVXLCDM]+$/u,
-  hebrew: /^[א-ת׳״]+$/u,
-}
-
-function commonPower(left: string, right: string): string | undefined {
-  const root = primitiveRoot(left)
-  if (root !== primitiveRoot(right)) return undefined
-  const leftPower = left.length / root.length
-  const rightPower = right.length / root.length
-  const multiple = (leftPower * rightPower) / greatestCommonDivisor(leftPower, rightPower)
-  return root.repeat(multiple)
-}
-
-function greatestCommonDivisor(left: number, right: number): number {
-  let a = left
-  let b = right
-  while (b !== 0) [a, b] = [b, a % b]
-  return a
-}
-
-function sourceMarks(source: ReturnType<typeof noteMarkerSource>): readonly string[] {
-  return source.kind === 'fixed' ? [source.mark] : source.kind === 'sequence' ? source.entries : []
-}
-
-type NumberSource = Extract<NoteMarkerSource, { kind: 'number' }>
-type SequenceSource = Extract<NoteMarkerSource, { kind: 'sequence' }>
-type FixedSource = Extract<NoteMarkerSource, { kind: 'fixed' }>
-
-function numberSymbolConflict(number: NumberSource, symbolLike: SequenceSource | FixedSource): MarkerConflict | undefined {
-  const mark = sourceMarks(symbolLike).find((entry) => NUMBER_CHARACTERS[number.system].test(entry))
-  return mark === undefined ? undefined : { kind: 'shared', mark }
-}
-
-function fixedSequenceConflict(fixed: FixedSource, sequence: SequenceSource): MarkerConflict | undefined {
-  const entry = sequence.entries.find(
-    (candidate) => fixed.mark.startsWith(candidate) && candidate.repeat(fixed.mark.length / candidate.length) === fixed.mark,
-  )
-  return entry === undefined ? undefined : { kind: 'shared', mark: fixed.mark }
-}
-
-function sequenceConflict(left: SequenceSource, right: SequenceSource, marker: NoteMarkerValue): MarkerConflict | undefined {
-  if (left.entries.length === right.entries.length && left.entries.every((entry, index) => entry === right.entries[index])) {
-    return { kind: 'same', marker }
-  }
-  for (const leftEntry of left.entries) {
-    for (const rightEntry of right.entries) {
-      const mark = commonPower(leftEntry, rightEntry)
-      if (mark !== undefined) return { kind: 'shared', mark }
-    }
-  }
-  return undefined
-}
-
-function markerConflictForSources(left: NoteMarkerSource, right: NoteMarkerSource, marker: NoteMarkerValue): MarkerConflict | undefined {
-  switch (left.kind) {
-    case 'number':
-      if (right.kind === 'number') return left.system === right.system ? { kind: 'same', marker } : undefined
-      return numberSymbolConflict(left, right)
-    case 'fixed':
-      if (right.kind === 'number') return numberSymbolConflict(right, left)
-      if (right.kind === 'fixed') return left.mark === right.mark ? { kind: 'same', marker } : undefined
-      return fixedSequenceConflict(left, right)
-    case 'sequence':
-      if (right.kind === 'number') return numberSymbolConflict(right, left)
-      if (right.kind === 'fixed') return fixedSequenceConflict(right, left)
-      return sequenceConflict(left, right, marker)
-  }
-}
-
-function markerConflict(left: NoteMarkerValue, right: NoteMarkerValue): MarkerConflict | undefined {
-  return markerConflictForSources(noteMarkerSource(left), noteMarkerSource(right), left)
-}
-
-function noteMarkerDescription(marker: NoteMarkerValue): string {
-  const source = noteMarkerSource(marker)
-  switch (source.kind) {
-    case 'number':
-      return source.system
-    case 'fixed':
-      return `mark ${source.mark}`
-    case 'sequence':
-      return `symbols ${source.entries.join(' ')}`
-  }
-}
-
-function defaultMarkerOrder(preferred: NoteMarkerValue | undefined, lang: string | undefined): NoteMarkerValue[] {
-  const order = markerOrder(lang)
-  return preferred === undefined ? order : [preferred, ...order.filter((marker) => marker !== preferred)]
-}
-
-function unusedMarker(preferred: NoteMarkerValue | undefined, lang: string | undefined, unavailable: NoteMarkerValue[]): NoteMarkerValue {
-  return (
-    defaultMarkerOrder(preferred, lang).find((marker) => unavailable.every((claimed) => markerConflict(marker, claimed) === undefined)) ??
-    'symbols'
-  )
 }
 
 function resolveCustomSeries(series: NoteSeriesInput): ResolvableNoteSeries {
@@ -263,6 +146,26 @@ function resolveCustomSeries(series: NoteSeriesInput): ResolvableNoteSeries {
   }
 }
 
+function resolvedNoteKey(key: 'counter' | 'line' | undefined): 'counter' | 'line' {
+  return key ?? DEFAULT_NOTE_KEY
+}
+
+function resolvedLemmaSeparator(separator: string | undefined): string {
+  return separator ?? DEFAULT_LEMMA_SEPARATOR
+}
+
+function resolvedContentsLabel(value: unknown): RunText | undefined {
+  if (value === undefined) return undefined
+  const result = RunTextSchema.safeParse(value)
+  return result.success ? result.data : undefined
+}
+
+function resolvedContents(series: ResolvableNoteSeries): Pick<ResolvedNoteSeries, 'contents' | 'contentsLabel'> {
+  if (series.placement !== 'book') return {}
+  const contentsLabel = resolvedContentsLabel(series.contentsLabel)
+  return { contents: series.contents ?? true, ...(contentsLabel === undefined ? {} : { contentsLabel }) }
+}
+
 /** Resolves the number system printed by a line-keyed series. */
 export function resolveLineKeyedNoteSystem(marker: NoteMarkerValue | undefined, lineNumberSystem: NumberSystem): NumberSystem {
   if (marker === undefined) return lineNumberSystem
@@ -275,55 +178,65 @@ export function resolveLineKeyedNoteSystem(marker: NoteMarkerValue | undefined, 
   return source.system
 }
 
+const FOOTNOTE_PRESENTATION: SeriesPresentation = {
+  idStem: 'fn',
+  idScope: 'chapter',
+  blockClass: 'segnavia-footnotes',
+  bodyClass: 'segnavia-footnote',
+  titleClass: 'segnavia-notes-title',
+  sectionIdPrefix: 'segnavia-notes-footnote',
+  markerLabel: 'footnote',
+  markerConflictSuffixes: { endnote: 'the two must differ when both kinds are used' },
+  markBlockSeries: false,
+}
+
+const ENDNOTE_PRESENTATION: SeriesPresentation = {
+  idStem: 'en',
+  idScope: 'numbering',
+  blockClass: 'segnavia-notes-endnote',
+  bodyClass: 'segnavia-endnote',
+  titleClass: 'segnavia-endnotes-title',
+  sectionIdPrefix: 'segnavia-endnotes',
+  markerLabel: 'endnote',
+  markerConflictSuffixes: {},
+  markBlockSeries: true,
+}
+
+type BuiltInNoteSeries = [ResolvableNoteSeries, ResolvableNoteSeries]
+type DeclaredNoteSeries = ReadonlyMap<string, NoteSeriesInput>
+
+function builtInNoteSeries(settings: NoteSeriesSettings, declared: DeclaredNoteSeries, hebrew: boolean): BuiltInNoteSeries {
+  return [
+    {
+      name: 'footnote',
+      key: DEFAULT_NOTE_KEY,
+      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+      placement: 'page',
+      numbering: settings.footnotes.restart,
+      marker: settings.footnotes.marker,
+      preferredMarker: markerOrder(settings.lang)[0],
+      title: hebrew ? 'מקורות' : 'Footnotes',
+      ...FOOTNOTE_PRESENTATION,
+      ...defined(declared.get('footnote') ?? {}),
+    },
+    {
+      name: 'endnote',
+      key: DEFAULT_NOTE_KEY,
+      lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
+      placement: settings.endnotes.placement,
+      numbering: 'book',
+      marker: settings.endnotes.marker,
+      preferredMarker: ENDNOTE_PREFERRED_MARKER,
+      title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
+      ...ENDNOTE_PRESENTATION,
+      ...defined(declared.get('endnote') ?? {}),
+    },
+  ]
+}
+
 export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSeries[] {
-  const hebrew = isHebrew(settings.lang)
   const declared = new Map(settings.notes.map((series) => [series.name, series]))
-  const footnotePresentation: SeriesPresentation = {
-    idStem: 'fn',
-    idScope: 'chapter',
-    blockClass: 'segnavia-footnotes',
-    bodyClass: 'segnavia-footnote',
-    titleClass: 'segnavia-notes-title',
-    sectionIdPrefix: 'segnavia-notes-footnote',
-    markerLabel: 'footnote',
-    markerConflictSuffixes: { endnote: 'the two must differ when both kinds are used' },
-    markBlockSeries: false,
-  }
-  const endnotePresentation: SeriesPresentation = {
-    idStem: 'en',
-    idScope: 'numbering',
-    blockClass: 'segnavia-notes-endnote',
-    bodyClass: 'segnavia-endnote',
-    titleClass: 'segnavia-endnotes-title',
-    sectionIdPrefix: 'segnavia-endnotes',
-    markerLabel: 'endnote',
-    markerConflictSuffixes: {},
-    markBlockSeries: true,
-  }
-  const footnote: ResolvableNoteSeries = {
-    name: 'footnote',
-    key: DEFAULT_NOTE_KEY,
-    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-    placement: 'page',
-    numbering: settings.footnotes.restart,
-    marker: settings.footnotes.marker,
-    preferredMarker: markerOrder(settings.lang)[0],
-    title: hebrew ? 'מקורות' : 'Footnotes',
-    ...footnotePresentation,
-    ...declared.get('footnote'),
-  }
-  const endnote: ResolvableNoteSeries = {
-    name: 'endnote',
-    key: DEFAULT_NOTE_KEY,
-    lemmaSeparator: DEFAULT_LEMMA_SEPARATOR,
-    placement: settings.endnotes.placement,
-    numbering: 'book',
-    marker: settings.endnotes.marker,
-    preferredMarker: ENDNOTE_PREFERRED_MARKER,
-    title: settings.endnotes.title ?? (hebrew ? 'הערות' : 'Notes'),
-    ...endnotePresentation,
-    ...declared.get('endnote'),
-  }
+  const [footnote, endnote] = builtInNoteSeries(settings, declared, isHebrew(settings.lang))
   const inputs: ResolvableNoteSeries[] = [
     footnote,
     endnote,
@@ -332,7 +245,7 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
   const explicitMarkers = inputs.flatMap(({ marker }) => (marker === undefined ? [] : [marker]))
   const used: NoteMarkerValue[] = []
   return inputs.map((series) => {
-    const key = series.key ?? DEFAULT_NOTE_KEY
+    const key = resolvedNoteKey(series.key)
     const lineNumberSystem =
       key === 'line' && settings.lineNumberSystem !== undefined
         ? resolveLineKeyedNoteSystem(series.marker, settings.lineNumberSystem)
@@ -342,18 +255,13 @@ export function resolveNoteSeries(settings: NoteSeriesSettings): ResolvedNoteSer
     return {
       name: series.name,
       key,
-      lemmaSeparator: series.lemmaSeparator ?? DEFAULT_LEMMA_SEPARATOR,
+      lemmaSeparator: resolvedLemmaSeparator(series.lemmaSeparator),
       ...(lineNumberSystem === undefined ? {} : { lineNumberSystem }),
       placement: series.placement,
       numbering: series.numbering,
       marker,
       title: series.title,
-      ...(series.placement === 'book'
-        ? {
-            contents: series.contents ?? true,
-            ...(series.contentsLabel === undefined ? {} : { contentsLabel: series.contentsLabel }),
-          }
-        : {}),
+      ...resolvedContents(series),
       idStem: series.idStem,
       idScope: series.idScope,
       blockClass: series.blockClass,
@@ -377,7 +285,9 @@ export function noteSeriesIssues(
     if (mode === 'continuous' && (item.placement === 'chapter' || item.placement === 'part')) {
       issues.push({
         path: ['notes', index, 'placement'],
-        message: `note series ${item.name} uses ${item.placement} placement only available in paginated mode; use page or book placement, or paginated mode`,
+        message:
+          `note series ${item.name} uses ${item.placement} placement only available in paginated mode; ` +
+          'use page or book placement, or paginated mode',
       })
     }
   })
@@ -386,9 +296,10 @@ export function noteSeriesIssues(
     if (resolved?.placement === 'book') return
     for (const field of ['contents', 'contentsLabel'] as const) {
       if (item[field] === undefined) continue
+      const placement = String(resolved?.placement ?? item.placement)
       issues.push({
         path: ['notes', index, field],
-        message: `note series ${item.name} uses ${field} with ${resolved?.placement ?? item.placement} placement; remove ${field}, or set placement: 'book'`,
+        message: `note series ${item.name} uses ${field} with ${placement} placement; remove ${field}, or set placement: 'book'`,
       })
     }
   })

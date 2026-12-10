@@ -10,14 +10,12 @@ export {
   type LimitMeasure,
   type LimitRefusalOptions,
   Limits,
-  type LocalFontLimitFace,
   limitExceeded,
   limitRefusal,
   limitRefusalTemplate,
-  localFontLimitExceeded,
-  localFontLimitRefusal,
   type PageLimitSource,
   parseLimits,
   type ResolvedLimits,
   resolveLimits,
 } from './limits.ts'
+export { type LocalFontLimitFace, localFontLimitExceeded, localFontLimitRefusal } from './local-font-limits.ts'

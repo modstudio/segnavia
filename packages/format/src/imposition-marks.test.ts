@@ -40,8 +40,8 @@ const boxPlacement = (trim: ImpositionPlacement['trim']): ImpositionPlacement =>
 
 // Canonical form so a segment matches its reverse.
 const segmentKey = ({ x1, y1, x2, y2 }: MarkSegment) => {
-  const start = `${x1},${y1}`
-  const end = `${x2},${y2}`
+  const start = `${String(x1)},${String(y1)}`
+  const end = `${String(x2)},${String(y2)}`
   return start < end ? `${start}|${end}` : `${end}|${start}`
 }
 
@@ -68,7 +68,7 @@ function mirrorOmitted(
   return { edge: mirrored.clipped[0] ?? mark.edge, cutPosition: verticalCut ? mirrored.trim.x : mirrored.trim.y }
 }
 
-const omittedKey = ({ edge, cutPosition }: Pick<OmittedImpositionMark, 'edge' | 'cutPosition'>) => `${edge}:${cutPosition}`
+const omittedKey = ({ edge, cutPosition }: Pick<OmittedImpositionMark, 'edge' | 'cutPosition'>) => `${edge}:${String(cutPosition)}`
 
 const cutOnTrim = (mark: MarkSegment, trims: ImpositionPlacement['trim'][]) => {
   const vertical = mark.x1 === mark.x2
@@ -77,9 +77,31 @@ const cutOnTrim = (mark: MarkSegment, trims: ImpositionPlacement['trim'][]) => {
   )
 }
 
+type MarksResult = ReturnType<typeof impositionMarks>[number] | undefined
+
+const marksOf = (result: MarksResult): MarkSegment[] => result?.marks ?? []
+const omittedOf = (result: MarksResult): OmittedImpositionMark[] => result?.omittedMarks ?? []
+const sideOf = (result: MarksResult) => result?.side
+
+function expectMarksOutsideBleed(marks: MarkSegment[], placements: ImpositionPlacement[]): void {
+  for (const mark of marks) expect(placements.some(({ bleedBox }) => segmentIntersects(mark, bleedBox))).toBe(false)
+}
+
+function expectCutsOnTrim(marks: MarkSegment[], trims: ImpositionPlacement['trim'][]): void {
+  for (const mark of marks) expect(cutOnTrim(mark, trims)).toBe(true)
+}
+
+const outerSolidMark = (mark: MarkSegment, left: number, right: number) => mark.x1 !== mark.x2 || mark.x1 === left || mark.x1 === right
+const innerDashedMark = (mark: MarkSegment, left: number, right: number) => mark.x1 === mark.x2 && mark.x1 > left && mark.x1 < right
+
+const mirrorAcrossAxis = (mark: MarkSegment, axis: 'x' | 'y'): MarkSegment =>
+  axis === 'x' ? { ...mark, x1: 80 - mark.x1, x2: 80 - mark.x2 } : { ...mark, y1: 100 - mark.y1, y2: 100 - mark.y2 }
+
+const axisForFlip = (flip: Imposition['flip']): 'x' | 'y' => (flip === 'long' ? 'x' : 'y')
+
 describe('impositionMarks', () => {
   test('a butted two by three grid has one pair per shared cut line', () => {
-    const marks = impositionMarks(markInput())[0]?.marks ?? []
+    const marks = marksOf(impositionMarks(markInput())[0])
     expect(marks).toHaveLength(14)
     expect(
       marks
@@ -90,7 +112,7 @@ describe('impositionMarks', () => {
   })
 
   test('a gap gives each of its two sides a separate pair', () => {
-    const marks = impositionMarks(markInput({ gap: { column: 4, row: 6 } }))[0]?.marks ?? []
+    const marks = marksOf(impositionMarks(markInput({ gap: { column: 4, row: 6 } }))[0])
     expect(marks).toHaveLength(20)
     expect(
       marks
@@ -102,32 +124,33 @@ describe('impositionMarks', () => {
 
   test('a narrow margin shortens a mark and a margin below the minimum omits it', () => {
     const shortened = impositionMarks(markInput({ margin: { top: 4, right: 10, bottom: 10, left: 2.5 } }))[0]
-    expect(shortened?.marks.some(({ y1, y2 }) => Math.abs(y2 - y1) === 3)).toBe(true)
-    expect(shortened?.omittedMarks.some(({ edge }) => edge === 'left')).toBe(true)
+    expect(marksOf(shortened).some(({ y1, y2 }) => Math.abs(y2 - y1) === 3)).toBe(true)
+    expect(omittedOf(shortened).some(({ edge }) => edge === 'left')).toBe(true)
   })
 
-  test('generated grids never put a mark on a placement bleed, including RTL and zero gaps', () => {
-    for (const dir of ['ltr', 'rtl'] as const) {
-      for (const gap of [0, 4]) {
-        for (const bleed of [0, 1]) {
-          const imposition = markInput({ dir, gap: { column: gap, row: gap } })
-          const placements = impose(imposition, imposition.columns * imposition.rows, { bleed }).placements
-          for (const mark of impositionMarks(imposition, { bleed })[0]?.marks ?? []) {
-            expect(placements.some(({ bleedBox }) => segmentIntersects(mark, bleedBox))).toBe(false)
-          }
-        }
-      }
-    }
+  test.each([
+    ['ltr', 0, 0],
+    ['ltr', 0, 1],
+    ['ltr', 4, 0],
+    ['ltr', 4, 1],
+    ['rtl', 0, 0],
+    ['rtl', 0, 1],
+    ['rtl', 4, 0],
+    ['rtl', 4, 1],
+  ] as const)('generated %s grids with gap %i and bleed %i keep marks outside placement bleed', (dir, gap, bleed) => {
+    const imposition = markInput({ dir, gap: { column: gap, row: gap } })
+    const placements = impose(imposition, imposition.columns * imposition.rows, { bleed }).placements
+    const marks = marksOf(impositionMarks(imposition, { bleed })[0])
+    expect.assertions(marks.length)
+    expectMarksOutsideBleed(marks, placements)
   })
 
   test.each(['long', 'short'] as const)('the flipped back mirrors the front for a %s-edge flip', (flip) => {
     const imposition = markInput({ sides: 'two', flip })
     const [front, back] = impositionMarks(imposition)
-    const axis = flip === 'long' ? 'x' : 'y'
-    const mirrored = front?.marks.map((mark) =>
-      axis === 'x' ? { ...mark, x1: 80 - mark.x1, x2: 80 - mark.x2 } : { ...mark, y1: 100 - mark.y1, y2: 100 - mark.y2 },
-    )
-    expect(back?.marks).toEqual(mirrored)
+    const axis = axisForFlip(flip)
+    const mirrored = marksOf(front).map((mark) => mirrorAcrossAxis(mark, axis))
+    expect(marksOf(back)).toEqual(mirrored)
   })
 
   test.each([
@@ -154,17 +177,21 @@ describe('impositionMarks', () => {
     const imposed = impose(imposition, cellCount * 2)
     const paper = imposed.paper
     const backTrims = imposed.placements.filter(({ side }) => side === 'back').map(({ trim }) => trim)
-    expect(front?.side).toBe('front')
-    expect(back?.side).toBe('back')
-    expect(back?.marks.length).toBeGreaterThan(0)
-    expect(back?.omittedMarks.length).toBeGreaterThan(0)
-    expect((back?.marks ?? []).map((mark) => segmentKey(mirrorMark(mark, paper, flip))).sort()).toEqual(
-      (front?.marks ?? []).map(segmentKey).sort(),
-    )
-    expect((back?.omittedMarks ?? []).map((mark) => omittedKey(mirrorOmitted(mark, paper, flip))).sort()).toEqual(
-      (front?.omittedMarks ?? []).map(omittedKey).sort(),
-    )
-    for (const mark of back?.marks ?? []) expect(cutOnTrim(mark, backTrims)).toBe(true)
+    expect(sideOf(front)).toBe('front')
+    expect(sideOf(back)).toBe('back')
+    expect(marksOf(back).length).toBeGreaterThan(0)
+    expect(omittedOf(back).length).toBeGreaterThan(0)
+    expect(
+      marksOf(back)
+        .map((mark) => segmentKey(mirrorMark(mark, paper, flip)))
+        .sort(),
+    ).toEqual(marksOf(front).map(segmentKey).sort())
+    expect(
+      omittedOf(back)
+        .map((mark) => omittedKey(mirrorOmitted(mark, paper, flip)))
+        .sort(),
+    ).toEqual(omittedOf(front).map(omittedKey).sort())
+    expectCutsOnTrim(marksOf(back), backTrims)
   })
 
   test('corner marks are opt-in and never cross bleed', () => {
@@ -172,9 +199,9 @@ describe('impositionMarks', () => {
     const off = impositionMarks(markInput(geometry))[0]
     const input = markInput({ ...geometry, cornerMarks: true })
     const on = impositionMarks(input)[0]
-    expect(on?.marks.length).toBeGreaterThan(off?.marks.length ?? 0)
+    expect(marksOf(on).length).toBeGreaterThan(marksOf(off).length)
     const placements = impose(input, input.columns * input.rows).placements
-    for (const mark of on?.marks ?? []) expect(placements.some(({ bleedBox }) => segmentIntersects(mark, bleedBox))).toBe(false)
+    expectMarksOutsideBleed(marksOf(on), placements)
   })
 
   test('corner marks are refused by name unless marks are enabled', () => {
@@ -193,15 +220,15 @@ describe('impositionMarks', () => {
       marks: true,
     })
     const [front, back] = impositionMarks(imposition)
-    const dashed = (front?.marks ?? []).filter((mark) => mark.dashed)
-    const solid = (front?.marks ?? []).filter((mark) => !mark.dashed)
+    const dashed = marksOf(front).filter((mark) => mark.dashed)
+    const solid = marksOf(front).filter((mark) => !mark.dashed)
     const placements = impose(imposition, 6).placements.filter((placement) => placement.side === 'front')
     const left = Math.min(...placements.map(({ trim }) => trim.x))
     const right = Math.max(...placements.map(({ trim }) => trim.x + trim.width))
     expect(dashed).toHaveLength(4)
-    expect(solid.every((mark) => mark.x1 !== mark.x2 || mark.x1 === left || mark.x1 === right)).toBe(true)
-    expect(dashed.every((mark) => mark.x1 === mark.x2 && mark.x1 > left && mark.x1 < right)).toBe(true)
-    expect(back?.marks.filter((mark) => mark.dashed)).toHaveLength(4)
+    expect(solid.every((mark) => outerSolidMark(mark, left, right))).toBe(true)
+    expect(dashed.every((mark) => innerDashedMark(mark, left, right))).toBe(true)
+    expect(marksOf(back).filter((mark) => mark.dashed)).toHaveLength(4)
   })
 
   test('markColor defaults to black and is refused by name unless marks are enabled', () => {

@@ -3,6 +3,16 @@ import { jsonSchemas } from './index.ts'
 import { Media } from './media.ts'
 import { Placement } from './placement.ts'
 import { PlacementRefusedError } from './placement-refusal.ts'
+import { reflectCall } from './reflect-call-test-helper.ts'
+
+function caught(action: () => void): unknown {
+  try {
+    action()
+  } catch (error) {
+    return error
+  }
+  throw new Error('expected placement to be refused')
+}
 
 describe('Placement', () => {
   test.each([
@@ -37,22 +47,26 @@ describe('Placement', () => {
   })
 
   test('refuses a container absent from the acceptance table', () => {
-    expect(() => Placement.parse({ kind: 'media', address: 'image' }, 'canvas' as 'page')).toThrow(PlacementRefusedError)
-    expect(() => Placement.parse({ kind: 'media', address: 'image' }, 'canvas' as 'page')).toThrow(
-      /container could not be accepted: canvas.*board, book, page, deck, paper.*clear this refusal/,
-    )
+    const parse = () => reflectCall(Placement.parse, Placement, [{ kind: 'media', address: 'image' }, 'canvas'])
+    expect(parse).toThrow(PlacementRefusedError)
+    expect(parse).toThrow(/container could not be accepted: canvas.*board, book, page, deck, paper.*clear this refusal/)
   })
 
-  test.each(['page', 'box', 'crop'] as const)('refuses %s on an asset kind other than media', (field) => {
-    const value = field === 'page' ? 1 : field === 'box' ? 'trim' : { top: '2mm' }
+  test.each([
+    ['page', 1],
+    ['box', 'trim'],
+    ['crop', { top: '2mm' }],
+  ] as const)('refuses %s on an asset kind other than media', (field, value) => {
     expect(() => Placement.parse({ kind: 'page', address: 'page', [field]: value }, 'board')).toThrow(
       new RegExp(`${field} could not be accepted on page.*clear this refusal`),
     )
   })
 
-  test.each(['page', 'box'] as const)('refuses %s on media without pages', (field) => {
+  test.each([
+    ['page', 'Cover'],
+    ['box', 'art'],
+  ] as const)('refuses %s on media without pages', (field, value) => {
     const media = Media.parse({ format: 'png', size: { width: 20, height: 10 } })
-    const value = field === 'page' ? 'Cover' : 'art'
     expect(() => Placement.parse({ kind: 'media', address: 'image', [field]: value }, 'page', media)).toThrow(
       new RegExp(`${field} could not be accepted for png media.*clear this refusal`),
     )
@@ -97,23 +111,21 @@ describe('Placement', () => {
   })
 
   test('reports a refined crop refusal with exactly one remedy', () => {
-    try {
+    const error = caught(() => {
       Placement.parse({ kind: 'media', address: 'image', crop: { top: '40%', bottom: '60%' } }, 'page')
-      throw new Error('expected placement to be refused')
-    } catch (error) {
-      expect(error).toBeInstanceOf(PlacementRefusedError)
-      expect(String(error).match(/to clear this refusal/g)).toHaveLength(1)
-    }
+    })
+    expect(error instanceof PlacementRefusedError).toBe(true)
+    expect(String(error).match(/to clear this refusal/g)).toHaveLength(1)
   })
 
   test('publishes media and placement input schemas with their required fields', () => {
-    expect(jsonSchemas().media).toMatchObject({
+    expect(jsonSchemas()['media']).toMatchObject({
       oneOf: [
         { type: 'object', required: ['format', 'size'] },
         { type: 'object', required: ['format', 'size'] },
       ],
     })
-    expect(jsonSchemas().placement).toMatchObject({ type: 'object', required: ['kind', 'address'] })
+    expect(jsonSchemas()['placement']).toMatchObject({ type: 'object', required: ['kind', 'address'] })
   })
 
   test('accepts fit and direction-bearing alternate text', () => {

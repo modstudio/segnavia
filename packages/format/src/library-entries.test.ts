@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import { Book, BookViewPagination, resolveBookPagination } from './index.ts'
+
+function expectPagination(value: BookViewPagination | undefined): asserts value is BookViewPagination {
+  expectDefined(value)
+}
 
 test('resolved pagination stores declarations only and round-trips through its parser', () => {
   const pagination = resolveBookPagination(
@@ -14,7 +19,7 @@ test('resolved pagination stores declarations only and round-trips through its p
   )
   expect(pagination?.variables.map(({ name }) => name)).toEqual(['topic'])
   expect(pagination?.headTemplates.map(({ name }) => name)).toEqual(['topic-head'])
-  if (!pagination) throw new Error('Expected paginated book values.')
+  expectPagination(pagination)
   expect(BookViewPagination.parse(JSON.parse(JSON.stringify(pagination)))).toEqual(pagination)
 })
 
@@ -26,7 +31,7 @@ test('book-view pagination refuses undeclared variables and author library names
     body: [{ id: 'chapter', title: 'Chapter', html: '<p>Text</p>', contents: true }],
   })
   const pagination = resolveBookPagination(book)
-  if (!pagination) throw new Error('Expected paginated book values.')
+  expectPagination(pagination)
   expect(() => BookViewPagination.parse({ ...pagination, headTemplates: [{ name: 'h', parts: [{ variable: 'missing' }] }] })).toThrow(
     'head template names undeclared variable',
   )

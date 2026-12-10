@@ -11,10 +11,15 @@ describe('as-of values', () => {
   })
 
   test('publishes the stored value schemas', () => {
-    expect(jsonSchemas()).toMatchObject({
-      calendarDate: { type: 'string', pattern: expect.any(String) },
+    const schemas = jsonSchemas()
+    expect({
+      calendarDate: { type: schemas['calendarDate']?.type, pattern: typeof schemas['calendarDate']?.pattern },
       zone: { type: 'string' },
-      asOf: { oneOf: expect.any(Array) },
+      asOf: { oneOf: Array.isArray(schemas['asOf']?.oneOf) },
+    }).toEqual({
+      calendarDate: { type: 'string', pattern: 'string' },
+      zone: { type: 'string' },
+      asOf: { oneOf: true },
     })
   })
 })

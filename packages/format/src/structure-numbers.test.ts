@@ -57,7 +57,7 @@ describe('structureNumbers', () => {
   })
 
   test('uses nearest styles only within that part and Hebrew defaults include fifteen and sixteen', () => {
-    const children = Array.from({ length: 16 }, (_, index) => chapter(`c${index + 1}`))
+    const children = Array.from({ length: 16 }, (_, index) => chapter(`c${String(index + 1)}`))
     const held = numbers(
       [
         {

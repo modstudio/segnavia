@@ -15,7 +15,9 @@ export function refineLibraryNames(kind: string, entries: readonly { name: strin
       ctx.addIssue({
         code: 'custom',
         path: [index, 'name'],
-        message: `${kind} name ${JSON.stringify(entry.name)} is declared more than once; keep one declaration or rename one to clear this refusal`,
+        message:
+          `${kind} name ${JSON.stringify(entry.name)} is declared more than once; ` +
+          'keep one declaration or rename one to clear this refusal',
       })
     }
     seen.add(entry.name)

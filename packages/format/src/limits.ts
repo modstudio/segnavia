@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { closedObject } from './closed-object.ts'
+import { closedObject, includes, isRecord, isUnknownArray } from './closed-object.ts'
+import { isLimitTextMap, PAGE_CLEAR } from './limit-text.ts'
 
 const TOP_LEVEL_LIMITS = [
   { measure: 'pages', subject: 'composed flow', unit: 'papers' },
@@ -96,12 +97,12 @@ function unknownMessage(subject: string, field: string): string {
 }
 
 function documentLimits(value: unknown, ctx: z.RefinementCtx): unknown {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value
-  const source = value as Record<string, unknown>
+  if (!isRecord(value)) return value
+  const source = value
   for (const key of Object.keys(source)) {
     if (key === 'pages' || key === 'descriptionTextChars') continue
     const field = `limits.${key}`
-    const hostLimit = key === 'localFonts' || key === 'assets' || key === 'input' || TOP_LEVEL_MEASURES.includes(key as TopLevelMeasure)
+    const hostLimit = key === 'localFonts' || key === 'assets' || key === 'input' || includes(TOP_LEVEL_MEASURES, key)
     ctx.addIssue({
       code: 'custom',
       path: [key],
@@ -110,15 +111,15 @@ function documentLimits(value: unknown, ctx: z.RefinementCtx): unknown {
         : unknownMessage('document', REMOVED_LIMIT_NAMES[key] ? key : field),
     })
   }
-  if (source.pages !== undefined && invalidInteger(source.pages)) {
+  if (source['pages'] !== undefined && invalidInteger(source['pages'])) {
     ctx.addIssue({ code: 'custom', path: ['pages'], message: integerMessage('document', 'limits.pages') })
   }
-  if (source.descriptionTextChars !== undefined && invalidInteger(source.descriptionTextChars)) {
+  if (source['descriptionTextChars'] !== undefined && invalidInteger(source['descriptionTextChars'])) {
     ctx.addIssue({ code: 'custom', path: ['descriptionTextChars'], message: integerMessage('document', 'limits.descriptionTextChars') })
   }
   return {
-    ...(source.pages === undefined ? {} : { pages: source.pages }),
-    ...(source.descriptionTextChars === undefined ? {} : { descriptionTextChars: source.descriptionTextChars }),
+    ...(source['pages'] === undefined ? {} : { pages: source['pages'] }),
+    ...(source['descriptionTextChars'] === undefined ? {} : { descriptionTextChars: source['descriptionTextChars'] }),
   }
 }
 
@@ -132,7 +133,7 @@ export function resolveLimits(document: DocumentLimits | undefined, host: Limits
   const hostBinds = host?.pages !== undefined && host.pages < documentPages
   return {
     ...host,
-    pages: hostBinds ? (host.pages as number) : documentPages,
+    pages: hostBinds && host.pages !== undefined ? host.pages : documentPages,
     pagesSource: hostBinds ? 'host' : document?.pages === undefined ? 'default' : 'document',
     descriptionTextChars: Math.min(
       document?.descriptionTextChars ?? DEFAULT_LIMITS.descriptionTextChars,
@@ -155,7 +156,7 @@ export function resolveLimits(document: DocumentLimits | undefined, host: Limits
 
 interface UnknownKeysIssue {
   code: string
-  keys?: string[]
+  keys?: string[] | undefined
 }
 
 function limitsUnknownMessage(issue: UnknownKeysIssue, subject: string, prefix = ''): string | undefined {
@@ -165,7 +166,7 @@ function limitsUnknownMessage(issue: UnknownKeysIssue, subject: string, prefix =
 
 function limitInteger(subject: string, field: string) {
   const message = integerMessage(subject, field)
-  return z.number({ error: message }).refine((value) => Number.isSafeInteger(value) && value >= 0, { message })
+  return z.number({ error: message }).refine((value) => Number.isSafeInteger(value) && value >= 0, { error: message })
 }
 
 function nestedLimitsError(issue: UnknownKeysIssue, subject: string, prefix: 'localFonts' | 'assets' | 'input'): string | undefined {
@@ -228,7 +229,7 @@ export function parseLimits(input: unknown, subject: string): Limits | undefined
   return result.data
 }
 
-const TEXT = Object.fromEntries(
+const limitTextEntries = Object.fromEntries(
   [
     ...TOP_LEVEL_LIMITS,
     ...LOCAL_FONT_LIMITS.map(({ measure, ...text }) => ({ measure: `localFonts.${measure}`, ...text })),
@@ -236,20 +237,16 @@ const TEXT = Object.fromEntries(
     ...INPUT_LIMITS.map(({ measure, ...text }) => ({ measure: `input.${measure}`, ...text })),
     ...FONT_SOURCE_LIMITS.map(({ measure, ...text }) => ({ measure: `fontSource.${measure}`, ...text })),
   ].map(({ measure, ...text }) => [measure, text]),
-) as Record<LimitMeasure, { subject: string; unit: string; clearing?: string }>
-
-const PAGE_CLEAR: Record<PageLimitSource, string> = {
-  document: 'declare a higher limits.pages on the document, or shorten the content',
-  default: 'declare a higher limits.pages on the document, or shorten the content',
-  host: "raise the host's limits.pages, or shorten the content",
-}
+)
+if (!isLimitTextMap(limitTextEntries)) throw new Error('limit refusal text is incomplete')
+const TEXT = limitTextEntries
 
 export interface LimitRefusalOptions {
-  where?: string
-  pagesSource?: PageLimitSource
-  setting?: string
+  where?: string | undefined
+  pagesSource?: PageLimitSource | undefined
+  setting?: string | undefined
   /** The actual is a lower bound: the measurement stopped once it passed the limit. */
-  atLeast?: boolean
+  atLeast?: boolean | undefined
 }
 
 export interface LimitExceeded {
@@ -262,18 +259,19 @@ export interface LimitExceeded {
 
 export const LIMIT_ACTUAL_PLACEHOLDER = '{{limit.actual}}'
 
-function clearingAction(measure: LimitMeasure, options: LimitRefusalOptions): string {
-  const defined = TEXT[measure].clearing
-  if (defined !== undefined) return defined
-  if (measure === 'pages') return PAGE_CLEAR[options.pagesSource ?? 'document']
-  const setting = options.setting ?? `limits.${measure}`
-  return `raise the host's ${setting}, or reduce the content`
-}
+const clearingAction = (measure: LimitMeasure, options: LimitRefusalOptions): string =>
+  TEXT[measure].clearing ??
+  (measure === 'pages'
+    ? PAGE_CLEAR[options.pagesSource ?? 'document']
+    : `raise the host's ${options.setting ?? `limits.${measure}`}, or reduce the content`)
 
 function refusal(measure: LimitMeasure, actual: string | number, limit: number, options: LimitRefusalOptions): string {
   const text = TEXT[measure]
   const subject = options.where ? `${text.subject} for ${options.where}` : text.subject
-  return `The ${subject} is ${options.atLeast ? 'at least ' : ''}${actual} ${text.unit}, above the ${measure} limit of ${limit}; ${clearingAction(measure, options)} to clear this refusal.`
+  return (
+    `The ${subject} is ${options.atLeast ? 'at least ' : ''}${String(actual)} ${text.unit}, above the ${measure} limit of ` +
+    `${String(limit)}; ${clearingAction(measure, options)} to clear this refusal.`
+  )
 }
 
 export function limitRefusal(measure: LimitMeasure, actual: number, limit: number, options: LimitRefusalOptions = {}): string {
@@ -302,27 +300,27 @@ export class LimitExceededError extends RangeError {
     limit?: number,
     options: LimitRefusalOptions = {},
   ) {
-    const entries =
-      typeof measureOrExceeded === 'string'
-        ? [limitExceeded(measureOrExceeded, actualOrMessage as number, limit as number, options)]
-        : measureOrExceeded
+    let entries: readonly LimitExceeded[]
+    if (typeof measureOrExceeded === 'string') {
+      if (typeof actualOrMessage !== 'number' || limit === undefined) throw new TypeError('a limit refusal needs actual and limit numbers')
+      entries = [limitExceeded(measureOrExceeded, actualOrMessage, limit, options)]
+    } else entries = measureOrExceeded
     super(typeof actualOrMessage === 'string' ? actualOrMessage : entries.map(({ message }) => message).join('; '))
     this.exceeded = entries
   }
 }
 
 export function isLimitExceeded(error: unknown): error is Error & { exceeded: readonly LimitExceeded[] } {
-  if (!(error instanceof Error) || !('exceeded' in error) || !Array.isArray(error.exceeded) || error.exceeded.length === 0) return false
+  if (!(error instanceof Error) || !('exceeded' in error) || !isUnknownArray(error.exceeded) || error.exceeded.length === 0) return false
   return error.exceeded.every(
     (entry) =>
-      typeof entry === 'object' &&
-      entry !== null &&
-      typeof entry.measure === 'string' &&
-      Object.hasOwn(TEXT, entry.measure) &&
-      typeof entry.limit === 'number' &&
-      typeof entry.actual === 'number' &&
-      typeof entry.message === 'string' &&
-      (entry.where === undefined || typeof entry.where === 'string'),
+      isRecord(entry) &&
+      typeof entry['measure'] === 'string' &&
+      Object.hasOwn(TEXT, entry['measure']) &&
+      typeof entry['limit'] === 'number' &&
+      typeof entry['actual'] === 'number' &&
+      typeof entry['message'] === 'string' &&
+      (entry['where'] === undefined || typeof entry['where'] === 'string'),
   )
 }
 
@@ -334,27 +332,4 @@ export function fillLimitRefusal(template: string, actual: number): string {
   return template.split(LIMIT_ACTUAL_PLACEHOLDER).join(String(actual))
 }
 
-export interface LocalFontLimitFace {
-  family: string
-  bytes: number
-}
-
-export function localFontLimitExceeded(
-  faces: readonly LocalFontLimitFace[],
-  limits: ResolvedLimits['localFonts'],
-): LimitExceeded | undefined {
-  if (faces.length > limits.count) {
-    const options = { where: JSON.stringify(faces[limits.count]?.family ?? 'unknown family') }
-    return limitExceeded('localFonts.count', faces.length, limits.count, options)
-  }
-  let bytes = 0
-  for (const face of faces) {
-    bytes += face.bytes
-    if (bytes > limits.bytes) return limitExceeded('localFonts.bytes', bytes, limits.bytes, { where: JSON.stringify(face.family) })
-  }
-  return undefined
-}
-
-export function localFontLimitRefusal(faces: readonly LocalFontLimitFace[], limits: ResolvedLimits['localFonts']): string | undefined {
-  return localFontLimitExceeded(faces, limits)?.message
-}
+export { type LocalFontLimitFace, localFontLimitExceeded, localFontLimitRefusal } from './local-font-limits.ts'

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { Document } from './document.ts'
 import { bookFromDocument, printedFromDocument } from './document-lowering.ts'
 
-const slot = (key: string, options: { required?: boolean; type?: 'text' | 'email' } = {}) => ({
+const slot = (key: string, options: { required?: boolean | undefined; type?: 'text' | 'email' | undefined } = {}) => ({
   key,
   label: key,
   type: options.type ?? ('text' as const),
@@ -17,7 +17,12 @@ function input(overrides: Record<string, unknown> = {}) {
     parentRules: [{ parent: 'body' }],
     parentPages: [{ type: 'parentPage', name: 'body', geometry: {} }],
     templates: [{ type: 'template', name: 'row', html: '<p data-slot-value="name"></p>', slots: [slot('name')] }],
-    children: [1, 2, 3].map((index) => ({ type: 'record', id: `row-${index}`, template: 'row', values: { name: `Name ${index}` } })),
+    children: [1, 2, 3].map((index) => ({
+      type: 'record',
+      id: `row-${String(index)}`,
+      template: 'row',
+      values: { name: `Name ${String(index)}` },
+    })),
     ...overrides,
   }
 }

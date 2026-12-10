@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { expectDefined } from './expect-defined.test-helper.ts'
 import {
   assignMembership,
   type Board,
@@ -17,6 +18,19 @@ const shapes = {
   items: { one: { width: 100, height: 50 }, two: { width: 100, height: 100 }, three: { width: 100, height: 100 } },
   labels: {},
 }
+
+function moveBoardItem(item: Board['items'][number], id: string, x: number): Board['items'][number] {
+  return item.id === id ? { ...item, x } : item
+}
+
+function moveSectionAt(section: Board['sections'][number], index: number, x: number): Board['sections'][number] {
+  return index === 1 ? { ...section, rectangle: { ...section.rectangle, x } } : section
+}
+
+function placeCascadeItem(item: Board['items'][number], index: number): Board['items'][number] {
+  return { ...item, x: [20, 180, 270][index] ?? 0, y: 100, width: 80 }
+}
+
 const board = (direction: Board['direction'] = 'ltr'): Board => ({
   title: 'Board',
   direction,
@@ -42,27 +56,27 @@ describe('section fitting and membership', () => {
       height: 100 + SECTION_PADDING * 2 + SECTION_TITLE_ROOM,
     })
     const emptySection = board().sections[0]
-    if (!emptySection) throw new Error('fixture section is missing')
+    expectDefined(emptySection)
     const empty = { ...board(), sections: [{ ...emptySection, items: [] }] }
     expect(fitSection(empty, shapes, 'first').sections[0]?.rectangle).toEqual({ x: 50, y: 40, ...SECTION_MIN_SIZE })
   })
 
   test('joins, leaves and moves between the topmost sections while preserving order', () => {
-    const joined = assignMembership(board(), shapes, ['three'], { x: 200, y: 100 })
+    const joined = assignMembership(board(), shapes, { ids: ['three'], point: { x: 200, y: 100 } })
     expect(joined.sections.map((section) => section.items)).toEqual([['one', 'two', 'three'], []])
-    const moved = assignMembership(joined, shapes, ['one'], { x: 520, y: 100 })
+    const moved = assignMembership(joined, shapes, { ids: ['one'], point: { x: 520, y: 100 } })
     expect(moved.sections.map((section) => section.items)).toEqual([['two', 'three'], ['one']])
-    expect(assignMembership(moved, shapes, ['one'], { x: 900, y: 900 }).sections[1]?.items).toEqual([])
+    expect(assignMembership(moved, shapes, { ids: ['one'], point: { x: 900, y: 900 } }).sections[1]?.items).toEqual([])
     const stacked = {
       ...board(),
       sections: board().sections.map((section) => ({ ...section, rectangle: { x: 0, y: 0, width: 600, height: 300 } })),
     }
-    expect(assignMembership(stacked, shapes, ['one'], { x: 520, y: 100 }).sections[1]?.items).toEqual(['three', 'one'])
+    expect(assignMembership(stacked, shapes, { ids: ['one'], point: { x: 520, y: 100 } }).sections[1]?.items).toEqual(['three', 'one'])
   })
 
   test('judges a dragged-out item against the section fitted without it', () => {
     const value = board()
-    const assigned = assignMembership(value, shapes, ['two'], { x: 300, y: 130 })
+    const assigned = assignMembership(value, shapes, { ids: ['two'], point: { x: 300, y: 130 } })
     expect(assigned.sections[0]?.items).toEqual(['one'])
   })
 
@@ -70,28 +84,36 @@ describe('section fitting and membership', () => {
     const value = board()
     const live = {
       ...value,
-      items: value.items.map((item) => (item.id === 'two' ? { ...item, x: 500 } : item)),
+      items: value.items.map((item) => moveBoardItem(item, 'two', 500)),
     }
-    expect(assignMembership(live, shapes, ['two'], { x: 300, y: 130 }, value.sections).sections[0]?.items).toEqual(['one', 'two'])
-    expect(assignMembership(live, shapes, ['two'], { x: 800, y: 130 }, value.sections).sections[0]?.items).toEqual(['one'])
+    expect(
+      assignMembership(live, shapes, { ids: ['two'], point: { x: 300, y: 130 }, startingSections: value.sections }).sections[0]?.items,
+    ).toEqual(['one', 'two'])
+    expect(
+      assignMembership(live, shapes, { ids: ['two'], point: { x: 800, y: 130 }, startingSections: value.sections }).sections[0]?.items,
+    ).toEqual(['one'])
   })
 
   test('lets a sole member leave when membership is assigned on the moved, unfitted board', () => {
     const fixture = board()
     const first = fixture.sections[0]
-    if (!first) throw new Error('fixture section is missing')
+    expectDefined(first)
     const value = {
       ...fixture,
       sections: [{ ...first, items: ['one'] }],
     }
     const moved = moveItems(value, ['one'], { x: 800, y: 800 })
-    const assigned = assignMembership(moved, shapes, ['one'], { x: 950, y: 925 }, value.sections)
+    const assigned = assignMembership(moved, shapes, { ids: ['one'], point: { x: 950, y: 925 }, startingSections: value.sections })
     expect(assigned.sections[0]?.items).toEqual([])
   })
 
   test('uses the same physical coordinates on right-to-left boards', () => {
     expect(fitSection(board('rtl'), shapes, 'first')).toEqual({ ...fitSection(board(), shapes, 'first'), direction: 'rtl' })
-    expect(assignMembership(board('rtl'), shapes, ['three'], { x: 200, y: 100 }).sections[0]?.items).toEqual(['one', 'two', 'three'])
+    expect(assignMembership(board('rtl'), shapes, { ids: ['three'], point: { x: 200, y: 100 } }).sections[0]?.items).toEqual([
+      'one',
+      'two',
+      'three',
+    ])
   })
 })
 
@@ -99,10 +121,8 @@ describe('section room', () => {
   test('moves a neighbor by the least distance and never moves the changed section or members', () => {
     const value = {
       ...board(),
-      items: board().items.map((item) => (item.id === 'three' ? { ...item, x: 380 } : item)),
-      sections: board().sections.map((section, index) =>
-        index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 330 } } : section,
-      ),
+      items: board().items.map((item) => moveBoardItem(item, 'three', 380)),
+      sections: board().sections.map((section, index) => moveSectionAt(section, index, 330)),
     }
     const settled = makeRoom(value, shapes, ['first'])
     expect(settled.sections[0]).toEqual(value.sections[0])
@@ -114,7 +134,7 @@ describe('section room', () => {
   test('cascades through two neighbors', () => {
     const value: Board = {
       ...board(),
-      items: board().items.map((item, index) => ({ ...item, x: [20, 180, 270][index] ?? 0, y: 100, width: 80 })),
+      items: board().items.map(placeCascadeItem),
       sections: [{ id: 'first', title: 'First', rectangle: { x: 0, y: 0, width: 100, height: 200 }, items: [] }],
     }
     const settled = makeRoom(value, shapes, ['first'])
@@ -124,14 +144,13 @@ describe('section room', () => {
   test('moves a section with its members', () => {
     const value = {
       ...board(),
-      sections: board().sections.map((section, index) =>
-        index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 300 } } : section,
-      ),
+      sections: board().sections.map((section, index) => moveSectionAt(section, index, 300)),
     }
     const settled = makeRoom(value, shapes, ['first'])
     const beforeX = value.sections[1]?.rectangle.x
     const afterX = settled.sections[1]?.rectangle.x
-    if (beforeX === undefined || afterX === undefined) throw new Error('fixture section is missing')
+    expectDefined(beforeX)
+    expectDefined(afterX)
     const delta = afterX - beforeX
     expect(settled.items.find((item) => item.id === 'three')?.x).toBe(500 + delta)
   })
@@ -158,9 +177,9 @@ describe('section room', () => {
 
   test('stops a cascade at the pass limit', () => {
     const items = Array.from({ length: MAKE_ROOM_LIMIT + 2 }, (_, index) => ({
-      id: `item-${index}`,
+      id: `item-${String(index)}`,
       kind: 'page' as const,
-      address: `${index}`,
+      address: String(index),
       x: 20 + index * 90,
       y: 20,
       width: 80,
@@ -179,7 +198,7 @@ describe('section room', () => {
 
   test('fits a touched member for a live edit without making room', () => {
     const value = board()
-    const moved = { ...value, items: value.items.map((item) => (item.id === 'two' ? { ...item, x: 460 } : item)) }
+    const moved = { ...value, items: value.items.map((item) => moveBoardItem(item, 'two', 460)) }
     const fitted = fitTouchedSections(value, moved, shapes, ['two'])
     expect(fitted.sections[0]?.rectangle.width).toBe(440 + SECTION_PADDING * 2)
     expect(fitted.items[2]?.x).toBe(500)
@@ -188,7 +207,7 @@ describe('section room', () => {
   test('does not reflow an auto section during a live edit', () => {
     const value = board()
     const first = value.sections[0]
-    if (!first) throw new Error('fixture section is missing')
+    expectDefined(first)
     const auto = { ...value, sections: [{ ...first, layout: 'auto' as const }, ...value.sections.slice(1)] }
     const moved = moveItems(auto, ['two'], { x: 200, y: 0 })
     expect(fitTouchedSections(auto, moved, shapes, ['two'])).toBe(moved)
@@ -196,7 +215,7 @@ describe('section room', () => {
 
   test('settles a section that lost a touched member', () => {
     const value = board()
-    const assigned = assignMembership(value, shapes, ['two'], { x: 900, y: 900 })
+    const assigned = assignMembership(value, shapes, { ids: ['two'], point: { x: 900, y: 900 } })
     expect(settleBoard(value, assigned, shapes, ['two']).sections[0]?.rectangle.width).toBe(100 + SECTION_PADDING * 2)
   })
 })

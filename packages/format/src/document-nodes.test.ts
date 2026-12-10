@@ -9,6 +9,23 @@ function issues(result: ReturnType<typeof Document.safeParse>): z.core.$ZodIssue
   return result.error.issues
 }
 
+function inputIssues(input: unknown): z.core.$ZodIssue[] {
+  const result = DocumentNodeInput.safeParse(input)
+  expect(result.success).toBeFalse()
+  if (result.success) throw new Error('expected node input parsing to fail')
+  return result.error.issues
+}
+
+function hasIssue(found: z.core.$ZodIssue[], path: PropertyKey[], message?: string): boolean {
+  return found.some(
+    (issue) => JSON.stringify(issue.path) === JSON.stringify(path) && (message === undefined || issue.message.includes(message)),
+  )
+}
+
+function hasIssueStarting(found: z.core.$ZodIssue[], path: PropertyKey[], message: string): boolean {
+  return found.some((issue) => JSON.stringify(issue.path) === JSON.stringify(path) && issue.message.startsWith(message))
+}
+
 const book = (children: unknown[]) => ({ type: 'document', kind: 'book', title: 'Book', mode: 'continuous', children })
 
 describe('document node discrimination', () => {
@@ -22,9 +39,7 @@ describe('document node discrimination', () => {
         children: [{ type: 'part', name: 'one', title: 'One', children: [] }],
       }),
     )
-    expect(found).toContainEqual(
-      expect.objectContaining({ path: ['children', 0, 'type'], message: expect.stringContaining('printed document') }),
-    )
+    expect(hasIssue(found, ['children', 0, 'type'], 'printed document')).toBe(true)
     expect(found.map(({ message }) => message).join('\n')).not.toContain('part field')
   })
 
@@ -44,58 +59,51 @@ describe('document node discrimination', () => {
       ),
     )
 
-    expect(found).toContainEqual(expect.objectContaining({ path: ['children', 0, 'children', 2, 'name'] }))
+    expect(hasIssue(found, ['children', 0, 'children', 2, 'name'])).toBe(true)
   })
 
   test('reports an unknown type and every known document node type in stable order', () => {
     const found = issues(Document.safeParse(book([{ type: 'mystery' }])))
-    expect(found).toContainEqual(
-      expect.objectContaining({
-        path: ['children', 0, 'type'],
-        message:
-          'node type got "mystery"; use one of "division", "part", "section", "flow", "page", "slide", "placed", "contents", "record", "item", "label", "boardSection" to clear this refusal',
-      }),
-    )
+    expect(
+      hasIssue(
+        found,
+        ['children', 0, 'type'],
+        'node type got "mystery"; use one of "division", "part", "section", "flow", "page", "slide", "placed", "contents", ' +
+          '"record", "item", "label", "boardSection" to clear this refusal',
+      ),
+    ).toBe(true)
   })
 
   test('reports a missing type through the same refusal', () => {
     const found = issues(Document.safeParse(book([{}])))
-    expect(found).toContainEqual(
-      expect.objectContaining({
-        path: ['children', 0, 'type'],
-        message:
-          'node type got absent; use one of "division", "part", "section", "flow", "page", "slide", "placed", "contents", "record", "item", "label", "boardSection" to clear this refusal',
-      }),
-    )
+    expect(
+      hasIssue(
+        found,
+        ['children', 0, 'type'],
+        'node type got absent; use one of "division", "part", "section", "flow", "page", "slide", "placed", "contents", ' +
+          '"record", "item", "label", "boardSection" to clear this refusal',
+      ),
+    ).toBe(true)
   })
 
   test('names the value when a node is not an object', () => {
     const found = issues(Document.safeParse(book(['text'])))
-    expect(found).toContainEqual(
-      expect.objectContaining({
-        path: ['children', 0],
-        message: expect.stringMatching(/^node got "text"; a node is an object whose type is one of "division", /),
-      }),
-    )
+    expect(hasIssueStarting(found, ['children', 0], 'node got "text";')).toBe(true)
   })
 
   test('lists every node type a command may carry, definitions included', () => {
-    const result = DocumentNodeInput.safeParse({ type: 'mystery' })
-    expect(result.success).toBeFalse()
-    if (result.success) throw new Error('expected node input parsing to fail')
-    expect(result.error.issues).toContainEqual(
-      expect.objectContaining({
-        path: ['type'],
-        message:
-          'node type got "mystery"; use one of "division", "part", "section", "flow", "page", "slide", "placed", "contents", "record", "item", "label", "boardSection", "parentPage", "template", "noteSeries", "variable", "headTemplate", "condition", "edition" to clear this refusal',
-      }),
-    )
+    expect(
+      hasIssue(
+        inputIssues({ type: 'mystery' }),
+        ['type'],
+        'node type got "mystery"; use one of "division", "part", "section", "flow", "page", "slide", "placed", "contents", ' +
+          '"record", "item", "label", "boardSection", "parentPage", "template", "noteSeries", "variable", "headTemplate", ' +
+          '"condition", "edition" to clear this refusal',
+      ),
+    ).toBe(true)
   })
 
   test('reports a variable kind through its inner discriminator', () => {
-    const result = DocumentNodeInput.safeParse({ type: 'variable', name: 'running-head', kind: 'unknown' })
-    expect(result.success).toBeFalse()
-    if (result.success) throw new Error('expected variable parsing to fail')
-    expect(result.error.issues).toContainEqual(expect.objectContaining({ path: ['kind'] }))
+    expect(hasIssue(inputIssues({ type: 'variable', name: 'running-head', kind: 'unknown' }), ['kind'])).toBe(true)
   })
 })

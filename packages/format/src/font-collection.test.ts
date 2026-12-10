@@ -5,7 +5,7 @@ const align = (value: number) => (value + 3) & ~3
 
 function nameTable(name: string, platform: 1 | 3): Uint8Array {
   const encoded =
-    platform === 3 ? Uint8Array.from([...name].flatMap((character) => [0, character.charCodeAt(0)])) : new TextEncoder().encode(name)
+    platform === 3 ? Uint8Array.from(Array.from(name).flatMap((character) => [0, character.charCodeAt(0)])) : new TextEncoder().encode(name)
   const data = new Uint8Array(18 + encoded.length)
   const view = new DataView(data.buffer)
   view.setUint16(2, 1)
@@ -134,7 +134,7 @@ function tableTags(bytes: Uint8Array): string[] {
 }
 
 function repeatedNameTable(name: string, count: number): Uint8Array {
-  const encoded = Uint8Array.from([...name].flatMap((character) => [0, character.charCodeAt(0)]))
+  const encoded = Uint8Array.from(Array.from(name).flatMap((character) => [0, character.charCodeAt(0)]))
   const strings = 6 + count * 12
   const data = new Uint8Array(strings + encoded.length)
   const view = new DataView(data.buffer)

@@ -1,8 +1,28 @@
 import { describe, expect, test } from 'bun:test'
 import type { Board } from './board.ts'
-import type { BoardCommand } from './board-commands.ts'
-import { editBoardForBoard as editBoard } from './board-document-test-helper.ts'
+import { editBoardForBoard as editBoard, refusedBoardEditForBoard } from './board-document-test-helper.ts'
 import type { ComputedBoardShapes } from './board-shapes.ts'
+import { expectDefined } from './expect-defined.test-helper.ts'
+
+type EditResult = ReturnType<typeof editBoard>
+
+function edited(result: EditResult) {
+  expect(result.ok).toBe(true)
+  if (!result.ok) throw new Error(result.refusal)
+  return result
+}
+
+function itemX(board: Board, id: string): number {
+  const item = board.items.find((candidate) => candidate.id === id)
+  expectDefined(item)
+  return item.x
+}
+
+function hasAutoLayout(result: Extract<EditResult, { ok: true }>, direction: Board['direction']): boolean {
+  return result.adjustments.some(
+    (adjustment) => adjustment.kind === 'auto-layout' && adjustment.id === 'auto' && adjustment.detail.includes(direction),
+  )
+}
 
 const shapes: ComputedBoardShapes = {
   shapes: { items: { a: { width: 2, height: 1 }, b: { width: 2, height: 1 }, c: { width: 2, height: 1 } }, labels: {} },
@@ -38,39 +58,33 @@ function fixture(direction: Board['direction'] = 'ltr'): Board {
 }
 
 describe('board property commands', () => {
-  for (const direction of ['ltr', 'rtl'] as const) {
-    test(`sets board title and direction from ${direction}`, () => {
-      const before = fixture(direction)
-      const nextDirection = direction === 'ltr' ? 'rtl' : 'ltr'
-      const result = editBoard(before, [{ type: 'board-set', title: 'Renamed', direction: nextDirection }], shapes)
-      if (!result.ok) throw new Error(result.refusal)
-      expect(result.board).toMatchObject({ title: 'Renamed', direction: nextDirection })
-      const a = result.board.items.find((item) => item.id === 'a')
-      const b = result.board.items.find((item) => item.id === 'b')
-      expect((a?.x ?? 0) < (b?.x ?? 0)).toBe(nextDirection === 'ltr')
-      expect(result.board.items.find((item) => item.id === 'c')).toEqual(before.items.find((item) => item.id === 'c'))
-      expect(result.adjustments).toContainEqual(
-        expect.objectContaining({ kind: 'auto-layout', id: 'auto', detail: expect.stringContaining(nextDirection) }),
-      )
-    })
-  }
+  test.each([
+    ['ltr', 'rtl', false],
+    ['rtl', 'ltr', true],
+  ] as const)('sets board title and direction from %s', (direction, nextDirection, aBeforeB) => {
+    const before = fixture(direction)
+    const result = edited(editBoard(before, [{ type: 'board-set', title: 'Renamed', direction: nextDirection }], shapes))
+    expect(result.board).toMatchObject({ title: 'Renamed', direction: nextDirection })
+    expect(itemX(result.board, 'a') < itemX(result.board, 'b')).toBe(aBeforeB)
+    expect(result.board.items.find((item) => item.id === 'c')).toEqual(before.items.find((item) => item.id === 'c'))
+    expect(hasAutoLayout(result, nextDirection)).toBe(true)
+  })
 
   test('does nothing geometric when setting current values', () => {
     const before = fixture()
-    const result = editBoard(before, [{ type: 'board-set', title: 'Board', direction: 'ltr' }], shapes)
-    if (!result.ok) throw new Error(result.refusal)
+    const result = edited(editBoard(before, [{ type: 'board-set', title: 'Board', direction: 'ltr' }], shapes))
     expect(result.board).toEqual(before)
     expect(result.adjustments).toEqual([])
   })
 
   test('refuses an empty command and a missing auto-section shape', () => {
-    const empty = editBoard(fixture(), [{ type: 'board-set' }] as BoardCommand[], shapes)
-    expect(empty.ok ? '' : empty.refusal).toMatch(
+    const empty = refusedBoardEditForBoard(fixture(), [{ type: 'board-set' }], shapes)
+    expect(empty.refusal).toMatch(
       /board-set requires at least one of title or direction.*pass a command matching BoardCommand.*Nothing was changed/,
     )
     const incomplete = structuredClone(shapes)
-    delete incomplete.shapes.items.a
-    const missing = editBoard(fixture(), [{ type: 'board-set', direction: 'rtl' }], incomplete)
-    expect(missing.ok ? '' : missing.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape.*Nothing was changed/)
+    delete incomplete.shapes.items['a']
+    const missing = refusedBoardEditForBoard(fixture(), [{ type: 'board-set', direction: 'rtl' }], incomplete)
+    expect(missing.refusal).toMatch(/item "a" has no resolved shape.*pass the resolved shape.*Nothing was changed/)
   })
 })

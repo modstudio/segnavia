@@ -1,5 +1,5 @@
 import type { Slide } from './deck.ts'
-import type { DocumentInput } from './document.ts'
+import type { DocumentInput, Document as DocumentValue } from './document.ts'
 import { Document } from './document.ts'
 import { deckFromDocument } from './document-lowering.ts'
 
@@ -12,12 +12,33 @@ export type DeckFromSlidesOptions = Pick<
   DocumentInput,
   'id' | 'title' | 'size' | 'layout' | 'fit' | 'frame' | 'transition' | 'playback' | 'captions' | 'readingSpeed' | 'style'
 > & {
-  settings?: DocumentInput['settings']
-  data?: DocumentInput['data']
-  omitNotes?: boolean
+  settings?: DocumentInput['settings'] | undefined
+  data?: DocumentInput['data'] | undefined
+  omitNotes?: boolean | undefined
 }
 
-export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions) {
+function slideFromRow(row: SlideRow, omitNotes: boolean) {
+  if (row.kind === 'html') {
+    const { kind, html, notes, ...slide } = row
+    return { ...slide, ...(!omitNotes && notes !== undefined ? { notes } : {}), content: { kind, html } }
+  }
+
+  const { kind, src, shot, deviceShots, fit, frame, notes, ...slide } = row
+  return {
+    ...slide,
+    ...(!omitNotes && notes !== undefined ? { notes } : {}),
+    content: {
+      kind,
+      src,
+      shot,
+      ...(deviceShots !== undefined ? { deviceShots } : {}),
+      ...(fit !== undefined ? { fit } : {}),
+      ...(frame !== undefined ? { frame } : {}),
+    },
+  }
+}
+
+export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions): DocumentValue {
   const {
     omitNotes = false,
     id,
@@ -34,26 +55,7 @@ export function deckFromSlides(rows: SlideRow[], options: DeckFromSlidesOptions)
     style,
     data,
   } = options
-  const slides = rows.map((row) => {
-    if (row.kind === 'html') {
-      const { kind, html, notes, ...slide } = row
-      return { ...slide, ...(!omitNotes && notes !== undefined ? { notes } : {}), content: { kind, html } }
-    }
-
-    const { kind, src, shot, deviceShots, fit, frame, notes, ...slide } = row
-    return {
-      ...slide,
-      ...(!omitNotes && notes !== undefined ? { notes } : {}),
-      content: {
-        kind,
-        src,
-        shot,
-        ...(deviceShots !== undefined ? { deviceShots } : {}),
-        ...(fit !== undefined ? { fit } : {}),
-        ...(frame !== undefined ? { frame } : {}),
-      },
-    }
-  })
+  const slides = rows.map((row) => slideFromRow(row, omitNotes))
   const document = Document.parse({
     type: 'document',
     kind: 'deck',

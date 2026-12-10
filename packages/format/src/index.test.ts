@@ -123,16 +123,21 @@ describe('deck', () => {
   })
 
   test('url slide cues are checked against their declared annotation count', () => {
-    const slide = (annotationCount?: number, annotation = 1) => ({
+    const slide = (annotationCount: number, annotation = 1) => ({
       id: 'served',
-      content: { kind: 'url' as const, src: 'served.html', ...(annotationCount === undefined ? {} : { annotationCount }) },
+      content: { kind: 'url' as const, src: 'served.html', annotationCount },
       narration: narration([{ word: 0, annotation }]),
     })
+    const slideWithoutCount = {
+      id: 'served',
+      content: { kind: 'url' as const, src: 'served.html' },
+      narration: narration([{ word: 0, annotation: 1 }]),
+    }
     expect(Deck.safeParse({ title: 'T', slides: [slide(2)] }).success).toBe(true)
     expect(Deck.safeParse({ title: 'T', slides: [slide(1)] }).error?.issues[0]?.message).toContain(
       'names annotation 1, but the slide has 1',
     )
-    expect(Deck.safeParse({ title: 'T', slides: [slide()] }).error?.issues[0]?.message).toContain(
+    expect(Deck.safeParse({ title: 'T', slides: [slideWithoutCount] }).error?.issues[0]?.message).toContain(
       'declare annotationCount on the url slide',
     )
   })
@@ -206,7 +211,8 @@ describe('limits', () => {
     })
     expect(exceedsLimits(deck, { slides: 1, slideBytes: 3 })).toEqual([
       "The deck is 2 slides, above the slides limit of 1; raise the host's limits.slides, or reduce the content to clear this refusal.",
-      "The slide for slide 1 is 4 UTF-8 bytes, above the slideBytes limit of 3; raise the host's limits.slideBytes, or reduce the content to clear this refusal.",
+      "The slide for slide 1 is 4 UTF-8 bytes, above the slideBytes limit of 3; raise the host's limits.slideBytes, or reduce the " +
+        'content to clear this refusal.',
     ])
     expect(deckLimitsExceeded(deck, { slides: 1, slideBytes: 3 })).toEqual([
       {
@@ -222,7 +228,8 @@ describe('limits', () => {
         actual: 4,
         where: 'slide 1',
         message:
-          "The slide for slide 1 is 4 UTF-8 bytes, above the slideBytes limit of 3; raise the host's limits.slideBytes, or reduce the content to clear this refusal.",
+          "The slide for slide 1 is 4 UTF-8 bytes, above the slideBytes limit of 3; raise the host's limits.slideBytes, or reduce " +
+          'the content to clear this refusal.',
       },
     ])
   })
@@ -236,7 +243,8 @@ describe('limits', () => {
       ],
     })
     expect(exceedsLimits(deck, { notesBytes: 5 })).toEqual([
-      "The slide notes for slide 2 is 8 UTF-8 bytes, above the notesBytes limit of 5; raise the host's limits.notesBytes, or reduce the content to clear this refusal.",
+      "The slide notes for slide 2 is 8 UTF-8 bytes, above the notesBytes limit of 5; raise the host's limits.notesBytes, or " +
+        'reduce the content to clear this refusal.',
     ])
     expect(deckLimitsExceeded(deck, { notesBytes: 5 })[0]).toMatchObject({ measure: 'notesBytes', limit: 5, actual: 8, where: 'slide 2' })
   })
@@ -268,7 +276,18 @@ describe('limits', () => {
   })
 })
 
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 import { firstStrongDirection, languageDirection, resolveDirection, textDirection } from './index.ts'
+
+async function embeddedDirection() {
+  const { textDirection: embedded } = await evaluateScript(textDirection.toString(), { textDirection })
+  return (dir: Direction | undefined, lang: string | undefined, sample: string): string => {
+    const result: unknown = Reflect.apply(embedded, undefined, [dir, lang, sample])
+    if (result === null || result === undefined) return 'ltr'
+    if (typeof result !== 'string') throw new Error('the direction script returned an invalid value')
+    return result
+  }
+}
 
 describe('direction', () => {
   test('the first strong letter decides; digits and punctuation do not', () => {
@@ -285,11 +304,10 @@ describe('direction', () => {
     expect(resolveDirection(undefined, undefined, '42')).toBe('ltr')
   })
 
-  test('textDirection is self-contained for script embedding', () => {
+  test('textDirection is self-contained for script embedding', async () => {
     expect(languageDirection('')).toBeNull()
     expect(languageDirection('yi')).toBe('rtl')
-    const embedded = new Function(`return (${textDirection.toString()});`)() as typeof textDirection
-    const run = (dir: Direction | undefined, lang: string | undefined, sample: string) => embedded(dir, lang, sample) ?? 'ltr'
+    const run = await embeddedDirection()
     expect(run('ltr', 'he', 'שלום')).toBe(resolveDirection('ltr', 'he', 'שלום'))
     expect(run('auto', 'he-IL', 'Hello')).toBe(resolveDirection('auto', 'he-IL', 'Hello'))
     expect(run(undefined, undefined, 'שלום')).toBe(resolveDirection(undefined, undefined, 'שלום'))

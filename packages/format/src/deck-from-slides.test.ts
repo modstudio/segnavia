@@ -97,19 +97,16 @@ describe('deckFromSlides', () => {
       phone: { src: 'cover-phone.png', shot: { ...shot, key: 'cover-phone', file: 'cover-phone.png' } },
     }
     const optionalValues = { deviceShots, fit: 'cover', frame: true } as const
-    const directContent = SlideContent.options[0]
-    const shotContent = directContent.options.find((option) => option.shape.kind.value === 'shot')
-    if (!shotContent) throw new Error('the slide content schema needs a shot variant')
+    const shotContent = SlideContent.options[0].options[2]
     const optionalKeys = Object.entries(shotContent.shape)
-      .filter(([, schema]) => schema.isOptional())
+      .filter(([, schema]) => schema.safeParse(undefined).success)
       .map(([key]) => key)
 
     expect(optionalKeys.sort()).toEqual(Object.keys(optionalValues).sort())
     const deck = deckFromSlides([{ id: 'cover', kind: 'shot', src: 'cover.png', shot, ...optionalValues }], {
       title: 'Optional shot content',
     })
-    for (const key of optionalKeys)
-      expect(deck.children[0]).toHaveProperty(`content.${key}`, optionalValues[key as keyof typeof optionalValues])
+    for (const [key, value] of Object.entries(optionalValues)) expect(deck.children[0]).toHaveProperty(`content.${key}`, value)
   })
 
   test('can omit notes for a public projection', () => {
