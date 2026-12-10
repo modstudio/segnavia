@@ -31,7 +31,7 @@ function resolve(value: unknown): JsonObject {
 function branch(kind: DocumentKind): JsonObject {
   const branches = objects(schema['oneOf'])
   const found = branches.find((candidate) => object(object(candidate['properties'])['kind'])['const'] === kind)
-  expect(found).toBeDefined()
+  expect(found === undefined).toBe(false)
   return object(found)
 }
 
@@ -46,7 +46,7 @@ function childNodeBranches(value: JsonObject): JsonObject[] {
 
 function node(value: JsonObject, type: string): JsonObject {
   const found = childNodeBranches(value).find((candidate) => object(properties(candidate)['type'])['const'] === type)
-  expect(found).toBeDefined()
+  expect(found === undefined).toBe(false)
   return object(found)
 }
 

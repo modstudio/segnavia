@@ -139,7 +139,7 @@ describe('limitRefusal', () => {
         message: limitRefusal(measure, 6, 5, options),
       },
     ])
-    expect(error).toBeInstanceOf(RangeError)
+    expect(error instanceof RangeError).toBe(true)
     expect(isLimitExceeded(error)).toBe(true)
   })
 

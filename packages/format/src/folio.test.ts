@@ -162,7 +162,7 @@ describe('folio computation', () => {
     })
     expect(built.success).toBe(true)
     const bundle = await built.outputs[0]?.text()
-    expect(bundle).toBeDefined()
+    expect(typeof bundle).toBe('string')
     const builtModule = await evaluateModuleSource(String(bundle), { script: '' })
     const script = stringResult(builtModule.script)
     const embedded = await embeddedFolioFunctions(script)

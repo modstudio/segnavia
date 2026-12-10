@@ -63,7 +63,7 @@ describe('catalogFontSource', () => {
     expect(async () => {
       await source.font('body', { signal })
     }).toThrow('offline')
-    expect(await source.font('body', { signal })).toBeDefined()
+    expect((await source.font('body', { signal }))?.family).toBe('Catalog Body')
     expect(loads).toBe(2)
   })
 

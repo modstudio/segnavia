@@ -21,6 +21,6 @@ test.each([
   [new FontFaceRefusedError('message'), 'font-face'],
   [new PlacementRefusedError('message'), 'placement'],
 ] as const)('%s is a refusal with code %s', (error, code) => {
-  expect(error).toBeInstanceOf(Refusal)
+  expect(error instanceof Refusal).toBe(true)
   expect(error.code).toBe(code)
 })
