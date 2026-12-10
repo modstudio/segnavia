@@ -29,6 +29,16 @@ function embeddedFolioFunctions(source: string) {
   }
 }
 
+function recordResult(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) throw new Error('the embedded numbering runs need an object result')
+  return value
+}
+
+function stringResult(value: unknown): string {
+  if (typeof value !== 'string') throw new Error('the built folio module needs to export a script')
+  return value
+}
+
 describe('folio computation', () => {
   test('restarts a sequence at its configured start', () => {
     expect(
@@ -132,8 +142,7 @@ describe('folio computation', () => {
       { number: 1, text: 'i', printed: true },
       { number: 2, text: 'ii', printed: true },
     ])
-    const runs = embedded.computeNumberingRuns([{ numbering: arabic }])
-    if (!isRecord(runs)) throw new Error('the embedded numbering runs need an object result')
+    const runs = recordResult(embedded.computeNumberingRuns([{ numbering: arabic }]))
     expect(runs['totals']).toEqual(['1'])
   })
 
@@ -165,8 +174,7 @@ describe('folio computation', () => {
     expect(built.success).toBe(true)
     const bundle = await built.outputs[0]?.text()
     expect(bundle).toBeDefined()
-    const script: unknown = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {})
-    if (typeof script !== 'string') throw new Error('the built folio module needs to export a script')
+    const script = stringResult(new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}))
     const embedded = embeddedFolioFunctions(`${script};({computeFolios,computeNumberingRuns,sequenceFolios})`)
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([
       { number: 15, text: 'טו', printed: true },

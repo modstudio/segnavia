@@ -15,6 +15,7 @@ import {
 } from './document-op-test-helper.ts'
 import { rebaseOps } from './document-rebase.ts'
 import { jsonSchemas } from './json-schemas.ts'
+import { reflectCall } from './reflect-call-test-helper.ts'
 
 const CASES = 200
 
@@ -123,7 +124,7 @@ describe('document operation refusals', () => {
   test('refuses setContent with both content and unset', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const op = { type: 'setContent', id: firstNode(before).id, field: 'notes', content: 'next', unset: true, prior: 'old' }
-    expect(() => Reflect.apply(applyOps, undefined, [before, { base: fingerprintDocument(before), ops: [op] }])).toThrow(
+    expect(() => reflectCall(applyOps, undefined, [before, { base: fingerprintDocument(before), ops: [op] }])).toThrow(
       /keys "content" and "unset" cannot both be present/,
     )
     expect(DocumentBatch.safeParse({ base: 'base', ops: [op] }).success).toBe(false)
@@ -132,7 +133,7 @@ describe('document operation refusals', () => {
   test('refuses setContent with both prior and priorAbsent', () => {
     const before = generatedDocumentOfKind('deck', 1)
     const op = { type: 'setContent', id: firstNode(before).id, field: 'notes', content: 'next', prior: 'old', priorAbsent: true }
-    expect(() => Reflect.apply(applyOps, undefined, [before, { base: fingerprintDocument(before), ops: [op] }])).toThrow(
+    expect(() => reflectCall(applyOps, undefined, [before, { base: fingerprintDocument(before), ops: [op] }])).toThrow(
       /keys "prior" and "priorAbsent" cannot both be present/,
     )
     expect(DocumentBatch.safeParse({ base: 'base', ops: [op] }).success).toBe(false)
@@ -231,13 +232,11 @@ describe('document operation refusals', () => {
       title: 'Deck',
       children: [{ type: 'slide', content: { kind: 'html', html: HEBREW } }],
     }
-    expect(() => Reflect.apply(fingerprintDocument, undefined, [unparsed])).toThrow(/fingerprintDocument refused:.*parse it first/)
-    expect(() => Reflect.apply(applyOps, undefined, [unparsed, { base: fingerprintDocument(parsed), ops: [] }])).toThrow(
+    expect(() => reflectCall(fingerprintDocument, undefined, [unparsed])).toThrow(/fingerprintDocument refused:.*parse it first/)
+    expect(() => reflectCall(applyOps, undefined, [unparsed, { base: fingerprintDocument(parsed), ops: [] }])).toThrow(
       /applyOps refused:.*parse it first/,
     )
-    expect(() => Reflect.apply(diffDocuments, undefined, [unparsed, parsed])).toThrow(
-      /diffDocuments first document refused:.*parse it first/,
-    )
+    expect(() => reflectCall(diffDocuments, undefined, [unparsed, parsed])).toThrow(/diffDocuments first document refused:.*parse it first/)
   })
 
   test('refuses a final result that Document.parse would change', () => {

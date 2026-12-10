@@ -1,10 +1,8 @@
 import { expect, test } from 'bun:test'
-import { ZodError, z } from 'zod'
 import { Book } from './book.ts'
-import { isRecord } from './closed-object.ts'
 import { Document } from './document.ts'
 import { bookFromDocument } from './document-lowering.ts'
-import { VariableNode } from './document-nodes-book.ts'
+import { contentVariablePartSchema, refusalIssues } from './document-variables-test-helper.ts'
 
 test('parses typed variables and refuses invalid names and references with remedies', () => {
   const base = {
@@ -63,9 +61,7 @@ test('names the document node holding an undeclared data-variable', () => {
     ],
   })
   expect(result.success).toBe(false)
-  if (result.success) return
-  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
-  expect(result.error.issues).toContainEqual(
+  expect(refusalIssues(result)).toContainEqual(
     expect.objectContaining({
       path: ['children', 0, 'children', 0],
       message: expect.stringContaining('children[0].children[0]: data-variable names undeclared variable "missing"'),
@@ -184,9 +180,7 @@ test('names template html holding an undeclared data-variable', () => {
     children: [{ type: 'flow', title: 'Body', html: '<p>Body</p>' }],
   })
   expect(result.success).toBe(false)
-  if (result.success) return
-  if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
-  expect(result.error.issues).toContainEqual(
+  expect(refusalIssues(result)).toContainEqual(
     expect.objectContaining({
       path: ['templates', 0],
       message: expect.stringContaining('templates[0]: data-variable names undeclared variable "missing"'),
@@ -301,17 +295,7 @@ test('part-title variables name an existing document part', () => {
 })
 
 test('content variable node schema excludes part', () => {
-  const schema = z.toJSONSchema(VariableNode, { io: 'input' })
-  if (!isRecord(schema) || !Array.isArray(schema['oneOf'])) throw new Error('the variable schema needs union branches')
-  const outer = schema['oneOf'].find((branch) => isRecord(branch) && Array.isArray(branch['oneOf']))
-  if (!isRecord(outer) || !Array.isArray(outer['oneOf'])) throw new Error('the variable schema needs a nested union')
-  const content = outer['oneOf'].find((arm) => {
-    if (!isRecord(arm) || !isRecord(arm['properties'])) return false
-    const from = arm['properties']['from']
-    return isRecord(from) && from['const'] === 'content'
-  })
-  if (!isRecord(content) || !isRecord(content['properties'])) throw new Error('the variable schema needs a content branch')
-  expect(content['properties']['part']).toEqual({ not: {} })
+  expect(contentVariablePartSchema()).toEqual({ not: {} })
 })
 
 test('parses declared metadata variables and refuses invalid declarations with remedies', () => {

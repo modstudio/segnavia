@@ -25,7 +25,7 @@ function outlinePlan(ids: (string | undefined)[]): PlanValue {
     face: 'recto' as const,
     side: 'right' as const,
     start: { flow: 'body', block: index, line: 0, ...(id === undefined ? {} : { id }) },
-    fingerprint: `page-${index}`,
+    fingerprint: `page-${String(index)}`,
   }))
   return Plan.parseStructure({
     version: PLAN_VERSION,

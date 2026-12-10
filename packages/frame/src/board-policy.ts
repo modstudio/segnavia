@@ -13,7 +13,6 @@ import {
   type MeasuredSize,
   MIN_BOARD_ZOOM,
   PAGE_OR_PRINTED_KINDS,
-  type Page,
   type PixelSize,
   type Point,
   pageOrPrintedFromDocument,
@@ -85,11 +84,12 @@ export type AssetResolver = ResolvePlacement<ResolvedAsset>
 export type AssetPlacementsOptions = PlacementsOptions<ResolvedAsset>
 
 type CheckedResolvedBase = Omit<ResolvedBase, 'designedCover'> & { designedCover?: ParsedDesignedCover }
+type LoweredPage = ReturnType<typeof pageOrPrintedFromDocument>
 
 export type CheckedResolvedBoardItem =
   | (CheckedResolvedBase & { kind: 'deck'; deck: Deck; resolveSlide?: ControllerOptions['resolveSlide']; base?: string })
-  | (CheckedResolvedBase & { kind: 'page'; page: Page; size: PixelSize })
-  | (CheckedResolvedBase & { kind: 'paper'; pages: Page[]; imposition: ImpositionInput; size: PixelSize })
+  | (CheckedResolvedBase & { kind: 'page'; page: LoweredPage; size: PixelSize })
+  | (CheckedResolvedBase & { kind: 'paper'; pages: LoweredPage[]; imposition: ImpositionInput; size: PixelSize })
   | (CheckedResolvedBase & { kind: 'book'; view: BookViewInput; size: PixelSize })
   | (CheckedResolvedBase & { kind: 'image'; src: string; width: number; height: number })
   | (CheckedResolvedBase & { kind: 'shot'; src: string; width: number; height: number })

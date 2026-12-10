@@ -39,11 +39,11 @@ export interface DocumentDayContexts {
 
 export interface DocumentDayContextOptions {
   moment: number
-  hostMoment?: number
-  hostZone?: Zone
-  anchors?: AnchorSource
-  slots?: SlotsOptions
-  refuseMixedResolvedDays?: boolean
+  hostMoment?: number | undefined
+  hostZone?: Zone | undefined
+  anchors?: AnchorSource | undefined
+  slots?: SlotsOptions | undefined
+  refuseMixedResolvedDays?: boolean | undefined
   signal: AbortSignal
 }
 

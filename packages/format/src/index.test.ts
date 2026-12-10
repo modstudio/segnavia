@@ -270,6 +270,17 @@ describe('limits', () => {
 
 import { firstStrongDirection, languageDirection, resolveDirection, textDirection } from './index.ts'
 
+function embeddedDirection() {
+  const embedded: unknown = new Function(`return (${textDirection.toString()});`)()
+  if (typeof embedded !== 'function') throw new Error('the direction script did not return a function')
+  return (dir: Direction | undefined, lang: string | undefined, sample: string): string => {
+    const result: unknown = Reflect.apply(embedded, undefined, [dir, lang, sample])
+    if (result === null || result === undefined) return 'ltr'
+    if (typeof result !== 'string') throw new Error('the direction script returned an invalid value')
+    return result
+  }
+}
+
 describe('direction', () => {
   test('the first strong letter decides; digits and punctuation do not', () => {
     expect(firstStrongDirection('12, "שלום" world')).toBe('rtl')
@@ -288,14 +299,7 @@ describe('direction', () => {
   test('textDirection is self-contained for script embedding', () => {
     expect(languageDirection('')).toBeNull()
     expect(languageDirection('yi')).toBe('rtl')
-    const embedded: unknown = new Function(`return (${textDirection.toString()});`)()
-    if (typeof embedded !== 'function') throw new Error('the direction script did not return a function')
-    const run = (dir: Direction | undefined, lang: string | undefined, sample: string): string => {
-      const result: unknown = Reflect.apply(embedded, undefined, [dir, lang, sample])
-      if (result !== null && result !== undefined && typeof result !== 'string')
-        throw new Error('the direction script returned an invalid value')
-      return result ?? 'ltr'
-    }
+    const run = embeddedDirection()
     expect(run('ltr', 'he', 'שלום')).toBe(resolveDirection('ltr', 'he', 'שלום'))
     expect(run('auto', 'he-IL', 'Hello')).toBe(resolveDirection('auto', 'he-IL', 'Hello'))
     expect(run(undefined, undefined, 'שלום')).toBe(resolveDirection(undefined, undefined, 'שלום'))

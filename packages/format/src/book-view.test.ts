@@ -2,6 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import { isRecord } from './closed-object.ts'
 import { BookView, jsonSchemas } from './index.ts'
 
+function bookViewSchema() {
+  const schema = jsonSchemas()['bookView']
+  if (!isRecord(schema)) throw new Error('the book view JSON Schema needs an object root')
+  const properties = Object.entries(schema).find(([field]) => field === 'properties')?.[1]
+  if (!isRecord(properties)) throw new Error('the book view JSON Schema needs properties')
+  const required = Object.entries(schema).find(([field]) => field === 'required')?.[1]
+  return { properties, required }
+}
+
 describe('book view', () => {
   test('parses a minimal view with scripts refused', () => {
     expect(BookView.parse({ html: '<main>Book</main>' })).toEqual({ html: '<main>Book</main>', scripts: 'refuse' })
@@ -64,11 +73,8 @@ describe('book view', () => {
   })
 
   test('exports its unresolved JSON Schema', () => {
-    const schema = jsonSchemas()['bookView']
-    if (!isRecord(schema)) throw new Error('the book view JSON Schema needs an object root')
-    const properties = schema['properties']
-    if (!isRecord(properties)) throw new Error('the book view JSON Schema needs properties')
-    expect(schema['required']).toEqual(['html'])
+    const { properties, required } = bookViewSchema()
+    expect(required).toEqual(['html'])
     expect(properties).toHaveProperty('scripts')
     expect(properties).toHaveProperty('pagination')
     expect(properties).toHaveProperty('flow')

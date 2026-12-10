@@ -5,6 +5,21 @@ import { Document } from './document.ts'
 import { jsonSchemas } from './json-schemas.ts'
 import { FillValues } from './slots.ts'
 
+function schemaObjects(value: unknown): Record<string, unknown>[] {
+  if (Array.isArray(value)) return value.flatMap(schemaObjects)
+  if (!isRecord(value)) return []
+  return [value, ...Object.values(value).flatMap(schemaObjects)]
+}
+
+function schemaNode(value: unknown, nodeType: string): Record<string, unknown> | undefined {
+  return schemaObjects(value).find((object) => {
+    const properties = Object.entries(object).find(([field]) => field === 'properties')?.[1]
+    if (!isRecord(properties)) return false
+    const type = Object.entries(properties).find(([field]) => field === 'type')?.[1]
+    return isRecord(type) && Object.entries(type).some(([field, held]) => field === 'const' && held === nodeType)
+  })
+}
+
 describe('Document closed objects', () => {
   test('refuses unknown keys throughout the document model with their full paths', () => {
     const root = { type: 'document' as const, kind: 'book' as const, title: 'Book', mode: 'continuous' as const }
@@ -111,24 +126,9 @@ describe('Document closed objects', () => {
   test('exports nested closed nodes in the document JSON Schema', () => {
     const schemas = jsonSchemas()
     expect(schemas).toHaveProperty('document')
-    const objects = (value: unknown): Record<string, unknown>[] => {
-      if (Array.isArray(value)) return value.flatMap(objects)
-      if (!isRecord(value)) return []
-      return [value, ...Object.values(value).flatMap(objects)]
-    }
-    const flowNode = objects(schemas['document']).find((object) => {
-      const properties = object['properties']
-      if (!isRecord(properties)) return false
-      const type = properties['type']
-      return isRecord(type) && type['const'] === 'flow'
-    })
+    const flowNode = schemaNode(schemas['document'], 'flow')
     expect(flowNode?.['additionalProperties']).toBeFalse()
-    const slideNode = objects(schemas['document']).find((object) => {
-      const properties = object['properties']
-      if (!isRecord(properties)) return false
-      const type = properties['type']
-      return isRecord(type) && type['const'] === 'slide'
-    })
+    const slideNode = schemaNode(schemas['document'], 'slide')
     expect(slideNode?.['properties']).toHaveProperty('title')
     for (const legacy of ['deck', 'page', 'book', 'board']) expect(schemas).not.toHaveProperty(legacy)
   })

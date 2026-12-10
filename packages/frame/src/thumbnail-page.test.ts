@@ -16,8 +16,7 @@ test('a thumbnail page frame carries approved image origins in its CSP', async (
   const serveFrame = () => '/frames/page'
   const attributes = new Set<string>()
   const load = (page: Page) => {
-    if (page.body === undefined) throw new Error('a sectioned page cannot load as a thumbnail page')
-    const html = 'html' in page.body ? page.body.html : ''
+    const html = thumbnailBodyHtml(page)
     srcdoc = frameDocument(html, { scripts: 'refuse', nonce: 'test', origins: pageElement.origins })
   }
   const pageElement = {
@@ -78,3 +77,8 @@ test('a thumbnail page frame carries approved image origins in its CSP', async (
     else Reflect.deleteProperty(globalThis, 'document')
   }
 })
+
+function thumbnailBodyHtml(page: Page): string {
+  if (page.body === undefined) throw new Error('a sectioned page cannot load as a thumbnail page')
+  return 'html' in page.body ? page.body.html : ''
+}

@@ -3,7 +3,7 @@ import { soundCover } from './sound-cover.ts'
 
 function htmlOf(input: Parameters<typeof soundCover>[0]): string {
   const body = soundCover(input).page.body
-  if (body === undefined || !('html' in body)) throw new Error('expected stored HTML')
+  if (!('html' in body)) throw new Error('expected stored HTML')
   return body.html
 }
 

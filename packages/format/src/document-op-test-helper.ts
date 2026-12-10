@@ -169,28 +169,33 @@ function setDefinitionSample(
   candidate['defaultEdition'] = 'default'
 }
 
-export function generatedCandidateDocuments(seed: number): DocumentValue[] {
-  const candidates: unknown[] = []
-  for (const type of Object.keys(DOCUMENT_NODE_MODEL)) {
-    if (!isDocumentNodeType(type)) continue
-    const collection = nodeModel(type)?.collection
-    for (const kind of DOCUMENT_KINDS) {
-      const profile = DOCUMENT_PROFILES[kind]
-      const candidate = base(kind, seed)
-      if (collection !== undefined && includes(profile.definitions, collection)) {
-        setDefinitionSample(candidate, collection, type, seed)
-      } else if (!collection && includes(profile.children, type)) {
-        candidate['children'] =
-          kind === 'book' && type === 'contents'
-            ? [
-                { type: 'division', name: 'front', children: [DOCUMENT_NODE_SAMPLES.contents(seed)] },
-                { type: 'division', name: 'body', children: [DOCUMENT_NODE_SAMPLES.flow(seed + 1)] },
-              ]
-            : [childForKind(type, kind, seed)]
-      } else continue
-      candidates.push(candidate)
-    }
+function candidateDocument(type: DocumentNodeType, kind: DocumentKind, seed: number): Record<string, unknown> | undefined {
+  const profile = DOCUMENT_PROFILES[kind]
+  const candidate = base(kind, seed)
+  const collection = nodeModel(type)?.collection
+  if (collection !== undefined && includes(profile.definitions, collection)) {
+    setDefinitionSample(candidate, collection, type, seed)
+    return candidate
   }
+  if (collection !== undefined || !includes(profile.children, type)) return undefined
+  candidate['children'] =
+    kind === 'book' && type === 'contents'
+      ? [
+          { type: 'division', name: 'front', children: [DOCUMENT_NODE_SAMPLES.contents(seed)] },
+          { type: 'division', name: 'body', children: [DOCUMENT_NODE_SAMPLES.flow(seed + 1)] },
+        ]
+      : [childForKind(type, kind, seed)]
+  return candidate
+}
+
+export function generatedCandidateDocuments(seed: number): DocumentValue[] {
+  const candidates = Object.keys(DOCUMENT_NODE_MODEL).flatMap((type) => {
+    if (!isDocumentNodeType(type)) return []
+    return DOCUMENT_KINDS.flatMap((kind) => {
+      const candidate = candidateDocument(type, kind, seed)
+      return candidate === undefined ? [] : [candidate]
+    })
+  })
   return candidates.flatMap((candidate) => {
     const result = Document.safeParse(candidate)
     return result.success ? [result.data] : []

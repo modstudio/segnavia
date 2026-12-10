@@ -25,6 +25,12 @@ const board: Board = {
   sections: [{ id: 'section', title: 'Section', rectangle: { x: 0, y: 0, width: 300, height: 200 }, items: ['one'] }],
 }
 
+function firstLabel(value: Board) {
+  const label = value.labels[0]
+  if (label === undefined) throw new Error('the board fixture needs a label')
+  return label
+}
+
 describe('board edits', () => {
   test('moves items and sections without changing the input', () => {
     expect(moveItems(board, ['one'], { x: 4, y: -2 }).items[0]).toMatchObject({ x: 14, y: 18 })
@@ -59,9 +65,7 @@ describe('board edits', () => {
 
   test('clamps a crossed label handle and centralizes width removal', () => {
     expect(resizeLabel(board, 'label', 500, 80).labels[0]).toMatchObject({ x: 380 - LABEL_MIN_WIDTH, width: LABEL_MIN_WIDTH })
-    const label = board.labels[0]
-    if (label === undefined) throw new Error('the board fixture needs a label')
-    expect(withLabelWidth(label, undefined)).toEqual({
+    expect(withLabelWidth(firstLabel(board), undefined)).toEqual({
       id: 'label',
       text: 'עברית',
       x: 300,

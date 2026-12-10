@@ -47,6 +47,30 @@ const pageDocument = ({ html = '', id, lang, dir, scripts, brand, print }: PageD
 const coverInput = (html = '<h1>Cover</h1>') => ({ page: pageDocument({ html }) })
 const cover = (html = '<h1>Cover</h1>') => Cover.parse(coverInput(html))
 
+function recordField(record: Record<string, unknown>, name: string): unknown {
+  return Object.entries(record).find(([field]) => field === name)?.[1]
+}
+
+function drawingVersions(value: unknown): { cover: number; image: number } {
+  if (!isRecord(value)) throw new Error('drawing-inputs.json needs an object root')
+  const coverVersion = recordField(value, 'cover')
+  const imageVersion = recordField(value, 'image')
+  if (typeof coverVersion !== 'number' || typeof imageVersion !== 'number') throw new Error('drawing versions need numbers')
+  return { cover: coverVersion, image: imageVersion }
+}
+
+function storedCoverHtml(parsed: Cover): string {
+  if (!('html' in parsed.page.body)) throw new Error('the cover page body was not stored HTML')
+  return parsed.page.body.html
+}
+
+function coverSchemaPage(value: unknown): unknown {
+  if (!isRecord(value)) throw new Error('the cover JSON Schema needs an object root')
+  const properties = recordField(value, 'properties')
+  if (!isRecord(properties)) throw new Error('the cover JSON Schema needs properties')
+  return recordField(properties, 'page')
+}
+
 const motif = (key: string, revision = '1'): Motif => ({
   key,
   revision,
@@ -59,12 +83,9 @@ const motif = (key: string, revision = '1'): Motif => ({
 describe('Cover', () => {
   test('publishes drawing versions for cover, page and slide pictures', async () => {
     const drawingInputRecord: unknown = await Bun.file(new URL('../../../drawing-inputs.json', import.meta.url)).json()
-    if (!isRecord(drawingInputRecord)) throw new Error('drawing-inputs.json needs an object root')
-    const coverVersion = drawingInputRecord['cover']
-    const imageVersion = drawingInputRecord['image']
-    if (typeof coverVersion !== 'number' || typeof imageVersion !== 'number') throw new Error('drawing versions need numbers')
-    expect(COVER_DRAWING_VERSION).toBe(coverVersion)
-    expect(IMAGE_DRAWING_VERSION).toBe(imageVersion)
+    const versions = drawingVersions(drawingInputRecord)
+    expect(COVER_DRAWING_VERSION).toBe(versions.cover)
+    expect(IMAGE_DRAWING_VERSION).toBe(versions.image)
   })
 
   test('refuses a named page brand with the cover-specific remedy', () => {
@@ -119,8 +140,7 @@ describe('Cover', () => {
 
   test('resolves a Hebrew page Document without an explicit direction right to left', () => {
     const parsed = Cover.parse({ page: pageDocument({ html: '<p>שלום</p>', lang: 'he' }) })
-    if (parsed.page.body === undefined || !('html' in parsed.page.body)) throw new Error('the cover page body was not stored HTML')
-    expect(pageDirection({ ...parsed.page, html: parsed.page.body.html })).toBe('rtl')
+    expect(pageDirection({ ...parsed.page, html: storedCoverHtml(parsed) })).toBe('rtl')
   })
 
   test('refuses a markdown page body with the stored HTML remedy', () => {
@@ -157,9 +177,7 @@ describe('Cover', () => {
   })
 
   test('publishes the page Document input in the cover JSON Schema', () => {
-    const schema = jsonSchemas()['cover']
-    if (!isRecord(schema) || !isRecord(schema['properties'])) throw new Error('the cover JSON Schema needs properties')
-    expect(schema['properties']['page']).toMatchObject({
+    expect(coverSchemaPage(jsonSchemas()['cover'])).toMatchObject({
       type: 'object',
       properties: { type: { const: 'document' }, kind: expect.any(Object) },
     })

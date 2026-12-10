@@ -8,7 +8,8 @@ function expectRenameIssue(input: Record<string, unknown>, path: (string | numbe
   expect(result.success).toBe(false)
   if (result.success) return
   if (!(result.error instanceof ZodError)) throw new Error('expected a Zod refusal')
-  expect(result.error.issues).toContainEqual(expect.objectContaining({ path, message }))
+  const issues: unknown = result.error.issues
+  expect(issues).toContainEqual(expect.objectContaining({ path, message }))
 }
 
 const bookDocument = (overrides: Record<string, unknown>) => ({

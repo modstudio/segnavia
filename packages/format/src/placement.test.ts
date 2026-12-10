@@ -3,6 +3,7 @@ import { jsonSchemas } from './index.ts'
 import { Media } from './media.ts'
 import { Placement } from './placement.ts'
 import { PlacementRefusedError } from './placement-refusal.ts'
+import { reflectCall } from './reflect-call-test-helper.ts'
 
 describe('Placement', () => {
   test.each([
@@ -37,7 +38,7 @@ describe('Placement', () => {
   })
 
   test('refuses a container absent from the acceptance table', () => {
-    const parse = () => Reflect.apply(Placement.parse, Placement, [{ kind: 'media', address: 'image' }, 'canvas'])
+    const parse = () => reflectCall(Placement.parse, Placement, [{ kind: 'media', address: 'image' }, 'canvas'])
     expect(parse).toThrow(PlacementRefusedError)
     expect(parse).toThrow(/container could not be accepted: canvas.*board, book, page, deck, paper.*clear this refusal/)
   })

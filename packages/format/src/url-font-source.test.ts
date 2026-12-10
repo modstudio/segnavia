@@ -5,6 +5,11 @@ import { urlFontSource } from './url-font-source.ts'
 const catalog = { body: { family: 'Body', faces: [{ src: 'body.woff2', format: 'woff2' as const }] } } satisfies FontCatalog
 const signal = AbortSignal.any([])
 
+function errorMessage(value: unknown): string {
+  if (!(value instanceof Error)) throw new Error('expected a font source error')
+  return value.message
+}
+
 describe('urlFontSource', () => {
   test('resolves against baseUrl, uses the host fetch, and caches', async () => {
     let requested: string | undefined
@@ -43,9 +48,8 @@ describe('urlFontSource', () => {
     )
     const error = await source.font('body', { signal }).catch((reason: unknown) => reason)
     expect(error).toBeInstanceOf(Error)
-    if (!(error instanceof Error)) throw new Error('expected a font source error')
-    expect(error.message).toContain('https://fonts.example/body.woff2')
-    expect(error.message).not.toMatch(/user|pass|token|secret|#face/)
+    expect(errorMessage(error)).toContain('https://fonts.example/body.woff2')
+    expect(errorMessage(error)).not.toMatch(/user|pass|token|secret|#face/)
   })
 
   test('stops a streaming response at the per-face cap', async () => {
