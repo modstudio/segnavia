@@ -90,6 +90,10 @@ another tool's API.
 - A source file stops at ESLint's `max-lines` cap of 300 code lines. A file
   over the cap may shrink but never grow: split out a concern rather than
   add to it, and never raise the cap.
+- Meet a size cap (`max-lines`, `max-lines-per-function`, `max-len`, complexity)
+  by restructuring the code, never by compressing it. Joining statements,
+  packing expressions onto one line, dropping blank lines, or shortening names
+  to get under a cap hides the problem the cap measures.
 
 ## Headless first
 
