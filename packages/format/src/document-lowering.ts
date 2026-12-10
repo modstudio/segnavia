@@ -3,13 +3,10 @@ import { Book, type Book as BookValue } from './book.ts'
 import { defined, withoutFields } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
 import { Document, type DocumentInput, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
-import { documentBookProjection, documentSectionFields } from './document-book-items.ts'
-import { DOCUMENT_PROFILES } from './document-profile.ts'
+import { documentBookProjection } from './document-book-items.ts'
+import { printedSectionEntries } from './document-printed-lowering.ts'
 import { Page, type Page as PageValue } from './page.ts'
-import type { PrintedPages } from './printed-pages.ts'
-import { recordExpansion } from './record-expansion.ts'
 import type { Brand } from './style-sheet.ts'
-import { plainText } from './text-run.ts'
 
 type ParsedNode = DocumentValue['children'][number]
 type ShapeNode = DocumentShapeValue['children'][number]
@@ -135,81 +132,7 @@ export function bookFromDocument(document: DocumentValue, brand?: Brand): BookVa
   return Book.parse(bookInputFromDocument(document, brand))
 }
 
-export interface PrintedSectionEntry {
-  value: NonNullable<PrintedPages['sections']>[number]
-  path: (string | number)[]
-}
-
-function printedPageHtml(node: Extract<DocumentShapeValue['children'][number], { type: 'page' }>): string {
-  if (node.body && 'html' in node.body) return node.body.html
-  throw new Error('a printed designed page needs an HTML body; provide body.html to clear this refusal')
-}
-
-export function printedSectionEntries(document: DocumentShapeValue): PrintedSectionEntry[] {
-  const expanded = recordExpansion(document)
-  return document.children.flatMap((node, index): PrintedSectionEntry[] => {
-    const path = ['children', index]
-    if (node.type === 'record') {
-      const section = expanded.get(node)
-      if (!section) throw new Error('record expansion was not established during lowering')
-      return [
-        {
-          path,
-          value: {
-            ...section,
-            id: section.id ?? `children.${String(index)}`,
-            ...(section.recordTemplate
-              ? { recordTemplate: { name: section.recordTemplate.name, slots: section.recordTemplate.slots.map(({ key }) => ({ key })) } }
-              : {}),
-          },
-        },
-      ]
-    }
-    if (node.type === 'page') {
-      return [
-        {
-          path,
-          value: { id: node.id ?? `children.${String(index)}`, pages: [{ html: printedPageHtml(node) }] },
-        },
-      ]
-    }
-    if (node.type !== 'section') return []
-    const fields = documentSectionFields(node, ['children', index])
-    const pages = node.children.filter((child): child is Extract<typeof child, { type: 'page' }> => child.type === 'page')
-    if (pages.length > 0) {
-      return [
-        {
-          path,
-          value: defined({
-            id: fields.id,
-            title: plainText(fields.title),
-            opens: fields.opens,
-            numbering: fields.numbering,
-            parentRules: fields.parentRules,
-            pageGeometry: fields.pageGeometry,
-            pages: pages.map((page) => ({ html: printedPageHtml(page) })),
-          }),
-        },
-      ]
-    }
-    const flow = node.children[0]
-    if (flow?.type !== 'flow') throw new Error(DOCUMENT_PROFILES.printed.sectionChildren.message)
-    return [
-      {
-        path,
-        value: defined({
-          id: fields.id,
-          title: plainText(fields.title),
-          opens: fields.opens,
-          numbering: fields.numbering,
-          parentRules: fields.parentRules,
-          pageGeometry: fields.pageGeometry,
-          html: flow.html,
-        }),
-      },
-    ]
-  })
-}
+export { type PrintedSectionEntry, printedSectionEntries } from './document-printed-lowering.ts'
 
 function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
   const printed = document.kind === 'printed'
