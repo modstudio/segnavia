@@ -67,7 +67,8 @@ function blockRefusal(block: PaginateBlock, textArea = 'the text area'): Paginat
   return {
     tag: block.tag,
     position: block.position,
-    message: `The ${block.tag} at ${position} could not establish a fit in ${textArea}; ` +
+    message:
+      `The ${block.tag} at ${position} could not establish a fit in ${textArea}; ` +
       'shorten it or increase the text-area height to clear this refusal.',
   }
 }
@@ -120,12 +121,7 @@ function greedyFill(
   return { placed, fragments: notes, index: next }
 }
 
-function forcePlace(
-  input: PaginateBookInput,
-  unit: PaginateUnit,
-  textHeight: number,
-  textArea: string | undefined,
-): PaginatePageFill {
+function forcePlace(input: PaginateBookInput, unit: PaginateUnit, textHeight: number, textArea: string | undefined): PaginatePageFill {
   if (lineTooTall(unit, textHeight)) {
     return { placed: [], fragments: [], index: 0, pending: [], refusal: blockRefusal(unit.block, textArea) }
   }

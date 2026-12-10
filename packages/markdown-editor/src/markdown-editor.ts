@@ -163,11 +163,17 @@ class MarkdownEditorElement extends MarkdownEditorOptionsElement {
     this.resetVisibleEditor()
   }
 
-  protected get optionMode(): MarkdownEditorMode { return this.modeValue }
+  protected get optionMode(): MarkdownEditorMode {
+    return this.modeValue
+  }
 
-  protected get optionRichMount(): HTMLElement { return this.richMount }
+  protected get optionRichMount(): HTMLElement {
+    return this.richMount
+  }
 
-  protected get optionRichStyle(): HTMLStyleElement { return this.richStyle }
+  protected get optionRichStyle(): HTMLStyleElement {
+    return this.richStyle
+  }
 
   run(command: MarkdownEditorCommand, args?: Record<string, unknown>): boolean {
     if (!MARKDOWN_EDITOR_COMMAND_NAMES.has(command)) throw new Error(`Unknown markdown editor command ${JSON.stringify(command)}.`)

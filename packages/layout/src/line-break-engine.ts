@@ -1,13 +1,13 @@
 import {
   adjustment,
   breakpoints,
-  lineStart,
   type Item,
+  lineStart,
   type Node,
   type Options,
   type Pass,
-  prefixes,
   type Penalty,
+  prefixes,
   type Settings,
   solve,
 } from './line-break.ts'
@@ -119,11 +119,4 @@ export function breakLinesWith(
   return output
 }
 
-export const LINE_BREAK_ENGINE_FUNCTIONS = [
-  chunkEnds,
-  chosenNodes,
-  breakPasses,
-  appendLineResults,
-  penaltyBoundary,
-  breakLinesWith,
-]
+export const LINE_BREAK_ENGINE_FUNCTIONS = [chunkEnds, chosenNodes, breakPasses, appendLineResults, penaltyBoundary, breakLinesWith]

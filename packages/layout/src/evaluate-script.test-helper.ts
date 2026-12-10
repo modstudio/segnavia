@@ -31,7 +31,7 @@ function moduleRecord(value: unknown, names: readonly string[], functionsOnly: b
 async function importSource(source: string): Promise<unknown> {
   importSequence += 1
   const uniqueSource = `${source}\n// evaluation ${String(importSequence)}`
-  const moduleUrl = 'data:text/javascript;base64,' + base64Source(uniqueSource)
+  const moduleUrl = `data:text/javascript;base64,${base64Source(uniqueSource)}`
   const loaded: unknown = await import(moduleUrl)
   return loaded
 }

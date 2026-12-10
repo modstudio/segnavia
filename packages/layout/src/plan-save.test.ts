@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Plan as SavedPlan } from '@segnavia/format'
-import { block, flow, input, settings } from './paginate-book.test-helper.ts'
 import { defined, failedReplay, flowingAt, successfulPlan, successfulReplay } from './layout-test-values.test-helper.ts'
+import { block, flow, input, settings } from './paginate-book.test-helper.ts'
 import { planBook } from './plan-book.ts'
 import { replayPlan, savePlan } from './plan-save.ts'
 
@@ -233,7 +233,8 @@ describe('saved book plans', () => {
     expect(replayPlan(changed, saved, numbering)).toEqual({
       ok: false,
       page: secondPage,
-      refusal: `page ${String(secondPage)} no longer matches the plan: page geometry "wide" became undefined; ` +
+      refusal:
+        `page ${String(secondPage)} no longer matches the plan: page geometry "wide" became undefined; ` +
         'compute a new plan to clear this refusal',
     })
   })

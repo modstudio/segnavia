@@ -43,12 +43,7 @@ function columnBeginY(state: ColumnState, placed: PaginateUnit[], index: number)
   return state.cursorBottom + (lineExtent(unit).start - state.cursorGalley)
 }
 
-function columnStack(
-  placed: PaginateUnit[],
-  from: number,
-  to: number,
-  startY: number,
-): { tallest: number; lastBottom: number } {
+function columnStack(placed: PaginateUnit[], from: number, to: number, startY: number): { tallest: number; lastBottom: number } {
   let y = startY
   let tallest = startY
   let lastBottom = startY
@@ -90,11 +85,7 @@ function finishColumnRun(state: ColumnState, placed: PaginateUnit[], bottom: num
   if (bottom > state.lowest) state.lowest = bottom
 }
 
-function layoutColumnRun(
-  state: ColumnState,
-  placed: PaginateUnit[],
-  ...args: [from: number, to: number, columns: number]
-): void {
+function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], ...args: [from: number, to: number, columns: number]): void {
   const [from, to, columns] = args
   const startY = columnBeginY(state, placed, from)
   if (columns <= 1) {

@@ -142,4 +142,3 @@ describe('paginateBook page structures', () => {
     ])
   })
 })
-

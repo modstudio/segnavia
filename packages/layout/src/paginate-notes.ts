@@ -12,11 +12,13 @@ interface NotesContext {
 
 function orderedNotes(context: NotesContext, fragments: PaginatePageNote[]): PaginatePageNote[] {
   if (!context.noteSeries) return fragments
-  return fragments.slice().sort(
-    (left, right) =>
-      (context.seriesOrder.get(left.series) ?? context.noteSeries?.length ?? 0) -
-      (context.seriesOrder.get(right.series) ?? context.noteSeries?.length ?? 0),
-  )
+  return fragments
+    .slice()
+    .sort(
+      (left, right) =>
+        (context.seriesOrder.get(left.series) ?? context.noteSeries?.length ?? 0) -
+        (context.seriesOrder.get(right.series) ?? context.noteSeries?.length ?? 0),
+    )
 }
 
 function noteEnd(context: NotesContext, id: string): number {
@@ -60,9 +62,7 @@ function leftoverFrom(context: NotesContext, fragments: PaginatePageNote[]): Pag
   return orderedNotes(
     context,
     fragments.flatMap((fragment) =>
-      fragment.end < noteEnd(context, fragment.id)
-        ? [makeFragment(context, fragment.id, fragment.end, noteEnd(context, fragment.id))]
-        : [],
+      fragment.end < noteEnd(context, fragment.id) ? [makeFragment(context, fragment.id, fragment.end, noteEnd(context, fragment.id))] : [],
     ),
   )
 }
@@ -100,12 +100,7 @@ function takeContinued(
   return { fragments: orderedNotes(context, fragments), leftover: orderedNotes(context, leftover) }
 }
 
-function fitNote(
-  context: NotesContext,
-  trial: PaginateUnit[],
-  fragments: PaginatePageNote[],
-  id: string,
-): PaginatePageNote | undefined {
+function fitNote(context: NotesContext, trial: PaginateUnit[], fragments: PaginatePageNote[], id: string): PaginatePageNote | undefined {
   const total = noteEnd(context, id)
   if (total === 0) return undefined
   const whole = makeFragment(context, id, 0, total)

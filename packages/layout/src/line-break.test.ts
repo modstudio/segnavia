@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 import type { Box, Glue, Penalty } from './line-break.ts'
 import { breakLines, breakLinesScript } from './line-break.ts'
-import { evaluateScript } from './evaluate-script.test-helper.ts'
 
 const box = (width: number): Box => ({ type: 'box', width })
 const glue = (width = 1, stretch = 1, shrink = 1): Glue => ({ type: 'glue', width, stretch, shrink })
@@ -36,10 +36,7 @@ function generatedBreakFixtures() {
     const widths = caseIndex % 3 === 0 ? [firstMeasure, firstMeasure + 3, firstMeasure - 2] : [firstMeasure]
     return { items, widths }
   })
-  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [
-    box(1 + (index % 3)),
-    glue(1, 8, 1),
-  ]).flat()
+  const chunked: (Box | Glue | Penalty)[] = Array.from({ length: 30 }, (_, index) => [box(1 + (index % 3)), glue(1, 8, 1)]).flat()
   chunked.push(box(2), penalty(Number.NEGATIVE_INFINITY))
   return { generated, chunked }
 }

@@ -13,7 +13,10 @@ function restoreGlobal(name: 'document' | 'FontFace', descriptor: PropertyDescri
 }
 
 async function rejection(promise: Promise<unknown>): Promise<Error> {
-  const error = await promise.then(() => undefined, (reason: unknown) => reason)
+  const error = await promise.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  )
   if (!(error instanceof Error)) throw new Error('expected registration to reject with an error')
   return error
 }

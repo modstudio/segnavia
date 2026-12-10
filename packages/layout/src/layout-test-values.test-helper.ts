@@ -7,10 +7,7 @@ export function defined<T>(value: T | undefined, message = 'Expected fixture val
   return value
 }
 
-export function flowingAt(
-  measurements: Measurements,
-  index: number,
-): Exclude<Measurements['flows'][number], { kind: 'fixed' }> {
+export function flowingAt(measurements: Measurements, index: number): Exclude<Measurements['flows'][number], { kind: 'fixed' }> {
   const flow = measurements.flows[index]
   if (flow === undefined || flow.kind === 'fixed') throw new Error('Expected a flowing fixture.')
   return flow

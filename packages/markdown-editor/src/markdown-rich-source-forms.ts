@@ -6,7 +6,8 @@ import {
   type RenderContext,
   renderNestedMarkdownContent,
 } from '@tiptap/core'
-import { richJsonAttr, richJsonAttrs, type RichJsonAttrs } from './markdown-rich-json.ts'
+import { type RichJsonAttrs, richJsonAttr, richJsonAttrs } from './markdown-rich-json.ts'
+
 export { tableRowSourceAttributes, tableSourceExtension } from './markdown-rich-table-source.ts'
 
 interface Token {
@@ -244,10 +245,8 @@ function extendListItem(extension: AnyExtension): AnyExtension {
         node,
         helpers,
         () => {
-          if (context.parentType === 'bulletList')
-            return `${parentAttrs(context).sourceBulletMarker ?? '-'} `
-          if (context.parentType === 'orderedList')
-            return orderedMarker({ ...parentAttrs(context), ...nodeAttrs(node) }, context.index)
+          if (context.parentType === 'bulletList') return `${parentAttrs(context).sourceBulletMarker ?? '-'} `
+          if (context.parentType === 'orderedList') return orderedMarker({ ...parentAttrs(context), ...nodeAttrs(node) }, context.index)
           return '- '
         },
         context,
@@ -295,4 +294,3 @@ export function taskItemSourceExtension(extension: AnyExtension): AnyExtension {
     },
   })
 }
-

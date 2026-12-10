@@ -1,4 +1,4 @@
-import { PAGINATE_BOOK_FILL_FUNCTIONS, fillPage, variablesForPages } from './paginate-book-fill.ts'
+import { fillPage, PAGINATE_BOOK_FILL_FUNCTIONS, variablesForPages } from './paginate-book-fill.ts'
 import { PAGINATE_COLUMN_FUNCTIONS, paginateColumns } from './paginate-columns.ts'
 import { internalWindowEdge, lineExtent } from './paginate-extent.ts'
 import { PAGINATE_KEEP_FUNCTIONS, paginateKeeps } from './paginate-keeps.ts'
@@ -34,9 +34,8 @@ function paginateBookWithPageFace(
   faceOf: (index: number, direction: 'ltr' | 'rtl') => { face: 'recto' | 'verso'; side: 'left' | 'right' },
   paginate: typeof paginateSequence,
 ): PaginateBookResult {
-  const pageFiller = (
-    ...args: Parameters<typeof fillPage> extends [unknown, ...infer Rest] ? Rest : never
-  ): ReturnType<typeof fillPage> => fillPage(input, ...args)
+  const pageFiller = (...args: Parameters<typeof fillPage> extends [unknown, ...infer Rest] ? Rest : never): ReturnType<typeof fillPage> =>
+    fillPage(input, ...args)
   return variablesForPages(input, paginate(input, pageFiller, faceOf))
 }
 
@@ -76,15 +75,18 @@ const EMBEDDED_PARENT_RULE_LISTS = [
 
 export function paginateScript(): string {
   const defaultLists = EMBEDDED_PARENT_RULE_LISTS.map(([name, rules]) => `var ${name}=${JSON.stringify(rules)};`).join('')
-  const embeddedDefaults = "function defaultParentRules(kind,role){" +
+  const embeddedDefaults =
+    'function defaultParentRules(kind,role){' +
     "if(kind==='fixed'&&role!=='body')return DESIGNED_PARENT_RULES;" +
     "if(kind==='fixed')return TEMPLATED_PARENT_RULES;return FLOWING_PARENT_RULES;}"
   const sequenceFunctions = PAGINATE_SEQUENCE_FUNCTIONS.map((fn) => fn.toString()).join('\n')
-  return `${defaultLists}${embeddedDefaults}var ${defaultParentRules.name}=defaultParentRules;\n` +
+  return (
+    `${defaultLists}${embeddedDefaults}var ${defaultParentRules.name}=defaultParentRules;\n` +
     `var pageFace=${pageFace.toString()};var ${pageFace.name}=pageFace;\n` +
     `${PAGINATE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}\nvar selectParent=${selectParent.name};\n` +
     `${sequenceFunctions}\nvar paginateSequence=${paginateSequence.toString()};\n` +
     `var paginateBookWithPageFace=${paginateBookWithPageFace.toString()};` +
     'var paginateBook=function(input){return paginateBookWithPageFace(input,pageFace,paginateSequence);};' +
     `var ${paginateBook.name}=paginateBook;`
+  )
 }

@@ -53,16 +53,20 @@ function windowLines(
 }
 
 export function numberLinesScript(): string {
-  return `${windowAnchorTop.toString()}\n${windowLines.toString()}\n${restartLineCounter.toString()}\n` +
+  return (
+    `${windowAnchorTop.toString()}\n${windowLines.toString()}\n${restartLineCounter.toString()}\n` +
     `${appendCountedWindowLines.toString()}\n` +
     `${countedPlanLines.toString()}\n${resolveMarginSide.toString()}\n${numberLabel.toString()}\n` +
     `${emptyPageLineNumbers.toString()}\n${numberLines.toString()}\nvar numberLines=${numberLines.name};`
+  )
 }
 
 export function lineKeyedLabelsScript(): string {
-  return `${windowLines.toString()}\n${restartLineCounter.toString()}\n${appendCountedWindowLines.toString()}\n` +
+  return (
+    `${windowLines.toString()}\n${restartLineCounter.toString()}\n${appendCountedWindowLines.toString()}\n` +
     `${countedPlanLines.toString()}\n` +
     `${lineKeyedLabels.toString()}\nvar lineKeyedLabels=${lineKeyedLabels.name};`
+  )
 }
 
 export function resolveMarginSide(
@@ -150,7 +154,8 @@ export function lineKeyedLabels(measurements: Measurements, plan: Plan, settings
       if (matched) return { id: anchor.id, value: matched.value }
       return {
         id: anchor.id,
-        refusal: `line-keyed note ${anchor.id} starts on a line that line numbering does not count; ` +
+        refusal:
+          `line-keyed note ${anchor.id} starts on a line that line numbering does not count; ` +
           'move its lemma to a counted text line or remove line keying to clear this refusal',
       }
     }),

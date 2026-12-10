@@ -6,9 +6,9 @@ import {
   needsOpeningBlank,
   notesOnlyOpeningPage,
   openingOf,
-  pagesRefusal,
   type PaginateSequenceContext,
   type PaginateSequenceState,
+  pagesRefusal,
   sequencePageHeight,
   sequenceSelected,
   unitsOf,
@@ -29,17 +29,12 @@ import type {
   PaginateFlow,
   PaginatePageFill,
   PaginatePageNote,
-  PaginateSequence as Sequence,
   PaginateUnit,
+  PaginateSequence as Sequence,
 } from './paginate-types.ts'
 import { finishedPaginateResult } from './parent-selection.ts'
 
-function paginatePart(
-  context: PaginateSequenceContext,
-  flows: PaginateFlow[],
-  part: Sequence,
-  physicalOffset = 0,
-): PaginateBookResult {
+function paginatePart(context: PaginateSequenceContext, flows: PaginateFlow[], part: Sequence, physicalOffset = 0): PaginateBookResult {
   const state: PaginateSequenceState = { part, pages: [], physicalOffset }
   let continued: PaginatePageNote[] = []
   let previous: PaginateFlow | undefined

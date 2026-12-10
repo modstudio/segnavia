@@ -5,10 +5,10 @@ import { safeMarkdownUrl } from '@segnavia/html'
 import { type AnyExtension, Editor, type JSONContent, type Node as TiptapNode } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { MarkdownEditorLabels } from './markdown-editor-labels.ts'
-import { richJsonAttrs } from './markdown-rich-json.ts'
 import { labelRawInline, type RawInlineIndicator, selectedRawInlineAtom } from './markdown-raw-inline-indication.ts'
 import { type RichEditorState, richEditorState, richKeyboard } from './markdown-rich-commands.ts'
 import { richExtensions } from './markdown-rich-extensions.ts'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 import { LOCKED_BLOCK_NAME, LockedBlock } from './markdown-rich-locked.ts'
 import {
   RAW_INLINE_ATTRIBUTE,

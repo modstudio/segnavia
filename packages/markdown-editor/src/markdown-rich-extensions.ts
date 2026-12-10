@@ -15,9 +15,9 @@ import { MarkdownManager } from '@tiptap/markdown'
 import type { Schema } from '@tiptap/pm/model'
 import StarterKit from '@tiptap/starter-kit'
 import { Marked, type marked } from 'marked'
+import { richJsonAttrs } from './markdown-rich-json.ts'
 import { LockedBlock } from './markdown-rich-locked.ts'
 import { rawInline } from './markdown-rich-raw-inline.ts'
-import { richJsonAttrs } from './markdown-rich-json.ts'
 import {
   listSourceAttributes,
   sourceFormStarterExtensions,
@@ -62,9 +62,7 @@ function objectValue(value: object, name: string): unknown {
 function isTaskListItemToken(value: unknown): value is TaskListItemToken {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return (
-    typeof objectValue(value, 'raw') === 'string' &&
-    typeof objectValue(value, 'text') === 'string' &&
-    objectValue(value, 'task') === true
+    typeof objectValue(value, 'raw') === 'string' && typeof objectValue(value, 'text') === 'string' && objectValue(value, 'task') === true
   )
 }
 

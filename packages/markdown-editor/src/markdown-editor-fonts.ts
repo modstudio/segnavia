@@ -1,9 +1,4 @@
-import {
-  type AppFont,
-  type FontFace as FontFaceData,
-  type FontReference,
-  fontManifestWithReferences,
-} from '@segnavia/format'
+import { type AppFont, type FontFace as FontFaceData, type FontReference, fontManifestWithReferences } from '@segnavia/format'
 import {
   appNames,
   FontRefusedError,
@@ -28,6 +23,11 @@ function missingAppFont(name: string): FontRefusedError {
   )
 }
 
+function removeRegisteredFonts(element: HTMLElement, loaded: readonly FontFace[], properties: readonly string[]): void {
+  for (const face of loaded) document.fonts.delete(face)
+  for (const property of properties) element.style.removeProperty(property)
+}
+
 export async function registerMarkdownEditorFonts(
   element: HTMLElement,
   references: FontReference[],
@@ -40,14 +40,14 @@ export async function registerMarkdownEditorFonts(
     refuseMissingFontSource(converted.manifest, converted.undeclared, 'markdown editor')
     return () => undefined
   }
-  const app = new Map<string, AppFont>(), loaded: FontFace[] = []
-  const properties: string[] = []
+  const app = new Map<string, AppFont>(),
+    loaded: FontFace[] = [],
+    properties: string[] = []
   let cleaned = false
   const cleanup = () => {
     if (cleaned) return
     cleaned = true
-    for (const face of loaded) document.fonts.delete(face)
-    for (const property of properties) element.style.removeProperty(property)
+    removeRegisteredFonts(element, loaded, properties)
   }
   signal.addEventListener('abort', cleanup, { once: true })
   try {

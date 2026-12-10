@@ -1,12 +1,6 @@
-import {
-  type AnyExtension,
-  type JSONContent,
-  type MarkdownParseHelpers,
-  type MarkdownRendererHelpers,
-  type RenderContext,
-} from '@tiptap/core'
-import { meaningfulAttributes } from './markdown-rich-source-attrs.ts'
+import type { AnyExtension, JSONContent, MarkdownParseHelpers, MarkdownRendererHelpers, RenderContext } from '@tiptap/core'
 import { richJsonAttrs } from './markdown-rich-json.ts'
+import { meaningfulAttributes } from './markdown-rich-source-attrs.ts'
 
 interface Token {
   raw?: string | undefined
@@ -75,7 +69,10 @@ function changedRow(source: string, normalized: string, signature: string, row: 
 function tableLines(raw: string): { rows: string[]; delimiter: string; columns: number } {
   const lines = raw.replace(/\n$/, '').split('\n')
   const delimiter = lines[1] ?? ''
-  const columns = delimiter.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').length
+  const columns = delimiter
+    .replace(/^\s*\|/, '')
+    .replace(/\|\s*$/, '')
+    .split('|').length
   return { rows: [lines[0] ?? '', ...lines.slice(2)], delimiter, columns }
 }
 

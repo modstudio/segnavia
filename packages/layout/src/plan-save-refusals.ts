@@ -8,11 +8,11 @@ export function blockName(measurements: Measurements, start: NonNullable<PlanPag
 }
 
 export function pageRefusal(page: number, block: string): ReplayPlanResult {
+  const clearance = 'compute a new plan to clear this refusal'
   return {
     ok: false,
     page,
-    refusal: `page ${String(page)} no longer matches the plan: block ${block} laid out differently; ` +
-      'compute a new plan to clear this refusal',
+    refusal: `page ${String(page)} no longer matches the plan: block ${block} laid out differently; ${clearance}`,
   }
 }
 
@@ -25,11 +25,11 @@ export function fieldRefusal(page: number, path: string, problem: string): Repla
 }
 
 export function noteRefusal(page: number, id: string): ReplayPlanResult {
+  const clearance = 'compute a new plan to clear this refusal'
   return {
     ok: false,
     page,
-    refusal: `page ${String(page)} no longer matches the plan: note ${id} laid out differently; ` +
-      'compute a new plan to clear this refusal',
+    refusal: `page ${String(page)} no longer matches the plan: note ${id} laid out differently; ${clearance}`,
   }
 }
 
@@ -37,7 +37,8 @@ export function variableRefusal(page: number, name: string): ReplayPlanResult {
   return {
     ok: false,
     page,
-    refusal: `page ${String(page)} no longer matches the plan: variable ${JSON.stringify(name)} resolved differently; ` +
+    refusal:
+      `page ${String(page)} no longer matches the plan: variable ${JSON.stringify(name)} resolved differently; ` +
       'compute a new plan to clear this refusal',
   }
 }

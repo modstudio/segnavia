@@ -200,36 +200,32 @@ describe('lineKeyedLabels', () => {
     ['section', 8],
     ['page', 1],
   ] as const)('uses $0 restart policy, repeats shared lines and keys a wrapping lemma to its start', (restart, expected) => {
-      const { measurements, plan } = fixtures()
-      const flow = flowingAt(measurements, 0)
-      flow.lineNoteAnchors = [
-        { id: 'first', top: 80, block: 1 },
-        { id: 'second', top: 80, block: 1 },
-      ]
-      expect(
-        lineKeyedLabels(measurements, plan, { interval: 5, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' }),
-      ).toEqual([
-        { id: 'first', value: expected },
-        { id: 'second', value: expected },
-      ])
+    const { measurements, plan } = fixtures()
+    const flow = flowingAt(measurements, 0)
+    flow.lineNoteAnchors = [
+      { id: 'first', top: 80, block: 1 },
+      { id: 'second', top: 80, block: 1 },
+    ]
+    expect(lineKeyedLabels(measurements, plan, { interval: 5, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' })).toEqual([
+      { id: 'first', value: expected },
+      { id: 'second', value: expected },
+    ])
   })
 
   test.each([
     ['never', [7, 8]],
     ['page', [7, 1]],
   ] as const)('labels a split block on its first page and continuation under $0 restarts', (restart, expected) => {
-      const { measurements, plan } = fixtures()
-      const flow = flowingAt(measurements, 0)
-      flow.lineNoteAnchors = [
-        { id: 'first-page', top: 70, block: 1 },
-        { id: 'continuation', top: 80, block: 1 },
-      ]
-      expect(
-        lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' }),
-      ).toEqual([
-        { id: 'first-page', value: expected[0] },
-        { id: 'continuation', value: expected[1] },
-      ])
+    const { measurements, plan } = fixtures()
+    const flow = flowingAt(measurements, 0)
+    flow.lineNoteAnchors = [
+      { id: 'first-page', top: 70, block: 1 },
+      { id: 'continuation', top: 80, block: 1 },
+    ]
+    expect(lineKeyedLabels(measurements, plan, { interval: 1, start: 1, restart, area: 'text', side: 'outer', system: 'arabic' })).toEqual([
+      { id: 'first-page', value: expected[0] },
+      { id: 'continuation', value: expected[1] },
+    ])
   })
 
   test('keys a lemma whose start falls inside a line to that containing line', () => {

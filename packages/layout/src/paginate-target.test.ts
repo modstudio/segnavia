@@ -12,11 +12,11 @@ const flowPage = (
 ) => {
   const [flow, role, sectionOpening, windows = [], blank = false] = args
   return {
-  blank,
-  flow,
-  role,
-  sectionOpening,
-  windows,
+    blank,
+    flow,
+    role,
+    sectionOpening,
+    windows,
   }
 }
 

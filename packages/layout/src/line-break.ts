@@ -147,9 +147,7 @@ function adjustmentForRatio(ratio: number): { ratio: number; badness: number } {
   return { ratio, badness: 100 * Math.abs(ratio) ** 3 }
 }
 
-function lineDemerits(
-  ...args: [previous: Node, point: Breakpoint, ratio: number, adjustmentBadness: number, settings: Settings]
-): number {
+function lineDemerits(...args: [previous: Node, point: Breakpoint, ratio: number, adjustmentBadness: number, settings: Settings]): number {
   const [previous, point, ratio, adjustmentBadness, settings] = args
   const base = (settings.linePenalty + adjustmentBadness) ** 2
   const penalty = point.forced ? 0 : Math.sign(point.penalty) * point.penalty ** 2
@@ -299,11 +297,11 @@ export function solve(
 }
 
 const LINE_BREAK_SOLVER_FUNCTIONS = [
-  breakpoints, prefixes, lineStart, breakpointStarts,
-  adjustment, overflowBadness, fitnessClass, adjustmentForRatio,
-  lineDemerits, hasSkippedForced, overfullPastShrink,
-  candidateNode, candidatesAtPoint, survivingNodes, solve,
-]
+  [breakpoints, prefixes, lineStart, breakpointStarts],
+  [adjustment, overflowBadness, fitnessClass, adjustmentForRatio],
+  [lineDemerits, hasSkippedForced, overfullPastShrink],
+  [candidateNode, candidatesAtPoint, survivingNodes, solve],
+].flat()
 
 export function breakLines(
   items: readonly Item[],
@@ -320,5 +318,5 @@ ${LINE_BREAK_SOLVER_FUNCTIONS.map((fn) => fn.toString()).join('\n')}
 ${LINE_BREAK_ENGINE_FUNCTIONS.map((fn) => fn.toString()).join('\n')}
 var breakLines=function(items,widths,options){return ${breakLinesWith.name}(items,widths,options||{},CHUNK_ITEMS,INFINITE_BADNESS)};`
 }
-import { LINE_BREAK_ENGINE_FUNCTIONS, breakLinesWith } from './line-break-engine.ts'
 
+import { breakLinesWith, LINE_BREAK_ENGINE_FUNCTIONS } from './line-break-engine.ts'

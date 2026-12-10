@@ -1,3 +1,5 @@
+export {}
+
 // ProseMirror reads this property while its browser module is evaluated. Other
 // test files can leave a partial document stub in the shared Bun process.
 const documentValue: unknown = Object.getOwnPropertyDescriptor(globalThis, 'document')?.value

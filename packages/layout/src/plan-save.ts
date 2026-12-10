@@ -1,10 +1,4 @@
-import {
-  fingerprintValue,
-  type Measurements,
-  PLAN_VERSION,
-  type PlanPage,
-  type Plan as SavedPlan,
-} from '@segnavia/format'
+import { fingerprintValue, type Measurements, PLAN_VERSION, type PlanPage, type Plan as SavedPlan } from '@segnavia/format'
 import type { BookPlanNumbering } from './book-plan-folios.ts'
 import { pageBlockRange } from './page-block-range.ts'
 import type { PaginateUnit } from './paginate-types.ts'
@@ -23,14 +17,7 @@ import {
   startOf,
   withoutLineBoxes,
 } from './plan-save-fingerprint.ts'
-import {
-  blockName,
-  fieldRefusal,
-  firstDifferingVariable,
-  noteRefusal,
-  pageRefusal,
-  variableRefusal,
-} from './plan-save-refusals.ts'
+import { blockName, fieldRefusal, firstDifferingVariable, noteRefusal, pageRefusal, variableRefusal } from './plan-save-refusals.ts'
 
 export type ReplayPlanResult = { ok: true; plan: BookPlan } | { ok: false; page: number; refusal: string }
 
@@ -41,7 +28,8 @@ function validatePageGeometry(measurements: Measurements, page: PlanPage, pageNu
     return {
       ok: false,
       page: pageNumber,
-      refusal: `page ${String(pageNumber)} no longer matches the plan: page geometry ` +
+      refusal:
+        `page ${String(pageNumber)} no longer matches the plan: page geometry ` +
         `${JSON.stringify(page.pageGeometry)} became ${JSON.stringify(actual)}; compute a new plan to clear this refusal`,
     }
   }
@@ -124,11 +112,7 @@ function validateWindows(measurements: Measurements, page: PlanPage, pageNumber:
   for (const [index, window] of page.windows.entries()) {
     const flow = flowingFlow(measurements, window.flow)
     if (!flow) {
-      return fieldRefusal(
-        pageNumber,
-        `windows.${String(index)}.flow`,
-        `names missing or non-flowing flow ${JSON.stringify(window.flow)}`,
-      )
+      return fieldRefusal(pageNumber, `windows.${String(index)}.flow`, `names missing or non-flowing flow ${JSON.stringify(window.flow)}`)
     }
     if (consumedLines(measurements, { windows: [window] })[0]?.lines.length === 0) {
       return fieldRefusal(pageNumber, `windows.${String(index)}`, `is outside flow ${JSON.stringify(window.flow)} line boxes`)
@@ -159,11 +143,7 @@ function fingerprintRefusal(
   const flow = flowingFlow(measurements, remainder?.flow ?? '')
   const name =
     flow?.blocks[remainder?.block ?? -1]?.id ??
-    (remainder
-      ? `${remainder.flow} block ${String(remainder.block)}`
-      : page.start
-        ? blockName(measurements, page.start)
-        : page.flow)
+    (remainder ? `${remainder.flow} block ${String(remainder.block)}` : page.start ? blockName(measurements, page.start) : page.flow)
   return pageRefusal(pageNumber, name)
 }
 

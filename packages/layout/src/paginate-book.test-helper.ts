@@ -22,7 +22,7 @@ export function block(
     index: number,
     count: number,
     start: number,
-    extra?: Partial<PaginateBlock>,
+    extra?: Partial<Omit<PaginateBlock, 'kind' | 'tag' | 'position' | 'numbered' | 'direction'>>,
   ]
 ): PaginateBlock {
   const [kind, tag, chapter, index, count, start, extra = {}] = args
@@ -66,9 +66,7 @@ export function input(overrides: InputOverrides): PaginateBookInput {
   }
 }
 
-export function win(
-  ...args: [id: string, start: number, end: number, top: number, column?: number, columns?: number]
-): PaginateWindow {
+export function win(...args: [id: string, start: number, end: number, top: number, column?: number, columns?: number]): PaginateWindow {
   const [id, start, end, top, column = 0, columns = 1] = args
   return { flow: id, start, end, top, column, columns }
 }

@@ -2,8 +2,8 @@ import { type Editor, Extension } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import { MARKDOWN_EDITOR_COMMANDS, MARKDOWN_EDITOR_KEYS, type MarkdownEditorCommand } from './markdown-editor-policy.ts'
 import type { MarkdownEditorStateDetail } from './markdown-editor-types.ts'
-import { LOCKED_BLOCK_NAME } from './markdown-rich-locked.ts'
 import { richJsonAttrs } from './markdown-rich-json.ts'
+import { LOCKED_BLOCK_NAME } from './markdown-rich-locked.ts'
 
 type Args = Record<string, unknown> | undefined
 type Apply = (editor: Editor, args: Args) => boolean

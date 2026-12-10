@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { evaluateModuleSource, evaluateScript } from './evaluate-script.test-helper.ts'
 import { hyphenationPoints } from './hyphenate.ts'
 import { layoutScript } from './layout-script.ts'
+import { defined, successfulPlan } from './layout-test-values.test-helper.ts'
 import { breakLines } from './line-break.ts'
 import { block, flow, input, settings } from './paginate-book.test-helper.ts'
 import { paginateScript } from './paginate-book.ts'
@@ -9,15 +10,13 @@ import { defaultParentRules } from './parent-selection.ts'
 import { planBook } from './plan-book.ts'
 import { replayPlan, savePlan } from './plan-save.ts'
 import { planPrintedPages } from './printed-pages.ts'
-import { defined, successfulPlan } from './layout-test-values.test-helper.ts'
 
 function compositionProperty(name: string): string {
   return name === '--segnavia-composer' ? 'paragraph' : ''
 }
 
 function virtualLayoutSource(): string {
-  return `import { layoutScript } from ${JSON.stringify(`${import.meta.dir}/layout-script.ts`)}; ` +
-    'export const script = layoutScript();'
+  return `import { layoutScript } from ${JSON.stringify(`${import.meta.dir}/layout-script.ts`)}; export const script = layoutScript();`
 }
 
 test('paginateScript keeps the module default parent dispatch', async () => {

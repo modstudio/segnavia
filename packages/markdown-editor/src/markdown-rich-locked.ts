@@ -1,5 +1,5 @@
 import { isDiagramFence, isGithubAlertBlock } from '@segnavia/html'
-import { Node, type JSONContent } from '@tiptap/core'
+import { type JSONContent, Node } from '@tiptap/core'
 import { richJsonAttrs } from './markdown-rich-json.ts'
 
 export const LOCKED_BLOCK_NAME = 'lockedBlock'

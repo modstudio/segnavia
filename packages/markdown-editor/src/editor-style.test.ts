@@ -98,9 +98,7 @@ function restoreDocument(descriptor: PropertyDescriptor | undefined): void {
   else Reflect.deleteProperty(globalThis, 'document')
 }
 
-const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)]
-  .map((match) => (match[1] ?? '').trim())
-  .filter(Boolean)
+const selectors = [...EDITOR_CSS.matchAll(/(?:^|[}\n])\s*([^{}@]+)\{/g)].map((match) => (match[1] ?? '').trim()).filter(Boolean)
 const selectorParts = selectors.flatMap((selector) => selector.split(','))
 const colors = EDITOR_CSS.match(/#[0-9a-f]{3,8}\b|rgb\(/gi) ?? []
 

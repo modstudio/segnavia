@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 import { block, flow, input, note, settings, win } from './paginate-book.test-helper.ts'
 import { paginateBook, paginateScript } from './paginate-book.ts'
 import type { PaginateBookInput } from './paginate-types.ts'
-import { evaluateScript } from './evaluate-script.test-helper.ts'
 
 async function rebuilt(): Promise<typeof paginateBook> {
   const embedded = await evaluateScript<{ paginateBook: typeof paginateBook }>(paginateScript(), ['paginateBook'])
@@ -294,7 +294,6 @@ describe('paginateBook', () => {
     expect(pages[1]?.notes).toEqual([{ id: 'n1', series: 'footnote', whole: false, start: 2, end: 4 }])
     expect(pages[2]?.windows[0]?.start).toBe(20)
   })
-
 
   test('paginateScript evaluated in a fresh scope matches the imported function on every fixture', async () => {
     const run = await rebuilt()

@@ -16,13 +16,7 @@ export interface PageSideNotes {
 }
 
 function placePageSideNotes(
-  ...args: [
-    measurements: Measurements,
-    page: Plan['pages'][number],
-    pageIndex: number,
-    settings: SideNotes,
-    result: PageSideNotes[],
-  ]
+  ...args: [measurements: Measurements, page: Plan['pages'][number], pageIndex: number, settings: SideNotes, result: PageSideNotes[]]
 ): void {
   const [measurements, page, pageIndex, settings, result] = args
   for (const window of page.windows) {
@@ -57,7 +51,9 @@ export function stackDownward(items: readonly { top: number; height: number }[],
 }
 
 export function placeSideNotesScript(): string {
-  return `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n` +
+  return (
+    `${windowAnchorTop.toString()}\n${resolveMarginSide.toString()}\n${placePageSideNotes.toString()}\n` +
     `${placeSideNotes.toString()}\n${stackDownward.toString()}\n` +
     `var placeSideNotes=${placeSideNotes.name};var stackDownward=${stackDownward.name};`
+  )
 }

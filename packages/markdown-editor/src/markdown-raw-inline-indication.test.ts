@@ -21,9 +21,7 @@ const StructuralElement = {
   },
 }
 
-function StructuralShadowRoot(): void {
-  return undefined
-}
+function StructuralShadowRoot(): void {}
 
 Object.defineProperty(globalThis, 'Element', { configurable: true, value: StructuralElement })
 Object.defineProperty(globalThis, 'ShadowRoot', { configurable: true, value: StructuralShadowRoot })

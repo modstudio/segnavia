@@ -105,8 +105,7 @@ export abstract class MarkdownEditorOptionsElement extends HTMLElement {
 
   set labels(value: MarkdownEditorLabelsInput) {
     this.words = markdownEditorLabels(value)
-    for (const atom of this.optionRichMount.querySelectorAll<HTMLElement>(`[${RAW_INLINE_ATTRIBUTE}]`))
-      labelRawInline(atom, this.words)
+    for (const atom of this.optionRichMount.querySelectorAll<HTMLElement>(`[${RAW_INLINE_ATTRIBUTE}]`)) labelRawInline(atom, this.words)
   }
 
   get unstyled(): boolean {

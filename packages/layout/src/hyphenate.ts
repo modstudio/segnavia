@@ -167,15 +167,7 @@ function hyphenationPointsWith(
 }
 
 export function hyphenationPoints(word: string, language: string): HyphenationPoint[] {
-  return hyphenationPointsWith(
-    word,
-    language,
-    languageData,
-    hyphenators,
-    LEFT_MINIMUM,
-    RIGHT_MINIMUM,
-    LETTER,
-  )
+  return hyphenationPointsWith(word, language, languageData, hyphenators, LEFT_MINIMUM, RIGHT_MINIMUM, LETTER)
 }
 
 /** Embeds the language hyphenator in an author-document frame. */

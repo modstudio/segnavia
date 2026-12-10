@@ -66,8 +66,7 @@ export function columnRefusal(block: PaginateBlock): PaginateBookRefusal | undef
   return {
     tag: block.tag,
     position: block.position,
-    message: `The ${block.tag} at ${position} could not establish a column count; ` +
-      'use an integer from 1 to 12 to clear this refusal.',
+    message: `The ${block.tag} at ${position} could not establish a column count; use an integer from 1 to 12 to clear this refusal.`,
   }
 }
 
@@ -128,11 +127,7 @@ export function needsOpeningBlank(opens: 'recto' | 'verso' | 'any', count: numbe
   return false
 }
 
-export function makeBlank(
-  context: PaginateSequenceContext,
-  state: PaginateSequenceState,
-  flow: PaginateFlow,
-): PaginateBookPage {
+export function makeBlank(context: PaginateSequenceContext, state: PaginateSequenceState, flow: PaginateFlow): PaginateBookPage {
   const number = state.pages.length + 1
   const planned = sequenceSelected(context, flow, false, true, 'body', state.physicalOffset + number)
   return {

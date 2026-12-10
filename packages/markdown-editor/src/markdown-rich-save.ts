@@ -4,7 +4,8 @@ import { Node } from '@tiptap/pm/model'
 import { richMarkdownManager, richSchema, scopedRichMarkdownManager } from './markdown-rich-extensions.ts'
 import { isLockedToken, isSilentToken, lockedFenceLabel, lockedNode, type MarkedToken } from './markdown-rich-locked.ts'
 import { normalizeReferenceLabel } from './markdown-rich-raw-inline.ts'
-import { asJson, serializeRichNodes, type RichDocumentNode } from './markdown-rich-serialize.ts'
+import { asJson, type RichDocumentNode, serializeRichNodes } from './markdown-rich-serialize.ts'
+
 export { chooseBracketEscapes } from './markdown-rich-serialize.ts'
 
 interface Json {
@@ -17,7 +18,9 @@ interface Json {
 interface JsonMark extends Json {
   type: string
 }
+
 export type { RichDocumentNode } from './markdown-rich-serialize.ts'
+
 interface Block {
   raw: string
   sep: string
@@ -135,7 +138,7 @@ function parseBlock(manager: MarkdownManager, token: MarkedToken, raw: string, l
   }
   const parsed = manager.parse(raw)
   const json: unknown = Node.fromJSON(richSchema(), parsed).toJSON()
-  return isJson(json) ? json.content ?? [] : []
+  return isJson(json) ? (json.content ?? []) : []
 }
 
 function definitionLabels(tokens: readonly MarkedToken[]): Set<string> {

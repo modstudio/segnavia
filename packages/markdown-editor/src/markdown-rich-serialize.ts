@@ -1,10 +1,10 @@
 import type { JSONContent } from '@tiptap/core'
 import type { MarkdownManager } from '@tiptap/markdown'
 import { Node } from '@tiptap/pm/model'
-import { scopedRichMarkdownManager, richSchema } from './markdown-rich-extensions.ts'
+import { richSchema, scopedRichMarkdownManager } from './markdown-rich-extensions.ts'
+import { type RichJsonAttrs, richJsonAttrs } from './markdown-rich-json.ts'
 import { normalizeReferenceLabel, RAW_INLINE_NAME } from './markdown-rich-raw-inline.ts'
 import { meaningfulAttributes, withoutRecordedSourceAttrs } from './markdown-rich-source-attrs.ts'
-import { richJsonAttrs, type RichJsonAttrs } from './markdown-rich-json.ts'
 
 interface Json {
   type: string
@@ -77,7 +77,7 @@ function semantic(value: unknown, attrNodeType?: unknown): unknown {
 
 function sameDocument(markdown: string, nodes: Json[], manager: MarkdownManager): boolean {
   const document: unknown = Node.fromJSON(richSchema(), manager.parse(markdown)).toJSON()
-  const parsed = isJson(document) ? document.content ?? [] : []
+  const parsed = isJson(document) ? (document.content ?? []) : []
   return JSON.stringify(semantic(parsed)) === JSON.stringify(semantic(nodes))
 }
 
@@ -202,8 +202,7 @@ export function serializeRichNodes(nodes: readonly RichDocumentNode[], labels: R
       (value) => dangerousBracketOffsets(value, manager),
     )
   let result = meaningful(render(json))
-  if (!result.same)
-    result = meaningful(render(json.map((node) => asJson(withoutRecordedSourceAttrs(jsonContent(node))))))
+  if (!result.same) result = meaningful(render(json.map((node) => asJson(withoutRecordedSourceAttrs(jsonContent(node))))))
   return restore(result.markdown)
 }
 

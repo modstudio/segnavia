@@ -5,8 +5,8 @@ import { resolveHeadTemplate } from './head-template.ts'
 import { successfulPlan } from './layout-test-values.test-helper.ts'
 import { block, flow, input, settings } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
-import { planBook } from './plan-book.ts'
 import type { BookPlan } from './plan-book.ts'
+import { planBook } from './plan-book.ts'
 
 function expectedPageVariables(folio: string | null | undefined, total: string): Record<string, string> {
   return { ...(folio ? { 'segnavia:folio': folio } : {}), 'segnavia:pages-total': total }
@@ -45,39 +45,36 @@ describe('planBook', () => {
       expectedFolios: ['א', null, 'א'],
       expectedTotal: 'א',
     },
-  ])('combines the existing pagination and folio plans for $name books', ({
-    direction,
-    frontMatter,
-    body,
-    expectedFolios,
-    expectedTotal,
-  }) => {
-    const measurements = input({
-      flows: [
-        flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'),
-        flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body'),
-      ],
-      settings: { ...settings, direction },
-    })
-    const paginated = paginateBook(measurements)
-    const folios = bookPlanFolios(paginated.pages, { frontMatter, body })
-    const documentNumbers = bookPlanDocumentNumbers(paginated.pages, { frontMatter, body }, measurements.flows)
-    const result = planBook(measurements, { frontMatter, body })
-    expect(result).toEqual({
-      ok: true,
-      plan: {
-        version: 9,
-        pages: paginated.pages.map((page, index) => ({
-          ...page,
-          variables: expectedPageVariables(expectedFolios[index], numberingTotalAt(folios.numberingTotals, index)),
-        })),
-        ...folios,
-        ...documentNumbers,
-      },
-    })
-    expect(successfulPlan(result).folios).toEqual([...expectedFolios])
-    expect(successfulPlan(result).total).toBe(expectedTotal)
-  })
+  ])(
+    'combines the existing pagination and folio plans for $name books',
+    ({ direction, frontMatter, body, expectedFolios, expectedTotal }) => {
+      const measurements = input({
+        flows: [
+          flow('front', 'front', [block('text', 'p', 0, 1, 1, 0)], 'Front'),
+          flow('body', 'chapter', [block('text', 'p', 1, 1, 1, 0)], 'Body'),
+        ],
+        settings: { ...settings, direction },
+      })
+      const paginated = paginateBook(measurements)
+      const folios = bookPlanFolios(paginated.pages, { frontMatter, body })
+      const documentNumbers = bookPlanDocumentNumbers(paginated.pages, { frontMatter, body }, measurements.flows)
+      const result = planBook(measurements, { frontMatter, body })
+      expect(result).toEqual({
+        ok: true,
+        plan: {
+          version: 9,
+          pages: paginated.pages.map((page, index) => ({
+            ...page,
+            variables: expectedPageVariables(expectedFolios[index], numberingTotalAt(folios.numberingTotals, index)),
+          })),
+          ...folios,
+          ...documentNumbers,
+        },
+      })
+      expect(successfulPlan(result).folios).toEqual([...expectedFolios])
+      expect(successfulPlan(result).total).toBe(expectedTotal)
+    },
+  )
 
   test('returns pagination refusals instead of a partial plan', () => {
     const figure = block('figure', 'img', 1, 2, 1, 0, { columns: 2, lines: [{ top: 0, bottom: 80 }] })
@@ -108,7 +105,11 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(successfulPlan(result).pages.filter((page) => page.flow === 'record').map((page) => page.variables)).toEqual([
+    expect(
+      successfulPlan(result)
+        .pages.filter((page) => page.flow === 'record')
+        .map((page) => page.variables),
+    ).toEqual([
       {
         folio: '1',
         'document-folio': '3',
@@ -212,7 +213,11 @@ describe('planBook', () => {
       ],
     })
     const result = planBook(measurements, { frontMatter: 'roman-lower', body: 'arabic' })
-    expect(successfulPlan(result).pages.filter((page) => page.flow === 'record').map((page) => page.variables)).toEqual([
+    expect(
+      successfulPlan(result)
+        .pages.filter((page) => page.flow === 'record')
+        .map((page) => page.variables),
+    ).toEqual([
       { 'record-pages': '2', 'segnavia:pages-total': '2' },
       { 'record-folio': '2', 'record-pages': '2', 'segnavia:folio': '1', 'segnavia:pages-total': '1' },
     ])

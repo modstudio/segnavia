@@ -66,10 +66,12 @@ function rewindWidows(context: KeepContext, held: PaginateUnit[], last: Paginate
 function rewindRun(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
   const run = fittingRun(context, last.block, last.index)
   if (!run) return undefined
-  const inRun = (unit: PaginateUnit): boolean =>
-    sameBlock(unit.block, last.block) && unit.index >= run.start && unit.index < run.end
+  const inRun = (unit: PaginateUnit): boolean => sameBlock(unit.block, last.block) && unit.index >= run.start && unit.index < run.end
   if (held.filter(inRun).length >= run.end - run.start) return undefined
-  return kept(context, held.filter((unit) => !inRun(unit)))
+  return kept(
+    context,
+    held.filter((unit) => !inRun(unit)),
+  )
 }
 
 function rewindHeading(
@@ -83,7 +85,10 @@ function rewindHeading(
   if (last.block.keepWithNextFrom !== undefined) {
     if (last.index !== last.block.lines.length - 1) return undefined
     const keepWithNextFrom = last.block.keepWithNextFrom
-    return kept(context, held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < keepWithNextFrom))
+    return kept(
+      context,
+      held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < keepWithNextFrom),
+    )
   }
   if (countOf(held, last.block) !== last.block.lines.length) return undefined
   return kept(context, dropBlock(held, last.block))

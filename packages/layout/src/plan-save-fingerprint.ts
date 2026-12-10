@@ -49,10 +49,7 @@ export function lineInWindow(line: PaginateLine, window: PaginateWindow): boolea
   return line.top >= window.start && line.bottom <= window.end
 }
 
-export function flowingFlow(
-  measurements: Measurements,
-  id: string,
-): Exclude<Measurements['flows'][number], { kind: 'fixed' }> | undefined {
+export function flowingFlow(measurements: Measurements, id: string): Exclude<Measurements['flows'][number], { kind: 'fixed' }> | undefined {
   const flow = measurements.flows.find((candidate) => candidate.id === id)
   return flow?.kind === 'fixed' ? undefined : flow
 }
@@ -71,9 +68,7 @@ export function consumedLines(
       flow: window.flow,
       lines:
         flow?.blocks.flatMap((block, blockIndex) =>
-          block.lines.flatMap((line, lineIndex) =>
-            lineInWindow(line, window) ? [{ block: blockIndex, line: lineIndex, box: line }] : [],
-          ),
+          block.lines.flatMap((line, lineIndex) => (lineInWindow(line, window) ? [{ block: blockIndex, line: lineIndex, box: line }] : [])),
         ) ?? [],
     }
   })
@@ -102,10 +97,7 @@ export function flowRemainders(
 ): { flow: string; lines: { block: number; line: number; box: PaginateLine }[] }[] {
   return measurements.flows.flatMap((flow) => {
     if (flow.kind === 'fixed') return []
-    const last = pages.reduce(
-      (found, page, index) => (page.windows.some((window) => window.flow === flow.id) ? index : found),
-      -1,
-    )
+    const last = pages.reduce((found, page, index) => (page.windows.some((window) => window.flow === flow.id) ? index : found), -1)
     if (last !== pageIndex) return []
     const lines = flow.blocks.flatMap((block, blockIndex) =>
       block.lines.flatMap((line, lineIndex) =>
@@ -124,10 +116,7 @@ export function noteRemainders(
   pageIndex: number,
 ): { id: string; lines: { line: number; box: PaginateLine }[] }[] {
   return measurements.notes.flatMap((note) => {
-    const last = pages.reduce(
-      (found, page, index) => (page.notes.some((fragment) => fragment.id === note.id) ? index : found),
-      -1,
-    )
+    const last = pages.reduce((found, page, index) => (page.notes.some((fragment) => fragment.id === note.id) ? index : found), -1)
     if (last !== pageIndex) return []
     const lines = note.lines.flatMap((line, lineIndex) =>
       pages.every((page) =>

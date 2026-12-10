@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { block, flow, input, settings, win } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 import { paginateSequence } from './paginate-sequence.ts'
-import { pageFace } from './printed-pages.ts'
 import type { PaginateBookPage, PaginatePageFill, PaginatePageNote, PaginateUnit } from './paginate-types.ts'
+import { pageFace } from './printed-pages.ts'
 
 const continuedNote = { id: 'n1', series: 'footnote', whole: false, start: 0, end: 1 }
 
@@ -93,11 +93,7 @@ describe('paginateBook model', () => {
       ],
     })
     sample.parents[deep] = { width: 100, height: 30 }
-    const result = paginateSequence(
-      sample,
-      continuedPageFill,
-      pageFace,
-    )
+    const result = paginateSequence(sample, continuedPageFill, pageFace)
     expect(result.refusals).toEqual([])
     expect(
       result.pages.filter((page) => page.flow === 'c2').map((page) => ({ parent: page.parent, opening: page.sectionOpening })),
