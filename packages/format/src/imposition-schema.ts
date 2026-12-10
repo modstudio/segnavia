@@ -111,7 +111,8 @@ function refineImposition(imposition: UnrefinedImposition, ctx: z.RefinementCtx)
   }
   const panelCount = imposition.panels?.length ?? 0
   if (panelCount > MAX_IMPOSITION_CELLS) {
-    const message = `the fold has ${String(panelCount)} panels and the ceiling is ${String(MAX_IMPOSITION_CELLS)}; fewer panels clears this refusal`
+    const count = `the fold has ${String(panelCount)} panels and the ceiling is ${String(MAX_IMPOSITION_CELLS)}`
+    const message = `${count}; fewer panels clears this refusal`
     ctx.addIssue({ code: 'custom', path: ['panels'], message })
     return
   }

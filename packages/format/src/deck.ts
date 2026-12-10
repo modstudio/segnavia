@@ -6,7 +6,6 @@ import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
 import { ImageFit } from './image-fit.ts'
-import { type LimitExceeded, type Limits, limitExceeded } from './limits.ts'
 import { type NarrationPacing, narrationTiming } from './narration-timing.ts'
 import { PX_PER_MM } from './paper.ts'
 import { Placement, PlacementShape } from './placement.ts'
@@ -18,6 +17,7 @@ import { MAX_SLIDE_TIMING_MS, SlideTiming, slideTimingIssues } from './timing.ts
 import { Transition } from './transition.ts'
 
 export { Box, ImageFit, MeasuredSize, PixelSize, Point }
+export { deckLimitsExceeded, exceedsLimits } from './deck-limits.ts'
 
 // One annotation as measured on its element at capture time, in the shot's
 // CSS pixels. It belongs to the image it was measured on: a recapture that
@@ -350,34 +350,3 @@ export const Manifest = closedObject({
 })
 export type Manifest = z.infer<typeof Manifest>
 
-// A host's own ceilings, checked where it accepts a deck. Returns structured
-// refusals with each exceeded measure and its sentence; an empty list means it fits.
-export function deckLimitsExceeded(deck: Deck, limits: Limits): LimitExceeded[] {
-  const exceeded: LimitExceeded[] = []
-  const bytes = (text: string) => new TextEncoder().encode(text).length
-  if (limits.slides !== undefined && deck.slides.length > limits.slides) {
-    exceeded.push(limitExceeded('slides', deck.slides.length, limits.slides))
-  }
-  deck.slides.forEach((slide, index) => {
-    if (
-      limits.slideBytes !== undefined &&
-      'kind' in slide.content &&
-      slide.content.kind === 'html' &&
-      bytes(slide.content.html) > limits.slideBytes
-    ) {
-      const actual = bytes(slide.content.html)
-      const where = `slide ${String(index + 1)}`
-      exceeded.push(limitExceeded('slideBytes', actual, limits.slideBytes, { where }))
-    }
-    if (limits.notesBytes !== undefined && slide.notes && bytes(slide.notes) > limits.notesBytes) {
-      const actual = bytes(slide.notes)
-      const where = `slide ${String(index + 1)}`
-      exceeded.push(limitExceeded('notesBytes', actual, limits.notesBytes, { where }))
-    }
-  })
-  return exceeded
-}
-
-export function exceedsLimits(deck: Deck, limits: Limits): string[] {
-  return deckLimitsExceeded(deck, limits).map(({ message }) => message)
-}
