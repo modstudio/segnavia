@@ -8,10 +8,17 @@ import { richJsonAttrs, type RichJsonAttrs } from './markdown-rich-json.ts'
 
 interface Json {
   type: string
-  text?: string
-  attrs?: RichJsonAttrs
-  marks?: Json[]
-  content?: Json[]
+  text?: string | undefined
+  attrs?: RichJsonAttrs | undefined
+  marks?: Json[] | undefined
+  content?: Json[] | undefined
+}
+
+interface SemanticRecord {
+  type?: unknown
+  text?: unknown
+  marks?: unknown
+  attrs?: unknown
 }
 
 export type RichDocumentNode = JSONContent | Node
@@ -28,6 +35,10 @@ function jsonNodes(value: unknown): Json[] {
   return Array.isArray(value) ? value.filter(isJson) : []
 }
 
+function isSemanticRecord(value: unknown): value is SemanticRecord {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
 export function asJson(node: RichDocumentNode): Json {
   const json: unknown = node instanceof Node ? node.toJSON() : node
   if (!isJson(json)) throw new Error('Rich Markdown node did not serialize to an object.')
@@ -40,10 +51,10 @@ function semantic(value: unknown, attrNodeType?: unknown): unknown {
     for (const item of value.map((entry) => semantic(entry))) {
       const previous = merged.at(-1)
       if (
-        isJson(item) &&
+        isSemanticRecord(item) &&
         item.type === 'text' &&
         typeof item.text === 'string' &&
-        isJson(previous) &&
+        isSemanticRecord(previous) &&
         previous.type === 'text' &&
         typeof previous.text === 'string' &&
         JSON.stringify(previous.marks) === JSON.stringify(item.marks)
@@ -53,9 +64,9 @@ function semantic(value: unknown, attrNodeType?: unknown): unknown {
     }
     return merged
   }
-  if (!value || typeof value !== 'object') return value
-  const type = recordValue(value, 'type')
-  const attrs = richJsonAttrs(recordValue(value, 'attrs'))
+  if (!isSemanticRecord(value)) return value
+  const type = value.type
+  const attrs = richJsonAttrs(value.attrs)
   if (type === RAW_INLINE_NAME && /^\\(?:\[|\])$/.test(String(attrs.source))) return { type: 'text', text: attrs.display }
   return meaningfulAttributes(
     Object.fromEntries(Object.entries(value).map(([key, item]) => [key, semantic(item, key === 'attrs' ? type : undefined)])),
@@ -149,12 +160,15 @@ function protectedNode(node: Json, markers: ProtectionMarkers): Json {
       : node.attrs
   return {
     ...node,
-    ...(text === undefined ? {} : { text }),
-    ...(attrs === undefined ? {} : { attrs }),
-    ...(node.content === undefined
-      ? {}
-      : { content: node.content.map((child) => protectedNode(child, markers)) }),
+    text,
+    attrs,
+    content: node.content?.map((child) => protectedNode(child, markers)),
   }
+}
+
+function jsonContent(value: Json): JSONContent
+function jsonContent(value: Json): unknown {
+  return value
 }
 
 export function serializeRichNodes(nodes: readonly RichDocumentNode[], labels: ReadonlySet<string>): string {
@@ -175,7 +189,7 @@ export function serializeRichNodes(nodes: readonly RichDocumentNode[], labels: R
     manager
       .serialize({
         type: 'doc',
-        content: content.map((node) => protectedNode(node, markers)),
+        content: content.map((node) => jsonContent(protectedNode(node, markers))),
       })
       .replace(/^\n+|\n+$/g, '')
       .replace(/&amp;(?![a-zA-Z][a-zA-Z0-9]*;)/g, '&')
@@ -188,7 +202,8 @@ export function serializeRichNodes(nodes: readonly RichDocumentNode[], labels: R
       (value) => dangerousBracketOffsets(value, manager),
     )
   let result = meaningful(render(json))
-  if (!result.same) result = meaningful(render(json.map((node) => asJson(withoutRecordedSourceAttrs(node)))))
+  if (!result.same)
+    result = meaningful(render(json.map((node) => asJson(withoutRecordedSourceAttrs(jsonContent(node))))))
   return restore(result.markdown)
 }
 

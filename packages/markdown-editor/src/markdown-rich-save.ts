@@ -9,10 +9,10 @@ export { chooseBracketEscapes } from './markdown-rich-serialize.ts'
 
 interface Json {
   type: string
-  text?: string
-  attrs?: Record<string, unknown>
-  marks?: JsonMark[]
-  content?: Json[]
+  text?: string | undefined
+  attrs?: Record<string, unknown> | undefined
+  marks?: JsonMark[] | undefined
+  content?: Json[] | undefined
 }
 interface JsonMark extends Json {
   type: string
@@ -72,6 +72,14 @@ function isJsonMark(value: unknown): value is JsonMark {
 }
 function jsonMarks(value: unknown): JsonMark[] {
   return Array.isArray(value) ? value.filter(isJsonMark) : []
+}
+function richDocumentNode(value: Json): RichDocumentNode
+function richDocumentNode(value: Json): unknown {
+  return value
+}
+function jsonContentNode(value: Json): JSONContent
+function jsonContentNode(value: Json): unknown {
+  return value
 }
 function markedTokens(value: unknown): MarkedToken[] {
   if (!Array.isArray(value)) return []
@@ -151,7 +159,7 @@ function blocks(markdown: string, labels: ReadonlySet<string>, lockedFences: Rec
     if (token.type === 'space') continue
     const raw = token.raw.replace(/\n+$/, '')
     const nodes = parseBlock(manager, token, raw, lockedFences)
-    out.push({ raw, sep: markdown.slice(prevEnd, start), nodes, keys: nodes.map(nodeKey) })
+    out.push({ raw, sep: markdown.slice(prevEnd, start), nodes, keys: nodes.map((node) => nodeKey(richDocumentNode(node))) })
     prevEnd = start + raw.length
   }
   return out
@@ -267,7 +275,7 @@ function stitch(entry: CachedOriginal, edited: readonly RichDocumentNode[], keys
 }
 
 export function parseRichDocument(markdown: string, options: RichDocumentOptions = {}): JSONContent[] {
-  return [...dropTrailingEmptyParagraph(originalEntry(markdown, options).nodes)]
+  return [...dropTrailingEmptyParagraph(originalEntry(markdown, options).nodes.map(jsonContentNode))]
 }
 export function saveRichDocument(original: string, edited: readonly RichDocumentNode[], options: RichDocumentOptions = {}): string {
   const prepared = dropTrailingEmptyParagraph(edited)

@@ -1,14 +1,10 @@
-import { redo, undo } from '@codemirror/commands'
 import type { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { upgradeProperties } from '@segnavia/frame/element-properties'
-import type { FontsOptions } from '@segnavia/frame/fonts'
 import type { Editor } from '@tiptap/core'
 import { ensureEditorStyle } from './editor-style.ts'
 import { MARKDOWN_EDITOR_TAG } from './element-properties.ts'
-import {
-  ENGLISH_MARKDOWN_EDITOR_LABELS,
-} from './markdown-editor-labels.ts'
+import { elementTitle, MARKDOWN_EDITOR_COMMAND_NAMES, runSourceCommand } from './markdown-editor-element-helpers.ts'
 import { validateMarkdownLink } from './markdown-editor-link.ts'
 import {
   type MarkdownEditorModel,
@@ -21,11 +17,9 @@ import {
 import { MarkdownEditorOptionsElement } from './markdown-editor-options-element.ts'
 import {
   availableMarkdownMode,
-  MARKDOWN_EDITOR_COMMANDS,
   MARKDOWN_EDITOR_MODES,
   type MarkdownEditorCommand,
   type MarkdownEditorMode,
-  richModeCommandRefusal,
 } from './markdown-editor-policy.ts'
 import { MarkdownEditorStateEmitter } from './markdown-editor-state.ts'
 import { renderMarkdownEditorTitle, updateMarkdownEditorTitle } from './markdown-editor-title.ts'
@@ -39,13 +33,6 @@ import { markdownSourceState } from './markdown-source.ts'
 
 export type { MarkdownEditorStateDetail } from './markdown-editor-types.ts'
 export interface SegnaviaMarkdownEditor extends SegnaviaMarkdownEditorInterface {}
-const COMMAND_NAMES = new Set<string>(MARKDOWN_EDITOR_COMMANDS.map(({ name }) => name))
-
-function elementTitle(value: string | null): string
-function elementTitle(value: string | null): unknown {
-  return value
-}
-
 class MarkdownEditorElement extends MarkdownEditorOptionsElement {
   static observedAttributes = ['markdown', 'mode', 'title', 'title-source']
   private readonly root = this.attachShadow({ mode: 'open' })
@@ -176,34 +163,22 @@ class MarkdownEditorElement extends MarkdownEditorOptionsElement {
     this.resetVisibleEditor()
   }
 
-  protected get optionMode(): MarkdownEditorMode {
-    return this.modeValue
-  }
+  protected get optionMode(): MarkdownEditorMode { return this.modeValue }
 
-  protected get optionRichMount(): HTMLElement {
-    return this.richMount
-  }
+  protected get optionRichMount(): HTMLElement { return this.richMount }
 
-  protected get optionRichStyle(): HTMLStyleElement {
-    return this.richStyle
-  }
+  protected get optionRichStyle(): HTMLStyleElement { return this.richStyle }
 
   run(command: MarkdownEditorCommand, args?: Record<string, unknown>): boolean {
-    if (!COMMAND_NAMES.has(command)) throw new Error(`Unknown markdown editor command ${JSON.stringify(command)}.`)
+    if (!MARKDOWN_EDITOR_COMMAND_NAMES.has(command)) throw new Error(`Unknown markdown editor command ${JSON.stringify(command)}.`)
     if (command === 'toggle-mode') return this.setMode(this.modeValue === 'rich' ? 'source' : 'rich', true)
-    if (this.modeValue === 'source') return this.runSourceCommand(command)
+    if (this.modeValue === 'source') return runSourceCommand(this.sourceView, command)
     const editor = this.richView
     if (!editor) return false
     if (command === 'edit-in-source') return this.editSelectedLockedBlock()
     const href = args ? Object.entries(args).find(([key]) => key === 'href')?.[1] : undefined
     if (command === 'link') validateMarkdownLink(typeof href === 'string' ? href : '', this.linkOriginOptions)
     return RICH_COMMANDS[command].apply(editor, args)
-  }
-
-  private runSourceCommand(command: MarkdownEditorCommand): boolean {
-    if (command === 'undo') return this.sourceView ? undo(this.sourceView) : false
-    if (command === 'redo') return this.sourceView ? redo(this.sourceView) : false
-    throw richModeCommandRefusal(command)
   }
 
   private setMode(mode: MarkdownEditorMode, emit: boolean): boolean {

@@ -112,7 +112,8 @@ export function tableSourceExtension(extension: AnyExtension): AnyExtension {
       }
       const columns = rows[0]?.content?.length ?? 0
       const attrs = richJsonAttrs(node.attrs)
-      const delimiter = attrs.sourceColumns === columns && typeof attrs.sourceDelimiter === 'string' ? attrs.sourceDelimiter : (lines[1] ?? '')
+      const delimiter =
+        attrs.sourceColumns === columns && typeof attrs.sourceDelimiter === 'string' ? attrs.sourceDelimiter : (lines[1] ?? '')
       return [bodyLines[0] ?? '', delimiter, ...bodyLines.slice(1)].join('\n')
     },
   })

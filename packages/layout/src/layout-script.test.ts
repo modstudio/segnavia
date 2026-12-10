@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { evaluateModuleSource, evaluateScript } from './evaluate-script.test-helper.ts'
 import { hyphenationPoints } from './hyphenate.ts'
 import { layoutScript } from './layout-script.ts'
 import { breakLines } from './line-break.ts'
@@ -9,10 +10,10 @@ import { planBook } from './plan-book.ts'
 import { replayPlan, savePlan } from './plan-save.ts'
 import { planPrintedPages } from './printed-pages.ts'
 
-test('paginateScript keeps the module default parent dispatch', () => {
-  const embedded = new Function(`${paginateScript()};return {defaultParentRules}`)() as {
+test('paginateScript keeps the module default parent dispatch', async () => {
+  const embedded = await evaluateScript<{
     defaultParentRules: (kind: string, role?: 'body' | 'fixed') => unknown
-  }
+  }>(paginateScript(), ['defaultParentRules'])
   for (const [kind, role] of [
     ['chapter', undefined],
     ['fixed', 'body'],
@@ -23,17 +24,15 @@ test('paginateScript keeps the module default parent dispatch', () => {
   }
 })
 
-test('layoutScript evaluates in a bare scope and its planners match the module', () => {
-  const embedded = new Function(
-    `${layoutScript()};return {planBook,planPrintedPages,convergeLayout,lineInWindow,savePlan,replayPlan}`,
-  )() as {
+test('layoutScript evaluates in a bare scope and its planners match the module', async () => {
+  const embedded = await evaluateScript<{
     planBook: typeof planBook
     planPrintedPages: typeof planPrintedPages
     convergeLayout: unknown
     lineInWindow: unknown
     savePlan: typeof savePlan
     replayPlan: typeof replayPlan
-  }
+  }>(layoutScript(), ['planBook', 'planPrintedPages', 'convergeLayout', 'lineInWindow', 'savePlan', 'replayPlan'])
   expect(typeof embedded.lineInWindow).toBe('function')
   const measurements = input({
     flows: [
@@ -60,11 +59,11 @@ test('layoutScript evaluates in a bare scope and its planners match the module',
   expect(typeof embedded.convergeLayout).toBe('function')
 })
 
-test('layoutScript embeds the paragraph breaker and English and Hebrew hyphen points', () => {
-  const embedded = new Function(`${layoutScript()};return {breakLines,hyphenationPoints}`)() as {
+test('layoutScript embeds the paragraph breaker and English and Hebrew hyphen points', async () => {
+  const embedded = await evaluateScript<{
     breakLines: typeof breakLines
     hyphenationPoints: typeof hyphenationPoints
-  }
+  }>(layoutScript(), ['breakLines', 'hyphenationPoints'])
   const items = [
     { type: 'box' as const, width: 30 },
     { type: 'glue' as const, width: 5, stretch: 3, shrink: 2 },
@@ -85,7 +84,7 @@ test('layoutScript keeps its planner and composition reader names after minifica
     minify: true,
     target: 'browser',
     conditions: ['@segnavia/source'],
-    format: 'cjs',
+    format: 'esm',
     plugins: [
       {
         name: 'layout-script',
@@ -102,10 +101,9 @@ test('layoutScript keeps its planner and composition reader names after minifica
   expect(built.success).toBe(true)
   const bundle = await built.outputs[0]?.text()
   expect(bundle).toBeDefined()
-  const script = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}) as string
-  const embedded = new Function(
-    `${script};return {planBook,planPrintedPages,bookPlanFolios,convergeLayout,lineInWindow,savePlan,replayPlan,selectParent,breakLines,hyphenationPoints,readCompositionStyle}`,
-  )() as {
+  if (bundle === undefined) throw new Error('Expected the minified layout bundle output.')
+  const bundled = await evaluateModuleSource<{ script: string }>(bundle, ['script'])
+  const embedded = await evaluateScript<{
     planBook: typeof planBook
     planPrintedPages: typeof planPrintedPages
     bookPlanFolios: unknown
@@ -117,7 +115,19 @@ test('layoutScript keeps its planner and composition reader names after minifica
     breakLines: typeof breakLines
     hyphenationPoints: typeof hyphenationPoints
     readCompositionStyle: (properties: { getPropertyValue(name: string): string }) => unknown
-  }
+  }>(bundled.script, [
+    'planBook',
+    'planPrintedPages',
+    'bookPlanFolios',
+    'convergeLayout',
+    'lineInWindow',
+    'savePlan',
+    'replayPlan',
+    'selectParent',
+    'breakLines',
+    'hyphenationPoints',
+    'readCompositionStyle',
+  ])
   expect(typeof embedded.lineInWindow).toBe('function')
   expect(embedded.selectParent([{ parent: 'body' }], {})).toBe('body')
   expect(

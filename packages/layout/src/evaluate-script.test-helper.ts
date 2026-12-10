@@ -1,0 +1,33 @@
+let importSequence = 0
+
+function moduleRecord(value: unknown, names: readonly string[], functionsOnly: boolean): object {
+  if (value === null || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Serialized script did not export a module object.')
+  const wrapperDefault = Object.entries(value).find(([key]) => key === 'default')?.[1]
+  if (Object.hasOwn(value, '__esModule') && wrapperDefault !== null && typeof wrapperDefault === 'object')
+    return moduleRecord(wrapperDefault, names, functionsOnly)
+  for (const name of names) {
+    const entry = Object.entries(value).find(([key]) => key === name)
+    if (!entry || (functionsOnly && typeof entry[1] !== 'function'))
+      throw new Error(
+        `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function' : ''}; exports: ${Object.keys(value).join(',')}; default: ${typeof wrapperDefault} ${String(wrapperDefault).slice(0, 80)}.`,
+      )
+  }
+  return value
+}
+
+async function importSource(source: string): Promise<unknown> {
+  importSequence += 1
+  const uniqueSource = `${source}\n// evaluation ${String(importSequence)}`
+  return import(`data:text/javascript,${encodeURIComponent(uniqueSource)}`)
+}
+
+export function evaluateScript<T extends object>(script: string, names: readonly string[]): Promise<T>
+export async function evaluateScript(script: string, names: readonly string[]): Promise<object> {
+  return moduleRecord(await importSource(`${script}\nexport {${names.join(',')}}`), names, true)
+}
+
+export function evaluateModuleSource<T extends object>(source: string, names: readonly string[]): Promise<T>
+export async function evaluateModuleSource(source: string, names: readonly string[]): Promise<object> {
+  return moduleRecord(await importSource(source), names, false)
+}

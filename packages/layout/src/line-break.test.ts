@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { Box, Glue, Penalty } from './line-break.ts'
 import { breakLines, breakLinesScript } from './line-break.ts'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 
 const box = (width: number): Box => ({ type: 'box', width })
 const glue = (width = 1, stretch = 1, shrink = 1): Glue => ({ type: 'glue', width, stretch, shrink })
@@ -154,7 +155,7 @@ test('does not invent a line at the two-thousand-item chunk boundary', () => {
   expect(result.violations).toHaveLength(result.breaks.length)
 })
 
-test('active-node deactivation preserves frozen generated breaks', () => {
+test('active-node deactivation preserves frozen generated breaks', async () => {
   let state = 0x5e67a577
   const random = () => {
     state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0
@@ -191,9 +192,11 @@ test('active-node deactivation preserves frozen generated breaks', () => {
     expect(result.breaks).toEqual(breaks)
     expect(result.violations).not.toContain(true)
   }
-  const chunkedBreakLines = new Function(
-    `${breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20')};return breakLines`,
-  )() as typeof breakLines
+  const embedded = await evaluateScript<{ breakLines: typeof breakLines }>(
+    breakLinesScript().replace('var CHUNK_ITEMS=2000', 'var CHUNK_ITEMS=20'),
+    ['breakLines'],
+  )
+  const chunkedBreakLines = embedded.breakLines
   expect(chunkedBreakLines(chunked, [18, 20]).breaks).toEqual([9, 19, 29, 39, 49, 59, 61])
 })
 

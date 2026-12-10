@@ -25,9 +25,6 @@ interface AttributeContext {
 interface ParseContext {
   parent?: ((token: Token, helpers: MarkdownParseHelpers) => unknown) | undefined
 }
-interface MarkdownRenderContext {
-  parent?: ((node: JSONContent, helpers: MarkdownRendererHelpers, context: RenderContext) => string) | undefined
-}
 
 const hidden = (defaultValue: unknown = null) => ({ default: defaultValue, renderHTML: () => ({}) })
 
@@ -76,7 +73,7 @@ function safeTitleQuote(value: unknown, quote: unknown): string {
 
 function fenceCloseRegex(fence: string, flags = ''): RegExp {
   const character = fence.startsWith('~') ? '~' : '`'
-  return new RegExp(`^ {0,3}${character}{${String(fence.length)}},}[ \\t]*$`, flags)
+  return new RegExp(`^ {0,3}${character}{${String(fence.length)},}[ \\t]*$`, flags)
 }
 
 function fenceAttrs(token: Token): FormAttrs {

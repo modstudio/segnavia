@@ -15,6 +15,19 @@ import {
   RAW_INLINE_SOURCE_ATTRIBUTE,
 } from './markdown-rich-raw-inline.ts'
 
+const StructuralElement = {
+  [Symbol.hasInstance](value: unknown): boolean {
+    return value !== null && typeof value === 'object' && 'getAttribute' in value
+  },
+}
+
+function StructuralShadowRoot(): void {
+  return undefined
+}
+
+Object.defineProperty(globalThis, 'Element', { configurable: true, value: StructuralElement })
+Object.defineProperty(globalThis, 'ShadowRoot', { configurable: true, value: StructuralShadowRoot })
+
 function htmlElement(value: unknown): HTMLElement
 function htmlElement(value: unknown): unknown {
   return value

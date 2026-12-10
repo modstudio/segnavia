@@ -34,7 +34,7 @@ function packed(name: string, values: string[]): string {
   let line = ''
   for (const value of values) {
     const next = line ? `${line} ${value}` : value
-    if (next.length <= 150) line = next
+    if (next.length <= 140) line = next
     else {
       lines.push(line)
       line = value

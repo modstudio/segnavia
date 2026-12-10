@@ -2,9 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { block, flow, input, note, settings, win } from './paginate-book.test-helper.ts'
 import { paginateBook, paginateScript } from './paginate-book.ts'
 import type { PaginateBookInput } from './paginate-types.ts'
+import { evaluateScript } from './evaluate-script.test-helper.ts'
 
-function rebuilt() {
-  return new Function(`${paginateScript()}; return paginateBook;`)() as typeof paginateBook
+async function rebuilt(): Promise<typeof paginateBook> {
+  const embedded = await evaluateScript<{ paginateBook: typeof paginateBook }>(paginateScript(), ['paginateBook'])
+  return embedded.paginateBook
 }
 function fixtures(): PaginateBookInput[] {
   return [
@@ -425,8 +427,8 @@ describe('paginateBook', () => {
     ])
   })
 
-  test('paginateScript evaluated in a fresh scope matches the imported function on every fixture', () => {
-    const run = rebuilt()
+  test('paginateScript evaluated in a fresh scope matches the imported function on every fixture', async () => {
+    const run = await rebuilt()
     for (const sample of fixtures()) expect(run(sample)).toEqual(paginateBook(sample))
   })
 })
