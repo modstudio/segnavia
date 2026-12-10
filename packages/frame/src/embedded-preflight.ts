@@ -1,6 +1,5 @@
 import {
   appendSlotOversetEntries,
-  BOUND_PREFLIGHT_REPORT_HELPER_FUNCTIONS,
   boundPreflightReport,
   coverageIncompleteEntries,
   coverageIncompleteMessage,
@@ -58,7 +57,6 @@ export function embeddedPreflightBounds(): string {
 ${embedFunction('coverageIncompleteMessage', coverageIncompleteMessage)}
 ${embedFunction('slotCoverageIncompleteMessage', slotCoverageIncompleteMessage)}
 ${embedFunction('coverageIncompleteEntries', coverageIncompleteEntries)}
-${BOUND_PREFLIGHT_REPORT_HELPER_FUNCTIONS.map((helper) => embedFunction(helper.name, helper)).join('\n')}
 ${embedFunction('boundPreflightReportImplementation', boundPreflightReport)}
 var boundPreflightReport=function(input,profile){return boundPreflightReportImplementation(input,profile,{bounds:{checks:PREFLIGHT_CHECKS,issuesPerCheck:PREFLIGHT_ISSUES_PER_CHECK,subject:PREFLIGHT_SUBJECT_LIMIT,message:PREFLIGHT_MESSAGE_LIMIT,folio:PREFLIGHT_FOLIO_LIMIT,block:PREFLIGHT_BLOCK_LIMIT,pages:PREFLIGHT_PAGES_LIMIT,fits:PREFLIGHT_FITS_LIMIT,fitGroup:PREFLIGHT_FIT_GROUP_LIMIT,fitSize:PREFLIGHT_FIT_SIZE_LIMIT,fitValues:PREFLIGHT_FIT_VALUES_LIMIT,regions:PREFLIGHT_REGIONS_LIMIT,droppedIds:PREFLIGHT_DROPPED_IDS_LIMIT,regionCount:PREFLIGHT_REGION_FIELD_LIMIT,regionId:PREFLIGHT_SUBJECT_LIMIT,slots:PREFLIGHT_SLOTS_LIMIT}});};`
 }
