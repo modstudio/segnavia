@@ -28,7 +28,7 @@ function moduleRecord<Template extends Record<string, unknown>>(value: unknown, 
       functionsOnly && (typeof entry[1] !== 'function' || typeof expected !== 'function' || entry[1].length !== expected.length)
     if (wrongFunction)
       throw new Error(
-        `Serialized script did not export ${JSON.stringify(name)}${functionsOnly ? ' as a function with matching arity' : ''}; ` +
+        `Serialized script did not export ${JSON.stringify(name)} as a function with matching arity; ` +
           `exports: ${Object.keys(value).join(',')}; default: ${typeof wrapperDefault} ${String(wrapperDefault).slice(0, 80)}.`,
       )
     Reflect.set(template, name, entry[1])

@@ -4,6 +4,11 @@ import { StyleSheet } from './style-sheet.ts'
 
 const sheet = (value: unknown) => StyleSheet.parse(value)
 
+const chainedTextStyle = (index: number) => ({
+  kind: 'paragraph' as const,
+  ...(index < 9 ? { basedOn: `s${String(index + 1)}` } : {}),
+})
+
 function mergedSheet(result: ReturnType<typeof mergeStyleSheets>) {
   expect(result.ok).toBe(true)
   if (!result.ok) throw new Error('expected the style sheets to merge')
@@ -69,12 +74,7 @@ describe('mergeStyleSheets', () => {
       /textStyles\.a\.basedOn.*cycle a -> b -> a.*remove a basedOn link.*clear this refusal/,
     )
 
-    const textStyles = Object.fromEntries(
-      Array.from({ length: 10 }, (_, index) => [
-        `s${String(index)}`,
-        { kind: 'paragraph', ...(index < 9 ? { basedOn: `s${String(index + 1)}` } : {}) },
-      ]),
-    )
+    const textStyles = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [`s${String(index)}`, chainedTextStyle(index)]))
     expect(refusal({}, { textStyles })).toMatch(/textStyles\.s0\.basedOn.*deeper than 8.*at most 8 links.*clear this refusal/)
   })
 

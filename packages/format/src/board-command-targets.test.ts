@@ -37,14 +37,14 @@ function onGreaterSide(value: number, pivot: number, greater: boolean): boolean 
 
 describe('applyBoardTarget', () => {
   test.each([
-    ['ltr', true, false],
-    ['rtl', false, true],
-  ] as const)('places section, point, free and logical beside targets in %s', (direction, freeGreater, besideGreater) => {
+    ['ltr', true, 400, false],
+    ['rtl', false, 0, true],
+  ] as const)('places section, point, free and logical beside targets in %s', (direction, freeGreater, freeReference, besideGreater) => {
     const board = value(direction)
     expect(applyBoardTarget(board, shapes, ['a'], { section: { id: 's' } }).sections[0]?.items).toEqual(['a'])
     expect(applyBoardTarget(board, shapes, ['a'], { at: { x: 20, y: 30 } }).items[0]).toMatchObject({ x: 20, y: 30 })
     const free = itemById(applyBoardTarget(board, shapes, ['a'], { free: true }), 'a')
-    expect(onGreaterSide(free.x, freeGreater ? 400 : 0, freeGreater)).toBe(true)
+    expect(onGreaterSide(free.x, freeReference, freeGreater)).toBe(true)
     const beside = itemById(applyBoardTarget(board, shapes, ['a'], { beside: { id: 'b' }, side: 'start' }), 'a')
     expect(onGreaterSide(beside.x, 200, besideGreater)).toBe(true)
   })

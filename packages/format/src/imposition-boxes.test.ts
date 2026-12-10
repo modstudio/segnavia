@@ -74,8 +74,6 @@ describe('impositionBoxes', () => {
     const imposition = grid({ marks: true })
     const front = firstBox(impositionBoxes(imposition, { bleed: 2 }))
     const marks = impositionMarks(imposition, { bleed: 2 })[0]?.marks ?? []
-    for (const mark of marks) {
-      expect(markOutside(mark, front.bleedBox)).toBe(true)
-    }
+    expect(marks.every((mark) => markOutside(mark, front.bleedBox))).toBe(true)
   })
 })

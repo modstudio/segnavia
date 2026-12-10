@@ -18,6 +18,19 @@ const shapes = {
   items: { one: { width: 100, height: 50 }, two: { width: 100, height: 100 }, three: { width: 100, height: 100 } },
   labels: {},
 }
+
+function moveBoardItem(item: Board['items'][number], id: string, x: number): Board['items'][number] {
+  return item.id === id ? { ...item, x } : item
+}
+
+function moveSectionAt(section: Board['sections'][number], index: number, x: number): Board['sections'][number] {
+  return index === 1 ? { ...section, rectangle: { ...section.rectangle, x } } : section
+}
+
+function placeCascadeItem(item: Board['items'][number], index: number): Board['items'][number] {
+  return { ...item, x: [20, 180, 270][index] ?? 0, y: 100, width: 80 }
+}
+
 const board = (direction: Board['direction'] = 'ltr'): Board => ({
   title: 'Board',
   direction,
@@ -71,7 +84,7 @@ describe('section fitting and membership', () => {
     const value = board()
     const live = {
       ...value,
-      items: value.items.map((item) => (item.id === 'two' ? { ...item, x: 500 } : item)),
+      items: value.items.map((item) => moveBoardItem(item, 'two', 500)),
     }
     expect(
       assignMembership(live, shapes, { ids: ['two'], point: { x: 300, y: 130 }, startingSections: value.sections }).sections[0]?.items,
@@ -108,10 +121,8 @@ describe('section room', () => {
   test('moves a neighbor by the least distance and never moves the changed section or members', () => {
     const value = {
       ...board(),
-      items: board().items.map((item) => (item.id === 'three' ? { ...item, x: 380 } : item)),
-      sections: board().sections.map((section, index) =>
-        index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 330 } } : section,
-      ),
+      items: board().items.map((item) => moveBoardItem(item, 'three', 380)),
+      sections: board().sections.map((section, index) => moveSectionAt(section, index, 330)),
     }
     const settled = makeRoom(value, shapes, ['first'])
     expect(settled.sections[0]).toEqual(value.sections[0])
@@ -123,7 +134,7 @@ describe('section room', () => {
   test('cascades through two neighbors', () => {
     const value: Board = {
       ...board(),
-      items: board().items.map((item, index) => ({ ...item, x: [20, 180, 270][index] ?? 0, y: 100, width: 80 })),
+      items: board().items.map(placeCascadeItem),
       sections: [{ id: 'first', title: 'First', rectangle: { x: 0, y: 0, width: 100, height: 200 }, items: [] }],
     }
     const settled = makeRoom(value, shapes, ['first'])
@@ -133,9 +144,7 @@ describe('section room', () => {
   test('moves a section with its members', () => {
     const value = {
       ...board(),
-      sections: board().sections.map((section, index) =>
-        index === 1 ? { ...section, rectangle: { ...section.rectangle, x: 300 } } : section,
-      ),
+      sections: board().sections.map((section, index) => moveSectionAt(section, index, 300)),
     }
     const settled = makeRoom(value, shapes, ['first'])
     const beforeX = value.sections[1]?.rectangle.x
@@ -189,7 +198,7 @@ describe('section room', () => {
 
   test('fits a touched member for a live edit without making room', () => {
     const value = board()
-    const moved = { ...value, items: value.items.map((item) => (item.id === 'two' ? { ...item, x: 460 } : item)) }
+    const moved = { ...value, items: value.items.map((item) => moveBoardItem(item, 'two', 460)) }
     const fitted = fitTouchedSections(value, moved, shapes, ['two'])
     expect(fitted.sections[0]?.rectangle.width).toBe(440 + SECTION_PADDING * 2)
     expect(fitted.items[2]?.x).toBe(500)

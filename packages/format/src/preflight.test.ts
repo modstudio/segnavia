@@ -13,7 +13,7 @@ import {
   preflightRefusal,
   resolvePreflightProfile,
 } from './preflight.ts'
-import { preflightEntry as entry } from './preflight-test-helper.ts'
+import { countIndexedRead, preflightEntry as entry } from './preflight-test-helper.ts'
 import { reflectCall } from './reflect-call-test-helper.ts'
 
 const facts = {
@@ -22,6 +22,7 @@ const facts = {
   fits: [{ subject: 'held', group: 'sidebar', values: { size: '9px' } }],
   regions: [],
 }
+
 describe('preflight profiles', () => {
   test('resolves presets and fills a partial map with warnings', () => {
     expect(resolvePreflightProfile('strict')).toEqual(PREFLIGHT_PRESETS.strict)
@@ -95,7 +96,7 @@ describe('boundPreflightReport', () => {
       Array.from({ length: scanLimit + 20 }, () => entry('region-overset')),
       {
         get(target, property, receiver) {
-          if (typeof property === 'string' && /^\d+$/.test(property)) reads++
+          countIndexedRead(property, () => reads++)
           const value: unknown = Reflect.get(target, property, receiver)
           return value
         },
