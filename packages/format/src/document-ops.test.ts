@@ -13,19 +13,19 @@ import {
   randomEdit,
   sampledNodeTypes,
 } from './document-op-test-helper.ts'
-import { batch, firstNode, property } from './document-ops-property-test-helper.ts'
+import { batch, firstNode, PROPERTY_CASES } from './document-ops-property-test-helper.ts'
 import { rebaseOps } from './document-rebase.ts'
 import { jsonSchemas } from './json-schemas.ts'
 import { reflectCall } from './reflect-call-test-helper.ts'
 
 describe('document operation properties', () => {
-  property('diff then apply reproduces the target byte-for-byte for Hebrew content', (seed) => {
+  test.each(PROPERTY_CASES)('diff then apply reproduces the target byte-for-byte for Hebrew content at seed %i', (seed) => {
     const before = generatedDocument(seed)
     const after = randomEdit(before, seed)
     expect(applyOps(before, batch(before, diffDocuments(before, after)))).toEqual(after)
   })
 
-  property('a forward batch followed by its inverse is the identity', (seed) => {
+  test.each(PROPERTY_CASES)('a forward batch followed by its inverse is the identity at seed %i', (seed) => {
     const before = generatedDocument(seed)
     const target = randomEdit(before, seed)
     const forward = batch(before, diffDocuments(before, target))
@@ -33,7 +33,7 @@ describe('document operation properties', () => {
     expect(applyOps(after, inverseBatch(forward, after))).toEqual(before)
   })
 
-  property('a JSON-round-tripped batch applies identically', (seed) => {
+  test.each(PROPERTY_CASES)('a JSON-round-tripped batch applies identically at seed %i', (seed) => {
     const before = generatedDocument(seed)
     const target = randomEdit(before, seed)
     const forward = batch(before, diffDocuments(before, target))
@@ -41,7 +41,7 @@ describe('document operation properties', () => {
     expect(applyOps(before, roundTripped)).toEqual(applyOps(before, forward))
   })
 
-  property('a stale batch names a changed target or both fingerprints', (seed) => {
+  test.each(PROPERTY_CASES)('a stale batch names a changed target or both fingerprints at seed %i', (seed) => {
     const before = generatedDocument(seed)
     const target = randomEdit(before, seed)
     const forward = batch(before, diffDocuments(before, target))
@@ -51,7 +51,7 @@ describe('document operation properties', () => {
     )
   })
 
-  property('a mismatched prior refuses atomically', (seed) => {
+  test.each(PROPERTY_CASES)('a mismatched prior refuses atomically at seed %i', (seed) => {
     const before = generatedDocument(seed)
     const original = structuredClone(before)
     const ops: DocumentOpValue[] = [
@@ -306,7 +306,7 @@ test('the schema-derived candidate generator covers every currently parseable mo
   const covered = new Set(candidates.flatMap((document) => [...sampledNodeTypes(document)]))
   for (const type of Object.keys(DOCUMENT_NODE_MODEL)) {
     const sampleParses = candidates.some((document) => sampledNodeTypes(document).has(type))
-    expect(covered.has(type), `${type} parseable=${String(sampleParses)}`).toBe(sampleParses)
+    expect({ type, covered: covered.has(type), sampleParses }).toEqual({ type, covered: sampleParses, sampleParses })
   }
   expect(covered).toEqual(
     new Set([
