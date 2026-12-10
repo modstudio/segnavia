@@ -6,8 +6,17 @@ export type Defined<T extends object> = {
   [Key in keyof T as undefined extends T[Key] ? Key : never]?: Exclude<T[Key], undefined>
 }
 
-export function defined<T extends object>(value: T): Defined<T> {
-  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as Defined<T>
+export function defined<T extends object>(value: T): Defined<T>
+export function defined(value: object): object {
+  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined))
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+export function includes<const Values extends readonly unknown[]>(values: Values, value: unknown): value is Values[number] {
+  return values.some((candidate) => candidate === value)
 }
 
 export function renderIssuePath(path: readonly PropertyKey[]): string {

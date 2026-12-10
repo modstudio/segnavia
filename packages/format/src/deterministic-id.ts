@@ -1,3 +1,5 @@
+import { isRecord } from './closed-object.ts'
+
 // Reads quoted and unquoted HTML id values without decoding entities. An encoded
 // collision is left for the document's existing duplicate-id refusal to report.
 const HTML_ID = /(?:^|[\s<])(?:data-segnavia-id|id)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi
@@ -40,10 +42,5 @@ export function deterministicNewId(input: unknown): (owner?: string) => string {
 }
 
 export function documentHasId(input: unknown): input is { id: string } {
-  return (
-    typeof input === 'object' &&
-    input !== null &&
-    typeof (input as { id?: unknown }).id === 'string' &&
-    Boolean((input as { id?: string }).id)
-  )
+  return isRecord(input) && typeof input['id'] === 'string' && Boolean(input['id'])
 }

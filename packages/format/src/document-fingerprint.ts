@@ -1,3 +1,4 @@
+import { isRecord } from './closed-object.ts'
 import { Document, type Document as DocumentValue } from './document.ts'
 import { sameValue } from './document-op-equal.ts'
 
@@ -17,7 +18,8 @@ export function requireParsedDocument(document: DocumentValue, subject: string):
 function canonical(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value)
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
-  const entries = Object.entries(value as Record<string, unknown>)
+  if (!isRecord(value)) return JSON.stringify(value)
+  const entries = Object.entries(value)
     .filter(([, held]) => held !== undefined)
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
   return `{${entries.map(([key, held]) => `${JSON.stringify(key)}:${canonical(held)}`).join(',')}}`

@@ -6,16 +6,14 @@ export interface ComposeProgress {
 }
 
 export function boundComposeProgress(value: unknown): ComposeProgress | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
-  const { pages, total } = value as { pages?: unknown; total?: unknown }
-  if (!Number.isInteger(pages) || (pages as number) < 0 || (pages as number) > COMPOSE_PROGRESS_PAGES_LIMIT) return undefined
-  if (
-    !Number.isInteger(total) ||
-    (total as number) < 0 ||
-    (total as number) > COMPOSE_PROGRESS_PAGES_LIMIT ||
-    (pages as number) > (total as number)
-  ) {
+  if (!isRecord(value)) return undefined
+  const pages = value['pages']
+  const total = value['total']
+  if (typeof pages !== 'number' || !Number.isInteger(pages) || pages < 0 || pages > COMPOSE_PROGRESS_PAGES_LIMIT) return undefined
+  if (typeof total !== 'number' || !Number.isInteger(total) || total < 0 || total > COMPOSE_PROGRESS_PAGES_LIMIT || pages > total) {
     return undefined
   }
-  return { pages: pages as number, total: total as number }
+  return { pages, total }
 }
+
+import { isRecord } from './closed-object.ts'

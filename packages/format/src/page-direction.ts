@@ -10,7 +10,8 @@ function rootDirection(html: string): Direction | undefined {
     ROOT_DIRECTION.exec(root)
       ?.slice(1)
       .find((part) => part !== undefined)
-  return value && Direction.safeParse(value.toLowerCase()).success ? (value.toLowerCase() as Direction) : undefined
+  const result = Direction.safeParse(value?.toLowerCase())
+  return result.success ? result.data : undefined
 }
 
 /** Resolves a page from its authored root dir, page dir, language, visible text, then an ltr fallback. */

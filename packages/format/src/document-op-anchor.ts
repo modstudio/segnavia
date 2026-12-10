@@ -2,7 +2,8 @@ type Refuse = (reason: string) => never
 
 export function predecessor<T>(entries: readonly T[], id: string, identify: (entry: T) => string): string | null {
   const at = entries.findIndex((entry) => identify(entry) === id)
-  return at <= 0 ? null : identify(entries[at - 1] as T)
+  if (at <= 0) return null
+  return entries.slice(at - 1, at).map(identify)[0] ?? null
 }
 
 interface AnchoredInsertion<T> {

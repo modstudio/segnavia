@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isRecord } from './closed-object.ts'
 import { shownValue } from './shown-value.ts'
 
 export type NodeUnionMember = z.core.$ZodTypeDiscriminable
@@ -22,7 +23,7 @@ export function discriminatedNodeUnion<const Members extends NodeUnionMembers>(m
       if (typeof issue.input !== 'object' || issue.input === null || Array.isArray(issue.input)) {
         return `node got ${shownValue(issue.input)}; a node is an object whose type is one of ${accepted}`
       }
-      const value = (issue.input as Record<string, unknown>)['type']
+      const value = isRecord(issue.input) ? issue.input['type'] : undefined
       return `node type got ${shownValue(value)}; use one of ${accepted} to clear this refusal`
     },
   })
