@@ -1,6 +1,6 @@
 import type { FitStrategy } from '@segnavia/format'
 import { embedFunction, fitList, fittedSlotModes, parseCssLength, readSlotOverflowMarker } from '@segnavia/html'
-import { fitSearch, reduceFitGroups } from '@segnavia/layout'
+import { FIT_SEARCH_HELPER_FUNCTIONS, fitSearch, reduceFitGroups } from '@segnavia/layout'
 import { FIT_AXES, fitApplication, fitAxis, fitBounds, fitLimitEntry, fitMeasurements, fitValue } from './composer-fit-policy.ts'
 import { embeddedInkFunctions, fillTemplateRegions, inkExcess } from './composer-page-dom.ts'
 import {
@@ -240,7 +240,8 @@ function fitSourceElementsImplementation(
 }
 
 export function embeddedComposerFitFunctions(): string {
-  return `${embedFunction('fitSearch', fitSearch)}
+  return `${FIT_SEARCH_HELPER_FUNCTIONS.map((fn) => embedFunction(fn.name, fn)).join('\n')}
+${embedFunction('fitSearch', fitSearch)}
 ${embedFunction('reduceFitGroups', reduceFitGroups)}
 var FIT_AXES=${JSON.stringify(FIT_AXES)};
 ${embedFunction('fittedSlotModes', fittedSlotModes)}

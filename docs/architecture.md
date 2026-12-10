@@ -1038,7 +1038,11 @@ attribute and property rebuild the frame as direction-aware two-page spreads;
 page one occupies its recto side after an empty leading slot. Resizing changes
 only the presentation scale and does not paginate again. Paginated print uses
 the server-safe `@segnavia/frame/book-document` entry, which embeds
-`layoutScript()` from `@segnavia/layout` under the bridge nonce. Contents and note links are ordinary
+`layoutScript()` from `@segnavia/layout` under the bridge nonce. The composer's
+own functions and the layout script share one script scope, where a later
+definition of a name replaces a function declared earlier, so `bun run check`
+refuses a declared function that another definition of the same name replaces
+(`checkEmbeddedScope`). Contents and note links are ordinary
 in-page anchors handled inside the frame, and the bridge carries only its
 existing key, height and ready messages unless its parent requests the bounded
 selection reply available to refused-script documents. Its

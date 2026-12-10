@@ -9,6 +9,7 @@ import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { PACKAGES, REACT_PACKAGE_ALLOWLIST, SOURCE_CONDITION, STRICT_SOURCE_ROOTS } from '../architecture.ts'
 import { type CheckPart, parseCheckPart, passedStep, selectCheckParts } from './check-parts.ts'
 import { selectChangedTests } from './checks/changed.ts'
+import { composerScopeFindings } from './checks/composer-scope.ts'
 import { checkDrawingInputs } from './checks/drawing-inputs.ts'
 import { readHostNames } from './checks/host-names.ts'
 import { checkRandomUuidSource } from './checks/random-uuid-source.ts'
@@ -209,8 +210,7 @@ function structural(names: string[]): Finding[] {
   findings.push(...checkReactDependencies([...all.values()], REACT_PACKAGE_ALLOWLIST))
   findings.push(...checkVueDependencies([...all.values()]))
   findings.push(...checkBunEngine(readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8'), [...all.values()]))
-  findings.push(...styledPartsFindings())
-  findings.push(...styledAppearanceFindings())
+  findings.push(...styledPartsFindings(), ...styledAppearanceFindings(), ...composerScopeFindings())
   const rootManifest = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> }
   const tsconfig = JSON.parse(readFileSync(path.join(ROOT, 'tsconfig.json'), 'utf8')) as {
     compilerOptions: { customConditions?: string[] }

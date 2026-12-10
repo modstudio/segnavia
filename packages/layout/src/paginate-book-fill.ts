@@ -84,7 +84,7 @@ function blockForNote(input: PaginateBookInput, id: string): PaginateBlock | und
   return undefined
 }
 
-function noteRefusal(input: PaginateBookInput, id: string): PaginateBookRefusal {
+function noteFitRefusal(input: PaginateBookInput, id: string): PaginateBookRefusal {
   const clears = 'use a taller text area or a shorter note line to clear this refusal.'
   const found = blockForNote(input, id)
   if (!found) return { note: id, message: `Note ${id} could not establish a fit for a note line in the text area; ${clears}` }
@@ -148,7 +148,7 @@ export function fillPage(input: PaginateBookInput, request: PaginatePageRequest)
     return { placed: [], fragments: [], index, pending, refusal: blockRefusal(incoming.block, textArea) }
   }
   const stuck = held.fragments.length === 0 ? held.leftover[0] : undefined
-  if (stuck) return { placed: [], fragments: [], index, pending: held.leftover, refusal: noteRefusal(input, stuck.id) }
+  if (stuck) return { placed: [], fragments: [], index, pending: held.leftover, refusal: noteFitRefusal(input, stuck.id) }
   if (held.leftover.length > 0) return { placed: [], fragments: held.fragments, index, pending: held.leftover }
   const filled = greedyFill(input, { placed: [], fragments: held.fragments }, { units, index, textHeight })
   const placed = paginateKeeps(filled.placed, units[filled.index], textHeight, held.fragments.length > 0)
@@ -164,7 +164,8 @@ export function fillPage(input: PaginateBookInput, request: PaginatePageRequest)
   }
   const unit = units[nextIndex]
   const leftoverNote = pending[0]
-  if (!unit && leftoverNote) return { placed: [], fragments: [], index: nextIndex, pending, refusal: noteRefusal(input, leftoverNote.id) }
+  if (!unit && leftoverNote)
+    return { placed: [], fragments: [], index: nextIndex, pending, refusal: noteFitRefusal(input, leftoverNote.id) }
   if (!unit) return { placed: [], fragments: [], index: nextIndex, pending, done: true }
   const forced = forcePlace(input, unit, textHeight, textArea)
   if (forced.refusal) return forced
@@ -177,7 +178,7 @@ export const PAGINATE_BOOK_FILL_FUNCTIONS = [
   withNotes,
   blockRefusal,
   blockForNote,
-  noteRefusal,
+  noteFitRefusal,
   lineTooTall,
   greedyFill,
   forcePlace,

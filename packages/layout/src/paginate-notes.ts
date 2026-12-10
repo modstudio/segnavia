@@ -46,7 +46,7 @@ function notesSpace(context: NotesContext, fragments: PaginatePageNote[]): numbe
   return height
 }
 
-function measureNotes(context: NotesContext, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
+function noteAreaUsed(context: NotesContext, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
   const payload = context.payload
   if (payload.op === 'continue' || payload.op === 'allocate' || payload.op === 'recompute') {
     return payload.used(placed, fragments)
@@ -82,14 +82,14 @@ function takeContinued(
       continue
     }
     const whole = makeFragment(context, item.id, item.start, total)
-    if (measuredExtentFits(measureNotes(context, [], [...fragments, whole]), context.textHeight)) {
+    if (measuredExtentFits(noteAreaUsed(context, [], [...fragments, whole]), context.textHeight)) {
       fragments.push(whole)
       continue
     }
     let end = item.start
     while (
       end < total &&
-      measuredExtentFits(measureNotes(context, [], [...fragments, makeFragment(context, item.id, item.start, end + 1)]), context.textHeight)
+      measuredExtentFits(noteAreaUsed(context, [], [...fragments, makeFragment(context, item.id, item.start, end + 1)]), context.textHeight)
     ) {
       end += 1
     }
@@ -104,15 +104,15 @@ function fitNote(context: NotesContext, trial: PaginateUnit[], fragments: Pagina
   const total = noteEnd(context, id)
   if (total === 0) return undefined
   const whole = makeFragment(context, id, 0, total)
-  if (measuredExtentFits(measureNotes(context, trial, [...fragments, whole]), context.textHeight)) return whole
+  if (measuredExtentFits(noteAreaUsed(context, trial, [...fragments, whole]), context.textHeight)) return whole
   const minimum = Math.min(2, total)
-  if (!measuredExtentFits(measureNotes(context, trial, [...fragments, makeFragment(context, id, 0, minimum)]), context.textHeight)) {
+  if (!measuredExtentFits(noteAreaUsed(context, trial, [...fragments, makeFragment(context, id, 0, minimum)]), context.textHeight)) {
     return undefined
   }
   let end = minimum
   while (
     end < total &&
-    measuredExtentFits(measureNotes(context, trial, [...fragments, makeFragment(context, id, 0, end + 1)]), context.textHeight)
+    measuredExtentFits(noteAreaUsed(context, trial, [...fragments, makeFragment(context, id, 0, end + 1)]), context.textHeight)
   ) {
     end += 1
   }
@@ -126,7 +126,7 @@ function allocateNotes(
   unit: PaginateUnit,
 ): PaginatePageNote[] | undefined {
   const trial = [...placed, unit]
-  if (!measuredExtentFits(measureNotes(context, trial, existing), context.textHeight)) return undefined
+  if (!measuredExtentFits(noteAreaUsed(context, trial, existing), context.textHeight)) return undefined
   const fragments = existing.slice()
   for (const id of unit.refs) {
     if (fragments.some((fragment) => fragment.id === id)) continue
@@ -179,7 +179,7 @@ export const PAGINATE_NOTE_FUNCTIONS = [
   noteEnd,
   fragmentHeight,
   notesSpace,
-  measureNotes,
+  noteAreaUsed,
   makeFragment,
   leftoverFrom,
   takeContinued,

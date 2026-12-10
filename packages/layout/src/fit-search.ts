@@ -39,6 +39,9 @@ function searchEntry(
   return { best, measured }
 }
 
+// Helpers fitSearch calls, which a script that embeds fitSearch must embed beside it.
+export const FIT_SEARCH_HELPER_FUNCTIONS = [searchEntry]
+
 export function fitSearch(strategies: readonly FitSearchStrategy[], probe: FitProbe): FitSearchResult {
   const values: Partial<Record<FitStrategy, number>> = {}
   for (const entry of strategies) values[entry.strategy] = entry.max ?? entry.authored
