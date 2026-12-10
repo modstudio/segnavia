@@ -174,7 +174,7 @@ describe('folio computation', () => {
     expect(built.success).toBe(true)
     const bundle = await built.outputs[0]?.text()
     expect(bundle).toBeDefined()
-    const script = stringResult(new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}))
+    const script = stringResult(new Function('module', 'exports', `${String(bundle)};return module.exports.script`)({ exports: {} }, {}))
     const embedded = embeddedFolioFunctions(`${script};({computeFolios,computeNumberingRuns,sequenceFolios})`)
     expect(embedded.computeFolios([{ numbering: { ...arabic, system: 'hebrew', start: 15 } }])).toEqual([
       { number: 15, text: 'טו', printed: true },

@@ -250,7 +250,7 @@ describe('Document lowering', () => {
       {
         newId: (() => {
           let id = 0
-          return () => `page-${++id}`
+          return () => `page-${String(++id)}`
         })(),
       },
     )
@@ -280,7 +280,7 @@ describe('Document lowering', () => {
       {
         newId: (() => {
           let id = 0
-          return () => `printed-${++id}`
+          return () => `printed-${String(++id)}`
         })(),
       },
     )

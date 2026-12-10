@@ -65,7 +65,7 @@ describe('boundPreflightReport', () => {
 
   test('caps each check, counts omissions, truncates text, and recomputes untrusted fields', () => {
     const entries = Array.from({ length: PREFLIGHT_ISSUES_PER_CHECK + 2 }, (_, index) => ({
-      ...entry('region-overset', `${index}${'s'.repeat(300)}`),
+      ...entry('region-overset', `${String(index)}${'s'.repeat(300)}`),
       message: 'm'.repeat(1100),
       location: { folio: 'f'.repeat(40), block: 'b'.repeat(300) },
       id: 'forged',
@@ -141,11 +141,11 @@ describe('boundPreflightReport', () => {
 
   test('bounds fill and truncation region facts at the host edge', () => {
     const regions = Array.from({ length: 260 }, (_, index) => ({
-      subject: `${index}${'r'.repeat(300)}`,
+      subject: `${String(index)}${'r'.repeat(300)}`,
       fillCount: 20_000,
       droppedPages: 2,
       droppedBlocks: 70,
-      droppedIds: Array.from({ length: 60 }, (_, id) => `${id}${'x'.repeat(300)}`),
+      droppedIds: Array.from({ length: 60 }, (_, id) => `${String(id)}${'x'.repeat(300)}`),
       droppedTotal: 70,
     }))
     const report = boundPreflightReport({ entries: [], facts: { pageCount: 0, pages: [], fits: [], regions } }, PREFLIGHT_PRESETS.default)

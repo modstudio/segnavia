@@ -112,7 +112,7 @@ describe('number formatting', () => {
     for (const system of systems) {
       for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
         expect(() => formatNumber(value, system)).toThrow(RangeError)
-        expect(() => formatNumber(value, system)).toThrow(`value ${value}`)
+        expect(() => formatNumber(value, system)).toThrow(`value ${String(value)}`)
       }
     }
     const markers: NoteMarkerValue[] = [...systems, 'symbols', { symbols: ['*'] }, { mark: '⁂' }]

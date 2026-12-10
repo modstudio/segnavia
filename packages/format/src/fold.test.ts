@@ -107,8 +107,8 @@ describe('folded imposition', () => {
     expect(result.success).toBe(false)
     expect(result.error?.issues).toHaveLength(1)
     expect(result.error?.issues[0]?.message).toContain('the fold has')
-    expect(result.error?.issues[0]?.message).toContain(`${MAX_IMPOSITION_CELLS + 1} panels`)
-    expect(result.error?.issues[0]?.message).toContain(`ceiling is ${MAX_IMPOSITION_CELLS}`)
+    expect(result.error?.issues[0]?.message).toContain(`${String(MAX_IMPOSITION_CELLS + 1)} panels`)
+    expect(result.error?.issues[0]?.message).toContain(`ceiling is ${String(MAX_IMPOSITION_CELLS)}`)
   })
 
   test('parse refuses panels without fold', () => {

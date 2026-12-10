@@ -166,9 +166,9 @@ describe('section room', () => {
 
   test('stops a cascade at the pass limit', () => {
     const items = Array.from({ length: MAKE_ROOM_LIMIT + 2 }, (_, index) => ({
-      id: `item-${index}`,
+      id: `item-${String(index)}`,
       kind: 'page' as const,
-      address: `${index}`,
+      address: String(index),
       x: 20 + index * 90,
       y: 20,
       width: 80,

@@ -3,7 +3,7 @@ import { Document } from './document.ts'
 
 function ids(prefix = 'id') {
   let value = 0
-  return () => `${prefix}-${++value}`
+  return () => `${prefix}-${String(++value)}`
 }
 
 test('mints stable ids for every node and definition while preserving supplied ids', () => {

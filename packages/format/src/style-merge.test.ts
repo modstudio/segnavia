@@ -64,7 +64,10 @@ describe('mergeStyleSheets', () => {
     )
 
     const textStyles = Object.fromEntries(
-      Array.from({ length: 10 }, (_, index) => [`s${index}`, { kind: 'paragraph', ...(index < 9 ? { basedOn: `s${index + 1}` } : {}) }]),
+      Array.from({ length: 10 }, (_, index) => [
+        `s${String(index)}`,
+        { kind: 'paragraph', ...(index < 9 ? { basedOn: `s${String(index + 1)}` } : {}) },
+      ]),
     )
     expect(refusal({}, { textStyles })).toMatch(/textStyles\.s0\.basedOn.*deeper than 8.*at most 8 links.*clear this refusal/)
   })

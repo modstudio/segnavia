@@ -28,7 +28,12 @@ describe('book page geometry', () => {
     const book = Book.parse(
       input({ mode: 'paginated', page, style, templates: [{ name: 'plate', html: '<main></main>' }], chapters: undefined, body }),
     )
-    expect(book.body.map((entry) => ('pageGeometry' in entry ? entry.pageGeometry : undefined))).toEqual(['wide', 'wide', 'wide', 'wide'])
+    expect(book.body).toMatchObject([
+      { pageGeometry: 'wide' },
+      { pageGeometry: 'wide' },
+      { pageGeometry: 'wide' },
+      { pageGeometry: 'wide' },
+    ])
   })
 
   test('refuses an unknown section geometry with both clearances', () => {

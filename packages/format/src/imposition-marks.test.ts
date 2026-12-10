@@ -40,8 +40,8 @@ const boxPlacement = (trim: ImpositionPlacement['trim']): ImpositionPlacement =>
 
 // Canonical form so a segment matches its reverse.
 const segmentKey = ({ x1, y1, x2, y2 }: MarkSegment) => {
-  const start = `${x1},${y1}`
-  const end = `${x2},${y2}`
+  const start = `${String(x1)},${String(y1)}`
+  const end = `${String(x2)},${String(y2)}`
   return start < end ? `${start}|${end}` : `${end}|${start}`
 }
 
@@ -68,7 +68,7 @@ function mirrorOmitted(
   return { edge: mirrored.clipped[0] ?? mark.edge, cutPosition: verticalCut ? mirrored.trim.x : mirrored.trim.y }
 }
 
-const omittedKey = ({ edge, cutPosition }: Pick<OmittedImpositionMark, 'edge' | 'cutPosition'>) => `${edge}:${cutPosition}`
+const omittedKey = ({ edge, cutPosition }: Pick<OmittedImpositionMark, 'edge' | 'cutPosition'>) => `${edge}:${String(cutPosition)}`
 
 const cutOnTrim = (mark: MarkSegment, trims: ImpositionPlacement['trim'][]) => {
   const vertical = mark.x1 === mark.x2

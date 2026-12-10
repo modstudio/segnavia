@@ -203,7 +203,7 @@ describe('imposition', () => {
     })
     expect(result.success).toBe(false)
     expect(result.error?.issues).toHaveLength(1)
-    expect(result.error?.issues[0]?.message).toContain(`${Number.MAX_SAFE_INTEGER} cells`)
+    expect(result.error?.issues[0]?.message).toContain(`${String(Number.MAX_SAFE_INTEGER)} cells`)
   })
 
   test.each([

@@ -12,41 +12,43 @@ const firstSection: Board['sections'][number] = {
   rectangle: { x: 0, y: 0, width: 1, height: 1 },
   items: ['b', 'a'],
 }
+const secondSection: Board['sections'][number] = {
+  id: 'second',
+  title: 'Second',
+  rectangle: { x: 0, y: 0, width: 1, height: 1 },
+  items: ['a'],
+}
 const board: Board = {
   title: 'List',
   direction: 'ltr',
   labels: [],
   items: [itemA, itemB, itemC],
-  sections: [firstSection, { id: 'second', title: 'Second', rectangle: { x: 0, y: 0, width: 1, height: 1 }, items: ['a'] }],
+  sections: [firstSection, secondSection],
 }
 const names: Record<string, string> = { a: 'Alpha', b: 'Beta', c: 'Gamma' }
+const itemName = (entry: Board['items'][number]) => names[entry.id] ?? ''
 
 describe('board listing', () => {
   test('folds niqqud, final letters, Latin accents, case and whitespace', () => {
     expect(foldForSearch('  שָׁלוֹם  מֶלֶך  CAFÉ\n')).toBe('שלומ מלכ cafe')
   })
   test('keeps section and member order and claims duplicate members only once', () => {
-    const groups = boardListing(board, (entry) => names[entry.id] ?? '', '')
-    expect(
-      groups.map((group) =>
-        group.kind === 'section'
-          ? [group.section.id, ...group.items.map((entry) => entry.id)]
-          : ['loose', ...group.items.map((entry) => entry.id)],
-      ),
-    ).toEqual([['first', 'b', 'a'], ['second'], ['loose', 'c']])
+    expect(boardListing(board, itemName, '')).toEqual([
+      { kind: 'section', section: firstSection, items: [itemB, itemA] },
+      { kind: 'section', section: secondSection, items: [] },
+      { kind: 'loose', items: [itemC] },
+    ])
   })
   test('puts loose items last and omits the group when empty', () => {
     expect(
-      boardListing({ ...board, sections: [{ ...firstSection, items: ['a', 'b', 'c'] }] }, (entry) => names[entry.id] ?? '', '').map(
-        (group) => group.kind,
-      ),
+      boardListing({ ...board, sections: [{ ...firstSection, items: ['a', 'b', 'c'] }] }, itemName, '').map((group) => group.kind),
     ).toEqual(['section'])
   })
   test('a matching section title keeps all members', () => {
-    expect(boardListing(board, (entry) => names[entry.id] ?? '', 'first')[0]?.items.map((entry) => entry.id)).toEqual(['b', 'a'])
+    expect(boardListing(board, itemName, 'first')[0]?.items.map((entry) => entry.id)).toEqual(['b', 'a'])
   })
   test('a content match keeps a name mismatch', () => {
-    expect(boardListing(board, (entry) => names[entry.id] ?? '', 'missing', ['c'])).toEqual([{ kind: 'loose', items: [itemC] }])
+    expect(boardListing(board, itemName, 'missing', ['c'])).toEqual([{ kind: 'loose', items: [itemC] }])
   })
   test('empty sections appear only for an empty query', () => {
     const empty = { ...board, items: [], sections: [{ ...firstSection, items: [] }] }

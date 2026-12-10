@@ -306,7 +306,7 @@ test('the schema-derived candidate generator covers every currently parseable mo
   const covered = new Set(candidates.flatMap((document) => [...sampledNodeTypes(document)]))
   for (const type of Object.keys(DOCUMENT_NODE_MODEL)) {
     const sampleParses = candidates.some((document) => sampledNodeTypes(document).has(type))
-    expect(covered.has(type), `${type} parseable=${sampleParses}`).toBe(sampleParses)
+    expect(covered.has(type), `${type} parseable=${String(sampleParses)}`).toBe(sampleParses)
   }
   expect(covered).toEqual(
     new Set([
