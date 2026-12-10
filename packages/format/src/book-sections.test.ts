@@ -14,7 +14,7 @@ describe('bookSections', () => {
     })
 
     const sections = bookSections(book)
-    expect(sections.map(({ entry: _entry, ...section }) => section)).toEqual([
+    expect(sections.map(({ division, ancestry, depth, path, id }) => ({ division, ancestry, depth, path, id }))).toEqual([
       { division: 'front', ancestry: [], depth: 0, path: ['frontMatter', 0], id: 'preface' },
       { division: 'front', ancestry: [], depth: 0, path: ['frontMatter', 1], id: 'contents' },
       { division: 'body', ancestry: [], depth: 0, path: ['body', 0], id: 'one' },

@@ -10,6 +10,11 @@ function errorMessage(value: unknown): string {
   return value.message
 }
 
+function requestUrl(input: string | URL | Request): string {
+  if (typeof input === 'string') return input
+  return input instanceof URL ? input.href : input.url
+}
+
 describe('urlFontSource', () => {
   test('resolves against baseUrl, uses the host fetch, and caches', async () => {
     let requested: string | undefined
@@ -19,7 +24,7 @@ describe('urlFontSource', () => {
       baseUrl: 'https://fonts.example/app/',
       fetch: async (input, init) => {
         calls++
-        requested = String(input)
+        requested = requestUrl(input)
         received = init?.signal
         return new Response(new Uint8Array(Buffer.from('wOF2')))
       },

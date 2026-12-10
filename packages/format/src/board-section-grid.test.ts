@@ -277,7 +277,7 @@ describe('auto section grid edits', () => {
     const value = singleRow()
     const section = value.sections[0]
     if (!section) throw new Error('fixture section is missing')
-    const pair = { ...value, sections: [{ ...section, items: ['wide', 'tall'], cells: section.cells?.slice(0, 2) }] }
+    const pair = { ...value, sections: [{ ...section, items: ['wide', 'tall'], cells: section.cells.slice(0, 2) }] }
     expect(insert(pair, ['wide'], { anchor: 'tall', side: 'after', axis: 'column' }).sections[0]?.cells).toEqual([
       { id: 'tall', row: 0, column: 0 },
       { id: 'wide', row: 1, column: 0 },
