@@ -19,7 +19,8 @@ function moduleRecord(value: unknown, names: readonly string[], functionsOnly: b
 async function importSource(source: string): Promise<unknown> {
   importSequence += 1
   const uniqueSource = `${source}\n// evaluation ${String(importSequence)}`
-  return import(`data:text/javascript,${encodeURIComponent(uniqueSource)}`)
+  const loaded: unknown = await import('data:application/javascript,' + encodeURIComponent(uniqueSource))
+  return loaded
 }
 
 export function evaluateScript<T extends object>(script: string, names: readonly string[]): Promise<T>
