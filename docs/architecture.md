@@ -1844,8 +1844,19 @@ A motif places reusable HTML and CSS in a page before its slots are prepared.
 The library does not scope motif CSS; motif authors choose selectors that fit
 the page that places it. A motif's bindings use the fixed `slot` prefix and are
 filled per placement from `MotifSource.data`, so the page's own fill does not
-reach inside a motif. Motif version choice uses the non-empty explicit expansion
-language when supplied and otherwise the document's non-empty `<html lang>`. The
+reach inside a motif. Motif version choice uses the placement's own
+`data-motif-lang`, then the non-empty explicit expansion language, then the
+document's non-empty `<html lang>`; an empty or whitespace `data-motif-lang`
+counts as absent. Versions rank by language closeness, then by `when`
+specificity: an exact language, then the same primary subtag, then a
+language-neutral version whose primary subtag is `zxx`. A neutral version also
+fits a page with no language, and equally close, equally specific versions
+refuse. A neutral version's element keeps the placement's authored `lang` and
+`dir`. It takes `lang` only when the placement declares its own language, other
+than `zxx`, that differs from the surrounding one, and `dir` from the version,
+the authored attribute or that stamped language, in that order. Nested motifs
+expand in the reading language, and the data hook's placement record carries it,
+or `zxx` when there is none. The
 live-data-or-script rule covers the whole page: a page
 whose `scripts` is not `refuse` may place only motif versions without live data.
 Save-time validation and expansion both refuse a live-data motif on such a page.
