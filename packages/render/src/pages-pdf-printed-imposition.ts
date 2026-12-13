@@ -18,7 +18,7 @@ import type { PrintResult } from './overflow.ts'
 import type { PiecePlacement } from './pages-imposition.ts'
 import { composeImposedPdf } from './pdf-compose.ts'
 import { loadPdf } from './pdf-load.ts'
-import type { RenderProgressReporter } from './progress.ts'
+import type { RenderProgressReporter, RenderStageFacts } from './progress.ts'
 import { settleRenderInputs } from './render-inputs.ts'
 import { slotsForDocument } from './slot-document.ts'
 import type { WatermarkPart } from './watermark-stamp.ts'
@@ -60,6 +60,19 @@ interface PrintedRenderServices {
 export interface RenderedPrintedImposition {
   output?: Uint8Array
   refused: InputRefusal[]
+}
+
+interface PrintedRenderRequest {
+  inputs: PrintedRenderInput[]
+  slots: PreparedSlots
+  imposition: Imposition
+  opts: ComposedRenderOptions
+  services: PrintedRenderServices
+}
+
+function requiredBytes(bytes: Uint8Array | undefined, name: string): Uint8Array {
+  if (!bytes) throw new Error(`${name} produced no PDF bytes.`)
+  return bytes
 }
 
 export function pagesPdfImposition(
@@ -131,6 +144,10 @@ export async function composePrintedImpositionPdf(
   const boxes = impositionBoxes(imposition, press)
   const marks = impositionMarks(imposition, press)
   reports.marks?.(marks.flatMap((side) => side.omittedMarks))
+  const sides = boxes.map((sideBoxes) => {
+    const sideMarks = marks.find((entry) => entry.side === sideBoxes.side)
+    return { boxes: sideBoxes, ...(sideMarks ? { marks: sideMarks } : {}) }
+  })
   return composeImposedPdf(
     imposed,
     pages.map(({ source, sourcePage }, page) => ({
@@ -138,23 +155,22 @@ export async function composePrintedImpositionPdf(
       name: source.name,
       bytes: source.bytes,
       sourcePage,
-      placements: imposed.placements
-        .filter((placement) => placement.page === page)
-        .map((placement) => printedPlacement(source, placement)),
+      placements: imposed.placements.filter((placement) => placement.page === page).map((placement) => printedPlacement(source, placement)),
     })),
-    boxes.map((sideBoxes) => ({ boxes: sideBoxes, marks: marks.find((entry) => entry.side === sideBoxes.side) })),
+    sides,
     imposition.markColor,
-    reports.progress,
+    (done, total) => reports.progress?.(done, total),
   )
 }
 
-export async function renderPrintedImpositionPdf(
-  inputs: PrintedRenderInput[],
-  slots: PreparedSlots,
-  imposition: Imposition,
-  opts: ComposedRenderOptions,
-  services: PrintedRenderServices,
-): Promise<RenderedPrintedImposition> {
+export async function renderPrintedImpositionPdf({
+  inputs,
+  slots,
+  imposition,
+  opts,
+  services,
+}: PrintedRenderRequest): Promise<RenderedPrintedImposition> {
+  const { overflow: _overflow, press: _press, ...renderOptions } = opts
   const settled = await settleRenderInputs(
     inputs.map((input) => ({ ...input.ref, input })),
     async ({ input }) => ({
@@ -162,7 +178,7 @@ export async function renderPrintedImpositionPdf(
       rendered: await services.pagePdf(
         input.page,
         slotsForDocument(slots, [input.frames]),
-        { ...opts, limits: innerLimits(opts.limits), press: undefined, overflow: undefined },
+        { ...renderOptions, limits: innerLimits(opts.limits) },
         input.ref.index,
         true,
       ),
@@ -178,7 +194,7 @@ export async function renderPrintedImpositionPdf(
     output: await composePrintedImpositionPdf(
       accepted.map(({ input }, index) => ({
         page: input.page,
-        bytes: watermarked[index] as Uint8Array,
+        bytes: requiredBytes(watermarked[index], `The composed printed input ${String(input.ref.index + 1)}`),
         name: `The composed printed input ${String(input.ref.index + 1)}`,
       })),
       imposition,
@@ -188,5 +204,32 @@ export async function renderPrintedImpositionPdf(
       },
     ),
     refused: [],
+  }
+}
+
+export function imposePagePdf(
+  page: HtmlPage | PrintedHtmlPage,
+  bytes: Uint8Array | undefined,
+  opts: Pick<ComposedRenderOptions, 'marks'>,
+  progress: (done: number, total: number) => void,
+): Promise<Uint8Array> | Uint8Array {
+  const output = requiredBytes(bytes, 'The composed printed page')
+  if (!page.imposition) return output
+  return composePrintedImpositionPdf([{ page, bytes: output, name: 'The composed printed page' }], page.imposition, {
+    marks: (omittedMarks) => opts.marks?.report?.({ omittedMarks }),
+    progress,
+  })
+}
+
+export function pagePdfProgressStages(page: HtmlPage | PrintedHtmlPage): RenderStageFacts {
+  return { compose: Boolean(page.printedPages), set: true, impose: Boolean(page.imposition), finish: true }
+}
+
+export function pagePdfImpositionProgress(
+  progress: RenderProgressReporter,
+  input: number | undefined,
+): (done: number, total: number) => void {
+  return (done, total) => {
+    progress.report('impose', done, total, input)
   }
 }

@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test'
 import { Page } from '@segnavia/format'
 import { prepareSlots, resolvePrintedPageHtml } from '@segnavia/html'
+import { PDFDocument } from 'pdf-lib'
 import { renderPagesPdf } from './pages-pdf.ts'
+import { pageContent } from './pdf-content.test-helper.ts'
+import { pt } from './pdf-geometry.ts'
 
 test('pagesPdf refuses identity imposition across differing printed section papers by the first pair', async () => {
   const page = resolvePrintedPageHtml(
@@ -60,7 +63,42 @@ test('pagesPdf refuses a Document imposition together with a render-call imposit
       finish: async (pdf) => pdf,
     },
   )
-  await expect(render).rejects.toThrow(
-    "The Document already declares an imposition. Remove the render call's imposition, or the Document's.",
+  const refusal = await render.then(
+    () => undefined,
+    (error: unknown) => error,
   )
+  expect(refusal).toMatchObject({
+    message: "The Document already declares an imposition. Remove the render call's imposition, or the Document's.",
+  })
+})
+
+test('pagesPdf composes a printed Document once and repeats its page through the Document imposition', async () => {
+  const page = resolvePrintedPageHtml(
+    Page.parse({
+      html: '<p>Award</p>',
+      print: { paper: { width: 120, height: 120, unit: 'mm' } },
+      imposition: { paper: 'a3', columns: 2, rows: 2, cell: { width: 120, height: 120 }, fill: 'repeat' },
+      printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
+    }),
+  )
+  let compositions = 0
+  const output = await renderPagesPdf(
+    [page],
+    await prepareSlots(undefined),
+    {},
+    {
+      pagePdf: async () => {
+        compositions += 1
+        const document = await PDFDocument.create()
+        document.addPage([pt(120), pt(120)]).drawText('Award')
+        return { bytes: await document.save() }
+      },
+      piecePdf: async () => ({ bytes: new Uint8Array() }),
+      fontFaces: () => '',
+      finish: async (pdf) => pdf,
+    },
+  )
+  expect(compositions).toBe(1)
+  expect((await PDFDocument.load(output)).getPageCount()).toBe(1)
+  expect((await pageContent(output)).match(/\sDo\b/g)).toHaveLength(4)
 })

@@ -29,6 +29,12 @@ function fontObjectCount(document: PDFDocument): number {
   }).length
 }
 
+function frontBoxes(imposition: Imposition) {
+  const boxes = impositionBoxes(imposition)[0]
+  if (!boxes) throw new Error('the imposition has no front-side boxes')
+  return boxes
+}
+
 test('a repeat imposition draws one composed printed page into every cell with one font resource', async () => {
   const imposition = Imposition.parse({
     paper: 'a3',
@@ -37,10 +43,7 @@ test('a repeat imposition draws one composed printed page into every cell with o
     cell: { width: 120, height: 120 },
     fill: 'repeat',
   })
-  const bytes = await composePrintedImpositionPdf(
-    [{ page: printed, bytes: await composedPages(1), name: 'award' }],
-    imposition,
-  )
+  const bytes = await composePrintedImpositionPdf([{ page: printed, bytes: await composedPages(1), name: 'award' }], imposition)
   const output = await PDFDocument.load(bytes)
   expect(output.getPageCount()).toBe(1)
   expect((await pageContent(bytes)).match(/\sDo\b/g)).toHaveLength(4)
@@ -55,14 +58,10 @@ test('sequence imposition keeps all composed pages on one sheet and declares its
     cell: { width: 120, height: 120 },
     dir: 'rtl',
   })
-  const bytes = await composePrintedImpositionPdf(
-    [{ page: printed, bytes: await composedPages(4), name: 'flow' }],
-    imposition,
-  )
+  const bytes = await composePrintedImpositionPdf([{ page: printed, bytes: await composedPages(4), name: 'flow' }], imposition)
   const output = await PDFDocument.load(bytes)
   const page = output.getPage(0)
-  const expected = impositionBoxes(imposition)[0]
-  if (!expected) throw new Error('the imposition has no front-side boxes')
+  const expected = frontBoxes(imposition)
   expect(page.getTrimBox()).toEqual(pdfBox(expected.trim, 420))
   expect(page.getBleedBox()).toEqual(pdfBox(expected.bleedBox, 420))
   expect((await pageContent(bytes)).match(/\sDo\b/g)).toHaveLength(4)
@@ -71,10 +70,7 @@ test('sequence imposition keeps all composed pages on one sheet and declares its
 
 test('two hundred composed pages impose in record order onto fifty sheets', async () => {
   const imposition = Imposition.parse({ paper: 'a3', columns: 2, rows: 2, cell: { width: 120, height: 120 } })
-  const bytes = await composePrintedImpositionPdf(
-    [{ page: printed, bytes: await composedPages(200), name: 'awards' }],
-    imposition,
-  )
+  const bytes = await composePrintedImpositionPdf([{ page: printed, bytes: await composedPages(200), name: 'awards' }], imposition)
   const output = await PDFDocument.load(bytes)
   expect(output.getPageCount()).toBe(50)
   for (let index = 0; index < 50; index += 1) {

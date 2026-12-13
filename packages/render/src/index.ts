@@ -31,8 +31,8 @@ import { resolveRenderDayContext } from './page-as-of.ts'
 import { prepareRenderedPage, prepareRenderedPageValue } from './page-document.ts'
 import { renderPreparedPageImage } from './page-image-render.ts'
 import { renderPagePdf } from './page-render.ts'
-import { composePrintedImpositionPdf } from './pages-pdf-printed-imposition.ts'
 import { renderPagesPdfOperation } from './pages-pdf-operation.ts'
+import { imposePagePdf, pagePdfImpositionProgress, pagePdfProgressStages } from './pages-pdf-printed-imposition.ts'
 import { enforce } from './pdf-finish.ts'
 import { createMergePdfsOperation } from './pdf-merge.ts'
 import { addPdfOutline } from './pdf-outline.ts'
@@ -209,13 +209,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
         const overflows: OverflowEntry[] = []
         const prepared = await prepareRenderedPage(input, parsedOptions, parsedOptions.motifs, deadline.signal, 'print')
-        const stages = renderProgressStages({
-          compose: Boolean(prepared.page.printedPages),
-          set: true,
-          impose: Boolean(prepared.page.imposition),
-          finish: true,
-        })
-        const progress = renderProgressReporter(parsedOptions.progress, stages)
+        const progress = renderProgressReporter(parsedOptions.progress, renderProgressStages(pagePdfProgressStages(prepared.page)))
         const watermarkCopies = watermarkCopyStamper(parsedOptions, prepared.fontCss, deadline, withTab)
         const bytes = await renderSlotCopyPdfs(parsedOptions.slots, async (copySlots, copyIndex) => {
           const progressInput = parsedOptions.slots?.fills ? copyIndex : undefined
@@ -240,15 +234,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
           progress.report('set', 1, 1, progressInput)
           if (printed.overflow) overflows.push(printed.overflow)
           const [watermarked] = await watermarkCopies.stamp([{ ...printed, page }])
-          if (!page.imposition) return watermarked as Uint8Array
-          return composePrintedImpositionPdf(
-            [{ page, bytes: watermarked as Uint8Array, name: 'The composed printed page' }],
-            page.imposition,
-            {
-              marks: (omittedMarks) => parsedOptions.marks?.report?.({ omittedMarks }),
-              progress: (done, total) => progress.report('impose', done, total, progressInput),
-            },
-          )
+          return imposePagePdf(page, watermarked, parsedOptions, pagePdfImpositionProgress(progress, progressInput))
         })
         watermarkCopies.validate()
         const output = await withDocumentMetadata(

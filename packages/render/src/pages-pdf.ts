@@ -273,7 +273,6 @@ async function retryImposition(
   return renderPagesPdfPass(survivors, slots, opts, services, ledger, remainingPasses - 1)
 }
 
-// Pages arrive parsed and filled with the slot preparation that measures their overflow.
 export async function renderPagesPdf(
   pages: (HtmlPage | PrintedHtmlPage)[],
   slots: PreparedSlots,
@@ -304,7 +303,7 @@ async function renderPagesPdfPass(
   const printed = pages.filter((page) => page.printedPages)
   if (printed.length > 0) {
     if (printed.length === pages.length) {
-      const composed = await renderPrintedImpositionPdf(inputs, slots, imposition, opts, services)
+      const composed = await renderPrintedImpositionPdf({ inputs, slots, imposition, opts, services })
       if (!composed.output) return retryImposition(inputs, slots, opts, services, ledger, composed.refused, remainingPasses)
       return completed(await services.finish(composed.output, opts), ledger, inputs.length, opts)
     }

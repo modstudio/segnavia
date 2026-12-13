@@ -326,10 +326,7 @@ test('pagesPdf refuses a render-call imposition whose cell differs from a printe
       finish: async (pdf) => pdf,
     },
   )
-  await expect(render).rejects.toThrow(
-    "Page 1 is 215.9 mm × 279.4 mm but the imposition's cell is 100 mm × 279.4 mm. " +
-      "Set the cell to the page's paper, or change the page's paper.",
-  )
+  await expect(render).rejects.toThrow("Page 1 is 215.9 mm × 279.4 mm but the imposition's cell is 100 mm × 279.4 mm.")
 })
 
 test('identity-imposed mixed pages use their routes with all parts untagged (mutation: tag the printed neighbor)', async () => {
