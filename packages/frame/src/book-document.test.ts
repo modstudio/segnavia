@@ -34,6 +34,7 @@ import {
   type unmeasuredFlows,
 } from './composer.ts'
 import type { preflightPageFacts } from './composer-dress.ts'
+import { expectEmbeddedMarkMeasurement, type EmbeddedMarkMeasurement } from './composer-marks.test-fixture.ts'
 import type { forcedPageBreak } from './composer-measure.ts'
 
 const book = parseBookFixture({
@@ -150,7 +151,10 @@ describe('bookDocument', () => {
     expect(bundle).toBeDefined()
     const script = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}) as string
     const embedded = new Function(
-      `${script};return {flowTextArea,spreadSlots,pageScale,unmeasuredFlows,decideBookMeasurement,forcedPageBreak,fillRegion,fillFurniture,resolveRegionHeads,pageBlockRange,preflightPageFacts,boundPreflightReport,preflightRefusal,cssVarInvalidMessage,appendSlotOversetEntries,inlineVarHasFallback,inlineVariablesWithoutFallback,markFurnitureInvalidVariables,fontMissingEntries,tagComposerHeadings,addMissingComposerHeadings,stripCloneIds}`,
+      `${script};return {flowTextArea,spreadSlots,pageScale,unmeasuredFlows,decideBookMeasurement,forcedPageBreak,` +
+        'fillRegion,fillFurniture,resolveRegionHeads,pageBlockRange,preflightPageFacts,boundPreflightReport,preflightRefusal,' +
+        'cssVarInvalidMessage,appendSlotOversetEntries,inlineVarHasFallback,inlineVariablesWithoutFallback,' +
+        'markFurnitureInvalidVariables,fontMissingEntries,tagComposerHeadings,addMissingComposerHeadings,stripCloneIds,measureLineEdgeOwners}',
     )() as {
       resolveRegionHeads: (
         templates: { name: string; parts: { variable: string }[]; separator: string; dropEmpty: boolean; collapseEqual: boolean }[],
@@ -178,6 +182,7 @@ describe('bookDocument', () => {
       tagComposerHeadings: (root: Document, entries: unknown[]) => void
       addMissingComposerHeadings: (clone: Element, source: Document, rootId: string, opening: boolean, entries: unknown[]) => void
       stripCloneIds: (clone: Element, original: Element, start: number, end: number, origin: number, linesFor: () => unknown[]) => void
+      measureLineEdgeOwners: EmbeddedMarkMeasurement
       fillRegion: (html: string, values: { heads: Record<string, string> }) => string
       fillFurniture: (
         root: { innerHTML: string; querySelectorAll: () => never[] },
@@ -205,6 +210,7 @@ describe('bookDocument', () => {
     expect(embedded.preflightPageFacts(pages as never, ['1'], measuredFlows as never)).toEqual([
       { folio: '1', first: 'held', last: 'held' },
     ])
+    expectEmbeddedMarkMeasurement(embedded.measureLineEdgeOwners)
     const report = embedded.boundPreflightReport(
       { entries: [{ check: 'region-overset', subject: 'held', message: 'shorten it' }], facts: { pageCount: 1, pages: [], fits: [] } },
       PREFLIGHT_PRESETS.strict,

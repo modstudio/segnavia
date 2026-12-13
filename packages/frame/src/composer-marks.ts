@@ -1,8 +1,6 @@
 import type { PaginateBlock, PaginateLine, PaginateLineEdgeOwners } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
 
-const REPLACED_CONTENT = 'img,svg,video,canvas,picture,iframe,object,embed,math'
-
 interface MarkRange {
   getClientRects(): Iterable<{ readonly top: number; readonly bottom: number }>
   selectNodeContents(node: MarkNode): void
@@ -63,6 +61,7 @@ export function measureLineEdgeOwners(
   lines: readonly PaginateLine[],
   origin: number,
 ): PaginateLineEdgeOwners[] | undefined {
+  const replacedContent = 'img,svg,video,canvas,picture,iframe,object,embed,math'
   if (block.querySelector('[data-segnavia-id]') === null) return undefined
   const owners: { first?: string; last?: string; seen: boolean }[] = lines.map(() => ({ seen: false }))
   const hold = (element: MarkElement | null, boxes: Iterable<{ readonly top: number; readonly bottom: number }>) => {
@@ -96,7 +95,7 @@ export function measureLineEdgeOwners(
     const element = node
     if (element !== block) {
       if (excluded(element)) return
-      if (element.matches(REPLACED_CONTENT)) {
+      if (element.matches(replacedContent)) {
         hold(element, element.getClientRects())
         return
       }
@@ -124,7 +123,6 @@ export function embeddedComposerMarkFunctions(): string {
     embedFunction('markedOwner', markedOwner),
     embedFunction('contentLineIndexes', contentLineIndexes),
     embedFunction('markContentStyle', markContentStyle),
-    `var REPLACED_CONTENT=${JSON.stringify(REPLACED_CONTENT)};`,
     embedFunction('measureLineEdgeOwners', measureLineEdgeOwners),
     embedFunction('measureBlockMarks', measureBlockMarks),
   ].join('\n')
