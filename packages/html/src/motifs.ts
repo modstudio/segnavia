@@ -370,13 +370,13 @@ async function expandPlacement(element: Element, inheritedLang: string | undefin
     versionHtml = filled
   }
 
-  applyMotifVersionLanguage(element, choice.version, lang, versionHtml)
+  const childLang = applyMotifVersionLanguage(element, choice.version, [lang, values.lang, inheritedLang], versionHtml)
   replaceChildren(element, versionHtml)
   if (!state.validateOnly) {
     state.placed.push({ ...placement, version: choice.index })
     for (const font of motif.fonts) state.fonts.set(JSON.stringify(font), font)
   }
-  await expandNodes(element.children, lang, [...stack, motif.key], state)
+  await expandNodes(element.children, childLang, [...stack, motif.key], state)
 }
 
 async function expandNodes(nodes: ChildNode[], inheritedLang: string | undefined, stack: string[], state: ExpansionState): Promise<void> {

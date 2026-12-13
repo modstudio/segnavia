@@ -100,6 +100,41 @@ describe('neutral motif versions', () => {
     expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
   })
 
+  test('does not pass zxx to a nested motif when no language was supplied', async () => {
+    const inner: Motif = { ...neutral, key: 'inner', versions: [englishVersion] }
+    const outer: Motif = {
+      ...neutral,
+      key: 'outer',
+      versions: [{ lang: 'zxx', html: '<div data-motif="inner"></div>' }],
+    }
+    const html = '<main data-motif="outer"></main>'
+    const motifOptions = options({ outer, inner })
+    const result = await expandMotifs(html, motifOptions)
+    expect(result.placed.map(({ key, lang }) => ({ key, lang }))).toEqual([
+      { key: 'outer', lang: 'zxx' },
+      { key: 'inner', lang: 'en' },
+    ])
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
+  })
+
+  test('uses a placement language on a neutral version element and for host data', async () => {
+    const calls: MotifPlacement[] = []
+    const data = (placement: MotifPlacement) => {
+      calls.push(placement)
+      return Promise.resolve({ label: 'סמל' })
+    }
+    const bound: Motif = {
+      ...neutral,
+      versions: [{ lang: 'zxx', html: '<span data-live-value="label"></span>' }],
+    }
+    const html = '<html lang="en"><main data-motif="neutral" data-motif-lang="he"></main></html>'
+    const motifOptions = options({ neutral: bound }, data)
+    const result = await expandMotifs(html, motifOptions)
+    expect(calls).toEqual([{ key: 'neutral', revision: '1', lang: 'he', fields: {} }])
+    expect(result.html).toContain('data-motif="neutral" data-motif-lang="he" lang="he" dir="rtl"')
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
+  })
+
   test('keeps an explicitly authored neutral direction', async () => {
     const directed: Motif = { ...neutral, versions: [{ lang: 'zxx', dir: 'ltr', html: '<span>◇</span>' }] }
     const html = '<html lang="he"><div data-motif="neutral"></div></html>'
