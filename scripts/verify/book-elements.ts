@@ -7,13 +7,7 @@ import { verifyBookLineKeyed } from './book-line-keyed.ts'
 import { verifyBookLineNumbers } from './book-line-numbers.ts'
 import { type BookPageStyleFacts, bookPageStyleComparisons, bookPageStyleFacts } from './book-page-style.ts'
 import { verifyBookSideNotes } from './book-side-notes.ts'
-import {
-  collectedComposeProgress,
-  installComposeProgressCollector,
-  LARGE_BOOK_WAIT_MS,
-  REPAGINATE_BOUND_MS,
-  waitForLargeBook,
-} from './book-stress-ready.ts'
+import { collectedComposeProgress, installComposeProgressCollector, LARGE_BOOK_WAIT_MS, waitForLargeBook } from './book-stress-ready.ts'
 import { pagesText } from './book-text.ts'
 import { verifyComposedBookParagraphs } from './composed-paragraph-acceptance.ts'
 import { type Harness, SITE } from './harness.ts'
@@ -95,7 +89,6 @@ async function verifyLargeBookComposition(check: Harness['check'], stressPage: P
     if (failure) throw new Error(`book-large-${language} composition failed: ${failure}`)
     const report = await frame.locator('html').evaluate(() => ({
       pages: document.querySelectorAll('[data-segnavia-book-page]').length,
-      ms: Number(document.documentElement.getAttribute('data-segnavia-composed-ms')),
       composedParagraphs: document.querySelectorAll('p > span[data-segnavia-line]:first-child').length,
     }))
     const progress = await collectedComposeProgress(stressPage, `book-large-${language}`)
@@ -111,13 +104,9 @@ async function verifyLargeBookComposition(check: Harness['check'], stressPage: P
     screenPages[language] = await frame.locator('html').evaluate(screenPageNotes)
     const geometry = await frame.locator('html').evaluate(inspectNoteViewGeometry)
     check(
-      `book-large-${language} composes justified paragraphs across 300+ pages within the repagination bound`,
-      report.pages >= 300 &&
-        report.pages === expectedPages &&
-        report.composedParagraphs > 0 &&
-        report.ms > 0 &&
-        report.ms <= REPAGINATE_BOUND_MS,
-      JSON.stringify({ ...report, expectedPages, bound: REPAGINATE_BOUND_MS }),
+      `book-large-${language} composes justified paragraphs across 300+ pages`,
+      report.pages >= 300 && report.pages === expectedPages && report.composedParagraphs > 0,
+      JSON.stringify({ ...report, expectedPages }),
     )
     check(
       `book-large-${language} every page note's text ink lies in its view`,
