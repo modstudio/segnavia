@@ -3,6 +3,7 @@ import { AsOf } from './as-of.ts'
 import { closedObject } from './closed-object.ts'
 import { PixelSize } from './deck.ts'
 import { Direction } from './direction.ts'
+import { Imposition } from './imposition-schema.ts'
 import { DocumentLimitsValue } from './limits.ts'
 import { Print } from './print.ts'
 import { PrintedPages, pagePrintedPagesIssues } from './printed-pages.ts'
@@ -68,6 +69,7 @@ const PageShape = closedObject({
   lang: z.string().optional(),
   asOf: AsOf.optional(),
   print: Print.optional(),
+  imposition: Imposition.optional(),
   printedPages: PrintedPages.optional(),
   limits: DocumentLimitsValue.optional(),
   slots: Slots.optional(),

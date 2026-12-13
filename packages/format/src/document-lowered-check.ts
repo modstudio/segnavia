@@ -4,6 +4,8 @@ import { type DocumentBookProjection, documentSourcePath } from './document-book
 import { DocumentLoweredBook } from './document-lowered-book.ts'
 import { bookLoweringFromDocument, pageLoweringFromDocument } from './document-lowering.ts'
 import { Page } from './page.ts'
+import { printedImpositionRefusal } from './printed-imposition-policy.ts'
+import { printedSectionPapers } from './printed-page-geometries.ts'
 
 type Path = (string | number)[]
 
@@ -124,7 +126,12 @@ const LOWERED_CHECKS: Partial<Record<DocumentShapeValue['kind'], LoweredCheck>> 
   },
   printed(document, ctx) {
     const lowering = pageLoweringFromDocument(document)
-    addResultIssues(Page.safeParse(lowering.value), (path) => printedIssuePath(lowering.sectionPaths, path), ctx)
+    const result = Page.safeParse(lowering.value)
+    addResultIssues(result, (path) => printedIssuePath(lowering.sectionPaths, path), ctx)
+    if (!result.success || !document.imposition) return
+    const sectionPapers = printedSectionPapers(result.data)
+    const refusal = printedImpositionRefusal(sectionPapers.length > 0 ? sectionPapers : [result.data], document.imposition)
+    if (refusal) ctx.addIssue({ code: 'custom', path: ['imposition'], message: refusal })
   },
 }
 

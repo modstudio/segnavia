@@ -167,6 +167,7 @@ function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
     size: document.size,
     asOf: document.asOf,
     print: document.print,
+    imposition: document.imposition,
     limits: document.limits,
     ...pageAndDeckSettings(document),
     style: document.style,

@@ -34,6 +34,7 @@ import {
 } from './document-profile.ts'
 import type { NamedFieldsRefinement } from './document-refinement-types.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
+import { Imposition } from './imposition-schema.ts'
 import { refineLibraryNames } from './library-names.ts'
 import { DocumentLimitsValue } from './limits.ts'
 import { LineNumbers, SideNotes } from './line-numbers.ts'
@@ -77,6 +78,7 @@ export const DocumentShape = closedObject({
   size: PageSize.optional(),
   asOf: AsOf.optional(),
   print: DocumentPrint.optional(),
+  imposition: Imposition.optional(),
   layout: DeckShape.shape.layout.unwrap().optional(),
   fit: DeckShape.shape.fit.unwrap().optional(),
   frame: DeckShape.shape.frame.unwrap().optional(),
