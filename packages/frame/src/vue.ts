@@ -88,7 +88,7 @@ export interface FrameVueEventDetails {
   error: NativeEvent<ErrorEvent>
   refusalchange: PlainEvent
   composeprogress: ComposeProgress
-  page: { page: number; pageCount: number }
+  page: { page: number; pageCount: number; sheet: number | undefined; sheetCount: number }
   record: { record: string | undefined }
   'segnavia-controller': unknown
   'segnavia-fit': FittedSize

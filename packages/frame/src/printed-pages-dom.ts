@@ -17,6 +17,7 @@ import {
 export interface PrintedPaperState {
   page: number
   slot: HTMLElement
+  frame?: { x: number; y: number; width: number; height: number }
   shown?: HTMLIFrameElement
   pending?: HTMLIFrameElement
   pendingDocument?: string
@@ -102,11 +103,31 @@ export function refitPrintedPagesDom(host: HTMLElement, fit: PrintedPagesFit, zo
   }
 }
 
-export function scrollToPrintedPaper(host: HTMLElement, papers: Map<number, PrintedPaperState>, page: number): number | undefined {
-  const spread = papers.get(page)?.slot.parentElement?.parentElement
+export function scrollToPrintedSlot(host: HTMLElement, slots: Map<number, PrintedPaperState>, slot: number): number | undefined {
+  const spread = slots.get(slot)?.slot.parentElement?.parentElement
   if (!spread) return undefined
   host.scrollTo({ top: spread.offsetTop })
   return spread.offsetTop
+}
+
+export interface ComposePrintedPaperOptions {
+  css: string
+  csp?: string
+  origins: Iterable<OriginApproval>
+  profile: PreflightProfile
+  serveFrame?: ServeFrame
+  failed?: (reason: unknown) => void
+}
+
+function positionPrintedFrame(frame: HTMLIFrameElement, state: PrintedPaperState): void {
+  if (!state.frame) return
+  frame.style.inset = 'auto'
+  frame.style.left = `${String(state.frame.x)}px`
+  frame.style.top = `${String(state.frame.y)}px`
+  frame.style.width = `${String(state.frame.width)}px`
+  frame.style.height = `${String(state.frame.height)}px`
+  frame.style.inlineSize = `${String(state.frame.width)}px`
+  frame.style.blockSize = `${String(state.frame.height)}px`
 }
 
 export function composePrintedPaper(
@@ -114,14 +135,7 @@ export function composePrintedPaper(
   prepared: PreparedPrintedPages,
   index: number,
   generation: number,
-  options: {
-    css: string
-    csp?: string
-    origins: Iterable<OriginApproval>
-    profile: PreflightProfile
-    serveFrame?: ServeFrame
-    failed?: (reason: unknown) => void
-  },
+  options: ComposePrintedPaperOptions,
 ): void {
   const belongsToGeneration = (frame: HTMLIFrameElement | undefined) => frame?.dataset.generation === String(generation)
   if (belongsToGeneration(state.shown) || belongsToGeneration(state.pending)) return
@@ -155,6 +169,7 @@ export function composePrintedPaper(
   frame.title = `Page ${index}`
   frame.dataset.generation = String(generation)
   frame.style.visibility = 'hidden'
+  positionPrintedFrame(frame, state)
   const built = state.nonce === candidateNonce ? candidate : build(state.nonce)
   state.pendingDocument = built.html
   void writeFrameDocument(frame, built, 'printed-page', options.serveFrame).catch((reason) => {
