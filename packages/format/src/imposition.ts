@@ -40,6 +40,7 @@ export {
   type PagePlacementLayout,
   pagePlacementLayout,
   printedPagePlacementLayout,
+  printedPagePlacementMm,
 } from './imposition-page-fit.ts'
 
 function columnWidthsMm(imposition: Imposition): number[] {

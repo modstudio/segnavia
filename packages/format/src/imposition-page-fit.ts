@@ -153,18 +153,29 @@ export function pagePlacementLayout(size: Page['size'], placement: ImpositionPla
   }
 }
 
-export function printedPagePlacementLayout(print: Print, placement: ImpositionPlacement): PagePlacementLayout {
+export function printedPagePlacementMm(
+  print: Print,
+  placement: ImpositionPlacement,
+): { piece: { width: number; height: number }; paper: { x: number; y: number; width: number; height: number } } {
   const boxes = printBoxes(print)
   const trimOffset = { x: boxes.trim.x - boxes.bleedBox.x, y: boxes.trim.y - boxes.bleedBox.y }
   return {
-    kind: 'fixed',
-    piece: { width: paperPixels(boxes.bleedBox.width), height: paperPixels(boxes.bleedBox.height) },
-    inset: false,
+    piece: { width: boxes.bleedBox.width, height: boxes.bleedBox.height },
     paper: {
       x: roundMillimeters(placement.trim.x - trimOffset.x),
       y: roundMillimeters(placement.trim.y - trimOffset.y),
       width: boxes.bleedBox.width,
       height: boxes.bleedBox.height,
     },
+  }
+}
+
+export function printedPagePlacementLayout(print: Print, placement: ImpositionPlacement): PagePlacementLayout {
+  const geometry = printedPagePlacementMm(print, placement)
+  return {
+    kind: 'fixed',
+    piece: { width: paperPixels(geometry.piece.width), height: paperPixels(geometry.piece.height) },
+    inset: false,
+    paper: geometry.paper,
   }
 }

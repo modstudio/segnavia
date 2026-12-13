@@ -1610,8 +1610,12 @@ parent pages expands to one composed printed page per planned page, and
 `printPages` places each one in its own imposition cell, its trim aligned to the
 cell's trim. The cell must be the printed paper at 100% with `fit: contain` and
 no fold. Plain pages and composed pages in one call form a single page sequence
-on that imposition. `pagesPdf` still accepts only the one-cell identity
-imposition for composed pages. The print-only
+on that imposition. `pagesPdf` and `pagePdf` impose the same way: each
+composed page is embedded once and drawn into its cell with its bleed box as the
+piece and its trim aligned to the cell's trim, in one sequence with plain pages,
+and each input's outline points at the sheet that holds that page's first
+placement. The placement geometry is one `format` function, shared by the
+browser and the PDF, so both put a page in the same place. The print-only
 frame bridge carries a propagated root or body background onto a full-page
 element, so root colors reach paper without changing the on-screen page.
 `pageImage` may select one 1-based `page` from a composed printed-page run;
@@ -1750,9 +1754,11 @@ its pages go to press. `Document.parse` refuses it at `imposition` when the
 document has no `print.paper`, when its pages or sections are on different
 paper, when it folds, when `fit` is anything but `contain`, or when its cell is
 not the page's paper at 100%. Each refusal names what clears it. Other document
-kinds refuse the field. Browser `printPages` reads the field, so a call that
-prints such a Document may leave out its own imposition; giving both is refused.
-When neither is given, a call holding a printed Document prints one page per
+kinds refuse the field. Browser `printPages`, `pagesPdf` and `pagePdf` read the field through
+`documentImposition`, so a call that prints such a Document may leave out its own
+imposition; giving both is refused, and so are two inputs that declare different
+impositions. Pages on one imposition must agree on bleed and safe; a mismatch
+refuses, naming the page. When neither is given, a call holding a printed Document prints one page per
 sheet of its paper, and a call of plain pages alone refuses until it passes an
 imposition.
 Its lengths are in one unit named once: millimeters, inches or points (72 to

@@ -1,14 +1,6 @@
 import { Cover } from '@segnavia/format'
 import { resolveDeckMedia } from '@segnavia/frame/print-document'
-import {
-  fillPageAsOfBindings,
-  isPrintedHtmlPage,
-  type PreparedSlots,
-  parseDocument,
-  printedPageAuthorHtml,
-  printedPageDirection,
-  resolveEdition,
-} from '@segnavia/html'
+import { type PreparedSlots, parseDocument, resolveEdition } from '@segnavia/html'
 import { type Browser, type BrowserContext, chromium, type Page as Tab } from 'playwright-core'
 import { prepareRenderBook } from './book-expansion.ts'
 import { printBookPartWithPlacedPdf } from './book-placed-pdf.ts'
@@ -25,21 +17,18 @@ import { pdfWithBackdropRasters } from './effects/raster.ts'
 import { launchUnavailable, RenderRefusedError, relaunchUnavailable } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { NO_NETWORK_ARGS } from './no-network-args.ts'
-import { copyLimits, enforceDeckLimits, innerLimits, type OverflowEntry } from './options.ts'
+import { copyLimits, enforceDeckLimits } from './options.ts'
 import { outputDate } from './output-date.ts'
 import { resolveRenderDayContext } from './page-as-of.ts'
 import { prepareRenderedPage, prepareRenderedPageValue } from './page-document.ts'
 import { renderPreparedPageImage } from './page-image-render.ts'
-import { renderPagePdf } from './page-render.ts'
+import { renderPagePdfOperation } from './page-pdf-operation.ts'
 import { renderPagesPdfOperation } from './pages-pdf-operation.ts'
-import { enforce } from './pdf-finish.ts'
 import { createMergePdfsOperation } from './pdf-merge.ts'
-import { addPdfOutline } from './pdf-outline.ts'
 import { finishPdfWithBrowser } from './pdf-output.ts'
 import { createPdfPageImageOperation } from './pdf-page-image.ts'
-import { pagesTagged } from './pdf-tagging.ts'
 import { surfacePreflight, withPreflightSeed } from './preflight.ts'
-import { composeProgressReport, renderProgressReporter, renderProgressStages } from './progress.ts'
+import { renderProgressReporter, renderProgressStages } from './progress.ts'
 import { proofRasterImage } from './proof-image.ts'
 import { createProtectPdf } from './protect-pdf.ts'
 import { parseRenderCallOptions } from './render-call-options.ts'
@@ -53,7 +42,7 @@ import { renderSlideImage } from './slide-image.ts'
 import { effectiveCopySlots, renderSlotCopyPdfs } from './slot-copies.ts'
 import { slotCopyProgress } from './slot-copy-progress.ts'
 import { slotsForDocument } from './slot-document.ts'
-import { fillDeckForDay, filledPage } from './slot-fill.ts'
+import { fillDeckForDay } from './slot-fill.ts'
 import { stampReceivedPdf } from './stamp-pdf.ts'
 import { deckVideoNewId, prepareDeckVideoOptions } from './video-options.ts'
 import { watermarkCopyStamper, watermarkPartFromFacts } from './watermark-stamp.ts'
@@ -204,48 +193,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
       })
     },
     async pagePdf(input, opts = {}) {
-      const parsedOptions = parseRenderCallOptions('pagePdf', opts ?? {})
-      return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
-        const overflows: OverflowEntry[] = []
-        const prepared = await prepareRenderedPage(input, parsedOptions, parsedOptions.motifs, deadline.signal, 'print')
-        const stages = renderProgressStages({ compose: Boolean(prepared.page.printedPages), set: true, finish: true })
-        const progress = renderProgressReporter(parsedOptions.progress, stages)
-        const watermarkCopies = watermarkCopyStamper(parsedOptions, prepared.fontCss, deadline, withTab)
-        const bytes = await renderSlotCopyPdfs(parsedOptions.slots, async (copySlots, copyIndex) => {
-          const progressInput = parsedOptions.slots?.fills ? copyIndex : undefined
-          const effectiveSlots = effectiveCopySlots(parsedOptions.slots, copySlots, prepared.established.slots)
-          const pageWithDay = fillPageAsOfBindings(prepared.page, prepared.established.day)
-          const { value: page, slots } = await filledPage(pageWithDay, effectiveSlots, deadline.signal)
-          const resolvedLayoutScripts = await resolveRenderLayoutScripts(printedPageAuthorHtml(page))
-          const printed = await renderPagePdf(
-            page,
-            slots,
-            { ...prepared.options, limits: innerLimits(prepared.options.limits), press: undefined, overflow: undefined },
-            { withTab },
-            undefined,
-            deadline,
-            prepared.fontCss,
-            prepared.fontFailures,
-            resolvedLayoutScripts,
-            Boolean(parsedOptions.watermark),
-            pagesTagged([isPrintedHtmlPage(page)], false),
-            composeProgressReport(progress, progressInput),
-          )
-          progress.report('set', 1, 1, progressInput)
-          if (printed.overflow) overflows.push(printed.overflow)
-          const [watermarked] = await watermarkCopies.stamp([{ ...printed, page }])
-          return watermarked as Uint8Array
-        })
-        watermarkCopies.validate()
-        const output = await withDocumentMetadata(
-          await finishWithBrowser(await addPdfOutline(bytes, prepared.outlineSource), prepared.options, deadline, progress),
-          parsedOptions.metadata,
-          outputDate([prepared.established.day]),
-          printedPageDirection(prepared.page),
-        )
-        if (overflows.length) parsedOptions.overflow?.report?.({ entries: overflows })
-        return protectPdf(await enforce(output, parsedOptions.limits), parsedOptions, deadline)
-      })
+      return renderPagePdfOperation(input, opts, { acquire, release, withTab, protectPdf })
     },
     async pageImage(input, opts = {}) {
       const parsedOptions = parseRenderCallOptions('pageImage', opts)

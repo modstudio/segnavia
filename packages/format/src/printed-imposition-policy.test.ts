@@ -1,11 +1,36 @@
 import { describe, expect, test } from 'bun:test'
 import { Imposition } from './imposition-schema.ts'
-import { printedImpositionRefusal } from './printed-imposition-policy.ts'
+import { documentImposition, impositionPressRefusal, printedImpositionRefusal } from './printed-imposition-policy.ts'
 
 const imposition = (changes: Record<string, unknown> = {}) =>
   Imposition.parse({ paper: 'a3', columns: 2, rows: 2, cell: { width: 120, height: 120 }, ...changes })
 
 describe('printed imposition policy', () => {
+  test('resolves one declared or call imposition and refuses both sources', () => {
+    const declared = imposition()
+    expect(documentImposition([{ imposition: declared }], undefined)).toBe(declared)
+    expect(documentImposition([{}], declared)).toEqual(declared)
+    expect(() => documentImposition([{ imposition: declared }], declared)).toThrow(
+      "The Document already declares an imposition. Remove the render call's imposition, or the Document's.",
+    )
+  })
+
+  test('accepts equal Document declarations and names conflicting inputs', () => {
+    const first = imposition()
+    const equal = imposition()
+    expect(documentImposition([{ imposition: first }, { imposition: equal }], undefined)).toBe(first)
+    expect(() => documentImposition([{ imposition: first }, {}, { imposition: imposition({ fill: 'repeat' }) }], undefined)).toThrow(
+      'Document inputs 1 and 3 declare different impositions. Remove one Document imposition so every input uses one imposition.',
+    )
+  })
+
+  test('returns a remedy when pages disagree on press geometry', () => {
+    expect(impositionPressRefusal([{ print: { bleed: 3 } }, { print: { bleed: 0 } }])).toBe(
+      'Page 2 has print.bleed 0 mm but page 1 has 3 mm. ' +
+        "Set every page's print.bleed to one value, or print without imposition, to clear this refusal.",
+    )
+  })
+
   test('names the page and both sizes when a cell differs from its paper', () => {
     expect(
       printedImpositionRefusal(

@@ -11,6 +11,7 @@ export {
   type PiecePress,
   pagePlacementLayout,
   printedPagePlacementLayout,
+  printedPagePlacementMm,
   sharedImpositionPress,
 } from './imposition.ts'
 export { type ImpositionSideBoxes, impositionBoxes } from './imposition-boxes.ts'
