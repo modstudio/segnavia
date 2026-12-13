@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test'
 import { Page } from '@segnavia/format'
-import { prepareSlots, resolvePrintedPageHtml } from '@segnavia/html'
+import { prepareSlots, resolvePageHtml, resolvePrintedPageHtml } from '@segnavia/html'
 import { PDFDocument } from 'pdf-lib'
 import { renderPagesPdf } from './pages-pdf.ts'
 import { pageContent } from './pdf-content.test-helper.ts'
 import { pt } from './pdf-geometry.ts'
+import { markPdfPage, placedPdfIdentities } from './pdf-xobject-identities.test-helper.ts'
 
 test('pagesPdf refuses identity imposition across differing printed section papers by the first pair', async () => {
   const page = resolvePrintedPageHtml(
@@ -101,4 +102,68 @@ test('pagesPdf composes a printed Document once and repeats its page through the
   expect(compositions).toBe(1)
   expect((await PDFDocument.load(output)).getPageCount()).toBe(1)
   expect((await pageContent(output)).match(/\sDo\b/g)).toHaveLength(4)
+})
+
+test('pagesPdf places plain and composed printed pages in one sequence', async () => {
+  const plain = (name: string) =>
+    resolvePageHtml(Page.parse({ html: `<p>${name}</p>`, print: { paper: { width: 120, height: 120, unit: 'mm' } } }))
+  const composed = resolvePrintedPageHtml(
+    Page.parse({
+      html: '<p>Composed</p>',
+      print: { paper: { width: 120, height: 120, unit: 'mm' } },
+      printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
+    }),
+  )
+  const source = async (identities: string[]) => {
+    const document = await PDFDocument.create()
+    for (const identity of identities) markPdfPage(document, document.addPage([pt(120), pt(120)]), identity)
+    return document.save()
+  }
+  let plainIndex = 0
+  const output = await renderPagesPdf(
+    [plain('First plain'), composed, plain('Last plain')],
+    await prepareSlots(undefined),
+    { imposition: { paper: 'a3', columns: 2, rows: 2, cell: { width: 120, height: 120 } } },
+    {
+      pagePdf: async () => ({ bytes: await source(['p1', 'p2', 'p3']) }),
+      piecePdf: async () => ({ bytes: await source([`plain-${String(++plainIndex)}`]) }),
+      fontFaces: () => '',
+      finish: async (pdf) => pdf,
+    },
+  )
+  expect((await PDFDocument.load(output)).getPageCount()).toBe(2)
+  expect(await placedPdfIdentities(output, 0)).toEqual(['plain-1', 'p1', 'p2', 'p3'])
+  expect(await placedPdfIdentities(output, 1)).toEqual(['plain-2'])
+})
+
+test('pagesPdf reports differing printed press geometry as a render refusal', async () => {
+  const printed = (bleed: number) =>
+    resolvePrintedPageHtml(
+      Page.parse({
+        html: '<p>Flow</p>',
+        print: { paper: { width: 120, height: 120, unit: 'mm' }, bleed },
+        printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
+      }),
+    )
+  const render = renderPagesPdf(
+    [printed(3), printed(0)],
+    await prepareSlots(undefined),
+    { imposition: { paper: 'a3', columns: 2, rows: 1, cell: { width: 120, height: 120 } } },
+    {
+      pagePdf: async () => ({ bytes: new Uint8Array() }),
+      piecePdf: async () => ({ bytes: new Uint8Array() }),
+      fontFaces: () => '',
+      finish: async (pdf) => pdf,
+    },
+  )
+  const refusal = await render.then(
+    () => undefined,
+    (error: unknown) => error,
+  )
+  expect(refusal).toMatchObject({
+    name: 'RenderRefusedError',
+    message:
+      'Page 2 has print.bleed 0 mm but page 1 has 3 mm. ' +
+      "Set every page's print.bleed to one value, or print without imposition, to clear this refusal.",
+  })
 })

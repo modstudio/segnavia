@@ -1,6 +1,8 @@
 import type { Imposed, ImpositionSideBoxes, ImpositionSideMarks, MarkColor } from '@segnavia/format'
 import {
+  beginMarkedContent,
   clip,
+  endMarkedContent,
   endPath,
   type PDFDocument,
   type PDFEmbeddedPage,
@@ -33,6 +35,7 @@ export interface ImposedPdfPiece {
   name: string
   bytes: Uint8Array
   sourcePage?: number
+  artifact?: boolean
   placements: PiecePlacement[]
 }
 
@@ -52,6 +55,10 @@ async function embedPieces(output: PDFDocument, pieces: ImposedPdfPiece[]): Prom
   for (const [bytes, sourcePieces] of sources) {
     const source = await loadPdf(bytes)
     const pages = sourcePieces.map((piece) => piece.sourcePage ?? 0)
+    for (const pageIndex of pages) {
+      const page = source.getPage(pageIndex)
+      if (!page.node.Contents()) page.drawRectangle({ x: 0, y: 0, width: 0, height: 0 })
+    }
     const sourceEmbedded = await output.embedPdf(source, pages)
     for (const [index, piece] of sourcePieces.entries()) {
       const page = sourceEmbedded[index]
@@ -84,7 +91,9 @@ function drawImposedSide(
     for (const { placement, layout } of piece.placements) {
       if (placement.paper !== paperIndex || placement.side !== side) continue
       const { draw, clip: clipBox } = placementPdfGeometry(placement, layout, imposed.paper.height)
+      if (piece.artifact) paper.pushOperators(beginMarkedContent('Artifact'))
       drawClippedPage(paper, image, draw, clipBox)
+      if (piece.artifact) paper.pushOperators(endMarkedContent())
     }
   }
   drawCropMarks(

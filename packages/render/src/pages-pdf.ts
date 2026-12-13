@@ -1,26 +1,17 @@
-import {
-  type Imposition,
-  impose,
-  impositionBoxes,
-  impositionMarks,
-  type OutlineSource,
-  type Print,
-  printBoxes,
-  printPadding,
-  printProperties,
-  sharedImpositionPress,
-} from '@segnavia/format'
+import { type Imposition, type OutlineSource, printPadding, printProperties, sharedImpositionPress } from '@segnavia/format'
 import { type HtmlPage, isPrintedHtmlPage, type PreparedSlots, type PrintedHtmlPage } from '@segnavia/html'
 import { type BookDestination, namedDestinations } from './book-destinations.ts'
 import { writeDocumentOutlines } from './book-structure.ts'
 import { type InputRefusal, type RenderInputRef, RenderInputsRefusedError, RenderRefusedError } from './errors.ts'
+import { resolveImposedPdf } from './imposed-pdf-sides.ts'
 import { inputRefusalLedger, refuseOrContinue } from './input-refusal-ledger.ts'
 import { type ComposedRenderOptions, innerLimits } from './options.ts'
 import type { PrintResult } from './overflow.ts'
 import { groupPieces, type PieceGeometry, pieceGeometry } from './pages-imposition.ts'
-import { pagesPdfImposition, renderPrintedImpositionPdf } from './pages-pdf-printed-imposition.ts'
+import { renderPrintedImpositionPdf } from './pages-pdf-imposed-render.ts'
+import { pagesPdfImposition } from './pages-pdf-imposition-policy.ts'
 import { composeImposedPdf } from './pdf-compose.ts'
-import { pdfBox, pt } from './pdf-geometry.ts'
+import { pt } from './pdf-geometry.ts'
 import { joinPdfs } from './pdf-join.ts'
 import { loadPdf } from './pdf-load.ts'
 import { setPdfPageSize } from './pdf-page-size.ts'
@@ -79,18 +70,6 @@ export function renderPagesPdfInputs(
   }))
 }
 
-async function declarePrintedPageBoxes(pdf: Uint8Array, print: Print): Promise<Uint8Array> {
-  const document = await loadPdf(pdf)
-  const boxes = printBoxes(print)
-  const trim = pdfBox(boxes.trim, boxes.media.height)
-  const bleed = pdfBox(boxes.bleedBox, boxes.media.height)
-  for (const page of document.getPages()) {
-    page.setTrimBox(trim.x, trim.y, trim.width, trim.height)
-    page.setBleedBox(bleed.x, bleed.y, bleed.width, bleed.height)
-  }
-  return document.save()
-}
-
 async function declarePieceTrimBox(pdf: Uint8Array, geometry: PieceGeometry): Promise<Uint8Array> {
   if (!geometry.padding) return pdf
   const document = await loadPdf(pdf)
@@ -117,10 +96,7 @@ async function composedPdf(
 ): Promise<RenderedPagesPdf> {
   const pages = inputs.map(({ page }) => page)
   const press = sharedImpositionPress(pages)
-  const imposed = impose(imposition, pages.length, press)
-  const boxes = impositionBoxes(imposition, press)
-  const marks = impositionMarks(imposition, press)
-  const sides = boxes.map((sideBoxes) => ({ boxes: sideBoxes, marks: marks.find((entry) => entry.side === sideBoxes.side) }))
+  const { imposed, sides } = resolveImposedPdf(imposition, pages.length, press, (omittedMarks) => opts.marks?.report?.({ omittedMarks }))
   const groups = groupPieces(pages, imposed, imposition.fit, opts.pageWidths)
   const setTotals = new Map<number, number>()
   for (const group of groups) {
@@ -171,7 +147,6 @@ async function composedPdf(
     (input) => input.index,
   )
   if (settled.refused.length > 0) return { refused: settled.refused }
-  opts.marks?.report?.({ omittedMarks: marks.flatMap((side) => side.omittedMarks) })
   const rendered = settled.accepted.map(({ value }) => value)
   const watermarked = await watermarkParts(
     services,
@@ -302,54 +277,9 @@ async function renderPagesPdfPass(
   if (!imposition) return renderUnimposedPagesPdf(inputs, slots, opts, services, ledger.entries())
   const printed = pages.filter((page) => page.printedPages)
   if (printed.length > 0) {
-    if (printed.length === pages.length) {
-      const composed = await renderPrintedImpositionPdf({ inputs, slots, imposition, opts, services })
-      if (!composed.output) return retryImposition(inputs, slots, opts, services, ledger, composed.refused, remainingPasses)
-      return completed(await services.finish(composed.output, opts), ledger, inputs.length, opts)
-    }
-    const tagged = pagesTagged(
-      pages.map(isPrintedHtmlPage),
-      pages.some((page) => !isPrintedHtmlPage(page)),
-    )
-    const settled = await settleRenderInputs(
-      inputs.map((input) => ({ ...input.ref, input })),
-      async ({ input }) => {
-        const { page, frames, ref } = input
-        if (!isPrintedHtmlPage(page) && !page.printedPages) {
-          const composed = await composedPdf([{ ...input, page }], slots, imposition, opts, { ...services, watermark: undefined })
-          if (!composed.output) return { page, refused: composed.refused }
-          return { bytes: composed.output, page }
-        }
-        const rendered = await services.pagePdf(
-          page,
-          slotsForDocument(slots, [frames]),
-          { ...opts, limits: innerLimits(opts.limits), press: undefined, overflow: undefined },
-          ref.index,
-          tagged,
-        )
-        if (!page.print) throw new Error('An identity-imposed printed page has no print geometry.')
-        return { ...rendered, bytes: await declarePrintedPageBoxes(rendered.bytes, page.print), page }
-      },
-      (input) => input.index,
-    )
-    const nestedRefusals = settled.accepted.flatMap(({ value }) => ('refused' in value && value.refused ? value.refused : []))
-    const currentRefusals = [...settled.refused, ...nestedRefusals]
-    if (currentRefusals.length > 0) return retryImposition(inputs, slots, opts, services, ledger, currentRefusals, remainingPasses)
-    const parts = settled.accepted.flatMap(({ value }) => ('bytes' in value ? [value] : []))
-    const watermarked = await watermarkParts(
-      services,
-      parts.map((part) => ({ ...part, page: part.page })),
-    )
-    const output = await services.finish(
-      await joinWithOutlines(
-        watermarked,
-        inputs.map(({ outlineSource }) => outlineSource),
-      ),
-      opts,
-    )
-    services.progress?.report('impose', 1, 1)
-    opts.overflow?.report?.({ entries: parts.flatMap((part) => (part.overflow ? [part.overflow] : [])) })
-    return completed(output, ledger, inputs.length, opts)
+    const composed = await renderPrintedImpositionPdf({ inputs, slots, imposition, opts, services })
+    if (!composed.output) return retryImposition(inputs, slots, opts, services, ledger, composed.refused, remainingPasses)
+    return completed(await services.finish(composed.output, opts), ledger, inputs.length, opts)
   }
   if (!pages.every((page): page is HtmlPage => !isPrintedHtmlPage(page))) {
     throw new RenderRefusedError(

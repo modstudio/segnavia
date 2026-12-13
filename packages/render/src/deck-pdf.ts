@@ -4,9 +4,6 @@ import {
   type FontFailure,
   fitPage,
   Imposition,
-  impose,
-  impositionBoxes,
-  impositionMarks,
   type Limits,
   type OriginApproval,
   type Imposition as ParsedImposition,
@@ -39,6 +36,7 @@ import { placeRenderedImages, slidePrepare, waitForPrintReady } from './deck-rea
 import { deckFontFailures, firstNotesPages } from './deck-render-helpers.ts'
 import { captureDeckFont, type DeckWatermark, type RenderedDeckPage, watermarkImposedDeck, watermarkRegularDeck } from './deck-watermark.ts'
 import { RenderLimitError, RenderRefusedError } from './errors.ts'
+import { resolveImposedPdf } from './imposed-pdf-sides.ts'
 import type { RenderOptions } from './index.ts'
 import type { ComposedRenderOptions } from './options.ts'
 import { type Assets, assetSetup } from './options.ts'
@@ -267,13 +265,11 @@ async function imposedDeckPdf(
   preflight?: SurfacePreflight,
 ): Promise<Uint8Array> {
   const baseCss = containFixedPageOverflow(services.fontFaces(opts))
-  const imposed = impose(imposition, deck.slides.length, deck.print)
-  const boxes = impositionBoxes(imposition, deck.print)
-  const marks = impositionMarks(imposition, deck.print)
-  const sides = boxes.map((sideBoxes) => ({ boxes: sideBoxes, marks: marks.find((entry) => entry.side === sideBoxes.side) }))
+  const { imposed, sides } = resolveImposedPdf(imposition, deck.slides.length, deck.print ?? {}, (omittedMarks) =>
+    opts.marks?.report?.({ omittedMarks }),
+  )
   const fontFailures = services.fontFailures ?? []
   preflight?.capture()({ fontFailures, slotFits: [] })
-  opts.marks?.report?.({ omittedMarks: marks.flatMap((side) => side.omittedMarks) })
   const rendered = await Promise.all(
     deck.slides.map(async (slide, index) => {
       const single: Deck = { ...deck, slides: [slide] }

@@ -1,8 +1,10 @@
 import {
   type ComposedPagePlacement,
+  documentImposition,
   Imposition,
   type ImpositionInput,
   imposeComposedPages,
+  impositionPressRefusal,
   printedImpositionRefusal,
   printedPagePlacementLayout,
   printedPagePrint,
@@ -76,12 +78,8 @@ export function resolvedPagesImposition(
   pages: readonly (HtmlPage | PrintedHtmlPage)[],
   impositionInput: ImpositionInput | undefined,
 ): Imposition {
-  const declared = pages.find((page) => hasPrintedPages(page) && page.imposition)?.imposition
-  if (declared && impositionInput !== undefined) {
-    throw new RangeError("The Document already declares an imposition. Remove the render call's imposition, or the Document's.")
-  }
-  if (declared) return declared
-  if (impositionInput !== undefined) return Imposition.parse(impositionInput)
+  const resolved = documentImposition(pages, impositionInput)
+  if (resolved) return resolved
   const page = pages.find(hasPrintedPages)
   if (!page) {
     throw new RangeError('Pages without a Document imposition need a render-call imposition; pass an imposition to printPages.')
@@ -104,6 +102,8 @@ export async function printedPagesPrintDocument(
   })
   const impositionRefusal = printedImpositionRefusal(effectivePapers, imposition)
   if (impositionRefusal) throw new RangeError(impositionRefusal)
+  const pressRefusal = impositionPressRefusal(pages)
+  if (pressRefusal) throw new RangeError(pressRefusal)
   const counts = new Map<HtmlPage | PrintedHtmlPage, number>()
   for (const page of printed) {
     counts.set(

@@ -1,7 +1,8 @@
-import type { PageOrPrintedInput } from '@segnavia/format'
+import { documentImposition, type PageOrPrintedInput } from '@segnavia/format'
 import { printedPageAuthorHtml, printedPageDirection } from '@segnavia/html'
 import type { TabRunner } from './browser-tab.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
+import { RenderRefusedError } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import { innerLimits } from './options.ts'
 import { outputDate } from './output-date.ts'
@@ -21,6 +22,26 @@ import { slotCopyProgress } from './slot-copy-progress.ts'
 import { filledPages } from './slot-fill.ts'
 import { watermarkCopyStamper } from './watermark-stamp.ts'
 
+type ProgressPage = Parameters<typeof documentImposition>[0][number] & { printedPages?: unknown }
+
+function pagesPdfStages(
+  pages: readonly ProgressPage[],
+  imposition: ParsedPagesPdfOptions['imposition'],
+): ReturnType<typeof renderProgressStages> {
+  try {
+    const resolvedImposition = documentImposition(pages, imposition)
+    return renderProgressStages({
+      compose: pages.some((page) => Boolean(page.printedPages)),
+      set: true,
+      impose: Boolean(resolvedImposition),
+      finish: true,
+    })
+  } catch (error) {
+    if (error instanceof RangeError) throw new RenderRefusedError(error.message)
+    throw error
+  }
+}
+
 export async function renderPagesPdfOperation(
   inputs: PageOrPrintedInput[],
   parsedOptions: ParsedPagesPdfOptions,
@@ -32,12 +53,10 @@ export async function renderPagesPdfOperation(
   const refusedInputs = captureInputRefusals(parsedOptions.skipRefused, preparedInputs.refused)
   const renderOptions = { ...parsedOptions, ...(refusedInputs.option ? { skipRefused: refusedInputs.option } : {}) }
   const acceptedByIndex = new Map(preparedInputs.accepted.map((input) => [input.index, input]))
-  const stages = renderProgressStages({
-    compose: preparedInputs.accepted.some(({ page }) => Boolean(page.printedPages)),
-    set: true,
-    impose: Boolean(parsedOptions.imposition) || preparedInputs.accepted.some(({ page }) => Boolean(page.imposition)),
-    finish: true,
-  })
+  const stages = pagesPdfStages(
+    preparedInputs.accepted.map(({ page }) => page),
+    parsedOptions.imposition,
+  )
   const progress = renderProgressReporter(parsedOptions.progress, stages)
   const copyCount = parsedOptions.slots?.fills?.length ?? 1
   const watermarkCopies = watermarkCopyStamper(parsedOptions, preparedInputs.accepted[0]?.fontCss ?? '', deadline, withTab)
