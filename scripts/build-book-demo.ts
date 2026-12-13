@@ -268,8 +268,8 @@ export function largePaginatedFixture(hebrew: boolean): DocumentInput {
     rectoOpenings: true,
     endnotes: { placement: 'chapter' },
     variables: CHAPTER_VARIABLES,
-    // Regular paginated fixtures cover numbered contents. This stress fixture leaves page numbers
-    // off so its 300-page composition bound measures pagination without page-reference resolution.
+    // Regular paginated fixtures cover numbered contents. This stress fixture leaves page numbers off
+    // so its page count and PDF-text comparisons do not depend on page-reference resolution.
     children: [
       {
         type: 'division',
