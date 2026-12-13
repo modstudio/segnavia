@@ -13,11 +13,11 @@ test('printed placement aligns its trim to corner and interior cell trims', () =
     cell: { width: 120, height: 120 },
     gap: { column: 5, row: 5 },
   })
-  const placements = impose(imposition, 4, print).placements
-  expect(placements).toHaveLength(4)
-  const corner = placements[0] as (typeof placements)[number]
-  const interior = placements[3] as (typeof placements)[number]
-
-  expect(printedPagePlacementLayout(print, corner).paper).toEqual({ x: -3, y: -3, width: 126, height: 126 })
-  expect(printedPagePlacementLayout(print, interior).paper).toEqual({ x: 122, y: 122, width: 126, height: 126 })
+  const papers = impose(imposition, 4, print).placements.map((placement) => printedPagePlacementLayout(print, placement).paper)
+  expect(papers).toEqual([
+    { x: -3, y: -3, width: 126, height: 126 },
+    { x: 122, y: -3, width: 126, height: 126 },
+    { x: -3, y: 122, width: 126, height: 126 },
+    { x: 122, y: 122, width: 126, height: 126 },
+  ])
 })

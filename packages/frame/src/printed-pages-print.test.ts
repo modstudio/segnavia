@@ -166,6 +166,16 @@ describe('printedPagesPrintDocument', () => {
     expect(result.paper).toEqual({ width: 297, height: 420 })
   })
 
+  test('keeps printing unimposed when neither source declares an imposition', async () => {
+    fakeMeasurement(279.4 * PX_PER_MM)
+
+    const result = await printedPagesPrintDocument([printed()], undefined, { deadlineAt: Date.now() + 100 })
+
+    expect(result.paper).toEqual({ width: 215.9, height: 279.4 })
+    expect(result.sheets).toBe(1)
+    expect(result.html.match(/class="placement"/g)).toHaveLength(1)
+  })
+
   test('places printed and plain inputs in one composed sequence', async () => {
     const composed = resolvePageHtml(
       Page.parse({
@@ -251,7 +261,11 @@ describe('printedPagesPrintDocument', () => {
 
     controller.abort(reason)
 
-    await expect(measurement).rejects.toBe(reason)
+    const rejection = measurement.then(
+      () => undefined,
+      (error: unknown) => error,
+    )
+    expect(await rejection).toBe(reason)
     expect(removed.count).toBe(1)
   })
 })

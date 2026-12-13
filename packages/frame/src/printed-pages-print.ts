@@ -13,7 +13,7 @@ import { type HtmlPage, type PrintedHtmlPage, printedPageAuthorHtml, resolvePrin
 import { frameSandbox, newNonce } from './bridge.ts'
 import { imposedPaperBodies, imposedPaperDocument, placementBox } from './imposed-paper.ts'
 import { layoutsForHtml } from './layout.ts'
-import { type PrintablePagesOptions, printablePlacement } from './print-document.ts'
+import { type PrintablePagesOptions, printablePlacementFrame } from './print-document.ts'
 import { measurePrintedPageCount } from './printed-page-count.ts'
 import { printedPageValueDocument } from './printed-page-document.ts'
 import { escapeHtml } from './svg.ts'
@@ -25,9 +25,8 @@ function hasPrintedPages(page: HtmlPage | PrintedHtmlPage): page is PageWithPrin
 }
 
 function composedFrame(
+  item: ComposedPagePlacement,
   page: HtmlPage | PrintedHtmlPage,
-  index: number,
-  expectedCount: number,
   options: PrintablePagesOptions,
   dimensions: string,
 ): string {
@@ -35,8 +34,8 @@ function composedFrame(
   const srcdoc = printedPageValueDocument(resolved, {
     nonce: options.nonce ?? newNonce(),
     css: options.css,
-    only: index,
-    expectedCount,
+    only: item.composedPage,
+    expectedCount: item.total,
     printBackground: true,
     layoutScripts: layoutsForHtml(printedPageAuthorHtml(resolved), options.layoutScripts ?? []),
     limits: options.limits,
@@ -46,14 +45,15 @@ function composedFrame(
 }
 
 function placedComposedFrame(item: ComposedPagePlacement & { page: HtmlPage | PrintedHtmlPage; options: PrintablePagesOptions }): string {
-  const { composedPage, options, page, placement, total } = item
+  const { options, page, placement } = item
   if (!page.print) {
     throw new RangeError(
-      'A composed page needs print paper before it can be placed on an imposed sheet; declare print.paper on the page, or print without imposition.',
+      'A composed page needs print paper before it can be placed on an imposed sheet; ' +
+        'declare print.paper on the page, or print without imposition.',
     )
   }
   const layout = printedPagePlacementLayout(page.print, placement)
-  return placementBox((dimensions) => composedFrame(page, composedPage, total, options, dimensions), placement, layout, 1)
+  return placementBox((dimensions) => composedFrame(item, page, options, dimensions), placement, layout, 1)
 }
 
 function imposedBodies(
@@ -71,7 +71,7 @@ function imposedBodies(
         const page = pages[item.inputPage]
         if (!page) throw new RangeError(`The placement names missing input page ${String(item.inputPage)}.`)
         if (hasPrintedPages(page)) return placedComposedFrame({ ...item, page, options })
-        return printablePlacement(page, imposition, item.placement, options)
+        return printablePlacementFrame(page, imposition, item.placement, options).markup
       })
       .join('')
   return { bodies: imposedPaperBodies(imposed, placementBody), imposed }
@@ -88,7 +88,8 @@ function resolvedImposition(pages: readonly (HtmlPage | PrintedHtmlPage)[], impo
   if (!page) throw new RangeError('Pages without a Document imposition need a render-call imposition.')
   if (!page.print) {
     throw new RangeError(
-      'A composed page needs print paper before it can be placed on an imposed sheet; declare print.paper on the page, or print without imposition.',
+      'A composed page needs print paper before it can be placed on an imposed sheet; ' +
+        'declare print.paper on the page, or print without imposition.',
     )
   }
   const paper = sheetMm(page.print)
