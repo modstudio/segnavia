@@ -212,6 +212,7 @@ export interface PrintedPagesProps extends Omit<ElementProps<SegnaviaPrintedPage
   newId?: SegnaviaPrintedPages['newId']
   placements?: SegnaviaPrintedPages['placements']
   pageWidths?: SegnaviaPrintedPages['pageWidths']
+  pageList?: SegnaviaPrintedPages['pageList']
   anchors?: SegnaviaPrintedPages['anchors']
   asOf?: SegnaviaPrintedPages['asOf']
   moment?: SegnaviaPrintedPages['moment']

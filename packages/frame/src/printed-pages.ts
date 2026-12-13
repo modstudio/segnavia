@@ -186,7 +186,6 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     const controller = new AbortController()
     this.abort = controller
     try {
-      const profile = resolvePreflightProfile(this.profileValue)
       const loaded = await preparePrintedPagesDocument(document, {
         signal: controller.signal,
         ...(this.brands?.source === undefined ? {} : { brandSource: this.brands.source }),
@@ -200,7 +199,8 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
           css: this.css,
           ...(this.cspExtra ? { csp: this.cspExtra } : {}),
           origins: this.origins,
-          profile,
+          profile: resolvePreflightProfile(this.profileValue),
+          ...(this.pageListValue === undefined ? {} : { pageList: this.pageListValue }),
           ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
         },
         report: (report) => {
@@ -231,7 +231,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
         profile: resolvePreflightProfile(this.profileValue),
         ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
         failed: (reason) => {
-          renderPrintedPagesFailure(this, reason)
+          if (generation === this.generation && this.isConnected) renderPrintedPagesFailure(this, reason)
         },
       },
     })

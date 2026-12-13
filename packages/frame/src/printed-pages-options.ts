@@ -1,4 +1,11 @@
-import { type PageWidths, type PreflightProfileInput, resolvePreflightProfile, type SlotsOptions } from '@segnavia/format'
+import {
+  type PageList,
+  PageList as PageListSchema,
+  type PageWidths,
+  type PreflightProfileInput,
+  resolvePreflightProfile,
+  type SlotsOptions,
+} from '@segnavia/format'
 import type { ServeFrame } from './frame-write.ts'
 import type { MotifsOptions, PlacementsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
@@ -32,6 +39,7 @@ export abstract class PrintedPagesOptionsElement extends PageParseOptionsElement
   protected placementsValue: PlacementsOptions | undefined
   protected widthsValue: PageWidths | undefined
   protected fontsValue: FontsOptions | undefined
+  protected pageListValue: PageList | undefined
   protected profileValue: PreflightProfileInput = 'default'
   protected serveFrameValue: ServeFrame | undefined
 
@@ -109,6 +117,13 @@ export abstract class PrintedPagesOptionsElement extends PageParseOptionsElement
   }
   set fonts(value: FontsOptions | undefined) {
     this.fontsValue = value
+    this.printedPagesReload()
+  }
+  get pageList(): PageList | undefined {
+    return this.pageListValue
+  }
+  set pageList(value: PageList | undefined) {
+    this.pageListValue = value === undefined ? undefined : PageListSchema.parse(value)
     this.printedPagesReload()
   }
   get profile(): PreflightProfileInput {

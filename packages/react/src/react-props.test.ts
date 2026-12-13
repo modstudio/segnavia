@@ -117,6 +117,7 @@ describe('React element prop wiring', () => {
     [ELEMENTS.document, 'pageWidths'],
     [ELEMENTS.book, 'pageWidths'],
     [ELEMENTS.thumbnail, 'pageWidths'],
+    [ELEMENTS.printedPages, 'pageList'],
   ] as const)('removes and replaces the %s object property', (descriptor, property) => {
     const element = new FakeElement()
     const first = { value: 1 }

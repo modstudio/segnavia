@@ -1,6 +1,7 @@
 import {
   type FontFailure,
   LimitExceededError,
+  type PageList,
   type PreflightEntry,
   type PreflightProfile,
   type PreflightReport,
@@ -25,6 +26,7 @@ export interface PrintedPageCountOptions extends Pick<PrintablePagesOptions, 'no
   fontFailures?: FontFailure[]
   preflightSeed?: PreflightEntry[]
   profile?: PreflightProfile
+  pageList?: PageList
   report?: (report: PreflightReport) => void
   signal?: AbortSignal
   serveFrame?: ServeFrame
@@ -42,6 +44,24 @@ function completedPageCount(
     : message.total
 }
 
+function printedPageCountDocument(page: HtmlPage | PrintedHtmlPage, options: PrintedPageCountOptions) {
+  const resolved = isPrintedHtmlPage(page) ? page : resolvePrintedPageHtml(page)
+  return buildPrintedPageValueDocument(resolved, {
+    nonce: options.nonce ?? newNonce(),
+    baseCss: options.baseCss,
+    ...(options.css === undefined ? {} : { css: options.css }),
+    ...(options.csp === undefined ? {} : { csp: options.csp }),
+    measure: true,
+    layoutScripts: layoutsForHtml(printedPageAuthorHtml(resolved), options.layoutScripts ?? []),
+    limits: options.limits,
+    origins: options.origins,
+    fontFailures: options.fontFailures,
+    profile: options.profile,
+    preflightSeed: options.preflightSeed,
+    ...(options.pageList === undefined ? {} : { pageList: options.pageList }),
+  })
+}
+
 export function measurePrintedPageCount(
   page: HtmlPage | PrintedHtmlPage,
   options: PrintedPageCountOptions,
@@ -52,20 +72,7 @@ export function measurePrintedPageCount(
   const frame = document.createElement('iframe')
   frame.setAttribute('sandbox', frameSandbox('refuse'))
   frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${viewport.width}px;height:${viewport.height}px;border:0;opacity:0;pointer-events:none`
-  const resolved = isPrintedHtmlPage(page) ? page : resolvePrintedPageHtml(page)
-  const built = buildPrintedPageValueDocument(resolved, {
-    nonce: options.nonce ?? newNonce(),
-    baseCss: options.baseCss,
-    css: options.css,
-    csp: options.csp,
-    measure: true,
-    layoutScripts: layoutsForHtml(printedPageAuthorHtml(resolved), options.layoutScripts ?? []),
-    limits: options.limits,
-    origins: options.origins,
-    fontFailures: options.fontFailures,
-    profile: options.profile,
-    preflightSeed: options.preflightSeed,
-  })
+  const built = printedPageCountDocument(page, options)
   return new Promise((resolve, reject) => {
     let timer = 0
     let reported = false
