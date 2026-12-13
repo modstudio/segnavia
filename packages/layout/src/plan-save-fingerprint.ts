@@ -22,6 +22,7 @@ export function withoutLineBoxes(measurements: Measurements): object {
         blocks: flow.blocks.map((sourceBlock) => {
           const block = { ...sourceBlock }
           Reflect.deleteProperty(block, 'lines')
+          Reflect.deleteProperty(block, 'lineEdgeOwners')
           Reflect.deleteProperty(block, 'variables')
           return block
         }),

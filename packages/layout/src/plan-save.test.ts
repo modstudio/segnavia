@@ -178,6 +178,16 @@ describe('saved book plans', () => {
     })
   })
 
+  test('replays a version 9 plan when fresh measurements add line edge owners', () => {
+    const measurements = hebrewMeasurements()
+    const saved = savePlan(measurements, planned(measurements), numbering)
+    const changed = structuredClone(measurements)
+    const flow = flowingAt(changed, 0)
+    const block = defined(flow.blocks[0], 'Missing first block.')
+    block.lineEdgeOwners = block.lines.map(() => ({ first: 'word', last: 'word' }))
+    expect(replayPlan(changed, saved, numbering)).toMatchObject({ ok: true })
+  })
+
   test('replays a plan saved with the default-page fingerprint shape', () => {
     const measurements = input({ flows: [flow('legacy', 'chapter', [block('text', 'p', 1, 1, 2, 0, { id: 'paragraph' })])] })
     const saved = SavedPlan.parse({

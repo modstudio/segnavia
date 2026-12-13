@@ -221,6 +221,7 @@ export {
   resolvePageWidth,
 } from './page.ts'
 export { pageDirection } from './page-direction.ts'
+export { PAGE_LIST_VERSION, PageList, pageListFromFacts } from './page-list.ts'
 export * from './parent-regions.ts'
 export * from './parent-rules.ts'
 export * from './placed-pdf-page.ts'

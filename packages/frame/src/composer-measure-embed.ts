@@ -2,6 +2,7 @@ import { embedFunction } from '@segnavia/html'
 import { backgroundPaints, decorationEdges, parseBoxShadows, shadowParts } from './composer-decoration.ts'
 import { measureLineNoteAnchors } from './composer-line-label-measure.ts'
 import { insideSideNote } from './composer-line-range.ts'
+import { embeddedComposerMarkFunctions } from './composer-marks.ts'
 import {
   applyBoxDecorations,
   childLineBoxRanges,
@@ -43,6 +44,14 @@ import {
   tableRenderedInFlow,
   tableRowLines,
 } from './composer-table-measure.ts'
+
+function embeddedComposerCoreMeasurementFunctions(): string[] {
+  return [
+    embedFunction('measureLineBoxes', measureLineBoxes),
+    embedFunction('measurementRefusal', measurementRefusal),
+    embeddedComposerMarkFunctions(),
+  ]
+}
 
 export function embeddedComposerMeasureFunctions(lineNotes = false): string {
   return [
@@ -90,7 +99,6 @@ export function embeddedComposerMeasureFunctions(lineNotes = false): string {
     embedFunction('repeatedTableHeaderHeight', repeatedTableHeaderHeight),
     embedFunction('linesWithTableHeaderHeights', linesWithTableHeaderHeights),
     embedFunction('headerTablesFor', headerTablesFor),
-    embedFunction('measureLineBoxes', measureLineBoxes),
-    embedFunction('measurementRefusal', measurementRefusal),
+    ...embeddedComposerCoreMeasurementFunctions(),
   ].join('\n')
 }

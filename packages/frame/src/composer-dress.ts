@@ -8,7 +8,7 @@ import {
   type PreflightPageFacts,
 } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
-import { type PaginateBookPage, type PaginateFlow, pageBlockRange, resolveHeadTemplate } from '@segnavia/layout'
+import { type PaginateBookPage, type PaginateFlow, pageMarkRange, resolveHeadTemplate } from '@segnavia/layout'
 import { overflowMode } from './composer-fill-policy.ts'
 import { decideProgressYield } from './composer-progress.ts'
 
@@ -127,9 +127,9 @@ export function preflightPageFacts(
   flows: readonly PaginateFlow[],
 ): PreflightPageFacts[] {
   return pages.map((page, index) => {
-    const range = pageBlockRange(flows, page)
-    const first = range.first?.id
-    const last = range.last?.id
+    const range = pageMarkRange(flows, page)
+    const first = range.first
+    const last = range.last
     return { folio: folios[index] ?? '', ...(first ? { first } : {}), ...(last ? { last } : {}) }
   })
 }
