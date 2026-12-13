@@ -1,17 +1,31 @@
 import { describe, expect, test } from 'bun:test'
 import { dressPlanPagesImplementation, embeddedDressPlanPagesFunctions } from './composer-dress.ts'
-import { COMPOSE_PROGRESS_YIELD_MS, decideProgressYield, markCompositionComplete, reduceProgressHighWater } from './composer-progress.ts'
+import {
+  COMPOSE_PROGRESS_YIELD_MS,
+  COMPOSED_ATTRIBUTE,
+  COMPOSED_MS_ATTRIBUTE,
+  decideProgressYield,
+  markCompositionComplete,
+  reduceProgressHighWater,
+} from './composer-progress.ts'
 
 describe('compose progress policy', () => {
   test('marks the final elapsed time and composition completion together', () => {
     const attributes = new Map<string, string>()
-    markCompositionComplete({ setAttribute: (name, value) => attributes.set(name, value) }, 12.6)
+    markCompositionComplete({ setAttribute: (name, value) => attributes.set(name, value) }, 12.6, {
+      composed: COMPOSED_ATTRIBUTE,
+      composedMs: COMPOSED_MS_ATTRIBUTE,
+    })
     expect(attributes).toEqual(
       new Map([
         ['data-segnavia-composed-ms', '13'],
         ['data-segnavia-composed', ''],
       ]),
     )
+  })
+
+  test('the embedded completion marker reads no module constant', () => {
+    expect(markCompositionComplete.toString()).not.toMatch(/COMPOSED_(MS_)?ATTRIBUTE/)
   })
 
   test('yields after the work interval and always on the last page', () => {

@@ -27,9 +27,19 @@ export function reduceProgressHighWater(highWater: ComposeProgress | undefined, 
   return progress
 }
 
-export function markCompositionComplete(element: Pick<Element, 'setAttribute'>, elapsed: number): void {
-  element.setAttribute(COMPOSED_MS_ATTRIBUTE, String(Math.round(elapsed)))
-  element.setAttribute(COMPOSED_ATTRIBUTE, '')
+export interface CompositionCompleteAttributes {
+  readonly composed: string
+  readonly composedMs: string
+}
+
+// Embedded into the frame, so the attribute names arrive as an argument rather than as module constants.
+export function markCompositionComplete(
+  element: Pick<Element, 'setAttribute'>,
+  elapsed: number,
+  attributes: CompositionCompleteAttributes,
+): void {
+  element.setAttribute(attributes.composedMs, String(Math.round(elapsed)))
+  element.setAttribute(attributes.composed, '')
 }
 
 export function embeddedComposerProgressFunctions(): string {
@@ -38,7 +48,9 @@ ${embedFunction('boundComposeProgress', boundComposeProgress)}
 ${embedFunction('decideProgressYield', decideProgressYield)}
 ${embedFunction('reduceProgressHighWater', reduceProgressHighWater)}
 var COMPOSED_ATTRIBUTE=${JSON.stringify(COMPOSED_ATTRIBUTE)};var COMPOSED_MS_ATTRIBUTE=${JSON.stringify(COMPOSED_MS_ATTRIBUTE)};
-${embedFunction('markCompositionComplete', markCompositionComplete)}
+${embedFunction('markCompositionCompleteWith', markCompositionComplete)}
+var COMPOSITION_COMPLETE_ATTRIBUTES={composed:COMPOSED_ATTRIBUTE,composedMs:COMPOSED_MS_ATTRIBUTE};
+var markCompositionComplete=function(element,elapsed){markCompositionCompleteWith(element,elapsed,COMPOSITION_COMPLETE_ATTRIBUTES);};
 var progressMacrotask=function(){var yielding=globalThis.scheduler&&globalThis.scheduler.yield;if(yielding)return yielding.call(globalThis.scheduler);return new Promise(function(resolve){var channel=new MessageChannel();channel.port1.onmessage=function(){channel.port1.close();channel.port2.close();resolve();};channel.port2.postMessage(undefined);});};
 var progressHighWater;var reportComposeProgress=function(progress){if(!config.progress)return;var next=reduceProgressHighWater(progressHighWater,progress);if(!next)return;progressHighWater=next;document.documentElement.setAttribute('${COMPOSE_PROGRESS_ATTRIBUTE}',next.pages+'/'+next.total);};`
 }
