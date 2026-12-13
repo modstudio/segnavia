@@ -128,7 +128,16 @@ const LOWERED_CHECKS: Partial<Record<DocumentShapeValue['kind'], LoweredCheck>> 
     const lowering = pageLoweringFromDocument(document)
     const result = Page.safeParse(lowering.value)
     addResultIssues(result, (path) => printedIssuePath(lowering.sectionPaths, path), ctx)
-    if (!result.success || !document.imposition) return
+    if (!document.imposition) return
+    if (!document.print?.paper) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['imposition'],
+        message: "The imposition needs the Document's print.paper to place its pages; declare print.paper or remove the imposition.",
+      })
+      return
+    }
+    if (!result.success) return
     const sectionPapers = printedSectionPapers(result.data)
     const refusal = printedImpositionRefusal(sectionPapers.length > 0 ? sectionPapers : [result.data], document.imposition)
     if (refusal) ctx.addIssue({ code: 'custom', path: ['imposition'], message: refusal })

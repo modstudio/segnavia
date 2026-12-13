@@ -26,6 +26,18 @@ describe('printed imposition policy', () => {
     )
   })
 
+  test('refuses a fold before comparing its panel-derived cell', () => {
+    const fold = Imposition.parse({
+      paper: { width: 300, height: 100, unit: 'mm' },
+      orientation: 'landscape',
+      cell: { height: 100 },
+      fold: 'half',
+    })
+    expect(printedImpositionRefusal([{ print: { paper: 'a4', orientation: 'portrait' } }], fold)).toBe(
+      'Printed pages do not accept a fold imposition; remove fold to clear this refusal.',
+    )
+  })
+
   test('reuses the mixed-geometry refusal before considering cell fit', () => {
     expect(
       printedImpositionRefusal(

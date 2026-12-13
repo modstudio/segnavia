@@ -11,6 +11,12 @@ function sizeLabel(size: { width: number; height: number }): string {
   return `${String(size.width)} mm × ${String(size.height)} mm`
 }
 
+function gridCellWidth(imposition: Imposition): number {
+  const width = imposition.cell.width
+  if (width === undefined) throw new Error('a refined grid imposition unexpectedly has no cell width')
+  return width
+}
+
 export function printedImpositionRefusal(pages: readonly PrintedPage[], imposition: Imposition): string | undefined {
   const geometryRefusal = mixedImpositionGeometryRefusal(pages)
   if (geometryRefusal) return geometryRefusal
@@ -20,8 +26,9 @@ export function printedImpositionRefusal(pages: readonly PrintedPage[], impositi
       'remove fit or set it to "contain" to clear this refusal.'
     )
   }
+  if (imposition.fold) return 'Printed pages do not accept a fold imposition; remove fold to clear this refusal.'
   const cell = {
-    width: roundMillimeters(toMillimeters(imposition.cell.width ?? 0, imposition.unit)),
+    width: roundMillimeters(toMillimeters(gridCellWidth(imposition), imposition.unit)),
     height: roundMillimeters(toMillimeters(imposition.cell.height, imposition.unit)),
   }
   const different = pages.flatMap((page, index) => {
