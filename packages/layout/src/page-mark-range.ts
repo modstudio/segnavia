@@ -1,4 +1,4 @@
-import type { Measurements, PaginateMark, PlanPage } from '@segnavia/format'
+import type { Measurements, PlanPage } from '@segnavia/format'
 import { pageBlockRange } from './page-block-range.ts'
 
 interface MarkedRange {
@@ -15,12 +15,14 @@ export function markAtLine(
   if (!flow || flow.kind === 'fixed') return point.id
   const block = flow.blocks[point.block]
   if (!block) return point.id
-  const candidates = (block.marks ?? []).filter((mark) => mark.first <= point.line && mark.last >= point.line)
-  const deepest = candidates.reduce<PaginateMark | undefined>((selected, mark) => {
-    if (!selected || mark.depth > selected.depth || (fromEnd && mark.depth === selected.depth)) return mark
-    return selected
-  }, undefined)
-  return deepest?.id ?? block.id
+  const covering = (block.marks ?? []).filter((mark) => mark.first <= point.line && mark.last >= point.line)
+  const selected = fromEnd
+    ? covering.at(-1)
+    : covering.find((mark, index) => {
+        const successor = covering[index + 1]
+        return successor === undefined || successor.depth <= mark.depth
+      })
+  return selected?.id ?? block.id
 }
 
 export function pageMarkRange(flows: readonly Measurements['flows'][number][], page: Pick<PlanPage, 'windows'>): MarkedRange {

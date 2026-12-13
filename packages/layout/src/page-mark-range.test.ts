@@ -29,7 +29,7 @@ test('reports the deepest marked elements at a page edge in document order', () 
   ]
   expect(pageMarkRange(flows, { windows: [window('passage', 0, 10)] })).toEqual({
     first: 'letter-1',
-    last: 'letter-1',
+    last: 'word-2',
   })
   expect(pageMarkRange(flows, { windows: [window('passage', 10, 20)] })).toEqual({
     first: 'word-3',
@@ -37,16 +37,29 @@ test('reports the deepest marked elements at a page edge in document order', () 
   })
 })
 
-test('covers a 112-word Hebrew passage once in logical order', () => {
-  const marks = Array.from({ length: 112 }, (_, index) => ({ id: `word-${String(index + 1)}`, first: index, last: index, depth: 1 }))
+test('covers several words per line once across page boundaries in logical order', () => {
+  const marks = Array.from({ length: 112 }, (_, index) => ({
+    id: `word-${String(index + 1)}`,
+    first: Math.floor(index / 8),
+    last: Math.floor(index / 8),
+    depth: 1,
+  }))
   const flows: Parameters<typeof pageMarkRange>[0] = [
     {
       id: 'hebrew',
       kind: 'chapter',
-      blocks: [{ kind: 'text', tag: 'p', position: { chapter: 1, block: 1 }, lines: marks.map((_, index) => line(index)), marks }],
+      blocks: [
+        {
+          kind: 'text',
+          tag: 'p',
+          position: { chapter: 1, block: 1 },
+          lines: Array.from({ length: 14 }, (_, index) => line(index)),
+          marks,
+        },
+      ],
     },
   ]
-  const pages = [{ windows: [window('hebrew', 0, 560)] }, { windows: [window('hebrew', 560, 1_120)] }]
+  const pages = [{ windows: [window('hebrew', 0, 70)] }, { windows: [window('hebrew', 70, 140)] }]
   const ranges = pages.map((page) => pageMarkRange(flows, page))
   expect(ranges).toEqual([
     { first: 'word-1', last: 'word-56' },
@@ -58,6 +71,32 @@ test('covers a 112-word Hebrew passage once in logical order', () => {
     return Array.from({ length: last - first + 1 }, (_, index) => first + index)
   })
   expect(covered).toEqual(Array.from({ length: 112 }, (_, index) => index + 1))
+})
+
+test('reports a nested mark when the page ends inside it', () => {
+  const flows: Parameters<typeof pageMarkRange>[0] = [
+    {
+      id: 'passage',
+      kind: 'chapter',
+      blocks: [
+        {
+          kind: 'text',
+          tag: 'p',
+          position: { chapter: 1, block: 1 },
+          lines: [line(0)],
+          marks: [
+            { id: 'word-1', first: 0, last: 0, depth: 1 },
+            { id: 'word-2', first: 0, last: 0, depth: 1 },
+            { id: 'letter-2', first: 0, last: 0, depth: 2 },
+          ],
+        },
+      ],
+    },
+  ]
+  expect(pageMarkRange(flows, { windows: [window('passage', 0, 10)] })).toEqual({
+    first: 'word-1',
+    last: 'letter-2',
+  })
 })
 
 test('preserves block ids when measurements have no inline marks', () => {
