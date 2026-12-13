@@ -103,11 +103,31 @@ describe('printedPagesPrintDocument', () => {
     )
   })
 
-  test('refuses a non-identity imposition with its remedy', async () => {
-    const imposed = Imposition.parse({ paper: 'letter', columns: 2, rows: 1, cell: { width: 100, height: 279.4 } })
-    await expect(printedPagesPrintDocument([printed()], imposed, { deadlineAt: Date.now() + 100 })).rejects.toThrow(
-      'print without imposition to clear this refusal',
+  test('places repeated composed frames directly in imposed cells', async () => {
+    const page = resolvePageHtml(
+      Page.parse({
+        html: '<p>award</p>',
+        print: { paper: { width: 120, height: 120, unit: 'mm' } },
+        printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }] },
+      }),
     )
+    fakeMeasurement(120 * PX_PER_MM)
+    const imposed = Imposition.parse({
+      paper: 'a3',
+      columns: 2,
+      rows: 2,
+      cell: { width: 120, height: 120 },
+      fill: 'repeat',
+    })
+
+    const result = await printedPagesPrintDocument([page], imposed, { deadlineAt: Date.now() + 100, nonce: 'test-nonce' })
+
+    expect(result.sheets).toBe(1)
+    expect(result.html.match(/class="placement"/g)).toHaveLength(4)
+    expect(result.html.match(/<iframe /g)).toHaveLength(4)
+    expect(result.html.match(/sandbox="allow-scripts"/g)).toHaveLength(4)
+    expect(result.html).not.toContain('allow-same-origin')
+    expect(result.html).toContain('nonce=&quot;test-nonce&quot;')
   })
 
   test('refuses a measured count above the printed-page limit', async () => {

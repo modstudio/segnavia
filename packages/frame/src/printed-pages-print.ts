@@ -1,22 +1,27 @@
 import {
   type Imposition,
-  impose,
-  isPrintedPageIdentityImposition,
   mixedImpositionGeometryRefusal,
   paperViewport,
   printedSectionPapers,
-  sheetMm,
+  sharedImpositionPress,
 } from '@segnavia/format'
 import { type HtmlPage, isPrintedHtmlPage, type PrintedHtmlPage, printedPageAuthorHtml, resolvePrintedPageHtml } from '@segnavia/html'
 import { frameSandbox, newNonce } from './bridge.ts'
+import { imposedPaperBodies, imposedPaperDocument, placementBox } from './imposed-paper.ts'
 import { layoutsForHtml } from './layout.ts'
-import { imposedPaperDocument, type PrintablePagesOptions, type PrintablePaperBody, printablePaper } from './print-document.ts'
+import { type PrintablePagesOptions, printablePaper } from './print-document.ts'
 import { measurePrintedPageCount } from './printed-page-count.ts'
 import { printedPageValueDocument } from './printed-page-document.ts'
+import { type ComposedPagePlacement, imposeComposedPages } from './printed-pages-imposition.ts'
 import { escapeHtml } from './svg.ts'
 
+function printedViewport(page: HtmlPage | PrintedHtmlPage): { width: number; height: number } {
+  if (!page.print) throw new RangeError('A composed page needs print paper before it can be placed on an imposed sheet.')
+  return paperViewport(page.print)
+}
+
 function composedFrame(page: HtmlPage | PrintedHtmlPage, index: number, expectedCount: number, options: PrintablePagesOptions): string {
-  const viewport = paperViewport(page.print as NonNullable<HtmlPage['print']>)
+  const viewport = printedViewport(page)
   const resolved = resolvePrintedPageHtml(page)
   const srcdoc = printedPageValueDocument(resolved, {
     nonce: options.nonce ?? newNonce(),
@@ -29,6 +34,39 @@ function composedFrame(page: HtmlPage | PrintedHtmlPage, index: number, expected
     origins: options.origins,
   })
   return `<iframe sandbox="${frameSandbox('refuse')}" srcdoc="${escapeHtml(srcdoc)}" style="width:${viewport.width}px;height:${viewport.height}px;border:0;display:block"></iframe>`
+}
+
+function placedComposedFrame(item: ComposedPagePlacement & { page: HtmlPage | PrintedHtmlPage; options: PrintablePagesOptions }): string {
+  const { composedPage, options, page, placement, total } = item
+  const layout = {
+    kind: 'fluid' as const,
+    piece: printedViewport(page),
+    inset: false,
+    paper: placement.bleedBox,
+  }
+  return placementBox(() => composedFrame(page, composedPage, total, options), placement, layout, 1)
+}
+
+function imposedBodies(
+  pages: (HtmlPage | PrintedHtmlPage)[],
+  imposition: Imposition,
+  counts: ReadonlyMap<HtmlPage | PrintedHtmlPage, number>,
+  options: PrintablePagesOptions,
+) {
+  const pageCounts = pages.map((page) => (isPrintedHtmlPage(page) || page.printedPages ? (counts.get(page) ?? 0) : 1))
+  const { imposed, placements } = imposeComposedPages(imposition, pageCounts, sharedImpositionPress(pages))
+  const placementBody = (paper: number, side: 'front' | 'back') =>
+    placements
+      .filter(({ placement }) => placement.paper === paper && placement.side === side)
+      .map((item) => {
+        const page = pages[item.inputPage]
+        if (!page) throw new RangeError(`The placement names missing input page ${String(item.inputPage)}.`)
+        if (isPrintedHtmlPage(page) || page.printedPages) return placedComposedFrame({ ...item, page, options })
+        const onePlacement = { ...imposed, placements: [{ ...item.placement, page: 0 }] }
+        return printablePaper([page], imposition, onePlacement, item.placement.paper, options, item.placement.side)
+      })
+      .join('')
+  return { bodies: imposedPaperBodies(imposed, placementBody), imposed }
 }
 
 export async function printedPagesPrintDocument(
@@ -44,11 +82,6 @@ export async function printedPagesPrintDocument(
     const pieces = printedSectionPapers(resolved)
     const sectionRefusal = mixedImpositionGeometryRefusal(pieces)
     if (sectionRefusal) throw new RangeError(sectionRefusal)
-    if (!page.print || !isPrintedPageIdentityImposition(page.print, imposition)) {
-      throw new RangeError(
-        'Printed pages could not establish one unchanged page per paper under this imposition; print without imposition to clear this refusal.',
-      )
-    }
   }
   const counts = new Map<HtmlPage | PrintedHtmlPage, number>()
   for (const page of printed) {
@@ -67,14 +100,10 @@ export async function printedPagesPrintDocument(
       ),
     )
   }
-  const paper = sheetMm(imposition)
-  const bodies: PrintablePaperBody[] = pages.flatMap((page) => {
-    if (isPrintedHtmlPage(page) || page.printedPages) {
-      const count = counts.get(page) ?? 0
-      return Array.from({ length: count }, (_, index) => ({ body: composedFrame(page, index + 1, count, options), side: 'front' as const }))
-    }
-    const imposed = impose(imposition, 1)
-    return [{ body: printablePaper([page], imposition, imposed, 0, options), side: 'front' as const }]
-  })
-  return { html: imposedPaperDocument(paper, ' dir="ltr"', bodies), paper, sheets: bodies.length }
+  const { bodies, imposed } = imposedBodies(pages, imposition, counts, options)
+  return {
+    html: imposedPaperDocument(imposed.paper, ' dir="ltr"', bodies),
+    paper: imposed.paper,
+    sheets: bodies.length,
+  }
 }
