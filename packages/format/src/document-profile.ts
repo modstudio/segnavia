@@ -117,6 +117,7 @@ export const DOCUMENT_PROFILES = {
       'size',
       'asOf',
       'print',
+      'imposition',
       'numbering',
       'fragmentation',
       'parentRules',

@@ -239,6 +239,7 @@ export { PaginatePageNote, PaginateWindow, PLAN_VERSION, Plan, PlanPage, type Pl
 export { PLAYER_STYLE_PROPERTIES } from './player-style-properties.ts'
 export * from './preflight.ts'
 export * from './print-exports.ts'
+export { printedImpositionRefusal } from './printed-imposition-policy.ts'
 export * from './printed-page-geometries.ts'
 export { isPrintedPageIdentityImposition } from './printed-page-imposition.ts'
 export * from './printed-pages.ts'
