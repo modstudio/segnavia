@@ -1,6 +1,7 @@
 import {
   type ComposeProgress,
   type FontFailure,
+  type PageList,
   PX_PER_MM,
   printedPageGeometries,
   printedPageGeometryByName,
@@ -66,7 +67,7 @@ export async function pageFontFacts(target: Tab | Frame, printedPages = false): 
 export async function renderPagePdf(
   page: HtmlPage | PrintedHtmlPage,
   slots: PreparedSlots,
-  opts: ComposedRenderOptions,
+  opts: ComposedRenderOptions & { pageList?: PageList | undefined },
   services: PageRenderServices,
   inputIndex?: number,
   deadline?: RenderDeadline,

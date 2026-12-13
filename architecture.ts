@@ -183,6 +183,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer-fill.ts',
       'src/composer-fill-policy.ts',
       'src/composer-page-dom.ts',
+      'src/composer-page-list.ts',
       'src/composer-line-range.ts',
       'src/composer-line-label-measure.ts',
       'src/composer-line-labels.ts',

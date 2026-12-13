@@ -15,6 +15,7 @@ import {
   type NumberSystem,
   type OriginApproval,
   type Page,
+  type PageList,
   type ParentRules,
   PX_PER_MM,
   preflightEnabled,
@@ -73,6 +74,13 @@ export {
 export { PREFLIGHT_ATTRIBUTE } from './composer-preflight.ts'
 
 export { PrintedPagesRefusedError }
+
+function printedPageReplayOptions(options: Parameters<typeof printedPageValueDocument>[1]): {
+  overflowRefusal: boolean
+  pageList: PageList | undefined
+} {
+  return { overflowRefusal: regionOverflowRefusalEnabled(options.profile), pageList: options.pageList }
+}
 
 function printedMarginSettings(page: PrintedHtmlPage, system: NumberSystem) {
   const lineNumbers = page.printedPages.lineNumbers
@@ -167,24 +175,25 @@ export function printedPageValueDocument(
   source: PrintedHtmlPage | Page | HtmlPage,
   options: {
     nonce: string
-    baseCss?: string
-    css?: string
+    baseCss?: string | undefined
+    css?: string | undefined
     csp?: string
     only?: number
     expectedCount?: number
     measure?: boolean
     printBackground?: boolean
-    layoutScripts?: readonly LoadedLayoutScript[]
+    layoutScripts?: readonly LoadedLayoutScript[] | undefined
     screen?: ScreenPresentation
-    readyCallback?: string
+    readyCallback?: string | undefined
     metadata?: DocumentMetadataValue
-    limits?: Limits
-    fontFailures?: FontFailure[]
-    origins?: Iterable<OriginApproval>
-    profile?: import('@segnavia/format').PreflightProfile
-    preflightSeed?: import('@segnavia/format').PreflightEntry[]
+    limits?: Limits | undefined
+    fontFailures?: FontFailure[] | undefined
+    origins?: Iterable<OriginApproval> | undefined
+    profile?: import('@segnavia/format').PreflightProfile | undefined
+    preflightSeed?: import('@segnavia/format').PreflightEntry[] | undefined
     progress?: boolean
     progressCallback?: string
+    pageList?: PageList | undefined
   },
 ): string {
   return buildPrintedPageValueDocument(source, options).html
@@ -243,7 +252,7 @@ export function buildPrintedPageValueDocument(
     ...(options.profile && preflightEnabled(options.profile) ? { preflight: options.profile, preflightSeed } : {}),
     ...(options.screen ? { presentation: options.screen } : {}),
     progress,
-    overflowRefusal: regionOverflowRefusalEnabled(options.profile),
+    ...printedPageReplayOptions(options),
   }
   const json = JSON.stringify(config).replace(/</g, '\\u003c')
   const sections = page.printedPages.sections

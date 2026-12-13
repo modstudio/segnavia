@@ -1,4 +1,4 @@
-import type { FontFailure } from '@segnavia/format'
+import type { FontFailure, PageList } from '@segnavia/format'
 import { newNonce, StyleSheetRefusedError } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
 import {
@@ -18,7 +18,7 @@ import { RENDER_READY_BINDING } from './render-readiness.ts'
 
 export function renderedPageDocument(
   page: HtmlPage | PrintedHtmlPage,
-  options: ComposedRenderOptions,
+  options: ComposedRenderOptions & { pageList?: PageList | undefined },
   printing = false,
   fontCss = '',
   fontFailures: FontFailure[] = [],
@@ -40,6 +40,7 @@ export function renderedPageDocument(
       origins: options.origins,
       profile: options.preflight?.profile,
       preflightSeed: options.preflight?.seed,
+      ...(options.pageList ? { pageList: options.pageList } : {}),
       ...renderProgressDocumentOptions(options.progress),
       ...(only === undefined ? {} : { only }),
     })

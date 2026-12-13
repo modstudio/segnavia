@@ -1,5 +1,7 @@
 import type { PaginateBlock, PaginateLine, PaginateLineEdgeOwners } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
+import { PAGE_LIST_START_ATTRIBUTE } from './composer-page-list.ts'
+import { COMPOSITION_CONTINUATION_ATTRIBUTE } from './composer-paragraph-dom.ts'
 
 interface MarkRange {
   getClientRects(): Iterable<{ readonly top: number; readonly bottom: number }>
@@ -20,6 +22,7 @@ export interface MarkElement extends MarkNode {
   hasAttribute(name: string): boolean
   matches(selector: string): boolean
   querySelector(selector: string): MarkElement | null
+  querySelectorAll?(selector: string): Iterable<MarkElement>
 }
 
 export function markedOwner(element: MarkElement | null, block: MarkElement): string | undefined {
@@ -107,23 +110,45 @@ export function measureLineEdgeOwners(
 }
 
 export function measureBlockMarks(
-  measured: Pick<PaginateBlock, 'id' | 'lineEdgeOwners'>,
+  measured: Pick<PaginateBlock, 'breakBefore' | 'id' | 'lineEdgeOwners'>,
   element: MarkElement,
   lines: readonly PaginateLine[],
-  origin: number,
+  options: {
+    readonly compositionContinuationAttribute: string
+    readonly origin: number
+    readonly pageListStartAttribute: string
+  },
 ): void {
+  const { compositionContinuationAttribute, origin, pageListStartAttribute } = options
   const id = element.getAttribute('data-segnavia-id')
   if (id !== null) measured.id = id
   const lineEdgeOwners = measureLineEdgeOwners(element, lines, origin)
   if (lineEdgeOwners) measured.lineEdgeOwners = lineEdgeOwners
+  if (element.hasAttribute(pageListStartAttribute)) measured.breakBefore = true
+  for (const start of element.querySelectorAll?.(`[${pageListStartAttribute}]`) ?? []) {
+    if (start.hasAttribute(compositionContinuationAttribute)) continue
+    const line = contentLineIndexes(start.getClientRects(), lines, origin)[0]
+    if (line !== undefined && lines[line]) lines[line].breakBefore = true
+  }
 }
+
+export const embeddedComposerMarkFunctionValues = [
+  ['markedOwner', markedOwner],
+  ['contentLineIndexes', contentLineIndexes],
+  ['markContentStyle', markContentStyle],
+  ['measureLineEdgeOwners', measureLineEdgeOwners],
+  ['measureBlockMarks', measureBlockMarks],
+] as const
 
 export function embeddedComposerMarkFunctions(): string {
   return [
-    embedFunction('markedOwner', markedOwner),
-    embedFunction('contentLineIndexes', contentLineIndexes),
-    embedFunction('markContentStyle', markContentStyle),
-    embedFunction('measureLineEdgeOwners', measureLineEdgeOwners),
-    embedFunction('measureBlockMarks', measureBlockMarks),
+    `var PAGE_LIST_START_ATTRIBUTE=${JSON.stringify(PAGE_LIST_START_ATTRIBUTE)};`,
+    `var COMPOSITION_CONTINUATION_ATTRIBUTE=${JSON.stringify(COMPOSITION_CONTINUATION_ATTRIBUTE)};`,
+    ...embeddedComposerMarkFunctionValues.map(([name, fn]) =>
+      embedFunction(name === 'measureBlockMarks' ? 'measureBlockMarksWithAttributes' : name, fn),
+    ),
+    'var measureBlockMarks=function(measured,element,lines,origin){return measureBlockMarksWithAttributes(' +
+      'measured,element,lines,{compositionContinuationAttribute:COMPOSITION_CONTINUATION_ATTRIBUTE,' +
+      'origin:origin,pageListStartAttribute:PAGE_LIST_START_ATTRIBUTE});};',
   ].join('\n')
 }

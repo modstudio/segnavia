@@ -1,10 +1,12 @@
-import { APP_FONT_NAME, fontManifestReferences, fontManifestWithReferences, type PageOrPrintedInput } from '@segnavia/format'
+import { APP_FONT_NAME, fontManifestReferences, fontManifestWithReferences } from '@segnavia/format'
 import { fillPageAsOfBindings, type SlotPrintOptions } from '@segnavia/html'
 import { type InputRefusal, RenderRefusedError } from './errors.ts'
 import { inputRefusalLedger } from './input-refusal-ledger.ts'
 import { resolveRenderDayContexts } from './page-as-of.ts'
 import { expandRenderedPageValue, preparePageInput, prepareRenderedPages } from './page-document.ts'
+import { refusePageListOnPlainPage } from './page-list-input.ts'
 import { renderPagesPdfInputs } from './pages-pdf.ts'
+import type { ParsedPagesPdfInput } from './pages-pdf-page-list.ts'
 import { settleRenderInputs } from './render-inputs.ts'
 import type { ParsedPagesPdfOptions } from './renderer.ts'
 import { pageSlotFillRefusal } from './slot-fill.ts'
@@ -31,8 +33,14 @@ function validateInputFonts(
   }
 }
 
-export async function preparePagesPdfInputs(inputs: readonly PageOrPrintedInput[], options: ParsedPagesPdfOptions, signal: AbortSignal) {
-  const parsed = await settleRenderInputs(inputs, (input) => preparePageInput(input, options, signal))
+async function preparePagesPdfInput(input: ParsedPagesPdfInput, options: ParsedPagesPdfOptions, signal: AbortSignal) {
+  const prepared = await preparePageInput(input.page, options, signal)
+  refusePageListOnPlainPage(prepared.page, input.pageList)
+  return { ...prepared, pageList: input.pageList }
+}
+
+export async function preparePagesPdfInputs(inputs: readonly ParsedPagesPdfInput[], options: ParsedPagesPdfOptions, signal: AbortSignal) {
+  const parsed = await settleRenderInputs(inputs, (input) => preparePagesPdfInput(input, options, signal))
   const contexts = await resolveRenderDayContexts(
     parsed.accepted.map(({ value }) => value.page),
     options,
@@ -66,6 +74,7 @@ export async function preparePagesPdfInputs(inputs: readonly PageOrPrintedInput[
     ...(id === undefined ? {} : { id }),
     page: value.expanded.page,
     options: { ...options, preflight: value.expanded.preflight },
+    pageList: value.pageList,
     preflight: value.expanded.preflight,
     fontCss: fonts.fontCss,
     fontFailures: fonts.fontFailuresByInput[position] ?? [],

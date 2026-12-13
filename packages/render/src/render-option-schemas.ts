@@ -1,4 +1,4 @@
-import { DocumentMetadata, Imposition, Limits, PAGE_BOXES, Plan } from '@segnavia/format'
+import { DocumentMetadata, Imposition, Limits, PAGE_BOXES, PageList, Plan } from '@segnavia/format'
 import { z } from 'zod'
 import { DeckPdfOptionsSchema } from './deck-render-option-schemas.ts'
 import { DeckVideoOptionsSchema } from './deck-video-option-schema.ts'
@@ -97,7 +97,7 @@ function pagePdfShape(call: Extract<SchemaCall, 'pagePdf' | 'pagesPdf'>) {
 export const PagePdfOptionsSchema = unknownFirstRenderObject(
   'pagePdf',
   [],
-  pagePdfShape('pagePdf'),
+  { ...pagePdfShape('pagePdf'), pageList: PageList.optional() },
   'pagePdf options need to be an object; pass an options object to clear this refusal.',
 )
 

@@ -28,6 +28,7 @@ import {
   sizeFlowGalley,
   skippableDescendantBoxDisplay,
 } from './composer-measure.ts'
+import { embeddedComposerPageListFunctions } from './composer-page-list.ts'
 import { inlineSideNoteAnchorTop, measureSideNotes, sideNoteAnchorTop, sideNoteKind } from './composer-side-note-measure.ts'
 import {
   cellReplacedBoxes,
@@ -50,6 +51,7 @@ function embeddedComposerCoreMeasurementFunctions(): string[] {
     embedFunction('measureLineBoxes', measureLineBoxes),
     embedFunction('measurementRefusal', measurementRefusal),
     embeddedComposerMarkFunctions(),
+    embeddedComposerPageListFunctions(),
   ]
 }
 

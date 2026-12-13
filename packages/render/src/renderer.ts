@@ -5,6 +5,7 @@ import type {
   FontFace,
   ImpositionInput,
   Limits,
+  PageList,
   PageOrPrintedInput,
   Plan,
 } from '@segnavia/format'
@@ -58,6 +59,11 @@ export interface RendererOptions {
   jsHeapMb?: number
 }
 
+export interface PagesPdfInput {
+  page: PageOrPrintedInput
+  pageList?: PageList
+}
+
 type LegacyPagePdfOptions = PageRenderOptions & PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 type PagePdfHostFields = 'origins' | 'effects' | 'preflight' | 'asOf' | 'pageWidths' | 'protection' | 'watermark'
 type OptionalHostOptions<Options> = { [Field in keyof Options]?: Options[Field] | undefined }
@@ -76,7 +82,7 @@ type SchemaOptionsWithHostExtensions<DataOptions, HostExtensions> = Omit<DataOpt
 type PagePdfHostExtensions = OptionalHostOptions<Omit<LegacyPagePdfOptions, keyof PagePdfDataOptions>> & {
   [Field in PagePdfHostFields]?: HostExtendedField<PagePdfDataOptions[Field], LegacyPagePdfOptions[Field]> | undefined
 }
-type LegacyPagesPdfOptions = LegacyPagePdfOptions & {
+type LegacyPagesPdfOptions = Omit<LegacyPagePdfOptions, 'pageList'> & {
   imposition?: ImpositionInput
   skipRefused?: false | { report(refused: readonly InputRefusal[]): void }
 }
@@ -100,7 +106,7 @@ export type PagePdfOptions = SchemaOptionsWithHostExtensions<PagePdfDataOptions,
 export type ParsedPagePdfOptions = ParsedPageRenderOptions &
   PdfOptions & { motifs?: MotifsOptions; metadata?: DocumentMetadata; watermark?: Watermark }
 export type PagesPdfOptions = SchemaOptionsWithHostExtensions<PagesPdfDataOptions, PagesPdfHostExtensions>
-export type ParsedPagesPdfOptions = ParsedPagePdfOptions & {
+export type ParsedPagesPdfOptions = Omit<ParsedPagePdfOptions, 'pageList'> & {
   imposition?: ImpositionInput
   skipRefused?: { report(refused: readonly InputRefusal[]): void }
 }
@@ -194,7 +200,7 @@ export interface Renderer {
   bookPdf(book: DocumentInput, options?: BookPdfOptions): Promise<Uint8Array>
   bookPlan(book: DocumentInput, options?: BookPlanOptions): Promise<Plan>
   pagePdf(page: PageOrPrintedInput, options?: PagePdfOptions): Promise<Uint8Array>
-  pagesPdf(pages: PageOrPrintedInput[], options?: PagesPdfOptions): Promise<Uint8Array>
+  pagesPdf(pages: (PageOrPrintedInput | PagesPdfInput)[], options?: PagesPdfOptions): Promise<Uint8Array>
   pageImage(page: PageOrPrintedInput, options?: PageImageOptions): Promise<Uint8Array>
   coverImage(cover: CoverInput, options: CoverImageOptions): Promise<Uint8Array>
   deckPdf(deck: DocumentInput, options?: DeckPdfOptions): Promise<Uint8Array>

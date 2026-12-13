@@ -1,10 +1,12 @@
-import type { PageOrPrintedInput } from '@segnavia/format'
+import type { PageList, PageOrPrintedInput } from '@segnavia/format'
 import { fillPageAsOfBindings, isPrintedHtmlPage, printedPageAuthorHtml, printedPageDirection } from '@segnavia/html'
 import type { TabRunner } from './browser-tab.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
-import { innerLimits, type OverflowEntry } from './options.ts'
+import type { OverflowEntry } from './options.ts'
 import { outputDate } from './output-date.ts'
 import { prepareRenderedPage } from './page-document.ts'
+import { refusePageListOnPlainPage } from './page-list-input.ts'
+import { innerPagePdfOptions } from './page-pdf-options.ts'
 import { pagePdfImpositionProgress, pagePdfProgressStages } from './page-pdf-progress.ts'
 import { renderPagePdf } from './page-render.ts'
 import { imposePagePdf } from './pages-pdf-printed-imposition.ts'
@@ -38,6 +40,10 @@ interface PagePdfCopyContext {
   overflows: OverflowEntry[]
 }
 
+export function refusePagePdfPageList(page: { printedPages?: unknown }, pageList: PageList | undefined): void {
+  refusePageListOnPlainPage(page, pageList)
+}
+
 function pagePdfCopyRenderer(context: PagePdfCopyContext) {
   return async (copySlots: Parameters<typeof effectiveCopySlots>[1], copyIndex: number): Promise<Uint8Array> => {
     const { parsedOptions, prepared, progress, watermarkCopies, deadline, services, overflows } = context
@@ -49,7 +55,7 @@ function pagePdfCopyRenderer(context: PagePdfCopyContext) {
     const printed = await renderPagePdf(
       page,
       slots,
-      { ...prepared.options, limits: innerLimits(prepared.options.limits), press: undefined, overflow: undefined },
+      innerPagePdfOptions(prepared.options, parsedOptions.pageList),
       { withTab: services.withTab },
       undefined,
       deadline,
@@ -85,6 +91,7 @@ export async function renderPagePdfOperation(
   return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, async (deadline) => {
     const overflows: OverflowEntry[] = []
     const prepared = await prepareRenderedPage(input, parsedOptions, parsedOptions.motifs, deadline.signal, 'print')
+    refusePagePdfPageList(prepared.page, parsedOptions.pageList)
     const progress = renderProgressReporter(parsedOptions.progress, renderProgressStages(pagePdfProgressStages(prepared.page)))
     const watermarkCopies = watermarkCopyStamper(parsedOptions, prepared.fontCss, deadline, services.withTab)
     const copyContext = { parsedOptions, prepared, progress, watermarkCopies, deadline, services, overflows }

@@ -1,8 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import { dressPlanPagesImplementation, embeddedDressPlanPagesFunctions } from './composer-dress.ts'
-import { COMPOSE_PROGRESS_YIELD_MS, decideProgressYield, reduceProgressHighWater } from './composer-progress.ts'
+import { COMPOSE_PROGRESS_YIELD_MS, decideProgressYield, markCompositionComplete, reduceProgressHighWater } from './composer-progress.ts'
 
 describe('compose progress policy', () => {
+  test('marks the final elapsed time and composition completion together', () => {
+    const attributes = new Map<string, string>()
+    markCompositionComplete({ setAttribute: (name, value) => attributes.set(name, value) }, 12.6)
+    expect(attributes).toEqual(
+      new Map([
+        ['data-segnavia-composed-ms', '13'],
+        ['data-segnavia-composed', ''],
+      ]),
+    )
+  })
+
   test('yields after the work interval and always on the last page', () => {
     expect(decideProgressYield({ sinceYieldMs: COMPOSE_PROGRESS_YIELD_MS - 1, last: false })).toBe(false)
     expect(decideProgressYield({ sinceYieldMs: COMPOSE_PROGRESS_YIELD_MS, last: false })).toBe(true)
