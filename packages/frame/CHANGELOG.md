@@ -1,5 +1,15 @@
 # @segnavia/frame
 
+## 0.66.6
+
+### Patch Changes
+
+- `<segnavia-printed-pages>` now windows against the part of the viewer that is visible. A viewer that grows to its content and scrolls with the page (no block size) uses the visible box of its nearest scrolling ancestor or the window, instead of composing every paper. Visible papers compose first, one per task, so the page stays responsive while the rest fill in. A discarded load cancels its queued composition.
+- Updated dependencies
+  - @segnavia/format@0.66.6
+  - @segnavia/html@0.66.6
+  - @segnavia/layout@0.66.6
+
 ## 0.66.5
 
 ### Patch Changes
