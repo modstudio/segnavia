@@ -10,7 +10,7 @@ import {
   unmeasuredSlotsRefusalMessage,
 } from '@segnavia/format'
 import { embedFunction, fittedSlotModes, readSlotOverflowMarker } from '@segnavia/html'
-import { pageBlockRange, pageIndexForTarget } from '@segnavia/layout'
+import { markAtLine, pageBlockRange, pageIndexForTarget, pageMarkRange } from '@segnavia/layout'
 import { MESSAGE } from './bridge.ts'
 import { preflightPageFacts } from './composer-dress.ts'
 import { type ComposedHjViolation, hjViolationEntry } from './composer-hj-violations.ts'
@@ -148,6 +148,8 @@ export function embeddedPreflightFunctions(): string {
 ${embedFunction('preflightRefusal', preflightRefusal)}
 ${embedFunction('cssVarInvalidMessage', cssVarInvalidMessage)}
 ${embedFunction('pageBlockRange', pageBlockRange)}
+${embedFunction('markAtLine', markAtLine)}
+${embedFunction('pageMarkRange', pageMarkRange)}
 ${embedFunction('preflightPageFacts', preflightPageFacts)}
 ${embedFunction('hjViolationSubject', hjViolationSubject)}
 ${embedFunction('hjViolationFolio', hjViolationFolio)}

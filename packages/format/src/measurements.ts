@@ -29,12 +29,21 @@ export type PaginateNoteRef = z.infer<typeof PaginateNoteRef>
 export const PaginateVariable = z.object({ name: z.string(), value: z.string(), line: z.number(), scope: z.literal('flow').optional() })
 export type PaginateVariable = z.infer<typeof PaginateVariable>
 
+export const PaginateMark = z.object({
+  id: z.string(),
+  first: z.number().int().nonnegative(),
+  last: z.number().int().nonnegative(),
+  depth: z.number().int().nonnegative(),
+})
+export type PaginateMark = z.infer<typeof PaginateMark>
+
 const PaginateBlockBase = z.object({
   kind: z.enum(['heading', 'figure', 'table', 'text']),
   tag: z.string(),
   position: z.object({ chapter: z.number(), block: z.number() }),
   lines: z.array(PaginateLine),
   id: z.string().optional(),
+  marks: z.array(PaginateMark).optional(),
   breakBefore: z.boolean().optional(),
   breakAfter: z.boolean().optional(),
   columns: z.number().optional(),

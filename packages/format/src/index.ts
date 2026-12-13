@@ -208,6 +208,7 @@ export {
   OutlineHeading,
   OutlineSource,
 } from './outline.ts'
+export { PAGE_LIST_VERSION, PageList, pageListFromFacts } from './page-list.ts'
 export { type NarrationTiming, pacedWords, splitWords } from './paced-words.ts'
 export {
   FlowingWidth,
