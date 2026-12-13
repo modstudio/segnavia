@@ -60,6 +60,7 @@ test('an edition refusal keeps its authored document for a corrected edition', a
       cancel: () => (scheduled = false),
       schedule: () => (scheduled = true),
     },
+    composeTasks: { cancel() {} },
   })
   Object.defineProperty(element, 'edition', { configurable: true, writable: true, value: 'student' })
   element.document = input
