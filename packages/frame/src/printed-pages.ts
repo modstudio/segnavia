@@ -6,7 +6,7 @@ import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { upgradeProperties } from './element-properties.ts'
 import type { PageParseOption } from './page-parse-options-element.ts'
 import { PrintedPagesComposeTasks } from './printed-pages-compose-tasks.ts'
-import { type PrintedPaperState, refitPrintedPagesDom, renderPrintedPagesFailure, scrollToPrintedSlot } from './printed-pages-dom.ts'
+import { type PrintedPaperState, printedSlotElement, refitPrintedPagesDom, renderPrintedPagesFailure } from './printed-pages-dom.ts'
 import type { PreparedPrintedPages } from './printed-pages-load.ts'
 import { handlePrintedPagesMessage } from './printed-pages-message.ts'
 import { PrintedPagesOptionsElement, positivePrintedPagesOption } from './printed-pages-options.ts'
@@ -49,7 +49,13 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   private recordMapping: (page: number) => string | undefined = () => undefined
   private readonly resize = new ResizeObserver(() => this.refit())
   private readonly composeTasks = new PrintedPagesComposeTasks()
-  private readonly viewport = new PrintedPagesViewport(this, () => this.onScroll())
+  private readonly onScroll = () => {
+    this.updateWindow()
+    if (this.programmaticScrollTop !== undefined && Math.abs(this.viewport.band().scroll - this.programmaticScrollTop) < 2) return
+    this.programmaticScrollTop = undefined
+    this.updateCurrent()
+  }
+  private readonly viewport = new PrintedPagesViewport(this, this.onScroll, this.refit.bind(this))
   private readonly reloads = new ReloadCoalescer(
     { set: (callback, delay) => window.setTimeout(callback, delay), clear: (timer) => window.clearTimeout(timer as number) },
     () => void this.reload(),
@@ -260,12 +266,6 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
       this.fontFailureGeneration = this.appliedGeneration
     }
   }
-  private readonly onScroll = () => {
-    this.updateWindow()
-    if (this.programmaticScrollTop !== undefined && Math.abs(this.scrollTop - this.programmaticScrollTop) < 2) return
-    this.programmaticScrollTop = undefined
-    this.updateCurrent()
-  }
   private updateWindow(): void {
     if (!this.papers.size) return
     const { scroll, viewport } = this.viewport.band()
@@ -281,7 +281,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     releasePrintedPagesOutside(this.papers.values(), this.sheets, keep)
   }
   private refit(): void {
-    refitPrintedPagesDom(this, this.fitValue, this.zoomValue)
+    refitPrintedPagesDom(this, this.fitValue, this.zoomValue, this.viewport.fitBlock())
     this.updateWindow()
   }
   private navigate(delta: number): void {
@@ -297,7 +297,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     if (slot !== undefined) this.scrollToSlot(slot, page)
   }
   private scrollToSlot(slot: number, page?: number): void {
-    this.programmaticScrollTop = scrollToPrintedSlot(this, this.papers, slot)
+    this.programmaticScrollTop = this.viewport.scrollToElement(printedSlotElement(this.papers, slot))
     this.updateCurrent(slot, page)
   }
   private updateCurrent(

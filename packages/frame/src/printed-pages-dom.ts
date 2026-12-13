@@ -88,13 +88,13 @@ export function printedPaperExtents(host: HTMLElement, papers: Iterable<PrintedP
   }))
 }
 
-export function refitPrintedPagesDom(host: HTMLElement, fit: PrintedPagesFit, zoom: number): void {
+export function refitPrintedPagesDom(host: HTMLElement, fit: PrintedPagesFit, zoom: number, availableBlock: number): void {
   for (const outer of host.querySelectorAll<HTMLElement>('.segnavia-printed-pages__spread')) {
     const inner = outer.firstElementChild as HTMLElement
     const scale = printedPagesScale(
       fit,
       { inline: inner.offsetWidth, block: inner.offsetHeight },
-      { inline: host.clientWidth, block: host.clientHeight },
+      { inline: host.clientWidth, block: availableBlock },
       zoom,
     )
     inner.style.transform = `scale(${scale})`
@@ -103,11 +103,9 @@ export function refitPrintedPagesDom(host: HTMLElement, fit: PrintedPagesFit, zo
   }
 }
 
-export function scrollToPrintedSlot(host: HTMLElement, slots: Map<number, PrintedPaperState>, slot: number): number | undefined {
+export function printedSlotElement(slots: Map<number, PrintedPaperState>, slot: number): HTMLElement | undefined {
   const spread = slots.get(slot)?.slot.parentElement?.parentElement
-  if (!spread) return undefined
-  host.scrollTo({ top: spread.offsetTop })
-  return spread.offsetTop
+  return spread ?? undefined
 }
 
 export interface ComposePrintedPaperOptions {

@@ -21,9 +21,42 @@ export interface PrintedPagesVisibleBox {
   bottom: number
 }
 
-export function printedPagesVisibleBand(host: PrintedPagesHostBox, scroller: PrintedPagesVisibleBox): { scroll: number; viewport: number } {
-  if (host.scrollHeight > host.clientHeight) return { scroll: host.scrollTop, viewport: host.clientHeight }
+export type PrintedPagesGoverningBox = 'own' | 'band'
+
+export function printedPagesGoverningBox(facts: {
+  hostScrolls: boolean
+  clientHeight: number
+  grownClientHeight: number
+}): PrintedPagesGoverningBox {
+  return facts.hostScrolls || facts.grownClientHeight <= facts.clientHeight + 0.5 ? 'own' : 'band'
+}
+
+export function printedPagesBlockCap(facts: {
+  clientHeight: number
+  grownClientHeight: number
+  sentinel: number
+  padding: number
+}): number | undefined {
+  return facts.grownClientHeight < facts.clientHeight + facts.sentinel - 0.5
+    ? Math.max(0, facts.grownClientHeight - facts.padding)
+    : undefined
+}
+
+export function printedPagesVisibleBand(
+  governingBox: PrintedPagesGoverningBox,
+  host: PrintedPagesHostBox,
+  scroller: PrintedPagesVisibleBox,
+): { scroll: number; viewport: number } {
+  if (governingBox === 'own') return { scroll: host.scrollTop, viewport: host.clientHeight }
   return { scroll: scroller.top - host.top + host.scrollTop, viewport: scroller.bottom - scroller.top }
+}
+
+export function printedPagesFitBlock(bandHeight: number, maxBlockSize: number | undefined): number {
+  return maxBlockSize === undefined ? bandHeight : Math.min(bandHeight, maxBlockSize)
+}
+
+export function printedPagesScrollDelta(targetTop: number, bandTop: number, scrollPaddingStart: number): number {
+  return targetTop - bandTop - scrollPaddingStart
 }
 
 export function printedPagesWindow(
