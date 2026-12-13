@@ -1,12 +1,17 @@
-import type { PaginateLine, PaginateMark } from '@segnavia/format'
+import type { PaginateBlock, PaginateLine, PaginateMark } from '@segnavia/format'
+import { embedFunction } from '@segnavia/html'
 
-interface MarkElement extends Element {
-  getClientRects(): DOMRectList
+export interface MarkElement {
+  readonly parentElement: MarkElement | null
+  hasAttribute(name: string): boolean
+  getAttribute(name: string): string | null
+  getClientRects(): Iterable<{ readonly top: number; readonly bottom: number }>
+  querySelectorAll(selector: string): Iterable<MarkElement>
 }
 
-export function markDepth(mark: Element, block: Element): number {
+export function markDepth(mark: MarkElement, block: MarkElement): number {
   let depth = 0
-  let current: Element | null = mark
+  let current: MarkElement | null = mark
   while (current && current !== block) {
     depth += 1
     current = current.parentElement
@@ -16,13 +21,11 @@ export function markDepth(mark: Element, block: Element): number {
 
 export function markLineIndexes(mark: MarkElement, lines: readonly PaginateLine[], origin: number): number[] {
   const boxes = Array.from(mark.getClientRects(), (box) => ({ top: box.top - origin, bottom: box.bottom - origin }))
-  return lines.flatMap((line, index) =>
-    boxes.some((box) => box.bottom > line.top + 0.5 && box.top < line.bottom - 0.5) ? [index] : [],
-  )
+  return lines.flatMap((line, index) => (boxes.some((box) => box.bottom > line.top + 0.5 && box.top < line.bottom - 0.5) ? [index] : []))
 }
 
-export function measureMarks(block: Element, lines: readonly PaginateLine[], origin: number): PaginateMark[] {
-  const nodes: Element[] = []
+export function measureMarks(block: MarkElement, lines: readonly PaginateLine[], origin: number): PaginateMark[] {
+  const nodes: MarkElement[] = []
   if (block.hasAttribute('data-segnavia-id')) nodes.push(block)
   nodes.push(...block.querySelectorAll('[data-segnavia-id]'))
   const measured = new Map<string, PaginateMark>()
@@ -44,4 +47,25 @@ export function measureMarks(block: Element, lines: readonly PaginateLine[], ori
     }
   }
   return [...measured.values()]
+}
+
+export function measureBlockMarks(
+  measured: Pick<PaginateBlock, 'id' | 'marks'>,
+  element: MarkElement,
+  lines: readonly PaginateLine[],
+  origin: number,
+): void {
+  const id = element.getAttribute('data-segnavia-id')
+  if (id !== null) measured.id = id
+  const marks = measureMarks(element, lines, origin)
+  if (marks.length > 0) measured.marks = marks
+}
+
+export function embeddedComposerMarkFunctions(): string {
+  return [
+    embedFunction('markDepth', markDepth),
+    embedFunction('markLineIndexes', markLineIndexes),
+    embedFunction('measureMarks', measureMarks),
+    embedFunction('measureBlockMarks', measureBlockMarks),
+  ].join('\n')
 }

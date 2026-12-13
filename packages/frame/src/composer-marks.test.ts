@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { measureMarks } from './composer-marks.ts'
+import { type MarkElement, measureMarks } from './composer-marks.ts'
 
-interface HeldElement {
+interface HeldElement extends MarkElement {
   readonly id: string | null
   readonly boxes: readonly { top: number; bottom: number }[]
   parentElement: HeldElement | null
@@ -9,31 +9,24 @@ interface HeldElement {
 }
 
 function element(id: string | null, boxes: readonly { top: number; bottom: number }[], children: HeldElement[] = []): HeldElement {
-  const held: HeldElement = { id, boxes, parentElement: null, children }
-  children.forEach((child) => (child.parentElement = held))
+  const held: HeldElement = {
+    id,
+    boxes,
+    parentElement: null,
+    children,
+    hasAttribute: (name) => name === 'data-segnavia-id' && id !== null,
+    getAttribute: (name) => (name === 'data-segnavia-id' ? id : null),
+    getClientRects: () => boxes,
+    querySelectorAll: () => descendants(held),
+  }
+  children.forEach((child) => {
+    child.parentElement = held
+  })
   return held
 }
 
-const elements = new WeakMap<HeldElement, Element>()
-
 function descendants(held: HeldElement): HeldElement[] {
   return held.children.flatMap((child) => [child, ...descendants(child)])
-}
-
-function asElement(held: HeldElement): Element {
-  const existing = elements.get(held)
-  if (existing) return existing
-  const result = {
-    get parentElement() {
-      return held.parentElement === null ? null : asElement(held.parentElement)
-    },
-    hasAttribute: (name: string) => name === 'data-segnavia-id' && held.id !== null,
-    getAttribute: (name: string) => (name === 'data-segnavia-id' ? held.id : null),
-    getClientRects: () => held.boxes,
-    querySelectorAll: () => descendants(held).map(asElement),
-  } as unknown as Element
-  elements.set(held, result)
-  return result
 }
 
 test('measures inline marks by logical DOM order and combines continuation fragments', () => {
@@ -44,7 +37,7 @@ test('measures inline marks by logical DOM order and combines continuation fragm
   const block = element('article', [{ top: 100, bottom: 120 }], [first, continued, second])
   expect(
     measureMarks(
-      asElement(block),
+      block,
       [
         { top: 0, bottom: 10 },
         { top: 10, bottom: 20 },

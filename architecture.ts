@@ -187,6 +187,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer-line-label-measure.ts',
       'src/composer-line-labels.ts',
       'src/composer-line-labels-embed.ts',
+      'src/composer-marks.ts',
       'src/composer-measure.ts',
       'src/composer-measure-embed.ts',
       'src/composer-table-measure.ts',

@@ -23,10 +23,7 @@ export function markAtLine(
   return deepest?.id ?? block.id
 }
 
-export function pageMarkRange(
-  flows: readonly Measurements['flows'][number][],
-  page: Pick<PlanPage, 'windows'>,
-): MarkedRange {
+export function pageMarkRange(flows: readonly Measurements['flows'][number][], page: Pick<PlanPage, 'windows'>): MarkedRange {
   const range = pageBlockRange(flows, page)
   const first = range.first === undefined ? undefined : markAtLine(flows, range.first, false)
   const last = range.last === undefined ? undefined : markAtLine(flows, range.last, true)

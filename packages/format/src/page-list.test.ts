@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { PREFLIGHT_BLOCK_LIMIT, PREFLIGHT_PAGES_LIMIT } from './preflight-report-bounds.ts'
 import { PAGE_LIST_VERSION, PageList, pageListFromFacts } from './page-list.ts'
+import { PREFLIGHT_BLOCK_LIMIT, PREFLIGHT_PAGES_LIMIT } from './preflight-report-bounds.ts'
 
 test('a page list survives a JSON round trip', () => {
   const list = pageListFromFacts({
@@ -20,9 +20,9 @@ test('a page list survives a JSON round trip', () => {
 
 test('a page list keeps the preflight page and id bounds', () => {
   const id = 'א'.repeat(PREFLIGHT_BLOCK_LIMIT)
-  expect(PageList.parse({ version: 1, pages: Array.from({ length: PREFLIGHT_PAGES_LIMIT }, () => ({ first: id, last: id })) }).pages).toHaveLength(
-    PREFLIGHT_PAGES_LIMIT,
-  )
+  expect(
+    PageList.parse({ version: 1, pages: Array.from({ length: PREFLIGHT_PAGES_LIMIT }, () => ({ first: id, last: id })) }).pages,
+  ).toHaveLength(PREFLIGHT_PAGES_LIMIT)
   expect(() => PageList.parse({ version: 1, pages: [{ first: `${id}א`, last: id }] })).toThrow()
   expect(() =>
     PageList.parse({ version: 1, pages: Array.from({ length: PREFLIGHT_PAGES_LIMIT + 1 }, () => ({ first: id, last: id })) }),
