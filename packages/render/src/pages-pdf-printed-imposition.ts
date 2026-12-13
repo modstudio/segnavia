@@ -75,6 +75,16 @@ function requiredBytes(bytes: Uint8Array | undefined, name: string): Uint8Array 
   return bytes
 }
 
+function printedRenderOptions(opts: ComposedRenderOptions): ComposedRenderOptions {
+  const options = { ...opts }
+  delete options.press
+  delete options.overflow
+  const limits = innerLimits(opts.limits)
+  if (limits) options.limits = limits
+  else delete options.limits
+  return options
+}
+
 export function pagesPdfImposition(
   pages: readonly (HtmlPage | PrintedHtmlPage)[],
   opts: { imposition?: unknown; preferCssPageSize?: boolean },
@@ -170,7 +180,6 @@ export async function renderPrintedImpositionPdf({
   opts,
   services,
 }: PrintedRenderRequest): Promise<RenderedPrintedImposition> {
-  const { overflow: _overflow, press: _press, ...renderOptions } = opts
   const settled = await settleRenderInputs(
     inputs.map((input) => ({ ...input.ref, input })),
     async ({ input }) => ({
@@ -178,7 +187,7 @@ export async function renderPrintedImpositionPdf({
       rendered: await services.pagePdf(
         input.page,
         slotsForDocument(slots, [input.frames]),
-        { ...renderOptions, limits: innerLimits(opts.limits) },
+        printedRenderOptions(opts),
         input.ref.index,
         true,
       ),
