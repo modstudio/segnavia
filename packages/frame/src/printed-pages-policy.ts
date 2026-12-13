@@ -11,7 +11,6 @@ export interface PrintedPagesWindow {
 
 export interface PrintedPagesHostBox {
   top: number
-  bottom: number
   scrollTop: number
   clientHeight: number
   scrollHeight: number

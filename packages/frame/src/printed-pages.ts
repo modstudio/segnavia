@@ -15,6 +15,7 @@ import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { upgradeProperties } from './element-properties.ts'
 import type { PageParseOption } from './page-parse-options-element.ts'
 import { PRINTED_SLOT_REFUSAL } from './page-printed.ts'
+import { PrintedPagesComposeTasks } from './printed-pages-compose-tasks.ts'
 import {
   buildPrintedPagesDom,
   composePrintedPaper,
@@ -25,7 +26,7 @@ import {
 } from './printed-pages-dom.ts'
 import { type PreparedPrintedPages, preparePrintedPages } from './printed-pages-load.ts'
 import { PrintedPagesOptionsElement, positivePrintedPagesOption } from './printed-pages-options.ts'
-import { currentPrintedPage, printedPagesWindow } from './printed-pages-policy.ts'
+import { printedPagesWindow } from './printed-pages-policy.ts'
 import { PrintedPagesViewport } from './printed-pages-viewport.ts'
 import { ReloadCoalescer } from './reload-coalescer.ts'
 import { fillsSlotValues } from './slot-render.ts'
@@ -51,6 +52,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   private composeCurrent: ((page: number) => void) | undefined
   private recordMapping: (page: number) => string | undefined = () => undefined
   private readonly resize = new ResizeObserver(() => this.refit())
+  private readonly composeTasks = new PrintedPagesComposeTasks()
   private readonly viewport = new PrintedPagesViewport(this, () => this.onScroll())
   private readonly reloads = new ReloadCoalescer(
     { set: (callback, delay) => window.setTimeout(callback, delay), clear: (timer) => window.clearTimeout(timer as number) },
@@ -157,8 +159,9 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
       this.scrollToPage(page)
       return
     }
+    const record = JSON.stringify(id)
     throw new RangeError(
-      `Cannot go to record ${JSON.stringify(id)} because no page maps to it; change recordFor or request a mapped record to clear this refusal.`,
+      `Cannot go to record ${record} because no page maps to it; change recordFor or request a mapped record to clear this refusal.`,
     )
   }
 
@@ -239,15 +242,13 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
           origins: this.origins,
           profile: resolvePreflightProfile(this.profileValue),
           serveFrame: this.serveFrameValue,
-          failed: (reason) => {
-            renderPrintedPagesFailure(this, reason)
-          },
+          failed: (reason) => void renderPrintedPagesFailure(this, reason),
         })
     }
     this.refit()
     this.updateWindow()
     this.updateCurrent(keepPage)
-    if (currentPrintedPage(this.viewport.extents(this.papers.values()), this.scrollTop) !== keepPage) this.scrollToPage(keepPage)
+    if (this.viewport.current(this.papers.values()) !== keepPage) this.scrollToPage(keepPage)
   }
 
   private readonly onMessage = (event: MessageEvent) => {
@@ -288,7 +289,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
       viewport * this.composeMarginValue,
       viewport * this.keepMarginValue,
     )
-    this.viewport.composeInTasks(policy.compose, this.composeCurrent)
+    this.composeTasks.schedule(policy.compose, this.composeCurrent)
     const keep = new Set(policy.keep)
     for (const state of this.papers.values())
       if (!keep.has(state.page)) {
@@ -312,7 +313,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.programmaticScrollTop = scrollToPrintedPaper(this, this.papers, page)
     this.updateCurrent(page)
   }
-  private updateCurrent(page = currentPrintedPage(this.viewport.extents(this.papers.values()), this.scrollTop) ?? this.currentPage): void {
+  private updateCurrent(page = this.viewport.current(this.papers.values()) ?? this.currentPage): void {
     const next = Math.max(1, Math.min(this.count || 1, page))
     if (next !== this.currentPage) {
       this.currentPage = next
@@ -332,7 +333,6 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.currentRecord = undefined
     this.reloadAnchor = undefined
     this.composeCurrent = undefined
-    this.viewport.cancelCompose()
     this.appliedGeneration = 0
     this.fontFailureGeneration = undefined
     this.papers.clear()
@@ -344,6 +344,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   private discardLoad(): void {
     this.abort?.abort()
     this.abort = undefined
+    this.composeTasks.cancel()
     this.generation++
   }
 }
