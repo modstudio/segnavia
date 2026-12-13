@@ -1,5 +1,7 @@
 # @segnavia/format
 
+## 0.66.8
+
 ## 0.66.7
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @segnavia/frame
 
+## 0.66.8
+
+### Patch Changes
+
+- da7ba7d: Printed Pages and its React wrapper can now follow a saved PageList through the `pageList` property. A list that cannot be applied reports the composer's refusal through the viewer's error event.
+- 0ca01da: A Printed Pages viewer that grows to its content now navigates and fits by its visible band, as windowing already did. Setting `page`, `goToRecord` and keyboard navigation scroll the nearest scrolling ancestor, or the window, to put the paper at the top of the band. `fit: 'page'` fits one paper into the band's height, capped by the viewer's max block size. A self-scrolling viewer is unchanged.
+  - @segnavia/format@0.66.8
+  - @segnavia/html@0.66.8
+  - @segnavia/layout@0.66.8
+
 ## 0.66.7
 
 ### Patch Changes

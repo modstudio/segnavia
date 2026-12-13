@@ -1,5 +1,11 @@
 # @segnavia/voice
 
+## 0.66.8
+
+### Patch Changes
+
+- @segnavia/format@0.66.8
+
 ## 0.66.7
 
 ### Patch Changes
