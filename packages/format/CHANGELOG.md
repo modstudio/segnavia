@@ -1,5 +1,23 @@
 # @segnavia/format
 
+## 0.66.6
+
+### Patch Changes
+
+- 4c3923e: A motif version whose `lang` is `zxx` (no linguistic content) now fits a page or placement of any language, and a page with no language. The choice order is exact language, then primary subtag, then `zxx`, with `when` specificity ranking within each step. `chooseMotifVersion` reports the reading language as `lang`.
+
+  The expanded element of a `zxx` version takes the surrounding language. It carries `lang` only when the placement's own language differs from the page's. Nested motifs see the surrounding language, while the data hook receives it or `zxx` when there is none. A motif with only one language keeps today's behavior.
+
+- A printed `Document` may carry its own `imposition`. `Document.parse` refuses it at `imposition` in each of these cases:
+
+  - the document has no `print.paper`;
+  - its pages or sections are on mixed paper;
+  - it folds;
+  - `fit` is anything but `contain`;
+  - its cell is not the page's paper at 100%.
+
+  Each refusal names what clears it. Other document kinds refuse the field. Rendering and the viewer do not read the field yet.
+
 ## 0.66.5
 
 ### Patch Changes
