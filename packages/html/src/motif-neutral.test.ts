@@ -7,7 +7,7 @@ const englishVersion = { lang: 'en', html: '<p>English</p>' }
 const neutralVersion = { lang: 'zxx', html: '<span>◇</span>' }
 
 function source(motifs: Record<string, Motif>, data?: MotifSource['data']): MotifSource {
-  return { motif: (key) => Promise.resolve(motifs[key]), data }
+  return { motif: (key) => Promise.resolve(motifs[key]), ...(data ? { data } : {}) }
 }
 
 function options(motifs: Record<string, Motif>, data?: MotifSource['data']) {
@@ -60,8 +60,16 @@ describe('neutral motif versions', () => {
     expect((await expandMotifs(withoutLanguage, motifOptions)).placed[0]).toMatchObject({ version: 0, lang: 'en' })
     expect(await motifPlacementRefusals(withoutLanguage, motifOptions)).toEqual([])
     const french = '<html lang="fr"><div data-motif="english"></div></html>'
-    await expect(expandMotifs(french, motifOptions)).rejects.toThrow('no version matches language "fr"')
-    expect(await motifPlacementRefusals(french, motifOptions)).toEqual([expect.stringContaining('no version matches language "fr"')])
+    let failure: unknown
+    try {
+      await expandMotifs(french, motifOptions)
+    } catch (error) {
+      failure = error
+    }
+    expect(String(failure)).toContain('no version matches language "fr"')
+    const refusals = await motifPlacementRefusals(french, motifOptions)
+    expect(refusals).toHaveLength(1)
+    expect(refusals[0]).toContain('no version matches language "fr"')
   })
 
   test('passes the surrounding language to nested motifs and host data', async () => {
