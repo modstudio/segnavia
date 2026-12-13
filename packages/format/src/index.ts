@@ -22,6 +22,11 @@ export {
 export { closedObject, renderIssuePath } from './closed-object.ts'
 export { boundComposeProgress, COMPOSE_PROGRESS_PAGES_LIMIT, type ComposeProgress } from './compose-progress.ts'
 export {
+  type ComposedPagePlacement,
+  type ComposedPagesImposition,
+  imposeComposedPages,
+} from './composed-pages-imposition.ts'
+export {
   COVER_SHEET,
   Cover,
   type CoverDigestMaterial,

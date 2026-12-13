@@ -33,7 +33,14 @@ export interface Imposed {
   placements: ImpositionPlacement[]
 }
 
-export { fitPage, type PageFit, type PagePlacementKind, type PagePlacementLayout, pagePlacementLayout } from './imposition-page-fit.ts'
+export {
+  fitPage,
+  type PageFit,
+  type PagePlacementKind,
+  type PagePlacementLayout,
+  pagePlacementLayout,
+  printedPagePlacementLayout,
+} from './imposition-page-fit.ts'
 
 function columnWidthsMm(imposition: Imposition): number[] {
   if (imposition.fold) return (imposition.panels ?? []).map((width) => toMillimeters(width, imposition.unit))

@@ -9,7 +9,6 @@ import {
   type DocumentInput,
   deckFromDocument,
   deckLimitsExceeded,
-  Imposition,
   type ImpositionInput,
   type LimitExceeded,
   LimitExceededError,
@@ -54,7 +53,7 @@ import { joinPrintDocuments } from './print-join.ts'
 import { PAINT_FALLBACK_MS, waitForAfterPrint, waitForPaint, waitForReadiness } from './print-lifecycle.ts'
 import { printDocumentSettled, recordSlotFitMeasurements, slotFitStillPending } from './print-settlement.ts'
 import type { PageOrPrintedInput } from './printed-page-document.ts'
-import { printedPagesPrintDocument } from './printed-pages-print.ts'
+import { printedPagesPrintDocument, resolvedPagesImposition } from './printed-pages-print.ts'
 import {
   collectSlotPrintCopies,
   EMPTY_SLOTS,
@@ -227,10 +226,9 @@ export async function preparedDeckValuePrint(
 
 async function preparedPagesPrint(
   pages: HtmlPage[],
-  impositionInput: ImpositionInput,
+  impositionInput: ImpositionInput | undefined,
   options: BrowserPagesPrintOptions & { deadlineAt?: number },
 ): Promise<PrintFrameOptions> {
-  const imposition = Imposition.parse(impositionInput)
   for (const page of pages) {
     const refusal = slotFillRefusal(page.scripts, page.slots, options.slots)
     if (refusal) throw refusal
@@ -245,7 +243,7 @@ async function preparedPagesPrint(
   const layoutScripts = await loadLayoutScripts(filled.map((page) => page.html).join(''))
   options = { ...options, layoutScripts }
   if (filled.some((page) => page.printedPages)) {
-    const printable = await printedPagesPrintDocument(filled, imposition, {
+    const printable = await printedPagesPrintDocument(filled, impositionInput, {
       ...options,
       deadlineAt: options.deadlineAt ?? Date.now() + (options.deadlineMs ?? SLIDES_READY_DEADLINE_MS),
     })
@@ -258,6 +256,7 @@ async function preparedPagesPrint(
       strictFrameReadiness: true,
     }
   }
+  const imposition = resolvedPagesImposition(filled, impositionInput)
   const printable = printableHtmlPagesDocument(filled, imposition, options)
   return {
     ...paperBoxSize(printable.imposed.paper),
@@ -336,7 +335,7 @@ export interface BrowserPagesPrintOptions extends Omit<PrintablePagesOptions, 's
 
 export async function printPages(
   pagesInput: PageOrPrintedInput[],
-  impositionInput: ImpositionInput,
+  impositionInput?: ImpositionInput,
   options: BrowserPagesPrintOptions = {},
 ): Promise<void> {
   options = { ...options, limits: parseLimits(options.limits, 'host'), pageWidths: parsePageWidths(options.pageWidths) }

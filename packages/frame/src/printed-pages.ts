@@ -2,7 +2,7 @@ import {
   type Document,
   type DocumentInput,
   pageOrPrintedFromDocument,
-  paperViewport,
+  printedPageViewport,
   resolveBrand,
   resolvePreflightProfile,
 } from '@segnavia/format'
@@ -223,7 +223,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   }
 
   private applyPrepared(prepared: PreparedPrintedPages, generation: number, readingPage: number): void {
-    const viewport = paperViewport(prepared.page.print as NonNullable<PreparedPrintedPages['page']['print']>)
+    const viewport = printedPageViewport(prepared.page)
     const direction = printedPageDirection(prepared.page)
     const keepPage = Math.min(readingPage, prepared.count)
     const geometry = `${prepared.count}:${direction}:${viewport.width}:${viewport.height}:${this.layoutValue}`

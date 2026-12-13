@@ -1,6 +1,6 @@
 import type { ImpositionPlacement, MillimeterEdges } from './imposition.ts'
 import { type Page, type PageWidths, resolvePageWidth } from './page.ts'
-import { type PaperBox, PX_PER_MM, roundMillimeters, sheetMm } from './paper.ts'
+import { type PaperBox, PX_PER_MM, paperPixels, printBoxes, roundMillimeters, sheetMm } from './paper.ts'
 import type { Print } from './print.ts'
 
 export interface PageFit {
@@ -149,6 +149,22 @@ export function pagePlacementLayout(size: Page['size'], placement: ImpositionPla
       y: fit.y,
       width: (size.width * fit.scale) / PX_PER_MM,
       height: (size.height * fit.scale) / PX_PER_MM,
+    },
+  }
+}
+
+export function printedPagePlacementLayout(print: Print, placement: ImpositionPlacement): PagePlacementLayout {
+  const boxes = printBoxes(print)
+  const trimOffset = { x: boxes.trim.x - boxes.bleedBox.x, y: boxes.trim.y - boxes.bleedBox.y }
+  return {
+    kind: 'fixed',
+    piece: { width: paperPixels(boxes.bleedBox.width), height: paperPixels(boxes.bleedBox.height) },
+    inset: false,
+    paper: {
+      x: roundMillimeters(placement.trim.x - trimOffset.x),
+      y: roundMillimeters(placement.trim.y - trimOffset.y),
+      width: boxes.bleedBox.width,
+      height: boxes.bleedBox.height,
     },
   }
 }

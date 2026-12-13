@@ -282,12 +282,12 @@ export function printableDeckValueDocument(deck: Deck, options: PrintOptions & {
   }
 }
 
-function pageFrame(
+export function printablePlacementFrame(
   page: HtmlPage,
   imposition: Imposition,
   placement: ReturnType<typeof impose>['placements'][number],
   options: PrintablePagesOptions,
-) {
+): { document: ReturnType<typeof buildFrameDocument>; markup: string } {
   const fit = fitPage(page, placement, imposition.fit, options.pageWidths)
   const layout = pagePlacementLayout(page.size, placement, fit)
   const properties = page.print ? printProperties(page.print) : ''
@@ -328,7 +328,7 @@ export function printablePaperFrames(
 ) {
   return imposed.placements
     .filter((placement) => placement.paper === paper && placement.side === side)
-    .map((placement) => pageFrame(pages[placement.page] as HtmlPage, imposition, placement, options))
+    .map((placement) => printablePlacementFrame(pages[placement.page] as HtmlPage, imposition, placement, options))
 }
 
 // Builds only the positioned placement boxes for one physical paper, so the

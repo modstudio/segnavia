@@ -5,7 +5,7 @@ import {
   type PreflightProfile,
   type PreflightReport,
   PX_PER_MM,
-  paperViewport,
+  printedPageViewport,
   resolveLimits,
   sheetMm,
 } from '@segnavia/format'
@@ -48,7 +48,7 @@ export function measurePrintedPageCount(
   deadlineAt: number,
 ): Promise<number> {
   const paper = sheetMm(page.print as NonNullable<HtmlPage['print']>)
-  const viewport = paperViewport(page.print as NonNullable<HtmlPage['print']>)
+  const viewport = printedPageViewport(page)
   const frame = document.createElement('iframe')
   frame.setAttribute('sandbox', frameSandbox('refuse'))
   frame.style.cssText = `position:fixed;left:-20000px;top:0;width:${viewport.width}px;height:${viewport.height}px;border:0;opacity:0;pointer-events:none`

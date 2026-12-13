@@ -1606,10 +1606,12 @@ print document (`printableDeck`). The `Imposition` value and its arithmetic (`im
 `fitPage`) are built in `format`; `printablePages` builds an imposition's print
 document for a browser, and `pagesPdf` renders and composes pages onto its
 papers. `printPages` prints the imposed papers from the browser. A page with
-parent pages expands to one browser paper per composed printed page. Because
-those papers already own their furniture and geometry, they accept only the
-one-cell identity imposition; `pagesPdf` applies the same rule. Plain pages in
-a mixed call retain their ordinary placements and paper order. The print-only
+parent pages expands to one composed printed page per planned page, and
+`printPages` places each one in its own imposition cell, its trim aligned to the
+cell's trim. The cell must be the printed paper at 100% with `fit: contain` and
+no fold. Plain pages and composed pages in one call form a single page sequence
+on that imposition. `pagesPdf` still accepts only the one-cell identity
+imposition for composed pages. The print-only
 frame bridge carries a propagated root or body background onto a full-page
 element, so root colors reach paper without changing the on-screen page.
 `pageImage` may select one 1-based `page` from a composed printed-page run;
@@ -1748,7 +1750,11 @@ its pages go to press. `Document.parse` refuses it at `imposition` when the
 document has no `print.paper`, when its pages or sections are on different
 paper, when it folds, when `fit` is anything but `contain`, or when its cell is
 not the page's paper at 100%. Each refusal names what clears it. Other document
-kinds refuse the field.
+kinds refuse the field. Browser `printPages` reads the field, so a call that
+prints such a Document may leave out its own imposition; giving both is refused.
+When neither is given, a call holding a printed Document prints one page per
+sheet of its paper, and a call of plain pages alone refuses until it passes an
+imposition.
 Its lengths are in one unit named once: millimeters, inches or points (72 to
 the inch), so a host writes its stock's numbers as the maker gives them. A
 custom paper on `Print` takes the same three units. Placements are always in
