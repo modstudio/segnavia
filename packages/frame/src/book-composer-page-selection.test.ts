@@ -15,6 +15,8 @@ test('keeps the selected page folio and refuses a selection beyond the composed 
       'planFolios',
       'setComposedHeight',
       'document',
+      'pageListPlanRefusal',
+      'input',
       `${script.slice(prepareStart, prepareEnd)};return preparePlan`,
     )(
       { only, limit: 10, expectedCount: null },
@@ -24,6 +26,8 @@ test('keeps the selected page folio and refuses a selection beyond the composed 
       undefined,
       () => {},
       { documentElement: { setAttribute: () => {} } },
+      () => undefined,
+      { flows: [] },
     ) as (plan: unknown) => { pages: string[]; folios: string[] } | null
   const plan = { pages: ['first', 'second', 'third'], folios: ['1', '2', '3'] }
   const failures: string[] = []

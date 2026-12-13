@@ -106,7 +106,7 @@ const renderOptionSamples = {
     breaks: ['chapter-2'],
   },
   bookPlan: { ...sharedRenderDataSample, breaks: ['chapter-2'] },
-  pagePdf: pagePdfDataSample,
+  pagePdf: { ...pagePdfDataSample, pageList: { version: 1, pages: [{ first: 'word-1', last: 'word-20' }] } },
   pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: undefined },
   pageImage: {
     ...sharedRenderDataSample,

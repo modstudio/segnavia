@@ -29,6 +29,7 @@ export {
   resolveMarginSide,
 } from './line-numbers.ts'
 export { pageBlockRange } from './page-block-range.ts'
+export { pageListPlanRefusal, pageListRemedy } from './page-list-breaks.ts'
 export { markAtLine, pageMarkRange } from './page-mark-range.ts'
 export { PAGINATE_FUNCTIONS, paginateBook, paginateScript } from './paginate-book.ts'
 export type { PaginateTarget, PaginateTargetPage } from './paginate-target.ts'

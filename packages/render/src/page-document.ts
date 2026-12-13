@@ -172,9 +172,9 @@ async function prepareRenderedPrintedPageValue(
   return preparedRender(expanded, options, signal, established)
 }
 
-async function preparedRender<T extends HtmlPage | PrintedHtmlPage>(
+async function preparedRender<T extends HtmlPage | PrintedHtmlPage, Options extends ComposedRenderOptions>(
   expanded: { page: T; fonts: FontReference[]; preflight?: PreflightEntry[] },
-  options: ComposedRenderOptions,
+  options: Options,
   signal: AbortSignal,
   established: EstablishedPageDay,
 ) {

@@ -10,6 +10,7 @@ import {
   type NewId,
   type OmittedImpositionMark,
   type OriginApproval,
+  type PageList,
   type PageWidths,
   type parseLimits,
   placedPdfPage,
@@ -239,6 +240,6 @@ export type ComposedRenderOptions = RenderOptions & { preflight?: ComposedPrefli
 
 export type ParsedComposedRenderOptions<T> = Omit<T, 'preflight' | 'progress'> & ComposedRenderOptions
 
-export type PageRenderOptions = ComposedRenderInput & AsOfInputs
+export type PageRenderOptions = ComposedRenderInput & AsOfInputs & { pageList?: PageList | undefined }
 
-export type ParsedPageRenderOptions = ComposedRenderOptions & AsOfInputs
+export type ParsedPageRenderOptions = ComposedRenderOptions & AsOfInputs & { pageList?: PageList | undefined }

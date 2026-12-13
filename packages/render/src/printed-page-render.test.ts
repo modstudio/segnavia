@@ -63,3 +63,10 @@ test('installs the compose-progress binding only when a reporter is present', ()
   expect(withProgress).toContain('__segnaviaComposeProgress')
   expect(withProgress).toContain('data-segnavia-compose-progress')
 })
+
+test('carries a page list into the printed-page composer config', () => {
+  const html = renderedPageDocument(composed, {
+    pageList: { version: 1, pages: [{ first: 'word-1', last: 'word-20' }] },
+  })
+  expect(html).toContain('"pageList":{"version":1,"pages":[{"first":"word-1","last":"word-20"}]}')
+})

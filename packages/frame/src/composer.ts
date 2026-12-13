@@ -24,13 +24,13 @@ import {
   windowPageIndex,
 } from '@segnavia/html'
 import { layoutScript, regionBox } from '@segnavia/layout'
-import type { ScreenPresentation } from './book-presentation.ts'
 import {
   BOOK_LAYOUTS,
   bookPresentationScript,
   embeddedBookPresentationFunctions,
   pageGrid,
   pageScale,
+  type ScreenPresentation,
   spreadSlots,
 } from './book-presentation.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './bridge.ts'
@@ -55,7 +55,7 @@ import { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 import { embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
 import { paragraphComposerScript } from './composer-paragraph.ts'
 import { embeddedPreflightFunctions } from './composer-preflight.ts'
-import { embeddedComposerProgressFunctions } from './composer-progress.ts'
+import { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE, embeddedComposerProgressFunctions } from './composer-progress.ts'
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
 import { placeParentRegions } from './composer-regions.ts'
 import { embeddedComposerStagingFunctions } from './composer-source-staging.ts'
@@ -66,9 +66,9 @@ import { declaredFontLoadExpression } from './font-load.ts'
 import { LAYOUT_ATTRIBUTE } from './layout.ts'
 import { advanceVisibleTime, decideLayoutSettle, LAYOUT_SETTLE_MS } from './layout-settle.ts'
 import { applyPrintedParentRules } from './printed-parent-selection.ts'
-export const COMPOSED_ATTRIBUTE = 'data-segnavia-composed'
-export const COMPOSED_MS_ATTRIBUTE = 'data-segnavia-composed-ms'
+
 export { COMPOSE_FAILURE_ATTRIBUTE } from './bridge.ts'
+export { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE } from './composer-progress.ts'
 export const GALLEY_PRINT_CSS = '@media print{:where([data-segnavia-galley-source]){display:none!important}}'
 // A valid book normally establishes its line boxes in one layout frame. One second admits throttled or deferred browser layout while still reporting a bounded measurement failure.
 export const BOOK_MEASUREMENT_WAIT_MS = 1_000
@@ -254,7 +254,6 @@ export function composerScript(configJson: string): string {
   const parsedConfig = JSON.parse(configJson) as { presentation?: ScreenPresentation; lineNoteSeries?: unknown[]; outline?: OutlineSource }
   const presentationConfig = parsedConfig.presentation
   const lineNotes = (parsedConfig.lineNoteSeries?.length ?? 0) > 0
-  const presentation = presentationConfig !== undefined
   const placeReporter = presentationConfig?.reportPlace ? bookPresentationScript('pages', 'scalePages();', 'config.pageMarker') : ''
   const tagEntries = composerTagEntries(parsedConfig.outline)
   const outlineEntriesJson = JSON.stringify(tagEntries)?.replace(/</g, '\\u003c') ?? 'undefined'
@@ -336,7 +335,7 @@ var alignWindowPhases=function(){var views=document.querySelectorAll('[data-segn
 var alignHeldNotes=function(){var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-page-note]');for(var i=0;i<views.length;i++){var view=views[i];var clone=view.firstElementChild;var id=view.getAttribute('data-segnavia-page-note');var source=document.querySelector('[data-segnavia-galley-source] [data-segnavia-note="'+id+'"]');if(!clone||!source){fail('a page note could not be matched to its galley source; keep data-segnavia-note on the galley note to clear this refusal');return false;}var sourceLines=blockLines(source,originTop(source));var cloneLines=blockLines(clone,originTop(clone));if(!sourceLines.length||sourceLines.length!==cloneLines.length){fail('a page note clone does not have the galley note line boxes; keep the clone contents and width so the lines match to clear this refusal');return false;}var delta=cloneLines[0].top-sourceLines[0].top;for(var n=1;n<sourceLines.length;n++){if(Math.abs((cloneLines[n].top-sourceLines[n].top)-delta)>0.5){fail('a page note lines do not share one offset from the galley; the clone must keep the galley line boxes except for a single collapsing-margin shift to clear this refusal');return false;}}clone.style.insetBlockStart=(parseFloat(clone.style.insetBlockStart)-delta)+'px';}return true;};
 var settleHeldNoteViews=function(){var areas=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-text]');for(var a=0;a<areas.length;a++){var views=areas[a].querySelectorAll(':scope > [data-segnavia-page-note]');var pieces=[];for(var i=0;i<views.length;i++){var view=views[i];var clone=view.firstElementChild;var id=view.getAttribute('data-segnavia-page-note')||'';if(!clone){fail('the placed page note '+id+' has no held clone; keep its held clone in the note view to clear this refusal');return 'failed';}var lines=blockLines(clone,originTop(clone));var plannedCount=Number(view.getAttribute('data-segnavia-note-total-lines'));if(lines.length!==plannedCount){fail('the page note '+id+' planned '+plannedCount+' lines but its held clone has '+lines.length+' lines; the note lines changed after pagination, so keep its contents, width, and line metrics stable to clear this refusal');return 'failed';}var extent=noteFragmentExtent(lines,Number(view.getAttribute('data-segnavia-note-start')),Number(view.getAttribute('data-segnavia-note-end')));if(!extent){fail('the page note '+id+' could not re-derive its planned fragment from '+plannedCount+' held line boxes; keep its planned line range in the held clone to clear this refusal');return 'failed';}pieces.push({view:view,clone:clone,start:extent.start,height:extent.end-extent.start,gap:Number(view.getAttribute('data-segnavia-note-gap'))});}if(!pieces.length)continue;var tops=noteStackTops(parseFloat(areas[a].style.blockSize),pieces);var plannedStackTop=Number(areas[a].getAttribute('data-segnavia-note-planned-top'));var settledStackTop=tops[0];var windows=areas[a].querySelectorAll(':scope > [data-segnavia-window]');var bodyEnd=0;for(var w=0;w<windows.length;w++){var bottom=parseFloat(windows[w].style.insetBlockStart)+windows[w].getBoundingClientRect().height;if(bottom>bodyEnd)bodyEnd=bottom;}if(noteSettlementOverlapsBody(plannedStackTop,settledStackTop,bodyEnd))return 'overlap';positionHeldNotePieces(pieces,tops);}return 'settled';};
 ${
-  presentation
+  presentationConfig !== undefined
     ? `var presentScreen=function(pages,count){if(!config.presentation)return;var spread=config.presentation.spread;var shown=Array.from(pages.querySelectorAll('['+config.pageMarker+']'));var sizes=shown.map(function(page){return {width:page.getBoundingClientRect().width,height:page.getBoundingClientRect().height};});var grid=pageGrid(sizes,spread);var columns=grid.columns;if(spread&&grid.slots>0){var blank=document.createElement('div');blank.setAttribute('data-segnavia-spread-blank','');blank.style.cssText='inline-size:'+grid.width+'px;block-size:'+grid.height+'px';pages.insertBefore(blank,pages.firstChild);}for(var i=0;i<shown.length;i++){shown[i].style.alignSelf='center';var face=shown[i].getAttribute('data-segnavia-side');var left=config.direction==='ltr'?face==='verso':face==='recto';if(spread)shown[i].style.justifySelf=left?'end':'start';else shown[i].style.justifySelf='center';}pages.style.cssText='position:absolute;display:grid;grid-template-columns:repeat('+columns+','+grid.width+'px);grid-auto-rows:'+grid.height+'px;align-items:center;inline-size:'+(columns*grid.width)+'px;block-size:'+Math.ceil(grid.slots/columns)*grid.height+'px;direction:'+config.direction+';transform-origin:top '+(config.direction==='rtl'?'right':'left')+';';document.documentElement.style.cssText+=';overflow:auto;block-size:100%';document.body.style.cssText='position:relative;overflow-x:hidden;min-block-size:0;';var scalePages=function(){var height=Math.ceil(grid.slots/columns)*grid.height;var scale=pageScale(document.documentElement.getBoundingClientRect().width,grid.width,columns);pages.style.transform='scale('+scale+')';pages.style.left=config.direction==='rtl'?'auto':'0';pages.style.right=config.direction==='rtl'?'0':'auto';document.body.style.blockSize=height*scale+'px';};scalePages();${placeReporter}if(typeof ResizeObserver==='function')new ResizeObserver(scalePages).observe(document.documentElement);else window.addEventListener('resize',scalePages);};
 `
     : 'var presentScreen=function(){};'
@@ -367,6 +366,7 @@ var planBookOrFail=function(input){var held=planBook(input,config.numbering);if(
 ${composerLineLabelConvergenceScript(lineNotes)}
 fitResults=fitSourceElements();
 fillSourceRegions();
+prepareConfiguredPageList();
 // Measured properties run after source-shaping stages and before pagination.
 propertyResults=measureSourceProperties();
 composeParagraphs(document,document,getComputedStyle,composedParagraphs,readCompositionStyle,planParagraphLinesWith,breakLines,hyphenationPoints,contentInlineSize,COMPOSITION_IDENTITY_ATTRIBUTE,COMPOSITION_CONTINUATION_ATTRIBUTE,COMPOSITION_VARIABLE_VALUE_ATTRIBUTE,composedHjViolations);
@@ -377,7 +377,7 @@ var saved;
 if(config.plan){planFolios=config.plan;fillPageReferences(config.plan.pages);${lineNotes ? "var replayLabels=applyLineLabels(input,config.plan,config.lineNumbers,config.lineNoteSeries,document);if(replayLabels.refusals.length){fail(replayLabels.refusals[0]);return;}if(replayLabels.missing.length){fail('line-keyed note labels for '+replayLabels.missing.join(', ')+' could not be matched to their note bodies and series; keep each generated line label and its declared series to clear this refusal');return;}" : ''}input=measureInput();var replayContinuation=measurementContinuation(input,config.plan.pages.length);if(replayContinuation)return replayContinuation===true?undefined:replayContinuation;var replayed=replayPlan(input,config.plan,config.numbering);if(!replayed.ok){fail(replayed.refusal);return;}plan=replayed.plan;planFolios=plan;}
 else{plan=planConverged();if(!plan)return;var saveContinuation=measurementContinuation(input,plan.pages.length);if(saveContinuation)return saveContinuation===true?undefined:saveContinuation;}
 var setComposedHeight=function(pages){var height=0;for(var i=0;i<pages.length;i++)height+=geometryFor(pages[i].pageGeometry).paperHeight;var value=height+'px';document.documentElement.style.blockSize=value;document.body.style.blockSize=value;};
-var preparePlan=function(source){var prepared=applyPrintedRules(source);planFolios=prepared;if(prepared.pages.length>config.limit){fail(config.limitRefusal.template.split(config.limitRefusal.placeholder).join(String(prepared.pages.length)));if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');}return null;}var selectionRefusal=selectedPageRefusal(config.only,prepared.pages.length);if(selectionRefusal){fail(selectionRefusal);return null;}if(config.expectedCount!==null&&config.expectedCount!==undefined&&prepared.pages.length!==config.expectedCount){fail('the composed page count changed from '+config.expectedCount+' to '+prepared.pages.length+' between measurement and paper composition; wait for the page layout to settle or shorten the content to clear this refusal');return null;}return prepared;};
+var preparePlan=function(source){var prepared=applyPrintedRules(source);planFolios=prepared;var held=pageListPlanRefusal(config.pageList,input.flows,prepared.pages);if(held){fail(held);return null;}if(prepared.pages.length>config.limit){fail(config.limitRefusal.template.split(config.limitRefusal.placeholder).join(String(prepared.pages.length)));if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');}return null;}var selectionRefusal=selectedPageRefusal(config.only,prepared.pages.length);if(selectionRefusal){fail(selectionRefusal);return null;}if(config.expectedCount!==null&&config.expectedCount!==undefined&&prepared.pages.length!==config.expectedCount){fail('the composed page count changed from '+config.expectedCount+' to '+prepared.pages.length+' between measurement and paper composition; wait for the page layout to settle or shorten the content to clear this refusal');return null;}return prepared;};
 var prepared=preparePlan(plan);if(!prepared)return;
 if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_MS_ATTRIBUTE}',String(Math.round(performance.now()-composeStarted)));document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');return;}
 var composed=await compose(prepared,input.geometry.noteSeries||[]);
@@ -389,7 +389,7 @@ if(settlement==='failed')return;
 if(settlement==='overlap'){fail('settled page note lines move the note stack into the planned body; shorten the page notes or body so their settled line boxes do not overlap');return;}
 if(config.savedPlans&&!config.plan)saved=savePlan(input,plan,config.numbering);
 if(saved)publishPlan(saved);
-return Promise.all([document.fonts?document.fonts.ready:Promise.resolve(),readyImages(composed)]).then(async function(){var finalSettlement=settleHeldNoteViews();if(finalSettlement==='failed')return;if(finalSettlement==='overlap'){fail('settled page note lines move the note stack into the planned body; shorten the page notes or body so their settled line boxes do not overlap');return;}if(window.segnaviaLayout){await window.segnaviaLayout.run('composed');preflightEntries=preflightEntries.concat(window.segnaviaLayout.reports());if(config.preflight)markComposedOverflow(composed,config.pageMarker,regionExcess,preflightEntries);}drawMarginContent(input,prepared,config,preflightEntries,document);presentScreen(composed,prepared.pages.length);completePreflight(prepared,input.flows,function(){document.documentElement.setAttribute('${COMPOSED_MS_ATTRIBUTE}',String(Math.round(performance.now()-composeStarted)));document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');});});
+return Promise.all([document.fonts?document.fonts.ready:Promise.resolve(),readyImages(composed)]).then(async function(){var settled=settleHeldNoteViews();if(settled==='failed')return;if(settled==='overlap'){fail('settled page note lines move the note stack into the planned body; shorten the page notes or body so their settled line boxes do not overlap');return;}if(window.segnaviaLayout){await window.segnaviaLayout.run('composed');preflightEntries=preflightEntries.concat(window.segnaviaLayout.reports());if(config.preflight)markComposedOverflow(composed,config.pageMarker,regionExcess,preflightEntries);}drawMarginContent(input,prepared,config,preflightEntries,document);presentScreen(composed,prepared.pages.length);completePreflight(prepared,input.flows,function(){markCompositionComplete(document.documentElement,performance.now()-composeStarted);});});
 }catch(error){fail(error instanceof Error?error.message:String(error));}
 };
 return composeWhenMeasurable();

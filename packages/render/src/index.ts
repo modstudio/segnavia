@@ -23,7 +23,7 @@ import { resolveRenderDayContext } from './page-as-of.ts'
 import { prepareRenderedPage, prepareRenderedPageValue } from './page-document.ts'
 import { renderPreparedPageImage } from './page-image-render.ts'
 import { renderPagePdfOperation } from './page-pdf-operation.ts'
-import { renderPagesPdfOperation } from './pages-pdf-operation.ts'
+import { renderPagesPdfCall } from './pages-pdf-operation.ts'
 import { createMergePdfsOperation } from './pdf-merge.ts'
 import { finishPdfWithBrowser } from './pdf-output.ts'
 import { createPdfPageImageOperation } from './pdf-page-image.ts'
@@ -217,9 +217,7 @@ export async function openRenderer(options: RendererOptions): Promise<Renderer> 
     },
     async pagesPdf(inputs, opts = {}) {
       const parsedOptions = parseRenderCallOptions('pagesPdf', opts ?? {})
-      return withinRenderPermit(parsedOptions.boundMs ?? RENDER_BOUND_MS, acquire, release, (deadline) =>
-        renderPagesPdfOperation(inputs, parsedOptions, deadline, withTab, protectPdf),
-      )
+      return renderPagesPdfCall(inputs, parsedOptions, { acquire, release, withTab, protectPdf })
     },
 
     async deckPdf(input, opts = {}) {

@@ -50,6 +50,7 @@ export {
   PAGE_READY_BOUND_MS,
   type PageImageOptions,
   type PagePdfOptions,
+  type PagesPdfInput,
   type PagesPdfOptions,
   type PdfPageImageOptions,
   type ProofImageOptions,

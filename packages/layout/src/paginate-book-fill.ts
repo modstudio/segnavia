@@ -113,7 +113,7 @@ function greedyFill(
   while (next < units.length) {
     const unit = units[next]
     if (!unit || lineTooTall(unit, textHeight)) break
-    if (placed.length > 0 && unit.index === 0 && unit.block.breakBefore) break
+    if (placed.length > 0 && (unit.breakBefore || (unit.index === 0 && unit.block.breakBefore))) break
     if (placed.at(-1)?.block.breakAfter && unit.index === 0) break
     const allocated = paginateNotes(withNotes(input, textHeight, { op: 'allocate', placed, fragments: notes, unit }))
     if (!allocated) break

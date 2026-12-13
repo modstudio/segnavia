@@ -1,22 +1,23 @@
-import { documentImposition, type PageOrPrintedInput } from '@segnavia/format'
+import { documentImposition, type PageList, type PageOrPrintedInput } from '@segnavia/format'
 import { printedPageAuthorHtml, printedPageDirection } from '@segnavia/html'
 import type { TabRunner } from './browser-tab.ts'
 import { withDocumentMetadata } from './document-metadata.ts'
 import { RenderRefusedError } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
-import { innerLimits } from './options.ts'
+import { type ComposedRenderOptions, innerLimits } from './options.ts'
 import { outputDate } from './output-date.ts'
 import { renderPagePdf, renderPiecePdf } from './page-render.ts'
 import { renderPagesPdf } from './pages-pdf.ts'
 import { captureInputRefusals, preparedRenderPagesPdfInputs, preparePagesPdfInputs, preparePagesPdfSlotInputs } from './pages-pdf-inputs.ts'
+import { type ParsedPagesPdfInput, parsePagesPdfPageLists } from './pages-pdf-page-list.ts'
 import { enforce } from './pdf-finish.ts'
 import { finishPdfWithBrowser } from './pdf-output.ts'
 import { withPreflightSeed } from './preflight.ts'
 import { composeProgressReport, renderProgressReporter, renderProgressStages } from './progress.ts'
 import type { ProtectPdf } from './protect-pdf.ts'
-import type { RenderDeadline } from './render-deadline.ts'
+import { type RenderDeadline, withinRenderPermit } from './render-deadline.ts'
 import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
-import type { ParsedPagesPdfOptions } from './renderer.ts'
+import { type PagesPdfInput, type ParsedPagesPdfOptions, RENDER_BOUND_MS } from './renderer.ts'
 import { effectiveCopySlots, renderSlotCopyPdfs } from './slot-copies.ts'
 import { slotCopyProgress } from './slot-copy-progress.ts'
 import { filledPages } from './slot-fill.ts'
@@ -42,8 +43,31 @@ function pagesPdfStages(
   }
 }
 
+function inputOptions(
+  options: ComposedRenderOptions,
+  pageList: PageList | undefined,
+  preflight: ComposedRenderOptions['preflight'],
+): ComposedRenderOptions & { pageList?: PageList } {
+  return { ...options, ...(pageList ? { pageList } : {}), ...(preflight ? { preflight } : {}) }
+}
+
+export function renderPagesPdfCall(
+  inputs: (PageOrPrintedInput | PagesPdfInput)[],
+  options: ParsedPagesPdfOptions,
+  services: {
+    acquire: Parameters<typeof withinRenderPermit>[1]
+    release: Parameters<typeof withinRenderPermit>[2]
+    withTab: TabRunner
+    protectPdf: ProtectPdf
+  },
+): Promise<Uint8Array> {
+  return withinRenderPermit(options.boundMs ?? RENDER_BOUND_MS, services.acquire, services.release, (deadline) =>
+    renderPagesPdfOperation(parsePagesPdfPageLists(inputs), options, deadline, services.withTab, services.protectPdf),
+  )
+}
+
 export async function renderPagesPdfOperation(
-  inputs: PageOrPrintedInput[],
+  inputs: ParsedPagesPdfInput[],
   parsedOptions: ParsedPagesPdfOptions,
   deadline: RenderDeadline,
   withTab: TabRunner,
@@ -85,7 +109,7 @@ export async function renderPagesPdfOperation(
           const rendered = await renderPagePdf(
             page,
             slots,
-            { ...options, preflight: withPreflightSeed(options.preflight, accepted?.preflight) },
+            inputOptions(options, accepted?.pageList, withPreflightSeed(options.preflight, accepted?.preflight)),
             { withTab },
             inputIndex,
             deadline,
