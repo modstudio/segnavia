@@ -107,8 +107,8 @@ describe('chooseMotifVersion', () => {
     })
     expect(chooseMotifVersion(neutral, { lang: 'en' })).toMatchObject({ ok: true, index: 0, lang: 'en' })
     expect(chooseMotifVersion(neutral, { lang: 'en-US' })).toMatchObject({ ok: true, index: 0, lang: 'en' })
-    expect(chooseMotifVersion(neutral, { lang: 'fr' })).toMatchObject({ ok: true, index: 1, lang: 'fr' })
-    expect(chooseMotifVersion(neutral, {})).toMatchObject({ ok: true, index: 1, lang: 'zxx' })
+    expect(chooseMotifVersion(neutral, { lang: 'fr' })).toMatchObject({ ok: true, index: 1, lang: 'fr', neutral: true })
+    expect(chooseMotifVersion(neutral, {})).toMatchObject({ ok: true, index: 1, lang: 'zxx', neutral: true })
   })
 
   test('ranks conditions within a language tier and refuses tied neutral versions', () => {
@@ -128,7 +128,7 @@ describe('chooseMotifVersion', () => {
       ],
     })
     expect(chooseMotifVersion(tied, { lang: 'fr' })).toMatchObject({ ok: false })
-    expect(chooseMotifVersion(tied, { lang: 'ZXX-x-other' })).toMatchObject({ ok: false })
+    expect(chooseMotifVersion(tied, { lang: 'ZXX-x-other' })).toMatchObject({ ok: true, index: 1, neutral: true })
     expect(chooseMotifVersion(tied, {})).toMatchObject({ ok: false })
   })
 })

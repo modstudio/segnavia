@@ -1,19 +1,29 @@
-import { type MotifVersion, resolveDirection } from '@segnavia/format'
+import { isLanguageNeutral, type MotifVersionChoice, resolveDirection } from '@segnavia/format'
 import type { Element } from 'domhandler'
+
+type ChosenMotifVersion = Extract<MotifVersionChoice, { ok: true }>
+
+export function motifPlacementLanguage(value: string | undefined, inherited: string | undefined): string | undefined {
+  const trimmed = value?.trim()
+  return trimmed?.length ? trimmed : inherited
+}
 
 export function applyMotifVersionLanguage(
   element: Element,
-  version: MotifVersion,
-  languages: [chosen: string, reading: string | undefined, inherited: string | undefined],
+  choice: ChosenMotifVersion,
+  languages: [reading: string | undefined, inherited: string | undefined],
   html: string,
 ): string | undefined {
-  const [chosenLang, readingLang, inheritedLang] = languages
-  const neutral = version.lang.toLowerCase().split('-')[0] === 'zxx'
-  const lang = neutral ? readingLang : chosenLang
-  if (lang && (!neutral || lang !== inheritedLang)) element.attribs['lang'] = lang
-  else delete element.attribs['lang']
-  if (version.dir) element.attribs['dir'] = version.dir
-  else if (lang && element.attribs['lang']) element.attribs['dir'] = resolveDirection(undefined, lang, html)
-  else delete element.attribs['dir']
+  const [readingLang, inheritedLang] = languages
+  if (!choice.neutral) {
+    element.attribs['lang'] = choice.lang
+    element.attribs['dir'] = choice.version.dir ?? resolveDirection(undefined, choice.lang, html)
+    return choice.lang
+  }
+  const lang = readingLang && !isLanguageNeutral(readingLang) ? readingLang : inheritedLang
+  const stampedLang = lang && lang !== inheritedLang && element.attribs['lang'] === undefined ? lang : undefined
+  if (stampedLang) element.attribs['lang'] = stampedLang
+  if (choice.version.dir) element.attribs['dir'] = choice.version.dir
+  else if (element.attribs['dir'] === undefined && stampedLang) element.attribs['dir'] = resolveDirection(undefined, stampedLang, html)
   return lang
 }

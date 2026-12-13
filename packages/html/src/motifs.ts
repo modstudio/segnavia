@@ -20,7 +20,7 @@ import {
 } from '@segnavia/format'
 import { type ChildNode, type Document, type Element, isTag } from 'domhandler'
 import { bindingNames, bindingRoot, fill, hasBindings } from './bindings.ts'
-import { applyMotifVersionLanguage } from './motif-version-language.ts'
+import { applyMotifVersionLanguage, motifPlacementLanguage } from './motif-version-language.ts'
 import { elements, parse, sanitize, serialize } from './sanitize.ts'
 
 export const MOTIF_DEPTH_LIMIT = 8
@@ -180,7 +180,7 @@ function placementValues(
     }
     values[field.key] = value
   }
-  const lang = element.attribs[motifFieldAttribute('lang')] ?? inheritedLang
+  const lang = motifPlacementLanguage(element.attribs[motifFieldAttribute('lang')], inheritedLang)
   if (lang !== undefined) values.lang = lang
   return values
 }
@@ -370,7 +370,7 @@ async function expandPlacement(element: Element, inheritedLang: string | undefin
     versionHtml = filled
   }
 
-  const childLang = applyMotifVersionLanguage(element, choice.version, [lang, values.lang, inheritedLang], versionHtml)
+  const childLang = applyMotifVersionLanguage(element, choice, [values.lang, inheritedLang], versionHtml)
   replaceChildren(element, versionHtml)
   if (!state.validateOnly) {
     state.placed.push({ ...placement, version: choice.index })

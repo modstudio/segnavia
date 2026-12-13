@@ -135,7 +135,56 @@ describe('neutral motif versions', () => {
     expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
   })
 
-  test('keeps an explicitly authored neutral direction', async () => {
+  test('keeps the placement direction instead of deriving one from its language', async () => {
+    const html = '<html lang="en"><main data-motif="neutral" data-motif-lang="he" dir="ltr"></main></html>'
+    const motifOptions = options({ neutral })
+    expect((await expandMotifs(html, motifOptions)).html).toContain('data-motif-lang="he" dir="ltr" lang="he"')
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
+  })
+
+  test('keeps root language and direction when the root is the placement', async () => {
+    const html = '<html lang="he" dir="rtl" data-motif="neutral"></html>'
+    const motifOptions = options({ neutral })
+    expect((await expandMotifs(html, motifOptions)).html).toContain('<html lang="he" dir="rtl" data-motif="neutral">')
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
+  })
+
+  test('does not use a neutral placement language as a reading language', async () => {
+    const html = '<html lang="en"><main data-motif="neutral" data-motif-lang="zxx"></main></html>'
+    const motifOptions = options({ neutral })
+    const result = await expandMotifs(html, motifOptions)
+    expect(result.placed[0]).toMatchObject({ lang: 'zxx' })
+    expect(result.html).toContain('data-motif-lang="zxx"><span>◇</span>')
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
+  })
+
+  test.each([
+    { name: 'empty on a language page', placementLang: '', pageLang: ' lang="en"', expectedLang: 'en', serializedValue: '' },
+    {
+      name: 'whitespace on a language page',
+      placementLang: '  ',
+      pageLang: ' lang="en"',
+      expectedLang: 'en',
+      serializedValue: '="  "',
+    },
+    { name: 'empty on a page without language', placementLang: '', pageLang: '', expectedLang: 'zxx', serializedValue: '' },
+    {
+      name: 'whitespace on a page without language',
+      placementLang: '  ',
+      pageLang: '',
+      expectedLang: 'zxx',
+      serializedValue: '="  "',
+    },
+  ])('treats an $name placement language as absent', async ({ placementLang, pageLang, expectedLang, serializedValue }) => {
+    const html = `<html${pageLang}><main data-motif="neutral" data-motif-lang="${placementLang}"></main></html>`
+    const motifOptions = options({ neutral })
+    const result = await expandMotifs(html, motifOptions)
+    expect(result.placed[0]).toMatchObject({ lang: expectedLang })
+    expect(result.html).toContain(`data-motif-lang${serializedValue}><span>◇</span>`)
+    expect(await motifPlacementRefusals(html, motifOptions)).toEqual([])
+  })
+
+  test('keeps an explicitly declared version direction', async () => {
     const directed: Motif = { ...neutral, versions: [{ lang: 'zxx', dir: 'ltr', html: '<span>◇</span>' }] }
     const html = '<html lang="he"><div data-motif="neutral"></div></html>'
     const motifOptions = options({ neutral: directed })
