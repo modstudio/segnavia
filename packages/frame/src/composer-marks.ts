@@ -1,71 +1,129 @@
-import type { PaginateBlock, PaginateLine, PaginateMark } from '@segnavia/format'
+import type { PaginateBlock, PaginateLine, PaginateLineEdgeOwners } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
 
-export interface MarkElement {
+const REPLACED_CONTENT = 'img,svg,video,canvas,picture,iframe,object,embed,math'
+
+interface MarkRange {
+  getClientRects(): Iterable<{ readonly top: number; readonly bottom: number }>
+  selectNodeContents(node: MarkNode): void
+}
+
+export interface MarkNode {
+  readonly childNodes: Iterable<MarkNode>
+  readonly nodeType: number
   readonly parentElement: MarkElement | null
-  hasAttribute(name: string): boolean
+  readonly textContent: string | null
+}
+
+export interface MarkElement extends MarkNode {
+  readonly ownerDocument: { createRange(): MarkRange }
   getAttribute(name: string): string | null
   getClientRects(): Iterable<{ readonly top: number; readonly bottom: number }>
-  querySelectorAll(selector: string): Iterable<MarkElement>
+  hasAttribute(name: string): boolean
+  matches(selector: string): boolean
+  querySelector(selector: string): MarkElement | null
 }
 
-export function markDepth(mark: MarkElement, block: MarkElement): number {
-  let depth = 0
-  let current: MarkElement | null = mark
-  while (current && current !== block) {
-    depth += 1
+export function markedOwner(element: MarkElement | null, block: MarkElement): string | undefined {
+  let current = element
+  while (current) {
+    const id = current.getAttribute('data-segnavia-id')
+    if (id !== null) return id
+    if (current === block) return undefined
     current = current.parentElement
   }
-  return depth
+  return undefined
 }
 
-export function markLineIndexes(mark: MarkElement, lines: readonly PaginateLine[], origin: number): number[] {
-  const boxes = Array.from(mark.getClientRects(), (box) => ({ top: box.top - origin, bottom: box.bottom - origin }))
-  return lines.flatMap((line, index) => (boxes.some((box) => box.bottom > line.top + 0.5 && box.top < line.bottom - 0.5) ? [index] : []))
-}
-
-export function measureMarks(block: MarkElement, lines: readonly PaginateLine[], origin: number): PaginateMark[] {
-  const nodes: MarkElement[] = []
-  if (block.hasAttribute('data-segnavia-id')) nodes.push(block)
-  nodes.push(...block.querySelectorAll('[data-segnavia-id]'))
-  const measured = new Map<string, PaginateMark>()
-  for (const node of nodes) {
-    const id = node.getAttribute('data-segnavia-id')
-    if (id === null) continue
-    const indexes = markLineIndexes(node, lines, origin)
-    const first = indexes[0]
-    const last = indexes.at(-1)
-    if (first === undefined || last === undefined) continue
-    const depth = markDepth(node, block)
-    const held = measured.get(id)
-    if (held) {
-      held.first = Math.min(held.first, first)
-      held.last = Math.max(held.last, last)
-      held.depth = Math.max(held.depth, depth)
-    } else {
-      measured.set(id, { id, first, last, depth })
+export function contentLineIndexes(
+  boxes: Iterable<{ readonly top: number; readonly bottom: number }>,
+  lines: readonly PaginateLine[],
+  origin: number,
+): number[] {
+  const indexes: number[] = []
+  for (const box of boxes) {
+    const top = box.top - origin
+    const bottom = box.bottom - origin
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]
+      if (line && bottom > line.top + 0.5 && top < line.bottom - 0.5 && indexes.at(-1) !== index) indexes.push(index)
     }
   }
-  return [...measured.values()]
+  return indexes
+}
+
+export function markContentStyle(element: MarkElement): { display: string; position: string } {
+  return Reflect.apply(getComputedStyle, globalThis, [element])
+}
+
+export function measureLineEdgeOwners(
+  block: MarkElement,
+  lines: readonly PaginateLine[],
+  origin: number,
+): PaginateLineEdgeOwners[] | undefined {
+  if (block.querySelector('[data-segnavia-id]') === null) return undefined
+  const owners: { first?: string; last?: string; seen: boolean }[] = lines.map(() => ({ seen: false }))
+  const hold = (element: Element | null, boxes: Iterable<{ readonly top: number; readonly bottom: number }>) => {
+    const owner = markedOwner(element, block)
+    for (const index of contentLineIndexes(boxes, lines, origin)) {
+      const edge = owners[index]
+      if (!edge) continue
+      if (!edge.seen) {
+        edge.seen = true
+        if (owner !== undefined) edge.first = owner
+      }
+      if (owner === undefined) Reflect.deleteProperty(edge, 'last')
+      else edge.last = owner
+    }
+  }
+  const isElement = (node: MarkNode): node is MarkElement => 'getAttribute' in node
+  const excluded = (element: MarkElement) => {
+    if (element.hasAttribute('data-side-note')) return true
+    const style = markContentStyle(element)
+    return style.display === 'none' || style.position === 'absolute' || style.position === 'fixed'
+  }
+  const visit = (node: MarkNode) => {
+    if (node.nodeType === 3) {
+      if (!(node.textContent ?? '').trim()) return
+      const range = block.ownerDocument.createRange()
+      range.selectNodeContents(node)
+      hold(node.parentElement, range.getClientRects())
+      return
+    }
+    if (!isElement(node)) return
+    const element = node
+    if (element !== block) {
+      if (excluded(element)) return
+      if (element.matches(REPLACED_CONTENT)) {
+        hold(element, element.getClientRects())
+        return
+      }
+    }
+    for (const child of element.childNodes) visit(child)
+  }
+  visit(block)
+  return owners.map(({ first, last }) => ({ ...(first === undefined ? {} : { first }), ...(last === undefined ? {} : { last }) }))
 }
 
 export function measureBlockMarks(
-  measured: Pick<PaginateBlock, 'id' | 'marks'>,
+  measured: Pick<PaginateBlock, 'id' | 'lineEdgeOwners'>,
   element: MarkElement,
   lines: readonly PaginateLine[],
   origin: number,
 ): void {
   const id = element.getAttribute('data-segnavia-id')
   if (id !== null) measured.id = id
-  const marks = measureMarks(element, lines, origin)
-  if (marks.length > 0) measured.marks = marks
+  const lineEdgeOwners = measureLineEdgeOwners(element, lines, origin)
+  if (lineEdgeOwners) measured.lineEdgeOwners = lineEdgeOwners
 }
 
 export function embeddedComposerMarkFunctions(): string {
   return [
-    embedFunction('markDepth', markDepth),
-    embedFunction('markLineIndexes', markLineIndexes),
-    embedFunction('measureMarks', measureMarks),
+    embedFunction('markedOwner', markedOwner),
+    embedFunction('contentLineIndexes', contentLineIndexes),
+    embedFunction('markContentStyle', markContentStyle),
+    `var REPLACED_CONTENT=${JSON.stringify(REPLACED_CONTENT)};`,
+    embedFunction('measureLineEdgeOwners', measureLineEdgeOwners),
     embedFunction('measureBlockMarks', measureBlockMarks),
   ].join('\n')
 }

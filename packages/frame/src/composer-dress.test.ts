@@ -129,7 +129,7 @@ test('collects furniture and template-region overset as separate preflight entri
   expect(entries[1]?.message).toEndWith('to clear it.')
 })
 
-test('reports the first and last block on each page without walking composed pages', () => {
+test('reports the first and last marked content on each page without walking composed pages', () => {
   const pages = [
     { flow: 'split', windows: [{ flow: 'split', start: 0, end: 20 }] },
     { flow: 'split', windows: [{ flow: 'split', start: 20, end: 40 }] },
@@ -146,9 +146,16 @@ test('reports the first and last block on each page without walking composed pag
       id: 'split',
       kind: 'chapter',
       blocks: [
-        { id: 'first', lines: [line(0, 10)] },
-        { id: 'split', lines: [line(10, 20), line(20, 30)] },
-        { id: 'last', lines: [line(30, 40)] },
+        { id: 'first', lines: [line(0, 10)], lineEdgeOwners: [{ first: 'word-1', last: 'word-2' }] },
+        {
+          id: 'split',
+          lines: [line(10, 20), line(20, 30)],
+          lineEdgeOwners: [
+            { first: 'word-3', last: 'word-4' },
+            { first: 'word-5', last: 'word-6' },
+          ],
+        },
+        { id: 'last', lines: [line(30, 40)], lineEdgeOwners: [{ first: 'word-7', last: 'word-8' }] },
       ],
     },
     {
@@ -165,8 +172,8 @@ test('reports the first and last block on each page without walking composed pag
   ]
 
   expect(preflightPageFacts(pages as never, ['1', '2', '3', '4', null, '5', '6', '7'], flows as never)).toEqual([
-    { folio: '1', first: 'first', last: 'split' },
-    { folio: '2', first: 'split', last: 'last' },
+    { folio: '1', first: 'word-1', last: 'word-4' },
+    { folio: '2', first: 'word-5', last: 'word-8' },
     { folio: '3', first: 'before-break', last: 'before-break' },
     { folio: '4', first: 'after-break', last: 'after-break' },
     { folio: '' },

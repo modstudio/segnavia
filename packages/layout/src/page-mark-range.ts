@@ -15,14 +15,8 @@ export function markAtLine(
   if (!flow || flow.kind === 'fixed') return point.id
   const block = flow.blocks[point.block]
   if (!block) return point.id
-  const covering = (block.marks ?? []).filter((mark) => mark.first <= point.line && mark.last >= point.line)
-  const selected = fromEnd
-    ? covering.at(-1)
-    : covering.find((mark, index) => {
-        const successor = covering[index + 1]
-        return successor === undefined || successor.depth <= mark.depth
-      })
-  return selected?.id ?? block.id
+  const owners = block.lineEdgeOwners?.[point.line]
+  return (fromEnd ? owners?.last : owners?.first) ?? block.id
 }
 
 export function pageMarkRange(flows: readonly Measurements['flows'][number][], page: Pick<PlanPage, 'windows'>): MarkedRange {
