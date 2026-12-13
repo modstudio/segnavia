@@ -188,7 +188,7 @@ export interface MotifSource {
   data?(placement: MotifPlacement, options: { signal: AbortSignal; day?: AsOfDay | undefined }): Promise<Record<string, unknown>>
 }
 
-export type MotifVersionChoice = { ok: true; version: MotifVersion; index: number } | { ok: false; reason: string }
+export type MotifVersionChoice = { ok: true; version: MotifVersion; index: number; lang: string } | { ok: false; reason: string }
 
 export function chooseMotifVersion(
   motif: Motif,
@@ -196,32 +196,42 @@ export function chooseMotifVersion(
 ): MotifVersionChoice {
   const suppliedLang = values.lang
   const langs = new Map(motif.versions.map((version) => [version.lang.toLowerCase(), version.lang]))
+  const neutralLang = motif.versions.find((version) => version.lang.toLowerCase().split('-')[0] === 'zxx')?.lang
   const lang = suppliedLang ?? (langs.size === 1 ? langs.values().next().value : undefined)
-  if (!lang) return { ok: false, reason: 'no language was supplied and the motif has more than one language' }
+  if (!lang && !neutralLang) return { ok: false, reason: 'no language was supplied and the motif has more than one language' }
+  const requestedLang = lang ?? neutralLang ?? 'zxx'
 
   const resolved = Object.fromEntries(motif.fields.map((field) => [field.key, values[field.key] ?? field.default]))
-  const normalized = lang.toLowerCase()
-  const primary = normalized.split('-')[0]
+  const normalized = lang?.toLowerCase()
+  const primary = normalized?.split('-')[0]
   const matches = motif.versions
     .map((version, index) => ({ version, index }))
     .filter(({ version }) => {
       const versionLang = version.lang.toLowerCase()
       const versionPrimary = versionLang.split('-')[0]
-      if (versionLang !== normalized && versionPrimary !== primary) return false
+      if (versionLang !== normalized && versionPrimary !== primary && versionPrimary !== 'zxx') return false
       return Object.entries(version.when ?? {}).every(([key, value]) => resolved[key] === value)
     })
     .map((match) => ({
       ...match,
-      exact: match.version.lang.toLowerCase() === normalized,
+      closeness:
+        match.version.lang.toLowerCase().split('-')[0] === 'zxx' || normalized === undefined
+          ? 0
+          : match.version.lang.toLowerCase() === normalized
+            ? 2
+            : match.version.lang.toLowerCase().split('-')[0] === primary
+              ? 1
+              : 0,
       specificity: Object.keys(match.version.when ?? {}).length,
     }))
 
-  if (matches.length === 0) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
-  matches.sort((left, right) => Number(right.exact) - Number(left.exact) || right.specificity - left.specificity)
+  if (matches.length === 0) return { ok: false, reason: `no version matches language "${requestedLang}" and the supplied field values` }
+  matches.sort((left, right) => right.closeness - left.closeness || right.specificity - left.specificity)
   const best = matches[0]
-  if (best === undefined) return { ok: false, reason: `no version matches language "${lang}" and the supplied field values` }
-  const tied = matches.filter((match) => match.exact === best.exact && match.specificity === best.specificity)
+  if (best === undefined) return { ok: false, reason: `no version matches language "${requestedLang}" and the supplied field values` }
+  const tied = matches.filter((match) => match.closeness === best.closeness && match.specificity === best.specificity)
   if (tied.length > 1)
     return { ok: false, reason: `versions ${tied.map((match) => match.index + 1).join(', ')} match equally specifically` }
-  return { ok: true, version: best.version, index: best.index }
+  const neutral = best.version.lang.toLowerCase().split('-')[0] === 'zxx'
+  return { ok: true, version: best.version, index: best.index, lang: neutral ? (suppliedLang ?? 'zxx') : best.version.lang }
 }

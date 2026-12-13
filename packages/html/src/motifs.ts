@@ -20,6 +20,7 @@ import {
 } from '@segnavia/format'
 import { type ChildNode, type Document, type Element, isTag } from 'domhandler'
 import { bindingNames, bindingRoot, fill, hasBindings } from './bindings.ts'
+import { applyMotifVersionLanguage } from './motif-version-language.ts'
 import { elements, parse, sanitize, serialize } from './sanitize.ts'
 
 export const MOTIF_DEPTH_LIMIT = 8
@@ -359,7 +360,7 @@ async function expandPlacement(element: Element, inheritedLang: string | undefin
     return
   }
 
-  const lang = choice.version.lang
+  const lang = choice.lang
   const fields = Object.fromEntries(Object.entries(values).filter(([key]) => key !== 'lang'))
   const placement = { key: motif.key, revision: motif.revision, lang, fields }
   let versionHtml = sanitize(choice.version.html, { linkOrigins: state.options.linkOrigins, dataFonts: state.options.dataFonts })
@@ -369,8 +370,7 @@ async function expandPlacement(element: Element, inheritedLang: string | undefin
     versionHtml = filled
   }
 
-  element.attribs.lang = lang
-  element.attribs.dir = choice.version.dir ?? resolveDirection(undefined, lang, versionHtml)
+  applyMotifVersionLanguage(element, choice.version, lang, versionHtml)
   replaceChildren(element, versionHtml)
   if (!state.validateOnly) {
     state.placed.push({ ...placement, version: choice.index })

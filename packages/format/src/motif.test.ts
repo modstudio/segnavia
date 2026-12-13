@@ -94,6 +94,41 @@ describe('chooseMotifVersion', () => {
 
   test('uses the only language when none is supplied', () => {
     const single = Motif.parse({ ...input, versions: [{ lang: 'en', html: 'only' }] })
-    expect(chooseMotifVersion(single, {})).toMatchObject({ ok: true, index: 0 })
+    expect(chooseMotifVersion(single, {})).toMatchObject({ ok: true, index: 0, lang: 'en' })
+  })
+
+  test('uses a neutral version only after exact and primary language matches', () => {
+    const neutral = Motif.parse({
+      ...input,
+      versions: [
+        { lang: 'en', html: 'English' },
+        { lang: 'ZXX-x-icon', html: 'Neutral' },
+      ],
+    })
+    expect(chooseMotifVersion(neutral, { lang: 'en' })).toMatchObject({ ok: true, index: 0, lang: 'en' })
+    expect(chooseMotifVersion(neutral, { lang: 'en-US' })).toMatchObject({ ok: true, index: 0, lang: 'en' })
+    expect(chooseMotifVersion(neutral, { lang: 'fr' })).toMatchObject({ ok: true, index: 1, lang: 'fr' })
+    expect(chooseMotifVersion(neutral, {})).toMatchObject({ ok: true, index: 1, lang: 'zxx' })
+  })
+
+  test('ranks conditions within a language tier and refuses tied neutral versions', () => {
+    const ranked = Motif.parse({
+      ...input,
+      versions: [
+        { lang: 'en', html: 'English' },
+        { lang: 'zxx', when: { form: 'compact' }, html: 'Neutral' },
+      ],
+    })
+    expect(chooseMotifVersion(ranked, { lang: 'en', form: 'compact' })).toMatchObject({ ok: true, index: 0 })
+    const tied = Motif.parse({
+      ...input,
+      versions: [
+        { lang: 'zxx', html: 'One' },
+        { lang: 'ZXX-x-other', html: 'Two' },
+      ],
+    })
+    expect(chooseMotifVersion(tied, { lang: 'fr' })).toMatchObject({ ok: false })
+    expect(chooseMotifVersion(tied, { lang: 'ZXX-x-other' })).toMatchObject({ ok: false })
+    expect(chooseMotifVersion(tied, {})).toMatchObject({ ok: false })
   })
 })
