@@ -53,7 +53,9 @@ export function contentLineIndexes(
 }
 
 export function markContentStyle(element: MarkElement): { display: string; position: string } {
-  return Reflect.apply(getComputedStyle, globalThis, [element])
+  const style: unknown = Reflect.apply(getComputedStyle, globalThis, [element])
+  if (typeof style !== 'object' || style === null) return { display: '', position: '' }
+  return { display: String(Reflect.get(style, 'display')), position: String(Reflect.get(style, 'position')) }
 }
 
 export function measureLineEdgeOwners(
@@ -63,7 +65,7 @@ export function measureLineEdgeOwners(
 ): PaginateLineEdgeOwners[] | undefined {
   if (block.querySelector('[data-segnavia-id]') === null) return undefined
   const owners: { first?: string; last?: string; seen: boolean }[] = lines.map(() => ({ seen: false }))
-  const hold = (element: Element | null, boxes: Iterable<{ readonly top: number; readonly bottom: number }>) => {
+  const hold = (element: MarkElement | null, boxes: Iterable<{ readonly top: number; readonly bottom: number }>) => {
     const owner = markedOwner(element, block)
     for (const index of contentLineIndexes(boxes, lines, origin)) {
       const edge = owners[index]
