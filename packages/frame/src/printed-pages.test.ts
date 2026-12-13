@@ -63,6 +63,13 @@ test('an edition refusal keeps its authored document for a corrected edition', a
     composeTasks: { cancel() {} },
   })
   Object.defineProperty(element, 'edition', { configurable: true, writable: true, value: 'student' })
+  const pageList = { version: 1 as const, pages: [{ first: 'word-1', last: 'word-4' }] }
+  element.pageList = pageList
+  expect(element.pageList).toEqual(pageList)
+  expect(element.pageList).not.toBe(pageList)
+  expect(() => {
+    Reflect.set(element, 'pageList', { version: 1, pages: [{ first: 'word-1' }] })
+  }).toThrow()
   element.document = input
   element.edition = 'missing'
 

@@ -216,6 +216,15 @@ describe('printedPagesPrintDocument', () => {
     await expect(measurePrintedPageCount(printed(), {}, Date.now() + 100)).resolves.toBe(3)
   })
 
+  test('measures with a saved page list', async () => {
+    const { documents } = fakeMeasurement(279.4 * PX_PER_MM)
+    const pageList = { version: 1 as const, pages: [{ first: 'word-1', last: 'word-4' }] }
+
+    await measurePrintedPageCount(printed(), { pageList }, Date.now() + 100)
+
+    expect(documents[0]).toContain('"pageList":{"version":1,"pages":[{"first":"word-1","last":"word-4"}]}')
+  })
+
   test('uses a paper-sized viewport for LTR and RTL measuring and printable frames', async () => {
     const { styles } = fakeMeasurement(279.4 * PX_PER_MM)
     const width = Math.ceil(215.9 * PX_PER_MM - 1e-9)

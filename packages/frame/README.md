@@ -20,6 +20,9 @@ sheet, sheetCount }`, where `sheet` is the physical sheet in view. Sheet slots
 are ordered front then back per physical sheet. They identify their navigable
 slot with `data-slot`, physical sheet with `data-sheet`, and printed side with
 `data-side`; each cell's `data-page` is the composed page it holds.
+Its `pageList` property takes a saved `PageList` and makes every paper break
+where that list says; a list the document can no longer follow fires `error`
+naming the page.
 The viewer uses its own box for windowing, navigation and page fitting when it
 scrolls or its block size does not grow with its content. Otherwise all three
 use the visible band of its nearest scrolling ancestor across shadow roots, or

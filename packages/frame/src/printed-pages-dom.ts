@@ -128,6 +128,24 @@ function positionPrintedFrame(frame: HTMLIFrameElement, state: PrintedPaperState
   frame.style.blockSize = `${String(state.frame.height)}px`
 }
 
+function printedPaperDocument(prepared: PreparedPrintedPages, index: number, options: ComposePrintedPaperOptions, nonce: string) {
+  return buildPrintedPageValueDocument(prepared.page, {
+    nonce,
+    baseCss: prepared.fontCss,
+    css: options.css,
+    ...(options.csp === undefined ? {} : { csp: options.csp }),
+    origins: options.origins,
+    only: index,
+    expectedCount: prepared.count,
+    layoutScripts: prepared.layouts,
+    fontFailures: prepared.fontFailures,
+    profile: options.profile,
+    preflightSeed: prepared.preflightSeed,
+    ...(prepared.pageList === undefined ? {} : { pageList: prepared.pageList }),
+    screen: { spread: false },
+  })
+}
+
 export function composePrintedPaper(
   state: PrintedPaperState,
   prepared: PreparedPrintedPages,
@@ -137,21 +155,7 @@ export function composePrintedPaper(
 ): void {
   const belongsToGeneration = (frame: HTMLIFrameElement | undefined) => frame?.dataset.generation === String(generation)
   if (belongsToGeneration(state.shown) || belongsToGeneration(state.pending)) return
-  const build = (nonce: string) =>
-    buildPrintedPageValueDocument(prepared.page, {
-      nonce,
-      baseCss: prepared.fontCss,
-      css: options.css,
-      csp: options.csp,
-      origins: options.origins,
-      only: index,
-      expectedCount: prepared.count,
-      layoutScripts: prepared.layouts,
-      fontFailures: prepared.fontFailures,
-      profile: options.profile,
-      preflightSeed: prepared.preflightSeed,
-      screen: { spread: false },
-    })
+  const build = (nonce: string) => printedPaperDocument(prepared, index, options, nonce)
   const candidateNonce = state.nonce ?? newNonce()
   const candidate = build(candidateNonce)
   if (shouldReusePrintedPageSrcdoc(state.document, candidate.html)) {
@@ -175,8 +179,8 @@ export function composePrintedPaper(
       frame.remove()
       state.pending = undefined
       state.pendingDocument = undefined
+      options.failed?.(reason)
     }
-    options.failed?.(reason)
   })
   state.pending = frame
   state.slot.append(frame)
