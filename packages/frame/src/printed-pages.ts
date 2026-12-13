@@ -159,9 +159,8 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
       this.scrollToPage(page)
       return
     }
-    const record = JSON.stringify(id)
     throw new RangeError(
-      `Cannot go to record ${record} because no page maps to it; change recordFor or request a mapped record to clear this refusal.`,
+      `Cannot go to record ${JSON.stringify(id)} because it is unmapped; change recordFor or request a mapped record to clear this refusal.`,
     )
   }
 
@@ -242,7 +241,9 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
           origins: this.origins,
           profile: resolvePreflightProfile(this.profileValue),
           serveFrame: this.serveFrameValue,
-          failed: (reason) => void renderPrintedPagesFailure(this, reason),
+          failed: (reason) => {
+            renderPrintedPagesFailure(this, reason)
+          },
         })
     }
     this.refit()
