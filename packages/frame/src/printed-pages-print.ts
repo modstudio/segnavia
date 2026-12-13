@@ -5,6 +5,7 @@ import {
   imposeComposedPages,
   printedImpositionRefusal,
   printedPagePlacementLayout,
+  printedPagePrint,
   printedSectionPapers,
   sharedImpositionPress,
   sheetMm,
@@ -46,13 +47,7 @@ function composedFrame(
 
 function placedComposedFrame(item: ComposedPagePlacement & { page: HtmlPage | PrintedHtmlPage; options: PrintablePagesOptions }): string {
   const { options, page, placement } = item
-  if (!page.print) {
-    throw new RangeError(
-      'A composed page needs print paper before it can be placed on an imposed sheet; ' +
-        'declare print.paper on the page, or print without imposition.',
-    )
-  }
-  const layout = printedPagePlacementLayout(page.print, placement)
+  const layout = printedPagePlacementLayout(printedPagePrint(page), placement)
   return placementBox((dimensions) => composedFrame(item, page, options, dimensions), placement, layout, 1)
 }
 
@@ -77,7 +72,10 @@ function imposedBodies(
   return { bodies: imposedPaperBodies(imposed, placementBody), imposed }
 }
 
-function resolvedImposition(pages: readonly (HtmlPage | PrintedHtmlPage)[], impositionInput: ImpositionInput | undefined): Imposition {
+export function resolvedPagesImposition(
+  pages: readonly (HtmlPage | PrintedHtmlPage)[],
+  impositionInput: ImpositionInput | undefined,
+): Imposition {
   const declared = pages.find((page) => hasPrintedPages(page) && page.imposition)?.imposition
   if (declared && impositionInput !== undefined) {
     throw new RangeError("The Document already declares an imposition. Remove the render call's imposition, or the Document's.")
@@ -85,14 +83,10 @@ function resolvedImposition(pages: readonly (HtmlPage | PrintedHtmlPage)[], impo
   if (declared) return declared
   if (impositionInput !== undefined) return Imposition.parse(impositionInput)
   const page = pages.find(hasPrintedPages)
-  if (!page) throw new RangeError('Pages without a Document imposition need a render-call imposition.')
-  if (!page.print) {
-    throw new RangeError(
-      'A composed page needs print paper before it can be placed on an imposed sheet; ' +
-        'declare print.paper on the page, or print without imposition.',
-    )
+  if (!page) {
+    throw new RangeError('Pages without a Document imposition need a render-call imposition; pass an imposition to printPages.')
   }
-  const paper = sheetMm(page.print)
+  const paper = sheetMm(printedPagePrint(page))
   return Imposition.parse({ paper: { ...paper, unit: 'mm' }, columns: 1, rows: 1, cell: paper })
 }
 
@@ -101,7 +95,7 @@ export async function printedPagesPrintDocument(
   impositionInput: ImpositionInput | undefined,
   options: PrintablePagesOptions & { deadlineAt: number },
 ): Promise<{ html: string; paper: { width: number; height: number }; sheets: number }> {
-  const imposition = resolvedImposition(pages, impositionInput)
+  const imposition = resolvedPagesImposition(pages, impositionInput)
   const printed = pages.filter(hasPrintedPages)
   const effectivePapers = printed.flatMap((page) => {
     const resolved = resolvePrintedPageHtml(page)

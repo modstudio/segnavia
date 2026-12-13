@@ -1,8 +1,18 @@
 import { paperPixels, printBoxes, sheetMm } from './paper.ts'
 import type { Print } from './print.ts'
 
-interface PrintedPageWithPaper {
+interface PrintedPageWithPrint {
   print?: Print | undefined
+}
+
+export function printedPagePrint(page: PrintedPageWithPrint): Print {
+  if (!page.print) {
+    throw new RangeError(
+      'A composed page needs print paper before it can be placed on an imposed sheet; ' +
+        'declare print.paper on the page, or print without imposition.',
+    )
+  }
+  return page.print
 }
 
 export function usesPressLayout(print: Pick<Print, 'bleed' | 'marks'>): boolean {
@@ -14,12 +24,6 @@ export function paperViewport(print: Print): { width: number; height: number } {
   return { width: paperPixels(size.width), height: paperPixels(size.height) }
 }
 
-export function printedPageViewport(page: PrintedPageWithPaper): { width: number; height: number } {
-  if (!page.print) {
-    throw new RangeError(
-      'A composed page needs print paper before it can be placed on an imposed sheet; ' +
-        'declare print.paper on the page, or print without imposition.',
-    )
-  }
-  return paperViewport(page.print)
+export function printedPageViewport(page: PrintedPageWithPrint): { width: number; height: number } {
+  return paperViewport(printedPagePrint(page))
 }

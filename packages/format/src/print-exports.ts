@@ -63,7 +63,7 @@ export {
   sheetMm,
   toMillimeters,
 } from './paper.ts'
-export { paperViewport, printedPageViewport, usesPressLayout } from './paper-viewport.ts'
+export { paperViewport, printedPagePrint, printedPageViewport, usesPressLayout } from './paper-viewport.ts'
 export {
   MarkColor,
   PRESS_GEOMETRY_FIELDS,

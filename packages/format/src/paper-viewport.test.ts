@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { paperViewport, usesPressLayout } from './paper-viewport.ts'
+import { paperViewport, printedPagePrint, usesPressLayout } from './paper-viewport.ts'
 import { Print } from './print.ts'
 
 describe('paperViewport', () => {
@@ -29,4 +29,11 @@ describe('usesPressLayout', () => {
   ] as const)('identifies bleed and marks settings for %j', (input, expected) => {
     expect(usesPressLayout(Print.parse(input))).toBe(expected)
   })
+})
+
+test('printedPagePrint refuses a missing print paper with its remedies', () => {
+  expect(() => printedPagePrint({})).toThrow(
+    'A composed page needs print paper before it can be placed on an imposed sheet; ' +
+      'declare print.paper on the page, or print without imposition.',
+  )
 })

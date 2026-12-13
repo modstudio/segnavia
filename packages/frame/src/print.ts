@@ -9,7 +9,6 @@ import {
   type DocumentInput,
   deckFromDocument,
   deckLimitsExceeded,
-  Imposition,
   type ImpositionInput,
   type LimitExceeded,
   LimitExceededError,
@@ -54,7 +53,7 @@ import { joinPrintDocuments } from './print-join.ts'
 import { PAINT_FALLBACK_MS, waitForAfterPrint, waitForPaint, waitForReadiness } from './print-lifecycle.ts'
 import { printDocumentSettled, recordSlotFitMeasurements, slotFitStillPending } from './print-settlement.ts'
 import type { PageOrPrintedInput } from './printed-page-document.ts'
-import { printedPagesPrintDocument } from './printed-pages-print.ts'
+import { printedPagesPrintDocument, resolvedPagesImposition } from './printed-pages-print.ts'
 import {
   collectSlotPrintCopies,
   EMPTY_SLOTS,
@@ -257,7 +256,7 @@ async function preparedPagesPrint(
       strictFrameReadiness: true,
     }
   }
-  const imposition = Imposition.parse(impositionInput)
+  const imposition = resolvedPagesImposition(filled, impositionInput)
   const printable = printableHtmlPagesDocument(filled, imposition, options)
   return {
     ...paperBoxSize(printable.imposed.paper),
