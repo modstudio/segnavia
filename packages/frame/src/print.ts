@@ -227,10 +227,9 @@ export async function preparedDeckValuePrint(
 
 async function preparedPagesPrint(
   pages: HtmlPage[],
-  impositionInput: ImpositionInput,
+  impositionInput: ImpositionInput | undefined,
   options: BrowserPagesPrintOptions & { deadlineAt?: number },
 ): Promise<PrintFrameOptions> {
-  const imposition = Imposition.parse(impositionInput)
   for (const page of pages) {
     const refusal = slotFillRefusal(page.scripts, page.slots, options.slots)
     if (refusal) throw refusal
@@ -245,7 +244,7 @@ async function preparedPagesPrint(
   const layoutScripts = await loadLayoutScripts(filled.map((page) => page.html).join(''))
   options = { ...options, layoutScripts }
   if (filled.some((page) => page.printedPages)) {
-    const printable = await printedPagesPrintDocument(filled, imposition, {
+    const printable = await printedPagesPrintDocument(filled, impositionInput, {
       ...options,
       deadlineAt: options.deadlineAt ?? Date.now() + (options.deadlineMs ?? SLIDES_READY_DEADLINE_MS),
     })
@@ -258,6 +257,7 @@ async function preparedPagesPrint(
       strictFrameReadiness: true,
     }
   }
+  const imposition = Imposition.parse(impositionInput)
   const printable = printableHtmlPagesDocument(filled, imposition, options)
   return {
     ...paperBoxSize(printable.imposed.paper),
@@ -336,7 +336,7 @@ export interface BrowserPagesPrintOptions extends Omit<PrintablePagesOptions, 's
 
 export async function printPages(
   pagesInput: PageOrPrintedInput[],
-  impositionInput: ImpositionInput,
+  impositionInput?: ImpositionInput,
   options: BrowserPagesPrintOptions = {},
 ): Promise<void> {
   options = { ...options, limits: parseLimits(options.limits, 'host'), pageWidths: parsePageWidths(options.pageWidths) }

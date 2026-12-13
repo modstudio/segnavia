@@ -318,6 +318,15 @@ function pageFrame(
   return { document, markup }
 }
 
+export function printablePlacement(
+  page: HtmlPage,
+  imposition: Imposition,
+  placement: Imposed['placements'][number],
+  options: PrintablePagesOptions = {},
+): string {
+  return pageFrame(page, imposition, placement, options).markup
+}
+
 export function printablePaperFrames(
   pages: HtmlPage[],
   imposition: Imposition,

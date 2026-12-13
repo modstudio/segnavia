@@ -1,15 +1,18 @@
-import { type Imposed, type Imposition, impose, type PiecePress } from '@segnavia/format'
+import { type ImpositionPlacement, impose, type PiecePress } from './imposition.ts'
+import type { Imposition } from './imposition-schema.ts'
 
 export interface ComposedPagePlacement {
   composedPage: number
   inputPage: number
-  placement: Imposed['placements'][number]
+  placement: ImpositionPlacement
   total: number
 }
 
-interface ComposedPagesImposition {
-  imposed: Imposed
+export interface ComposedPagesImposition {
+  paper: { width: number; height: number }
+  papers: number
   placements: ComposedPagePlacement[]
+  sides: 1 | 2
 }
 
 export function imposeComposedPages(imposition: Imposition, counts: readonly number[], press: PiecePress = {}): ComposedPagesImposition {
@@ -22,5 +25,5 @@ export function imposeComposedPages(imposition: Imposition, counts: readonly num
     if (!page) throw new RangeError(`The placement names missing composed page ${String(placement.page)}.`)
     return { ...page, placement }
   })
-  return { imposed, placements }
+  return { paper: imposed.paper, papers: imposed.papers, placements, sides: imposed.sides }
 }

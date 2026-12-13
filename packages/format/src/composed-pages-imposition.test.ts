@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { Imposition } from '@segnavia/format'
-import { imposeComposedPages } from './printed-pages-imposition.ts'
+import { imposeComposedPages } from './composed-pages-imposition.ts'
+import { Imposition } from './imposition-schema.ts'
 
 test('sequence and repeat placements name their composed pages', () => {
   const grid = { paper: 'a3' as const, columns: 2, rows: 2, cell: { width: 120, height: 120 } }

@@ -10,6 +10,7 @@ export {
   type PagePlacementLayout,
   type PiecePress,
   pagePlacementLayout,
+  printedPagePlacementLayout,
   sharedImpositionPress,
 } from './imposition.ts'
 export { type ImpositionSideBoxes, impositionBoxes } from './imposition-boxes.ts'
@@ -62,7 +63,7 @@ export {
   sheetMm,
   toMillimeters,
 } from './paper.ts'
-export { paperViewport, usesPressLayout } from './paper-viewport.ts'
+export { paperViewport, printedPageViewport, usesPressLayout } from './paper-viewport.ts'
 export {
   MarkColor,
   PRESS_GEOMETRY_FIELDS,

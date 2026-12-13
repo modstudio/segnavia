@@ -21,7 +21,7 @@ export function imposedPaperDocument(
 }
 
 export function imposedPaperBodies(
-  imposed: Imposed,
+  imposed: Pick<Imposed, 'papers' | 'sides'>,
   placementBody: (paper: number, side: 'front' | 'back') => string,
 ): PrintablePaperBody[] {
   return Array.from({ length: imposed.papers }, (_, paper) =>
