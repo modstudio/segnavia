@@ -1,5 +1,32 @@
 # @segnavia/format
 
+## 0.66.7
+
+### Patch Changes
+
+- 3468c26: pagePdf and each pagesPdf input can now follow a saved PageList. Composition forces each saved page start, refuses lists that cannot be applied or whose final ranges differ, and leaves pagination unchanged when no list is supplied.
+- 0df66a8: Preflight facts `pages[].first` and `.last` now name, at each page edge, the nearest `data-segnavia-id` ancestor of the page's first and last content, inline marks included. Content is text and replaced elements in logical order, and side notes are skipped. Before, the facts named boundary blocks only.
+
+  format adds the `PageList` value (`{ version: 1, pages: { first, last }[] }`) and `pageListFromFacts`, which turns preflight facts into a list and refuses a page with no marked range. Saved plans are unaffected, because the new per-line measurements are left out of the plan input fingerprint.
+
+- ec57bfb: `pagesPdf` and `pagePdf` impose a printed `Document`'s composed pages from the Document's imposition or the render call's imposition. Printed and plain pages occupy one sequence.
+
+  The render refuses a Document and call imposition together, conflicting Document impositions, differing bleed or safe values, mismatched cells, unsupported fit or fold values, and missing print paper, naming how to clear each refusal.
+
+- fed1be8: Browser print imposes a printed `Document`'s composed pages. `printPages` places each composed page in its own cell, aligning its trim to the cell's trim. Printed and plain inputs share one page sequence.
+
+  - The imposition argument is optional. A printed `Document` that declares its own `imposition` uses it.
+  - Giving both the Document's imposition and the call's is refused.
+  - A cell that differs from the printed paper, a `fit` other than `contain`, or a fold is refused, with the action that clears it.
+
+  `@segnavia/format` adds:
+
+  - `imposeComposedPages`, which maps per-input composed page counts onto an imposition;
+  - `printedPagePlacementLayout`, the trim-aligned placement of a printed page;
+  - `printedPagePrint` and `printedPageViewport`, which read a page's print paper or refuse without it.
+
+- 3b25444: Show a printed Document's imposed sheets and cells in the printed-pages viewer.
+
 ## 0.66.6
 
 ### Patch Changes

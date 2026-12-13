@@ -1,5 +1,21 @@
 # @segnavia/layout
 
+## 0.66.7
+
+### Patch Changes
+
+- 3468c26: pagePdf and each pagesPdf input can now follow a saved PageList. Composition forces each saved page start, refuses lists that cannot be applied or whose final ranges differ, and leaves pagination unchanged when no list is supplied.
+- 0df66a8: Preflight facts `pages[].first` and `.last` now name, at each page edge, the nearest `data-segnavia-id` ancestor of the page's first and last content, inline marks included. Content is text and replaced elements in logical order, and side notes are skipped. Before, the facts named boundary blocks only.
+
+  format adds the `PageList` value (`{ version: 1, pages: { first, last }[] }`) and `pageListFromFacts`, which turns preflight facts into a list and refuses a page with no marked range. Saved plans are unaffected, because the new per-line measurements are left out of the plan input fingerprint.
+
+- Updated dependencies [3468c26]
+- Updated dependencies [0df66a8]
+- Updated dependencies [ec57bfb]
+- Updated dependencies [fed1be8]
+- Updated dependencies [3b25444]
+  - @segnavia/format@0.66.7
+
 ## 0.66.6
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @segnavia/render
 
+## 0.66.7
+
+### Patch Changes
+
+- 3468c26: pagePdf and each pagesPdf input can now follow a saved PageList. Composition forces each saved page start, refuses lists that cannot be applied or whose final ranges differ, and leaves pagination unchanged when no list is supplied.
+- ec57bfb: `pagesPdf` and `pagePdf` impose a printed `Document`'s composed pages from the Document's imposition or the render call's imposition. Printed and plain pages occupy one sequence.
+
+  The render refuses a Document and call imposition together, conflicting Document impositions, differing bleed or safe values, mismatched cells, unsupported fit or fold values, and missing print paper, naming how to clear each refusal.
+
+- Updated dependencies [3468c26]
+- Updated dependencies [0df66a8]
+- Updated dependencies [ec57bfb]
+- Updated dependencies [fed1be8]
+- Updated dependencies [3b25444]
+  - @segnavia/format@0.66.7
+  - @segnavia/frame@0.66.7
+  - @segnavia/layout@0.66.7
+  - @segnavia/html@0.66.7
+
 ## 0.66.6
 
 ### Patch Changes
