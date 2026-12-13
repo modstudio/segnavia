@@ -34,7 +34,7 @@ import {
   type unmeasuredFlows,
 } from './composer.ts'
 import type { preflightPageFacts } from './composer-dress.ts'
-import { expectEmbeddedMarkMeasurement, type EmbeddedMarkMeasurement } from './composer-marks.test-fixture.ts'
+import { BOOK_VIEW_HTML, expectEmbeddedMarkMeasurement, type Fill, type Heads, type MarkMeasure } from './composer-marks.test-fixture.ts'
 import type { forcedPageBreak } from './composer-measure.ts'
 
 const book = parseBookFixture({
@@ -126,7 +126,7 @@ describe('bookDocument', () => {
     expect(bookDocument(book, { nonce: 'held' })).not.toContain('"document":')
   })
 
-  test('minified embedded composer functions retain their aliases and have no module dependencies (mutation: pass minified function names to embedFunction)', async () => {
+  test('minified embedded functions retain aliases without module bindings (mutation: pass minified names to embedFunction)', async () => {
     const built = await Bun.build({
       entrypoints: ['virtual:composer-functions'],
       minify: true,
@@ -151,18 +151,12 @@ describe('bookDocument', () => {
     expect(bundle).toBeDefined()
     const script = new Function('module', 'exports', `${bundle};return module.exports.script`)({ exports: {} }, {}) as string
     const embedded = new Function(
-      `${script};return {flowTextArea,spreadSlots,pageScale,unmeasuredFlows,decideBookMeasurement,forcedPageBreak,` +
-        'fillRegion,fillFurniture,resolveRegionHeads,pageBlockRange,preflightPageFacts,boundPreflightReport,preflightRefusal,' +
-        'cssVarInvalidMessage,appendSlotOversetEntries,inlineVarHasFallback,inlineVariablesWithoutFallback,' +
-        'markFurnitureInvalidVariables,fontMissingEntries,tagComposerHeadings,addMissingComposerHeadings,stripCloneIds,measureLineEdgeOwners}',
+      `${script};return {flowTextArea,spreadSlots,pageScale,unmeasuredFlows,decideBookMeasurement,forcedPageBreak,fillRegion,` +
+        'fillFurniture,resolveRegionHeads,pageBlockRange,preflightPageFacts,boundPreflightReport,preflightRefusal,cssVarInvalidMessage,' +
+        'appendSlotOversetEntries,inlineVarHasFallback,inlineVariablesWithoutFallback,markFurnitureInvalidVariables,fontMissingEntries,' +
+        'tagComposerHeadings,addMissingComposerHeadings,stripCloneIds,measureLineEdgeOwners}',
     )() as {
-      resolveRegionHeads: (
-        templates: { name: string; parts: { variable: string }[]; separator: string; dropEmpty: boolean; collapseEqual: boolean }[],
-        variables: Record<string, string>,
-        recordSlots: Record<string, string>,
-        direction?: string,
-        lang?: string,
-      ) => Record<string, string>
+      resolveRegionHeads: Heads
       flowTextArea: typeof flowTextArea
       spreadSlots: typeof spreadSlots
       pageScale: typeof pageScale
@@ -182,14 +176,9 @@ describe('bookDocument', () => {
       tagComposerHeadings: (root: Document, entries: unknown[]) => void
       addMissingComposerHeadings: (clone: Element, source: Document, rootId: string, opening: boolean, entries: unknown[]) => void
       stripCloneIds: (clone: Element, original: Element, start: number, end: number, origin: number, linesFor: () => unknown[]) => void
-      measureLineEdgeOwners: EmbeddedMarkMeasurement
+      measureLineEdgeOwners: MarkMeasure
       fillRegion: (html: string, values: { heads: Record<string, string> }) => string
-      fillFurniture: (
-        root: { innerHTML: string; querySelectorAll: () => never[] },
-        html: string,
-        heads: Record<string, string>,
-        slots: Record<string, string>,
-      ) => void
+      fillFurniture: Fill
     }
     expect(
       embedded.flowTextArea(FLOWING_PARENT_RULES, {
@@ -265,7 +254,8 @@ describe('bookDocument', () => {
     expect(COMPOSER_SCRIPT).toContain('flowInlineStart')
     expect(COMPOSER_SCRIPT).toContain(resolveDirection.toString())
     expect(COMPOSER_SCRIPT).toContain(
-      "fail('page references to '+moved.join(', ')+' would not settle after three additional compositions; shorten the content or reserve fixed space for page references to clear this refusal')",
+      "fail('page references to '+moved.join(', ')+' would not settle after three additional compositions; shorten the content or " +
+        "reserve fixed space for page references to clear this refusal')",
     )
   })
 
@@ -323,7 +313,7 @@ describe('bookDocument', () => {
 
   test('builds a screen document from a paginated view without changing the print document', () => {
     const view = {
-      html: '<style>.first-build-style{color:red}</style><main data-segnavia-galleys>Held<style>.second-build-style{color:blue}</style></main>',
+      html: BOOK_VIEW_HTML,
       flow: '<style>:where([data-segnavia-flow]){color:green}</style><section id="chapter" data-segnavia-flow="chapter">Flow</section>',
       scripts: 'refuse' as const,
       pagination: {
