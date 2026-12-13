@@ -3,6 +3,7 @@ import {
   currentPrintedPage,
   printedPageSpreads,
   printedPagesScale,
+  printedPagesVisibleBand,
   printedPagesWindow,
   shouldReusePrintedPageSrcdoc,
 } from './printed-pages-policy.ts'
@@ -10,11 +11,44 @@ import {
 const papers = Array.from({ length: 6 }, (_, index) => ({ page: index + 1, start: index * 100, end: index * 100 + 90 }))
 
 test('windowing composes nearby papers while hysteresis keeps farther papers', () => {
-  expect(printedPagesWindow(papers, 200, 100, 100, 300)).toEqual({ compose: [2, 3, 4, 5], keep: [1, 2, 3, 4, 5, 6] })
+  expect(printedPagesWindow(papers, 200, 100, 100, 300)).toEqual({ compose: [3, 4, 2, 5], keep: [1, 2, 3, 4, 5, 6] })
 })
 
 test('the keep window contains the compose window when its margin is smaller', () => {
-  expect(printedPagesWindow(papers, 200, 100, 300, 0)).toEqual({ compose: [1, 2, 3, 4, 5, 6], keep: [1, 2, 3, 4, 5, 6] })
+  expect(printedPagesWindow(papers, 200, 100, 300, 0)).toEqual({ compose: [3, 4, 1, 2, 5, 6], keep: [1, 2, 3, 4, 5, 6] })
+})
+
+test('the visible band follows the screen for auto-height hosts and the host for self-scrolling ones', () => {
+  const screen = { top: 0, bottom: 900 }
+  expect(printedPagesVisibleBand({ top: 0, bottom: 40_000, scrollTop: 0, clientHeight: 40_000, scrollHeight: 40_000 }, screen)).toEqual({
+    scroll: 0,
+    viewport: 900,
+  })
+  expect(
+    printedPagesVisibleBand({ top: -12_000, bottom: 28_000, scrollTop: 0, clientHeight: 40_000, scrollHeight: 40_000 }, screen),
+  ).toEqual({ scroll: 12_000, viewport: 900 })
+  expect(printedPagesVisibleBand({ top: 0, bottom: 900, scrollTop: 2400, clientHeight: 900, scrollHeight: 40_000 }, screen)).toEqual({
+    scroll: 2400,
+    viewport: 900,
+  })
+})
+
+test('an off-screen host has an empty band and composes no papers', () => {
+  const band = printedPagesVisibleBand(
+    { top: 1000, bottom: 41_000, scrollTop: 0, clientHeight: 40_000, scrollHeight: 40_000 },
+    { top: 0, bottom: 900 },
+  )
+  expect(band).toEqual({ scroll: 0, viewport: 0 })
+  expect(printedPagesWindow(papers, band.scroll, band.viewport, 900, 2700)).toEqual({ compose: [], keep: [] })
+})
+
+test('a 900 pixel visible band composes only the visible papers and its margin', () => {
+  const longPapers = Array.from({ length: 200 }, (_, index) => ({ page: index + 1, start: index * 1130, end: (index + 1) * 1130 }))
+  const composeMargin = 1
+  const viewport = 900
+  const window = printedPagesWindow(longPapers, 0, viewport, viewport * composeMargin, viewport * 3)
+  expect(window.compose.length).toBeLessThanOrEqual(Math.ceil((viewport * (1 + 2 * composeMargin)) / 1130) + 1)
+  expect(window.compose.length).toBeLessThan(200)
 })
 
 test('facing pairing puts an LTR recto at inline-end', () => {

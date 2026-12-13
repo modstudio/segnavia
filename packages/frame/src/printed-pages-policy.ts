@@ -9,6 +9,26 @@ export interface PrintedPagesWindow {
   keep: number[]
 }
 
+export interface PrintedPagesHostBox {
+  top: number
+  bottom: number
+  scrollTop: number
+  clientHeight: number
+  scrollHeight: number
+}
+
+export interface PrintedPagesVisibleBox {
+  top: number
+  bottom: number
+}
+
+export function printedPagesVisibleBand(host: PrintedPagesHostBox, scroller: PrintedPagesVisibleBox): { scroll: number; viewport: number } {
+  if (host.scrollHeight > host.clientHeight) return { scroll: host.scrollTop, viewport: host.clientHeight }
+  const top = Math.max(host.top, scroller.top)
+  const bottom = Math.min(host.bottom, scroller.bottom)
+  return { scroll: Math.max(0, top - host.top + host.scrollTop), viewport: Math.max(0, bottom - top) }
+}
+
 export function printedPagesWindow(
   papers: readonly PaperExtent[],
   scroll: number,
@@ -16,8 +36,13 @@ export function printedPagesWindow(
   composeMargin: number,
   keepMargin: number,
 ): PrintedPagesWindow {
+  if (viewport <= 0) return { compose: [], keep: [] }
   const within = (paper: PaperExtent, margin: number) => paper.end >= scroll - margin && paper.start <= scroll + viewport + margin
-  const compose = papers.filter((paper) => within(paper, composeMargin)).map((paper) => paper.page)
+  const visible = papers.filter((paper) => within(paper, 0)).map((paper) => paper.page)
+  const visiblePages = new Set(visible)
+  const compose = visible.concat(
+    papers.filter((paper) => !visiblePages.has(paper.page) && within(paper, composeMargin)).map((paper) => paper.page),
+  )
   const composing = new Set(compose)
   return {
     compose,

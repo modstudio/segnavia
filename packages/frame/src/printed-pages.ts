@@ -19,7 +19,6 @@ import {
   buildPrintedPagesDom,
   composePrintedPaper,
   type PrintedPaperState,
-  printedPaperExtents,
   refitPrintedPagesDom,
   renderPrintedPagesFailure,
   scrollToPrintedPaper,
@@ -27,6 +26,7 @@ import {
 import { type PreparedPrintedPages, preparePrintedPages } from './printed-pages-load.ts'
 import { PrintedPagesOptionsElement, positivePrintedPagesOption } from './printed-pages-options.ts'
 import { currentPrintedPage, printedPagesWindow } from './printed-pages-policy.ts'
+import { PrintedPagesViewport } from './printed-pages-viewport.ts'
 import { ReloadCoalescer } from './reload-coalescer.ts'
 import { fillsSlotValues } from './slot-render.ts'
 
@@ -51,6 +51,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   private composeCurrent: ((page: number) => void) | undefined
   private recordMapping: (page: number) => string | undefined = () => undefined
   private readonly resize = new ResizeObserver(() => this.refit())
+  private readonly viewport = new PrintedPagesViewport(this, () => this.onScroll())
   private readonly reloads = new ReloadCoalescer(
     { set: (callback, delay) => window.setTimeout(callback, delay), clear: (timer) => window.clearTimeout(timer as number) },
     () => void this.reload(),
@@ -132,7 +133,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   }
   connectedCallback(): void {
     if (!this.hasAttribute('unstyled')) ensureBaseStyle(this)
-    this.addEventListener('scroll', this.onScroll, { passive: true })
+    this.viewport.connect()
     window.addEventListener('message', this.onMessage)
     this.resize.observe(this)
     this.schedule()
@@ -140,7 +141,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   disconnectedCallback(): void {
     this.reloads.cancel()
     this.discardLoad()
-    this.removeEventListener('scroll', this.onScroll)
+    this.viewport.disconnect()
     window.removeEventListener('message', this.onMessage)
     this.resize.disconnect()
   }
@@ -238,13 +239,15 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
           origins: this.origins,
           profile: resolvePreflightProfile(this.profileValue),
           serveFrame: this.serveFrameValue,
-          failed: (reason) => renderPrintedPagesFailure(this, reason),
+          failed: (reason) => {
+            renderPrintedPagesFailure(this, reason)
+          },
         })
     }
     this.refit()
     this.updateWindow()
     this.updateCurrent(keepPage)
-    this.scrollIfMoved(keepPage)
+    if (currentPrintedPage(this.viewport.extents(this.papers.values()), this.scrollTop) !== keepPage) this.scrollToPage(keepPage)
   }
 
   private readonly onMessage = (event: MessageEvent) => {
@@ -275,20 +278,17 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.programmaticScrollTop = undefined
     this.updateCurrent()
   }
-  private extents() {
-    return printedPaperExtents(this, this.papers.values())
-  }
   private updateWindow(): void {
     if (!this.papers.size) return
-    const viewport = this.clientHeight
+    const { scroll, viewport } = this.viewport.band()
     const policy = printedPagesWindow(
-      this.extents(),
-      this.scrollTop,
+      this.viewport.extents(this.papers.values()),
+      scroll,
       viewport,
       viewport * this.composeMarginValue,
       viewport * this.keepMarginValue,
     )
-    for (const page of policy.compose) this.composeCurrent?.(page)
+    this.viewport.composeInTasks(policy.compose, this.composeCurrent)
     const keep = new Set(policy.keep)
     for (const state of this.papers.values())
       if (!keep.has(state.page)) {
@@ -312,10 +312,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.programmaticScrollTop = scrollToPrintedPaper(this, this.papers, page)
     this.updateCurrent(page)
   }
-  private scrollIfMoved(page: number): void {
-    if (currentPrintedPage(this.extents(), this.scrollTop) !== page) this.scrollToPage(page)
-  }
-  private updateCurrent(page = currentPrintedPage(this.extents(), this.scrollTop) ?? this.currentPage): void {
+  private updateCurrent(page = currentPrintedPage(this.viewport.extents(this.papers.values()), this.scrollTop) ?? this.currentPage): void {
     const next = Math.max(1, Math.min(this.count || 1, page))
     if (next !== this.currentPage) {
       this.currentPage = next
@@ -335,6 +332,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.currentRecord = undefined
     this.reloadAnchor = undefined
     this.composeCurrent = undefined
+    this.viewport.cancelCompose()
     this.appliedGeneration = 0
     this.fontFailureGeneration = undefined
     this.papers.clear()
