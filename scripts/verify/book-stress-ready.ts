@@ -1,8 +1,5 @@
 import type { FrameLocator, Page } from 'playwright-core'
 
-// The slowest measured 439-page composition took 413 ms (headless_shell 1194); the bound leaves
-// headroom for slower CI machines while still failing a repagination that grows out of proportion.
-export const REPAGINATE_BOUND_MS = 5_000
 export const LARGE_BOOK_WAIT_MS = 20_000
 
 export interface CollectedComposeProgress {

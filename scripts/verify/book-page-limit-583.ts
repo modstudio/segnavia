@@ -30,7 +30,7 @@ export async function verifyPageLimit583(h: Harness): Promise<void> {
   const raised = await outcome(h, 'book-page-limit-583-raised.html')
   h.check(
     'a 583-page book composes when the host page limit is raised to 600',
-    raised.failure === null && raised.pages === 583,
+    raised.failure === null && raised.pages === 583 && raised.composedMs !== undefined && raised.composedMs > 0,
     JSON.stringify(raised),
   )
 }
