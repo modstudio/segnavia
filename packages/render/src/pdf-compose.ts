@@ -32,12 +32,34 @@ export interface ImposedPdfPiece {
   key: string
   name: string
   bytes: Uint8Array
+  sourcePage?: number
   placements: PiecePlacement[]
 }
 
 export interface ImposedPdfSide {
   boxes: ImpositionSideBoxes
   marks?: ImpositionSideMarks
+}
+
+async function embedPieces(output: PDFDocument, pieces: ImposedPdfPiece[]): Promise<Map<string, PDFEmbeddedPage>> {
+  const embedded = new Map<string, PDFEmbeddedPage>()
+  const sources = new Map<Uint8Array, ImposedPdfPiece[]>()
+  for (const piece of pieces) {
+    const sourcePieces = sources.get(piece.bytes) ?? []
+    sourcePieces.push(piece)
+    sources.set(piece.bytes, sourcePieces)
+  }
+  for (const [bytes, sourcePieces] of sources) {
+    const source = await loadPdf(bytes)
+    const pages = sourcePieces.map((piece) => piece.sourcePage ?? 0)
+    const sourceEmbedded = await output.embedPdf(source, pages)
+    for (const [index, piece] of sourcePieces.entries()) {
+      const page = sourceEmbedded[index]
+      if (!page) throw new Error(`${piece.name} has no PDF page ${String((piece.sourcePage ?? 0) + 1)}.`)
+      embedded.set(piece.key, page)
+    }
+  }
+  return embedded
 }
 
 function drawImposedSide(
@@ -84,8 +106,7 @@ export async function composeImposedPdf(
   progress?: (done: number, total: number) => void,
 ): Promise<Uint8Array> {
   const output = await createPdf()
-  const embedded = new Map<string, PDFEmbeddedPage>()
-  for (const piece of pieces) embedded.set(piece.key, await embedOnePage(output, piece.bytes, piece.name))
+  const embedded = await embedPieces(output, pieces)
   const total = imposed.papers * sides.length
   let done = 0
   for (let paperIndex = 0; paperIndex < imposed.papers; paperIndex += 1) {

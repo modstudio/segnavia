@@ -1,14 +1,11 @@
 import {
-  Imposition,
+  type Imposition,
   impose,
   impositionBoxes,
   impositionMarks,
-  isPrintedPageIdentityImposition,
-  mixedImpositionGeometryRefusal,
   type OutlineSource,
   type Print,
   printBoxes,
-  printedSectionPapers,
   printPadding,
   printProperties,
   sharedImpositionPress,
@@ -21,6 +18,7 @@ import { inputRefusalLedger, refuseOrContinue } from './input-refusal-ledger.ts'
 import { type ComposedRenderOptions, innerLimits } from './options.ts'
 import type { PrintResult } from './overflow.ts'
 import { groupPieces, type PieceGeometry, pieceGeometry } from './pages-imposition.ts'
+import { pagesPdfImposition, renderPrintedImpositionPdf } from './pages-pdf-printed-imposition.ts'
 import { composeImposedPdf } from './pdf-compose.ts'
 import { pdfBox, pt } from './pdf-geometry.ts'
 import { joinPdfs } from './pdf-join.ts'
@@ -244,23 +242,6 @@ async function renderUnimposedPagesPdf(
   return { output, refused }
 }
 
-function parsePagesImposition(pages: (HtmlPage | PrintedHtmlPage)[], opts: RenderPagesPdfOptions): Imposition {
-  const imposition = Imposition.parse(opts.imposition)
-  for (const page of pages) {
-    if (!isPrintedHtmlPage(page)) continue
-    const refusal = mixedImpositionGeometryRefusal(printedSectionPapers(page))
-    if (refusal) throw new RenderRefusedError(refusal)
-  }
-  const geometryRefusal = mixedImpositionGeometryRefusal(pages)
-  if (geometryRefusal) throw new RenderRefusedError(geometryRefusal)
-  if (opts.preferCssPageSize) {
-    throw new RenderRefusedError(
-      'Pages in an imposition take their size from its paper. Remove preferCssPageSize, or remove the imposition, to clear this refusal.',
-    )
-  }
-  return imposition
-}
-
 interface RenderedPagesPdf {
   output?: Uint8Array
   refused: InputRefusal[]
@@ -318,14 +299,14 @@ async function renderPagesPdfPass(
   const pages = inputs.map(({ page }) => page)
   if (pages.length === 0 && ledger.entries().length > 0) throw new RenderInputsRefusedError(ledger.entries())
   if (pages.length === 0) throw new RenderRefusedError('There is nothing to render. Pass at least one page to clear this refusal.')
-  if (!opts.imposition) return renderUnimposedPagesPdf(inputs, slots, opts, services, ledger.entries())
-  const imposition = parsePagesImposition(pages, opts)
+  const imposition = pagesPdfImposition(pages, opts)
+  if (!imposition) return renderUnimposedPagesPdf(inputs, slots, opts, services, ledger.entries())
   const printed = pages.filter((page) => page.printedPages)
   if (printed.length > 0) {
-    if (printed.some((page) => !page.print || !isPrintedPageIdentityImposition(page.print, imposition))) {
-      throw new RenderRefusedError(
-        'Printed pages could not establish one unchanged page per paper under this imposition; print without imposition to clear this refusal.',
-      )
+    if (printed.length === pages.length) {
+      const composed = await renderPrintedImpositionPdf(inputs, slots, imposition, opts, services)
+      if (!composed.output) return retryImposition(inputs, slots, opts, services, ledger, composed.refused, remainingPasses)
+      return completed(await services.finish(composed.output, opts), ledger, inputs.length, opts)
     }
     const tagged = pagesTagged(
       pages.map(isPrintedHtmlPage),

@@ -309,7 +309,7 @@ test('an imposed fluid letter piece whose printed page was snapped is drawn at s
   expect(scale.y).toBe(1)
 })
 
-test('pagesPdf refuses a non-identity imposition for printed pages with its remedy', async () => {
+test('pagesPdf refuses a render-call imposition whose cell differs from a printed page', async () => {
   const page = Page.parse({
     html: '<p>Flow</p>',
     print: { paper: 'letter' },
@@ -326,7 +326,10 @@ test('pagesPdf refuses a non-identity imposition for printed pages with its reme
       finish: async (pdf) => pdf,
     },
   )
-  await expect(render).rejects.toThrow('print without imposition to clear this refusal')
+  await expect(render).rejects.toThrow(
+    "Page 1 is 215.9 mm × 279.4 mm but the imposition's cell is 100 mm × 279.4 mm. " +
+      "Set the cell to the page's paper, or change the page's paper.",
+  )
 })
 
 test('identity-imposed mixed pages use their routes with all parts untagged (mutation: tag the printed neighbor)', async () => {

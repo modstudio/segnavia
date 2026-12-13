@@ -35,7 +35,7 @@ export async function renderPagesPdfOperation(
   const stages = renderProgressStages({
     compose: preparedInputs.accepted.some(({ page }) => Boolean(page.printedPages)),
     set: true,
-    impose: Boolean(parsedOptions.imposition),
+    impose: Boolean(parsedOptions.imposition) || preparedInputs.accepted.some(({ page }) => Boolean(page.imposition)),
     finish: true,
   })
   const progress = renderProgressReporter(parsedOptions.progress, stages)
