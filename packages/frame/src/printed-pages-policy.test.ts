@@ -33,13 +33,26 @@ test('the visible band follows the screen for auto-height hosts and the host for
   })
 })
 
-test('an off-screen host has an empty band and composes no papers', () => {
-  const band = printedPagesVisibleBand(
+test('off-screen hosts compose and keep papers inside their margins', () => {
+  const below = printedPagesVisibleBand(
     { top: 1000, bottom: 41_000, scrollTop: 0, clientHeight: 40_000, scrollHeight: 40_000 },
     { top: 0, bottom: 900 },
   )
-  expect(band).toEqual({ scroll: 0, viewport: 0 })
-  expect(printedPagesWindow(papers, band.scroll, band.viewport, 900, 2700)).toEqual({ compose: [], keep: [] })
+  expect(below).toEqual({ scroll: -1000, viewport: 900 })
+  expect(printedPagesWindow(papers, below.scroll, below.viewport, 100, 0).compose).toEqual([1])
+
+  const past = printedPagesVisibleBand(
+    { top: -1000, bottom: 39_000, scrollTop: 0, clientHeight: 40_000, scrollHeight: 40_000 },
+    { top: 0, bottom: 900 },
+  )
+  expect(past).toEqual({ scroll: 1000, viewport: 900 })
+  expect(printedPagesWindow(papers, past.scroll, past.viewport, 0, 900)).toEqual({ compose: [], keep: [2, 3, 4, 5, 6] })
+})
+
+test('a zero-height visible band composes nothing when its zero margins fall between papers', () => {
+  const band = printedPagesVisibleBand({ top: 0, bottom: 600, scrollTop: 0, clientHeight: 600, scrollHeight: 600 }, { top: 95, bottom: 95 })
+  expect(band).toEqual({ scroll: 95, viewport: 0 })
+  expect(printedPagesWindow(papers, band.scroll, band.viewport, 0, 0)).toEqual({ compose: [], keep: [] })
 })
 
 test('a 900 pixel visible band composes only the visible papers and its margin', () => {

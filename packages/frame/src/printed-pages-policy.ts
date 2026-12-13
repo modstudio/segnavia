@@ -24,9 +24,7 @@ export interface PrintedPagesVisibleBox {
 
 export function printedPagesVisibleBand(host: PrintedPagesHostBox, scroller: PrintedPagesVisibleBox): { scroll: number; viewport: number } {
   if (host.scrollHeight > host.clientHeight) return { scroll: host.scrollTop, viewport: host.clientHeight }
-  const top = Math.max(host.top, scroller.top)
-  const bottom = Math.min(host.bottom, scroller.bottom)
-  return { scroll: Math.max(0, top - host.top + host.scrollTop), viewport: Math.max(0, bottom - top) }
+  return { scroll: scroller.top - host.top + host.scrollTop, viewport: scroller.bottom - scroller.top }
 }
 
 export function printedPagesWindow(
@@ -36,7 +34,6 @@ export function printedPagesWindow(
   composeMargin: number,
   keepMargin: number,
 ): PrintedPagesWindow {
-  if (viewport <= 0) return { compose: [], keep: [] }
   const within = (paper: PaperExtent, margin: number) => paper.end >= scroll - margin && paper.start <= scroll + viewport + margin
   const visible = papers.filter((paper) => within(paper, 0)).map((paper) => paper.page)
   const visiblePages = new Set(visible)
