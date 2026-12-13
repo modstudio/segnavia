@@ -2854,9 +2854,10 @@ sections and conditions onto `Document`.
 `<segnavia-printed-pages>` is the headless screen viewer for a printed
 document. It measures the document once, gives every paper its full
 `paperViewport` box immediately, and composes only papers near the part of
-it that is visible: its own scroll viewport when it scrolls, otherwise the
-visible box of its nearest scrolling ancestor or the window, so a viewer that
-grows to its content and scrolls with the page stays windowed. Visible papers
+it that is visible. The viewer uses its own box when it scrolls or when its
+block size does not grow with its content. Otherwise it uses the visible box
+of its nearest scrolling ancestor across shadow roots, or the window, for
+windowing, navigation and page fitting alike. Visible papers
 compose first, one per task, so the page stays responsive while the rest
 fill in. Composed papers remain mounted through a larger keep window. The
 viewer owns paper and spread navigation, while `recordFor(page)` is the host's
