@@ -112,7 +112,7 @@ export const BASE_CSS = `
 :where(segnavia-printed-pages:not([unstyled]) .segnavia-printed-pages__spread){position:relative;margin-inline:auto}
 :where(segnavia-printed-pages:not([unstyled])[dir="ltr"] .segnavia-printed-pages__spread-content){display:flex;flex-direction:row;transform-origin:0 0}
 :where(segnavia-printed-pages:not([unstyled])[dir="rtl"] .segnavia-printed-pages__spread-content){display:flex;flex-direction:row;transform-origin:100% 0}
-:where(segnavia-printed-pages:not([unstyled]) .segnavia-printed-pages__paper[data-page]){position:relative;flex:none;background:var(--segnavia-paper,#fff)}
+:where(segnavia-printed-pages:not([unstyled]) .segnavia-printed-pages__paper){position:relative;flex:none;background:var(--segnavia-paper,#fff)}
 :where(segnavia-printed-pages:not([unstyled]) .segnavia-printed-pages__paper iframe){position:absolute;inset:0;display:block;border:0;inline-size:100%;block-size:100%}
 :where(segnavia-printed-pages:not([unstyled]) [part~="failure"]){position:sticky;inset-block-start:0;color:var(--segnavia-failure,currentColor)}
 :where(segnavia-book:not([unstyled])){display:block;overflow:hidden}
@@ -134,6 +134,9 @@ ${OUTLINE_HEADING_BASE_CSS}
 :where(segnavia-document:not([unstyled]) .segnavia-document__sheet > segnavia-page){position:absolute;inset:0;inline-size:100%;block-size:100%}
 :where(segnavia-document:not([unstyled]) .segnavia-document__number){margin-block-start:8px;color:var(--segnavia-document-number,currentColor);unicode-bidi:isolate}
 :where([data-presenting]),:where(:host([data-presenting])){position:fixed;inset-block:0;inset-inline:0;z-index:2147483647;background:var(--segnavia-backdrop,#111);overflow:auto}
+:where(segnavia-printed-pages:not([unstyled]) .segnavia-printed-pages__cell){position:absolute;overflow:hidden}
+:where(segnavia-printed-pages:not([unstyled]) .segnavia-paper__marks){position:absolute;inset:0;inline-size:100%;block-size:100%}
+:where(segnavia-printed-pages:not([unstyled]) .segnavia-paper__marks){pointer-events:none;stroke:var(--segnavia-mark,#000);fill:none}
 `
 
 // Adds styles once to the document, or to the shadow root an element lives

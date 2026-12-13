@@ -12,6 +12,15 @@ Placement-capable surfaces use `placements.resolve` to ask the host for placed a
 
 Printing accepts `inline` to let the host turn a slide image path into loadable content.
 
+`<segnavia-printed-pages>` keeps `pageCount` as the number of composed pages and
+exposes the read-only `sheetCount`. When its Document declares an imposition,
+the viewer presents each printed side with `part="sheet"`; imposed placements
+inside it use `part="cell"`. The `page` event detail is `{ page, pageCount,
+sheet, sheetCount }`, where `sheet` is the physical sheet in view. Sheet slots
+are ordered front then back per physical sheet. They identify their navigable
+slot with `data-slot`, physical sheet with `data-sheet`, and printed side with
+`data-side`; each cell's `data-page` is the composed page it holds.
+
 See the [architecture guide](../../docs/architecture.md) for the full design.
 
 ## Entry points

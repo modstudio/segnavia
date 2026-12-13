@@ -1,35 +1,28 @@
-import {
-  type Document,
-  type DocumentInput,
-  pageOrPrintedFromDocument,
-  printedPageViewport,
-  resolveBrand,
-  resolvePreflightProfile,
-} from '@segnavia/format'
-import { parseDocument, printedPageDirection, resolveEdition } from '@segnavia/html'
-import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
-import { resolvePageDayLoad } from './as-of-slots.ts'
+import { type Document, type DocumentInput, resolvePreflightProfile } from '@segnavia/format'
+import { parseDocument, resolveEdition } from '@segnavia/html'
+import { captureAsOfLoad } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
-import { dispatchFontFailures, dispatchPreflight, MESSAGE, messageFrom } from './bridge.ts'
 import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { upgradeProperties } from './element-properties.ts'
 import type { PageParseOption } from './page-parse-options-element.ts'
-import { PRINTED_SLOT_REFUSAL } from './page-printed.ts'
 import { PrintedPagesComposeTasks } from './printed-pages-compose-tasks.ts'
-import {
-  buildPrintedPagesDom,
-  composePrintedPaper,
-  type PrintedPaperState,
-  refitPrintedPagesDom,
-  renderPrintedPagesFailure,
-  scrollToPrintedPaper,
-} from './printed-pages-dom.ts'
-import { type PreparedPrintedPages, preparePrintedPages } from './printed-pages-load.ts'
+import { type PrintedPaperState, refitPrintedPagesDom, renderPrintedPagesFailure, scrollToPrintedSlot } from './printed-pages-dom.ts'
+import type { PreparedPrintedPages } from './printed-pages-load.ts'
+import { handlePrintedPagesMessage } from './printed-pages-message.ts'
 import { PrintedPagesOptionsElement, positivePrintedPagesOption } from './printed-pages-options.ts'
 import { printedPagesWindow } from './printed-pages-policy.ts'
+import { preparePrintedPagesDocument } from './printed-pages-prepare.ts'
+import {
+  buildPrintedPagesView,
+  clearPendingPrintedFrames,
+  type PrintedSheetState,
+  printedPagesRecordPage,
+  releasePrintedPagesOutside,
+  sheetPage,
+  viewSlotForPage,
+} from './printed-pages-sheets.ts'
 import { PrintedPagesViewport } from './printed-pages-viewport.ts'
 import { ReloadCoalescer } from './reload-coalescer.ts'
-import { fillsSlotValues } from './slot-render.ts'
 
 export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   static {
@@ -45,7 +38,10 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   private appliedGeneration = 0
   private fontFailureGeneration: number | undefined
   private currentPage = 1
+  private currentSlot = 1
   private count = 0
+  private sheetCountValue = 0
+  private sheets: Map<number, PrintedSheetState> | undefined
   private currentRecord: string | undefined
   private reloadAnchor: number | undefined
   private programmaticScrollTop: number | undefined
@@ -104,6 +100,9 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   get pageCount(): number {
     return this.count
   }
+  get sheetCount(): number {
+    return this.sheetCountValue
+  }
   get record(): string | undefined {
     return this.currentRecord
   }
@@ -112,7 +111,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
   }
   set recordFor(value: (page: number) => string | undefined) {
     this.recordMapping = value
-    this.updateCurrent(this.currentPage)
+    this.updateCurrent(viewSlotForPage(this.sheets, this.currentPage), this.currentPage)
     this.schedule()
   }
   protected printedPagesReload(): void {
@@ -154,14 +153,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.navigate(this.layoutValue === 'facing' ? -2 : -1)
   }
   goToRecord(id: string): void {
-    for (let page = 1; page <= this.count; page++) {
-      if (this.recordMapping(page) !== id) continue
-      this.scrollToPage(page)
-      return
-    }
-    throw new RangeError(
-      `Cannot go to record ${JSON.stringify(id)} because it is unmapped; change recordFor or request a mapped record to clear this refusal.`,
-    )
+    this.scrollToPage(printedPagesRecordPage(this.count, this.recordMapping, id))
   }
 
   private schedule(): void {
@@ -184,95 +176,89 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.discardLoad()
     const generation = this.generation
     const asOfLoad = captureAsOfLoad(this)
-    for (const state of this.papers.values()) {
-      state.pending?.remove()
-      state.pending = undefined
-    }
+    clearPendingPrintedFrames(this.papers.values(), this.sheets?.values())
     const controller = new AbortController()
     this.abort = controller
     try {
-      const brand = document.brand === undefined ? undefined : await resolveBrand(document, this.brands?.source, controller.signal)
-      const source = pageOrPrintedFromDocument(document, brand)
-      if (fillsSlotValues(source.slots, this.slotsValue)) throw new Error(PRINTED_SLOT_REFUSAL)
       const profile = resolvePreflightProfile(this.profileValue)
-      const established = await Promise.resolve(resolvePageDayLoad(source, asOfLoad, this.slotsValue, controller.signal))
-      if (generation !== this.generation || controller.signal.aborted) return
-      dispatchAsof(this, established.day)
-      const prepared = await preparePrintedPages(source, {
+      const loaded = await preparePrintedPagesDocument(document, {
         signal: controller.signal,
-        motifs: this.motifsValue,
-        placements: this.placementsValue,
-        widths: this.widthsValue,
-        fonts: this.fontsValue,
-        css: this.css,
-        csp: this.cspExtra || undefined,
-        origins: this.origins,
-        profile,
-        day: established.day,
+        ...(this.brands?.source === undefined ? {} : { brandSource: this.brands.source }),
+        asOf: asOfLoad,
+        ...(this.slotsValue === undefined ? {} : { slots: this.slotsValue }),
+        prepare: {
+          ...(this.motifsValue === undefined ? {} : { motifs: this.motifsValue }),
+          ...(this.placementsValue === undefined ? {} : { placements: this.placementsValue }),
+          ...(this.widthsValue === undefined ? {} : { widths: this.widthsValue }),
+          ...(this.fontsValue === undefined ? {} : { fonts: this.fontsValue }),
+          css: this.css,
+          ...(this.cspExtra ? { csp: this.cspExtra } : {}),
+          origins: this.origins,
+          profile,
+          ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
+        },
         report: (report) => {
           if (generation === this.generation && !controller.signal.aborted)
             this.dispatchEvent(new CustomEvent('preflight', { detail: report, bubbles: true, composed: true }))
         },
-        serveFrame: this.serveFrameValue,
+        active: () => generation === this.generation,
+        dayTarget: this,
       })
-      if (generation !== this.generation || controller.signal.aborted) return
-      this.applyPrepared(prepared, generation, keepPage)
+      if (!loaded || generation !== this.generation || controller.signal.aborted) return
+      this.applyPrepared(loaded, generation, keepPage)
     } catch (error) {
       if (generation === this.generation && !controller.signal.aborted) renderPrintedPagesFailure(this, error)
     }
   }
 
   private applyPrepared(prepared: PreparedPrintedPages, generation: number, readingPage: number): void {
-    const viewport = printedPageViewport(prepared.page)
-    const direction = printedPageDirection(prepared.page)
     const keepPage = Math.min(readingPage, prepared.count)
-    const geometry = `${prepared.count}:${direction}:${viewport.width}:${viewport.height}:${this.layoutValue}`
-    if (this.dataset.geometry !== geometry) this.papers = buildPrintedPagesDom(this, prepared.count, direction, viewport, this.layoutValue)
-    this.dataset.geometry = geometry
+    const view = buildPrintedPagesView(this, prepared, {
+      generation,
+      currentGeometry: this.dataset.geometry,
+      current: { papers: this.papers, sheets: this.sheets },
+      layout: this.layoutValue,
+      compose: {
+        css: this.css,
+        ...(this.cspExtra ? { csp: this.cspExtra } : {}),
+        origins: this.origins,
+        profile: resolvePreflightProfile(this.profileValue),
+        ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
+        failed: (reason) => {
+          renderPrintedPagesFailure(this, reason)
+        },
+      },
+    })
+    this.dataset.geometry = view.geometry
+    this.papers = view.papers
+    this.sheets = view.sheets
     this.count = prepared.count
+    this.sheetCountValue = view.sheetCount
     this.appliedGeneration = generation
     renderPrintedPagesFailure(this)
     this.composeCurrent = (page) => {
-      const state = this.papers.get(page)
-      if (state)
-        composePrintedPaper(state, prepared, page, generation, {
-          css: this.css,
-          csp: this.cspExtra || undefined,
-          origins: this.origins,
-          profile: resolvePreflightProfile(this.profileValue),
-          serveFrame: this.serveFrameValue,
-          failed: (reason) => {
-            renderPrintedPagesFailure(this, reason)
-          },
-        })
+      view.compose(page)
     }
     this.refit()
     this.updateWindow()
-    this.updateCurrent(keepPage)
-    if (this.viewport.current(this.papers.values()) !== keepPage) this.scrollToPage(keepPage)
+    const keepSlot = viewSlotForPage(this.sheets, keepPage)
+    this.updateCurrent(keepSlot, keepPage)
+    if (this.viewport.current(this.papers.values()) !== keepSlot) this.scrollToPage(keepPage)
   }
 
   private readonly onMessage = (event: MessageEvent) => {
-    const state = [...this.papers.values()].find(
-      (item) => item.pending?.contentWindow === event.source || item.shown?.contentWindow === event.source,
-    )
-    if (!state) return
-    const frame = state.pending?.contentWindow === event.source ? state.pending : state.shown
-    if (!frame || Number(frame.dataset.generation) !== this.appliedGeneration) return
-    const message = messageFrom(event, frame, resolvePreflightProfile(this.profileValue))
-    if (message?.failures && this.fontFailureGeneration !== this.appliedGeneration) {
+    const reported = handlePrintedPagesMessage({
+      event,
+      host: this,
+      papers: this.papers.values(),
+      sheets: this.sheets?.values(),
+      generation: this.appliedGeneration,
+      fontFailuresReported: this.fontFailureGeneration === this.appliedGeneration,
+      profile: resolvePreflightProfile(this.profileValue),
+    })
+    if (reported) {
       this.fontFailureGeneration = this.appliedGeneration
-      dispatchFontFailures(this, message)
     }
-    if (dispatchPreflight(this, message)) return
-    if (message?.type === MESSAGE.composeFailure && message.text) return renderPrintedPagesFailure(this, new Error(message.text))
-    if (message?.type !== MESSAGE.ready || frame !== state.pending) return
-    state.shown?.remove()
-    frame.style.visibility = ''
-    state.shown = frame
-    state.pending = undefined
-    state.document = state.pendingDocument
-    state.pendingDocument = undefined
   }
   private readonly onScroll = () => {
     this.updateWindow()
@@ -292,33 +278,42 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     )
     this.composeTasks.schedule(policy.compose, this.composeCurrent)
     const keep = new Set(policy.keep)
-    for (const state of this.papers.values())
-      if (!keep.has(state.page)) {
-        state.shown?.remove()
-        state.pending?.remove()
-        state.shown = undefined
-        state.pending = undefined
-        state.pendingDocument = undefined
-        state.document = undefined
-        state.nonce = undefined
-      }
+    releasePrintedPagesOutside(this.papers.values(), this.sheets, keep)
   }
   private refit(): void {
     refitPrintedPagesDom(this, this.fitValue, this.zoomValue)
     this.updateWindow()
   }
   private navigate(delta: number): void {
+    if (this.sheets) {
+      const slot = this.viewport.current(this.papers.values()) ?? viewSlotForPage(this.sheets, this.currentPage)
+      if (slot !== undefined) this.scrollToSlot(Math.max(1, Math.min(this.papers.size, slot + Math.sign(delta))))
+      return
+    }
     this.scrollToPage(Math.max(1, Math.min(this.count, this.currentPage + delta)))
   }
   private scrollToPage(page: number): void {
-    this.programmaticScrollTop = scrollToPrintedPaper(this, this.papers, page)
-    this.updateCurrent(page)
+    const slot = viewSlotForPage(this.sheets, page)
+    if (slot !== undefined) this.scrollToSlot(slot, page)
   }
-  private updateCurrent(page = this.viewport.current(this.papers.values()) ?? this.currentPage): void {
-    const next = Math.max(1, Math.min(this.count || 1, page))
-    if (next !== this.currentPage) {
+  private scrollToSlot(slot: number, page?: number): void {
+    this.programmaticScrollTop = scrollToPrintedSlot(this, this.papers, slot)
+    this.updateCurrent(slot, page)
+  }
+  private updateCurrent(
+    slot = this.viewport.current(this.papers.values()) ?? viewSlotForPage(this.sheets, this.currentPage),
+    requestedPage?: number,
+  ): void {
+    const page = requestedPage ?? (slot === undefined ? undefined : this.sheets ? sheetPage(this.sheets, slot) : slot)
+    const next = Math.max(1, Math.min(this.count || 1, page ?? this.currentPage))
+    const moved = slot !== undefined && slot !== this.currentSlot
+    if (next !== this.currentPage || moved) {
       this.currentPage = next
-      this.dispatchEvent(new CustomEvent('page', { detail: { page: next, pageCount: this.count } }))
+      if (slot !== undefined) this.currentSlot = slot
+      const sheet = slot === undefined ? undefined : (this.sheets?.get(slot)?.sheet ?? slot)
+      this.dispatchEvent(
+        new CustomEvent('page', { detail: { page: next, pageCount: this.count, sheet, sheetCount: this.sheetCountValue } }),
+      )
     }
     const record = this.recordMapping(next)
     if (record !== this.currentRecord) {
@@ -330,7 +325,10 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.discardLoad()
     delete this.dataset.geometry
     this.count = 0
+    this.sheetCountValue = 0
+    this.sheets = undefined
     this.currentPage = 1
+    this.currentSlot = 1
     this.currentRecord = undefined
     this.reloadAnchor = undefined
     this.composeCurrent = undefined
@@ -339,7 +337,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
     this.papers.clear()
     this.replaceChildren()
     renderPrintedPagesFailure(this)
-    this.dispatchEvent(new CustomEvent('page', { detail: { page: 1, pageCount: 0 } }))
+    this.dispatchEvent(new CustomEvent('page', { detail: { page: 1, pageCount: 0, sheet: undefined, sheetCount: 0 } }))
     this.dispatchEvent(new CustomEvent('record', { detail: { record: undefined } }))
   }
   private discardLoad(): void {

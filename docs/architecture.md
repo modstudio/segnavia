@@ -1758,7 +1758,10 @@ kinds refuse the field. Browser `printPages`, `pagesPdf` and `pagePdf` read the 
 `documentImposition`, so a call that prints such a Document may leave out its own
 imposition; giving both is refused, and so are two inputs that declare different
 impositions. Pages on one imposition must agree on bleed and safe; a mismatch
-refuses, naming the page. When neither is given, a call holding a printed Document prints one page per
+refuses, naming the page. The printed-pages viewer presents that imposition as
+one slot per printed side at the sheet paper size, ordered front then back, with
+one composed-page frame at 100% in each placement and the sheet's paper marks.
+When neither is given, a call holding a printed Document prints one page per
 sheet of its paper, and a call of plain pages alone refuses until it passes an
 imposition.
 Its lengths are in one unit named once: millimeters, inches or points (72 to
@@ -2858,6 +2861,14 @@ viewer owns paper and spread navigation, while `recordFor(page)` is the host's
 explicit mapping from papers to records. Single and facing layouts preserve
 the document direction; fitting and zooming transform the paper geometry
 without changing the composed document.
+
+When the Document carries an imposition, each viewer slot is one printed side
+at the sheet paper size, ordered front then back per physical sheet. A slot
+holds one composed-page frame per placement and draws the sheet's paper marks;
+windowing composes the cells of nearby slots. `pageCount` remains the number of
+composed pages, the read-only `sheetCount` reports physical sheets, and the
+`page` event detail is `{ page, pageCount, sheet, sheetCount }`. Hosts may style
+the unstyled `sheet` and `cell` parts.
 
 The document model adds `BrandSource.brand` to resolve a brand by name;
 `layoutProvider` registers named work by phase and priority; `newId` mints node
