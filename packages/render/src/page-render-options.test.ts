@@ -104,6 +104,7 @@ const renderOptionSamples = {
     watermark: { text: 'Draft', opacity: 0.5 },
     plan,
     breaks: ['chapter-2'],
+    chunks: 'parts',
   },
   bookPlan: { ...sharedRenderDataSample, breaks: ['chapter-2'] },
   pagePdf: { ...pagePdfDataSample, pageList: { version: 1, pages: [{ first: 'word-1', last: 'word-20' }] } },

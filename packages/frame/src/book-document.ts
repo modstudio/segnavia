@@ -41,6 +41,7 @@ export function bookDocument(
     | 'preflightSeed'
     | 'progress'
     | 'progressCallback'
+    | 'only'
   > & { edition?: string },
 ): string {
   const document = resolveEdition(parseDocument(input), options.edition)
@@ -64,12 +65,13 @@ export function bookValueDocument(
     | 'preflightSeed'
     | 'progress'
     | 'progressCallback'
-  >,
+    | 'only'
+  > & { crossLinks?: boolean },
 ): string {
   if (book.mode !== 'paginated' || !book.page) {
     throw new PaginatedBookRefusedError('A paginated book document needs mode paginated and page; set both to clear this refusal.')
   }
-  const built = htmlBookDocument(book, { targets: true })
+  const built = htmlBookDocument(book, { targets: true, crossLinks: options.crossLinks })
   if (built.issues.length > 0) throw new PaginatedBookRefusedError(`The book cannot be printed: ${built.issues.join('; ')}.`)
   const view = bookViewFromHtml(book, built.html, bookOutlineSource(book, built))
   if (!view.pagination) throw new PaginatedBookRefusedError('A paginated book document could not resolve pagination.')

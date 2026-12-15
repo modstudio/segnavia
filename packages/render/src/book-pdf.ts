@@ -45,13 +45,13 @@ import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
 export { marginFactsFor, marginVariablePagesFor } from './book-margin-facts.ts'
 
-async function inspect(output: PrintResult<true>): Promise<PrintedPart> {
+async function inspect(output: PrintResult<true> & { destinations?: Map<string, BookDestination> }): Promise<PrintedPart> {
   const document = await loadPdf(output.bytes)
   return {
     bytes: output.bytes,
     overflow: output.overflow,
     pages: document.getPageCount(),
-    destinations: namedDestinations(document),
+    destinations: output.destinations ?? namedDestinations(document),
     ...(output.fontFamily ? { fontFamily: output.fontFamily } : {}),
     ...(output.fontFaceCss ? { fontFaceCss: output.fontFaceCss } : {}),
   }

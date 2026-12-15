@@ -42,6 +42,7 @@ import {
   markComposedOverflow,
   markFurnitureOverflow,
   markRegionOverflow,
+  type PageSelection,
   resolveRegionHeads,
   resolveRegionHeadsImplementation,
 } from './composer-dress.ts'
@@ -241,13 +242,20 @@ ${embedFunction('decideLayoutSettle', decideLayoutSettle)}
 ${embeddedBookPresentationFunctions()}`
 }
 
-export function selectedPageRefusal(only: number | null | undefined, pageCount: number): string | undefined {
+export function selectedPageRefusal(only: PageSelection, pageCount: number): string | undefined {
   if (only === null || only === undefined) return undefined
-  if (!Number.isInteger(only) || only < 1) {
+  if (typeof only === 'number' && (!Number.isInteger(only) || only < 1)) {
     return `page ${only} is outside the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
   }
-  if (only <= pageCount) return undefined
-  return `page ${only} is beyond the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
+  const first = typeof only === 'number' ? only : only.first
+  const last = typeof only === 'number' ? only : only.last
+  if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first) {
+    return `page range ${String(first)} through ${String(last)} is outside the composed run's ${pageCount} pages; pass an ordered range from 1 through ${pageCount} to clear this refusal`
+  }
+  if (last <= pageCount) return undefined
+  if (typeof only === 'number')
+    return `page ${only} is beyond the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
+  return `page range ${first} through ${last} is beyond the composed run's ${pageCount} pages; pass an ordered range from 1 through ${pageCount} to clear this refusal`
 }
 
 export function composerScript(configJson: string): string {

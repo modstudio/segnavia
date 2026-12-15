@@ -129,6 +129,11 @@ export const BookPdfOptionsSchema = unknownFirstRenderObject(
     watermark: watermarkSchema('bookPdf').optional(),
     plan: planSchema().optional(),
     breaks: breaksSchema('bookPdf'),
+    chunks: z
+      .literal('parts', {
+        error: "bookPdf options.chunks needs to be 'parts'; pass 'parts' or omit chunks to clear this refusal.",
+      })
+      .optional(),
   },
   'bookPdf options need to be an object; pass an options object to clear this refusal.',
 )

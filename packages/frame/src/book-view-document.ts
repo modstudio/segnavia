@@ -19,6 +19,7 @@ import { composerPageGeometries, composerPageRules } from './book-page-geometrie
 import { BOOK_LAYOUTS, BOOK_PAGE_ATTRIBUTE, bookPresentationScript, embeddedBookPresentationFunctions } from './book-presentation.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSED_ATTRIBUTE, composerScript, GALLEY_PRINT_CSS, type ScreenPresentation } from './composer.ts'
+import type { PageSelection } from './composer-dress.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { OUTLINE_HEADING_BASE_CSS } from './composer-tags.ts'
 import { declaredFontLoads } from './font-load.ts'
@@ -39,6 +40,7 @@ export interface PaginatedDocumentOptions {
   preflightSeed?: PreflightEntry[]
   progress?: boolean
   progressCallback?: string
+  only?: PageSelection
 }
 
 export function paginatedViewDocument(view: BookView, pagination: BookViewPagination, options: PaginatedDocumentOptions): string {
@@ -102,7 +104,7 @@ export function buildPaginatedViewDocument(
     },
     pageMarker: BOOK_PAGE_ATTRIBUTE,
     refusalSubject: 'The book',
-    only: null,
+    only: options.only ?? null,
     expectedCount: null,
     measure: false,
     savedPlans: true,

@@ -55,3 +55,24 @@ test.each([0, -1, 1.5])('refuses invalid selected page %p within the composed pl
     `page ${String(only)} is outside the composed run's 3 pages; pass a page from 1 through 3 to clear this refusal`,
   )
 })
+
+test('dresses an inclusive page range without changing its plan indices', async () => {
+  const placed: { page: string; index: number }[] = []
+  await dressPlanPagesImplementation(
+    { pages: ['first', 'second', 'third', 'fourth'] },
+    { first: 2, last: 3 },
+    () => {},
+    (_pages, page, index) => placed.push({ page, index }),
+    () => ({ setAttribute: () => {} }),
+    () => 0,
+    async () => {},
+    false,
+  )
+  expect(placed).toEqual([
+    { page: 'second', index: 1 },
+    { page: 'third', index: 2 },
+  ])
+  expect(selectedPageRefusal({ first: 2, last: 4 }, 3)).toBe(
+    "page range 2 through 4 is beyond the composed run's 3 pages; pass an ordered range from 1 through 3 to clear this refusal",
+  )
+})
