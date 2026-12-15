@@ -8,7 +8,7 @@ import {
   type PreflightPageFacts,
 } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
-import { type PaginateBookPage, type PaginateFlow, pageMarkRange, resolveHeadTemplate } from '@segnavia/layout'
+import { type PaginateBookPage, type PaginateFlow, type PlanSlice, pageMarkRange, resolveHeadTemplate } from '@segnavia/layout'
 import { overflowMode } from './composer-fill-policy.ts'
 import { decideProgressYield } from './composer-progress.ts'
 
@@ -16,12 +16,7 @@ interface ProgressPages {
   setAttribute(name: string, value: string): void
 }
 
-export interface PageRange {
-  first: number
-  last: number
-}
-
-export type PageSelection = number | PageRange | null | undefined
+export type PageSelection = number | PlanSlice | null | undefined
 
 export function selectedPageRefusal(only: PageSelection, pageCount: number): string | undefined {
   if (only === null || only === undefined) return undefined

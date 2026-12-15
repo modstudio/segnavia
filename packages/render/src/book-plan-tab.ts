@@ -1,4 +1,4 @@
-import type { ResolvedLimits, Plan as SavedPlan } from '@segnavia/format'
+import type { BookNumberingDivision, ResolvedLimits, Plan as SavedPlan } from '@segnavia/format'
 import type { Page as Tab } from 'playwright-core'
 import { z } from 'zod'
 import { parseBookRenderPlan } from './book-plan-parse.ts'
@@ -6,7 +6,7 @@ import { RenderRefusedError } from './errors.ts'
 
 export interface BookPlanTarget {
   page: number
-  folio: string
+  division: BookNumberingDivision
 }
 
 export interface ComposedBookPlan {
@@ -14,31 +14,30 @@ export interface ComposedBookPlan {
   targets: Record<string, BookPlanTarget>
 }
 
-const BookPlanTargets = z.record(z.string(), z.object({ page: z.number().int().positive(), folio: z.string() }))
+const MAX_BOOK_PLAN_TARGETS = 10_000
+
+function BookPlanTargets(pageLimit: number) {
+  return z
+    .record(
+      z.string().max(256),
+      z.object({ page: z.number().int().positive().max(pageLimit), division: z.enum(['frontMatter', 'body']) }),
+    )
+    .refine((targets) => Object.keys(targets).length <= MAX_BOOK_PLAN_TARGETS, {
+      message: `A composed Book may publish at most ${String(MAX_BOOK_PLAN_TARGETS)} page targets.`,
+    })
+}
 
 // A chapter can author its own plan carrier, so the composer's published one is the last.
-export function lastBookPlanText(root?: ParentNode): string | null | undefined {
-  return Array.from((root ?? document).querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
+export function lastBookCarrierText(selector: string, root?: ParentNode): string | null | undefined {
+  return Array.from((root ?? document).querySelectorAll(selector)).at(-1)?.textContent
 }
 
-export function lastBookTargetText(root?: ParentNode): string | null | undefined {
-  return Array.from((root ?? document).querySelectorAll('script[data-segnavia-targets]')).at(-1)?.textContent
-}
-
-function lastBookPlanTextInTab(): string | null | undefined {
-  return Array.from(document.querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
-}
-
-function lastBookTargetTextInTab(): string | null | undefined {
-  return Array.from(document.querySelectorAll('script[data-segnavia-targets]')).at(-1)?.textContent
-}
-
-export function parseBookPlanTargets(text: string | null | undefined): Record<string, BookPlanTarget> {
-  return BookPlanTargets.parse(JSON.parse(text ?? 'null'))
+export function parseBookPlanTargets(text: string | null | undefined, pageLimit: number): Record<string, BookPlanTarget> {
+  return BookPlanTargets(pageLimit).parse(JSON.parse(text ?? 'null'))
 }
 
 export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<SavedPlan> {
-  const text = await tab.evaluate(lastBookPlanTextInTab)
+  const text = await tab.evaluate(lastBookCarrierText, 'script[data-segnavia-plan]')
   try {
     return parseBookRenderPlan(JSON.parse(text ?? 'null'), limits)
   } catch (error) {
@@ -48,6 +47,16 @@ export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits,
 }
 
 export async function composedBookPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<ComposedBookPlan> {
-  const [plan, targetText] = await Promise.all([composedPlanFromTab(tab, limits), tab.evaluate(lastBookTargetTextInTab)])
-  return { plan, targets: parseBookPlanTargets(targetText) }
+  const [plan, targetText] = await Promise.all([
+    composedPlanFromTab(tab, limits),
+    tab.evaluate(lastBookCarrierText, 'script[data-segnavia-targets]'),
+  ])
+  try {
+    return { plan, targets: parseBookPlanTargets(targetText, limits.pages) }
+  } catch (error) {
+    throw new RenderRefusedError(
+      `The composed Book published invalid page targets: ${error instanceof Error ? error.message : String(error)} ` +
+        'shorten the Book or compute a new plan to clear this refusal.',
+    )
+  }
 }

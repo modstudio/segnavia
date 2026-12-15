@@ -82,3 +82,34 @@ test('keeps a body without top-level Parts as one chunk and offsets destination 
     ]),
   )
 })
+
+test("refuses chunks: 'parts' when the plan is empty", () => {
+  expect(() => bookPdfChunks({ frontMatter: [], body: [], endMatter: [] }, plan([]))).toThrow(
+    "bookPdf chunks: 'parts' needs a Book with planned pages; give the Book pages or omit chunks to clear this refusal.",
+  )
+})
+
+test('refuses a body Part with no planned page', () => {
+  const book = { frontMatter: [], body: [part('one', [item('one-a')]), part('two', [item('two-a')])], endMatter: [] }
+  expect(() => bookPdfChunks(book, plan([page('one', 'body')]))).toThrow(
+    'The chunk for body Part 2 has no planned page; compute a new plan or remove chunks to clear this refusal.',
+  )
+})
+
+test('refuses body content before the first top-level Part', () => {
+  const book = { frontMatter: [], body: [part('one', [item('one-a')])], endMatter: [] }
+  expect(() => bookPdfChunks(book, plan([page('unowned', 'body'), page('one', 'body')]))).toThrow(
+    'The first body Part starts on plan page 2, after body page 1; put every body section in a top-level Part or remove chunks to clear this refusal.',
+  )
+})
+
+test("refuses chunk coverage that does not equal the plan's pages", () => {
+  const book = {
+    frontMatter: [item('title')],
+    body: [part('one', []), part('two', []), part('three', [])],
+    endMatter: [],
+  }
+  expect(() =>
+    bookPdfChunks(book, plan([page('title', 'front'), page('one', 'body'), page('three', 'body'), page('two', 'body')])),
+  ).toThrow("The Book's 3 chunks cover 5 of 4 planned pages; compute a new plan or remove chunks to clear this refusal.")
+})

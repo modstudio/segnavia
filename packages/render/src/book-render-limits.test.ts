@@ -57,10 +57,10 @@ function longBook() {
 
 function composedTab(plan: Plan) {
   const published = JSON.stringify(plan)
-  const evaluations = [published, '{}']
   return {
     waitForFunction: async () => undefined,
-    evaluate: async (_function: unknown, argument?: unknown) => (argument === undefined ? evaluations.shift() : null),
+    evaluate: async (_function: unknown, argument?: unknown) =>
+      argument === 'script[data-segnavia-plan]' ? published : argument === 'script[data-segnavia-targets]' ? '{}' : null,
   } as never
 }
 

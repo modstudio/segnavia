@@ -2,6 +2,7 @@ import { type Book, bookPageGeometries, KEEP_WITH_CUSTOM_PROPERTY, pressBoxes, r
 import { PaginatedBookRefusedError } from '@segnavia/frame/book-document'
 import { StyleSheetRefusedError } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
+import type { BookPlanTarget } from './book-plan-tab.ts'
 import type { BookPdfChunk } from './book-pdf-chunks.ts'
 import { parseBookRenderPlan } from './book-plan-parse.ts'
 import { RenderRefusedError } from './errors.ts'
@@ -39,10 +40,10 @@ export function selectedPlanEntries<T>(items: readonly T[], chunk?: BookPdfChunk
   return selectedPlanItems(items, chunk).map((item, index) => ({ item, index: index + offset }))
 }
 
-export function chunkDocumentOptions(chunk?: BookPdfChunk, pageNumbers?: Readonly<Record<string, string>>): object {
+export function chunkDocumentOptions(chunk?: BookPdfChunk, pageTargets?: Readonly<Record<string, BookPlanTarget>>): object {
   return {
     ...(chunk === undefined ? {} : { only: chunk, sliceName: chunk.name }),
-    ...(pageNumbers === undefined ? {} : { pageNumbers }),
+    ...(pageTargets === undefined ? {} : { pageTargets }),
   }
 }
 

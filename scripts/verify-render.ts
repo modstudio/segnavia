@@ -326,6 +326,13 @@ try {
   verifyDeckRender(output, work, check)
   await verifyPressRender(renderer, work, check)
   await verifyBookRender(renderer, work, check)
+  if ('Bun' in globalThis) {
+    execFileSync(
+      'node',
+      ['--conditions=@segnavia/source', '--experimental-strip-types', '--no-warnings', 'scripts/verify/book-pdf-chunk-memory.ts'],
+      { stdio: 'inherit' },
+    )
+  }
   await verifyParentRegions(renderer, work, check)
 
   let imageProperties = ''

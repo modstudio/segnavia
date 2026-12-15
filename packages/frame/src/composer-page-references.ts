@@ -17,10 +17,10 @@ return index;
 };
 var pageForTarget=function(id,pages,authored){
 var element=document.getElementById(id);
-if(!element&&config.pageNumbers&&Object.hasOwn(config.pageNumbers,id))return config.pageNumbers[id];
-var index=targetPageIndex(id,pages);
+var published=!element&&config.pageTargets&&Object.hasOwn(config.pageTargets,id)?config.pageTargets[id]:undefined;
+var index=published?published.page-1:targetPageIndex(id,pages);
 if(index===undefined)return '';
-var division=pages[index].sequence==='front'?'frontMatter':'body';
+var division=published?published.division:(pages[index].sequence==='front'?'frontMatter':'body');
 var options={folioPrints:planFolios.folioPrints,division:division,authored:authored};
 var result=pageReferenceFolio(id,index+1,planFolios.folios,options);
 if(result.refusal){fail(result.refusal);return '';}return result.folio;
@@ -28,7 +28,7 @@ if(result.refusal){fail(result.refusal);return '';}return result.folio;
 var publishPageTargets=function(pages){var targets={};
 var nodes=document.querySelectorAll('[data-segnavia-galleys] [id]');
 for(var i=0;i<nodes.length;i++){var id=nodes[i].id;var index=targetPageIndex(id,pages);
-if(id&&index!==undefined)targets[id]={page:index+1,folio:planFolios.folios[index]||''};}
+if(id&&index!==undefined)targets[id]={page:index+1,division:pages[index].sequence==='front'?'frontMatter':'body'};}
 var carrier=document.createElement('script');carrier.type='application/json';carrier.setAttribute('data-segnavia-targets','');
 carrier.textContent=JSON.stringify(targets).replace(/</g,'\\u003c');document.body.append(carrier);};
 var pageReferences=function(){return document.querySelectorAll('${PAGE_REFERENCE_SELECTOR}');};

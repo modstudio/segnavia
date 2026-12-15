@@ -30,14 +30,16 @@ export async function printBookChunks(
   const output = await createPdf()
   const destinations = new Map<string, { page: number; x: number; y: number }>()
   const results: Omit<PrintResult<true>, 'bytes'>[] = []
+  const parts: { name: string; document: Awaited<ReturnType<typeof loadPdf>> }[] = []
   for (const chunk of chunks) {
     const { bytes, ...result } = await print(chunk)
     const document = await loadPdf(bytes)
     for (const [id, target] of offsetChunkDestinations([{ first: chunk.first, destinations: namedDestinations(document) }]))
       destinations.set(id, target)
-    await copyPdfParts(output, [{ name: `The ${chunk.name} chunk`, document }])
+    parts.push({ name: `The ${chunk.name} chunk`, document })
     results.push(result)
   }
+  await copyPdfParts(output, parts)
   rewriteBookLinks(output, 0, new Map(), destinations)
   writePlanFolios(output, plan.folios)
   const fontFamily = results.map((result) => result.fontFamily).find((value) => value !== undefined)

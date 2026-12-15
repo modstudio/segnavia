@@ -43,7 +43,7 @@ export function bookDocument(
     | 'progressCallback'
     | 'only'
     | 'sliceName'
-    | 'pageNumbers'
+    | 'pageTargets'
   > & { edition?: string },
 ): string {
   const document = resolveEdition(parseDocument(input), options.edition)
@@ -69,7 +69,7 @@ export function bookValueDocument(
     | 'progressCallback'
     | 'only'
     | 'sliceName'
-    | 'pageNumbers'
+    | 'pageTargets'
   >,
 ): string {
   if (book.mode !== 'paginated' || !book.page) {
@@ -77,12 +77,11 @@ export function bookValueDocument(
   }
   const flowIds =
     typeof options.only === 'object' && options.only !== null
-      ? new Set(options.plan?.pages.slice(options.only.first - 1, options.only.last).map((page) => page.flow))
+      ? new Set(options.plan.pages.slice(options.only.first - 1, options.only.last).map((page) => page.flow))
       : undefined
   const built = htmlBookDocument(book, {
     targets: true,
     ...(options.only === undefined ? {} : { crossLinks: true }),
-    ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
     ...(flowIds === undefined ? {} : { flowIds }),
   })
   if (built.issues.length > 0) throw new PaginatedBookRefusedError(`The book cannot be printed: ${built.issues.join('; ')}.`)

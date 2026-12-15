@@ -1,10 +1,9 @@
 import { type Book, type BookItem, isPart, type Plan } from '@segnavia/format'
+import type { PlanSlice } from '@segnavia/layout'
 import { RenderRefusedError } from './errors.ts'
 
-export interface BookPdfChunk {
+export interface BookPdfChunk extends PlanSlice {
   name: string
-  first: number
-  last: number
 }
 
 function flowIds(items: readonly BookItem[]): Set<string> {
@@ -29,7 +28,10 @@ function namedRange(name: string, first: number, last: number): BookPdfChunk | u
 }
 
 export function bookPdfChunks(book: Pick<Book, 'frontMatter' | 'body' | 'endMatter'>, plan: Plan): BookPdfChunk[] {
-  if (plan.pages.length === 0) return []
+  if (plan.pages.length === 0)
+    throw new RenderRefusedError(
+      "bookPdf chunks: 'parts' needs a Book with planned pages; give the Book pages or omit chunks to clear this refusal.",
+    )
   let frontLast = 0
   for (const [index, page] of plan.pages.entries()) if (page.sequence === 'front') frontLast = index + 1
   const endFirst = firstPageFor(plan, flowIds(book.endMatter))

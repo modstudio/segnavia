@@ -8,7 +8,7 @@ import { type PDFArray, type PDFDict, PDFDocument, PDFHexString, PDFName } from 
 import {
   awaitBookComposition,
   continuousBookNeedsScripts,
-  lastBookPlanText,
+  lastBookCarrierText,
   renderBrowserBookPdf,
   renderBrowserBookPlan,
   usesKeepWith,
@@ -135,7 +135,7 @@ test('bookPlan reads its published carrier after an authored plan carrier', () =
   const published = { textContent: '{"fingerprint":"published"}' }
   const root = { querySelectorAll: () => [authored, published] }
 
-  expect(lastBookPlanText(root as unknown as ParentNode)).toBe(published.textContent)
+  expect(lastBookCarrierText('script[data-segnavia-plan]', root as unknown as ParentNode)).toBe(published.textContent)
 })
 
 test('bookPdf labels a fresh paginated composition from its published plan', async () => {
@@ -167,7 +167,8 @@ test('bookPdf labels a fresh paginated composition from its published plan', asy
       render: async (setup) => {
         await setup.beforeOutput?.({
           waitForFunction: async () => undefined,
-          evaluate: async (_function: unknown, argument?: unknown) => (argument === undefined ? published : null),
+          evaluate: async (_function: unknown, argument?: unknown) =>
+            argument === 'script[data-segnavia-plan]' ? published : null,
         } as never)
         const document = await PDFDocument.create()
         const first = document.addPage([419.53, 595.28])

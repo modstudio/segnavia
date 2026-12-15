@@ -15,7 +15,7 @@ import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
 export type ChunkBookPrintOptions = ParsedBookPdfOptions & {
   chunk?: BookPdfChunk
-  pageNumbers?: Readonly<Record<string, string>>
+  pageTargets?: Readonly<Record<string, import('./book-plan-tab.ts').BookPlanTarget>>
 }
 
 interface ChunkBrowserServices {
@@ -64,11 +64,10 @@ export async function renderChunkedBrowserBookPdf(input: ChunkBrowserInput): Pro
   const { value: chunkBook, slots } = await fillBookForDay(book, day, undefined)
   const planned = await services.plan(chunkBook, options, fontCss, withTab, day, dependencies.progress)
   const plan = planned.plan
-  const pageNumbers = Object.fromEntries(Object.entries(planned.targets).map(([id, target]) => [id, target.folio]))
   const chunks = bookPdfChunks(chunkBook, plan)
   const layouts = await resolveRenderLayoutScripts(bookDocument(chunkBook).html)
   const printed = await printBookChunks(plan, chunks, (chunk) =>
-    services.print(chunkBook, slotsForDocument(slots, [bookSlotFrames(chunkBook).all]), { ...options, plan, chunk, pageNumbers }, layouts),
+    services.print(chunkBook, slotsForDocument(slots, [bookSlotFrames(chunkBook).all]), { ...options, plan, chunk, pageTargets: planned.targets }, layouts),
   )
   return renderBookPdf(
     chunkBook,

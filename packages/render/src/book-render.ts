@@ -52,7 +52,7 @@ import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
 import { RENDER_READY_BINDING, type RenderReadiness, renderReadiness } from './render-readiness.ts'
 import type { BookPlanOptions, ParsedBookPdfOptions } from './renderer.ts'
 
-export { composedPlanFromTab, lastBookPlanText } from './book-plan-tab.ts'
+export { composedPlanFromTab, lastBookCarrierText } from './book-plan-tab.ts'
 export { continuousBookNeedsScripts, usesKeepWith } from './book-render-support.ts'
 
 export async function awaitBookComposition(tab: Tab, preflight?: ParsedBookPdfOptions['preflight']): Promise<void> {
@@ -115,7 +115,7 @@ function bookSrcdoc(
   hostCss: string | undefined,
   marginLayer: boolean,
   resolvedLayoutScripts: readonly LoadedLayoutScript[],
-  options: BookSrcdocOptions & Pick<ChunkBookPrintOptions, 'pageNumbers'>,
+  options: BookSrcdocOptions & Pick<ChunkBookPrintOptions, 'pageTargets'>,
 ): string {
   const nonce = newNonce()
   if (book.mode === 'paginated')
@@ -132,7 +132,7 @@ function bookSrcdoc(
       preflightSeed: options.preflightSeed,
       progress: options.progress,
       progressCallback: options.progressCallback,
-      ...chunkDocumentOptions(options.only, options.pageNumbers),
+      ...chunkDocumentOptions(options.only, options.pageTargets),
     })
   return frameDocument(html, {
     scripts: marginLayer ? 'refuse' : book.scripts,
@@ -153,7 +153,7 @@ function bookCompositionOptions(options: ChunkBookPrintOptions) {
   return {
     ...renderProgressDocumentOptions(options.progress),
     ...(options.chunk === undefined ? {} : { only: options.chunk }),
-    ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
+    ...(options.pageTargets === undefined ? {} : { pageTargets: options.pageTargets }),
   }
 }
 

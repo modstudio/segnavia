@@ -17,6 +17,9 @@ HTML) measures fresh-process peaks over idle. On macOS it recorded 651 MB for
 planning, 1,037 MB for a single render and 823 MB for chunking: 20.6% less than
 the single render, but not yet 750 MB. The probe also prints Node and
 Chromium peaks plus per-stage Node memory so runtime changes remain visible.
+Run it outside the gate with
+`node --conditions=@segnavia/source --experimental-strip-types --no-warnings scripts/verify/book-pdf-chunk-memory.ts`;
+`bun run demo` also runs it once beside the chunk equivalence check.
 
 `renderer.deckVideo` lays the player out at the selected device width: the
 deck's width on desktop, 820 CSS pixels on tablet, or 390 on phone. Chromium

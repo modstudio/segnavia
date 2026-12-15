@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { DocumentInput } from '@segnavia/format'
 import type { Renderer } from '@segnavia/render'
-import { PDFDict, PDFDocument, PDFName } from 'pdf-lib'
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, type PDFObject } from 'pdf-lib'
 import { annotationDestinations, pdfOutlineItems, pdfPageLabels } from './book-pdf-readback.ts'
 
 type Check = (what: string, ok: boolean, detail?: string) => void
@@ -82,6 +82,42 @@ function same(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
+function structureFacts(document: PDFDocument): { elements: number; parents: number; missingPageParents: number[] } {
+  const root = document.catalog.lookup(PDFName.of('StructTreeRoot'), PDFDict)
+  const seen = new Set<PDFObject>()
+  let elements = 0
+  const visit = (object: PDFObject | undefined): void => {
+    if (!object || seen.has(object)) return
+    seen.add(object)
+    const resolved = document.context.lookup(object)
+    if (resolved instanceof PDFArray) {
+      for (let index = 0; index < resolved.size(); index += 1) visit(resolved.get(index))
+      return
+    }
+    if (!(resolved instanceof PDFDict)) return
+    if (resolved.lookupMaybe(PDFName.of('Type'), PDFName)?.toString() === '/StructElem') elements += 1
+    visit(resolved.get(PDFName.of('K')))
+  }
+  visit(root.get(PDFName.of('K')))
+  const parentKeys = new Set<number>()
+  const readParentTree = (object: PDFObject | undefined): void => {
+    if (!object) return
+    const tree = document.context.lookup(object, PDFDict)
+    const numbers = tree.lookupMaybe(PDFName.of('Nums'), PDFArray)
+    if (numbers) {
+      for (let index = 0; index < numbers.size(); index += 2) parentKeys.add(numbers.lookup(index, PDFNumber).asNumber())
+    }
+    const kids = tree.lookupMaybe(PDFName.of('Kids'), PDFArray)
+    if (kids) for (let index = 0; index < kids.size(); index += 1) readParentTree(kids.get(index))
+  }
+  readParentTree(root.get(PDFName.of('ParentTree')))
+  const missingPageParents = document.getPages().flatMap((page, index) => {
+    const parent = page.node.lookupMaybe(PDFName.of('StructParents'), PDFNumber)?.asNumber()
+    return parent === undefined || parentKeys.has(parent) ? [] : [index + 1]
+  })
+  return { elements, parents: parentKeys.size, missingPageParents }
+}
+
 export async function verifyBookPdfChunks(renderer: Renderer, work: string, check: Check): Promise<void> {
   const book = fixture()
   const singleBytes = await renderer.bookPdf(book, { effects: false })
@@ -109,5 +145,14 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
   check(
     'chunked Book cross-Part links resolve to the same pages as one print',
     same(annotationDestinations(chunked), annotationDestinations(single)) && !annotationDestinations(chunked).includes(-1),
+  )
+  const singleStructure = structureFacts(single)
+  const chunkedStructure = structureFacts(chunked)
+  check(
+    'chunked Book structure tree matches one print',
+    chunkedStructure.elements === singleStructure.elements &&
+      chunkedStructure.parents === singleStructure.parents &&
+      chunkedStructure.missingPageParents.length === 0,
+    `single ${JSON.stringify(singleStructure)}, chunked ${JSON.stringify(chunkedStructure)}`,
   )
 }

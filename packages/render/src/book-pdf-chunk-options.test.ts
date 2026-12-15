@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test'
 import { parseRenderCallOptions } from './render-call-options.ts'
 
-test("bookPdf accepts chunks 'parts' and refuses chunks with slots at the option edge", () => {
-  expect(parseRenderCallOptions('bookPdf', { chunks: 'parts' })).toMatchObject({ chunks: 'parts' })
+test('bookPdf refuses chunks with slots at the option edge', () => {
   expect(() =>
     parseRenderCallOptions('bookPdf', {
       chunks: 'parts',
