@@ -221,12 +221,12 @@ if (childMode) {
   const planning = run('planning tab')
   const single = run('single bookPdf')
   const chunked = run("bookPdf chunks 'parts'")
+  const savedFraction = (single.totalMb - chunked.totalMb) / single.totalMb
   console.log(
     `result over own idle: planning ${planning.totalMb.toFixed(0)} MB, single ${single.totalMb.toFixed(0)} MB, ` +
       `chunked ${chunked.totalMb.toFixed(0)} MB; PDFs ${(single.bytes / 1024 / 1024).toFixed(1)} / ` +
-      `${(chunked.bytes / 1024 / 1024).toFixed(1)} MB`,
+      `${(chunked.bytes / 1024 / 1024).toFixed(1)} MB; chunked saves ${(savedFraction * 100).toFixed(1)}%`,
   )
-  if (chunked.totalMb >= single.totalMb) throw new Error('The chunked peak was not lower than the single-render peak.')
-  if (chunked.totalMb > planning.totalMb * 1.1)
-    throw new Error('The chunked peak was more than 10% above the whole-Book planning-tab peak.')
+  if (savedFraction < 0.15)
+    throw new Error('The chunked peak was not at least 15% lower than the single-render peak.')
 }

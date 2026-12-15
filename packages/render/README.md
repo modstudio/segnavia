@@ -6,10 +6,17 @@ The host implements `assets` to answer approved document requests; `limits.asset
 
 For a large paginated Book, `renderer.bookPdf(book, { chunks: 'parts' })`
 plans the whole Book once and prints the front matter, each top-level body Part,
-and the end matter sequentially in separate tabs. The returned PDF keeps the
-whole Book's page labels, outline, Contents and cross-Part page references.
-Chunking does not accept a continuous Book, slots, a watermark, or a press
-layout. Omit `chunks` to use the unchanged single-print path.
+and the end matter sequentially in separate tabs. Each print tab loads only
+that chunk's flows and replays its slice of the whole-Book plan. The returned
+PDF keeps the whole Book's page labels, outline, Contents and cross-Part page
+references. Chunking does not accept a continuous Book, slots, a watermark,
+or a press layout. Omit `chunks` to use the unchanged single-print path.
+
+The repository's three-Part synthetic memory probe (about 931 KiB of source
+HTML) measures fresh-process peaks over idle. On macOS it recorded 651 MB for
+planning, 1,037 MB for a single render and 823 MB for chunking: 20.6% less than
+the single render, but not yet 750 MB. The probe also prints Node and
+Chromium peaks plus per-stage Node memory so runtime changes remain visible.
 
 `renderer.deckVideo` lays the player out at the selected device width: the
 deck's width on desktop, 820 CSS pixels on tablet, or 390 on phone. Chromium

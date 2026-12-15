@@ -1041,14 +1041,21 @@ only the presentation scale and does not paginate again.
 A host can pass `chunks: 'parts'` to `bookPdf` for a large paginated Book. The
 renderer first saves one whole-Book plan, then replays that plan in separate
 tabs for the front matter, each top-level body Part, and the end matter. Each
-tab dresses and prints only its inclusive page range and closes before the next
-opens. Assembly offsets the chunks' named destinations, resolves cross-chunk
-links, and writes the whole plan's single page-label tree and the Book's single
-outline. The saved plan therefore remains the authority for Contents numbers,
-page references, recto blanks, running furniture, and folios. Each chunk keeps
-its own embedded font subsets. Chunking is refused for a continuous Book and
-with slots, a watermark, or a press layout; omitting `chunks` keeps the normal
-single-print path.
+tab receives only its chunk's flows, dresses and prints its inclusive page
+range, and closes before the next opens. Assembly offsets the chunks' named
+destinations, resolves cross-chunk links, and writes the whole plan's single
+page-label tree and the Book's single outline. The saved plan therefore remains
+the authority for Contents numbers, page references, recto blanks, running
+furniture, and folios. Each chunk keeps its own embedded font subsets. Chunking
+is refused for a continuous Book and with slots, a watermark, or a press
+layout; omitting `chunks` keeps the normal single-print path.
+
+The synthetic three-Part memory probe runs planning, single rendering and
+chunking in fresh Node processes and samples their process trees over idle. A
+macOS run with about 931 KiB of source HTML recorded peaks of 651 MB, 1,037 MB
+and 823 MB respectively, so chunking saved 20.6% but did not reach 750 MB.
+The planning peak and per-stage Node memory remain informational; the probe's
+pass rule requires the chunked peak to be at least 15% below the single peak.
 
 Paginated print uses
 the server-safe `@segnavia/frame/book-document` entry, which embeds
