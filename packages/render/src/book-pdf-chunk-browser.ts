@@ -1,9 +1,10 @@
-import { type AsOfDay, type Book, type FontFailure, type Plan, usesPressLayout } from '@segnavia/format'
+import { type AsOfDay, type Book, type FontFailure, usesPressLayout } from '@segnavia/format'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
 import { bookDocument, type PreparedSlots } from '@segnavia/html'
 import { renderBookPdf } from './book-pdf.ts'
 import { printBookChunks } from './book-pdf-chunk-render.ts'
 import { type BookPdfChunk, bookPdfChunks } from './book-pdf-chunks.ts'
+import type { ComposedBookPlan } from './book-plan-tab.ts'
 import type { BrowserBookDependencies } from './book-render.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { PrintResult } from './overflow.ts'
@@ -12,7 +13,10 @@ import type { BookPlanOptions, ParsedBookPdfOptions } from './renderer.ts'
 import { slotsForDocument } from './slot-document.ts'
 import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
-export type ChunkBookPrintOptions = ParsedBookPdfOptions & { chunk?: BookPdfChunk }
+export type ChunkBookPrintOptions = ParsedBookPdfOptions & {
+  chunk?: BookPdfChunk
+  pageNumbers?: Readonly<Record<string, string>>
+}
 
 interface ChunkBrowserServices {
   plan(
@@ -22,7 +26,7 @@ interface ChunkBrowserServices {
     withTab: NonNullable<BrowserBookDependencies['withTab']>,
     day: AsOfDay,
     progress: BrowserBookDependencies['progress'],
-  ): Promise<Plan>
+  ): Promise<ComposedBookPlan>
   print(
     book: Book,
     slots: PreparedSlots,
@@ -58,11 +62,18 @@ export async function renderChunkedBrowserBookPdf(input: ChunkBrowserInput): Pro
   if (!withTab)
     throw new RenderRefusedError('bookPdf options.chunks needs browser tab support; open a browser renderer to clear this refusal')
   const { value: chunkBook, slots } = await fillBookForDay(book, day, undefined)
-  const plan = options.plan ?? (await services.plan(chunkBook, options, fontCss, withTab, day, dependencies.progress))
+  const planned = await services.plan(chunkBook, options, fontCss, withTab, day, dependencies.progress)
+  const plan = planned.plan
+  const pageNumbers = Object.fromEntries(Object.entries(planned.targets).map(([id, target]) => [id, target.folio]))
   const chunks = bookPdfChunks(chunkBook, plan)
   const layouts = await resolveRenderLayoutScripts(bookDocument(chunkBook).html)
   const printed = await printBookChunks(plan, chunks, (chunk) =>
-    services.print(chunkBook, slotsForDocument(slots, [bookSlotFrames(chunkBook).all]), { ...options, plan, chunk }, layouts),
+    services.print(
+      chunkBook,
+      slotsForDocument(slots, [bookSlotFrames(chunkBook).all]),
+      { ...options, plan, chunk, pageNumbers },
+      layouts,
+    ),
   )
   return renderBookPdf(
     chunkBook,

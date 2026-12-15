@@ -21,6 +21,11 @@ import { blockName, fieldRefusal, firstDifferingVariable, noteRefusal, pageRefus
 
 export type ReplayPlanResult = { ok: true; plan: BookPlan } | { ok: false; page: number; refusal: string }
 
+export interface PlanSlice {
+  first: number
+  last: number
+}
+
 function validatePageGeometry(measurements: Measurements, page: PlanPage, pageNumber: number): ReplayPlanResult | undefined {
   const flow = measurements.flows.find((candidate) => candidate.id === page.flow)
   const actual = flow?.pageGeometry
@@ -231,8 +236,49 @@ function replayPlanWithVersion(
   }
 }
 
+function replayPlanSliceWithVersion(
+  measurements: Measurements,
+  saved: SavedPlan,
+  slice: PlanSlice,
+  version: typeof PLAN_VERSION,
+): ReplayPlanResult {
+  for (let index = slice.first - 1; index < slice.last; index += 1) {
+    const page = saved.pages[index]
+    const pageNumber = index + 1
+    if (!page) return fieldRefusal(pageNumber, 'page', 'is outside the saved plan')
+    const invalid =
+      validateFlow(measurements, page, pageNumber) ??
+      validatePageGeometry(measurements, page, pageNumber) ??
+      validateStart(measurements, page, pageNumber) ??
+      validateWindows(measurements, page, pageNumber) ??
+      validateNotes(measurements, page, pageNumber)
+    if (invalid) return invalid
+    if (page.fingerprint !== pageFingerprint(measurements, page, saved.pages, index))
+      return fingerprintRefusal(measurements, saved, page, { pageNumber, pageIndex: index })
+  }
+  return {
+    ok: true,
+    plan: {
+      version,
+      pages: saved.pages,
+      folios: saved.folios,
+      folioPrints: saved.folioPrints,
+      numberingTotals: saved.numberingTotals,
+      total: saved.total,
+      documentFolios: saved.documentFolios,
+      documentTotal: saved.documentTotal,
+      recordTotals: saved.recordTotals,
+      records: saved.records,
+    },
+  }
+}
+
 export function replayPlan(measurements: Measurements, saved: SavedPlan, numbering: BookPlanNumbering): ReplayPlanResult {
   return replayPlanWithVersion(measurements, saved, numbering, PLAN_VERSION)
+}
+
+export function replayPlanSlice(measurements: Measurements, saved: SavedPlan, slice: PlanSlice): ReplayPlanResult {
+  return replayPlanSliceWithVersion(measurements, saved, slice, PLAN_VERSION)
 }
 
 export function savedPlanScript(): string {
@@ -266,6 +312,7 @@ export function savedPlanScript(): string {
     pageUnits,
     textVariablesForReplay,
     replayPlanWithVersion,
+    replayPlanSliceWithVersion,
   ]
   return `${functions.map((fn) => fn.toString()).join('\n')}
 var lineInWindow=${lineInWindow.name};
@@ -275,5 +322,9 @@ var savePlan=function(measurements,plan,numbering){return savePlanImplementation
 var replayPlanImplementation=${replayPlanWithVersion.name};
 var replayPlan=function(measurements,saved,numbering){return replayPlanImplementation(
   measurements,saved,numbering,${String(PLAN_VERSION)}
+);};
+var replayPlanSliceImplementation=${replayPlanSliceWithVersion.name};
+var replayPlanSlice=function(measurements,saved,slice){return replayPlanSliceImplementation(
+  measurements,saved,slice,${String(PLAN_VERSION)}
 );};`
 }

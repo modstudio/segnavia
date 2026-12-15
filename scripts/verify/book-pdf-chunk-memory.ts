@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import type { DocumentInput } from '@segnavia/format'
 import { openRenderer } from '@segnavia/render'
 import { chromiumPath } from '../chromium-path.ts'
@@ -81,48 +81,91 @@ function treeRssKb(root: number): number {
   return total
 }
 
-async function peak(label: string, work: () => Promise<Uint8Array>): Promise<{ bytes: Uint8Array; overBaseMb: number }> {
-  const base = treeRssKb(process.pid)
-  let top = base
-  let ownTop = 0
-  const sample = () => {
-    const all = treeRssKb(process.pid)
-    const own = Number(
+interface PeakResult {
+  nodeMb: number
+  chromiumMb: number
+  totalMb: number
+  bytes: number
+}
+
+async function peak(label: string, work: () => Promise<unknown>): Promise<PeakResult> {
+  const ownRss = () =>
+    Number(
       execFileSync('ps', ['-o', 'rss=', '-p', String(process.pid)])
         .toString()
         .trim(),
     )
-    top = Math.max(top, all)
+  const baseOwn = ownRss()
+  const baseChromium = treeRssKb(process.pid) - baseOwn
+  let ownTop = baseOwn
+  let chromiumTop = baseChromium
+  const sample = () => {
+    const all = treeRssKb(process.pid)
+    const own = ownRss()
     ownTop = Math.max(ownTop, own)
+    chromiumTop = Math.max(chromiumTop, all - own)
   }
   const timer = setInterval(sample, 50)
   const started = performance.now()
   try {
-    const bytes = await work()
-    return { bytes, overBaseMb: (top - base) / 1024 }
+    const result = await work()
+    sample()
+    const nodeMb = (ownTop - baseOwn) / 1024
+    const chromiumMb = (chromiumTop - baseChromium) / 1024
+    const bytes = typeof result === 'object' && result !== null && 'byteLength' in result ? Number(result.byteLength) : 0
+    return { nodeMb, chromiumMb, totalMb: nodeMb + chromiumMb, bytes }
   } finally {
     clearInterval(timer)
     sample()
     console.log(
-      `${label}: base ${(base / 1024).toFixed(0)} MB, peak ${(top / 1024).toFixed(0)} MB ` +
-        `(bun ${(ownTop / 1024).toFixed(0)}, chromium ${((top - ownTop) / 1024).toFixed(0)}), ` +
+      `${label}: over own idle Node ${((ownTop - baseOwn) / 1024).toFixed(0)} MB, ` +
+        `Chromium ${((chromiumTop - baseChromium) / 1024).toFixed(0)} MB, ` +
         `${String(Math.round(performance.now() - started))} ms`,
     )
   }
 }
 
 const input = book()
-console.log(`html bytes ~${(JSON.stringify(input).length / 1024).toFixed(0)} KiB, parts ${String(PARTS)}`)
-const renderer = await openRenderer({ executablePath: chromiumPath() })
-try {
-  const single = await peak('single bookPdf', () => renderer.bookPdf(input))
-  const chunked = await peak("bookPdf chunks 'parts'", () => renderer.bookPdf(input, { chunks: 'parts' }))
+const childMode = process.env['SEGNA_CHUNK_MEMORY_CHILD']
+if (childMode) {
+  const renderer = await openRenderer({ executablePath: chromiumPath() })
+  try {
+    const result = await peak(childMode, () => {
+      if (childMode === 'planning tab') return renderer.bookPlan(input)
+      if (childMode === 'single bookPdf') return renderer.bookPdf(input)
+      return renderer.bookPdf(input, { chunks: 'parts' })
+    })
+    console.log(`SEGNA_CHUNK_MEMORY_RESULT=${JSON.stringify(result)}`)
+  } finally {
+    await renderer.close()
+  }
+} else {
+  const runtime = process.release?.name === 'node' ? 'Node with --conditions=@segnavia/source' : 'Bun'
   console.log(
-    `result over base: single ${single.overBaseMb.toFixed(0)} MB, chunked ${chunked.overBaseMb.toFixed(0)} MB, ` +
-      `saved ${(single.overBaseMb - chunked.overBaseMb).toFixed(0)} MB; PDFs ${(single.bytes.length / 1024 / 1024).toFixed(1)} / ` +
-      `${(chunked.bytes.length / 1024 / 1024).toFixed(1)} MB`,
+    `runtime ${runtime}; html bytes ~${(JSON.stringify(input).length / 1024).toFixed(0)} KiB, parts ${String(PARTS)}`,
   )
-  if (chunked.overBaseMb >= single.overBaseMb) throw new Error('The chunked peak was not lower than the single-render peak.')
-} finally {
-  await renderer.close()
+  const run = (mode: string): PeakResult => {
+    const args = process.release?.name === 'node' ? ['--conditions=@segnavia/source', import.meta.filename] : [import.meta.filename]
+    const child = spawnSync(process.execPath, args, {
+      encoding: 'utf8',
+      env: { ...process.env, SEGNA_CHUNK_MEMORY_CHILD: mode },
+      stdio: ['inherit', 'pipe', 'inherit'],
+    })
+    process.stdout.write(child.stdout)
+    if (child.status !== 0) throw new Error(`${mode} child exited ${String(child.status)}.`)
+    const line = child.stdout.split('\n').find((entry) => entry.startsWith('SEGNA_CHUNK_MEMORY_RESULT='))
+    if (!line) throw new Error(`${mode} child did not report its peak.`)
+    return JSON.parse(line.slice('SEGNA_CHUNK_MEMORY_RESULT='.length)) as PeakResult
+  }
+  const planning = run('planning tab')
+  const single = run('single bookPdf')
+  const chunked = run("bookPdf chunks 'parts'")
+  console.log(
+    `result over own idle: planning ${planning.totalMb.toFixed(0)} MB, single ${single.totalMb.toFixed(0)} MB, ` +
+      `chunked ${chunked.totalMb.toFixed(0)} MB; PDFs ${(single.bytes / 1024 / 1024).toFixed(1)} / ` +
+      `${(chunked.bytes / 1024 / 1024).toFixed(1)} MB`,
+  )
+  if (chunked.totalMb >= single.totalMb) throw new Error('The chunked peak was not lower than the single-render peak.')
+  if (chunked.totalMb > planning.totalMb * 1.1)
+    throw new Error('The chunked peak was more than 10% above the whole-Book planning-tab peak.')
 }

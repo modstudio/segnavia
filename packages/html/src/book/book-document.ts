@@ -426,7 +426,9 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const visible = sections.filter((section) => options.part === undefined || bookPrintPart(section.info.division) === options.part)
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
-  const visibleRoots = continuingFlowRoots(visible)
+  const visibleRoots = continuingFlowRoots(visible).filter(
+    (section) => options.flowIds === undefined || options.flowIds.has(section.node.attribs['data-segnavia-flow'] ?? ''),
+  )
   const document = parse('') as Document
   document.children =
     requestedBuild === 'galley'

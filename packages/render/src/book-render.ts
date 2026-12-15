@@ -24,7 +24,8 @@ import { bookDocument, type PreparedSlots } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
 import { bookPageCss, renderBookPdf } from './book-pdf.ts'
 import { type ChunkBookPrintOptions, refuseUnsupportedChunks, renderChunkedBrowserBookPdf } from './book-pdf-chunk-browser.ts'
-import { composedPlanFromTab } from './book-plan-tab.ts'
+import { composedPlanFromTab, type ComposedBookPlan } from './book-plan-tab.ts'
+import { browserBookPlanDetails } from './book-plan-browser.ts'
 import {
   continuousBookNeedsScripts,
   paginatedBookWidth,
@@ -49,8 +50,6 @@ import { composeProgressReport, type RenderProgressReporter, renderProgressDocum
 import { resolveRenderLayoutScripts } from './render-layout-scripts.ts'
 import { RENDER_READY_BINDING, type RenderReadiness, renderReadiness } from './render-readiness.ts'
 import type { BookPlanOptions, ParsedBookPdfOptions } from './renderer.ts'
-import { slotsForDocument } from './slot-document.ts'
-import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
 export { composedPlanFromTab, lastBookPlanText } from './book-plan-tab.ts'
 export { continuousBookNeedsScripts, usesKeepWith } from './book-render-support.ts'
@@ -105,6 +104,7 @@ interface BookSrcdocOptions {
   progress?: boolean | undefined
   progressCallback?: string | undefined
   only?: ChunkBookPrintOptions['chunk']
+  pageNumbers?: ChunkBookPrintOptions['pageNumbers']
 }
 
 function bookSrcdoc(
@@ -133,6 +133,8 @@ function bookSrcdoc(
       progress: options.progress,
       progressCallback: options.progressCallback,
       ...(options.only === undefined ? {} : { only: options.only }),
+      ...(options.only === undefined ? {} : { sliceName: options.only.name }),
+      ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
     })
   return frameDocument(html, {
     scripts: marginLayer ? 'refuse' : book.scripts,
@@ -369,7 +371,7 @@ function chunkedBrowserBookPdf(input: ChunkedBrowserBookInput): Promise<Uint8Arr
   return renderChunkedBrowserBookPdf({
     ...input,
     services: {
-      plan: renderBrowserBookPlan,
+      plan: renderBrowserBookChunkPlan,
       print: (book, slots, options, layouts) =>
         printBook('', book, slots, options, 'body', '', fontCss, layouts, dependencies.fontFailures ?? [], dependencies),
     },
@@ -380,33 +382,45 @@ export async function renderBrowserBookPlan(
   input: Book,
   options: BookPlanOptions & { fontFailures?: FontFailure[] },
   fontCss: string,
-  withTab: (setup: TabSetup, body: (tab: Tab) => Promise<SavedPlan>) => Promise<SavedPlan>,
+  withTab: TabRunner,
   day: AsOfDay,
   progress?: RenderProgressReporter,
 ): Promise<SavedPlan> {
-  if (input.mode !== 'paginated') {
-    throw new RenderRefusedError('bookPlan needs a paginated book; set mode to paginated to clear this refusal')
-  }
-  // The plan must measure the same filled text that bookPdf prints, or its replay refuses.
-  const { value: book, slots } = await fillBookForDay(input, day, options.slots)
-  if (!book.page) throw new RenderRefusedError('Printing a book needs page; set page before calling bookPlan.')
-  const resolvedLayoutScripts = await resolveRenderLayoutScripts(bookDocument(book).html)
-  const srcdoc = refusedAsRender(() =>
-    bookSrcdoc('', book, fontCss, bookPageCss(book, true), options.css, false, resolvedLayoutScripts, {
-      origins: options.origins,
-      limits: options.limits,
-      breaks: options.breaks,
-      ...renderProgressDocumentOptions(options.progress),
-    }),
-  )
-  return withTab(
-    {
-      ...paginatedBookTabSetup(book, srcdoc, slotsForDocument(slots, [bookSlotFrames(book).all]), options, progress),
-      ...fontLoadSetup(options.fontFailures ?? [], options.fontLoad?.report),
-    },
-    async (tab) => {
-      await awaitBookComposition(tab)
-      return composedPlanFromTab(tab, resolveLimits(book.limits, options.limits))
-    },
-  )
+  return (await renderBrowserBookPlanDetails(input, options, fontCss, withTab, day, progress)).plan
+}
+
+async function renderBrowserBookChunkPlan(
+  input: Book,
+  options: BookPlanOptions & { fontFailures?: FontFailure[]; plan?: SavedPlan },
+  fontCss: string,
+  withTab: TabRunner,
+  day: AsOfDay,
+  progress?: RenderProgressReporter,
+): Promise<ComposedBookPlan> {
+  return renderBrowserBookPlanDetails(input, options, fontCss, withTab, day, progress)
+}
+
+async function renderBrowserBookPlanDetails(
+  input: Book,
+  options: BookPlanOptions & { fontFailures?: FontFailure[]; plan?: SavedPlan },
+  fontCss: string,
+  withTab: TabRunner,
+  day: AsOfDay,
+  progress?: RenderProgressReporter,
+): Promise<ComposedBookPlan> {
+  return browserBookPlanDetails(input, options, fontCss, withTab, day, progress, {
+    srcdoc: (book, planOptions, css, layouts) =>
+      refusedAsRender(() =>
+        bookSrcdoc('', book, css, bookPageCss(book, true), planOptions.css, false, layouts, {
+          origins: planOptions.origins,
+          limits: planOptions.limits,
+          breaks: planOptions.breaks,
+          plan: planOptions.plan,
+          ...renderProgressDocumentOptions(planOptions.progress),
+        }),
+      ),
+    setup: paginatedBookTabSetup,
+    awaitComposition: awaitBookComposition,
+    fontLoad: (planOptions) => fontLoadSetup(planOptions.fontFailures ?? [], planOptions.fontLoad?.report),
+  })
 }

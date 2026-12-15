@@ -41,6 +41,8 @@ export interface PaginatedDocumentOptions {
   progress?: boolean | undefined
   progressCallback?: string | undefined
   only?: PageSelection
+  sliceName?: string | undefined
+  pageNumbers?: Readonly<Record<string, string>> | undefined
 }
 
 export function paginatedViewDocument(view: BookView, pagination: BookViewPagination, options: PaginatedDocumentOptions): string {
@@ -114,6 +116,8 @@ export function buildPaginatedViewDocument(
     progress,
     overflowRefusal: regionOverflowRefusalEnabled(options.profile),
     ...(options.plan === undefined ? {} : { plan: options.plan }),
+    ...(options.sliceName === undefined ? {} : { sliceName: options.sliceName }),
+    ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
     ...(options.breaks === undefined ? {} : { breaks: options.breaks }),
   }
   const json = JSON.stringify(config).replace(/</g, '\\u003c')
