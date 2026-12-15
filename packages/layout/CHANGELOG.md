@@ -1,5 +1,13 @@
 # @segnavia/layout
 
+## 0.66.9
+
+### Patch Changes
+
+- 054a30d: `bookPdf(book, { chunks: 'parts' })` renders a large paginated Book in segments. The renderer plans the whole Book once, then prints the front matter, each top-level Part and the end matter in turn, each in its own tab holding only that segment's content. It assembles one PDF whose page count, page labels, outline, Contents and cross-Part page numbers, right-hand Part openings, fonts, links and tag tree match a single `bookPdf` render. A continuous Book, slots, a watermark and a press layout are refused with `chunks`. On a synthetic three-Part Book the chunked peak memory was 20 to 26% below a single render on macOS and 7 to 16% below on a Linux CI runner.
+- Updated dependencies [054a30d]
+  - @segnavia/format@0.66.9
+
 ## 0.66.8
 
 ### Patch Changes
