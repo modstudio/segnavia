@@ -1036,7 +1036,21 @@ galley, and only paginated books may request flow. A paginated view uses the sam
 then scales its paper-sized pages to the frame's width. Its `spread` boolean
 attribute and property rebuild the frame as direction-aware two-page spreads;
 page one occupies its recto side after an empty leading slot. Resizing changes
-only the presentation scale and does not paginate again. Paginated print uses
+only the presentation scale and does not paginate again.
+
+A host can pass `chunks: 'parts'` to `bookPdf` for a large paginated Book. The
+renderer first saves one whole-Book plan, then replays that plan in separate
+tabs for the front matter, each top-level body Part, and the end matter. Each
+tab dresses and prints only its inclusive page range and closes before the next
+opens. Assembly offsets the chunks' named destinations, resolves cross-chunk
+links, and writes the whole plan's single page-label tree and the Book's single
+outline. The saved plan therefore remains the authority for Contents numbers,
+page references, recto blanks, running furniture, and folios. Each chunk keeps
+its own embedded font subsets. Chunking is refused for a continuous Book and
+with slots, a watermark, or a press layout; omitting `chunks` keeps the normal
+single-print path.
+
+Paginated print uses
 the server-safe `@segnavia/frame/book-document` entry, which embeds
 `layoutScript()` from `@segnavia/layout` under the bridge nonce. The composer's
 own functions and the layout script share one script scope, where a later

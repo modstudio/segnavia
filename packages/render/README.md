@@ -4,6 +4,13 @@
 
 The host implements `assets` to answer approved document requests; `limits.assets` bounds each answer and their combined bytes.
 
+For a large paginated Book, `renderer.bookPdf(book, { chunks: 'parts' })`
+plans the whole Book once and prints the front matter, each top-level body Part,
+and the end matter sequentially in separate tabs. The returned PDF keeps the
+whole Book's page labels, outline, Contents and cross-Part page references.
+Chunking does not accept a continuous Book, slots, a watermark, or a press
+layout. Omit `chunks` to use the unchanged single-print path.
+
 `renderer.deckVideo` lays the player out at the selected device width: the
 deck's width on desktop, 820 CSS pixels on tablet, or 390 on phone. Chromium
 draws that layout at the requested output pixels through its device pixel
