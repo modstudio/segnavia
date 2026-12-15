@@ -15,11 +15,12 @@ or a press layout. Omit `chunks` to use the unchanged single-print path.
 The repository's three-Part synthetic memory probe (about 931 KiB of source
 HTML) measures fresh-process peaks over idle. On macOS it recorded 651 MB for
 planning, 1,037 MB for a single render and 823 MB for chunking: 20.6% less than
-the single render, but not yet 750 MB. The probe also prints Node and
-Chromium peaks plus per-stage Node memory so runtime changes remain visible.
-Run it outside the gate with
-`node --conditions=@segnavia/source --experimental-strip-types --no-warnings scripts/verify/book-pdf-chunk-memory.ts`;
-`bun run demo` also runs it once beside the chunk equivalence check.
+the single render, but not yet 750 MB. On a Linux CI runner the saving varied
+from 7% to 16% across three runs (latest: 1,271 MB single, 1,118 MB chunked).
+The probe also prints Node and Chromium peaks plus per-stage Node memory so
+runtime changes remain visible. Because its result varies that much between
+runs, it is not part of the gate or the demo; run it on demand with
+`node --conditions=@segnavia/source --experimental-strip-types --no-warnings scripts/verify/book-pdf-chunk-memory.ts`.
 
 `renderer.deckVideo` lays the player out at the selected device width: the
 deck's width on desktop, 820 CSS pixels on tablet, or 390 on phone. Chromium

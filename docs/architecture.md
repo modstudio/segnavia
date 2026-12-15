@@ -1054,8 +1054,10 @@ The synthetic three-Part memory probe runs planning, single rendering and
 chunking in fresh Node processes and samples their process trees over idle. A
 macOS run with about 931 KiB of source HTML recorded peaks of 651 MB, 1,037 MB
 and 823 MB respectively, so chunking saved 20.6% but did not reach 750 MB.
-The planning peak and per-stage Node memory remain informational; the probe's
-pass rule requires the chunked peak to be at least 15% below the single peak.
+On a Linux CI runner the saving varied from 7% to 16% across three runs, so the
+probe runs on demand rather than in the render verification. The planning peak
+and per-stage Node memory remain informational; the probe's pass rule requires
+the chunked peak to be at least 15% below the single peak.
 
 Paginated print uses
 the server-safe `@segnavia/frame/book-document` entry, which embeds
