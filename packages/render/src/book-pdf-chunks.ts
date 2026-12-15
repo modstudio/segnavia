@@ -53,7 +53,8 @@ export function bookPdfChunks(book: Pick<Book, 'frontMatter' | 'body' | 'endMatt
     const resolved = starts.flatMap((start) => (start === undefined ? [] : [start]))
     if (resolved[0] !== bodyFirst) {
       throw new RenderRefusedError(
-        `The first body Part starts on plan page ${String(resolved[0])}, after body page ${String(bodyFirst)}; put every body section in a top-level Part or remove chunks to clear this refusal.`,
+        `The first body Part starts on plan page ${String(resolved[0])}, after body page ${String(bodyFirst)}; ` +
+          'put every body section in a top-level Part or remove chunks to clear this refusal.',
       )
     }
     resolved.forEach((first, index) => {
@@ -66,7 +67,8 @@ export function bookPdfChunks(book: Pick<Book, 'frontMatter' | 'body' | 'endMatt
   const covered = chunks.reduce((count, chunk) => count + chunk.last - chunk.first + 1, 0)
   if (covered !== plan.pages.length) {
     throw new RenderRefusedError(
-      `The Book's ${String(chunks.length)} chunks cover ${String(covered)} of ${String(plan.pages.length)} planned pages; compute a new plan or remove chunks to clear this refusal.`,
+      `The Book's ${String(chunks.length)} chunks cover ${String(covered)} of ${String(plan.pages.length)} planned pages; ` +
+        'compute a new plan or remove chunks to clear this refusal.',
     )
   }
   return chunks

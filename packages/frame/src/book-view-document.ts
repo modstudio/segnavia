@@ -28,18 +28,18 @@ import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts
 
 export interface PaginatedDocumentOptions {
   nonce: string
-  fontCss?: string
-  css?: string
+  fontCss?: string | undefined
+  css?: string | undefined
   printBackground?: boolean
   screen?: Omit<ScreenPresentation, 'reportPlace'>
-  layoutScripts?: readonly LoadedLayoutScript[]
-  limits?: Limits
-  plan?: Plan
-  breaks?: string[]
-  profile?: PreflightProfile
-  preflightSeed?: PreflightEntry[]
-  progress?: boolean
-  progressCallback?: string
+  layoutScripts?: readonly LoadedLayoutScript[] | undefined
+  limits?: Limits | undefined
+  plan?: Plan | undefined
+  breaks?: string[] | undefined
+  profile?: PreflightProfile | undefined
+  preflightSeed?: PreflightEntry[] | undefined
+  progress?: boolean | undefined
+  progressCallback?: string | undefined
   only?: PageSelection
 }
 

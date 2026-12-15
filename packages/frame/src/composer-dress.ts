@@ -27,14 +27,26 @@ export function selectedPageRefusal(only: PageSelection, pageCount: number): str
   if (only === null || only === undefined) return undefined
   if (typeof only === 'number') {
     if (!Number.isInteger(only) || only < 1)
-      return `page ${String(only)} is outside the composed run's ${String(pageCount)} pages; pass a page from 1 through ${String(pageCount)} to clear this refusal`
+      return (
+        `page ${String(only)} is outside the composed run's ${String(pageCount)} pages; ` +
+        `pass a page from 1 through ${String(pageCount)} to clear this refusal`
+      )
     if (only <= pageCount) return undefined
-    return `page ${String(only)} is beyond the composed run's ${String(pageCount)} pages; pass a page from 1 through ${String(pageCount)} to clear this refusal`
+    return (
+      `page ${String(only)} is beyond the composed run's ${String(pageCount)} pages; ` +
+      `pass a page from 1 through ${String(pageCount)} to clear this refusal`
+    )
   }
   if (!Number.isInteger(only.first) || !Number.isInteger(only.last) || only.first < 1 || only.last < only.first)
-    return `page range ${String(only.first)} through ${String(only.last)} is outside the composed run's ${String(pageCount)} pages; pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+    return (
+      `page range ${String(only.first)} through ${String(only.last)} is outside the composed run's ${String(pageCount)} pages; ` +
+      `pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+    )
   if (only.last <= pageCount) return undefined
-  return `page range ${String(only.first)} through ${String(only.last)} is beyond the composed run's ${String(pageCount)} pages; pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+  return (
+    `page range ${String(only.first)} through ${String(only.last)} is beyond the composed run's ${String(pageCount)} pages; ` +
+    `pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+  )
 }
 
 function selectedPage(selection: PageSelection, page: number): boolean {
@@ -195,7 +207,9 @@ export function markRegionOverflow(
     entries.push({
       check: 'region-overset',
       subject,
-      message: `Template ${template} region ${name} is overset; shorten its content, enlarge the region, or lower its fit minimum to clear it.`,
+      message:
+        `Template ${template} region ${name} is overset; ` +
+        'shorten its content, enlarge the region, or lower its fit minimum to clear it.',
       location: { folio },
     })
   }
