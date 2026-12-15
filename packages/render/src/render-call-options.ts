@@ -282,6 +282,8 @@ export function parseRenderCallOptions(
   const split = splitHostOptions(call, value)
   const result = RENDER_OPTION_SCHEMAS[call].safeParse(split.data)
   if (!result.success) throw renderOptionRefusal(result.error)
+  if (call === 'bookPdf' && 'chunks' in result.data && result.data.chunks !== undefined && split.host['slots'] !== undefined)
+    throw new RenderRefusedError('bookPdf options.chunks does not take slots; remove slots or chunks to clear this refusal')
   validateHostCallbacks(call, value, split.host)
   const merged = mergeNested(result.data, split.host)
   return {

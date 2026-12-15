@@ -1,11 +1,12 @@
 import type { Renderer } from '@segnavia/render'
 import { PDFDocument } from 'pdf-lib'
 import { partBookLabels, partsFixture } from '../demo-book-parts-fixtures.ts'
+import { verifyBookPdfChunks } from './book-pdf-chunks.ts'
 import { pdfOutlineItems } from './book-pdf-readback.ts'
 
 type Check = (what: string, ok: boolean, detail?: string) => void
 
-export async function verifyPartsOutlines(renderer: Renderer, check: Check): Promise<void> {
+export async function verifyPartsOutlines(renderer: Renderer, work: string, check: Check): Promise<void> {
   for (const hebrew of [false, true]) {
     const bytes = await renderer.bookPdf(partsFixture(hebrew), { effects: false })
     const document = await PDFDocument.load(bytes)
@@ -28,4 +29,5 @@ export async function verifyPartsOutlines(renderer: Renderer, check: Check): Pro
       JSON.stringify(actual),
     )
   }
+  await verifyBookPdfChunks(renderer, work, check)
 }

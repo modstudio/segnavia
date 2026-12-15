@@ -92,7 +92,7 @@ type PagesPdfHostExtensions = OptionalHostOptions<Omit<LegacyPagesPdfOptions, ke
 }
 type LegacyBookPdfOptions = ComposedRenderInput &
   PdfOptions &
-  AsOfInputs & { motifs?: MotifsOptions; plan?: Plan; breaks?: string[]; watermark?: Watermark }
+  AsOfInputs & { motifs?: MotifsOptions; plan?: Plan; breaks?: string[]; watermark?: Watermark; chunks?: 'parts' }
 type BookPdfHostFields = PagePdfHostFields
 type BookPdfHostExtensions = OptionalHostOptions<Omit<LegacyBookPdfOptions, keyof BookPdfDataOptions>> & {
   [Field in BookPdfHostFields]?: HostExtendedField<BookPdfDataOptions[Field], LegacyBookPdfOptions[Field]> | undefined

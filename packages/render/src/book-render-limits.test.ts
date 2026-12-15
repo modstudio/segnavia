@@ -3,6 +3,7 @@ import { type Plan, resolveLimits } from '@segnavia/format'
 import { parseBookFixture } from '@segnavia/html'
 import { PDFDocument, PDFName } from 'pdf-lib'
 import { composedPlanFromTab, renderBrowserBookPdf, renderBrowserBookPlan } from './book-render.ts'
+import type { TabRunner } from './browser-tab.ts'
 import { RenderLimitError } from './errors.ts'
 
 const currentDay = { date: '2026-11-14', zone: 'UTC', kind: 'current' as const }
@@ -58,7 +59,8 @@ function composedTab(plan: Plan) {
   const published = JSON.stringify(plan)
   return {
     waitForFunction: async () => undefined,
-    evaluate: async (_function: unknown, argument?: unknown) => (argument === undefined ? published : null),
+    evaluate: async (_function: unknown, argument?: unknown) =>
+      argument === 'script[data-segnavia-plan]' ? published : argument === 'script[data-segnavia-targets]' ? '{}' : null,
   } as never
 }
 
@@ -133,7 +135,7 @@ test('bookPdf checks a composed plan against the filled book page limit', async 
 test('bookPlan checks a composed plan against the filled book page limit', async () => {
   const book = longBook()
   const plan = savedPlan(501)
-  const withTab = async (_setup: unknown, body: (tab: never) => Promise<Plan>) => body(composedTab(plan))
+  const withTab: TabRunner = async (_setup, body) => body(composedTab(plan))
 
   await expect(renderBrowserBookPlan(book, {}, '', withTab, currentDay)).resolves.toEqual(plan)
   try {

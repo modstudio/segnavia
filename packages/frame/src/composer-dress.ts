@@ -8,7 +8,7 @@ import {
   type PreflightPageFacts,
 } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
-import { type PaginateBookPage, type PaginateFlow, pageMarkRange, resolveHeadTemplate } from '@segnavia/layout'
+import { type PaginateBookPage, type PaginateFlow, type PlanSlice, pageMarkRange, resolveHeadTemplate } from '@segnavia/layout'
 import { overflowMode } from './composer-fill-policy.ts'
 import { decideProgressYield } from './composer-progress.ts'
 
@@ -16,9 +16,43 @@ interface ProgressPages {
   setAttribute(name: string, value: string): void
 }
 
+export type PageSelection = number | PlanSlice | null | undefined
+
+export function selectedPageRefusal(only: PageSelection, pageCount: number): string | undefined {
+  if (only === null || only === undefined) return undefined
+  if (typeof only === 'number') {
+    if (!Number.isInteger(only) || only < 1)
+      return (
+        `page ${String(only)} is outside the composed run's ${String(pageCount)} pages; ` +
+        `pass a page from 1 through ${String(pageCount)} to clear this refusal`
+      )
+    if (only <= pageCount) return undefined
+    return (
+      `page ${String(only)} is beyond the composed run's ${String(pageCount)} pages; ` +
+      `pass a page from 1 through ${String(pageCount)} to clear this refusal`
+    )
+  }
+  if (!Number.isInteger(only.first) || !Number.isInteger(only.last) || only.first < 1 || only.last < only.first)
+    return (
+      `page range ${String(only.first)} through ${String(only.last)} is outside the composed run's ${String(pageCount)} pages; ` +
+      `pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+    )
+  if (only.last <= pageCount) return undefined
+  return (
+    `page range ${String(only.first)} through ${String(only.last)} is beyond the composed run's ${String(pageCount)} pages; ` +
+    `pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+  )
+}
+
+function selectedPage(selection: PageSelection, page: number): boolean {
+  if (selection === null || selection === undefined) return true
+  if (typeof selection === 'number') return selection === page
+  return page >= selection.first && page <= selection.last
+}
+
 export async function dressPlanPagesImplementation<T, P extends ProgressPages>(
   plan: { pages: readonly T[] },
-  only: number | null | undefined,
+  only: PageSelection,
   report: (progress: ComposeProgress) => void,
   place: (pages: P, page: T, index: number) => void,
   createPages: () => P,
@@ -28,9 +62,7 @@ export async function dressPlanPagesImplementation<T, P extends ProgressPages>(
 ): Promise<P> {
   const pages = createPages()
   pages.setAttribute('data-segnavia-pages', '')
-  const selected = plan.pages.flatMap((page, index) =>
-    page && (only === null || only === undefined || only === index + 1) ? [{ page, index }] : [],
-  )
+  const selected = plan.pages.flatMap((page, index) => (page && selectedPage(only, index + 1) ? [{ page, index }] : []))
   const total = selected.length
   if (!progressEnabled) {
     for (const entry of selected) place(pages, entry.page, entry.index)
@@ -57,7 +89,8 @@ export async function dressPlanPagesImplementation<T, P extends ProgressPages>(
 }
 
 export function embeddedDressPlanPagesFunctions(yieldTaskName: string): string {
-  return `${embedFunction('dressPlanPagesImplementation', dressPlanPagesImplementation)}
+  return `${embedFunction('selectedPage', selectedPage)}
+${embedFunction('dressPlanPagesImplementation', dressPlanPagesImplementation)}
 var dressPlanPages=function(plan,only,report,place){return dressPlanPagesImplementation(plan,only,report,place,function(){return document.createElement('div');},function(){return performance.now();},${yieldTaskName},config.progress);};`
 }
 
@@ -169,7 +202,9 @@ export function markRegionOverflow(
     entries.push({
       check: 'region-overset',
       subject,
-      message: `Template ${template} region ${name} is overset; shorten its content, enlarge the region, or lower its fit minimum to clear it.`,
+      message:
+        `Template ${template} region ${name} is overset; ` +
+        'shorten its content, enlarge the region, or lower its fit minimum to clear it.',
       location: { folio },
     })
   }

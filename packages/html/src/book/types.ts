@@ -8,6 +8,7 @@ export interface BookDocumentOptions {
   crossLinks?: boolean
   targets?: boolean
   build?: BookBuild
+  flowIds?: ReadonlySet<string>
 }
 
 export type BookBuild = 'print' | 'galley' | 'flow'

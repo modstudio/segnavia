@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import type { ImpositionInput, OriginApproval, Plan } from '@segnavia/format'
 import { parseRenderCallOptions } from './render-call-options.ts'
 import { RENDER_OPTION_SCHEMAS } from './render-option-schemas.ts'
+import { bookPdfDataSample } from './render-option-test-samples.ts'
 import type {
   BookPdfOptions,
   BookPlanOptions,
@@ -97,14 +98,7 @@ const plan: Plan = {
 }
 
 const renderOptionSamples = {
-  bookPdf: {
-    ...sharedRenderDataSample,
-    preflight: { profile: 'strict' },
-    protection: { ownerPassword: 'owner', permissions: { print: 'low' } },
-    watermark: { text: 'Draft', opacity: 0.5 },
-    plan,
-    breaks: ['chapter-2'],
-  },
+  bookPdf: bookPdfDataSample(sharedRenderDataSample, plan),
   bookPlan: { ...sharedRenderDataSample, breaks: ['chapter-2'] },
   pagePdf: { ...pagePdfDataSample, pageList: { version: 1, pages: [{ first: 'word-1', last: 'word-20' }] } },
   pagesPdf: { ...pagePdfDataSample, imposition, skipRefused: undefined },

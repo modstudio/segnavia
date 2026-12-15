@@ -13,12 +13,10 @@ import {
 } from '@segnavia/format'
 import {
   ABSOLUTE_PX,
-  CONTENTS_PAGE_REFERENCE_SELECTOR,
   embedFunction,
   heldPageNumber,
   lengthPx,
   openerPageIndex,
-  PAGE_REFERENCE_SELECTOR,
   pageIndexForTarget,
   parseCssLength,
   windowPageIndex,
@@ -44,6 +42,7 @@ import {
   markRegionOverflow,
   resolveRegionHeads,
   resolveRegionHeadsImplementation,
+  selectedPageRefusal,
 } from './composer-dress.ts'
 import { embeddedComposerFillFunctions } from './composer-fill.ts'
 import { embeddedComposerFitFunctions } from './composer-fit.ts'
@@ -53,11 +52,13 @@ import { composerLineLabelConvergenceScript, embeddedComposerLineLabelFunctions 
 import { embeddedComposerMarginFunctions } from './composer-margin-embed.ts'
 import { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 import { embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
+import { composerPageReferenceScript } from './composer-page-references.ts'
 import { paragraphComposerScript } from './composer-paragraph.ts'
 import { embeddedPreflightFunctions } from './composer-preflight.ts'
 import { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE, embeddedComposerProgressFunctions } from './composer-progress.ts'
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
 import { placeParentRegions } from './composer-regions.ts'
+import { composerReplayScript } from './composer-replay.ts'
 import { embeddedComposerStagingFunctions } from './composer-source-staging.ts'
 import { composerTagEntries, embeddedComposerTagFunctions } from './composer-tags.ts'
 import { embeddedTitleValueFunctions } from './composer-title-values.ts'
@@ -74,7 +75,7 @@ export const GALLEY_PRINT_CSS = '@media print{:where([data-segnavia-galley-sourc
 export const BOOK_MEASUREMENT_WAIT_MS = 1_000
 export const WINDOW_EDGE_INSET_PX = 0.25
 export type { ScreenPresentation } from './book-presentation.ts'
-export { fillRegion, resolveRegionHeads } from './composer-dress.ts'
+export { fillRegion, resolveRegionHeads, selectedPageRefusal } from './composer-dress.ts'
 export function flowSectionNumbering(element: Pick<Element, 'getAttribute'>): { counted?: false; restart?: number } | undefined {
   const counted = element.getAttribute('data-numbering-counted')
   const restart = element.getAttribute('data-numbering-restart')
@@ -181,6 +182,10 @@ export function pixelPhaseOffset(source: number, placed: number): number {
   return source - Math.floor(source) - (placed - Math.floor(placed))
 }
 
+export function pixelPhase(value: number): number {
+  return value - Math.floor(value)
+}
+
 export type PageReferenceFolio = { folio: string } | { refusal: string }
 
 export function pageReferenceFolio(
@@ -206,6 +211,7 @@ ${embedFunction('spreadSlots', spreadSlots)}
 ${embedFunction('pageScale', pageScale)}
 ${embedFunction('pageGrid', pageGrid)}
 ${embedFunction('pixelPhaseOffset', pixelPhaseOffset)}
+${embedFunction('pixelPhase', pixelPhase)}
 ${embedFunction('unmeasuredFlows', unmeasuredFlows)}
 ${embedFunction('decideBookMeasurement', decideBookMeasurement)}
 ${embedFunction('advanceVisibleTime', advanceVisibleTime)}
@@ -239,15 +245,6 @@ ${embeddedComposerProgressFunctions()}${embeddedDressPlanPagesFunctions('progres
 ${embeddedComposerTagFunctions()}
 ${embedFunction('decideLayoutSettle', decideLayoutSettle)}
 ${embeddedBookPresentationFunctions()}`
-}
-
-export function selectedPageRefusal(only: number | null | undefined, pageCount: number): string | undefined {
-  if (only === null || only === undefined) return undefined
-  if (!Number.isInteger(only) || only < 1) {
-    return `page ${only} is outside the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
-  }
-  if (only <= pageCount) return undefined
-  return `page ${only} is beyond the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
 }
 
 export function composerScript(configJson: string): string {
@@ -313,12 +310,7 @@ var noteSeries=function(){var series=[];var nodes=document.querySelectorAll('[da
 var measureInput=function(){var flows=[];var nodes=document.querySelectorAll('[data-segnavia-galleys] [data-segnavia-flow]');for(var i=0;i<nodes.length;i++)flows.push(measureFlow(nodes[i]));var parents={};for(var p=0;p<defaultGeometry.parents.length;p++)parents[defaultGeometry.parents[p].name]=defaultGeometry.parents[p].textArea;var geometryParents={};var pageGeometries={};for(var g=1;g<configuredGeometries.length;g++){var geometry=configuredGeometries[g];var name=geometry.name;pageGeometries[name]={width:geometry.paperWidth,height:geometry.paperHeight};geometryParents[name]={};for(var gp=0;gp<geometry.parents.length;gp++)geometryParents[name][geometry.parents[gp].name]=geometry.parents[gp].textArea;}return measurementsWithBreaks({...config.document?{document:config.document}:{},fits:fitResults,properties:propertyResults,variables:config.variables||[],flows:flows,notes:measureNotes(),geometry:{notesGap:config.notesGap,noteSeries:noteSeries()},parents:parents,geometryParents:geometryParents,pageGeometries:pageGeometries,settings:{orphans:config.orphans,widows:config.widows,rectoOpenings:config.rectoOpenings,direction:config.direction,endnotePlacement:config.endnotePlacement}},config.breaks||(config.plan&&config.plan.breaks)||[]);};
 var planFolios={folios:[],folioPrints:[],total:'0'};
 var folioOf=function(index){return planFolios.folios[index];};
-var pageForTarget=function(id,pages,authored){var element=document.getElementById(id);var index;if(!element){index=pageIndexForTarget(pages,{flow:id});}else{var flow=element.closest('[data-segnavia-flow]');if(!flow)return '';var flowId=flow.getAttribute('data-segnavia-flow')||'';var holder=element.closest('[data-segnavia-designed-page],[data-segnavia-templated-page]');var heldPage=holder?Number(holder.getAttribute('data-segnavia-designed-page')||holder.getAttribute('data-segnavia-templated-page')):undefined;var target={flow:flowId};if(heldPage)target.heldPage=heldPage;else target.top=element.getBoundingClientRect().top-originTop(flow);index=pageIndexForTarget(pages,target);}if(index===undefined)return '';var division=pages[index].sequence==='front'?'frontMatter':'body';var result=pageReferenceFolio(id,index+1,planFolios.folios,{folioPrints:planFolios.folioPrints,division:division,authored:authored});if(result.refusal){fail(result.refusal);return '';}return result.folio;};
-var pageReferences=function(){return document.querySelectorAll('${PAGE_REFERENCE_SELECTOR}');};
-var pageReferenceId=function(node){var href=node.getAttribute('href')||'';return href.charAt(0)==='#'?href.slice(1):href.slice('segnavia:target/'.length);};
-var authoredPageReference=function(node){return !node.matches('${CONTENTS_PAGE_REFERENCE_SELECTOR}');};
-var fillPageReferences=function(pages){var nodes=pageReferences();for(var i=0;i<nodes.length;i++){var id=pageReferenceId(nodes[i]);var folio=pageForTarget(id,pages,authoredPageReference(nodes[i]));nodes[i].textContent=folio;nodes[i].setAttribute('dir',resolveDirection(config.dir,config.lang,folio));}};
-var unsettledPageReferences=function(pages){var nodes=pageReferences();var ids=[];for(var i=0;i<nodes.length;i++){var id=pageReferenceId(nodes[i]);if(nodes[i].textContent!==pageForTarget(id,pages,authoredPageReference(nodes[i]))&&ids.indexOf(id)<0)ids.push(id);}return ids;};
+${composerPageReferenceScript()}
 var blockExtent=function(element,origin){var lines=blockLines(element,origin);if(!lines.length){var box=element.getBoundingClientRect();return {top:box.top-origin,bottom:box.bottom-origin};}return {top:lines[0].top,bottom:lines[lines.length-1].bottom};};
 var flowInlineStart=function(flow,child){var flowBox=flow.getBoundingClientRect();var childBox=child.getBoundingClientRect();return config.direction==='rtl'?flowBox.right-childBox.right:childBox.left-flowBox.left;};
 var copyComputedStyle=function(source,target){var style=getComputedStyle(source);for(var i=0;i<style.length;i++){var name=style[i];target.style.setProperty(name,style.getPropertyValue(name));}};
@@ -331,7 +323,7 @@ var holdNote=function(root,continued,inlineSize){var clone=root.cloneNode(true);
 var positionHeldNotePieces=function(pieces,tops){for(var i=0;i<pieces.length;i++){pieces[i].view.style.insetBlockStart=tops[i]+'px';pieces[i].view.style.blockSize=pieces[i].height+'px';pieces[i].clone.style.insetBlockStart=(-pieces[i].start)+'px';}};
 var placeNotes=function(area,fragments,textArea,seriesGeometry){if(!fragments.length)return;var pieces=[];var previousSeries='';for(var i=0;i<fragments.length;i++){var root=document.querySelector('[data-segnavia-note="'+fragments[i].id+'"]');if(!root)continue;var lines=blockLines(root,originTop(root));var extent=noteFragmentExtent(lines,fragments[i].start,fragments[i].end);if(!extent)continue;var gap=0;if(fragments[i].series!==previousSeries){for(var s=0;s<seriesGeometry.length;s++)if(seriesGeometry[s].name===fragments[i].series){gap=seriesGeometry[s].gap;break;}}var height=extent.end-extent.start;var view=document.createElement('div');view.setAttribute('data-segnavia-page-note',fragments[i].id);view.setAttribute('data-segnavia-note-lines',String(fragments[i].end-fragments[i].start));view.setAttribute('data-segnavia-note-total-lines',String(lines.length));view.setAttribute('data-segnavia-note-start',String(fragments[i].start));view.setAttribute('data-segnavia-note-end',String(fragments[i].end));view.setAttribute('data-segnavia-note-gap',String(gap));view.setAttribute('data-segnavia-note-planned-height',String(height));view.style.cssText='position:absolute;overflow:clip;inset-inline-start:0;inline-size:100%';var clone=holdNote(root,fragments[i].start!==0,textArea.width);view.append(clone);area.append(view);pieces.push({view:view,clone:clone,start:extent.start,height:height,gap:gap});previousSeries=fragments[i].series;}if(!pieces.length)return;var tops=noteStackTops(textArea.height,pieces);area.setAttribute('data-segnavia-note-planned-top',String(tops[0]));positionHeldNotePieces(pieces,tops);};
 var settleWindowFirstBlocks=function(){var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-window]');for(var i=0;i<views.length;i++){var view=views[i];var flow=document.querySelector('[data-segnavia-galley-source] [data-segnavia-flow="'+view.getAttribute('data-flow')+'"]');var clone=view.firstElementChild;var held=clone&&clone.querySelector('[data-segnavia-block]');var spacer=clone&&clone.querySelector('[data-segnavia-window-spacer]');if(!flow||!clone||!held||!spacer)continue;var blockIndex=Number(held.getAttribute('data-segnavia-block'));var source=flow.children[blockIndex];if(!source)continue;var galleyContentTop=windowContentTop(source.getBoundingClientRect().top,originTop(flow));var placedContentTop=windowContentTop(held.getBoundingClientRect().top,clone.getBoundingClientRect().top);var initial=windowSpacerOffset(parseFloat(spacer.style.paddingBlockStart)||0,parseFloat(spacer.style.marginBlockEnd)||0);var corrected=windowSpacerProperties(correctedWindowSpacer(initial,galleyContentTop,placedContentTop));spacer.style.paddingBlockStart=corrected.paddingBlockStart+'px';spacer.style.marginBlockEnd=corrected.marginBlockEnd+'px';}};
-var alignWindowPhases=function(){var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-window]');for(var i=0;i<views.length;i++){var view=views[i];var flow=document.querySelector('[data-segnavia-galley-source] [data-segnavia-flow="'+view.getAttribute('data-flow')+'"]');if(!flow)continue;var source=flow.getBoundingClientRect().top+Number(view.getAttribute('data-start'));var placed=view.getBoundingClientRect().top;view.style.insetBlockStart=(parseFloat(view.style.insetBlockStart)+pixelPhaseOffset(source,placed))+'px';var clone=view.firstElementChild;if(clone)clone.style.insetBlockStart=(parseFloat(clone.style.insetBlockStart)+${WINDOW_EDGE_INSET_PX})+'px';}};
+var alignWindowPhases=function(){var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-window]');for(var i=0;i<views.length;i++){var view=views[i];var flowId=view.getAttribute('data-flow')||'';var flow=document.querySelector('[data-segnavia-galley-source] [data-segnavia-flow="'+flowId+'"]');if(!flow)continue;var planned=config.flowPixelPhases&&Object.hasOwn(config.flowPixelPhases,flowId)?config.flowPixelPhases[flowId]:undefined;var source=(planned===undefined?flow.getBoundingClientRect().top:planned)+Number(view.getAttribute('data-start'));var placed=view.getBoundingClientRect().top;view.style.insetBlockStart=(parseFloat(view.style.insetBlockStart)+pixelPhaseOffset(source,placed))+'px';var clone=view.firstElementChild;if(clone)clone.style.insetBlockStart=(parseFloat(clone.style.insetBlockStart)+${WINDOW_EDGE_INSET_PX})+'px';}};
 var alignHeldNotes=function(){var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-page-note]');for(var i=0;i<views.length;i++){var view=views[i];var clone=view.firstElementChild;var id=view.getAttribute('data-segnavia-page-note');var source=document.querySelector('[data-segnavia-galley-source] [data-segnavia-note="'+id+'"]');if(!clone||!source){fail('a page note could not be matched to its galley source; keep data-segnavia-note on the galley note to clear this refusal');return false;}var sourceLines=blockLines(source,originTop(source));var cloneLines=blockLines(clone,originTop(clone));if(!sourceLines.length||sourceLines.length!==cloneLines.length){fail('a page note clone does not have the galley note line boxes; keep the clone contents and width so the lines match to clear this refusal');return false;}var delta=cloneLines[0].top-sourceLines[0].top;for(var n=1;n<sourceLines.length;n++){if(Math.abs((cloneLines[n].top-sourceLines[n].top)-delta)>0.5){fail('a page note lines do not share one offset from the galley; the clone must keep the galley line boxes except for a single collapsing-margin shift to clear this refusal');return false;}}clone.style.insetBlockStart=(parseFloat(clone.style.insetBlockStart)-delta)+'px';}return true;};
 var settleHeldNoteViews=function(){var areas=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-text]');for(var a=0;a<areas.length;a++){var views=areas[a].querySelectorAll(':scope > [data-segnavia-page-note]');var pieces=[];for(var i=0;i<views.length;i++){var view=views[i];var clone=view.firstElementChild;var id=view.getAttribute('data-segnavia-page-note')||'';if(!clone){fail('the placed page note '+id+' has no held clone; keep its held clone in the note view to clear this refusal');return 'failed';}var lines=blockLines(clone,originTop(clone));var plannedCount=Number(view.getAttribute('data-segnavia-note-total-lines'));if(lines.length!==plannedCount){fail('the page note '+id+' planned '+plannedCount+' lines but its held clone has '+lines.length+' lines; the note lines changed after pagination, so keep its contents, width, and line metrics stable to clear this refusal');return 'failed';}var extent=noteFragmentExtent(lines,Number(view.getAttribute('data-segnavia-note-start')),Number(view.getAttribute('data-segnavia-note-end')));if(!extent){fail('the page note '+id+' could not re-derive its planned fragment from '+plannedCount+' held line boxes; keep its planned line range in the held clone to clear this refusal');return 'failed';}pieces.push({view:view,clone:clone,start:extent.start,height:extent.end-extent.start,gap:Number(view.getAttribute('data-segnavia-note-gap'))});}if(!pieces.length)continue;var tops=noteStackTops(parseFloat(areas[a].style.blockSize),pieces);var plannedStackTop=Number(areas[a].getAttribute('data-segnavia-note-planned-top'));var settledStackTop=tops[0];var windows=areas[a].querySelectorAll(':scope > [data-segnavia-window]');var bodyEnd=0;for(var w=0;w<windows.length;w++){var bottom=parseFloat(windows[w].style.insetBlockStart)+windows[w].getBoundingClientRect().height;if(bottom>bodyEnd)bodyEnd=bottom;}if(noteSettlementOverlapsBody(plannedStackTop,settledStackTop,bodyEnd))return 'overlap';positionHeldNotePieces(pieces,tops);}return 'settled';};
 ${
@@ -346,6 +338,7 @@ var measurementFlows=function(input){var facts=[];for(var i=0;i<input.flows.leng
 var applyPrintedRules=function(plan){if(!config.parentRules)return plan;var rules={};var flows=document.querySelectorAll('[data-segnavia-flow]');for(var i=0;i<flows.length;i++){var id=flows[i].getAttribute('data-segnavia-flow');var held=parentsOf(flows[i]);if(id&&held)rules[id]=held;}return applyPrintedParentRules(plan,rules,config.parentRules,config.direction,pageFace,selectParent);};
 var nextLayoutFrame=function(){return new Promise(function(resolve){var settled=false;var done=function(){if(settled)return;settled=true;resolve();};if(window.requestAnimationFrame)window.requestAnimationFrame(done);setTimeout(done,16);});};
 var publishPlan=function(plan){var previous=document.querySelectorAll('script[data-segnavia-plan]');for(var i=0;i<previous.length;i++)previous[i].remove();var carrier=document.createElement('script');carrier.type='application/json';carrier.setAttribute('data-segnavia-plan','');carrier.textContent=JSON.stringify(plan).replace(/</g,'\\u003c');document.body.append(carrier);};
+var publishFlowPixelPhases=function(){var phases={};var flows=document.querySelectorAll('[data-segnavia-galleys] [data-segnavia-flow]');for(var i=0;i<flows.length;i++){var id=flows[i].getAttribute('data-segnavia-flow');if(id)phases[id]=pixelPhase(flows[i].getBoundingClientRect().top);}var carrier=document.createElement('script');carrier.type='application/json';carrier.setAttribute('data-segnavia-flow-pixel-phases','');carrier.textContent=JSON.stringify(phases).replace(/</g,'\\u003c');document.body.append(carrier);};
 var loaded=document.readyState==='complete'?Promise.resolve():new Promise(function(resolve){window.addEventListener('load',resolve,{once:true});});
 var loadedFontFailures=[];var fontLoads=loaded.then(function(){var declarations=config.fontLoads||[];return ${declaredFontLoadExpression('declarations')};}).then(function(failures){loadedFontFailures=failures||[];return failures;});
 var fontsReady=fontLoads.then(function(){return document.fonts?document.fonts.ready:undefined;});
@@ -374,12 +367,14 @@ var selectedLayout=document.querySelector('[${LAYOUT_ATTRIBUTE}]');if(selectedLa
 var input=measureInput();
 var plan;
 var saved;
-if(config.plan){planFolios=config.plan;fillPageReferences(config.plan.pages);${lineNotes ? "var replayLabels=applyLineLabels(input,config.plan,config.lineNumbers,config.lineNoteSeries,document);if(replayLabels.refusals.length){fail(replayLabels.refusals[0]);return;}if(replayLabels.missing.length){fail('line-keyed note labels for '+replayLabels.missing.join(', ')+' could not be matched to their note bodies and series; keep each generated line label and its declared series to clear this refusal');return;}" : ''}input=measureInput();var replayContinuation=measurementContinuation(input,config.plan.pages.length);if(replayContinuation)return replayContinuation===true?undefined:replayContinuation;var replayed=replayPlan(input,config.plan,config.numbering);if(!replayed.ok){fail(replayed.refusal);return;}plan=replayed.plan;planFolios=plan;}
+${composerReplayScript(lineNotes)}
 else{plan=planConverged();if(!plan)return;var saveContinuation=measurementContinuation(input,plan.pages.length);if(saveContinuation)return saveContinuation===true?undefined:saveContinuation;}
 var setComposedHeight=function(pages){var height=0;for(var i=0;i<pages.length;i++)height+=geometryFor(pages[i].pageGeometry).paperHeight;var value=height+'px';document.documentElement.style.blockSize=value;document.body.style.blockSize=value;};
 var preparePlan=function(source){var prepared=applyPrintedRules(source);planFolios=prepared;var held=pageListPlanRefusal(config.pageList,input.flows,prepared.pages);if(held){fail(held);return null;}if(prepared.pages.length>config.limit){fail(config.limitRefusal.template.split(config.limitRefusal.placeholder).join(String(prepared.pages.length)));if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');}return null;}var selectionRefusal=selectedPageRefusal(config.only,prepared.pages.length);if(selectionRefusal){fail(selectionRefusal);return null;}if(config.expectedCount!==null&&config.expectedCount!==undefined&&prepared.pages.length!==config.expectedCount){fail('the composed page count changed from '+config.expectedCount+' to '+prepared.pages.length+' between measurement and paper composition; wait for the page layout to settle or shorten the content to clear this refusal');return null;}return prepared;};
 var prepared=preparePlan(plan);if(!prepared)return;
 if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_MS_ATTRIBUTE}',String(Math.round(performance.now()-composeStarted)));document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');return;}
+if(config.savedPlans&&!config.plan)publishFlowPixelPhases();
+publishPageTargets(prepared.pages);
 var composed=await compose(prepared,input.geometry.noteSeries||[]);
 if(document.documentElement.hasAttribute('${COMPOSE_FAILURE_ATTRIBUTE}'))return;
 var settlement=settleHeldNoteViews();
