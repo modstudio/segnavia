@@ -18,7 +18,13 @@ export interface ComposedBookPlan {
 const MAX_BOOK_PLAN_TARGETS = 10_000
 
 const BookFlowPixelPhases = z
-  .record(z.string().max(256), z.number().min(0).refine((phase) => phase < 1))
+  .record(
+    z.string().max(256),
+    z
+      .number()
+      .min(0)
+      .refine((phase) => phase < 1),
+  )
   .refine((phases) => Object.keys(phases).length <= MAX_BOOK_PLAN_TARGETS, {
     error: `A composed Book may publish at most ${String(MAX_BOOK_PLAN_TARGETS)} flow pixel phases.`,
   })
