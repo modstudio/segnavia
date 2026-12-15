@@ -78,6 +78,20 @@ function fontFamilies(document: PDFDocument): string[] {
   return [...names].sort()
 }
 
+// Names the first page whose text differs, with the words around the first difference.
+function firstTextDifference(single: readonly string[], chunked: readonly string[]): string {
+  const page = Array.from({ length: Math.max(single.length, chunked.length) }, (_, index) => index).find(
+    (index) => single[index] !== chunked[index],
+  )
+  if (page === undefined) return ''
+  const left = single[page] ?? ''
+  const right = chunked[page] ?? ''
+  let at = 0
+  while (at < left.length && left[at] === right[at]) at += 1
+  const start = Math.max(0, at - 80)
+  return `page ${String(page + 1)}: single "${left.slice(start, at + 160)}" chunked "${right.slice(start, at + 160)}"`
+}
+
 function same(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right)
 }
@@ -172,6 +186,7 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
   check(
     'chunked Book Contents and cross-Part reference numbers match one print',
     same(chunkedText, singleText) && chunkedText.join(' ').includes('See the last topic on page'),
+    firstTextDifference(singleText, chunkedText),
   )
   check(
     'chunked Book cross-Part links resolve to the same pages as one print',
