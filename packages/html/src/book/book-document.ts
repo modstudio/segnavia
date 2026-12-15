@@ -22,7 +22,6 @@ import { elements, parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
 import { notesGalleys, targetLinks, variableSetPoints, withBlankPages } from './book-document-nodes.ts'
-import { selectedFlowRoots } from './book-flow-selection.ts'
 import {
   BOOK_COLUMN_MAX,
   BOOK_COLUMN_MIN,
@@ -31,6 +30,7 @@ import {
   markBlockPositions,
   resolveBookBuild,
 } from './book-flow.ts'
+import { selectedFlowRoots } from './book-flow-selection.ts'
 import {
   authoredSection,
   authoredSectionAttributeIssues,

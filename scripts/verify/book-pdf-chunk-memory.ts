@@ -1,6 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import type { DocumentInput } from '@segnavia/format'
 import { openRenderer } from '@segnavia/render'
+import { z } from 'zod'
 import { chromiumPath } from '../chromium-path.ts'
 
 const PARTS = Number(process.env['PARTS'] ?? 3)
@@ -88,15 +89,10 @@ interface PeakResult {
   bytes: number
 }
 
+const PeakResult = z.object({ nodeMb: z.number(), chromiumMb: z.number(), totalMb: z.number(), bytes: z.number() })
+
 function parsePeakResult(value: unknown): PeakResult {
-  if (!value || typeof value !== 'object') throw new Error('The memory child reported a non-object peak.')
-  const nodeMb = Reflect.get(value, 'nodeMb')
-  const chromiumMb = Reflect.get(value, 'chromiumMb')
-  const totalMb = Reflect.get(value, 'totalMb')
-  const bytes = Reflect.get(value, 'bytes')
-  if ([nodeMb, chromiumMb, totalMb, bytes].some((field) => typeof field !== 'number'))
-    throw new Error('The memory child reported an invalid peak.')
-  return { nodeMb: Number(nodeMb), chromiumMb: Number(chromiumMb), totalMb: Number(totalMb), bytes: Number(bytes) }
+  return PeakResult.parse(value)
 }
 
 async function peak(label: string, work: () => Promise<unknown>): Promise<PeakResult> {
@@ -151,11 +147,13 @@ if (childMode) {
     await renderer.close()
   }
 } else {
-  const runtime = process.release.name === 'node' ? 'Node with --conditions=@segnavia/source' : 'Bun'
-  console.log(`runtime ${runtime}; html bytes ~${(JSON.stringify(input).length / 1024).toFixed(0)} KiB, parts ${String(PARTS)}`)
+  console.log(
+    `child runtime Node with --conditions=@segnavia/source; ` +
+      `html bytes ~${(JSON.stringify(input).length / 1024).toFixed(0)} KiB, parts ${String(PARTS)}`,
+  )
   const run = (mode: string): PeakResult => {
-    const args = process.release.name === 'node' ? ['--conditions=@segnavia/source', import.meta.filename] : [import.meta.filename]
-    const child = spawnSync(process.execPath, args, {
+    const args = ['--conditions=@segnavia/source', '--experimental-strip-types', '--no-warnings', import.meta.filename]
+    const child = spawnSync('node', args, {
       encoding: 'utf8',
       env: { ...process.env, SEGNA_CHUNK_MEMORY_CHILD: mode },
       stdio: ['inherit', 'pipe', 'inherit'],

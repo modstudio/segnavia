@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { parseBookFixture } from './book-test-fixture.ts'
 import { bookDocument } from './book-document.ts'
+import { parseBookFixture } from './book-test-fixture.ts'
 
 test('selects galley flows after building whole-book Contents and references', () => {
   const book = parseBookFixture({

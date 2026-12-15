@@ -27,7 +27,7 @@ interface BrowserBookPlanInput {
   fontCss: string
   withTab: TabRunner
   day: AsOfDay
-  progress?: RenderProgressReporter
+  progress: RenderProgressReporter | undefined
   services: BrowserBookPlanServices
 }
 

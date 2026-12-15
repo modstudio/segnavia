@@ -153,6 +153,7 @@ function bookCompositionOptions(options: ChunkBookPrintOptions) {
   return {
     ...renderProgressDocumentOptions(options.progress),
     ...(options.chunk === undefined ? {} : { only: options.chunk }),
+    ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
   }
 }
 

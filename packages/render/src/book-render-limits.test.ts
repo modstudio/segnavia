@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { type Plan, resolveLimits } from '@segnavia/format'
 import { parseBookFixture } from '@segnavia/html'
 import { PDFDocument, PDFName } from 'pdf-lib'
-import type { TabRunner } from './browser-tab.ts'
 import { composedPlanFromTab, renderBrowserBookPdf, renderBrowserBookPlan } from './book-render.ts'
+import type { TabRunner } from './browser-tab.ts'
 import { RenderLimitError } from './errors.ts'
 
 const currentDay = { date: '2026-11-14', zone: 'UTC', kind: 'current' as const }
@@ -57,9 +57,10 @@ function longBook() {
 
 function composedTab(plan: Plan) {
   const published = JSON.stringify(plan)
+  const evaluations = [published, '{}']
   return {
     waitForFunction: async () => undefined,
-    evaluate: async (_function: unknown, argument?: unknown) => (argument === undefined ? published : null),
+    evaluate: async (_function: unknown, argument?: unknown) => (argument === undefined ? evaluations.shift() : null),
   } as never
 }
 

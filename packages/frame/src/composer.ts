@@ -52,8 +52,8 @@ import { composerLineLabelConvergenceScript, embeddedComposerLineLabelFunctions 
 import { embeddedComposerMarginFunctions } from './composer-margin-embed.ts'
 import { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 import { embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
-import { paragraphComposerScript } from './composer-paragraph.ts'
 import { composerPageReferenceScript } from './composer-page-references.ts'
+import { paragraphComposerScript } from './composer-paragraph.ts'
 import { embeddedPreflightFunctions } from './composer-preflight.ts'
 import { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE, embeddedComposerProgressFunctions } from './composer-progress.ts'
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
@@ -367,6 +367,7 @@ var setComposedHeight=function(pages){var height=0;for(var i=0;i<pages.length;i+
 var preparePlan=function(source){var prepared=applyPrintedRules(source);planFolios=prepared;var held=pageListPlanRefusal(config.pageList,input.flows,prepared.pages);if(held){fail(held);return null;}if(prepared.pages.length>config.limit){fail(config.limitRefusal.template.split(config.limitRefusal.placeholder).join(String(prepared.pages.length)));if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');}return null;}var selectionRefusal=selectedPageRefusal(config.only,prepared.pages.length);if(selectionRefusal){fail(selectionRefusal);return null;}if(config.expectedCount!==null&&config.expectedCount!==undefined&&prepared.pages.length!==config.expectedCount){fail('the composed page count changed from '+config.expectedCount+' to '+prepared.pages.length+' between measurement and paper composition; wait for the page layout to settle or shorten the content to clear this refusal');return null;}return prepared;};
 var prepared=preparePlan(plan);if(!prepared)return;
 if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_MS_ATTRIBUTE}',String(Math.round(performance.now()-composeStarted)));document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');return;}
+publishPageTargets(prepared.pages);
 var composed=await compose(prepared,input.geometry.noteSeries||[]);
 if(document.documentElement.hasAttribute('${COMPOSE_FAILURE_ATTRIBUTE}'))return;
 var settlement=settleHeldNoteViews();
