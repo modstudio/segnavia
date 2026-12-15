@@ -27,26 +27,24 @@ export async function printBookChunks(
   chunks: readonly BookPdfChunk[],
   print: (chunk: BookPdfChunk) => Promise<PrintResult<true>>,
 ): Promise<ChunkPrint> {
-  const results: { chunk: BookPdfChunk; result: PrintResult<true>; document: Awaited<ReturnType<typeof loadPdf>> }[] = []
-  for (const chunk of chunks) {
-    const result = await print(chunk)
-    results.push({ chunk, result, document: await loadPdf(result.bytes) })
-  }
-  const destinations = offsetChunkDestinations(
-    results.map(({ chunk, document }) => ({ first: chunk.first, destinations: namedDestinations(document) })),
-  )
   const output = await createPdf()
-  await copyPdfParts(
-    output,
-    results.map(({ chunk, document }) => ({ name: `The ${chunk.name} chunk`, document })),
-  )
+  const destinations = new Map<string, { page: number; x: number; y: number }>()
+  const results: Omit<PrintResult<true>, 'bytes'>[] = []
+  for (const chunk of chunks) {
+    const { bytes, ...result } = await print(chunk)
+    const document = await loadPdf(bytes)
+    for (const [id, target] of offsetChunkDestinations([{ first: chunk.first, destinations: namedDestinations(document) }]))
+      destinations.set(id, target)
+    await copyPdfParts(output, [{ name: `The ${chunk.name} chunk`, document }])
+    results.push(result)
+  }
   rewriteBookLinks(output, 0, new Map(), destinations)
   writePlanFolios(output, plan.folios)
-  const fontFamily = results.map(({ result }) => result.fontFamily).find((value) => value !== undefined)
-  const fontFaceCss = results.map(({ result }) => result.fontFaceCss).find((value) => value !== undefined)
+  const fontFamily = results.map((result) => result.fontFamily).find((value) => value !== undefined)
+  const fontFaceCss = results.map((result) => result.fontFaceCss).find((value) => value !== undefined)
   return {
     bytes: await output.save(),
-    overflow: combinedOverflow(results.map(({ result }) => result)),
+    overflow: combinedOverflow(results),
     destinations,
     ...(fontFamily === undefined ? {} : { fontFamily }),
     ...(fontFaceCss === undefined ? {} : { fontFaceCss }),

@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import type { DocumentInput } from '@segnavia/format'
-import { openRenderer } from '@segnavia/render'
+import { openRenderer, type RenderProgress } from '@segnavia/render'
 import { z } from 'zod'
 import { chromiumPath } from '../chromium-path.ts'
 
@@ -87,15 +87,22 @@ interface PeakResult {
   chromiumMb: number
   totalMb: number
   bytes: number
+  memory: Record<string, number>
 }
 
-const PeakResult = z.object({ nodeMb: z.number(), chromiumMb: z.number(), totalMb: z.number(), bytes: z.number() })
+const PeakResult = z.object({
+  nodeMb: z.number(),
+  chromiumMb: z.number(),
+  totalMb: z.number(),
+  bytes: z.number(),
+  memory: z.record(z.string(), z.number()),
+})
 
 function parsePeakResult(value: unknown): PeakResult {
   return PeakResult.parse(value)
 }
 
-async function peak(label: string, work: () => Promise<unknown>): Promise<PeakResult> {
+async function peak(label: string, work: (stage: (name: string) => void) => Promise<unknown>): Promise<PeakResult> {
   const ownRss = () =>
     Number(
       execFileSync('ps', ['-o', 'rss=', '-p', String(process.pid)])
@@ -103,24 +110,53 @@ async function peak(label: string, work: () => Promise<unknown>): Promise<PeakRe
         .trim(),
     )
   const baseOwn = ownRss()
-  const baseChromium = treeRssKb(process.pid) - baseOwn
+  const baseTotal = treeRssKb(process.pid)
+  const baseChromium = baseTotal - baseOwn
   let ownTop = baseOwn
   let chromiumTop = baseChromium
+  let totalTop = baseTotal
+  const baseMemory = process.memoryUsage()
+  const memoryTop = { ...baseMemory }
   const sample = () => {
     const all = treeRssKb(process.pid)
     const own = ownRss()
     ownTop = Math.max(ownTop, own)
     chromiumTop = Math.max(chromiumTop, all - own)
+    totalTop = Math.max(totalTop, all)
+    const memory = process.memoryUsage()
+    memoryTop.rss = Math.max(memoryTop.rss, memory.rss)
+    memoryTop.heapUsed = Math.max(memoryTop.heapUsed, memory.heapUsed)
+    memoryTop.heapTotal = Math.max(memoryTop.heapTotal, memory.heapTotal)
+    memoryTop.external = Math.max(memoryTop.external, memory.external)
+    memoryTop.arrayBuffers = Math.max(memoryTop.arrayBuffers, memory.arrayBuffers)
+  }
+  const stage = (name: string) => {
+    sample()
+    const memory = process.memoryUsage()
+    console.log(
+      `${label} stage ${name}: rss ${((memory.rss - baseMemory.rss) / 1024 / 1024).toFixed(0)} MB, ` +
+        `heapUsed ${((memory.heapUsed - baseMemory.heapUsed) / 1024 / 1024).toFixed(0)} MB, ` +
+        `heapTotal ${((memory.heapTotal - baseMemory.heapTotal) / 1024 / 1024).toFixed(0)} MB, ` +
+        `external ${((memory.external - baseMemory.external) / 1024 / 1024).toFixed(0)} MB, ` +
+        `arrayBuffers ${((memory.arrayBuffers - baseMemory.arrayBuffers) / 1024 / 1024).toFixed(0)} MB`,
+    )
   }
   const timer = setInterval(sample, 50)
   const started = performance.now()
   try {
-    const result = await work()
+    const result = await work(stage)
     sample()
     const nodeMb = (ownTop - baseOwn) / 1024
     const chromiumMb = (chromiumTop - baseChromium) / 1024
     const bytes = typeof result === 'object' && result !== null && 'byteLength' in result ? Number(result.byteLength) : 0
-    return { nodeMb, chromiumMb, totalMb: nodeMb + chromiumMb, bytes }
+    const memory = {
+      rss: (memoryTop.rss - baseMemory.rss) / 1024 / 1024,
+      heapUsed: (memoryTop.heapUsed - baseMemory.heapUsed) / 1024 / 1024,
+      heapTotal: (memoryTop.heapTotal - baseMemory.heapTotal) / 1024 / 1024,
+      external: (memoryTop.external - baseMemory.external) / 1024 / 1024,
+      arrayBuffers: (memoryTop.arrayBuffers - baseMemory.arrayBuffers) / 1024 / 1024,
+    }
+    return { nodeMb, chromiumMb, totalMb: (totalTop - baseTotal) / 1024, bytes, memory }
   } finally {
     clearInterval(timer)
     sample()
@@ -128,6 +164,13 @@ async function peak(label: string, work: () => Promise<unknown>): Promise<PeakRe
       `${label}: over own idle Node ${((ownTop - baseOwn) / 1024).toFixed(0)} MB, ` +
         `Chromium ${((chromiumTop - baseChromium) / 1024).toFixed(0)} MB, ` +
         `${String(Math.round(performance.now() - started))} ms`,
+    )
+    console.log(
+      `Node memoryUsage over idle: rss ${((memoryTop.rss - baseMemory.rss) / 1024 / 1024).toFixed(0)} MB, ` +
+        `heapUsed ${((memoryTop.heapUsed - baseMemory.heapUsed) / 1024 / 1024).toFixed(0)} MB, ` +
+        `heapTotal ${((memoryTop.heapTotal - baseMemory.heapTotal) / 1024 / 1024).toFixed(0)} MB, ` +
+        `external ${((memoryTop.external - baseMemory.external) / 1024 / 1024).toFixed(0)} MB, ` +
+        `arrayBuffers ${((memoryTop.arrayBuffers - baseMemory.arrayBuffers) / 1024 / 1024).toFixed(0)} MB`,
     )
   }
 }
@@ -137,10 +180,21 @@ const childMode = process.env['SEGNA_CHUNK_MEMORY_CHILD']
 if (childMode) {
   const renderer = await openRenderer({ executablePath: chromiumPath() })
   try {
-    const result = await peak(childMode, () => {
-      if (childMode === 'planning tab') return renderer.bookPlan(input)
-      if (childMode === 'single bookPdf') return renderer.bookPdf(input)
-      return renderer.bookPdf(input, { chunks: 'parts' })
+    const result = await peak(childMode, (stage) => {
+      let compositions = 0
+      const progress = {
+        report(event: RenderProgress) {
+          if (event.stage === 'compose' && event.done === event.total) {
+            compositions += 1
+            stage(childMode.includes('chunks') && compositions === 1 ? 'planning composed' : `composition ${String(compositions)} complete`)
+          }
+          if (event.stage === 'set') stage('assembly complete')
+          if (event.stage === 'finish') stage(`finish ${String(event.done)} of ${String(event.total)}`)
+        },
+      }
+      if (childMode === 'planning tab') return renderer.bookPlan(input, { progress })
+      if (childMode === 'single bookPdf') return renderer.bookPdf(input, { progress })
+      return renderer.bookPdf(input, { chunks: 'parts', progress })
     })
     console.log(`SEGNA_CHUNK_MEMORY_RESULT=${JSON.stringify(result)}`)
   } finally {
