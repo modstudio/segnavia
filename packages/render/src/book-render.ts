@@ -115,7 +115,7 @@ function bookSrcdoc(
   hostCss: string | undefined,
   marginLayer: boolean,
   resolvedLayoutScripts: readonly LoadedLayoutScript[],
-  options: BookSrcdocOptions & Pick<ChunkBookPrintOptions, 'pageTargets'>,
+  options: BookSrcdocOptions & Pick<ChunkBookPrintOptions, 'pageTargets' | 'flowPixelPhases'>,
 ): string {
   const nonce = newNonce()
   if (book.mode === 'paginated')
@@ -132,7 +132,7 @@ function bookSrcdoc(
       preflightSeed: options.preflightSeed,
       progress: options.progress,
       progressCallback: options.progressCallback,
-      ...chunkDocumentOptions(options.only, options.pageTargets),
+      ...chunkDocumentOptions(options.only, options.pageTargets, options.flowPixelPhases),
     })
   return frameDocument(html, {
     scripts: marginLayer ? 'refuse' : book.scripts,
@@ -154,6 +154,7 @@ function bookCompositionOptions(options: ChunkBookPrintOptions) {
     ...renderProgressDocumentOptions(options.progress),
     ...(options.chunk === undefined ? {} : { only: options.chunk }),
     ...(options.pageTargets === undefined ? {} : { pageTargets: options.pageTargets }),
+    ...(options.flowPixelPhases === undefined ? {} : { flowPixelPhases: options.flowPixelPhases }),
   }
 }
 

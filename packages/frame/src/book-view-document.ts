@@ -43,6 +43,7 @@ export interface PaginatedDocumentOptions {
   only?: PageSelection
   sliceName?: string | undefined
   pageTargets?: Readonly<Record<string, { page: number; division: 'frontMatter' | 'body' }>> | undefined
+  flowPixelPhases?: Readonly<Record<string, number>> | undefined
 }
 
 function savedPlanConfig(options: PaginatedDocumentOptions): object {
@@ -50,6 +51,7 @@ function savedPlanConfig(options: PaginatedDocumentOptions): object {
     ...(options.plan === undefined ? {} : { plan: options.plan }),
     ...(options.sliceName === undefined ? {} : { sliceName: options.sliceName }),
     ...(options.pageTargets === undefined ? {} : { pageTargets: options.pageTargets }),
+    ...(options.flowPixelPhases === undefined ? {} : { flowPixelPhases: options.flowPixelPhases }),
   }
 }
 

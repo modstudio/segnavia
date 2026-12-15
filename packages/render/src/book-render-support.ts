@@ -40,10 +40,15 @@ export function selectedPlanEntries<T>(items: readonly T[], chunk?: BookPdfChunk
   return selectedPlanItems(items, chunk).map((item, index) => ({ item, index: index + offset }))
 }
 
-export function chunkDocumentOptions(chunk?: BookPdfChunk, pageTargets?: Readonly<Record<string, BookPlanTarget>>): object {
+export function chunkDocumentOptions(
+  chunk?: BookPdfChunk,
+  pageTargets?: Readonly<Record<string, BookPlanTarget>>,
+  flowPixelPhases?: Readonly<Record<string, number>>,
+): object {
   return {
     ...(chunk === undefined ? {} : { only: chunk, sliceName: chunk.name }),
     ...(pageTargets === undefined ? {} : { pageTargets }),
+    ...(flowPixelPhases === undefined ? {} : { flowPixelPhases }),
   }
 }
 

@@ -44,6 +44,7 @@ export function bookDocument(
     | 'only'
     | 'sliceName'
     | 'pageTargets'
+    | 'flowPixelPhases'
   > & { edition?: string },
 ): string {
   const document = resolveEdition(parseDocument(input), options.edition)
@@ -70,6 +71,7 @@ export function bookValueDocument(
     | 'only'
     | 'sliceName'
     | 'pageTargets'
+    | 'flowPixelPhases'
   >,
 ): string {
   if (book.mode !== 'paginated' || !book.page) {

@@ -12,9 +12,16 @@ export interface BookPlanTarget {
 export interface ComposedBookPlan {
   plan: SavedPlan
   targets: Record<string, BookPlanTarget>
+  flowPixelPhases: Record<string, number>
 }
 
 const MAX_BOOK_PLAN_TARGETS = 10_000
+
+const BookFlowPixelPhases = z
+  .record(z.string().max(256), z.number().min(0).refine((phase) => phase < 1))
+  .refine((phases) => Object.keys(phases).length <= MAX_BOOK_PLAN_TARGETS, {
+    error: `A composed Book may publish at most ${String(MAX_BOOK_PLAN_TARGETS)} flow pixel phases.`,
+  })
 
 function BookPlanTargets(pageLimit: number) {
   return z
@@ -33,6 +40,10 @@ export function parseBookPlanTargets(text: string | null | undefined, pageLimit:
   return BookPlanTargets(pageLimit).parse(JSON.parse(text ?? 'null'))
 }
 
+export function parseBookFlowPixelPhases(text: string | null | undefined): Record<string, number> {
+  return BookFlowPixelPhases.parse(JSON.parse(text ?? '{}'))
+}
+
 export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<SavedPlan> {
   const text = await tab.evaluate(lastBookCarrierText, 'script[data-segnavia-plan]')
   try {
@@ -44,15 +55,16 @@ export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits,
 }
 
 export async function composedBookPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<ComposedBookPlan> {
-  const [plan, targetText] = await Promise.all([
+  const [plan, targetText, phaseText] = await Promise.all([
     composedPlanFromTab(tab, limits),
     tab.evaluate(lastBookCarrierText, 'script[data-segnavia-targets]'),
+    tab.evaluate(lastBookCarrierText, 'script[data-segnavia-flow-pixel-phases]'),
   ])
   try {
-    return { plan, targets: parseBookPlanTargets(targetText, limits.pages) }
+    return { plan, targets: parseBookPlanTargets(targetText, limits.pages), flowPixelPhases: parseBookFlowPixelPhases(phaseText) }
   } catch (error) {
     throw new RenderRefusedError(
-      `The composed Book published invalid page targets: ${error instanceof Error ? error.message : String(error)} ` +
+      `The composed Book published invalid chunk planning facts: ${error instanceof Error ? error.message : String(error)} ` +
         'shorten the Book or compute a new plan to clear this refusal.',
     )
   }

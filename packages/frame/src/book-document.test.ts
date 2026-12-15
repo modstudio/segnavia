@@ -30,6 +30,7 @@ import {
   COMPOSE_FAILURE_ATTRIBUTE as BOOK_FAILURE_ATTRIBUTE,
   decideBookMeasurement,
   flowTextArea,
+  pixelPhase,
   pixelPhaseOffset,
   type unmeasuredFlows,
 } from './composer.ts'
@@ -269,6 +270,11 @@ describe('bookDocument', () => {
       const shifted = placed + pixelPhaseOffset(source, placed)
       expect(shifted - Math.floor(shifted)).toBeCloseTo(source - Math.floor(source))
     }
+  })
+
+  test('carries a whole-book galley position as a pixel phase', () => {
+    expect(pixelPhase(7474.375)).toBe(0.375)
+    expect(pixelPhase(-0.25)).toBe(0.75)
   })
 
   test('uses a flow width and its shortest text-holding parent height', () => {

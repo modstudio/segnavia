@@ -16,6 +16,7 @@ import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 export type ChunkBookPrintOptions = ParsedBookPdfOptions & {
   chunk?: BookPdfChunk
   pageTargets?: Readonly<Record<string, BookPlanTarget>>
+  flowPixelPhases?: Readonly<Record<string, number>>
 }
 
 interface ChunkBrowserServices {
@@ -70,7 +71,7 @@ export async function renderChunkedBrowserBookPdf(input: ChunkBrowserInput): Pro
     services.print(
       chunkBook,
       slotsForDocument(slots, [bookSlotFrames(chunkBook).all]),
-      { ...options, plan, chunk, pageTargets: planned.targets },
+      { ...options, plan, chunk, pageTargets: planned.targets, flowPixelPhases: planned.flowPixelPhases },
       layouts,
     ),
   )
