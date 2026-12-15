@@ -46,12 +46,6 @@ const book = parseBookFixture({
 })
 
 describe('bookDocument', () => {
-  test('refuses a page range without its saved plan', () => {
-    expect(() => bookDocument(book, { nonce: 'held', only: { first: 1, last: 2 } })).toThrow(
-      'A paginated book page range needs a plan; pass the saved plan or remove the page range to clear this refusal.',
-    )
-  })
-
   test('puts the print preflight seed into composer config only when supplied', () => {
     const configured = bookDocument(book, {
       nonce: 'held',

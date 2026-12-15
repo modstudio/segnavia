@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import type { Renderer } from '@segnavia/render'
 import { PDFDocument } from 'pdf-lib'
 import { partBookLabels, partsFixture } from '../demo-book-parts-fixtures.ts'
@@ -30,4 +31,12 @@ export async function verifyPartsOutlines(renderer: Renderer, work: string, chec
     )
   }
   await verifyBookPdfChunks(renderer, work, check)
+  if ('Bun' in globalThis)
+    execFileSync(
+      'node',
+      ['--conditions=@segnavia/source', '--experimental-strip-types', '--no-warnings', 'scripts/verify/book-pdf-chunk-memory.ts'],
+      {
+        stdio: 'inherit',
+      },
+    )
 }
