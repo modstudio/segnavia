@@ -4,7 +4,7 @@ import { bookDocument, type PreparedSlots } from '@segnavia/html'
 import { renderBookPdf } from './book-pdf.ts'
 import { printBookChunks } from './book-pdf-chunk-render.ts'
 import { type BookPdfChunk, bookPdfChunks } from './book-pdf-chunks.ts'
-import type { ComposedBookPlan } from './book-plan-tab.ts'
+import type { BookPlanTarget, ComposedBookPlan } from './book-plan-tab.ts'
 import type { BrowserBookDependencies } from './book-render.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { PrintResult } from './overflow.ts'
@@ -15,7 +15,7 @@ import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
 export type ChunkBookPrintOptions = ParsedBookPdfOptions & {
   chunk?: BookPdfChunk
-  pageTargets?: Readonly<Record<string, import('./book-plan-tab.ts').BookPlanTarget>>
+  pageTargets?: Readonly<Record<string, BookPlanTarget>>
 }
 
 interface ChunkBrowserServices {
@@ -67,7 +67,12 @@ export async function renderChunkedBrowserBookPdf(input: ChunkBrowserInput): Pro
   const chunks = bookPdfChunks(chunkBook, plan)
   const layouts = await resolveRenderLayoutScripts(bookDocument(chunkBook).html)
   const printed = await printBookChunks(plan, chunks, (chunk) =>
-    services.print(chunkBook, slotsForDocument(slots, [bookSlotFrames(chunkBook).all]), { ...options, plan, chunk, pageTargets: planned.targets }, layouts),
+    services.print(
+      chunkBook,
+      slotsForDocument(slots, [bookSlotFrames(chunkBook).all]),
+      { ...options, plan, chunk, pageTargets: planned.targets },
+      layouts,
+    ),
   )
   return renderBookPdf(
     chunkBook,

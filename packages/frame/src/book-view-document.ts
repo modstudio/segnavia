@@ -19,14 +19,14 @@ import { composerPageGeometries, composerPageRules } from './book-page-geometrie
 import { BOOK_LAYOUTS, BOOK_PAGE_ATTRIBUTE, bookPresentationScript, embeddedBookPresentationFunctions } from './book-presentation.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSED_ATTRIBUTE, composerScript, GALLEY_PRINT_CSS, type ScreenPresentation } from './composer.ts'
-import type { PlanSlice } from '@segnavia/layout'
+import type { PageSelection } from './composer-dress.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { OUTLINE_HEADING_BASE_CSS } from './composer-tags.ts'
 import { declaredFontLoads } from './font-load.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts'
 
-interface PaginatedDocumentBaseOptions {
+export interface PaginatedDocumentOptions {
   nonce: string
   fontCss?: string | undefined
   css?: string | undefined
@@ -34,17 +34,16 @@ interface PaginatedDocumentBaseOptions {
   screen?: Omit<ScreenPresentation, 'reportPlace'>
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
   limits?: Limits | undefined
+  plan?: Plan | undefined
   breaks?: string[] | undefined
   profile?: PreflightProfile | undefined
   preflightSeed?: PreflightEntry[] | undefined
   progress?: boolean | undefined
   progressCallback?: string | undefined
+  only?: PageSelection
   sliceName?: string | undefined
   pageTargets?: Readonly<Record<string, { page: number; division: 'frontMatter' | 'body' }>> | undefined
 }
-
-export type PaginatedDocumentOptions = PaginatedDocumentBaseOptions &
-  ({ plan: Plan; only?: number | PlanSlice | null | undefined } | { plan?: undefined; only?: number | null | undefined })
 
 function savedPlanConfig(options: PaginatedDocumentOptions): object {
   return {

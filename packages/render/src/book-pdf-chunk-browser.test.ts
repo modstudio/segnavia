@@ -12,14 +12,16 @@ function book(mode: 'continuous' | 'paginated' = 'paginated') {
 }
 
 test('accepts supported chunks and refuses continuous, watermark, and press combinations by name', () => {
-  expect(() => refuseUnsupportedChunks(book(), { chunks: 'parts' })).not.toThrow()
-  expect(() => refuseUnsupportedChunks(book('continuous'), { chunks: 'parts' })).toThrow(
-    'bookPdf options.chunks needs a paginated book; set mode to paginated or remove chunks to clear this refusal',
-  )
-  expect(() => refuseUnsupportedChunks(book(), { chunks: 'parts', watermark: { text: 'Draft' } })).toThrow(
-    'bookPdf options.chunks does not take a watermark; remove watermark or chunks to clear this refusal',
-  )
-  expect(() => refuseUnsupportedChunks({ ...book(), print: { bleed: 3 } }, { chunks: 'parts' })).toThrow(
-    'bookPdf options.chunks does not take a press layout; remove book.print or chunks to clear this refusal',
-  )
+  expect(() => {
+    refuseUnsupportedChunks(book(), { chunks: 'parts' })
+  }).not.toThrow()
+  expect(() => {
+    refuseUnsupportedChunks(book('continuous'), { chunks: 'parts' })
+  }).toThrow('bookPdf options.chunks needs a paginated book; set mode to paginated or remove chunks to clear this refusal')
+  expect(() => {
+    refuseUnsupportedChunks(book(), { chunks: 'parts', watermark: { text: 'Draft' } })
+  }).toThrow('bookPdf options.chunks does not take a watermark; remove watermark or chunks to clear this refusal')
+  expect(() => {
+    refuseUnsupportedChunks({ ...book(), print: { bleed: 3, safe: 0, marks: false, markColor: 'black' } }, { chunks: 'parts' })
+  }).toThrow('bookPdf options.chunks does not take a press layout; remove book.print or chunks to clear this refusal')
 })

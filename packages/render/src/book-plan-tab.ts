@@ -18,12 +18,9 @@ const MAX_BOOK_PLAN_TARGETS = 10_000
 
 function BookPlanTargets(pageLimit: number) {
   return z
-    .record(
-      z.string().max(256),
-      z.object({ page: z.number().int().positive().max(pageLimit), division: z.enum(['frontMatter', 'body']) }),
-    )
+    .record(z.string().max(256), z.object({ page: z.number().int().positive().max(pageLimit), division: z.enum(['frontMatter', 'body']) }))
     .refine((targets) => Object.keys(targets).length <= MAX_BOOK_PLAN_TARGETS, {
-      message: `A composed Book may publish at most ${String(MAX_BOOK_PLAN_TARGETS)} page targets.`,
+      error: `A composed Book may publish at most ${String(MAX_BOOK_PLAN_TARGETS)} page targets.`,
     })
 }
 

@@ -321,6 +321,14 @@ export async function verifyBookRender(renderer: Renderer, work: string, check: 
   await verifyFixture(renderer, work, bookRenderFixture('hebrew'), check)
   await verifyPaginatedContentsLinks(renderer, work, check)
   await verifyPartsOutlines(renderer, work, check)
+  if ('Bun' in globalThis)
+    execFileSync(
+      'node',
+      ['--conditions=@segnavia/source', '--experimental-strip-types', '--no-warnings', 'scripts/verify/book-pdf-chunk-memory.ts'],
+      {
+        stdio: 'inherit',
+      },
+    )
   await verifyPaginatedBookWithoutContents(renderer, work, check)
 
   const chapterHtml = `<p>BOOK_FLOW_MARKER ${'book text '.repeat(1200)}</p>`

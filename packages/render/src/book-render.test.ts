@@ -167,8 +167,7 @@ test('bookPdf labels a fresh paginated composition from its published plan', asy
       render: async (setup) => {
         await setup.beforeOutput?.({
           waitForFunction: async () => undefined,
-          evaluate: async (_function: unknown, argument?: unknown) =>
-            argument === 'script[data-segnavia-plan]' ? published : null,
+          evaluate: async (_function: unknown, argument?: unknown) => (argument === 'script[data-segnavia-plan]' ? published : null),
         } as never)
         const document = await PDFDocument.create()
         const first = document.addPage([419.53, 595.28])

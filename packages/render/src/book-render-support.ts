@@ -2,9 +2,9 @@ import { type Book, bookPageGeometries, KEEP_WITH_CUSTOM_PROPERTY, pressBoxes, r
 import { PaginatedBookRefusedError } from '@segnavia/frame/book-document'
 import { StyleSheetRefusedError } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
-import type { BookPlanTarget } from './book-plan-tab.ts'
 import type { BookPdfChunk } from './book-pdf-chunks.ts'
 import { parseBookRenderPlan } from './book-plan-parse.ts'
+import type { BookPlanTarget } from './book-plan-tab.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { ParsedBookPdfOptions } from './renderer.ts'
 
