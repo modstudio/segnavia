@@ -23,6 +23,20 @@ export interface PageRange {
 
 export type PageSelection = number | PageRange | null | undefined
 
+export function selectedPageRefusal(only: PageSelection, pageCount: number): string | undefined {
+  if (only === null || only === undefined) return undefined
+  if (typeof only === 'number') {
+    if (!Number.isInteger(only) || only < 1)
+      return `page ${String(only)} is outside the composed run's ${String(pageCount)} pages; pass a page from 1 through ${String(pageCount)} to clear this refusal`
+    if (only <= pageCount) return undefined
+    return `page ${String(only)} is beyond the composed run's ${String(pageCount)} pages; pass a page from 1 through ${String(pageCount)} to clear this refusal`
+  }
+  if (!Number.isInteger(only.first) || !Number.isInteger(only.last) || only.first < 1 || only.last < only.first)
+    return `page range ${String(only.first)} through ${String(only.last)} is outside the composed run's ${String(pageCount)} pages; pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+  if (only.last <= pageCount) return undefined
+  return `page range ${String(only.first)} through ${String(only.last)} is beyond the composed run's ${String(pageCount)} pages; pass an ordered range from 1 through ${String(pageCount)} to clear this refusal`
+}
+
 function selectedPage(selection: PageSelection, page: number): boolean {
   if (selection === null || selection === undefined) return true
   if (typeof selection === 'number') return selection === page

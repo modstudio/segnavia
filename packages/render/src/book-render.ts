@@ -4,14 +4,12 @@ import {
   bookPageGeometries,
   type ComposeProgress,
   type FontFailure,
-  KEEP_WITH_CUSTOM_PROPERTY,
   type Limits,
   type OriginApproval,
   type PreflightEntry,
   type PreflightProfile,
   PX_PER_MM,
   pressBoxes,
-  type ResolvedLimits,
   resolveBookPageGeometry,
   resolveDirection,
   resolveLimits,
@@ -19,21 +17,16 @@ import {
   sheetMm,
   usesPressLayout,
 } from '@segnavia/format'
-import {
-  BOOK_COMPOSED_ATTRIBUTE,
-  BOOK_FAILURE_ATTRIBUTE,
-  PaginatedBookRefusedError,
-  bookValueDocument as paginatedBookDocument,
-} from '@segnavia/frame/book-document'
-import { frameDocument, frameStyleSheets, newNonce, StyleSheetRefusedError } from '@segnavia/frame/bridge'
+import { BOOK_COMPOSED_ATTRIBUTE, BOOK_FAILURE_ATTRIBUTE, bookValueDocument as paginatedBookDocument } from '@segnavia/frame/book-document'
+import { frameDocument, frameStyleSheets, newNonce } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
 import { bookDocument, type PreparedSlots } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
 import { bookPageCss, renderBookPdf } from './book-pdf.ts'
-import { printBookChunks } from './book-pdf-chunk-render.ts'
-import type { BookPdfChunk } from './book-pdf-chunks.ts'
-import { bookPdfChunks } from './book-pdf-chunks.ts'
+import { type ChunkBookPrintOptions, refuseUnsupportedChunks, renderChunkedBrowserBookPdf } from './book-pdf-chunk-browser.ts'
+import { composedPlanFromTab } from './book-plan-tab.ts'
 import { parseBookRenderPlan } from './book-plan-parse.ts'
+import { continuousBookNeedsScripts, paginatedBookWidth, refusedAsRender, selectedPlanItems } from './book-render-support.ts'
 import { writePlanFolios } from './book-structure.ts'
 import { fontLoadSetup, type TabRunner } from './browser-tab.ts'
 import { RenderRefusedError } from './errors.ts'
@@ -52,6 +45,9 @@ import { RENDER_READY_BINDING, type RenderReadiness, renderReadiness } from './r
 import type { BookPlanOptions, ParsedBookPdfOptions } from './renderer.ts'
 import { slotsForDocument } from './slot-document.ts'
 import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
+
+export { continuousBookNeedsScripts, usesKeepWith } from './book-render-support.ts'
+export { composedPlanFromTab, lastBookPlanText } from './book-plan-tab.ts'
 
 export async function awaitBookComposition(tab: Tab, preflight?: ParsedBookPdfOptions['preflight']): Promise<void> {
   await tab.waitForFunction(
@@ -92,40 +88,6 @@ export interface BrowserBookDependencies {
   progress?: RenderProgressReporter
 }
 
-// A chapter can author its own plan carrier, so the composer's published one is the last.
-// The tab evaluates this function's source, so the zero-argument overload is the one it calls.
-export function lastBookPlanText(): string | null | undefined
-export function lastBookPlanText(root: ParentNode): string | null | undefined
-export function lastBookPlanText(root: ParentNode = document): string | null | undefined {
-  return Array.from(root.querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
-}
-
-export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<SavedPlan> {
-  const text = await tab.evaluate(lastBookPlanText)
-  try {
-    return parseBookRenderPlan(JSON.parse(text ?? 'null'), limits)
-  } catch (error) {
-    if (error instanceof RenderRefusedError) throw error
-    throw new RenderRefusedError(error instanceof Error ? error.message : String(error))
-  }
-}
-
-/** Whether author markup or any author stylesheet declares a keep, which only the bridge's keep pass applies. */
-export function usesKeepWith(...sources: (string | undefined)[]): boolean {
-  return sources.some((source) => source?.includes(KEEP_WITH_CUSTOM_PROPERTY) === true)
-}
-
-export function continuousBookNeedsScripts(
-  html: string,
-  sheets: readonly string[],
-  hostCss: string | undefined,
-  scripts: Book['scripts'],
-  marginLayer: boolean,
-  layoutScripts: readonly LoadedLayoutScript[],
-): boolean {
-  return (!marginLayer && scripts === 'sandboxed') || layoutScripts.length > 0 || usesKeepWith(html, ...sheets, hostCss)
-}
-
 function bookSrcdoc(
   html: string,
   book: Book,
@@ -144,8 +106,7 @@ function bookSrcdoc(
     preflightSeed?: PreflightEntry[] | undefined
     progress?: boolean | undefined
     progressCallback?: string | undefined
-    only?: BookPdfChunk | undefined
-    crossLinks?: boolean | undefined
+    only?: ChunkBookPrintOptions['chunk']
   },
 ): string {
   const nonce = newNonce()
@@ -164,7 +125,6 @@ function bookSrcdoc(
       progress: options.progress,
       progressCallback: options.progressCallback,
       ...(options.only === undefined ? {} : { only: options.only }),
-      ...(options.crossLinks === undefined ? {} : { crossLinks: options.crossLinks }),
     })
   return frameDocument(html, {
     scripts: marginLayer ? 'refuse' : book.scripts,
@@ -208,40 +168,17 @@ function paginatedBookTabSetup(
   }
 }
 
-function paginatedBookWidth(book: Book): number {
-  const widths = bookPageGeometries(book).map((geometry) =>
-    book.print && usesPressLayout(book.print) ? pressBoxes(geometry.paper, book.print).bleedBox.width : geometry.paper.width,
-  )
-  return Math.max(...widths)
-}
-
-function selectedPlanItems<T>(items: readonly T[], chunk?: BookPdfChunk): readonly T[] {
-  return chunk ? items.slice(chunk.first - 1, chunk.last) : items
-}
-
-// Building a book's document can refuse its pagination or its style sheet;
-// both reach the host as a render refusal.
-function refusedAsRender<T>(build: () => T): T {
-  try {
-    return build()
-  } catch (error) {
-    if (error instanceof PaginatedBookRefusedError || error instanceof StyleSheetRefusedError) throw new RenderRefusedError(error.message)
-    throw error
-  }
-}
-
 async function printBook(
   html: string,
   book: Book,
   slots: PreparedSlots,
-  renderOptions: ParsedBookPdfOptions,
+  renderOptions: ChunkBookPrintOptions,
   part: BookOverflowPart,
   layerCss: string,
   resolvedFontCss: string,
   resolvedLayoutScripts: readonly LoadedLayoutScript[],
   fontFailures: FontFailure[],
   dependencies: BrowserBookDependencies,
-  chunk?: BookPdfChunk,
 ): Promise<PrintResult<true>> {
   if (!book.page) throw new RenderRefusedError('Printing a book needs page; set page before calling bookPdf.')
   const trim = sheetMm(book.page)
@@ -263,7 +200,7 @@ async function printBook(
       profile: renderOptions.preflight?.profile,
       preflightSeed: renderOptions.preflight?.seed,
       ...renderProgressDocumentOptions(renderOptions.progress),
-      ...(chunk === undefined ? {} : { only: chunk, crossLinks: true }),
+      ...(renderOptions.chunk === undefined ? {} : { only: renderOptions.chunk }),
     }),
   )
   const setup: TabSetup = paginated
@@ -319,9 +256,9 @@ async function printBook(
   )
   output = { ...output, ...watermarkFont }
   if (!composedPlan) return output
-  const selectedPages = selectedPlanItems(composedPlan.pages, chunk)
+  const selectedPages = selectedPlanItems(composedPlan.pages, renderOptions.chunk)
   const trims = selectedPages.map((page, selectedIndex) => {
-    const index = selectedIndex + (chunk?.first ?? 1) - 1
+    const index = selectedIndex + (renderOptions.chunk?.first ?? 1) - 1
     const geometry = resolveBookPageGeometry(book, page.pageGeometry)
     if (!geometry)
       throw new RenderRefusedError(
@@ -345,7 +282,7 @@ async function printBook(
     output = { ...output, bytes: await addPressBoxesByPage(sized, boxes, book.print.markColor) }
   }
   const document = await loadPdf(output.bytes)
-  writePlanFolios(document, selectedPlanItems(composedPlan.folios, chunk))
+  writePlanFolios(document, selectedPlanItems(composedPlan.folios, renderOptions.chunk))
   return { ...output, bytes: await document.save() }
 }
 
@@ -368,7 +305,18 @@ export async function renderBrowserBookPdf(
   let resolvedLayouts: Promise<LoadedLayoutScript[]> | undefined
   const withTab = dependencies.withTab
   if (options.chunks === 'parts') {
-    return renderChunkedBrowserBookPdf(book, options, fontCss, dependencies, day)
+    return renderChunkedBrowserBookPdf({
+      book,
+      options,
+      fontCss,
+      dependencies,
+      day,
+      services: {
+        plan: renderBrowserBookPlan,
+        print: (chunkBook, slots, chunkOptions, layouts) =>
+          printBook('', chunkBook, slots, chunkOptions, 'body', '', fontCss, layouts, dependencies.fontFailures ?? [], dependencies),
+      },
+    })
   }
   return renderBookPdf(
     book,
@@ -406,61 +354,6 @@ export async function renderBrowserBookPdf(
       watermark: dependencies.watermark,
       finish: dependencies.finish,
       progress: dependencies.progress,
-    },
-    day,
-  )
-}
-
-function refuseUnsupportedChunks(book: Book, options: ParsedBookPdfOptions): void {
-  if (options.chunks === undefined) return
-  if (book.mode !== 'paginated')
-    throw new RenderRefusedError(
-      'bookPdf options.chunks needs a paginated book; set mode to paginated or remove chunks to clear this refusal',
-    )
-  if (options.slots !== undefined)
-    throw new RenderRefusedError('bookPdf options.chunks does not take slots; remove slots or chunks to clear this refusal')
-  if (options.watermark !== undefined)
-    throw new RenderRefusedError('bookPdf options.chunks does not take a watermark; remove watermark or chunks to clear this refusal')
-  if (book.print && usesPressLayout(book.print))
-    throw new RenderRefusedError('bookPdf options.chunks does not take a press layout; remove book.print or chunks to clear this refusal')
-}
-
-async function renderChunkedBrowserBookPdf(
-  book: Book,
-  options: ParsedBookPdfOptions,
-  fontCss: string,
-  dependencies: BrowserBookDependencies,
-  day: AsOfDay,
-): Promise<Uint8Array> {
-  const withTab = dependencies.withTab
-  if (!withTab)
-    throw new RenderRefusedError('bookPdf options.chunks needs browser tab support; open a browser renderer to clear this refusal')
-  const { value: chunkBook, slots } = await fillBookForDay(book, day, undefined)
-  const plan = options.plan ?? (await renderBrowserBookPlan(chunkBook, options, fontCss, withTab, day, dependencies.progress))
-  const chunks = bookPdfChunks(chunkBook, plan)
-  const layouts = await resolveRenderLayoutScripts(bookDocument(chunkBook).html)
-  const printed = await printBookChunks(plan, chunks, (chunk) =>
-    printBook(
-      '',
-      chunkBook,
-      slotsForDocument(slots, [bookSlotFrames(chunkBook).all]),
-      { ...options, plan },
-      'body',
-      '',
-      fontCss,
-      layouts,
-      dependencies.fontFailures ?? [],
-      dependencies,
-      chunk,
-    ),
-  )
-  return renderBookPdf(
-    chunkBook,
-    { ...options, chunks: undefined, plan },
-    {
-      print: async () => printed,
-      finish: dependencies.finish,
-      ...(dependencies.progress ? { progress: dependencies.progress } : {}),
     },
     day,
   )

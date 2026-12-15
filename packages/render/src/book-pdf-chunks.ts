@@ -50,14 +50,15 @@ export function bookPdfChunks(book: Pick<Book, 'frontMatter' | 'body' | 'endMatt
         `The chunk for body Part ${String(missing + 1)} has no planned page; compute a new plan or remove chunks to clear this refusal.`,
       )
     }
-    const resolved = starts as number[]
+    const resolved = starts.flatMap((start) => (start === undefined ? [] : [start]))
     if (resolved[0] !== bodyFirst) {
       throw new RenderRefusedError(
         `The first body Part starts on plan page ${String(resolved[0])}, after body page ${String(bodyFirst)}; put every body section in a top-level Part or remove chunks to clear this refusal.`,
       )
     }
     resolved.forEach((first, index) => {
-      const chunk = namedRange(`body Part ${String(index + 1)}`, first, (resolved[index + 1] ?? endFirst ?? plan.pages.length + 1) - 1)
+      const next = resolved[index + 1] ?? endFirst ?? plan.pages.length + 1
+      const chunk = namedRange(`body Part ${String(index + 1)}`, first, next - 1)
       if (chunk) chunks.push(chunk)
     })
   }

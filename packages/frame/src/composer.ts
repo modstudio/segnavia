@@ -42,9 +42,9 @@ import {
   markComposedOverflow,
   markFurnitureOverflow,
   markRegionOverflow,
-  type PageSelection,
   resolveRegionHeads,
   resolveRegionHeadsImplementation,
+  selectedPageRefusal,
 } from './composer-dress.ts'
 import { embeddedComposerFillFunctions } from './composer-fill.ts'
 import { embeddedComposerFitFunctions } from './composer-fit.ts'
@@ -75,7 +75,7 @@ export const GALLEY_PRINT_CSS = '@media print{:where([data-segnavia-galley-sourc
 export const BOOK_MEASUREMENT_WAIT_MS = 1_000
 export const WINDOW_EDGE_INSET_PX = 0.25
 export type { ScreenPresentation } from './book-presentation.ts'
-export { fillRegion, resolveRegionHeads } from './composer-dress.ts'
+export { fillRegion, resolveRegionHeads, selectedPageRefusal } from './composer-dress.ts'
 export function flowSectionNumbering(element: Pick<Element, 'getAttribute'>): { counted?: false; restart?: number } | undefined {
   const counted = element.getAttribute('data-numbering-counted')
   const restart = element.getAttribute('data-numbering-restart')
@@ -240,22 +240,6 @@ ${embeddedComposerProgressFunctions()}${embeddedDressPlanPagesFunctions('progres
 ${embeddedComposerTagFunctions()}
 ${embedFunction('decideLayoutSettle', decideLayoutSettle)}
 ${embeddedBookPresentationFunctions()}`
-}
-
-export function selectedPageRefusal(only: PageSelection, pageCount: number): string | undefined {
-  if (only === null || only === undefined) return undefined
-  if (typeof only === 'number' && (!Number.isInteger(only) || only < 1)) {
-    return `page ${only} is outside the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
-  }
-  const first = typeof only === 'number' ? only : only.first
-  const last = typeof only === 'number' ? only : only.last
-  if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first) {
-    return `page range ${String(first)} through ${String(last)} is outside the composed run's ${pageCount} pages; pass an ordered range from 1 through ${pageCount} to clear this refusal`
-  }
-  if (last <= pageCount) return undefined
-  if (typeof only === 'number')
-    return `page ${only} is beyond the composed run's ${pageCount} pages; pass a page from 1 through ${pageCount} to clear this refusal`
-  return `page range ${first} through ${last} is beyond the composed run's ${pageCount} pages; pass an ordered range from 1 through ${pageCount} to clear this refusal`
 }
 
 export function composerScript(configJson: string): string {

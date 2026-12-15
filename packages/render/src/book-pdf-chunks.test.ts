@@ -1,20 +1,49 @@
 import { expect, test } from 'bun:test'
-import type { Book, Plan, PlanPage } from '@segnavia/format'
+import { BookItem, Plan, PlanPage } from '@segnavia/format'
 import { bookPdfChunks, offsetChunkDestinations } from './book-pdf-chunks.ts'
 
-const page = (flow: string, sequence: 'front' | 'body', blank = false): PlanPage =>
-  ({ flow, sequence, blank, kind: sequence, role: blank ? 'blank' : 'body' }) as PlanPage
+const page = (flow: string, sequence: 'front' | 'body', blank = false) =>
+  PlanPage.parse({
+    flow,
+    sequence,
+    blank,
+    kind: sequence,
+    role: blank ? 'blank' : 'body',
+    number: 1,
+    windows: [],
+    notes: [],
+    sectionOpening: !blank,
+    variables: {},
+    parent: 'default',
+    face: 'recto',
+    side: 'right',
+    fingerprint: flow,
+  })
 
-const plan = (pages: PlanPage[]): Plan => ({ pages }) as Plan
-const item = (id: string) => ({ id, html: '', contents: true })
-const part = (id: string, children: ReturnType<typeof item>[]) => ({ id, name: id, children, contents: true })
+const plan = (pages: ReturnType<typeof page>[]) =>
+  Plan.parse({
+    version: 9,
+    fingerprint: 'test',
+    breaks: [],
+    pages,
+    folios: pages.map(() => null),
+    folioPrints: pages.map(() => null),
+    numberingTotals: pages.map(() => ''),
+    total: '',
+    documentFolios: pages.map(() => null),
+    documentTotal: '',
+    recordTotals: {},
+    records: {},
+  })
+const item = (id: string) => BookItem.parse({ id, html: '' })
+const part = (id: string, children: ReturnType<typeof item>[]) => BookItem.parse({ id, name: id, children })
 
 test('splits front matter, top-level Parts with their opening blanks, and end matter', () => {
   const book = {
     frontMatter: [item('title')],
     body: [part('one', [item('one-a')]), part('two', [item('two-a')]), part('three', [item('three-a')])],
     endMatter: [item('index')],
-  } as unknown as Book
+  }
   expect(
     bookPdfChunks(
       book,
@@ -39,7 +68,7 @@ test('splits front matter, top-level Parts with their opening blanks, and end ma
 })
 
 test('keeps a body without top-level Parts as one chunk and offsets destination pages', () => {
-  const book = { frontMatter: [], body: [item('a'), item('b')], endMatter: [] } as unknown as Book
+  const book = { frontMatter: [], body: [item('a'), item('b')], endMatter: [] }
   expect(bookPdfChunks(book, plan([page('a', 'body'), page('b', 'body')]))).toEqual([{ name: 'body', first: 1, last: 2 }])
   expect(
     offsetChunkDestinations([

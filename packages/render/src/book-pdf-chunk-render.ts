@@ -42,15 +42,13 @@ export async function printBookChunks(
   )
   rewriteBookLinks(output, 0, new Map(), destinations)
   writePlanFolios(output, plan.folios)
+  const fontFamily = results.map(({ result }) => result.fontFamily).find((value) => value !== undefined)
+  const fontFaceCss = results.map(({ result }) => result.fontFaceCss).find((value) => value !== undefined)
   return {
     bytes: await output.save(),
     overflow: combinedOverflow(results.map(({ result }) => result)),
     destinations,
-    ...(results.find(({ result }) => result.fontFamily)?.result.fontFamily
-      ? { fontFamily: results.find(({ result }) => result.fontFamily)?.result.fontFamily }
-      : {}),
-    ...(results.find(({ result }) => result.fontFaceCss)?.result.fontFaceCss
-      ? { fontFaceCss: results.find(({ result }) => result.fontFaceCss)?.result.fontFaceCss }
-      : {}),
+    ...(fontFamily === undefined ? {} : { fontFamily }),
+    ...(fontFaceCss === undefined ? {} : { fontFaceCss }),
   }
 }
