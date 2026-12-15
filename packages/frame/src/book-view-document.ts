@@ -45,6 +45,14 @@ export interface PaginatedDocumentOptions {
   pageNumbers?: Readonly<Record<string, string>> | undefined
 }
 
+function savedPlanConfig(options: PaginatedDocumentOptions): object {
+  return {
+    ...(options.plan === undefined ? {} : { plan: options.plan }),
+    ...(options.sliceName === undefined ? {} : { sliceName: options.sliceName }),
+    ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
+  }
+}
+
 export function paginatedViewDocument(view: BookView, pagination: BookViewPagination, options: PaginatedDocumentOptions): string {
   return buildPaginatedViewDocument(view, pagination, options).html
 }
@@ -115,9 +123,7 @@ export function buildPaginatedViewDocument(
     ...(options.screen ? { presentation: { ...options.screen, reportPlace: true } } : {}),
     progress,
     overflowRefusal: regionOverflowRefusalEnabled(options.profile),
-    ...(options.plan === undefined ? {} : { plan: options.plan }),
-    ...(options.sliceName === undefined ? {} : { sliceName: options.sliceName }),
-    ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
+    ...savedPlanConfig(options),
     ...(options.breaks === undefined ? {} : { breaks: options.breaks }),
   }
   const json = JSON.stringify(config).replace(/</g, '\\u003c')

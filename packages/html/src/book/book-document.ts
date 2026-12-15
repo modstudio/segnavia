@@ -21,8 +21,8 @@ import type { Document } from 'domhandler'
 import { elements, parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
-import { continuingFlowRoots } from './book-continue.ts'
 import { notesGalleys, targetLinks, variableSetPoints, withBlankPages } from './book-document-nodes.ts'
+import { selectedFlowRoots } from './book-flow-selection.ts'
 import {
   BOOK_COLUMN_MAX,
   BOOK_COLUMN_MIN,
@@ -426,9 +426,7 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const visible = sections.filter((section) => options.part === undefined || bookPrintPart(section.info.division) === options.part)
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
-  const visibleRoots = continuingFlowRoots(visible).filter(
-    (section) => options.flowIds === undefined || options.flowIds.has(section.node.attribs['data-segnavia-flow'] ?? ''),
-  )
+  const visibleRoots = selectedFlowRoots(visible, options.flowIds)
   const document = parse('') as Document
   document.children =
     requestedBuild === 'galley'

@@ -88,6 +88,17 @@ interface PeakResult {
   bytes: number
 }
 
+function parsePeakResult(value: unknown): PeakResult {
+  if (!value || typeof value !== 'object') throw new Error('The memory child reported a non-object peak.')
+  const nodeMb = Reflect.get(value, 'nodeMb')
+  const chromiumMb = Reflect.get(value, 'chromiumMb')
+  const totalMb = Reflect.get(value, 'totalMb')
+  const bytes = Reflect.get(value, 'bytes')
+  if ([nodeMb, chromiumMb, totalMb, bytes].some((field) => typeof field !== 'number'))
+    throw new Error('The memory child reported an invalid peak.')
+  return { nodeMb: Number(nodeMb), chromiumMb: Number(chromiumMb), totalMb: Number(totalMb), bytes: Number(bytes) }
+}
+
 async function peak(label: string, work: () => Promise<unknown>): Promise<PeakResult> {
   const ownRss = () =>
     Number(
@@ -140,12 +151,10 @@ if (childMode) {
     await renderer.close()
   }
 } else {
-  const runtime = process.release?.name === 'node' ? 'Node with --conditions=@segnavia/source' : 'Bun'
-  console.log(
-    `runtime ${runtime}; html bytes ~${(JSON.stringify(input).length / 1024).toFixed(0)} KiB, parts ${String(PARTS)}`,
-  )
+  const runtime = process.release.name === 'node' ? 'Node with --conditions=@segnavia/source' : 'Bun'
+  console.log(`runtime ${runtime}; html bytes ~${(JSON.stringify(input).length / 1024).toFixed(0)} KiB, parts ${String(PARTS)}`)
   const run = (mode: string): PeakResult => {
-    const args = process.release?.name === 'node' ? ['--conditions=@segnavia/source', import.meta.filename] : [import.meta.filename]
+    const args = process.release.name === 'node' ? ['--conditions=@segnavia/source', import.meta.filename] : [import.meta.filename]
     const child = spawnSync(process.execPath, args, {
       encoding: 'utf8',
       env: { ...process.env, SEGNA_CHUNK_MEMORY_CHILD: mode },
@@ -155,7 +164,7 @@ if (childMode) {
     if (child.status !== 0) throw new Error(`${mode} child exited ${String(child.status)}.`)
     const line = child.stdout.split('\n').find((entry) => entry.startsWith('SEGNA_CHUNK_MEMORY_RESULT='))
     if (!line) throw new Error(`${mode} child did not report its peak.`)
-    return JSON.parse(line.slice('SEGNA_CHUNK_MEMORY_RESULT='.length)) as PeakResult
+    return parsePeakResult(JSON.parse(line.slice('SEGNA_CHUNK_MEMORY_RESULT='.length)))
   }
   const planning = run('planning tab')
   const single = run('single bookPdf')

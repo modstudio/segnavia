@@ -39,6 +39,13 @@ export function selectedPlanEntries<T>(items: readonly T[], chunk?: BookPdfChunk
   return selectedPlanItems(items, chunk).map((item, index) => ({ item, index: index + offset }))
 }
 
+export function chunkDocumentOptions(chunk?: BookPdfChunk, pageNumbers?: Readonly<Record<string, string>>): object {
+  return {
+    ...(chunk === undefined ? {} : { only: chunk, sliceName: chunk.name }),
+    ...(pageNumbers === undefined ? {} : { pageNumbers }),
+  }
+}
+
 export function parsedBookPlanOptions(book: Book, options: ParsedBookPdfOptions): ParsedBookPdfOptions {
   return options.plan === undefined
     ? options

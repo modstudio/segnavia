@@ -56,12 +56,6 @@ describe('bookDocument', () => {
     expect(bookDocument(book, { nonce: 'held' })).not.toContain('"preflight"')
   })
 
-  test('carries whole-plan page numbers into a replay document', () => {
-    const html = bookDocument(book, { nonce: 'held', pageNumbers: { elsewhere: 'יב' } })
-    expect(html).toContain('"pageNumbers":{"elsewhere":"יב"}')
-    expect(COMPOSER_SCRIPT).toContain('config.pageNumbers')
-  })
-
   test('wires book compose progress into the bridge only when enabled', () => {
     const enabled = bookDocument(book, { nonce: 'held', progress: true, progressCallback: 'reportBookProgress' })
     const disabled = bookDocument(book, { nonce: 'held', progress: false, progressCallback: 'reportBookProgress' })

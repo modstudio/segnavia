@@ -24,9 +24,10 @@ import { bookDocument, type PreparedSlots } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
 import { bookPageCss, renderBookPdf } from './book-pdf.ts'
 import { type ChunkBookPrintOptions, refuseUnsupportedChunks, renderChunkedBrowserBookPdf } from './book-pdf-chunk-browser.ts'
-import { composedPlanFromTab, type ComposedBookPlan } from './book-plan-tab.ts'
-import { browserBookPlanDetails } from './book-plan-browser.ts'
+import { type BrowserBookPlanServices, browserBookPlanDetails } from './book-plan-browser.ts'
+import { type ComposedBookPlan, composedPlanFromTab } from './book-plan-tab.ts'
 import {
+  chunkDocumentOptions,
   continuousBookNeedsScripts,
   paginatedBookWidth,
   parsedBookPlanOptions,
@@ -104,7 +105,6 @@ interface BookSrcdocOptions {
   progress?: boolean | undefined
   progressCallback?: string | undefined
   only?: ChunkBookPrintOptions['chunk']
-  pageNumbers?: ChunkBookPrintOptions['pageNumbers']
 }
 
 function bookSrcdoc(
@@ -115,7 +115,7 @@ function bookSrcdoc(
   hostCss: string | undefined,
   marginLayer: boolean,
   resolvedLayoutScripts: readonly LoadedLayoutScript[],
-  options: BookSrcdocOptions,
+  options: BookSrcdocOptions & Pick<ChunkBookPrintOptions, 'pageNumbers'>,
 ): string {
   const nonce = newNonce()
   if (book.mode === 'paginated')
@@ -132,9 +132,7 @@ function bookSrcdoc(
       preflightSeed: options.preflightSeed,
       progress: options.progress,
       progressCallback: options.progressCallback,
-      ...(options.only === undefined ? {} : { only: options.only }),
-      ...(options.only === undefined ? {} : { sliceName: options.only.name }),
-      ...(options.pageNumbers === undefined ? {} : { pageNumbers: options.pageNumbers }),
+      ...chunkDocumentOptions(options.only, options.pageNumbers),
     })
   return frameDocument(html, {
     scripts: marginLayer ? 'refuse' : book.scripts,
@@ -386,7 +384,7 @@ export async function renderBrowserBookPlan(
   day: AsOfDay,
   progress?: RenderProgressReporter,
 ): Promise<SavedPlan> {
-  return (await renderBrowserBookPlanDetails(input, options, fontCss, withTab, day, progress)).plan
+  return (await browserBookPlanDetails({ input, options, fontCss, withTab, day, progress, services: browserBookPlanServices })).plan
 }
 
 async function renderBrowserBookChunkPlan(
@@ -397,30 +395,21 @@ async function renderBrowserBookChunkPlan(
   day: AsOfDay,
   progress?: RenderProgressReporter,
 ): Promise<ComposedBookPlan> {
-  return renderBrowserBookPlanDetails(input, options, fontCss, withTab, day, progress)
+  return browserBookPlanDetails({ input, options, fontCss, withTab, day, progress, services: browserBookPlanServices })
 }
 
-async function renderBrowserBookPlanDetails(
-  input: Book,
-  options: BookPlanOptions & { fontFailures?: FontFailure[]; plan?: SavedPlan },
-  fontCss: string,
-  withTab: TabRunner,
-  day: AsOfDay,
-  progress?: RenderProgressReporter,
-): Promise<ComposedBookPlan> {
-  return browserBookPlanDetails(input, options, fontCss, withTab, day, progress, {
-    srcdoc: (book, planOptions, css, layouts) =>
-      refusedAsRender(() =>
-        bookSrcdoc('', book, css, bookPageCss(book, true), planOptions.css, false, layouts, {
-          origins: planOptions.origins,
-          limits: planOptions.limits,
-          breaks: planOptions.breaks,
-          plan: planOptions.plan,
-          ...renderProgressDocumentOptions(planOptions.progress),
-        }),
-      ),
-    setup: paginatedBookTabSetup,
-    awaitComposition: awaitBookComposition,
-    fontLoad: (planOptions) => fontLoadSetup(planOptions.fontFailures ?? [], planOptions.fontLoad?.report),
-  })
+const browserBookPlanServices: BrowserBookPlanServices = {
+  srcdoc: (book, planOptions, css, layouts) =>
+    refusedAsRender(() =>
+      bookSrcdoc('', book, css, bookPageCss(book, true), planOptions.css, false, layouts, {
+        origins: planOptions.origins,
+        limits: planOptions.limits,
+        breaks: planOptions.breaks,
+        plan: planOptions.plan,
+        ...renderProgressDocumentOptions(planOptions.progress),
+      }),
+    ),
+  setup: paginatedBookTabSetup,
+  awaitComposition: awaitBookComposition,
+  fontLoad: (planOptions) => fontLoadSetup(planOptions.fontFailures ?? [], planOptions.fontLoad?.report),
 }

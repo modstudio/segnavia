@@ -68,12 +68,7 @@ export async function renderChunkedBrowserBookPdf(input: ChunkBrowserInput): Pro
   const chunks = bookPdfChunks(chunkBook, plan)
   const layouts = await resolveRenderLayoutScripts(bookDocument(chunkBook).html)
   const printed = await printBookChunks(plan, chunks, (chunk) =>
-    services.print(
-      chunkBook,
-      slotsForDocument(slots, [bookSlotFrames(chunkBook).all]),
-      { ...options, plan, chunk, pageNumbers },
-      layouts,
-    ),
+    services.print(chunkBook, slotsForDocument(slots, [bookSlotFrames(chunkBook).all]), { ...options, plan, chunk, pageNumbers }, layouts),
   )
   return renderBookPdf(
     chunkBook,

@@ -219,20 +219,14 @@ function replayPlanWithVersion(
       return fingerprintRefusal(measurements, saved, page, { pageNumber, pageIndex: index })
     }
   }
+  return successfulReplay(saved, version)
+}
+
+function successfulReplay(saved: SavedPlan, version: typeof PLAN_VERSION): ReplayPlanResult {
+  const { pages, folios, folioPrints, numberingTotals, total, documentFolios, documentTotal, recordTotals, records } = saved
   return {
     ok: true,
-    plan: {
-      version,
-      pages: saved.pages,
-      folios: saved.folios,
-      folioPrints: saved.folioPrints,
-      numberingTotals: saved.numberingTotals,
-      total: saved.total,
-      documentFolios: saved.documentFolios,
-      documentTotal: saved.documentTotal,
-      recordTotals: saved.recordTotals,
-      records: saved.records,
-    },
+    plan: { version, pages, folios, folioPrints, numberingTotals, total, documentFolios, documentTotal, recordTotals, records },
   }
 }
 
@@ -256,21 +250,7 @@ function replayPlanSliceWithVersion(
     if (page.fingerprint !== pageFingerprint(measurements, page, saved.pages, index))
       return fingerprintRefusal(measurements, saved, page, { pageNumber, pageIndex: index })
   }
-  return {
-    ok: true,
-    plan: {
-      version,
-      pages: saved.pages,
-      folios: saved.folios,
-      folioPrints: saved.folioPrints,
-      numberingTotals: saved.numberingTotals,
-      total: saved.total,
-      documentFolios: saved.documentFolios,
-      documentTotal: saved.documentTotal,
-      recordTotals: saved.recordTotals,
-      records: saved.records,
-    },
-  }
+  return successfulReplay(saved, version)
 }
 
 export function replayPlan(measurements: Measurements, saved: SavedPlan, numbering: BookPlanNumbering): ReplayPlanResult {
@@ -312,6 +292,7 @@ export function savedPlanScript(): string {
     pageUnits,
     textVariablesForReplay,
     replayPlanWithVersion,
+    successfulReplay,
     replayPlanSliceWithVersion,
   ]
   return `${functions.map((fn) => fn.toString()).join('\n')}

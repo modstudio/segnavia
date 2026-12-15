@@ -1,8 +1,8 @@
-import { type AsOfDay, type Book, type FontFailure, resolveLimits, type Plan } from '@segnavia/format'
-import { bookDocument, type PreparedSlots } from '@segnavia/html'
+import { type AsOfDay, type Book, type FontFailure, type Plan, resolveLimits } from '@segnavia/format'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
+import { bookDocument, type PreparedSlots } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
-import { composedBookPlanFromTab, type ComposedBookPlan } from './book-plan-tab.ts'
+import { type ComposedBookPlan, composedBookPlanFromTab } from './book-plan-tab.ts'
 import type { TabRunner } from './browser-tab.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { RenderProgressReporter } from './progress.ts'
@@ -11,22 +11,28 @@ import type { BookPlanOptions } from './renderer.ts'
 import { slotsForDocument } from './slot-document.ts'
 import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
-interface BrowserBookPlanServices<Setup> {
+type PlanOptions = BookPlanOptions & { fontFailures?: FontFailure[]; plan?: Plan }
+type TabSetup = Parameters<TabRunner>[0]
+
+export interface BrowserBookPlanServices {
   srcdoc(book: Book, options: BookPlanOptions & { plan?: Plan }, fontCss: string, layouts: readonly LoadedLayoutScript[]): string
-  setup(book: Book, html: string, slots: PreparedSlots, options: BookPlanOptions, progress?: RenderProgressReporter): Setup
+  setup(book: Book, html: string, slots: PreparedSlots, options: BookPlanOptions, progress?: RenderProgressReporter): TabSetup
   awaitComposition(tab: Tab): Promise<void>
   fontLoad(options: BookPlanOptions & { fontFailures?: FontFailure[] }): object
 }
 
-export async function browserBookPlanDetails<Setup extends object>(
-  input: Book,
-  options: BookPlanOptions & { fontFailures?: FontFailure[]; plan?: Plan },
-  fontCss: string,
-  withTab: TabRunner,
-  day: AsOfDay,
-  progress: RenderProgressReporter | undefined,
-  services: BrowserBookPlanServices<Setup>,
-): Promise<ComposedBookPlan> {
+interface BrowserBookPlanInput {
+  input: Book
+  options: PlanOptions
+  fontCss: string
+  withTab: TabRunner
+  day: AsOfDay
+  progress?: RenderProgressReporter
+  services: BrowserBookPlanServices
+}
+
+export async function browserBookPlanDetails(details: BrowserBookPlanInput): Promise<ComposedBookPlan> {
+  const { input, options, fontCss, withTab, day, progress, services } = details
   if (input.mode !== 'paginated')
     throw new RenderRefusedError('bookPlan needs a paginated book; set mode to paginated to clear this refusal')
   const { value: book, slots } = await fillBookForDay(input, day, options.slots)

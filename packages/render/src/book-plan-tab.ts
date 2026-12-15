@@ -21,11 +21,21 @@ export function lastBookPlanText(root: ParentNode = document): string | null | u
   return Array.from(root.querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
 }
 
-export function composedBookTargets(root: ParentNode = document): Record<string, BookPlanTarget> {
+interface ComposedTargetElement {
+  id: string
+  closest(selector: string): { getAttribute(name: string): string | null } | null
+}
+
+interface ComposedTargetRoot {
+  querySelectorAll(selector: string): Iterable<ComposedTargetElement>
+}
+
+export function composedBookTargets(root: ComposedTargetRoot | undefined): Record<string, BookPlanTarget> {
+  const source = root ?? document
   const targets: Record<string, BookPlanTarget> = {}
-  for (const element of root.querySelectorAll<HTMLElement>('[data-segnavia-pages] [id]')) {
+  for (const element of source.querySelectorAll('[data-segnavia-pages] [id]')) {
     const id = element.id
-    const page = element.closest<HTMLElement>('[data-segnavia-book-page]')
+    const page = element.closest('[data-segnavia-book-page]')
     const number = Number(page?.getAttribute('data-segnavia-book-page'))
     if (!id || !Number.isInteger(number) || number < 1 || Object.hasOwn(targets, id)) continue
     targets[id] = { page: number, folio: page?.getAttribute('data-segnavia-folio') ?? '' }
@@ -43,10 +53,7 @@ export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits,
   }
 }
 
-export async function composedBookPlanFromTab(
-  tab: Tab,
-  limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>,
-): Promise<ComposedBookPlan> {
-  const [plan, targets] = await Promise.all([composedPlanFromTab(tab, limits), tab.evaluate(composedBookTargets)])
+export async function composedBookPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<ComposedBookPlan> {
+  const [plan, targets] = await Promise.all([composedPlanFromTab(tab, limits), tab.evaluate(composedBookTargets, undefined)])
   return { plan, targets }
 }
