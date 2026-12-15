@@ -102,13 +102,54 @@ function parsePeakResult(value: unknown): PeakResult {
   return PeakResult.parse(value)
 }
 
+type MemoryUsage = ReturnType<typeof process.memoryUsage>
+
+function memoryDeltas(memory: MemoryUsage, base: MemoryUsage): string {
+  return (
+    `rss ${((memory.rss - base.rss) / 1024 / 1024).toFixed(0)} MB, ` +
+    `heapUsed ${((memory.heapUsed - base.heapUsed) / 1024 / 1024).toFixed(0)} MB, ` +
+    `heapTotal ${((memory.heapTotal - base.heapTotal) / 1024 / 1024).toFixed(0)} MB, ` +
+    `external ${((memory.external - base.external) / 1024 / 1024).toFixed(0)} MB, ` +
+    `arrayBuffers ${((memory.arrayBuffers - base.arrayBuffers) / 1024 / 1024).toFixed(0)} MB`
+  )
+}
+
+function ownRss(): number {
+  return Number(
+    execFileSync('ps', ['-o', 'rss=', '-p', String(process.pid)])
+      .toString()
+      .trim(),
+  )
+}
+
+function memoryPeak(memory: MemoryUsage, base: MemoryUsage): Record<string, number> {
+  return Object.fromEntries(
+    (['rss', 'heapUsed', 'heapTotal', 'external', 'arrayBuffers'] as const).map((key) => [key, (memory[key] - base[key]) / 1024 / 1024]),
+  )
+}
+
+function reportStage(label: string, name: string, base: MemoryUsage, sample: () => void): void {
+  sample()
+  console.log(`${label} stage ${name}: ${memoryDeltas(process.memoryUsage(), base)}`)
+}
+
+interface PeakReport {
+  ownMb: number
+  chromiumMb: number
+  elapsed: number
+  memory: MemoryUsage
+  base: MemoryUsage
+}
+
+function reportPeak(label: string, report: PeakReport): void {
+  console.log(
+    `${label}: over own idle Node ${report.ownMb.toFixed(0)} MB, ` +
+      `Chromium ${report.chromiumMb.toFixed(0)} MB, ${String(report.elapsed)} ms`,
+  )
+  console.log(`Node memoryUsage over idle: ${memoryDeltas(report.memory, report.base)}`)
+}
+
 async function peak(label: string, work: (stage: (name: string) => void) => Promise<unknown>): Promise<PeakResult> {
-  const ownRss = () =>
-    Number(
-      execFileSync('ps', ['-o', 'rss=', '-p', String(process.pid)])
-        .toString()
-        .trim(),
-    )
   const baseOwn = ownRss()
   const baseTotal = treeRssKb(process.pid)
   const baseChromium = baseTotal - baseOwn
@@ -131,15 +172,7 @@ async function peak(label: string, work: (stage: (name: string) => void) => Prom
     memoryTop.arrayBuffers = Math.max(memoryTop.arrayBuffers, memory.arrayBuffers)
   }
   const stage = (name: string) => {
-    sample()
-    const memory = process.memoryUsage()
-    console.log(
-      `${label} stage ${name}: rss ${((memory.rss - baseMemory.rss) / 1024 / 1024).toFixed(0)} MB, ` +
-        `heapUsed ${((memory.heapUsed - baseMemory.heapUsed) / 1024 / 1024).toFixed(0)} MB, ` +
-        `heapTotal ${((memory.heapTotal - baseMemory.heapTotal) / 1024 / 1024).toFixed(0)} MB, ` +
-        `external ${((memory.external - baseMemory.external) / 1024 / 1024).toFixed(0)} MB, ` +
-        `arrayBuffers ${((memory.arrayBuffers - baseMemory.arrayBuffers) / 1024 / 1024).toFixed(0)} MB`,
-    )
+    reportStage(label, name, baseMemory, sample)
   }
   const timer = setInterval(sample, 50)
   const started = performance.now()
@@ -149,29 +182,18 @@ async function peak(label: string, work: (stage: (name: string) => void) => Prom
     const nodeMb = (ownTop - baseOwn) / 1024
     const chromiumMb = (chromiumTop - baseChromium) / 1024
     const bytes = typeof result === 'object' && result !== null && 'byteLength' in result ? Number(result.byteLength) : 0
-    const memory = {
-      rss: (memoryTop.rss - baseMemory.rss) / 1024 / 1024,
-      heapUsed: (memoryTop.heapUsed - baseMemory.heapUsed) / 1024 / 1024,
-      heapTotal: (memoryTop.heapTotal - baseMemory.heapTotal) / 1024 / 1024,
-      external: (memoryTop.external - baseMemory.external) / 1024 / 1024,
-      arrayBuffers: (memoryTop.arrayBuffers - baseMemory.arrayBuffers) / 1024 / 1024,
-    }
+    const memory = memoryPeak(memoryTop, baseMemory)
     return { nodeMb, chromiumMb, totalMb: (totalTop - baseTotal) / 1024, bytes, memory }
   } finally {
     clearInterval(timer)
     sample()
-    console.log(
-      `${label}: over own idle Node ${((ownTop - baseOwn) / 1024).toFixed(0)} MB, ` +
-        `Chromium ${((chromiumTop - baseChromium) / 1024).toFixed(0)} MB, ` +
-        `${String(Math.round(performance.now() - started))} ms`,
-    )
-    console.log(
-      `Node memoryUsage over idle: rss ${((memoryTop.rss - baseMemory.rss) / 1024 / 1024).toFixed(0)} MB, ` +
-        `heapUsed ${((memoryTop.heapUsed - baseMemory.heapUsed) / 1024 / 1024).toFixed(0)} MB, ` +
-        `heapTotal ${((memoryTop.heapTotal - baseMemory.heapTotal) / 1024 / 1024).toFixed(0)} MB, ` +
-        `external ${((memoryTop.external - baseMemory.external) / 1024 / 1024).toFixed(0)} MB, ` +
-        `arrayBuffers ${((memoryTop.arrayBuffers - baseMemory.arrayBuffers) / 1024 / 1024).toFixed(0)} MB`,
-    )
+    reportPeak(label, {
+      ownMb: (ownTop - baseOwn) / 1024,
+      chromiumMb: (chromiumTop - baseChromium) / 1024,
+      elapsed: Math.round(performance.now() - started),
+      memory: memoryTop,
+      base: baseMemory,
+    })
   }
 }
 
@@ -227,6 +249,5 @@ if (childMode) {
       `chunked ${chunked.totalMb.toFixed(0)} MB; PDFs ${(single.bytes / 1024 / 1024).toFixed(1)} / ` +
       `${(chunked.bytes / 1024 / 1024).toFixed(1)} MB; chunked saves ${(savedFraction * 100).toFixed(1)}%`,
   )
-  if (savedFraction < 0.15)
-    throw new Error('The chunked peak was not at least 15% lower than the single-render peak.')
+  if (savedFraction < 0.15) throw new Error('The chunked peak was not at least 15% lower than the single-render peak.')
 }

@@ -17,17 +17,20 @@ export interface ComposedBookPlan {
 const BookPlanTargets = z.record(z.string(), z.object({ page: z.number().int().positive(), folio: z.string() }))
 
 // A chapter can author its own plan carrier, so the composer's published one is the last.
-// The tab evaluates this function's source, so the zero-argument overload is the one it calls.
-export function lastBookPlanText(): string | null | undefined
-export function lastBookPlanText(root: ParentNode): string | null | undefined
-export function lastBookPlanText(root: ParentNode = document): string | null | undefined {
-  return Array.from(root.querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
+export function lastBookPlanText(root?: ParentNode): string | null | undefined {
+  return Array.from((root ?? document).querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
 }
 
-export function lastBookTargetText(): string | null | undefined
-export function lastBookTargetText(root: ParentNode): string | null | undefined
-export function lastBookTargetText(root: ParentNode = document): string | null | undefined {
-  return Array.from(root.querySelectorAll('script[data-segnavia-targets]')).at(-1)?.textContent
+export function lastBookTargetText(root?: ParentNode): string | null | undefined {
+  return Array.from((root ?? document).querySelectorAll('script[data-segnavia-targets]')).at(-1)?.textContent
+}
+
+function lastBookPlanTextInTab(): string | null | undefined {
+  return Array.from(document.querySelectorAll('script[data-segnavia-plan]')).at(-1)?.textContent
+}
+
+function lastBookTargetTextInTab(): string | null | undefined {
+  return Array.from(document.querySelectorAll('script[data-segnavia-targets]')).at(-1)?.textContent
 }
 
 export function parseBookPlanTargets(text: string | null | undefined): Record<string, BookPlanTarget> {
@@ -35,7 +38,7 @@ export function parseBookPlanTargets(text: string | null | undefined): Record<st
 }
 
 export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<SavedPlan> {
-  const text = await tab.evaluate(lastBookPlanText)
+  const text = await tab.evaluate(lastBookPlanTextInTab)
   try {
     return parseBookRenderPlan(JSON.parse(text ?? 'null'), limits)
   } catch (error) {
@@ -45,6 +48,6 @@ export async function composedPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits,
 }
 
 export async function composedBookPlanFromTab(tab: Tab, limits: Pick<ResolvedLimits, 'pages' | 'pagesSource'>): Promise<ComposedBookPlan> {
-  const [plan, targetText] = await Promise.all([composedPlanFromTab(tab, limits), tab.evaluate(lastBookTargetText)])
+  const [plan, targetText] = await Promise.all([composedPlanFromTab(tab, limits), tab.evaluate(lastBookTargetTextInTab)])
   return { plan, targets: parseBookPlanTargets(targetText) }
 }

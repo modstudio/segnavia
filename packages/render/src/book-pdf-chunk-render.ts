@@ -10,7 +10,7 @@ interface ChunkPrint extends PrintResult<true> {
   destinations: Map<string, { page: number; x: number; y: number }>
 }
 
-function combinedOverflow(results: readonly PrintResult<true>[]): PrintResult<true>['overflow'] {
+function combinedOverflow(results: readonly Omit<PrintResult<true>, 'bytes'>[]): PrintResult<true>['overflow'] {
   const first = results[0]?.overflow
   if (!first) throw new Error('A chunked Book needs at least one printed chunk.')
   return {
