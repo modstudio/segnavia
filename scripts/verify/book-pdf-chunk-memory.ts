@@ -9,9 +9,10 @@ const ARTICLES = 30
 const ARTICLE_BYTES = Number(process.env['ARTICLE_BYTES'] ?? 3_300)
 
 function article(part: number, section: number, index: number): string {
-  const sentence = `Article ${String(part)}.${String(section)}.${String(index)} explains a point of the lesson in plain words for the reader. `
+  const number = `${String(part)}.${String(section)}.${String(index)}`
+  const sentence = `Article ${number} explains a point of the lesson in plain words for the reader. `
   const paragraph = `<p>${sentence.repeat(6)}</p>`
-  let html = `<h3 id="a-${String(part)}-${String(section)}-${String(index)}">Article ${String(part)}.${String(section)}.${String(index)}</h3>`
+  let html = `<h3 id="a-${number.replaceAll('.', '-')}">Article ${number}</h3>`
   while (html.length < ARTICLE_BYTES) html += paragraph
   return html
 }
@@ -80,7 +81,7 @@ function treeRssKb(root: number): number {
   return total
 }
 
-async function peak(label: string, work: () => Promise<Uint8Array>): Promise<{ bytes: Uint8Array; peakMb: number }> {
+async function peak(label: string, work: () => Promise<Uint8Array>): Promise<{ bytes: Uint8Array; overBaseMb: number }> {
   const base = treeRssKb(process.pid)
   let top = base
   let ownTop = 0
@@ -98,7 +99,7 @@ async function peak(label: string, work: () => Promise<Uint8Array>): Promise<{ b
   const started = performance.now()
   try {
     const bytes = await work()
-    return { bytes, peakMb: top / 1024 }
+    return { bytes, overBaseMb: (top - base) / 1024 }
   } finally {
     clearInterval(timer)
     sample()
@@ -117,11 +118,11 @@ try {
   const single = await peak('single bookPdf', () => renderer.bookPdf(input))
   const chunked = await peak("bookPdf chunks 'parts'", () => renderer.bookPdf(input, { chunks: 'parts' }))
   console.log(
-    `result: single ${single.peakMb.toFixed(0)} MB, chunked ${chunked.peakMb.toFixed(0)} MB, ` +
-      `saved ${(single.peakMb - chunked.peakMb).toFixed(0)} MB; PDFs ${(single.bytes.length / 1024 / 1024).toFixed(1)} / ` +
+    `result over base: single ${single.overBaseMb.toFixed(0)} MB, chunked ${chunked.overBaseMb.toFixed(0)} MB, ` +
+      `saved ${(single.overBaseMb - chunked.overBaseMb).toFixed(0)} MB; PDFs ${(single.bytes.length / 1024 / 1024).toFixed(1)} / ` +
       `${(chunked.bytes.length / 1024 / 1024).toFixed(1)} MB`,
   )
-  if (chunked.peakMb >= single.peakMb) throw new Error('The chunked peak was not lower than the single-render peak.')
+  if (chunked.overBaseMb >= single.overBaseMb) throw new Error('The chunked peak was not lower than the single-render peak.')
 } finally {
   await renderer.close()
 }

@@ -46,8 +46,6 @@ export function refuseUnsupportedChunks(book: Book, options: ParsedBookPdfOption
     throw new RenderRefusedError(
       'bookPdf options.chunks needs a paginated book; set mode to paginated or remove chunks to clear this refusal',
     )
-  if (options.slots !== undefined)
-    throw new RenderRefusedError('bookPdf options.chunks does not take slots; remove slots or chunks to clear this refusal')
   if (options.watermark !== undefined)
     throw new RenderRefusedError('bookPdf options.chunks does not take a watermark; remove watermark or chunks to clear this refusal')
   if (book.print && usesPressLayout(book.print))
