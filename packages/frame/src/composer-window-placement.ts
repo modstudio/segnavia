@@ -113,20 +113,28 @@ interface WindowDestinationClone<Marker> {
   prepend(marker: Marker): void
 }
 
+export type OpeningDestination = 'clone' | 'marker' | 'none'
+
+export function openingDestination(opening: boolean, start: number): OpeningDestination {
+  if (!opening) return 'none'
+  return start === 0 ? 'clone' : 'marker'
+}
+
 export function placeWindowDestination<Marker extends WindowDestinationMarker>(
   clone: WindowDestinationClone<Marker>,
-  opening: boolean,
+  destination: OpeningDestination,
   inset: number,
   document: { createElement(tag: string): Marker },
 ): void {
   const flowId = clone.getAttribute('id')
+  if (destination === 'clone') return
   clone.removeAttribute('id')
-  if (!opening || !flowId) return
-  const destination = document.createElement('span')
-  destination.id = flowId
-  destination.setAttribute('aria-hidden', 'true')
-  destination.style.cssText = `position:absolute;inset-block-start:${String(inset)}px;inline-size:0;block-size:0`
-  clone.prepend(destination)
+  if (destination !== 'marker' || !flowId) return
+  const marker = document.createElement('span')
+  marker.id = flowId
+  marker.setAttribute('aria-hidden', 'true')
+  marker.style.cssText = `position:absolute;inset-block-start:${String(inset)}px;inline-size:0;block-size:0`
+  clone.prepend(marker)
 }
 
 interface OpeningWindowPlan {
@@ -201,6 +209,7 @@ export function embeddedComposerWindowPlacementFunctions(): string {
     embedFunction('flowOpeningWindows', flowOpeningWindows),
     embedFunction('followingWindowContent', followingWindowContent),
     embedFunction('measureWindowBoundaries', measureWindowBoundaries),
+    embedFunction('openingDestination', openingDestination),
     embedFunction('placeWindowDestination', placeWindowDestination),
     embedFunction('positionWindowClone', positionWindowClone),
     embedFunction('windowBoundaryPlacements', windowBoundaryPlacements),

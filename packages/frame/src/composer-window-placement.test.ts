@@ -4,6 +4,7 @@ import {
   flowOpeningWindows,
   followingWindowContent,
   measureWindowBoundaries,
+  openingDestination,
   placeWindowDestination,
   windowBoundaryPlacements,
   windowContentTop,
@@ -151,9 +152,15 @@ test('a trailing boundary keeps its own extent behavior', () => {
   expect(measured.anchored[1]).toBeUndefined()
 })
 
-test('an opening window moves its flow id to a zero-size destination at the supplied inset', () => {
+test('an opening destination stays on the clone only when its box starts at the window top', () => {
+  expect(openingDestination(true, 0)).toBe('clone')
+  expect(openingDestination(true, 1)).toBe('marker')
+  expect(openingDestination(false, 0)).toBe('none')
+})
+
+test('an opening window with leading space moves its flow id to a zero-size destination at the supplied inset', () => {
   const clone = new PlacementElement('SECTION', { id: 'chapter' })
-  placeWindowDestination(clone, true, 116, {
+  placeWindowDestination(clone, 'marker', 116, {
     createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
   })
   expect(clone.getAttribute('id')).toBeNull()
@@ -165,15 +172,24 @@ test('an opening window moves its flow id to a zero-size destination at the supp
 
 test('a clone without a flow id gets no destination', () => {
   const clone = new PlacementElement('SECTION')
-  placeWindowDestination(clone, true, 0, {
+  placeWindowDestination(clone, 'marker', 0, {
     createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
   })
   expect(clone.children).toHaveLength(0)
 })
 
+test('an opening clone at the window top keeps its flow id without adding a marker', () => {
+  const clone = new PlacementElement('SECTION', { id: 'chapter' })
+  placeWindowDestination(clone, 'clone', 0, {
+    createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
+  })
+  expect(clone.getAttribute('id')).toBe('chapter')
+  expect(clone.children).toHaveLength(0)
+})
+
 test('a non-opening clone drops its flow id without adding a destination', () => {
   const clone = new PlacementElement('SECTION', { id: 'chapter' })
-  placeWindowDestination(clone, false, 0, {
+  placeWindowDestination(clone, 'none', 0, {
     createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
   })
   expect(clone.getAttribute('id')).toBeNull()
