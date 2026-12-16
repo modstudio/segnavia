@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.66.10
+
+### Patch Changes
+
+- 5e05523: A paginated Book whose continuing sections start between pages prints again, single or with `bookPdf(book, { chunks: 'parts' })`, instead of refusing with "has no printed destination". Each section's link destination and outline entry land on the page where its content begins, and every id in the printed book stays unique.
+
 ## 0.66.9
 
 ### Patch Changes
