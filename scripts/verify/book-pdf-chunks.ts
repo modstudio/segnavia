@@ -8,29 +8,37 @@ import { annotationDestinations, pdfOutlineItems, pdfPageLabels } from './book-p
 
 type Check = (what: string, ok: boolean, detail?: string) => void
 
-function fixture(): DocumentInput {
-  const prose = (part: number) => `Part ${String(part)} text continues through the lesson. `.repeat(part * 220)
-  const parts = [1, 2, 3].map((part) => ({
+function lessonHtml(part: number, lesson: number): string {
+  const reference = part === 1 && lesson === 0 ? '<p>See the last topic on page <a href="#last-topic" data-ref="page"></a>.</p>' : ''
+  const id = part === 3 && lesson === 5 ? ' id="last-topic"' : ''
+  const paragraphs = '<p>Lesson text runs across the page for the reader.</p>'.repeat(1 + (((part - 1) * 7 + lesson * 3) % 9))
+  return `${reference}<article><h2${id}>Lesson ${String(part)}.${String(lesson + 1)}</h2>${paragraphs}</article>`
+}
+
+function fixtureParts(): DocumentInput['children'] {
+  return [1, 2, 3].map((part) => ({
     type: 'part' as const,
+    id: `chunk-part-${String(part)}`,
     name: 'part',
     title: `Part ${String(part)}`,
     opens: 'recto' as const,
-    html: `<h1>Part ${String(part)}</h1>`,
-    children: [
-      {
-        type: 'section' as const,
-        title: `Chapter ${String(part)}`,
-        children: [
-          {
-            type: 'flow' as const,
-            html:
-              (part === 1 ? '<p>See the last topic on page <a href="#last-topic" data-ref="page"></a>.</p>' : '') +
-              `<h2${part === 3 ? ' id="last-topic"' : ''}>Topic ${String(part)}</h2><p>${prose(part)}</p>`,
-          },
-        ],
-      },
-    ],
+    html: `<div style="min-height:210mm;display:flex;flex-direction:column;justify-content:center"><h1>Part ${String(part)}</h1></div>`,
+    children: Array.from({ length: 6 }, (_, lesson) => ({
+      type: 'section' as const,
+      id: `chunk-lesson-${String(part)}-${String(lesson + 1)}`,
+      title: `Lesson ${String(part)}.${String(lesson + 1)}`,
+      opens: lesson === 0 ? ('any' as const) : ('continue' as const),
+      children: [
+        {
+          type: 'flow' as const,
+          html: lessonHtml(part, lesson),
+        },
+      ],
+    })),
   }))
+}
+
+function fixture(): DocumentInput {
   return {
     type: 'document',
     kind: 'book',
@@ -46,11 +54,21 @@ function fixture(): DocumentInput {
         type: 'division',
         name: 'front',
         children: [
-          { type: 'section', title: 'Title', children: [{ type: 'flow', html: '<h1>Chunk equivalence</h1>' }] },
+          {
+            type: 'section',
+            id: 'chunk-cover',
+            title: 'Title',
+            children: [
+              {
+                type: 'flow',
+                html: '<div style="min-height:210mm;display:flex;align-items:center"><h1>Chunk equivalence</h1></div>',
+              },
+            ],
+          },
           { type: 'contents', title: 'Contents' },
         ],
       },
-      { type: 'division', name: 'body', children: parts },
+      { type: 'division', name: 'body', children: fixtureParts() },
     ],
   }
 }
@@ -180,7 +198,12 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
 
   check('chunked Book page count matches one print', chunked.getPageCount() === single.getPageCount())
   check('chunked Book page labels match one print', same(pdfPageLabels(chunked), pdfPageLabels(single)))
-  check('chunked Book outline titles, depths and pages match one print', same(pdfOutlineItems(chunked), pdfOutlineItems(single)))
+  const singleOutline = pdfOutlineItems(single)
+  const chunkedOutline = pdfOutlineItems(chunked)
+  check(
+    'chunked Book outline titles, depths and pages match one print',
+    same(chunkedOutline, singleOutline) && singleOutline.every(({ page }) => page > 0),
+  )
   check('chunked Book automatic blank pages match one print', singleBlanks.length > 0 && same(chunkedBlanks, singleBlanks))
   check('chunked Book embedded font families match one print', same(fontFamilies(chunked), fontFamilies(single)))
   check(
@@ -188,9 +211,11 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
     same(chunkedText, singleText) && chunkedText.join(' ').includes('See the last topic on page'),
     firstTextDifference(singleText, chunkedText),
   )
+  const singleDestinations = annotationDestinations(single)
+  const chunkedDestinations = annotationDestinations(chunked)
   check(
-    'chunked Book cross-Part links resolve to the same pages as one print',
-    same(annotationDestinations(chunked), annotationDestinations(single)) && !annotationDestinations(chunked).includes(-1),
+    'chunked Book Contents and cross-Part links resolve to the same pages as one print',
+    same(chunkedDestinations, singleDestinations) && !singleDestinations.includes(-1) && !chunkedDestinations.includes(-1),
   )
   const singleStructure = structureFacts(single)
   const chunkedStructure = structureFacts(chunked)
