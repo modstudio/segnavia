@@ -73,7 +73,7 @@ export function measureWindowBoundaries(
 ): WindowBoundaryMeasurements {
   const kinds = windowPlacementKinds(children, options.boundaryClass)
   const measurements: WindowBoundaryMeasurements = { anchored: [], byAnchor: {}, kinds }
-  for (const [index, child] of Array.from(children).entries()) {
+  for (let index = 0; index < children.length; index += 1) {
     if (kinds[index] !== 'boundary') continue
     const anchorIndex = followingWindowContent(kinds, index)
     if (anchorIndex === undefined) continue
@@ -139,13 +139,18 @@ export interface FlowOpeningWindow {
 }
 
 export function flowOpeningWindows(plan: OpeningWindowPlan): Record<string, FlowOpeningWindow> {
-  const openings = Object.create(null) as Record<string, FlowOpeningWindow>
+  const openings: Record<string, FlowOpeningWindow> = {}
   for (const [pageIndex, page] of plan.pages.entries()) {
     for (const [windowIndex, window] of page.windows.entries()) {
       if (!Object.hasOwn(openings, window.flow)) openings[window.flow] = { page: pageIndex, window: windowIndex }
     }
   }
   return openings
+}
+
+export function windowOpens(openings: Record<string, FlowOpeningWindow>, flow: string, page: number, window: number): boolean {
+  const opening = openings[flow]
+  return opening?.page === page && opening.window === window
 }
 
 export function appendWindowBoundaries(clone: Element, boundaries: readonly number[] | undefined, children: HTMLCollection): void {
@@ -199,6 +204,7 @@ export function embeddedComposerWindowPlacementFunctions(): string {
     embedFunction('placeWindowDestination', placeWindowDestination),
     embedFunction('positionWindowClone', positionWindowClone),
     embedFunction('windowBoundaryPlacements', windowBoundaryPlacements),
+    embedFunction('windowOpens', windowOpens),
     embedFunction('windowPlacementKinds', windowPlacementKinds),
     embedFunction('windowContentTop', windowContentTop),
     embedFunction('windowSpacerOffset', windowSpacerOffset),

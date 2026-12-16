@@ -52,7 +52,8 @@ export function addMissingComposerHeadings(
   for (let index = missing.length - 1; index >= 0; index -= 1) {
     const entry = missing[index]
     if (!entry) continue
-    const target = entry.block === rootId ? (openingInset === undefined ? null : clone) : clone.querySelector(`[id="${CSS.escape(entry.block)}"]`)
+    const target =
+      entry.block === rootId ? (openingInset === undefined ? null : clone) : clone.querySelector(`[id="${CSS.escape(entry.block)}"]`)
     if (!target) continue
     const heading = source.createElement('span')
     heading.setAttribute('data-segnavia-outline-heading', '')

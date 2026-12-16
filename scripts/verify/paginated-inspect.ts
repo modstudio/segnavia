@@ -28,9 +28,9 @@ export interface PaginatedReport {
 }
 
 export function inspectPaginatedBook(): PaginatedReport {
-  function originTop(element: Element) {
-    return element.getBoundingClientRect().top
-  }
+  const originTop = (element: Element) => element.getBoundingClientRect().top
+  const structuralBlock = (element: Element) =>
+    element.tagName === 'STYLE' || element.tagName === 'SCRIPT' || element.classList.contains('segnavia-section-boundary')
 
   function lineBoxes(element: Element, origin: number) {
     const range = document.createRange()
@@ -261,8 +261,7 @@ export function inspectPaginatedBook(): PaginatedReport {
       const origin = originTop(flow)
       const windows = Array.from(document.querySelectorAll(`[data-segnavia-window][data-flow="${id}"]`))
       for (const [index, child] of Array.from(flow.children).entries()) {
-        if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT') continue
-        if (child.classList.contains('segnavia-section-boundary')) continue
+        if (structuralBlock(child)) continue
         const extent = blockExtent(child, origin)
         for (const view of windows) tallyBlock(view, extent, index, counts)
       }
