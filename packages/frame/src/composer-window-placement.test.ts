@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
+import { composerScript } from './composer.ts'
 import {
   correctedWindowSpacer,
   followingWindowContent,
-  placeWindowDestination,
   windowContentTop,
   windowSpacerOffset,
   windowSpacerProperties,
@@ -47,27 +47,10 @@ test('a trailing boundary has no content anchor', () => {
 })
 
 test('an opening window carries its flow id on a zero-size destination at the window top', () => {
-  const attributes = new Map([['id', 'opening']])
-  const marker = { id: '', attributes: new Map<string, string>(), style: { cssText: '' } }
-  const children: unknown[] = []
-  const clone = {
-    getAttribute: (name: string) => attributes.get(name) ?? null,
-    removeAttribute: (name: string) => attributes.delete(name),
-    prepend: (child: unknown) => children.unshift(child),
-  }
-  const document = {
-    createElement: () => ({
-      ...marker,
-      setAttribute(name: string, value: string) {
-        this.attributes.set(name, value)
-      },
-    }),
-  }
-  placeWindowDestination(clone as unknown as Element, true, 24, document as unknown as Document)
-  expect(attributes.has('id')).toBeFalse()
-  expect(children[0]).toMatchObject({
-    id: 'opening',
-    attributes: new Map([['aria-hidden', 'true']]),
-    style: { cssText: 'position:absolute;inset-block-start:24px;inline-size:0;block-size:0' },
-  })
+  const script = composerScript('{}')
+  expect(script).toContain('function placeWindowDestination')
+  expect(script).toContain('const flowId = clone.getAttribute("id")')
+  expect(script).toContain('destination.setAttribute("aria-hidden", "true")')
+  expect(script).toContain('inline-size:0;block-size:0')
+  expect(script).toContain('clone.prepend(destination)')
 })

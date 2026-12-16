@@ -30,42 +30,43 @@ interface WindowRange {
   end: number
 }
 
+interface WindowBoundaryOptions {
+  window: WindowRange
+  origin: number
+  boundaryClass: string
+}
+
 interface WindowBoundaryPlacements {
   anchored: boolean[]
-  byAnchor: Record<number, Element[]>
+  byAnchor: Record<number, Node[]>
+}
+
+export function windowPlacementKinds(children: HTMLCollection, boundaryClass: string): WindowPlacementChild[] {
+  return Array.from(children, (child) => {
+    if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT' || child.hasAttribute('data-side-note')) return 'ignored'
+    return child.classList.contains(boundaryClass) ? 'boundary' : 'content'
+  })
 }
 
 export function windowBoundaryPlacements(
   children: HTMLCollection,
-  window: WindowRange,
-  origin: number,
-  boundaryClass: string,
+  options: WindowBoundaryOptions,
   linesFor: (element: Element, origin: number) => readonly { top: number }[],
 ): WindowBoundaryPlacements {
-  const kinds: WindowPlacementChild[] = []
-  for (let index = 0; index < children.length; index += 1) {
-    const child = children[index]
-    if (!child) {
-      kinds.push('ignored')
-      continue
-    }
-    const ignored = child.tagName === 'STYLE' || child.tagName === 'SCRIPT' || child.hasAttribute('data-side-note')
-    kinds.push(ignored ? 'ignored' : child.classList.contains(boundaryClass) ? 'boundary' : 'content')
-  }
+  const kinds = windowPlacementKinds(children, options.boundaryClass)
   const placements: WindowBoundaryPlacements = { anchored: [], byAnchor: {} }
-  for (let index = 0; index < children.length; index += 1) {
-    const child = children[index]
-    if (!child?.classList.contains(boundaryClass)) continue
+  for (const [index, child] of Array.from(children).entries()) {
+    if (!child.classList.contains(options.boundaryClass)) continue
     const anchorIndex = followingWindowContent(kinds, index)
     if (anchorIndex === undefined) continue
     placements.anchored[index] = true
     const anchor = children[anchorIndex]
     if (!anchor) continue
-    const lines = linesFor(anchor, origin)
-    const top = lines.length ? (lines[0]?.top ?? 0) : anchor.getBoundingClientRect().top - origin
-    if (top < window.start || top >= window.end) continue
+    const lines = linesFor(anchor, options.origin)
+    const top = lines.length ? (lines[0]?.top ?? 0) : anchor.getBoundingClientRect().top - options.origin
+    if (top < options.window.start || top >= options.window.end) continue
     const held = placements.byAnchor[anchorIndex] ?? []
-    held.push(child.cloneNode(true) as Element)
+    held.push(child.cloneNode(true))
     placements.byAnchor[anchorIndex] = held
   }
   return placements
@@ -82,9 +83,33 @@ export function placeWindowDestination(clone: Element, opening: boolean, start: 
   clone.prepend(destination)
 }
 
-export function appendWindowBoundaries(clone: Element, boundaries: readonly Element[] | undefined): void {
+export function appendWindowBoundaries(clone: Element, boundaries: readonly Node[] | undefined): void {
   if (!boundaries) return
-  for (let index = 0; index < boundaries.length; index += 1) clone.append(boundaries[index] as Element)
+  for (const boundary of boundaries) clone.append(boundary)
+}
+
+interface PlacedWindow extends WindowRange {
+  flow: string
+  top: number
+  column: number
+  columns: number
+}
+
+export function createWindowView(
+  document: Pick<Document, 'createElement'>,
+  window: PlacedWindow,
+  width: number,
+  columnGap: number,
+): HTMLElement {
+  const view = document.createElement('div')
+  view.setAttribute('data-segnavia-window', '')
+  for (const [name, value] of Object.entries(window)) view.setAttribute(`data-${name}`, String(value))
+  const inlineStart = window.column * (width + columnGap)
+  view.style.cssText =
+    `position:absolute;overflow:clip;inset-block-start:${String(window.top)}px;` +
+    `inset-inline-start:${String(inlineStart)}px;inline-size:${String(width)}px;` +
+    `block-size:${String(window.end - window.start)}px`
+  return view
 }
 
 export function positionWindowClone(clone: HTMLElement, start: number, inlineSize: number): void {
@@ -99,10 +124,12 @@ export function embeddedComposerWindowPlacementFunctions(): string {
   return [
     embedFunction('correctedWindowSpacer', correctedWindowSpacer),
     embedFunction('appendWindowBoundaries', appendWindowBoundaries),
+    embedFunction('createWindowView', createWindowView),
     embedFunction('followingWindowContent', followingWindowContent),
     embedFunction('placeWindowDestination', placeWindowDestination),
     embedFunction('positionWindowClone', positionWindowClone),
     embedFunction('windowBoundaryPlacements', windowBoundaryPlacements),
+    embedFunction('windowPlacementKinds', windowPlacementKinds),
     embedFunction('windowContentTop', windowContentTop),
     embedFunction('windowSpacerOffset', windowSpacerOffset),
     embedFunction('windowSpacerProperties', windowSpacerProperties),
