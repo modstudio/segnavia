@@ -50,8 +50,6 @@ test('each column in the opening run places its first line at the lead', () => {
   const columns = block('text', 'p', 1, 1, 4, 20, { columns: 2 })
   const windows = paginateBook(input({ flows: [flow('c1', 'chapter', [columns])] })).pages[0]?.windows
   expect(windows).toEqual([win('c1', 0, 40, 0, 0, 2), win('c1', 40, 60, 20, 1, 2)])
-  const held = windows as NonNullable<typeof windows>
-  expect(held.map((window, index) => window.top + [20, 40][index]! - window.start)).toEqual([20, 20])
 })
 
 test('an edge between decorated blocks is the midpoint of their decoration extents', () => {

@@ -89,11 +89,7 @@ function partHeadingCenters(file: string): number[] {
     .map((match) => (Number(match[1]) + Number(match[2])) / 2)
 }
 
-function verifyOpeningLead(
-  check: Check,
-  files: { single: string; chunked: string },
-  texts: { single: string[]; chunked: string[] },
-): void {
+function verifyOpeningLead(check: Check, files: { single: string; chunked: string }, texts: { single: string[]; chunked: string[] }): void {
   const textAreaCenter = 792 / 2
   const singleCenters = partHeadingCenters(files.single)
   const chunkedCenters = partHeadingCenters(files.chunked)
