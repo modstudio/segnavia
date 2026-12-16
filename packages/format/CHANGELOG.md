@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.67.0
+
+### Minor Changes
+
+- 13091cb: A section now keeps the space above its first line on the page where it opens, so an opener or cover centered on its page prints centered. Existing Books whose sections have space above their first line will shift down on their opening pages. Saved book plans are now version 10 and must be recomputed.
+
 ## 0.66.10
 
 ### Patch Changes
