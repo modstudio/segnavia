@@ -6,6 +6,7 @@ import { addMissingComposerHeadings, composerTagEntries, stripCloneIds, tagCompo
 class FixtureElement {
   readonly attributes = new Map<string, string>()
   readonly children: FixtureElement[] = []
+  readonly style: { insetBlockStart?: string } = {}
   parentNode: FixtureElement | null = null
   textContent = ''
 
@@ -145,7 +146,7 @@ describe('composer outline tags', () => {
 
   test('places hidden headings on first designed and templated pages (mutation: omit fixed-page heading placement)', () => {
     const script = composerScript('{}')
-    expect(script.match(/if\(m===1\)addMissingComposerHeadings\(clone,document,page\.flow,true,outlineEntries\)/g)).toHaveLength(2)
+    expect(script.match(/if\(m===1\)addMissingComposerHeadings\(clone,document,page\.flow,0,outlineEntries\)/g)).toHaveLength(2)
   })
 
   test('uses structural depths rather than heading ranks, including a right-to-left fixture (mutation: write rank instead of depth)', () => {
@@ -166,7 +167,7 @@ describe('composer outline tags', () => {
   test('leaves heading semantics unchanged without outline entries (mutation: remove the undefined-entry returns)', () => {
     const fixture = composedFixture()
     tagComposerHeadings(fixture.document as unknown as Document, undefined)
-    addMissingComposerHeadings(fixture.flow as unknown as Element, fixture.document as unknown as Document, 'chapter', true, undefined)
+    addMissingComposerHeadings(fixture.flow as unknown as Element, fixture.document as unknown as Document, 'chapter', 0, undefined)
     expect(fixture.one.getAttribute('role')).toBeNull()
     expect(fixture.one.getAttribute('aria-level')).toBeNull()
     expect(fixture.unlisted.getAttribute('role')).toBeNull()
@@ -183,7 +184,7 @@ describe('composer outline tags', () => {
     }
     const entries = composerTagEntries(outline)
     tagComposerHeadings(fixture.document as unknown as Document, entries)
-    addMissingComposerHeadings(fixture.flow as unknown as Element, fixture.document as unknown as Document, 'chapter', true, entries)
+    addMissingComposerHeadings(fixture.flow as unknown as Element, fixture.document as unknown as Document, 'chapter', 0, entries)
     const heading = fixture.flow.children[0]
     expect(heading?.getAttribute('role')).toBe('heading')
     expect(heading?.getAttribute('aria-level')).toBe('1')
@@ -201,12 +202,13 @@ describe('composer outline tags', () => {
     const entries = composerTagEntries(outline)
     const opening = new FixtureElement('section')
     const continuation = new FixtureElement('section')
-    addMissingComposerHeadings(opening as unknown as Element, fixture.document as unknown as Document, 'chapter', true, entries)
-    addMissingComposerHeadings(continuation as unknown as Element, fixture.document as unknown as Document, 'chapter', false, entries)
+    addMissingComposerHeadings(opening as unknown as Element, fixture.document as unknown as Document, 'chapter', 24, entries)
+    addMissingComposerHeadings(continuation as unknown as Element, fixture.document as unknown as Document, 'chapter', undefined, entries)
     const hidden = [...opening.children, ...continuation.children].filter(
       (node) => node.getAttribute('data-segnavia-outline-heading') !== null,
     )
     expect(hidden).toHaveLength(1)
+    expect(hidden[0]?.style.insetBlockStart).toBe('24px')
     expect(opening.children).toHaveLength(1)
     expect(continuation.children).toHaveLength(0)
   })
@@ -223,7 +225,7 @@ describe('composer outline tags', () => {
       designedPage as unknown as Element,
       fixture.document as unknown as Document,
       'chapter',
-      true,
+      0,
       composerTagEntries(outline),
     )
     const hidden = designedPage.children.filter((node) => node.getAttribute('data-segnavia-outline-heading') !== null)

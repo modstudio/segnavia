@@ -262,6 +262,7 @@ export function inspectPaginatedBook(): PaginatedReport {
       const windows = Array.from(document.querySelectorAll(`[data-segnavia-window][data-flow="${id}"]`))
       for (const [index, child] of Array.from(flow.children).entries()) {
         if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT') continue
+        if (child.classList.contains('segnavia-section-boundary')) continue
         const extent = blockExtent(child, origin)
         for (const view of windows) tallyBlock(view, extent, index, counts)
       }

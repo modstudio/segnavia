@@ -16,7 +16,7 @@ export function windowContentTop(elementTop: number, flowOriginTop: number): num
   return elementTop - flowOriginTop
 }
 
-export type WindowPlacementChild = 'boundary' | 'content' | 'ignored'
+export type WindowPlacementChild = 'boundary' | 'content' | 'ignored' | 'note'
 
 export function followingWindowContent(children: readonly WindowPlacementChild[], boundaryIndex: number): number | undefined {
   for (let index = boundaryIndex + 1; index < children.length; index += 1) {
@@ -30,62 +30,130 @@ interface WindowRange {
   end: number
 }
 
-interface WindowBoundaryOptions {
-  window: WindowRange
+interface WindowBoundaryMeasurementOptions {
   origin: number
   boundaryClass: string
 }
 
-interface WindowBoundaryPlacements {
+export interface WindowBoundaryMeasurements {
   anchored: boolean[]
-  byAnchor: Record<number, Node[]>
+  byAnchor: Record<number, { top: number; boundaries: number[] }>
+  kinds: WindowPlacementChild[]
 }
 
-export function windowPlacementKinds(children: HTMLCollection, boundaryClass: string): WindowPlacementChild[] {
+interface WindowBoundaryPlacements {
+  anchored: boolean[]
+  byAnchor: Record<number, number[]>
+}
+
+interface WindowPlacementElement {
+  tagName: string
+  classList: { contains(name: string): boolean }
+  hasAttribute(name: string): boolean
+  getBoundingClientRect(): { top: number }
+}
+
+interface WindowPlacementChildren {
+  readonly length: number
+  readonly [index: number]: WindowPlacementElement
+}
+
+export function windowPlacementKinds(children: WindowPlacementChildren, boundaryClass: string): WindowPlacementChild[] {
   return Array.from(children, (child) => {
-    if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT' || child.hasAttribute('data-side-note')) return 'ignored'
+    if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT') return 'ignored'
+    if (child.hasAttribute('data-side-note')) return 'note'
     return child.classList.contains(boundaryClass) ? 'boundary' : 'content'
   })
 }
 
-export function windowBoundaryPlacements(
-  children: HTMLCollection,
-  options: WindowBoundaryOptions,
-  linesFor: (element: Element, origin: number) => readonly { top: number }[],
-): WindowBoundaryPlacements {
+export function measureWindowBoundaries(
+  children: WindowPlacementChildren,
+  options: WindowBoundaryMeasurementOptions,
+  linesFor: (element: WindowPlacementElement, origin: number) => readonly { top: number }[],
+): WindowBoundaryMeasurements {
   const kinds = windowPlacementKinds(children, options.boundaryClass)
-  const placements: WindowBoundaryPlacements = { anchored: [], byAnchor: {} }
+  const measurements: WindowBoundaryMeasurements = { anchored: [], byAnchor: {}, kinds }
   for (const [index, child] of Array.from(children).entries()) {
-    if (!child.classList.contains(options.boundaryClass)) continue
+    if (kinds[index] !== 'boundary') continue
     const anchorIndex = followingWindowContent(kinds, index)
     if (anchorIndex === undefined) continue
-    placements.anchored[index] = true
+    measurements.anchored[index] = true
     const anchor = children[anchorIndex]
     if (!anchor) continue
-    const lines = linesFor(anchor, options.origin)
-    const top = lines.length ? (lines[0]?.top ?? 0) : anchor.getBoundingClientRect().top - options.origin
-    if (top < options.window.start || top >= options.window.end) continue
-    const held = placements.byAnchor[anchorIndex] ?? []
-    held.push(child.cloneNode(true))
-    placements.byAnchor[anchorIndex] = held
+    let held = measurements.byAnchor[anchorIndex]
+    if (!held) {
+      const lines = linesFor(anchor, options.origin)
+      const top = lines.length ? (lines[0]?.top ?? 0) : anchor.getBoundingClientRect().top - options.origin
+      held = { top, boundaries: [] }
+    }
+    held.boundaries.push(index)
+    measurements.byAnchor[anchorIndex] = held
+  }
+  return measurements
+}
+
+export function windowBoundaryPlacements(measurements: WindowBoundaryMeasurements, window: WindowRange): WindowBoundaryPlacements {
+  const placements: WindowBoundaryPlacements = { anchored: measurements.anchored, byAnchor: {} }
+  for (const [anchorIndex, measurement] of Object.entries(measurements.byAnchor)) {
+    if (measurement.top < window.start || measurement.top >= window.end) continue
+    placements.byAnchor[Number(anchorIndex)] = measurement.boundaries
   }
   return placements
 }
 
-export function placeWindowDestination(clone: Element, opening: boolean, start: number, document: Pick<Document, 'createElement'>): void {
+interface WindowDestinationMarker {
+  id: string
+  style: { cssText: string }
+  setAttribute(name: string, value: string): void
+}
+
+interface WindowDestinationClone<Marker> {
+  getAttribute(name: string): string | null
+  removeAttribute(name: string): void
+  prepend(marker: Marker): void
+}
+
+export function placeWindowDestination<Marker extends WindowDestinationMarker>(
+  clone: WindowDestinationClone<Marker>,
+  opening: boolean,
+  inset: number,
+  document: { createElement(tag: string): Marker },
+): void {
   const flowId = clone.getAttribute('id')
   clone.removeAttribute('id')
   if (!opening || !flowId) return
   const destination = document.createElement('span')
   destination.id = flowId
   destination.setAttribute('aria-hidden', 'true')
-  destination.style.cssText = `position:absolute;inset-block-start:${String(start)}px;inline-size:0;block-size:0`
+  destination.style.cssText = `position:absolute;inset-block-start:${String(inset)}px;inline-size:0;block-size:0`
   clone.prepend(destination)
 }
 
-export function appendWindowBoundaries(clone: Element, boundaries: readonly Node[] | undefined): void {
+interface OpeningWindowPlan {
+  pages: readonly { windows: readonly { flow: string }[] }[]
+}
+
+export interface FlowOpeningWindow {
+  page: number
+  window: number
+}
+
+export function flowOpeningWindows(plan: OpeningWindowPlan): Record<string, FlowOpeningWindow> {
+  const openings = Object.create(null) as Record<string, FlowOpeningWindow>
+  for (const [pageIndex, page] of plan.pages.entries()) {
+    for (const [windowIndex, window] of page.windows.entries()) {
+      if (!Object.hasOwn(openings, window.flow)) openings[window.flow] = { page: pageIndex, window: windowIndex }
+    }
+  }
+  return openings
+}
+
+export function appendWindowBoundaries(clone: Element, boundaries: readonly number[] | undefined, children: HTMLCollection): void {
   if (!boundaries) return
-  for (const boundary of boundaries) clone.append(boundary)
+  for (const boundary of boundaries) {
+    const child = children[boundary]
+    if (child) clone.append(child.cloneNode(true))
+  }
 }
 
 interface PlacedWindow extends WindowRange {
@@ -125,7 +193,9 @@ export function embeddedComposerWindowPlacementFunctions(): string {
     embedFunction('correctedWindowSpacer', correctedWindowSpacer),
     embedFunction('appendWindowBoundaries', appendWindowBoundaries),
     embedFunction('createWindowView', createWindowView),
+    embedFunction('flowOpeningWindows', flowOpeningWindows),
     embedFunction('followingWindowContent', followingWindowContent),
+    embedFunction('measureWindowBoundaries', measureWindowBoundaries),
     embedFunction('placeWindowDestination', placeWindowDestination),
     embedFunction('positionWindowClone', positionWindowClone),
     embedFunction('windowBoundaryPlacements', windowBoundaryPlacements),
