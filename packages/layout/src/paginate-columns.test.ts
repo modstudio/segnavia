@@ -27,14 +27,6 @@ test('an opening lead starts the window at the flow top and places its first lin
   expect(pages[0]?.windows).toEqual([win('c1', 0, 510, 0)])
 })
 
-test('a continuation window still starts at its first line at the page top', () => {
-  const pages = paginateBook(
-    input({ geometry: { textHeight: 600, notesGap: 10 }, flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 100, 100)])] }),
-  ).pages
-  expect(pages[1]?.windows[0]?.start).toBeGreaterThan(100)
-  expect(pages[1]?.windows[0]?.top).toBe(0)
-})
-
 test('an opening lead is capped to leave room for the first line', () => {
   const result = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }))
   expect(result.refusals).toEqual([])

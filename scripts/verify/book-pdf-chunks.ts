@@ -15,8 +15,10 @@ function lessonHtml(part: number, lesson: number): string {
   return `${reference}<article><h2${id}>Lesson ${String(part)}.${String(lesson + 1)}</h2>${paragraphs}</article>`
 }
 
+const PARTS = [1, 2, 3]
+
 function fixtureParts(): DocumentInput['children'] {
-  return [1, 2, 3].map((part) => ({
+  return PARTS.map((part) => ({
     type: 'part' as const,
     id: `chunk-part-${String(part)}`,
     name: 'part',
@@ -82,8 +84,6 @@ function pageText(file: string): string[] {
     .map((text) => text.replace(/\s+/g, ' ').trim())
 }
 
-const PARTS = [1, 2, 3]
-
 function partOpenerPages(pages: string[]): number[] {
   return PARTS.map((part) => pages.findIndex((text) => text.includes(`Part ${String(part)}`) && !text.includes('Contents')))
 }
@@ -93,6 +93,15 @@ function partHeadingCenters(file: string, openers: number[]): number[] {
   return openers.flatMap((opener) => {
     const word = /<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">Part<\/word>/.exec(pages[opener] ?? '')
     return word ? [(Number(word[1]) + Number(word[2])) / 2] : []
+  })
+}
+
+function continuationTops(file: string, openers: number[]): number[] {
+  const pages = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' }).split('<page ').slice(1)
+  return openers.flatMap((opener, index) => {
+    const marker = `PART-CONTINUATION-${String(PARTS[index])}`
+    const word = new RegExp(`<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="[^"]+">${marker}</word>`).exec(pages[opener + 1] ?? '')
+    return word ? [Number(word[1])] : []
   })
 }
 
@@ -124,6 +133,16 @@ function verifyOpeningLead(check: Check, files: { single: string; chunked: strin
       }),
     ),
     JSON.stringify({ singleOpeners, chunkedOpeners }),
+  )
+  const textAreaTop = (18 / 25.4) * 72
+  const singleTops = continuationTops(files.single, singleOpeners)
+  const chunkedTops = continuationTops(files.chunked, chunkedOpeners)
+  check(
+    'the page after a centered Part opener starts at its first line in one print and chunks',
+    singleTops.length === PARTS.length &&
+      chunkedTops.length === PARTS.length &&
+      [...singleTops, ...chunkedTops].every((top) => Math.abs(top - textAreaTop) <= 8),
+    JSON.stringify({ textAreaTop, singleTops, chunkedTops }),
   )
 }
 

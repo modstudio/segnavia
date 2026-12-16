@@ -18,7 +18,7 @@ function continuedPageFill(request: PaginatePageRequest): PaginatePageFill {
   if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], lead: 0, index: index + 1, pending: [continuedNote] }
   if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], lead: 0, index, pending, done: true }
   if (pending.length > 0) return { placed: [], fragments: [continuedNote], lead: 0, index, pending: [] }
-  if (unit) return { placed: [unit], fragments: [], lead: Math.max(0, unit.top), index: index + 1, pending: [] }
+  if (unit) return { placed: [unit], fragments: [], lead: 0, index: index + 1, pending: [] }
   return { placed: [], fragments: [], lead: 0, index, pending: [], done: true }
 }
 
@@ -84,7 +84,7 @@ describe('paginateBook model', () => {
       flows: [
         flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 0)]),
         {
-          ...flow('c2', 'chapter', [block('text', 'p', 2, 1, 1, 20)]),
+          ...flow('c2', 'chapter', [block('text', 'p', 2, 1, 1, 0)]),
           parentRules: [
             { when: { position: 'sectionFirst' }, parent: 'deep' },
             { when: { face: 'verso' }, parent: 'segnavia:verso' },
@@ -102,7 +102,6 @@ describe('paginateBook model', () => {
       { parent: 'segnavia:verso', opening: false },
       { parent: 'deep', opening: true },
     ])
-    expect(result.pages.filter((page) => page.flow === 'c2')[1]?.windows).toEqual([win('c2', 0, 30, 0)])
   })
 
   test('a two-column run is balanced on one page', () => {
