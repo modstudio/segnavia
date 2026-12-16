@@ -17,7 +17,41 @@ test('flow edges include decoration that opens and closes on their lines', () =>
   decorated.lines[0] = { top: 20, bottom: 30, decorationTop: 4 }
   decorated.lines[1] = { top: 30, bottom: 40, decorationBottom: 52 }
   const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [decorated])] })).pages
-  expect(pages[0]?.windows).toEqual([win('c1', 4, 52, 0)])
+  expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 52, 0)]])
+})
+
+test('an opening lead starts the window at the flow top and places its first line at the lead', () => {
+  const pages = paginateBook(
+    input({ geometry: { textHeight: 600, notesGap: 10 }, flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }),
+  ).pages
+  expect(pages[0]?.windows).toEqual([win('c1', 0, 510, 0)])
+})
+
+test('a continuation window still starts at its first line at the page top', () => {
+  const pages = paginateBook(
+    input({ geometry: { textHeight: 600, notesGap: 10 }, flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 100, 100)])] }),
+  ).pages
+  expect(pages[1]?.windows[0]?.start).toBeGreaterThan(100)
+  expect(pages[1]?.windows[0]?.top).toBe(0)
+})
+
+test('an opening extent above the border box keeps its negative start', () => {
+  const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, -10)])] })).pages
+  expect(pages[0]?.windows).toEqual([win('c1', -10, 0, 0)])
+})
+
+test('an opening lead is capped to leave room for the first line', () => {
+  const result = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }))
+  expect(result.refusals).toEqual([])
+  expect(result.pages[0]?.windows).toEqual([win('c1', 460, 510, 0)])
+})
+
+test('each column in the opening run places its first line at the lead', () => {
+  const columns = block('text', 'p', 1, 1, 4, 20, { columns: 2 })
+  const windows = paginateBook(input({ flows: [flow('c1', 'chapter', [columns])] })).pages[0]?.windows
+  expect(windows).toEqual([win('c1', 0, 40, 0, 0, 2), win('c1', 40, 60, 20, 1, 2)])
+  const held = windows as NonNullable<typeof windows>
+  expect(held.map((window, index) => window.top + [20, 40][index]! - window.start)).toEqual([20, 20])
 })
 
 test('an edge between decorated blocks is the midpoint of their decoration extents', () => {

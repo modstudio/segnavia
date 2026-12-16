@@ -20,11 +20,12 @@ export function makeContent(
     opener: boolean
     placed: PaginateUnit[]
     fragments: PaginatePageNote[]
+    textHeight: number
     planned: Pick<BookPrintedPagePlan, 'parent' | 'face' | 'side'>
   },
 ): PaginateBookPage {
-  const { opener, placed, fragments, planned } = content
-  const layout = paginateColumns(placed)
+  const { opener, placed, fragments, textHeight, planned } = content
+  const layout = paginateColumns(placed, textHeight)
   return {
     kind: state.part,
     number: state.pages.length + 1,
@@ -112,7 +113,7 @@ export function paginateFlowing(
       role: undefined,
       pageIndex: state.physicalOffset + state.pages.length + 1,
     })
-    const height = sequencePageHeight(context, flow, planned.parent)
+    let height = sequencePageHeight(context, flow, planned.parent)
     const textArea = opener ? `the "${planned.parent}" opener parent's ${String(height)}px text area` : undefined
     let page = context.fillPage({ units, index, pending, textHeight: height, textArea })
     const isOpening = opener && page.placed.length > 0
@@ -123,11 +124,20 @@ export function paginateFlowing(
         role: undefined,
         pageIndex: state.physicalOffset + state.pages.length + 1,
       })
-      page = context.fillPage({ units, index, pending, textHeight: sequencePageHeight(context, flow, planned.parent) })
+      height = sequencePageHeight(context, flow, planned.parent)
+      page = context.fillPage({ units, index, pending, textHeight: height })
     }
     if (page.refusal) return { refusal: page.refusal, pending }
     if (page.done || (page.placed.length === 0 && page.fragments.length === 0)) return { pending }
-    state.pages.push(makeContent(state, flow, { opener: isOpening, placed: page.placed, fragments: page.fragments, planned }))
+    state.pages.push(
+      makeContent(state, flow, {
+        opener: isOpening,
+        placed: page.placed,
+        fragments: page.fragments,
+        textHeight: height,
+        planned,
+      }),
+    )
     opener = opener && page.placed.length === 0
     index = page.index
     pending = page.pending
@@ -162,7 +172,8 @@ export function flushNotes(
     const page = context.fillPage({ units: [], index: 0, pending, textHeight: sequencePageHeight(context, flow, planned.parent) })
     if (page.refusal) return { refusal: page.refusal }
     if (page.done || (page.placed.length === 0 && page.fragments.length === 0)) return {}
-    state.pages.push(makeContent(state, flow, { opener: false, placed: page.placed, fragments: page.fragments, planned }))
+    const textHeight = sequencePageHeight(context, flow, planned.parent)
+    state.pages.push(makeContent(state, flow, { opener: false, placed: page.placed, fragments: page.fragments, textHeight, planned }))
     pending = page.pending
   }
   return {}

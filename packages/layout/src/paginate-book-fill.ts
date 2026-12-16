@@ -41,7 +41,7 @@ export function variablesForPages(input: PaginateBookInput, result: PaginateBook
 
 function used(input: PaginateBookInput, textHeight: number, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
   return (
-    paginateColumns(placed).height +
+    paginateColumns(placed, textHeight).height +
     paginateNotes({ op: 'space', notes: input.notes, geometry: { ...input.geometry, textHeight }, fragments })
   )
 }

@@ -30,7 +30,7 @@ function planPage(number: number): Plan['pages'][number] {
 function savedPlan(pageCount: number): Plan {
   const pages = Array.from({ length: pageCount }, (_, index) => planPage(index + 1))
   return {
-    version: 9,
+    version: 10,
     fingerprint: 'saved',
     breaks: [],
     pages,

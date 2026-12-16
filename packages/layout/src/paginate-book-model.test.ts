@@ -84,7 +84,7 @@ describe('paginateBook model', () => {
       flows: [
         flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 0)]),
         {
-          ...flow('c2', 'chapter', [block('text', 'p', 2, 1, 1, 0)]),
+          ...flow('c2', 'chapter', [block('text', 'p', 2, 1, 1, 20)]),
           parentRules: [
             { when: { position: 'sectionFirst' }, parent: 'deep' },
             { when: { face: 'verso' }, parent: 'segnavia:verso' },
@@ -102,6 +102,7 @@ describe('paginateBook model', () => {
       { parent: 'segnavia:verso', opening: false },
       { parent: 'deep', opening: true },
     ])
+    expect(result.pages.filter((page) => page.flow === 'c2')[1]?.windows).toEqual([win('c2', 0, 30, 0)])
   })
 
   test('a two-column run is balanced on one page', () => {

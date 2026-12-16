@@ -22,7 +22,9 @@ function fixtureParts(): DocumentInput['children'] {
     name: 'part',
     title: `Part ${String(part)}`,
     opens: 'recto' as const,
-    html: `<div style="min-height:210mm;display:flex;flex-direction:column;justify-content:center"><h1>Part ${String(part)}</h1></div>`,
+    html:
+      `<div style="block-size:var(--segnavia-text-height);display:flex;flex-direction:column;justify-content:center">` +
+      `<h1 style="line-height:1">Part ${String(part)}</h1></div><p>PART-CONTINUATION-${String(part)}</p>`,
     children: Array.from({ length: 6 }, (_, lesson) => ({
       type: 'section' as const,
       id: `chunk-lesson-${String(part)}-${String(lesson + 1)}`,
@@ -78,6 +80,39 @@ function pageText(file: string): string[] {
     .split('\f')
     .slice(0, -1)
     .map((text) => text.replace(/\s+/g, ' ').trim())
+}
+
+function partHeadingCenters(file: string): number[] {
+  const xml = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' })
+  return [...xml.matchAll(/<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">Part<\/word>/g)]
+    .slice(0, 3)
+    .map((match) => (Number(match[1]) + Number(match[2])) / 2)
+}
+
+function verifyOpeningLead(
+  check: Check,
+  files: { single: string; chunked: string },
+  texts: { single: string[]; chunked: string[] },
+): void {
+  const textAreaCenter = 792 / 2
+  const singleCenters = partHeadingCenters(files.single)
+  const chunkedCenters = partHeadingCenters(files.chunked)
+  check(
+    'centered Part openers stay centered in one print and chunks',
+    singleCenters.length === 3 &&
+      chunkedCenters.length === 3 &&
+      [...singleCenters, ...chunkedCenters].every((center) => Math.abs(center - textAreaCenter) <= 2),
+    JSON.stringify({ textAreaCenter, singleCenters, chunkedCenters }),
+  )
+  check(
+    'centered Part continuation text starts on the following page in one print and chunks',
+    [texts.single, texts.chunked].every((pages) =>
+      [1, 2, 3].every((part) => {
+        const opener = pages.findIndex((text) => text.includes(`Part ${String(part)}`))
+        return opener >= 0 && pages[opener + 1]?.includes(`PART-CONTINUATION-${String(part)}`) === true
+      }),
+    ),
+  )
 }
 
 function fontFamilies(document: PDFDocument): string[] {
@@ -195,6 +230,7 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
   const chunkedText = pageText(chunkedFile)
   const singleBlanks = singleText.flatMap((text, index) => (text === '' ? [index + 1] : []))
   const chunkedBlanks = chunkedText.flatMap((text, index) => (text === '' ? [index + 1] : []))
+  verifyOpeningLead(check, { single: singleFile, chunked: chunkedFile }, { single: singleText, chunked: chunkedText })
 
   check('chunked Book page count matches one print', chunked.getPageCount() === single.getPageCount())
   check('chunked Book page labels match one print', same(pdfPageLabels(chunked), pdfPageLabels(single)))

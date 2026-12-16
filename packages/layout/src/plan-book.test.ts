@@ -62,7 +62,7 @@ describe('planBook', () => {
       expect(result).toEqual({
         ok: true,
         plan: {
-          version: 9,
+          version: 10,
           pages: paginated.pages.map((page, index) => ({
             ...page,
             variables: expectedPageVariables(expectedFolios[index], numberingTotalAt(folios.numberingTotals, index)),

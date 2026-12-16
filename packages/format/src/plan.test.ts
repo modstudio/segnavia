@@ -38,7 +38,7 @@ function page(): PlanValue['pages'][number] {
 
 function plan(): PlanValue {
   return {
-    version: 9,
+    version: 10,
     fingerprint: 'fnv1a64:0000000000000000',
     breaks: [],
     pages: [page()],

@@ -51,7 +51,7 @@ function fixtures() {
     fingerprint: '',
   })
   const plan: Plan = {
-    version: 9,
+    version: 10,
     fingerprint: '',
     breaks: [],
     pages: [page(0, 80, 0, true), page(80, 170, 0, false)],
