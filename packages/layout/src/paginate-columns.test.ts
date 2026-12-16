@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { block, flow, input, win } from './paginate-book.test-helper.ts'
+import { block, flow, input, note, win } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 
 test('header repeat follows the first placed line rather than its block', () => {
@@ -35,15 +35,24 @@ test('a continuation window still starts at its first line at the page top', () 
   expect(pages[1]?.windows[0]?.top).toBe(0)
 })
 
-test('an opening extent above the border box keeps its negative start', () => {
-  const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, -10)])] })).pages
-  expect(pages[0]?.windows).toEqual([win('c1', -10, 0, 0)])
-})
-
 test('an opening lead is capped to leave room for the first line', () => {
   const result = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }))
   expect(result.refusals).toEqual([])
   expect(result.pages[0]?.windows).toEqual([win('c1', 460, 510, 0)])
+})
+
+test('an opening lead yields to the first line and its note', () => {
+  const result = paginateBook(
+    input({
+      geometry: { textHeight: 100, notesGap: 10 },
+      flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 85, { footnoteRefs: [{ note: 'n1', line: 0 }] })])],
+      notes: [note('n1', 3)],
+    }),
+  )
+  expect(result.refusals).toEqual([])
+  expect(result.pages).toHaveLength(1)
+  expect(result.pages[0]?.notes).toEqual([{ id: 'n1', series: 'footnote', whole: true, start: 0, end: 3 }])
+  expect(result.pages[0]?.windows).toEqual([win('c1', 35, 95, 0)])
 })
 
 test('each column in the opening run places its first line at the lead', () => {

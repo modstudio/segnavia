@@ -20,12 +20,12 @@ export function makeContent(
     opener: boolean
     placed: PaginateUnit[]
     fragments: PaginatePageNote[]
-    textHeight: number
+    lead: number
     planned: Pick<BookPrintedPagePlan, 'parent' | 'face' | 'side'>
   },
 ): PaginateBookPage {
-  const { opener, placed, fragments, textHeight, planned } = content
-  const layout = paginateColumns(placed, textHeight)
+  const { opener, placed, fragments, lead, planned } = content
+  const layout = paginateColumns(placed, lead)
   return {
     kind: state.part,
     number: state.pages.length + 1,
@@ -134,7 +134,7 @@ export function paginateFlowing(
         opener: isOpening,
         placed: page.placed,
         fragments: page.fragments,
-        textHeight: height,
+        lead: page.lead,
         planned,
       }),
     )
@@ -172,8 +172,7 @@ export function flushNotes(
     const page = context.fillPage({ units: [], index: 0, pending, textHeight: sequencePageHeight(context, flow, planned.parent) })
     if (page.refusal) return { refusal: page.refusal }
     if (page.done || (page.placed.length === 0 && page.fragments.length === 0)) return {}
-    const textHeight = sequencePageHeight(context, flow, planned.parent)
-    state.pages.push(makeContent(state, flow, { opener: false, placed: page.placed, fragments: page.fragments, textHeight, planned }))
+    state.pages.push(makeContent(state, flow, { opener: false, placed: page.placed, fragments: page.fragments, lead: 0, planned }))
     pending = page.pending
   }
   return {}

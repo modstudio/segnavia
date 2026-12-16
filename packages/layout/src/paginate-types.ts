@@ -57,6 +57,7 @@ export interface PaginateUnit extends PaginateLine {
 export interface PaginatePageFill {
   placed: PaginateUnit[]
   fragments: PaginatePageNote[]
+  lead: number
   index: number
   pending: PaginatePageNote[]
   refusal?: PaginateBookRefusal | undefined

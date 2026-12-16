@@ -30,13 +30,6 @@ function columnLineHeight(unit: PaginateUnit): number {
   return extent.end - extent.start
 }
 
-function openingLead(unit: PaginateUnit, textHeight: number, headerRepeat: number): number {
-  if (unit.previousEdge !== undefined) return 0
-  const extent = lineExtent(unit)
-  const lead = Math.max(0, extent.start)
-  return Math.min(lead, Math.max(0, textHeight - headerRepeat - (extent.end - extent.start)))
-}
-
 function columnEdgeStart(unit: PaginateUnit, lead: number): number {
   return unit.previousEdge ?? lineExtent(unit).start - lead
 }
@@ -118,10 +111,7 @@ function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], range: { fr
   finishColumnRun(state, placed, tallest, to)
 }
 
-export function paginateColumns(
-  placed: PaginateUnit[],
-  textHeight: number,
-): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
+export function paginateColumns(placed: PaginateUnit[], lead: number): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
   const headerRepeat = columnHeader(placed)
   const state: ColumnState = {
     windows: [],
@@ -129,7 +119,7 @@ export function paginateColumns(
     cursorGalley: undefined,
     lowest: 0,
     headerRepeat,
-    lead: placed[0] ? openingLead(placed[0], textHeight, headerRepeat) : 0,
+    lead: placed[0]?.previousEdge === undefined ? lead : 0,
   }
   let index = 0
   while (index < placed.length) {
@@ -153,7 +143,6 @@ export const PAGINATE_COLUMN_FUNCTIONS = [
   columnHeader,
   columnSizes,
   columnLineHeight,
-  openingLead,
   columnEdgeStart,
   columnEdgeEnd,
   columnBeginY,

@@ -1,5 +1,4 @@
 import { paginateColumns } from './paginate-columns.ts'
-import { lineExtent } from './paginate-extent.ts'
 import { measuredExtentFits } from './paginate-measure.ts'
 import type { PaginateBlock, PaginateUnit } from './paginate-types.ts'
 
@@ -24,11 +23,9 @@ function kept(context: KeepContext, dropped: PaginateUnit[]): PaginateUnit[] | u
   return dropped.length > 0 || context.allowEmpty ? dropped : undefined
 }
 
-function layoutHeight(block: PaginateBlock, textHeight: number): number {
+function layoutHeight(block: PaginateBlock): number {
   const units: PaginateUnit[] = block.lines.map((line, index) => ({ flowId: '', block, index, ...line, refs: [] }))
-  const first = units[0]
-  if (first) first.previousEdge = lineExtent(first).start
-  return paginateColumns(units, textHeight).height
+  return paginateColumns(units, 0).height
 }
 
 function fittingRun(context: KeepContext, block: PaginateBlock, index: number): { start: number; end: number } | undefined {
@@ -37,16 +34,13 @@ function fittingRun(context: KeepContext, block: PaginateBlock, index: number): 
       (run) =>
         run.start <= index &&
         index < run.end &&
-        measuredExtentFits(
-          layoutHeight({ ...block, lines: block.lines.slice(run.start, run.end) }, context.textHeight),
-          context.textHeight,
-        ),
+        measuredExtentFits(layoutHeight({ ...block, lines: block.lines.slice(run.start, run.end) }), context.textHeight),
     )
     .sort((left, right) => right.end - right.start - (left.end - left.start))[0]
 }
 
 function rewindTogether(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
-  const blockFits = measuredExtentFits(layoutHeight(last.block, context.textHeight), context.textHeight)
+  const blockFits = measuredExtentFits(layoutHeight(last.block), context.textHeight)
   if (!last.block.keepTogether || !blockFits || countOf(held, last.block) >= last.block.lines.length) return undefined
   return kept(context, dropBlock(held, last.block))
 }
