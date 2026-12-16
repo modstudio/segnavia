@@ -44,7 +44,7 @@ export function addMissingComposerHeadings(
   clone: Element,
   source: Pick<Document, 'getElementById' | 'createElement'>,
   rootId: string,
-  opening: boolean,
+  openingInset: number | undefined,
   entries: readonly ComposerTagEntry[] | undefined,
 ): void {
   if (!entries) return
@@ -52,7 +52,8 @@ export function addMissingComposerHeadings(
   for (let index = missing.length - 1; index >= 0; index -= 1) {
     const entry = missing[index]
     if (!entry) continue
-    const target = entry.block === rootId ? (opening ? clone : null) : clone.querySelector(`[id="${CSS.escape(entry.block)}"]`)
+    const target =
+      entry.block === rootId ? (openingInset === undefined ? null : clone) : clone.querySelector(`[id="${CSS.escape(entry.block)}"]`)
     if (!target) continue
     const heading = source.createElement('span')
     heading.setAttribute('data-segnavia-outline-heading', '')
@@ -60,8 +61,10 @@ export function addMissingComposerHeadings(
     heading.setAttribute('aria-level', String(entry.depth))
     heading.setAttribute('dir', entry.direction)
     heading.textContent = entry.title
-    if (target === clone) clone.prepend(heading)
-    else target.parentNode?.insertBefore(heading, target)
+    if (target === clone) {
+      heading.style.insetBlockStart = `${String(openingInset)}px`
+      clone.prepend(heading)
+    } else target.parentNode?.insertBefore(heading, target)
   }
 }
 
