@@ -115,25 +115,56 @@ interface WindowDestinationClone<Marker> {
 
 export type OpeningDestination = 'clone' | 'marker' | 'none'
 
+// The destination covers the opening window, as the flow clone's own box does when the section starts at the window top,
+// so a link that scrolls to it shows the window rather than a zero-height point at the viewport edge.
+export interface WindowDestinationArea {
+  start: number
+  size: number
+}
+
 export function openingDestination(opening: boolean, start: number): OpeningDestination {
   if (!opening) return 'none'
   return start === 0 ? 'clone' : 'marker'
 }
 
+// A window's destination: whether the section's id stays on the clone, moves to a marker or is dropped, and the
+// opening window's area in the clone's coordinates. The clone's border box starts at the flow's border edge, so the
+// window's first content line sits at the window start less the flow's block-start border.
+export interface WindowDestination extends WindowDestinationArea {
+  kind: OpeningDestination
+}
+
+export function windowDestination(
+  opening: boolean,
+  window: { start: number; end: number },
+  borderBlockStartWidth: string,
+): WindowDestination {
+  return {
+    kind: openingDestination(opening, window.start),
+    start: window.start - (Number.parseFloat(borderBlockStartWidth) || 0),
+    size: window.end - window.start,
+  }
+}
+
 export function placeWindowDestination<Marker extends WindowDestinationMarker>(
   clone: WindowDestinationClone<Marker>,
-  destination: OpeningDestination,
-  inset: number,
+  destination: WindowDestination,
   document: { createElement(tag: string): Marker },
 ): void {
   const flowId = clone.getAttribute('id')
-  if (destination === 'clone') return
+  if (destination.kind === 'clone') return
   clone.removeAttribute('id')
-  if (destination !== 'marker' || !flowId) return
+  if (destination.kind !== 'marker' || !flowId) return
   const marker = document.createElement('span')
   marker.id = flowId
   marker.setAttribute('aria-hidden', 'true')
-  marker.style.cssText = `position:absolute;inset-block-start:${String(inset)}px;inline-size:0;block-size:0`
+  marker.style.cssText = [
+    'position:absolute',
+    `inset-block-start:${String(destination.start)}px`,
+    'inline-size:0',
+    `block-size:${String(destination.size)}px`,
+    'pointer-events:none',
+  ].join(';')
   clone.prepend(marker)
 }
 
@@ -210,6 +241,7 @@ export function embeddedComposerWindowPlacementFunctions(): string {
     embedFunction('followingWindowContent', followingWindowContent),
     embedFunction('measureWindowBoundaries', measureWindowBoundaries),
     embedFunction('openingDestination', openingDestination),
+    embedFunction('windowDestination', windowDestination),
     embedFunction('placeWindowDestination', placeWindowDestination),
     embedFunction('positionWindowClone', positionWindowClone),
     embedFunction('windowBoundaryPlacements', windowBoundaryPlacements),

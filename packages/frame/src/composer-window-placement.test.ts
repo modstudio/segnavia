@@ -8,6 +8,7 @@ import {
   placeWindowDestination,
   windowBoundaryPlacements,
   windowContentTop,
+  windowDestination,
   windowOpens,
   windowPlacementKinds,
   windowSpacerOffset,
@@ -158,40 +159,68 @@ test('an opening destination stays on the clone only when its box starts at the 
   expect(openingDestination(false, 0)).toBe('none')
 })
 
-test('an opening window with leading space moves its flow id to a zero-size destination at the supplied inset', () => {
+test('an opening window with leading space moves its flow id to a destination covering the window', () => {
   const clone = new PlacementElement('SECTION', { id: 'chapter' })
-  placeWindowDestination(clone, 'marker', 116, {
-    createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
-  })
+  placeWindowDestination(
+    clone,
+    { kind: 'marker', start: 116, size: 480 },
+    {
+      createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
+    },
+  )
   expect(clone.getAttribute('id')).toBeNull()
   expect(clone.children).toHaveLength(1)
   expect(clone.children[0]?.getAttribute('id')).toBe('chapter')
   expect(clone.children[0]?.getAttribute('aria-hidden')).toBe('true')
-  expect(clone.children[0]?.style.cssText).toBe('position:absolute;inset-block-start:116px;inline-size:0;block-size:0')
+  expect(clone.children[0]?.style.cssText.split(';')).toEqual([
+    'position:absolute',
+    'inset-block-start:116px',
+    'inline-size:0',
+    'block-size:480px',
+    'pointer-events:none',
+  ])
 })
 
 test('a clone without a flow id gets no destination', () => {
   const clone = new PlacementElement('SECTION')
-  placeWindowDestination(clone, 'marker', 0, {
-    createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
-  })
+  placeWindowDestination(
+    clone,
+    { kind: 'marker', start: 0, size: 480 },
+    {
+      createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
+    },
+  )
   expect(clone.children).toHaveLength(0)
 })
 
 test('an opening clone at the window top keeps its flow id without adding a marker', () => {
   const clone = new PlacementElement('SECTION', { id: 'chapter' })
-  placeWindowDestination(clone, 'clone', 0, {
-    createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
-  })
+  placeWindowDestination(
+    clone,
+    { kind: 'clone', start: 0, size: 480 },
+    {
+      createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
+    },
+  )
   expect(clone.getAttribute('id')).toBe('chapter')
   expect(clone.children).toHaveLength(0)
 })
 
 test('a non-opening clone drops its flow id without adding a destination', () => {
   const clone = new PlacementElement('SECTION', { id: 'chapter' })
-  placeWindowDestination(clone, 'none', 0, {
-    createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
-  })
+  placeWindowDestination(
+    clone,
+    { kind: 'none', start: 0, size: 480 },
+    {
+      createElement: (tag: string) => new PlacementElement(tag.toUpperCase()),
+    },
+  )
   expect(clone.getAttribute('id')).toBeNull()
   expect(clone.children).toHaveLength(0)
+})
+
+test('a window destination starts at the window start less the flow border and spans the window', () => {
+  expect(windowDestination(true, { start: 120, end: 600 }, '4px')).toEqual({ kind: 'marker', start: 116, size: 480 })
+  expect(windowDestination(true, { start: 0, end: 300 }, '')).toEqual({ kind: 'clone', start: 0, size: 300 })
+  expect(windowDestination(false, { start: 0, end: 300 }, '0px')).toEqual({ kind: 'none', start: 0, size: 300 })
 })
