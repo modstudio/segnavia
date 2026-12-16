@@ -83,7 +83,7 @@ const pagePdfDataSample = {
 } as const
 
 const plan: Plan = {
-  version: 9,
+  version: 10,
   fingerprint: 'saved',
   breaks: [],
   pages: [],

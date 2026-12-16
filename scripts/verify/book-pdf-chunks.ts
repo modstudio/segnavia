@@ -15,14 +15,18 @@ function lessonHtml(part: number, lesson: number): string {
   return `${reference}<article><h2${id}>Lesson ${String(part)}.${String(lesson + 1)}</h2>${paragraphs}</article>`
 }
 
+const PARTS = [1, 2, 3]
+
 function fixtureParts(): DocumentInput['children'] {
-  return [1, 2, 3].map((part) => ({
+  return PARTS.map((part) => ({
     type: 'part' as const,
     id: `chunk-part-${String(part)}`,
     name: 'part',
     title: `Part ${String(part)}`,
     opens: 'recto' as const,
-    html: `<div style="min-height:210mm;display:flex;flex-direction:column;justify-content:center"><h1>Part ${String(part)}</h1></div>`,
+    html:
+      `<div style="block-size:var(--segnavia-text-height);display:flex;flex-direction:column;justify-content:center">` +
+      `<h1 style="line-height:1">Part ${String(part)}</h1></div><p>PART-CONTINUATION-${String(part)}</p>`,
     children: Array.from({ length: 6 }, (_, lesson) => ({
       type: 'section' as const,
       id: `chunk-lesson-${String(part)}-${String(lesson + 1)}`,
@@ -78,6 +82,68 @@ function pageText(file: string): string[] {
     .split('\f')
     .slice(0, -1)
     .map((text) => text.replace(/\s+/g, ' ').trim())
+}
+
+function partOpenerPages(pages: string[]): number[] {
+  return PARTS.map((part) => pages.findIndex((text) => text.includes(`Part ${String(part)}`) && !text.includes('Contents')))
+}
+
+function partHeadingCenters(file: string, openers: number[]): number[] {
+  const pages = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' }).split('<page ').slice(1)
+  return openers.flatMap((opener) => {
+    const word = /<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">Part<\/word>/.exec(pages[opener] ?? '')
+    return word ? [(Number(word[1]) + Number(word[2])) / 2] : []
+  })
+}
+
+function continuationTops(file: string, openers: number[]): number[] {
+  const pages = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' }).split('<page ').slice(1)
+  return openers.flatMap((opener, index) => {
+    const marker = `PART-CONTINUATION-${String(PARTS[index])}`
+    const word = new RegExp(`<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="[^"]+">${marker}</word>`).exec(pages[opener + 1] ?? '')
+    return word ? [Number(word[1])] : []
+  })
+}
+
+// The page's block margins are equal, so the text area's center is the page's. pdftotext reports the glyph box, whose
+// ascent and descent are not centered on the line box, so the tolerance allows a few points; an opener that lost its
+// lead sits at the top of the text area, hundreds of points away.
+function verifyOpeningLead(check: Check, files: { single: string; chunked: string }, texts: { single: string[]; chunked: string[] }): void {
+  const textAreaCenter = 792 / 2
+  const singleOpeners = partOpenerPages(texts.single)
+  const chunkedOpeners = partOpenerPages(texts.chunked)
+  const singleCenters = partHeadingCenters(files.single, singleOpeners)
+  const chunkedCenters = partHeadingCenters(files.chunked, chunkedOpeners)
+  check(
+    'centered Part openers stay centered in one print and chunks',
+    singleCenters.length === PARTS.length &&
+      chunkedCenters.length === PARTS.length &&
+      [...singleCenters, ...chunkedCenters].every((center) => Math.abs(center - textAreaCenter) <= 4),
+    JSON.stringify({ textAreaCenter, singleOpeners, singleCenters, chunkedOpeners, chunkedCenters }),
+  )
+  check(
+    'centered Part continuation text starts on the following page in one print and chunks',
+    [
+      { pages: texts.single, openers: singleOpeners },
+      { pages: texts.chunked, openers: chunkedOpeners },
+    ].every(({ pages, openers }) =>
+      PARTS.every((part, index) => {
+        const opener = openers[index] ?? -1
+        return opener >= 0 && pages[opener + 1]?.includes(`PART-CONTINUATION-${String(part)}`) === true
+      }),
+    ),
+    JSON.stringify({ singleOpeners, chunkedOpeners }),
+  )
+  const textAreaTop = (18 / 25.4) * 72
+  const singleTops = continuationTops(files.single, singleOpeners)
+  const chunkedTops = continuationTops(files.chunked, chunkedOpeners)
+  check(
+    'the page after a centered Part opener starts at its first line in one print and chunks',
+    singleTops.length === PARTS.length &&
+      chunkedTops.length === PARTS.length &&
+      [...singleTops, ...chunkedTops].every((top) => Math.abs(top - textAreaTop) <= 8),
+    JSON.stringify({ textAreaTop, singleTops, chunkedTops }),
+  )
 }
 
 function fontFamilies(document: PDFDocument): string[] {
@@ -195,6 +261,7 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
   const chunkedText = pageText(chunkedFile)
   const singleBlanks = singleText.flatMap((text, index) => (text === '' ? [index + 1] : []))
   const chunkedBlanks = chunkedText.flatMap((text, index) => (text === '' ? [index + 1] : []))
+  verifyOpeningLead(check, { single: singleFile, chunked: chunkedFile }, { single: singleText, chunked: chunkedText })
 
   check('chunked Book page count matches one print', chunked.getPageCount() === single.getPageCount())
   check('chunked Book page labels match one print', same(pdfPageLabels(chunked), pdfPageLabels(single)))

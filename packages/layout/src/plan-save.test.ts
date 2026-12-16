@@ -48,7 +48,7 @@ describe('saved book plans', () => {
     expect(replayed).toEqual({
       ok: true,
       plan: {
-        version: 9,
+        version: 10,
         pages: saved.pages,
         folios: saved.folios,
         folioPrints: saved.folioPrints,
@@ -178,7 +178,7 @@ describe('saved book plans', () => {
     })
   })
 
-  test('replays a version 9 plan when fresh measurements add line edge owners', () => {
+  test('replays a version 10 plan when fresh measurements add line edge owners', () => {
     const measurements = hebrewMeasurements()
     const saved = savePlan(measurements, planned(measurements), numbering)
     const changed = structuredClone(measurements)
@@ -191,7 +191,7 @@ describe('saved book plans', () => {
   test('replays a plan saved with the default-page fingerprint shape', () => {
     const measurements = input({ flows: [flow('legacy', 'chapter', [block('text', 'p', 1, 1, 2, 0, { id: 'paragraph' })])] })
     const saved = SavedPlan.parse({
-      version: 9,
+      version: 10,
       fingerprint: 'fnv1a64:9a6fde523f833732',
       breaks: [],
       pages: [

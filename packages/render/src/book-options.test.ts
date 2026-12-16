@@ -45,7 +45,7 @@ const refusalRows = [
     { protection: { ownerPassword: '' } },
     'The protection.ownerPassword field needs a non-empty string; pass a non-empty password, or omit protection.ownerPassword to clear this refusal.',
   ],
-  ['bookPdf', { plan: { version: 8 } }, 'version: version must be 9; compute a new plan to clear this refusal'],
+  ['bookPdf', { plan: { version: 9 } }, 'version: version must be 10; compute a new plan to clear this refusal'],
   [
     'bookPdf',
     { breaks: [1] },
@@ -83,7 +83,7 @@ test('parses a saved plan structure before the document page limit is known', ()
   } satisfies Plan['pages'][number]
   const pages = Array.from({ length: 501 }, (_, index) => ({ ...page, number: index + 1 }))
   const plan = {
-    version: 9,
+    version: 10,
     fingerprint: 'saved',
     breaks: [],
     pages,

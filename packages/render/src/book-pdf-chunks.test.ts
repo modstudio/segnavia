@@ -22,7 +22,7 @@ const page = (flow: string, sequence: 'front' | 'body', blank = false) =>
 
 const plan = (pages: ReturnType<typeof page>[]) =>
   Plan.parse({
-    version: 9,
+    version: 10,
     fingerprint: 'test',
     breaks: [],
     pages,

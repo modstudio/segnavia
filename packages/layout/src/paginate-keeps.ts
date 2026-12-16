@@ -25,7 +25,7 @@ function kept(context: KeepContext, dropped: PaginateUnit[]): PaginateUnit[] | u
 
 function layoutHeight(block: PaginateBlock): number {
   const units: PaginateUnit[] = block.lines.map((line, index) => ({ flowId: '', block, index, ...line, refs: [] }))
-  return paginateColumns(units).height
+  return paginateColumns(units, 0).height
 }
 
 function fittingRun(context: KeepContext, block: PaginateBlock, index: number): { start: number; end: number } | undefined {

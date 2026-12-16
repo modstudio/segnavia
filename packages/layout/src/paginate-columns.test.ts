@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { block, flow, input, win } from './paginate-book.test-helper.ts'
+import { block, flow, input, note, win } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
 
 test('header repeat follows the first placed line rather than its block', () => {
@@ -17,7 +17,40 @@ test('flow edges include decoration that opens and closes on their lines', () =>
   decorated.lines[0] = { top: 20, bottom: 30, decorationTop: 4 }
   decorated.lines[1] = { top: 30, bottom: 40, decorationBottom: 52 }
   const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [decorated])] })).pages
-  expect(pages[0]?.windows).toEqual([win('c1', 4, 52, 0)])
+  expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 52, 0)]])
+})
+
+test('an opening lead starts the window at the flow top and places its first line at the lead', () => {
+  const pages = paginateBook(
+    input({ geometry: { textHeight: 600, notesGap: 10 }, flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }),
+  ).pages
+  expect(pages[0]?.windows).toEqual([win('c1', 0, 510, 0)])
+})
+
+test('an opening lead is capped to leave room for the first line', () => {
+  const result = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }))
+  expect(result.refusals).toEqual([])
+  expect(result.pages[0]?.windows).toEqual([win('c1', 460, 510, 0)])
+})
+
+test('an opening lead yields to the first line and its note', () => {
+  const result = paginateBook(
+    input({
+      geometry: { textHeight: 100, notesGap: 10 },
+      flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 85, { footnoteRefs: [{ note: 'n1', line: 0 }] })])],
+      notes: [note('n1', 3)],
+    }),
+  )
+  expect(result.refusals).toEqual([])
+  expect(result.pages).toHaveLength(1)
+  expect(result.pages[0]?.notes).toEqual([{ id: 'n1', series: 'footnote', whole: true, start: 0, end: 3 }])
+  expect(result.pages[0]?.windows).toEqual([win('c1', 35, 95, 0)])
+})
+
+test('each column in the opening run places its first line at the lead', () => {
+  const columns = block('text', 'p', 1, 1, 4, 20, { columns: 2 })
+  const windows = paginateBook(input({ flows: [flow('c1', 'chapter', [columns])] })).pages[0]?.windows
+  expect(windows).toEqual([win('c1', 0, 40, 0, 0, 2), win('c1', 40, 60, 20, 1, 2)])
 })
 
 test('an edge between decorated blocks is the midpoint of their decoration extents', () => {

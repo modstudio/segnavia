@@ -34,7 +34,7 @@ test('places side notes on the page containing their anchor', async () => {
     fingerprint: '',
   })
   const plan: Plan = {
-    version: 9,
+    version: 10,
     fingerprint: '',
     breaks: [],
     pages: [page(0, 60, 'right'), page(60, 100, 'left')],

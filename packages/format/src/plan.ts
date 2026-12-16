@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { DEFAULT_LIMITS, LimitExceededError, type Limits, type PageLimitSource } from './limits.ts'
 
-export const PLAN_VERSION = 9 as const
+export const PLAN_VERSION = 10 as const
 
 export const PaginateWindow = z.object({
   flow: z.string(),

@@ -15,11 +15,11 @@ function windowLineCount(page: PaginateBookPage): number | undefined {
 function continuedPageFill(request: PaginatePageRequest): PaginatePageFill {
   const { units, index, pending } = request
   const unit = units[index]
-  if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], index: index + 1, pending: [continuedNote] }
-  if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], index, pending, done: true }
-  if (pending.length > 0) return { placed: [], fragments: [continuedNote], index, pending: [] }
-  if (unit) return { placed: [unit], fragments: [], index: index + 1, pending: [] }
-  return { placed: [], fragments: [], index, pending: [], done: true }
+  if (unit?.flowId === 'c1') return { placed: [unit], fragments: [], lead: 0, index: index + 1, pending: [continuedNote] }
+  if (units[0]?.flowId === 'c1') return { placed: [], fragments: [], lead: 0, index, pending, done: true }
+  if (pending.length > 0) return { placed: [], fragments: [continuedNote], lead: 0, index, pending: [] }
+  if (unit) return { placed: [unit], fragments: [], lead: 0, index: index + 1, pending: [] }
+  return { placed: [], fragments: [], lead: 0, index, pending: [], done: true }
 }
 
 describe('paginateBook model', () => {

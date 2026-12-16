@@ -7,6 +7,7 @@ export interface ColumnState {
   cursorGalley: number | undefined
   lowest: number
   headerRepeat: number
+  lead: number
 }
 
 function columnCount(block: PaginateBlock): number {
@@ -29,8 +30,8 @@ function columnLineHeight(unit: PaginateUnit): number {
   return extent.end - extent.start
 }
 
-function columnEdgeStart(unit: PaginateUnit): number {
-  return unit.previousEdge ?? lineExtent(unit).start
+function columnEdgeStart(unit: PaginateUnit, lead: number): number {
+  return unit.previousEdge ?? lineExtent(unit).start - lead
 }
 
 function columnEdgeEnd(unit: PaginateUnit): number {
@@ -39,7 +40,7 @@ function columnEdgeEnd(unit: PaginateUnit): number {
 
 function columnBeginY(state: ColumnState, placed: PaginateUnit[], index: number): number {
   const unit = placed[index]
-  if (!unit || state.cursorBottom === undefined || state.cursorGalley === undefined) return 0
+  if (!unit || state.cursorBottom === undefined || state.cursorGalley === undefined) return state.lead
   return state.cursorBottom + (lineExtent(unit).start - state.cursorGalley)
 }
 
@@ -67,7 +68,7 @@ function emitColumn(
   const first = placed[from]
   const last = placed[to - 1]
   if (!first || !last) return
-  const start = columnEdgeStart(first)
+  const start = columnEdgeStart(first, state.lead)
   state.windows.push({
     flow: first.flowId,
     start,
@@ -110,13 +111,15 @@ function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], range: { fr
   finishColumnRun(state, placed, tallest, to)
 }
 
-export function paginateColumns(placed: PaginateUnit[]): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
+export function paginateColumns(placed: PaginateUnit[], lead: number): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
+  const headerRepeat = columnHeader(placed)
   const state: ColumnState = {
     windows: [],
     cursorBottom: undefined,
     cursorGalley: undefined,
     lowest: 0,
-    headerRepeat: columnHeader(placed),
+    headerRepeat,
+    lead: placed[0]?.previousEdge === undefined ? lead : 0,
   }
   let index = 0
   while (index < placed.length) {
