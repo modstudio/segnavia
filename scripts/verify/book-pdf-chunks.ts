@@ -82,32 +82,48 @@ function pageText(file: string): string[] {
     .map((text) => text.replace(/\s+/g, ' ').trim())
 }
 
-function partHeadingCenters(file: string): number[] {
-  const xml = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' })
-  return [...xml.matchAll(/<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">Part<\/word>/g)]
-    .slice(0, 3)
-    .map((match) => (Number(match[1]) + Number(match[2])) / 2)
+const PARTS = [1, 2, 3]
+
+function partOpenerPages(pages: string[]): number[] {
+  return PARTS.map((part) => pages.findIndex((text) => text.includes(`Part ${String(part)}`) && !text.includes('Contents')))
 }
 
+function partHeadingCenters(file: string, openers: number[]): number[] {
+  const pages = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' }).split('<page ').slice(1)
+  return openers.flatMap((opener) => {
+    const word = /<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">Part<\/word>/.exec(pages[opener] ?? '')
+    return word ? [(Number(word[1]) + Number(word[2])) / 2] : []
+  })
+}
+
+// The page's block margins are equal, so the text area's center is the page's. pdftotext reports the glyph box, whose
+// ascent and descent are not centered on the line box, so the tolerance allows a few points; an opener that lost its
+// lead sits at the top of the text area, hundreds of points away.
 function verifyOpeningLead(check: Check, files: { single: string; chunked: string }, texts: { single: string[]; chunked: string[] }): void {
   const textAreaCenter = 792 / 2
-  const singleCenters = partHeadingCenters(files.single)
-  const chunkedCenters = partHeadingCenters(files.chunked)
+  const singleOpeners = partOpenerPages(texts.single)
+  const chunkedOpeners = partOpenerPages(texts.chunked)
+  const singleCenters = partHeadingCenters(files.single, singleOpeners)
+  const chunkedCenters = partHeadingCenters(files.chunked, chunkedOpeners)
   check(
     'centered Part openers stay centered in one print and chunks',
-    singleCenters.length === 3 &&
-      chunkedCenters.length === 3 &&
-      [...singleCenters, ...chunkedCenters].every((center) => Math.abs(center - textAreaCenter) <= 2),
-    JSON.stringify({ textAreaCenter, singleCenters, chunkedCenters }),
+    singleCenters.length === PARTS.length &&
+      chunkedCenters.length === PARTS.length &&
+      [...singleCenters, ...chunkedCenters].every((center) => Math.abs(center - textAreaCenter) <= 4),
+    JSON.stringify({ textAreaCenter, singleOpeners, singleCenters, chunkedOpeners, chunkedCenters }),
   )
   check(
     'centered Part continuation text starts on the following page in one print and chunks',
-    [texts.single, texts.chunked].every((pages) =>
-      [1, 2, 3].every((part) => {
-        const opener = pages.findIndex((text) => text.includes(`Part ${String(part)}`))
+    [
+      { pages: texts.single, openers: singleOpeners },
+      { pages: texts.chunked, openers: chunkedOpeners },
+    ].every(({ pages, openers }) =>
+      PARTS.every((part, index) => {
+        const opener = openers[index] ?? -1
         return opener >= 0 && pages[opener + 1]?.includes(`PART-CONTINUATION-${String(part)}`) === true
       }),
     ),
+    JSON.stringify({ singleOpeners, chunkedOpeners }),
   )
 }
 
