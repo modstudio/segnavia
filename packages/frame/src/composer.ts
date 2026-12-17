@@ -71,9 +71,9 @@ import { applyPrintedParentRules } from './printed-parent-selection.ts'
 export { COMPOSE_FAILURE_ATTRIBUTE } from './bridge.ts'
 export { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE } from './composer-progress.ts'
 export const GALLEY_PRINT_CSS = '@media print{:where([data-segnavia-galley-source]){display:none!important}}'
-// The plan already decided page breaks, so print fragmentation inside a clipped clone must not push its content out of view.
+// The plan already decided every break, so print fragmentation inside a clipped clone must not push its content out of view.
 export const COMPOSED_VIEW_PRINT_CSS =
-  '@media print{:where([data-segnavia-text] *){break-before:auto!important;break-after:auto!important}}'
+  '@media print{:where([data-segnavia-text] *){break-before:auto!important;break-after:auto!important;break-inside:auto!important}}'
 // A valid book normally establishes its line boxes in one layout frame. One second admits throttled or deferred browser layout while still reporting a bounded measurement failure.
 export const BOOK_MEASUREMENT_WAIT_MS = 1_000
 export const WINDOW_EDGE_INSET_PX = 0.25

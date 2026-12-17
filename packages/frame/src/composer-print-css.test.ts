@@ -8,6 +8,10 @@ import { printedPageValueDocument } from './printed-page-document.ts'
 const authorCss = '.report-page{break-before:page}'
 
 test('composed book and printed-page documents cancel author forced breaks before author CSS', () => {
+  expect(COMPOSED_VIEW_PRINT_CSS).toContain('break-before:auto!important')
+  expect(COMPOSED_VIEW_PRINT_CSS).toContain('break-after:auto!important')
+  expect(COMPOSED_VIEW_PRINT_CSS).toContain('break-inside:auto!important')
+
   const book = Book.parse({
     title: 'Book',
     mode: 'paginated',
