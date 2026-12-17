@@ -13,16 +13,22 @@ export interface ColumnState {
 
 interface ColumnRunKey {
   columns: number
-  run: NonNullable<PaginateBlock['columnRuns']>[number] | undefined
+  block: PaginateBlock | undefined
+  runIndex: number | undefined
 }
 
 function columnRun(unit: PaginateUnit): ColumnRunKey {
-  const run = unit.block.columnRuns?.find((candidate) => candidate.start <= unit.index && unit.index < candidate.end)
-  return { columns: run?.columns ?? unit.block.columns ?? 1, run }
+  const runIndex = unit.block.columnRuns?.findIndex((candidate) => candidate.start <= unit.index && unit.index < candidate.end) ?? -1
+  const run = unit.block.columnRuns?.[runIndex]
+  return {
+    columns: run?.columns ?? unit.block.columns ?? 1,
+    block: run ? unit.block : undefined,
+    runIndex: run ? runIndex : undefined,
+  }
 }
 
 function sameColumnRun(left: ColumnRunKey, right: ColumnRunKey): boolean {
-  return left.columns === right.columns && left.run === right.run
+  return left.columns === right.columns && left.block === right.block && left.runIndex === right.runIndex
 }
 
 function columnHeader(placed: PaginateUnit[]): number {

@@ -50,26 +50,36 @@ export function balanceColumns(placed: PaginateUnit[], columns: number, availabl
     (_, index) => index === 0 || index === placed.length || breakAllowed(placed, index, availableHeight),
   )
   const parts = Math.min(columns, boundaries.filter(Boolean).length - 1)
-  const memo = new Map<string, Partition | undefined>()
-  const partition = (from: number, remaining: number): Partition | undefined => {
+  const memo = new Map<string, Partition>()
+  function partition(from: number, remaining: number): Partition {
     if (remaining === 1) return { height: segmentHeight(placed, from, placed.length), ranges: [{ from, to: placed.length }] }
     const key = `${String(from)}:${String(remaining)}`
-    if (memo.has(key)) return memo.get(key)
-    let best: Partition | undefined
-    for (let to = from + 1; to < placed.length; to += 1) {
+    const cached = memo.get(key)
+    if (cached) return cached
+    const best = partitionAtFirstBreak(from, remaining, from + 1)
+    memo.set(key, best)
+    return best
+  }
+  function partitionAtFirstBreak(from: number, remaining: number, firstTo: number): Partition {
+    const availableBreaks = boundaries.slice(firstTo + 1).filter(Boolean).length
+    if (!boundaries[firstTo] || availableBreaks < remaining - 1) return partitionAtFirstBreak(from, remaining, firstTo + 1)
+    const firstTail = partition(firstTo, remaining - 1)
+    let best: Partition = {
+      height: Math.max(segmentHeight(placed, from, firstTo), firstTail.height),
+      ranges: [{ from, to: firstTo }, ...firstTail.ranges],
+    }
+    for (let to = firstTo + 1; to < placed.length; to += 1) {
       if (!boundaries[to]) continue
-      const availableBreaks = boundaries.slice(to + 1).filter(Boolean).length
-      if (availableBreaks < remaining - 1) continue
+      const laterBreaks = boundaries.slice(to + 1).filter(Boolean).length
+      if (laterBreaks < remaining - 1) continue
       const tail = partition(to, remaining - 1)
-      if (!tail) continue
       const height = Math.max(segmentHeight(placed, from, to), tail.height)
       const candidate = { height, ranges: [{ from, to }, ...tail.ranges] }
       if (betterPartition(candidate, best)) best = candidate
     }
-    memo.set(key, best)
     return best
   }
-  return partition(0, parts)?.ranges ?? [{ from: 0, to: placed.length }]
+  return partition(0, parts).ranges
 }
 
 export const BALANCE_COLUMN_FUNCTIONS = [measuredRunHeight, breakAllowed, segmentHeight, betterPartition, balanceColumns]

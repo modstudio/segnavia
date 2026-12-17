@@ -26,6 +26,27 @@ test('column runs lay out inside a block without merging adjacent run identities
   ])
 })
 
+test('nested column run identity includes its owning block', () => {
+  const sharedRun = { start: 0, end: 1, columns: 2 }
+  const blocks = [block('text', 'p', 1, 1, 1, 0, { columnRuns: [sharedRun] }), block('text', 'p', 1, 2, 1, 10, { columnRuns: [sharedRun] })]
+  const windows = paginateBook(input({ flows: [flow('c1', 'chapter', blocks)] })).pages[0]?.windows
+  expect(windows).toEqual([win('c1', 0, 10, 0, 0, 2), win('c1', 10, 20, 10, 0, 2)])
+})
+
+test('a keep run that fits stays within one column', () => {
+  const kept = block('text', 'p', 1, 1, 4, 0, { columns: 2, keepRuns: [{ start: 1, end: 3 }] })
+  const pages = paginateBook(input({ geometry: { textHeight: 40, notesGap: 10 }, flows: [flow('c1', 'chapter', [kept])] })).pages
+  expect(pages).toHaveLength(1)
+  expect(pages[0]?.windows).toEqual([win('c1', 0, 30, 0, 0, 2), win('c1', 30, 40, 0, 1, 2)])
+})
+
+test('a keep run taller than the page splits across columns', () => {
+  const kept = block('text', 'p', 1, 1, 4, 0, { columns: 2, keepRuns: [{ start: 0, end: 4 }] })
+  const pages = paginateBook(input({ geometry: { textHeight: 30, notesGap: 10 }, flows: [flow('c1', 'chapter', [kept])] })).pages
+  expect(pages).toHaveLength(1)
+  expect(pages[0]?.windows).toEqual([win('c1', 0, 20, 0, 0, 2), win('c1', 20, 40, 0, 1, 2)])
+})
+
 test('a block with malformed column runs is refused by name', () => {
   const malformed = block('text', 'p', 1, 1, 2, 0)
   malformed.columnRuns = [{ start: 0, end: 3, columns: 2 }]

@@ -74,7 +74,9 @@ export const PaginateBlock = z
         context.addIssue({
           code: 'custom',
           path: ['columnRuns', index],
-          message: 'Column runs must be ordered ranges within the block lines.',
+          message:
+            'Column runs must be ordered ranges within the block lines; ' +
+            'use ordered, non-overlapping line ranges within the block and integer column counts from 1 to 12 to clear this refusal.',
         })
       }
       previousEnd = run.end
