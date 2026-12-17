@@ -28,7 +28,6 @@ import {
   withLibraryEntries,
 } from '@segnavia/format'
 import {
-  fragmentationCss,
   type HtmlPage,
   isPrintedHtmlPage,
   type PrintedHtmlPage,
@@ -39,27 +38,17 @@ import {
   printedSectionOutlineHtml,
   resolveEdition,
   resolvePrintedPageHtml,
-  TARGET_LINKS_CSS,
   targetLinksForIdsHtml,
   withPrintedSectionBodies,
 } from '@segnavia/html'
 import { type ComposerPageGeometry, composerPageRules, composerParentGeometry } from './book-page-geometries.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
-import {
-  COMPOSE_FAILURE_ATTRIBUTE,
-  COMPOSED_ATTRIBUTE,
-  COMPOSED_VIEW_PRINT_CSS,
-  COMPOSER_SCRIPT,
-  composerScript,
-  GALLEY_PRINT_CSS,
-  type ScreenPresentation,
-} from './composer.ts'
+import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSED_ATTRIBUTE, COMPOSER_SCRIPT, composerScript, type ScreenPresentation } from './composer.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { refuseNamedDocumentBrand } from './document-brand-refusal.ts'
 import { declaredFontLoads } from './font-load.ts'
 import type { LoadedLayoutScript } from './layout.ts'
-import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts'
-import { PrintedPagesRefusedError, printedPageGeometry } from './printed-page-geometry.ts'
+import { PrintedPagesRefusedError, printedPageBaseCss, printedPageGeometry } from './printed-page-geometry.ts'
 
 export type { PageOrPrintedInput } from '@segnavia/format'
 
@@ -214,9 +203,7 @@ export function buildPrintedPageValueDocument(
   const limits = resolveLimits(page.limits, options.limits)
   const parentRules: ParentRules = page.printedPages.parentRules
   const geometryConfig = printedGeometryConfig(geometries, page.print)
-  const baseCss =
-    `${geometryConfig.pageRules}:where(html,body){margin:0!important;padding:0!important}:where(html:not([${COMPOSED_ATTRIBUTE}]),html:not([${COMPOSED_ATTRIBUTE}]) body){block-size:0!important;min-block-size:0!important}:where([data-segnavia-flow]){position:absolute}:where([data-segnavia-pages]){inline-size:${Math.max(...geometries.map((geometry) => geometry.paper.width))}mm}:where([data-segnavia-printed-page]:last-child){break-after:auto}${GALLEY_PRINT_CSS}` +
-    `${COMPOSED_VIEW_PRINT_CSS}${LINE_NUMBER_BASE_CSS}${page.printedPages.sideNotes === undefined ? '' : SIDE_NOTE_BASE_CSS}${TARGET_LINKS_CSS}${fragmentationCss(page.printedPages.fragmentation)}${options.baseCss ?? ''}`
+  const baseCss = printedPageBaseCss(page, geometryConfig.pageRules, geometries, options.baseCss)
   const preflightSeed = [...(options.preflightSeed ?? [])]
   const sheets = frameStyleSheets(
     page.style,

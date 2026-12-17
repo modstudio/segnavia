@@ -14,6 +14,13 @@ export interface SourceGeometry {
   parents: { name: string; textArea: { width: number; height: number } }[]
 }
 
+export function flowSectionNumbering(element: Pick<Element, 'getAttribute'>): { counted?: false; restart?: number } | undefined {
+  const counted = element.getAttribute('data-numbering-counted')
+  const restart = element.getAttribute('data-numbering-restart')
+  if (counted !== 'false' && restart === null) return undefined
+  return { counted: counted === 'false' ? false : undefined, restart: restart === null ? undefined : Number(restart) }
+}
+
 export function parentsOf(element: Element | null | undefined): ParentRules | null {
   if (!element) return null
   const rules = element.getAttribute('data-segnavia-parent-rules')

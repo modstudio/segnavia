@@ -59,8 +59,7 @@ import { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE, embeddedComposerProgressFunc
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
 import { placeParentRegions } from './composer-regions.ts'
 import { composerReplayScript } from './composer-replay.ts'
-import { flowSectionNumbering } from './composer-section-numbering.ts'
-import { embeddedComposerStagingFunctions } from './composer-source-staging.ts'
+import { embeddedComposerStagingFunctions, flowSectionNumbering } from './composer-source-staging.ts'
 import { composerTagEntries, embeddedComposerTagFunctions } from './composer-tags.ts'
 import { embeddedTitleValueFunctions } from './composer-title-values.ts'
 import { embeddedComposerWindowPlacementFunctions } from './composer-window-placement.ts'
@@ -80,7 +79,7 @@ export const BOOK_MEASUREMENT_WAIT_MS = 1_000
 export const WINDOW_EDGE_INSET_PX = 0.25
 export type { ScreenPresentation } from './book-presentation.ts'
 export { fillRegion, resolveRegionHeads, selectedPageRefusal } from './composer-dress.ts'
-export { flowSectionNumbering } from './composer-section-numbering.ts'
+export { flowSectionNumbering } from './composer-source-staging.ts'
 
 export { parsePartValues, partTitleValues, sectionTitleValues } from './composer-title-values.ts'
 
