@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { type ParagraphToken, planParagraphLinesWith } from './composer-paragraph.ts'
+import { appendTextTokens } from './composer-paragraph-measure.ts'
 import { hyphenWidth, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
 
 const settings = { measure: 32, language: 'en-US', hyphenate: true, spacing: { minimum: 80, desired: 100, maximum: 133 } }
@@ -37,6 +38,43 @@ test('measures a hyphen once for paragraphs with the same measured style', () =>
   const widths = new Map<string, number>()
   expect([hyphenWidth(paragraph, doc, styleFor, widths), hyphenWidth(paragraph, doc, styleFor, widths)]).toEqual([4, 4])
   expect(appended).toBe(1)
+})
+
+test('reuses one range for uncached graphemes and none for cached graphemes', () => {
+  let ranges = 0
+  const node = { data: 'abab', parentElement: {} }
+  const doc = {
+    createRange: () => {
+      ranges++
+      return { setStart: () => undefined, setEnd: () => undefined, getBoundingClientRect: () => ({ width: 4, height: 9 }) }
+    },
+  }
+  const styleFor = () => ({
+    font: '16px serif',
+    fontKerning: 'auto',
+    fontFeatureSettings: 'normal',
+    fontVariationSettings: 'normal',
+    letterSpacing: 'normal',
+    textTransform: 'none',
+  })
+  const widths = new Map<string, number>()
+  const expected = [
+    { kind: 'text', text: 'a', width: 4, start: 0, end: 1 },
+    { kind: 'text', text: 'b', width: 4, start: 1, end: 2 },
+    { kind: 'text', text: 'a', width: 4, start: 2, end: 3 },
+    { kind: 'text', text: 'b', width: 4, start: 3, end: 4 },
+  ] satisfies Omit<ParagraphToken, 'node'>[]
+  const withoutNode = ({ kind, text, width, start, end }: ParagraphToken) => ({ kind, text, width, start, end })
+  const measured: ParagraphToken[] = []
+  Reflect.apply(appendTextTokens, undefined, [node, measured, widths, doc, styleFor, 'horizontal-tb'])
+  expect(measured.map(withoutNode)).toEqual(expected)
+  expect(measured.every((token) => Object.is(token.node, node))).toBe(true)
+  expect(ranges).toBe(1)
+  const cached: ParagraphToken[] = []
+  Reflect.apply(appendTextTokens, undefined, [node, cached, widths, doc, styleFor, 'horizontal-tb'])
+  expect(cached.map(withoutNode)).toEqual(expected)
+  expect(cached.every((token) => Object.is(token.node, node))).toBe(true)
+  expect(ranges).toBe(1)
 })
 
 test('reuses structured markup only with identical measured content', () => {
