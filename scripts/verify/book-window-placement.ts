@@ -14,6 +14,23 @@ interface MarkerPosition {
   width: number
 }
 
+function authorColumnPruningOrder(file: string, markers: string[]): { ordered: boolean; positioned: number } {
+  const geometry = markerPositions(file, markers)
+  const ordered = Array.from({ length: 4 }, (_, group) => markers.slice(group * 40, (group + 1) * 40)).every((group) => {
+    const visual = group
+      .map((marker) => ({ marker, position: geometry.get(marker) }))
+      .sort((left, right) => {
+        const leftPosition = left.position
+        const rightPosition = right.position
+        if (!leftPosition || !rightPosition) return 0
+        return leftPosition.page - rightPosition.page || leftPosition.x - rightPosition.x || leftPosition.y - rightPosition.y
+      })
+      .map((held) => held.marker)
+    return visual.every((marker, index) => marker === group[index])
+  })
+  return { ordered, positioned: geometry.size }
+}
+
 function markerPositions(file: string, markers: string[]): Map<string, MarkerPosition> {
   const xml = execFileSync('pdftotext', ['-bbox-layout', file, '-'], { encoding: 'utf8' })
   const positions = new Map<string, MarkerPosition>()
@@ -111,23 +128,11 @@ async function verifyAuthorColumnPruning(renderer: Renderer, work: string, check
     }
     const printed = [...text.matchAll(/ENTRY_(\d{3})\s+#(\d+)/g)].map((match) => [Number(match[1]), Number(match[2])])
     const numbered = printed.length === 160 && printed.every(([entry, counter]) => entry === counter)
-    const geometry = refusal ? new Map<string, MarkerPosition>() : markerPositions(file, markers)
-    const ordered = Array.from({ length: 4 }, (_, group) => markers.slice(group * 40, (group + 1) * 40)).every((group) => {
-      const visual = group
-        .map((marker) => ({ marker, position: geometry.get(marker) }))
-        .sort((left, right) => {
-          const leftPosition = left.position
-          const rightPosition = right.position
-          if (!leftPosition || !rightPosition) return 0
-          return leftPosition.page - rightPosition.page || leftPosition.x - rightPosition.x || leftPosition.y - rightPosition.y
-        })
-        .map((held) => held.marker)
-      return visual.every((marker, index) => marker === group[index])
-    })
+    const geometry = refusal ? { ordered: false, positioned: 0 } : authorColumnPruningOrder(file, markers)
     check(
       `author columns preserve collapsing margins and counters for ${entryTag} entries`,
-      !refusal && numbered && ordered && geometry.size === 160,
-      JSON.stringify({ refusal, printed, ordered, positioned: geometry.size }),
+      !refusal && numbered && geometry.ordered && geometry.positioned === 160,
+      JSON.stringify({ refusal, printed, ...geometry }),
     )
   }
 }
