@@ -248,7 +248,6 @@ export function measureAuthorColumnRuns(
           element: child,
           top: childRect.top - origin,
           bottom: childRect.bottom - origin,
-          blockSize: childRect.height / record.scale,
         },
       ]
     })

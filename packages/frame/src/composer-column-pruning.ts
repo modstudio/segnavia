@@ -4,7 +4,6 @@ export interface AuthorColumnChildBox {
   element: HTMLElement
   top: number
   bottom: number
-  blockSize: number
 }
 
 interface PrunableAuthorColumnRecord {
@@ -18,11 +17,11 @@ interface WindowRange {
   end: number
 }
 
-export function hiddenAuthorColumnChildren(
+export function removableAuthorColumnChildren(
   children: readonly Pick<AuthorColumnChildBox, 'top' | 'bottom'>[],
   window: WindowRange,
 ): number[] {
-  return children.flatMap((child, index) => (child.bottom <= window.start || child.top >= window.end ? [index] : []))
+  return children.flatMap((child, index) => (child.top >= window.end ? [index] : []))
 }
 
 function correspondingCloneElement(sourceRoot: Element, cloneRoot: Element, source: Element): HTMLElement | undefined {
@@ -37,6 +36,12 @@ function correspondingCloneElement(sourceRoot: Element, cloneRoot: Element, sour
   return clone instanceof HTMLElement ? clone : undefined
 }
 
+function removeCorrespondingCloneChild(record: PrunableAuthorColumnRecord, cloneContainer: Element, index: number): void {
+  const child = record.children[index]
+  if (!child) return
+  correspondingCloneElement(record.container, cloneContainer, child.element)?.remove()
+}
+
 export function pruneAuthorColumnClone(
   records: readonly PrunableAuthorColumnRecord[],
   sourceBlock: Element,
@@ -47,23 +52,20 @@ export function pruneAuthorColumnClone(
     if (record.block !== sourceBlock) continue
     const cloneContainer = correspondingCloneElement(sourceBlock, cloneBlock, record.container)
     if (!cloneContainer) continue
-    for (const index of hiddenAuthorColumnChildren(record.children, window)) {
-      const child = record.children[index]
-      if (!child) continue
-      const cloneChild = correspondingCloneElement(record.container, cloneContainer, child.element)
-      if (!cloneChild) continue
-      cloneChild.replaceChildren()
-      cloneChild.style.boxSizing = 'border-box'
-      cloneChild.style.blockSize = `${String(child.blockSize)}px`
-      cloneChild.style.visibility = 'hidden'
+    const removable = removableAuthorColumnChildren(record.children, window)
+    for (let held = removable.length - 1; held >= 0; held -= 1) {
+      const index = removable[held]
+      if (index === undefined) continue
+      removeCorrespondingCloneChild(record, cloneContainer, index)
     }
   }
 }
 
 export function embeddedComposerColumnPruningFunctions(): string {
   return [
-    embedFunction('hiddenAuthorColumnChildren', hiddenAuthorColumnChildren),
+    embedFunction('removableAuthorColumnChildren', removableAuthorColumnChildren),
     embedFunction('correspondingCloneElement', correspondingCloneElement),
+    embedFunction('removeCorrespondingCloneChild', removeCorrespondingCloneChild),
     embedFunction('pruneAuthorColumnClone', pruneAuthorColumnClone),
   ].join('\n')
 }

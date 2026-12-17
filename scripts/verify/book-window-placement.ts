@@ -66,6 +66,64 @@ export async function verifyBookWindowPlacement(renderer: Renderer, work: string
   )
   await verifyScaledWrapperWindows(renderer, work, check)
   await verifyAuthorColumnWindows(renderer, work, check)
+  await verifyAuthorColumnPruning(renderer, work, check)
+}
+
+async function verifyAuthorColumnPruning(renderer: Renderer, work: string, check: Check): Promise<void> {
+  for (const entryTag of ['h3', 'p'] as const) {
+    const groups = authorColumnPruningGroups(entryTag)
+    const document: DocumentInput = {
+      type: 'document',
+      kind: 'book',
+      metadata: { title: 'Author column pruning' },
+      mode: 'paginated',
+      page: { paper: 'letter', margin: { blockStart: 18, blockEnd: 18, inlineStart: 20, inlineEnd: 20 } },
+      style: {
+        css:
+          '.columns{column-count:2;column-gap:24px;counter-reset:n}.span{column-span:all;margin:8px 0 4px}' +
+          '.group{break-inside:avoid;line-height:18px}.entry{margin:14px 0 0;font-size:12px;counter-increment:n}' +
+          '.entry::after{content:" #" counter(n)}',
+      },
+      children: [
+        {
+          type: 'division',
+          name: 'body',
+          children: [
+            {
+              type: 'section',
+              title: 'Columns',
+              children: [{ type: 'flow', html: `<section><div class="columns">${groups}</div></section>` }],
+            },
+          ],
+        },
+      ],
+    }
+    let text = ''
+    let refusal = ''
+    try {
+      const file = path.join(work, `book-window-placement-pruning-${entryTag}.pdf`)
+      writeFileSync(file, await renderer.bookPdf(document, { effects: false }))
+      text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
+    } catch (error) {
+      refusal = error instanceof Error ? error.message : String(error)
+    }
+    const printed = [...text.matchAll(/ENTRY_(\d{3})\s+#(\d+)/g)].map((match) => [Number(match[1]), Number(match[2])])
+    const correct = printed.length === 160 && printed.every(([entry, counter], index) => entry === index + 1 && counter === entry)
+    check(
+      `author columns preserve collapsing margins and counters for ${entryTag} entries`,
+      !refusal && correct,
+      JSON.stringify({ refusal, printed }),
+    )
+  }
+}
+
+function authorColumnPruningGroups(entryTag: 'h3' | 'p'): string {
+  return Array.from({ length: 160 }, (_, index) => {
+    const number = String(index + 1).padStart(3, '0')
+    const headingTag = entryTag === 'h3' ? 'h2' : 'div'
+    const heading = index % 40 === 0 ? `<${headingTag} class="span">HEADING_${String(index / 40 + 1)}</${headingTag}>` : ''
+    return `${heading}<div class="group"><${entryTag} class="entry">ENTRY_${number}</${entryTag}><div>detail</div></div>`
+  }).join('')
 }
 
 function authorColumnHtml(contents: string, nested: boolean, direct: boolean): string {
