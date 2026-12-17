@@ -92,6 +92,16 @@ export function requireAppFontName(name: string, place: string): void {
   )
 }
 
+function requireFaceFamilies(name: string, font: AppFont, place: string): void {
+  for (const [index, face] of font.faces.entries()) {
+    if (typeof face.family === 'string' && face.family.length > 0) continue
+    throw new FontRefusedError(
+      `${place} app font ${JSON.stringify(name)} face ${String(index)} does not have a non-empty family field; ` +
+        'return a non-empty family for every face from FontSource to clear this refusal.',
+    )
+  }
+}
+
 function unsupplied(font: string, family: string, gaps: readonly FontCoverageGap[]): FontFailure[] {
   return gaps.map((gap) => ({ font, family, ...gap, reason: 'unsupplied' as const }))
 }
@@ -146,6 +156,7 @@ export async function resolveFontReferences(
       )
       continue
     }
+    requireFaceFamilies(name, font, place)
     failures.push(...unusablePresentFailures(name, declaration, font, targetDocumentCanUsePresentFaces))
     const matched = matchedFaces(declaration, font)
     if (declaration) failures.push(...unsupplied(name, font.family, matched.unsupplied))

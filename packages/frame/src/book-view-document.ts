@@ -18,7 +18,14 @@ import {
 import { composerPageGeometries, composerPageRules } from './book-page-geometries.ts'
 import { BOOK_LAYOUTS, BOOK_PAGE_ATTRIBUTE, bookPresentationScript, embeddedBookPresentationFunctions } from './book-presentation.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
-import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSED_ATTRIBUTE, composerScript, GALLEY_PRINT_CSS, type ScreenPresentation } from './composer.ts'
+import {
+  COMPOSE_FAILURE_ATTRIBUTE,
+  COMPOSED_ATTRIBUTE,
+  COMPOSED_VIEW_PRINT_CSS,
+  composerScript,
+  GALLEY_PRINT_CSS,
+  type ScreenPresentation,
+} from './composer.ts'
 import type { PageSelection } from './composer-dress.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { OUTLINE_HEADING_BASE_CSS } from './composer-tags.ts'
@@ -59,6 +66,27 @@ export function paginatedViewDocument(view: BookView, pagination: BookViewPagina
   return buildPaginatedViewDocument(view, pagination, options).html
 }
 
+function paginatedBaseCss(
+  pagination: BookViewPagination,
+  geometries: ReturnType<typeof composerPageGeometries>,
+  options: Pick<PaginatedDocumentOptions, 'fontCss'>,
+): string {
+  return (
+    composerPageRules(geometries) +
+    `:where(html,body){margin:0!important;padding:0!important}` +
+    `:where(html:not([${COMPOSED_ATTRIBUTE}]),html:not([${COMPOSED_ATTRIBUTE}]) body){block-size:0!important;min-block-size:0!important}` +
+    `:where([data-segnavia-galleys]){position:absolute;inset-block-start:0;inset-inline-start:0}` +
+    `:where([data-segnavia-pages]){inline-size:${Math.max(...pagination.geometries.map((item) => item.paper.width))}mm}` +
+    `:where([${BOOK_PAGE_ATTRIBUTE}]:last-child){break-after:auto}` +
+    GALLEY_PRINT_CSS +
+    COMPOSED_VIEW_PRINT_CSS +
+    OUTLINE_HEADING_BASE_CSS +
+    LINE_NUMBER_BASE_CSS +
+    (pagination.sideNotes === undefined ? '' : SIDE_NOTE_BASE_CSS) +
+    (options.fontCss ?? '')
+  )
+}
+
 export function buildPaginatedViewDocument(
   view: BookView,
   pagination: BookViewPagination,
@@ -70,18 +98,7 @@ export function buildPaginatedViewDocument(
   const geometries = composerPageGeometries(pagination)
   const geometry = geometries[0]
   if (!geometry) throw new Error('A paginated book needs a default page geometry.')
-  const baseCss =
-    composerPageRules(geometries) +
-    `:where(html,body){margin:0!important;padding:0!important}` +
-    `:where(html:not([${COMPOSED_ATTRIBUTE}]),html:not([${COMPOSED_ATTRIBUTE}]) body){block-size:0!important;min-block-size:0!important}` +
-    `:where([data-segnavia-galleys]){position:absolute;inset-block-start:0;inset-inline-start:0}` +
-    `:where([data-segnavia-pages]){inline-size:${Math.max(...pagination.geometries.map((item) => item.paper.width))}mm}` +
-    `:where([${BOOK_PAGE_ATTRIBUTE}]:last-child){break-after:auto}` +
-    GALLEY_PRINT_CSS +
-    OUTLINE_HEADING_BASE_CSS +
-    LINE_NUMBER_BASE_CSS +
-    (pagination.sideNotes === undefined ? '' : SIDE_NOTE_BASE_CSS) +
-    (options.fontCss ?? '')
+  const baseCss = paginatedBaseCss(pagination, geometries, options)
   const regionProfile = options.profile
   const preflightSeed = [...(options.preflightSeed ?? [])]
   const sheets = frameStyleSheets(
