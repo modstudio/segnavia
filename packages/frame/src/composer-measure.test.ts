@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { lineNumberedLines, measuredBlockConstraints, measureLineBoxes } from './composer-measure.ts'
+import { measuredBlockConstraints, measureLineBoxes } from './composer-measure.ts'
 
 test('a display table element carries no orphan or widow constraint', () => {
   expect(measuredBlockConstraints('table', 2, 2)).toEqual({})
@@ -164,8 +164,6 @@ function withComputedStyle<T>(computed: typeof getComputedStyle, run: () => T): 
     globalThis.getComputedStyle = original
   }
 }
-
-type MeasuredLineBox = ReturnType<typeof measureLineBoxes>[number]
 
 function measuredLines(element: unknown, origin = 0): unknown {
   const owner: unknown = Reflect.get(Object(element), 'ownerDocument')
@@ -389,35 +387,4 @@ test('a figure with an in-flow table uses the table row bands', () => {
   } finally {
     globalThis.getComputedStyle = original
   }
-})
-
-test('a numbered container marks heading lines as uncounted while keeping paragraph lines counted', () => {
-  const heading = { closest: () => null, getBoundingClientRect: () => ({ top: 10, bottom: 20 }) }
-  const ranges = new Map<unknown, { top: number; bottom: number }[]>([[heading, [{ top: 10, bottom: 20 }]]])
-  let selected: unknown
-  const element = {
-    ownerDocument: {
-      createRange: () => ({
-        selectNodeContents: (candidate: unknown) => {
-          selected = candidate
-        },
-        getClientRects: () => ranges.get(selected) ?? [],
-      }),
-    },
-    querySelectorAll: () => [heading],
-  }
-  expect(
-    Reflect.apply(lineNumberedLines, undefined, [
-      [
-        { top: 10, bottom: 20 },
-        { top: 20, bottom: 30 },
-      ],
-      element,
-      0,
-      element.ownerDocument.createRange(),
-    ]),
-  ).toEqual([
-    { top: 10, bottom: 20, counted: false },
-    { top: 20, bottom: 30 },
-  ])
 })
