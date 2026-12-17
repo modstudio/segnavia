@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/react",
   "description": "React components and hooks for Segnavia viewers and editors.",
-  "version": "0.67.2",
+  "version": "0.67.3",
   "type": "module",
   "license": "MIT",
   "repository": {

@@ -1,5 +1,14 @@
 # @segnavia/markdown-editor
 
+## 0.67.3
+
+### Patch Changes
+
+- Updated dependencies [edcebbf]
+  - @segnavia/frame@0.67.3
+  - @segnavia/format@0.67.3
+  - @segnavia/html@0.67.3
+
 ## 0.67.2
 
 ### Patch Changes
