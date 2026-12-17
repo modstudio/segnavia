@@ -2,8 +2,8 @@ import { embedFunction } from '@segnavia/html'
 import { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
 
-export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
+export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 
 import type { MeasuredLineBox } from './composer-measure.ts'
 
@@ -184,7 +184,7 @@ function authorColumnCandidate(
   const style = computedStyleFor(element, styles)
   const columns = authorColumnCount(style.columnCount, element.getAttribute('data-columns'))
   const computedCount = Number.parseInt(style.columnCount, 10)
-  if (columns <= 1 || (element === block && element.hasAttribute('data-columns'))) return undefined
+  if (!(columns > 1) || (element === block && element.hasAttribute('data-columns'))) return undefined
   const property = Number.isInteger(computedCount) && computedCount > 1 ? 'column-count' : 'data-columns'
   return { element, columns, property }
 }

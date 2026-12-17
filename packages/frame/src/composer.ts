@@ -254,8 +254,7 @@ export function composerScript(configJson: string): string {
   const script = `(function(){
 var composeStarted=performance.now();
 var fail=function(reason){var text=String(reason).slice(0,${COMPOSE_FAILURE_TEXT_LIMIT});document.documentElement.setAttribute('${COMPOSE_FAILURE_ATTRIBUTE}',text||'book composition failed without a reported reason');};
-var config=${configJson};
-var outlineEntries=${outlineEntriesJson};
+var config=${configJson};var outlineEntries=${outlineEntriesJson};
 var preflightEntries=[],fitPreflightEntries=[],preflightFits=[],preflightRegions=[],fitResults=[],propertyResults=[],cFacts=[],cStyles=new WeakMap();
 var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};
 ${layoutScript()}
