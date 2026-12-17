@@ -79,29 +79,38 @@ test('reuses one range for uncached graphemes and none for cached graphemes', ()
 })
 
 test('cell text boxes reuse one range for every qualifying text node', () => {
-  let index = 0
   let ranges = 0
-  let selected: unknown
-  const nodes: { parentElement?: { closest: (selector: string) => unknown } }[] = [{}, {}, {}]
-  const rects = new Map<unknown, { top: number; bottom: number }[]>([
-    [nodes[0], [{ top: 12, bottom: 18 }]],
-    [nodes[1], [{ top: 22, bottom: 28 }, { top: 32, bottom: 38 }]],
-    [nodes[2], [{ top: 42, bottom: 48 }]],
-  ])
+  let selected: { rects: { top: number; bottom: number }[] } = { rects: [] }
+  const nodes = [
+    { rects: [{ top: 12, bottom: 18 }], parentElement: {} },
+    {
+      rects: [
+        { top: 22, bottom: 28 },
+        { top: 32, bottom: 38 },
+      ],
+      parentElement: {},
+    },
+    { rects: [{ top: 42, bottom: 48 }], parentElement: {} },
+  ]
+  const iterator = nodes.values()
   const document = {
-    createTreeWalker: () => ({ nextNode: () => nodes[index++] ?? null }),
+    createTreeWalker: () => ({ nextNode: () => iterator.next().value }),
     createRange: () => {
       ranges++
       return {
-        selectNodeContents: (node: unknown) => {
+        selectNodeContents: (node: (typeof nodes)[number]) => {
           selected = node
         },
-        getClientRects: () => rects.get(selected) ?? [],
+        getClientRects: () => selected.rects,
       }
     },
   }
   const table = { ownerDocument: document }
-  const parent = { closest: (selector: string) => (selector === 'table' ? table : null) }
+  const ancestors = new Map<string, unknown>([
+    ['[data-side-note]', null],
+    ['table', table],
+  ])
+  const parent = { closest: (selector: string) => ancestors.get(selector) }
   for (const node of nodes) node.parentElement = parent
   const originalNodeFilter = globalThis.NodeFilter
   Reflect.set(globalThis, 'NodeFilter', { SHOW_TEXT: 4 })
