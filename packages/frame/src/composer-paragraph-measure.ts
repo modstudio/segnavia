@@ -43,13 +43,14 @@ export function appendTextTokens(
   writingMode: string,
 ): void {
   const styleKey = measurementStyleKey(node, styleFor)
+  let range: Range | undefined
   for (const part of graphemes(node.data)) {
-    const range = doc.createRange()
-    range.setStart(node, part.start)
-    range.setEnd(node, part.end)
     const key = `${writingMode}|${styleKey}|${part.text}`
     let width = cache.get(key)
     if (width === undefined) {
+      range ??= doc.createRange()
+      range.setStart(node, part.start)
+      range.setEnd(node, part.end)
       width = logicalExtent(range.getBoundingClientRect(), writingMode, 'inline')
       cache.set(key, width)
     }
