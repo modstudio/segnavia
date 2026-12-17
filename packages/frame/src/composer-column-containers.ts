@@ -97,7 +97,7 @@ function definiteBlockSize(element: Element): boolean {
   return element.computedStyleMap().get('block-size')?.toString() !== 'auto'
 }
 
-function contentInlineSize(element: HTMLElement, style: CSSStyleDeclaration, scale: number): number {
+function authorColumnContentWidth(element: HTMLElement, style: CSSStyleDeclaration, scale: number): number {
   const borderBox = element.getBoundingClientRect().width / scale
   const edges = ['borderInlineStartWidth', 'borderInlineEndWidth', 'paddingInlineStart', 'paddingInlineEnd'] as const
   return borderBox - edges.reduce((sum, edge) => sum + (Number.parseFloat(style[edge]) || 0), 0)
@@ -155,7 +155,7 @@ function prepareColumnContainer(container: HTMLElement, options: PrepareColumnCo
   }
   const scale = ancestorScale(container, flow)
   const gap = authorColumnGap(style.columnGap, style.fontSize)
-  const fullWidth = contentInlineSize(container, style, scale)
+  const fullWidth = authorColumnContentWidth(container, style, scale)
   const width = authorColumnWidth(fullWidth, columns, gap)
   const spanners = spannersFor(container)
   container.style.columnCount = '1'
@@ -216,10 +216,9 @@ export function prepareFlowColumnContainers(flow: Element, width: number, pageGa
 export function measureBlockAuthorColumns(
   measured: { columns?: number; columnRuns?: AuthorColumnRun[] },
   element: Element,
-  lines: readonly MeasuredLineBox[],
-  origin: number,
-  records: AuthorColumnGeometry[],
+  options: { lines: readonly MeasuredLineBox[]; origin: number; records: AuthorColumnGeometry[] },
 ): void {
+  const { lines, origin, records } = options
   const columnsAttribute = element.getAttribute('data-columns')
   if (columnsAttribute) measured.columns = Number.parseInt(columnsAttribute, 10)
   const runs = measureAuthorColumnRuns(element, lines, origin, records)
@@ -267,13 +266,20 @@ export function authorColumnWindowPlacement(
   return { offset, width: rect.width, gap: record.gap * record.scale }
 }
 
-export function placedAuthorColumn(
+export function placeColumns(
   records: readonly AuthorColumnGeometry[],
   flow: Element,
   window: { start: number; end: number; columns: number },
-  defaults: { width: number; gap: number },
+  defaults: readonly [textWidth: number, gap: number],
 ): AuthorColumnPlacement {
-  return authorColumnWindowPlacement(records, flow, window) ?? { offset: 0, ...defaults }
+  const [textWidth, gap] = defaults
+  return (
+    authorColumnWindowPlacement(records, flow, window) ?? {
+      offset: 0,
+      width: authorColumnWidth(textWidth, window.columns, gap),
+      gap,
+    }
+  )
 }
 
 export function embeddedComposerColumnContainerFunctions(): string {
@@ -285,7 +291,7 @@ export function embeddedComposerColumnContainerFunctions(): string {
     embedFunction('measuredAuthorColumnRuns', measuredAuthorColumnRuns),
     embedFunction('columnElementName', columnElementName),
     embedFunction('definiteBlockSize', definiteBlockSize),
-    embedFunction('contentInlineSize', contentInlineSize),
+    embedFunction('authorColumnContentWidth', authorColumnContentWidth),
     embedFunction('ancestorScale', ancestorScale),
     embedFunction('spannersFor', spannersFor),
     embedFunction('prepareColumnContainer', prepareColumnContainer),
@@ -294,6 +300,6 @@ export function embeddedComposerColumnContainerFunctions(): string {
     embedFunction('measureAuthorColumnRuns', measureAuthorColumnRuns),
     embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
     embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
-    embedFunction('placedAuthorColumn', placedAuthorColumn),
+    embedFunction('placeColumns', placeColumns),
   ].join('\n')
 }

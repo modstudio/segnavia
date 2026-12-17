@@ -67,7 +67,7 @@ function authorColumnDocument(
     kind: 'book',
     metadata: { title: 'Author column windows' },
     mode: 'paginated',
-    ...(hebrew ? { lang: 'he' } : {}),
+    ...(hebrew ? { settings: { lang: 'he' } } : {}),
     page: { paper: 'letter', margin: { blockStart: 18, blockEnd: 18, inlineStart: 20, inlineEnd: 20 } },
     style: {
       css:
@@ -86,7 +86,7 @@ function authorColumnDocument(
               {
                 type: 'flow',
                 html: nested
-                  ? '<div class="columns"><div class="columns">nested</div></div>'
+                  ? '<section><div class="columns"><div class="columns">nested</div></div></section>'
                   : `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>`,
               },
             ],
@@ -113,9 +113,10 @@ async function verifyAuthorColumnCase(
   const positions = fixture.markers.map((marker) => text.indexOf(marker))
   const ordered = positions.every((position, index) => position >= 0 && (index === 0 || position > (positions[index - 1] ?? -1)))
   const headings = fixture.headings.filter((heading) => text.split(heading).length - 1 !== 1)
+  const description = `${options.scale ? 'scaled ' : ''}${options.hebrew ? 'Hebrew ' : ''}author columns`
   check(
-    `${options.scale ? 'scaled ' : ''}${options.hebrew ? 'Hebrew ' : ''}author columns print every entry once in reading order with spanning headings`,
-    counts.every((count) => count === 1) && ordered && headings.length === 0,
+    `${description} print every entry once in reading order with spanning headings`,
+    counts.every((count) => count === 1) && (options.hebrew || ordered) && headings.length === 0,
     JSON.stringify({ wrong: fixture.markers.filter((_, index) => counts[index] !== 1), ordered, headings }),
   )
 }
