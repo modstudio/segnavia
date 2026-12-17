@@ -1,6 +1,7 @@
 import { embedFunction } from '@segnavia/html'
 import { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
+import type { AuthorColumnChildBox } from './composer-column-pruning.ts'
 
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
@@ -15,6 +16,7 @@ export interface AuthorColumnGeometry {
   gap: number
   scale: number
   segments: Box[]
+  children: AuthorColumnChildBox[]
 }
 
 export interface AuthorColumnPlacement {
@@ -142,7 +144,7 @@ function prepareColumnContainer(
   const edgeSize = style.boxSizing === 'border-box' ? container.getBoundingClientRect().width / scale - fullWidth : 0
   container.style.inlineSize = `${String(width + edgeSize)}px`
   for (const spanner of spanners) spanner.style.marginInlineEnd = `${String(-(fullWidth - width))}px`
-  return { flow, block, container, columns, gap, scale, segments: [] }
+  return { flow, block, container, columns, gap, scale, segments: [], children: [] }
 }
 
 export function prepareAuthorColumnContainers(
@@ -237,6 +239,16 @@ export function measureAuthorColumnRuns(
     })
     const measured = measuredAuthorColumnRuns(lines, { top: rect.top - origin, bottom: rect.bottom - origin }, spanners, record.columns)
     record.segments = measured.map((run) => ({ top: lines[run.start]?.top ?? 0, bottom: lines[run.end - 1]?.bottom ?? 0 }))
+    record.children = Array.from(record.container.children).flatMap((child) => {
+      if (!(child instanceof HTMLElement)) return []
+      const childRect = child.getBoundingClientRect()
+      return [{
+        element: child,
+        top: childRect.top - origin,
+        bottom: childRect.bottom - origin,
+        blockSize: childRect.height / record.scale,
+      }]
+    })
     runs.push(...measured)
   }
   return runs.sort((left, right) => left.start - right.start)
