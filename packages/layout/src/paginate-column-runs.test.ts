@@ -35,7 +35,8 @@ test('a block with malformed column runs is refused by name', () => {
       tag: 'p',
       position: { chapter: 1, block: 1 },
       message:
-        'The p at chapter 1 block 1 could not establish its column runs; use ordered, non-overlapping line ranges within the block and integer column counts from 1 to 12 to clear this refusal.',
+        'The p at chapter 1 block 1 could not establish its column runs; ' +
+        'use ordered, non-overlapping line ranges within the block and integer column counts from 1 to 12 to clear this refusal.',
     },
   ])
 })
