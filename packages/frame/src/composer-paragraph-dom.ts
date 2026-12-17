@@ -123,14 +123,6 @@ export function rewriteParagraph(
   attributes: { identity: string; continuation: string; variableValue: string },
   range: Range,
 ): void {
-  const output = paragraphLineNodes(
-    paragraph,
-    tokens,
-    lines,
-    doc,
-    direction,
-    attributes,
-    range,
-  )
+  const output = paragraphLineNodes(paragraph, tokens, lines, doc, direction, attributes, range)
   paragraph.replaceChildren(...output)
 }

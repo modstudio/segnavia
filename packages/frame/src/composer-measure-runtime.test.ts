@@ -25,7 +25,7 @@ test('the embedded table measurement includes every helper it calls', () => {
   globalThis.NodeFilter = { SHOW_TEXT: 4 } as typeof NodeFilter
   globalThis.getComputedStyle = (() => ({ borderCollapse: 'separate' })) as unknown as typeof getComputedStyle
   try {
-    expect(rebuilt(table as unknown as Element, 0, {} as Range)).toEqual([{ top: 10, bottom: 30 }])
+    expect(Reflect.apply(rebuilt, undefined, [table, 0, {}])).toEqual([{ top: 10, bottom: 30 }])
   } finally {
     globalThis.getComputedStyle = originalStyle
     globalThis.NodeFilter = originalFilter

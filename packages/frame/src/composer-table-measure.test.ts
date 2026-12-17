@@ -277,7 +277,7 @@ test('a nested table is discovered and measured as row bands of its outer row', 
   globalThis.getComputedStyle = () =>
     ({ display: 'table', position: 'static', borderCollapse: 'separate' }) as unknown as CSSStyleDeclaration
   try {
-    expect(measureTableLines(outerTable as unknown as Element, 0, {} as Range)).toEqual([
+    expect(Reflect.apply(measureTableLines, undefined, [outerTable, 0, {}])).toEqual([
       { top: 90, bottom: 150 },
       { top: 150, bottom: 210 },
     ])

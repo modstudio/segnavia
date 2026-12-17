@@ -233,6 +233,8 @@ test('keeps embedded paragraph function names after minification', async () => {
       undefined,
       undefined,
       (rect: { width: number }) => rect.width,
+      { identity: '', continuation: '', variableValue: '' },
+      {},
     ),
   ).not.toThrow()
 })
@@ -372,6 +374,7 @@ test('builds reuse keys for empty and comment-first paragraphs from the paragrap
       remove: () => undefined,
     }),
     createComment: () => ({}),
+    createRange: () => ({}),
   } as unknown as Document
   for (const firstChild of [null, { nodeType: 8 }]) {
     const paragraph = {
@@ -398,10 +401,8 @@ test('builds reuse keys for empty and comment-first paragraphs from the paragrap
         () => ({ breaks: [], ratios: [], violations: [] }),
         () => [],
         () => 100,
-        'data-identity',
-        'data-continuation',
-        'data-variable-value',
-        {} as Range,
+        { identity: 'data-identity', continuation: 'data-continuation', variableValue: 'data-variable-value' },
+        doc.createRange(),
       ),
     ).not.toThrow()
   }

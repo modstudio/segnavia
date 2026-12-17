@@ -104,8 +104,9 @@ function layoutInkRect(
 }
 
 function layoutRuntimeMeasurementState(document: Document) {
+  const reports: { check: 'layout-report'; subject: string; message: string }[] = []
   return {
-    reports: [] as { check: 'layout-report'; subject: string; message: string }[],
+    reports,
     completed: new Set<LayoutPhase>(),
     measuringRange: document.createRange(),
   }
@@ -208,7 +209,19 @@ export function layoutRuntimeScript(scripts: readonly LoadedLayoutScript[]): str
     )
     .join('\n')
   const serializedRegistrations = JSON.stringify(registrations).replace(/</g, '\\u003c')
-  return `${embeddedComposerMeasureFunctions()}\n${embeddedInkFunctions()}\n${embedFunction('graphemeInlineExtent', graphemeInlineExtent)}\n${embedFunction('layoutRange', layoutRange)}\n${embedFunction('layoutMeasurementNode', layoutMeasurementNode)}\n${embedFunction('layoutInkRect', layoutInkRect)}\n${embedFunction('layoutRuntimeMeasurementState', layoutRuntimeMeasurementState)}\n${embedFunction('boundedLayoutText', boundedLayoutText)}\n${embedFunction('installLayoutRuntime', installLayoutRuntime)}\ninstallLayoutRuntime(window,document,setTimeout,clearTimeout,${LAYOUT_PHASE_TIMEOUT_MS},${serializedRegistrations},{issues:${PREFLIGHT_ISSUES_PER_CHECK},subject:${PREFLIGHT_SUBJECT_LIMIT},message:${PREFLIGHT_MESSAGE_LIMIT}},measureLineBoxes,graphemeInlineExtent,inkExcess);\n${definitions}`
+  return `${[
+    embeddedComposerMeasureFunctions(),
+    embeddedInkFunctions(),
+    embedFunction('graphemeInlineExtent', graphemeInlineExtent),
+    embedFunction('layoutRange', layoutRange),
+    embedFunction('layoutMeasurementNode', layoutMeasurementNode),
+    embedFunction('layoutInkRect', layoutInkRect),
+    embedFunction('layoutRuntimeMeasurementState', layoutRuntimeMeasurementState),
+    embedFunction('boundedLayoutText', boundedLayoutText),
+    embedFunction('installLayoutRuntime', installLayoutRuntime),
+  ].join(
+    '\n',
+  )}\ninstallLayoutRuntime(window,document,setTimeout,clearTimeout,${LAYOUT_PHASE_TIMEOUT_MS},${serializedRegistrations},{issues:${PREFLIGHT_ISSUES_PER_CHECK},subject:${PREFLIGHT_SUBJECT_LIMIT},message:${PREFLIGHT_MESSAGE_LIMIT}},measureLineBoxes,graphemeInlineExtent,inkExcess);\n${definitions}`
 }
 
 export function withLayoutScripts(html: string, nonce: string, scripts: readonly LoadedLayoutScript[]): string {

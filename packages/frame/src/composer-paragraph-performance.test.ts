@@ -44,8 +44,7 @@ test('measures a hyphen once for paragraphs with the same measured style', () =>
 
 test('text measurement reuses its pass range without creating another', () => {
   let ranges = 0
-  const node = { data: 'abab', parentElement: {} }
-  const doc = { createRange: () => ranges++ }
+  const node = { data: 'abab', parentElement: {}, ownerDocument: { createRange: () => ranges++ } }
   let start = 0
   let end = 0
   const range = {

@@ -66,14 +66,18 @@ test('embedded template and designed-page staging each produce a property fact',
     (held: ReturnType<typeof element>) => held.getAttribute('data-segnavia-id') ?? '',
     () => false,
     () => ({ writingMode: 'horizontal-tb' }),
-  ) as (root: ParentNode, geometry: () => unknown, direction: string, lang: string, lineBoxes: () => unknown[]) => unknown[]
+  ) as (
+    root: ParentNode,
+    options: { geometry: () => unknown; defaultDirection: string; defaultLang: string },
+    lineBoxes: () => unknown[],
+    range: unknown,
+  ) => unknown[]
 
   const facts = run(
     { querySelectorAll: () => [] } as unknown as ParentNode,
-    () => ({}),
-    'ltr',
-    'en',
+    { geometry: () => ({}), defaultDirection: 'ltr', defaultLang: 'en' },
     () => [],
+    {},
   )
   expect(facts).toEqual([
     { id: 'template-measure', name: '--template-measure', kind: 'block', value: 24, unit: 'px' },

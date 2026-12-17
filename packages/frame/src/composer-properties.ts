@@ -112,13 +112,7 @@ export function measureSourcePropertiesImplementation(
   lineBoxes: LineBoxes,
   range: Range,
 ): MeasuredProperty[] {
-  const { ordinary, temporary } = propertySources(
-    root,
-    options.geometry,
-    options.defaultDirection,
-    options.defaultLang,
-    '[data-measure]',
-  )
+  const { ordinary, temporary } = propertySources(root, options.geometry, options.defaultDirection, options.defaultLang, '[data-measure]')
   const results: MeasuredProperty[] = []
   for (const element of ordinary) {
     const result = measurePropertyElement(element, lineBoxes, range)

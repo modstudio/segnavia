@@ -13,6 +13,7 @@ test('builds line nodes without writing the source paragraph', () => {
   const doc = {
     createDocumentFragment: () => ({ append: () => undefined, querySelectorAll: () => [] }),
     createTextNode: (data: string) => ({ data }),
+    createRange: () => ({}),
     createElement: () => ({
       style: { cssText: '' },
       setAttribute: () => undefined,
@@ -26,10 +27,8 @@ test('builds line nodes without writing the source paragraph', () => {
     [{ start: 0, end: 1, wordSpacing: 0, ratio: 0, hyphen: false, forced: false }],
     doc,
     'ltr',
-    'data-identity',
-    'data-continuation',
-    'data-variable-value',
-    {} as Range,
+    { identity: 'data-identity', continuation: 'data-continuation', variableValue: 'data-variable-value' },
+    doc.createRange(),
   )
   expect(replaced).toBe(false)
   expect(output).toHaveLength(1)

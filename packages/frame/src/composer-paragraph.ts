@@ -249,18 +249,20 @@ export function setParagraphVariableValue(paragraph: Element, variableValueAttri
   if (paragraph.hasAttribute('data-variable')) paragraph.setAttribute(variableValueAttribute, paragraph.textContent ?? '')
 }
 
+interface ParagraphPlanning {
+  styleFor: typeof getComputedStyle
+  planLines: typeof planParagraphLinesWith
+  breakForLines: typeof breakLines
+  pointsForWord: typeof hyphenationPoints
+}
+
 function paragraphRewriteForFact(
   fact: ParagraphCompositionFact,
   doc: Document,
   cache: Map<string, number>,
   hyphenWidths: Map<string, number>,
   reusable: Map<string, ParagraphRewrite>,
-  planning: {
-    styleFor: typeof getComputedStyle
-    planLines: typeof planParagraphLinesWith
-    breakForLines: typeof breakLines
-    pointsForWord: typeof hyphenationPoints
-  },
+  planning: ParagraphPlanning,
   range: Range,
 ): ParagraphRewrite | undefined {
   const { styleFor, planLines, breakForLines, pointsForWord } = planning
@@ -349,7 +351,7 @@ export function composeParagraphs(
   range: Range,
   composedHjViolations: Map<Element, ComposedHjViolation> = new Map(),
 ): void {
-  const { identity: identityAttribute, variableValue: variableValueAttribute } = attributes
+  const { variableValue: variableValueAttribute } = attributes
   const cache = new Map<string, number>()
   const hyphenWidths = new Map<string, number>()
   const paragraphs = root.querySelectorAll('p')
@@ -363,16 +365,9 @@ export function composeParagraphs(
   }
   const rewrites: ParagraphRewrite[] = []
   const reusable = new Map<string, ParagraphRewrite>()
+  const planning = { styleFor, planLines, breakForLines, pointsForWord }
   for (const fact of changedFacts) {
-    const rewrite = paragraphRewriteForFact(
-      fact,
-      doc,
-      cache,
-      hyphenWidths,
-      reusable,
-      { styleFor, planLines, breakForLines, pointsForWord },
-      range,
-    )
+    const rewrite = paragraphRewriteForFact(fact, doc, cache, hyphenWidths, reusable, planning, range)
     if (rewrite) rewrites.push(rewrite)
   }
   for (const rewrite of rewrites) {
@@ -382,15 +377,7 @@ export function composeParagraphs(
       setParagraphVariableValue(paragraph, variableValueAttribute)
     } else {
       setParagraphVariableValue(paragraph, variableValueAttribute)
-      rewrite.output = paragraphLineNodes(
-        paragraph,
-        tokens,
-        lines,
-        doc,
-        direction,
-        attributes,
-        range,
-      )
+      rewrite.output = paragraphLineNodes(paragraph, tokens, lines, doc, direction, attributes, range)
     }
   }
   for (const { paragraph, original, inlineSize, output, spacing, violation } of rewrites) {
@@ -402,6 +389,9 @@ export function composeParagraphs(
 
 export function paragraphComposerScript(): string {
   return `var composedParagraphs=new WeakMap(),composedHjViolations=new Map();var COMPOSITION_IDENTITY_ATTRIBUTE=${JSON.stringify(COMPOSITION_IDENTITY_ATTRIBUTE)};var COMPOSITION_CONTINUATION_ATTRIBUTE=${JSON.stringify(COMPOSITION_CONTINUATION_ATTRIBUTE)};var COMPOSITION_VARIABLE_VALUE_ATTRIBUTE=${JSON.stringify(COMPOSITION_VARIABLE_VALUE_ATTRIBUTE)};
+var paragraphCompositionAttributes={
+identity:COMPOSITION_IDENTITY_ATTRIBUTE,continuation:COMPOSITION_CONTINUATION_ATTRIBUTE,
+variableValue:COMPOSITION_VARIABLE_VALUE_ATTRIBUTE};
 ${embedFunction('graphemes', graphemes)}
 ${embedFunction('verticalWritingMode', verticalWritingMode)}
 ${embedFunction('logicalExtent', logicalExtent)}
