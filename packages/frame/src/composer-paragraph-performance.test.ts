@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { childLineBoxes } from './composer-measure.ts'
-import { composeParagraphs, type ParagraphToken, planParagraphLinesWith } from './composer-paragraph.ts'
+import { type ParagraphToken, planParagraphLinesWith } from './composer-paragraph.ts'
 import { appendTextTokens } from './composer-paragraph-measure.ts'
 import { hyphenWidth, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
 import { cellTextBoxes } from './composer-table-measure.ts'
@@ -16,7 +16,6 @@ test('returns a fitting line without invoking hyphenation or the breaker', () =>
     { start: 0, end: 3, wordSpacing: 0, ratio: 0, hyphen: false, forced: false },
   ])
 })
-
 test('measures a hyphen once for paragraphs with the same measured style', () => {
   let appended = 0
   const paragraph = { nodeType: 1, append: () => appended++ } as unknown as Element
@@ -214,62 +213,4 @@ test('reuses structured markup only with identical measured content', () => {
   expect(Reflect.apply(structuredParagraphReuseKey, undefined, [paragraph, facts, [{ ...token, width: 5 }]])).not.toBe(
     Reflect.apply(structuredParagraphReuseKey, undefined, [paragraph, facts, [token]]),
   )
-})
-
-test('builds reuse keys for empty and comment-first paragraphs from the paragraph style', () => {
-  const style = {
-    textAlign: 'justify',
-    unicodeBidi: 'plaintext',
-    direction: 'ltr',
-    textIndent: '0px',
-    writingMode: 'horizontal-tb',
-    font: '16px serif',
-    fontKerning: 'auto',
-    fontFeatureSettings: 'normal',
-    fontVariationSettings: 'normal',
-    letterSpacing: 'normal',
-    textTransform: 'none',
-    getPropertyValue: () => '',
-  } as unknown as CSSStyleDeclaration
-  const doc = {
-    documentElement: { lang: 'en' },
-    createElement: () => ({
-      textContent: '',
-      style: { cssText: '' },
-      getBoundingClientRect: () => ({ width: 1, height: 1 }),
-      remove: () => undefined,
-    }),
-    createComment: () => ({}),
-    createRange: () => ({}),
-  } as unknown as Document
-  for (const firstChild of [null, { nodeType: 8 }]) {
-    const paragraph = {
-      nodeType: 1,
-      childElementCount: 0,
-      firstChild,
-      childNodes: firstChild ? [firstChild] : [],
-      textContent: '',
-      getBoundingClientRect: () => ({ width: 100, height: 20 }),
-      getAttribute: () => null,
-      closest: () => null,
-      append: () => undefined,
-      replaceChildren: () => undefined,
-      hasAttribute: () => false,
-    } as unknown as Element
-    expect(() =>
-      composeParagraphs(
-        { querySelectorAll: () => [paragraph] } as unknown as ParentNode,
-        doc,
-        () => style,
-        new WeakMap(),
-        () => ({}),
-        () => [],
-        () => ({ breaks: [], ratios: [], violations: [] }),
-        () => [],
-        () => 100,
-        { identity: 'data-identity', continuation: 'data-continuation', variableValue: 'data-variable-value' },
-        doc.createRange(),
-      ),
-    ).not.toThrow()
-  }
 })

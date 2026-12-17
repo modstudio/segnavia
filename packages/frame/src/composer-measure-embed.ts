@@ -55,6 +55,9 @@ function embeddedComposerCoreMeasurementFunctions(): string[] {
   ]
 }
 
+// One Range serves the whole measuring pass. Every use selects its own boundaries
+// immediately before reading and never reads across a nested measurement.
+// A provider-supplied Range is never passed in.
 export function composerMeasuringPassScript(): string {
   return `var measuringRange=document.createRange();
 var blockLines=function(element,origin){return measureLineBoxes(element,origin,measuringRange);};`
