@@ -238,7 +238,11 @@ export function createWindowView<View extends WindowViewElement>(
   return view
 }
 
-export function positionWindowClone(clone: HTMLElement, start: number, inlineSize: number, inlineOffset = 0): void {
+interface PositionedWindowClone {
+  style: Pick<CSSStyleDeclaration, 'position' | 'visibility' | 'insetBlockStart' | 'insetInlineStart' | 'inlineSize'>
+}
+
+export function positionWindowClone(clone: PositionedWindowClone, start: number, inlineSize: number, inlineOffset = 0): void {
   clone.style.position = 'absolute'
   clone.style.visibility = 'visible'
   clone.style.insetBlockStart = `${String(-start)}px`

@@ -1,14 +1,20 @@
 import { embedFunction } from '@segnavia/html'
 
 export interface AuthorColumnChildBox {
-  element: HTMLElement
+  element: AuthorColumnTreeElement
   top: number
   bottom: number
 }
 
+export interface AuthorColumnTreeElement {
+  readonly children: ArrayLike<AuthorColumnTreeElement>
+  readonly parentElement: AuthorColumnTreeElement | null
+  remove(): void
+}
+
 interface PrunableAuthorColumnRecord {
-  block: Element
-  container: HTMLElement
+  block: AuthorColumnTreeElement
+  container: AuthorColumnTreeElement
   children: readonly AuthorColumnChildBox[]
 }
 
@@ -24,19 +30,23 @@ export function removableAuthorColumnChildren(
   return children.flatMap((child, index) => (child.top >= window.end ? [index] : []))
 }
 
-function correspondingCloneElement(sourceRoot: Element, cloneRoot: Element, source: Element): HTMLElement | undefined {
+function correspondingCloneElement(
+  sourceRoot: AuthorColumnTreeElement,
+  cloneRoot: AuthorColumnTreeElement,
+  source: AuthorColumnTreeElement,
+): AuthorColumnTreeElement | undefined {
   const path: number[] = []
-  for (let held: Element | null = source; held && held !== sourceRoot; held = held.parentElement) {
+  for (let held: AuthorColumnTreeElement | null = source; held && held !== sourceRoot; held = held.parentElement) {
     const parent = held.parentElement
     if (!parent) return undefined
     path.push(Array.prototype.indexOf.call(parent.children, held))
   }
-  let clone: Element | undefined = cloneRoot
+  let clone: AuthorColumnTreeElement | undefined = cloneRoot
   for (let index = path.length - 1; index >= 0; index -= 1) clone = clone?.children[path[index] ?? -1]
-  return clone instanceof HTMLElement ? clone : undefined
+  return clone
 }
 
-function removeCorrespondingCloneChild(record: PrunableAuthorColumnRecord, cloneContainer: Element, index: number): void {
+function removeCorrespondingCloneChild(record: PrunableAuthorColumnRecord, cloneContainer: AuthorColumnTreeElement, index: number): void {
   const child = record.children[index]
   if (!child) return
   correspondingCloneElement(record.container, cloneContainer, child.element)?.remove()
@@ -44,8 +54,8 @@ function removeCorrespondingCloneChild(record: PrunableAuthorColumnRecord, clone
 
 export function pruneAuthorColumnClone(
   records: readonly PrunableAuthorColumnRecord[],
-  sourceBlock: Element,
-  cloneBlock: Element,
+  sourceBlock: AuthorColumnTreeElement,
+  cloneBlock: AuthorColumnTreeElement,
   window: WindowRange,
 ): void {
   for (const record of records) {

@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import type { DocumentInput } from '@segnavia/format'
 import type { Renderer } from '@segnavia/render'
+import { authorColumnDocument } from './book-window-placement-author-columns.ts'
 
 type Check = (what: string, ok: boolean, detail?: string) => void
 
@@ -126,69 +127,16 @@ function authorColumnPruningGroups(entryTag: 'h3' | 'p'): string {
   }).join('')
 }
 
-function authorColumnHtml(contents: string, nested: boolean, direct: boolean): string {
-  if (nested) return '<section><div class="columns"><div class="columns">nested</div></div></section>'
-  if (direct) return `<section class="columns">${contents}</section>`
-  return `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>`
-}
-
-function authorColumnDocument(
-  scale: boolean,
-  hebrew: boolean,
-  nested = false,
-  direct = false,
-): { document: DocumentInput; markers: string[]; headings: string[] } {
-  const markers = Array.from({ length: 80 }, (_, index) => `ENTRY_${String(index + 1).padStart(3, '0')}`)
-  const headings = ['HEADING_1', 'HEADING_2', 'HEADING_3', 'HEADING_4']
-  const contents = markers
-    .map((marker, index) => {
-      const heading = index % 20 === 0 ? `<h2>${headings[index / 20] ?? ''}</h2>` : ''
-      return `${heading}<div class="group"><div>${marker}</div><div>kept detail ${String(index + 1)}</div></div>`
-    })
-    .join('')
-  const scaleRule = scale ? 'inline-size:121.565%;transform:scale(0.8226);transform-origin:top left;' : ''
-  const document: DocumentInput = {
-    type: 'document',
-    kind: 'book',
-    metadata: { title: 'Author column windows' },
-    mode: 'paginated',
-    ...(hebrew ? { settings: { lang: 'he' } } : {}),
-    page: { paper: 'letter', margin: { blockStart: 18, blockEnd: 18, inlineStart: 20, inlineEnd: 20 } },
-    style: {
-      css:
-        `.wrapper{${scaleRule}}.columns{column-count:2;column-gap:24px}` +
-        '.columns h2{column-span:all;margin:8px 0 4px;background:#000;color:#fff}.group{break-inside:avoid;line-height:18px}',
-    },
-    children: [
-      {
-        type: 'division',
-        name: 'body',
-        children: [
-          {
-            type: 'section',
-            title: 'Columns',
-            children: [
-              {
-                type: 'flow',
-                html: authorColumnHtml(contents, nested, direct),
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  }
-  return { document, markers, headings }
-}
-
 async function verifyAuthorColumnCase(
   renderer: Renderer,
   work: string,
   check: Check,
-  options: { scale: boolean; hebrew: boolean },
+  options: { scale: boolean; hebrew: boolean; padded?: boolean },
 ): Promise<void> {
-  const fixture = authorColumnDocument(options.scale, options.hebrew)
-  const name = `book-window-placement-author-columns${options.scale ? '-scaled' : ''}${options.hebrew ? '-hebrew' : ''}`
+  const fixture = authorColumnDocument(options)
+  const name =
+    `book-window-placement-author-columns${options.scale ? '-scaled' : ''}${options.hebrew ? '-hebrew' : ''}` +
+    `${options.padded ? '-padded' : ''}`
   const file = path.join(work, `${name}.pdf`)
   writeFileSync(file, await renderer.bookPdf(fixture.document, { effects: false }))
   const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
@@ -196,7 +144,7 @@ async function verifyAuthorColumnCase(
   const positions = fixture.markers.map((marker) => text.indexOf(marker))
   const ordered = positions.every((position, index) => position >= 0 && (index === 0 || position > (positions[index - 1] ?? -1)))
   const headings = fixture.headings.filter((heading) => text.split(heading).length - 1 !== 1)
-  const markerGeometry = options.hebrew ? markerPositions(file, fixture.markers) : new Map<string, MarkerPosition>()
+  const markerGeometry = options.hebrew || options.padded ? markerPositions(file, fixture.markers) : new Map<string, MarkerPosition>()
   const rtlGroups = Array.from({ length: fixture.headings.length }, (_, group) => fixture.markers.slice(group * 20, (group + 1) * 20))
   const rtlOrdered =
     !options.hebrew ||
@@ -220,16 +168,30 @@ async function verifyAuthorColumnCase(
       const first = markerGeometry.get(group[0] ?? '')
       return first !== undefined && first.x > first.width / 2
     })
-  const description = `${options.scale ? 'scaled ' : ''}${options.hebrew ? 'Hebrew ' : ''}author columns`
+  const xPositions = [...new Set([...markerGeometry.values()].map((position) => position.x))].sort((left, right) => left - right)
+  const expectedPitch = (612 - (40 / 25.4) * 72 - 2 * 18 * 0.75 + 24 * 0.75) / 2
+  const paddedPitch = !options.padded || Math.abs((xPositions.at(-1) ?? 0) - (xPositions[0] ?? 0) - expectedPitch) < 1
+  const description = `${options.scale ? 'scaled ' : ''}${options.hebrew ? 'Hebrew ' : ''}${options.padded ? 'padded ' : ''}author columns`
   check(
     `${description} print every entry once in reading order with spanning headings`,
-    counts.every((count) => count === 1) && (options.hebrew ? rtlOrdered && rtlStartsRight : ordered) && headings.length === 0,
-    JSON.stringify({ wrong: fixture.markers.filter((_, index) => counts[index] !== 1), ordered, rtlOrdered, rtlStartsRight, headings }),
+    counts.every((count) => count === 1) &&
+      (options.hebrew ? rtlOrdered && rtlStartsRight : ordered) &&
+      headings.length === 0 &&
+      paddedPitch,
+    JSON.stringify({
+      wrong: fixture.markers.filter((_, index) => counts[index] !== 1),
+      ordered,
+      rtlOrdered,
+      rtlStartsRight,
+      headings,
+      xPositions,
+      expectedPitch,
+    }),
   )
 }
 
 async function verifyDirectAuthorColumnFlowChild(renderer: Renderer, work: string, check: Check): Promise<void> {
-  const fixture = authorColumnDocument(false, false, false, true)
+  const fixture = authorColumnDocument({ scale: false, hebrew: false, direct: true })
   const file = path.join(work, 'book-window-placement-author-columns-direct.pdf')
   writeFileSync(file, await renderer.bookPdf(fixture.document, { effects: false }))
   const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
@@ -247,8 +209,9 @@ async function verifyAuthorColumnWindows(renderer: Renderer, work: string, check
   await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: false })
   await verifyAuthorColumnCase(renderer, work, check, { scale: true, hebrew: false })
   await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: true })
+  await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: false, padded: true })
   await verifyDirectAuthorColumnFlowChild(renderer, work, check)
-  const nested = authorColumnDocument(false, false, true).document
+  const nested = authorColumnDocument({ scale: false, hebrew: false, nested: true }).document
   let refusal = ''
   try {
     await renderer.bookPdf(nested, { effects: false })
@@ -259,6 +222,19 @@ async function verifyAuthorColumnWindows(renderer: Renderer, work: string, check
     'nested author columns refuse with the inner element and column-count remedy',
     refusal.includes('div.columns has column-count: 2 inside div.columns') && refusal.includes('remove the inner column-count'),
     refusal,
+  )
+  const dataColumns = authorColumnDocument({ scale: false, hebrew: false, dataColumnsNested: true }).document
+  let dataColumnsRefusal = ''
+  try {
+    await renderer.bookPdf(dataColumns, { effects: false })
+  } catch (error) {
+    dataColumnsRefusal = error instanceof Error ? error.message : String(error)
+  }
+  check(
+    'a CSS column container inside a data-columns flow child refuses as nested',
+    dataColumnsRefusal.includes('div.columns has column-count: 2 inside section') &&
+      dataColumnsRefusal.includes('remove the inner column-count'),
+    dataColumnsRefusal,
   )
 }
 

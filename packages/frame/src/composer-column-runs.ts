@@ -6,7 +6,7 @@ export interface AuthorColumnRun {
   columns: number
 }
 
-interface Box {
+export interface Box {
   top: number
   bottom: number
 }

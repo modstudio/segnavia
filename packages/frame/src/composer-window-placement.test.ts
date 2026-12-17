@@ -8,6 +8,7 @@ import {
   measureWindowBoundaries,
   openingDestination,
   placeWindowDestination,
+  positionWindowClone,
   windowBoundaryPlacements,
   windowContentTop,
   windowDestination,
@@ -20,7 +21,7 @@ import {
 class PlacementElement {
   readonly attributes = new Map<string, string>()
   readonly children: PlacementElement[] = []
-  readonly style = { cssText: '' }
+  readonly style = { cssText: '', position: '', visibility: '', insetBlockStart: '', insetInlineStart: '', inlineSize: '' }
   readonly tagName: string
   readonly top: number
 
@@ -91,6 +92,12 @@ test('an author column window includes its painted offset', () => {
     { width: 200, gap: 20, offset: 35 },
   )
   expect(view.style.cssText).toContain('inset-inline-start:255px')
+})
+
+test('an author column clone shifts opposite its painted offset', () => {
+  const clone = new PlacementElement('SECTION')
+  positionWindowClone(clone, 120, 500, 35)
+  expect(clone.style).toMatchObject({ insetBlockStart: '-120px', insetInlineStart: '-35px' })
 })
 
 test('a window keeps its first block at its galley offset', () => {

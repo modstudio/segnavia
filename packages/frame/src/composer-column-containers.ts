@@ -1,10 +1,18 @@
 import { embedFunction } from '@segnavia/html'
+import {
+  authorColumnCount,
+  authorColumnGap,
+  type AuthorColumnPlacement,
+  authorColumnWidth,
+  uniformTransformScale,
+} from './composer-column-geometry.ts'
 import type { AuthorColumnChildBox } from './composer-column-pruning.ts'
 import { embeddedComposerColumnPruningFunctions } from './composer-column-pruning.ts'
-import { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
+import { type AuthorColumnRun, type Box, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
 
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
+export { authorColumnCount, authorColumnGap, authorColumnWidth, uniformTransformScale } from './composer-column-geometry.ts'
 export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 
 import type { MeasuredLineBox } from './composer-measure.ts'
@@ -15,15 +23,11 @@ export interface AuthorColumnGeometry {
   container: HTMLElement
   columns: number
   gap: number
+  width: number
   scale: number
+  blockSegment?: Box
   segments: Box[]
   children: AuthorColumnChildBox[]
-}
-
-export interface AuthorColumnPlacement {
-  offset: number
-  width: number
-  gap: number
 }
 
 interface PrepareColumnContainerOptions {
@@ -31,38 +35,6 @@ interface PrepareColumnContainerOptions {
   flow: Element
   columns: number
   property: 'column-count' | 'data-columns'
-}
-
-interface Box {
-  top: number
-  bottom: number
-}
-
-export function authorColumnCount(columnCount: string, dataColumns: string | null): number {
-  const computed = Number.parseInt(columnCount, 10)
-  if (Number.isInteger(computed) && computed > 1) return computed
-  return Number.parseInt(dataColumns ?? '', 10)
-}
-
-export function authorColumnGap(columnGap: string, fontSize: string): number {
-  if (columnGap === 'normal') return Number.parseFloat(fontSize) || 0
-  return Number.parseFloat(columnGap) || 0
-}
-
-export function authorColumnWidth(contentWidth: number, columns: number, gap: number): number {
-  return (contentWidth - (columns - 1) * gap) / columns
-}
-
-export function uniformTransformScale(transform: string): number | undefined {
-  if (transform === 'none') return 1
-  const match = /^matrix\(([^)]+)\)$/.exec(transform)
-  if (!match) return undefined
-  const values = match[1]?.split(',').map(Number)
-  if (values?.length !== 6 || values.some((value) => !Number.isFinite(value))) return undefined
-  const [a, b, c, d] = values
-  if (a === undefined || b === undefined || c === undefined || d === undefined) return undefined
-  if (a <= 0 || Math.abs(a - d) > 0.000_001 || Math.abs(b) > 0.000_001 || Math.abs(c) > 0.000_001) return undefined
-  return a
 }
 
 function columnElementName(element: Element): string {
@@ -80,6 +52,21 @@ function authorColumnContentWidth(element: HTMLElement, style: CSSStyleDeclarati
   const borderBox = element.getBoundingClientRect().width / scale
   const edges = ['borderInlineStartWidth', 'borderInlineEndWidth', 'paddingInlineStart', 'paddingInlineEnd'] as const
   return borderBox - edges.reduce((sum, edge) => sum + (Number.parseFloat(style[edge]) || 0), 0)
+}
+
+function refusePaintedColumnContainer(container: HTMLElement, style: CSSStyleDeclaration): void {
+  for (const property of ['borderInlineStartWidth', 'borderInlineEndWidth'] as const) {
+    if ((Number.parseFloat(style[property]) || 0) > 0) {
+      const cssProperty = property === 'borderInlineStartWidth' ? 'border-inline-start-width' : 'border-inline-end-width'
+      throw new Error(`${columnElementName(container)} has a non-zero ${cssProperty}; remove the inline border to clear this refusal.`)
+    }
+  }
+  if (style.backgroundImage !== 'none') {
+    throw new Error(`${columnElementName(container)} has a background-image; remove the background image to clear this refusal.`)
+  }
+  if (style.backgroundColor !== 'transparent' && style.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+    throw new Error(`${columnElementName(container)} has a background-color; make it transparent to clear this refusal.`)
+  }
 }
 
 function ancestorScale(container: Element, flow: Element, styles: ComputedStyles): number {
@@ -136,6 +123,7 @@ function prepareColumnContainer(
   if (style.columnRuleStyle !== 'none' && (Number.parseFloat(style.columnRuleWidth) || 0) > 0) {
     throw new Error(`${columnElementName(container)} has a column-rule; remove column-rule to clear this refusal.`)
   }
+  refusePaintedColumnContainer(container, style)
   const scale = ancestorScale(container, flow, styles)
   const gap = authorColumnGap(style.columnGap, style.fontSize)
   const fullWidth = authorColumnContentWidth(container, style, scale)
@@ -145,7 +133,7 @@ function prepareColumnContainer(
   const edgeSize = style.boxSizing === 'border-box' ? container.getBoundingClientRect().width / scale - fullWidth : 0
   container.style.inlineSize = `${String(width + edgeSize)}px`
   for (const spanner of spanners) spanner.style.marginInlineEnd = `${String(-(fullWidth - width))}px`
-  return { flow, block, container, columns, gap, scale, segments: [], children: [] }
+  return { flow, block, container, columns, gap, width, scale, segments: [], children: [] }
 }
 
 export function prepareAuthorColumnContainers(
@@ -160,20 +148,50 @@ export function prepareAuthorColumnContainers(
     const candidate = authorColumnCandidate(element, block, styles)
     if (candidate) containers.push(candidate)
   }
-  for (const candidate of containers) {
-    const parent = containers.find((held) => held.element !== candidate.element && held.element.contains(candidate.element))
-    if (parent) {
-      throw new Error(
-        `${columnElementName(candidate.element)} has ${candidate.property}: ${String(candidate.columns)} inside ` +
-          `${columnElementName(parent.element)}; remove the inner ${candidate.property} or move it outside ` +
-          'the outer column container to clear this refusal.',
-      )
-    }
-  }
+  refuseNestedColumnContainers(block, containers)
+  refuseOverlappingColumnContainers(containers)
   for (const candidate of containers) {
     if (!records.some((record) => record.container === candidate.element)) {
       records.push(
         prepareColumnContainer(candidate.element, { block, flow, columns: candidate.columns, property: candidate.property }, styles),
+      )
+    }
+  }
+}
+
+type AuthorColumnCandidate = ReturnType<typeof authorColumnCandidate> & {}
+
+function refuseNestedColumnContainers(block: Element, containers: AuthorColumnCandidate[]): void {
+  for (const candidate of containers) {
+    const parent = containers.find((held) => held.element !== candidate.element && held.element.contains(candidate.element))
+    if (parent) refuseNestedColumnContainer(candidate, parent.element)
+  }
+  const outerColumns = Number.parseInt(block.getAttribute('data-columns') ?? '', 10)
+  if (outerColumns > 1) {
+    const inner = containers.find((candidate) => candidate.element !== block)
+    if (inner) refuseNestedColumnContainer(inner, block)
+  }
+}
+
+function refuseNestedColumnContainer(candidate: AuthorColumnCandidate, parent: Element): never {
+  throw new Error(
+    `${columnElementName(candidate.element)} has ${candidate.property}: ${String(candidate.columns)} inside ` +
+      `${columnElementName(parent)}; remove the inner ${candidate.property} or move it outside ` +
+      'the outer column container to clear this refusal.',
+  )
+}
+
+function refuseOverlappingColumnContainers(containers: AuthorColumnCandidate[]): void {
+  for (let index = 0; index < containers.length; index += 1) {
+    const first = containers[index]
+    if (!first) continue
+    const firstRect = first.element.getBoundingClientRect()
+    for (const second of containers.slice(index + 1)) {
+      const secondRect = second.element.getBoundingClientRect()
+      if (firstRect.bottom <= secondRect.top || secondRect.bottom <= firstRect.top) continue
+      throw new Error(
+        `${columnElementName(first.element)} and ${columnElementName(second.element)} are column containers with overlapping ` +
+          'block extents; separate their block extents to clear this refusal.',
       )
     }
   }
@@ -219,11 +237,11 @@ export function measureBlockAuthorColumns(
   const { lines, origin, records } = options
   const columnsAttribute = element.getAttribute('data-columns')
   if (columnsAttribute) measured.columns = Number.parseInt(columnsAttribute, 10)
-  const runs = measureAuthorColumnRuns(element, lines, origin, records)
+  const runs = recordAuthorColumnGeometry(element, lines, origin, records)
   if (runs.length) measured.columnRuns = runs
 }
 
-export function measureAuthorColumnRuns(
+export function recordAuthorColumnGeometry(
   block: Element,
   lines: readonly MeasuredLineBox[],
   origin: number,
@@ -232,6 +250,7 @@ export function measureAuthorColumnRuns(
   const runs: AuthorColumnRun[] = []
   for (const record of records) {
     if (record.block !== block) continue
+    record.blockSegment = { top: lines[0]?.top ?? 0, bottom: lines.at(-1)?.bottom ?? 0 }
     const rect = record.container.getBoundingClientRect()
     const spanners = Array.from(record.container.children).flatMap((child) => {
       if (getComputedStyle(child).columnSpan !== 'all') return []
@@ -264,15 +283,20 @@ export function authorColumnWindowPlacement(
   const record = records.find(
     (candidate) =>
       candidate.flow === flow &&
+      candidate.blockSegment !== undefined &&
+      window.end > candidate.blockSegment.top &&
+      window.start < candidate.blockSegment.bottom &&
       candidate.columns === window.columns &&
       candidate.segments.some((segment) => window.end > segment.top && window.start < segment.bottom),
   )
   if (!record) return undefined
   const flowRect = flow.getBoundingClientRect()
   const rect = record.container.getBoundingClientRect()
+  const style = getComputedStyle(record.container)
   const direction = getComputedStyle(flow).direction
-  const offset = direction === 'rtl' ? flowRect.right - rect.right : rect.left - flowRect.left
-  return { offset, width: rect.width, gap: record.gap * record.scale }
+  const contentStart = (Number.parseFloat(style.borderInlineStartWidth) || 0) + (Number.parseFloat(style.paddingInlineStart) || 0)
+  const offset = (direction === 'rtl' ? flowRect.right - rect.right : rect.left - flowRect.left) + contentStart * record.scale
+  return { offset, width: record.width * record.scale, gap: record.gap * record.scale }
 }
 
 export function placeColumns(
@@ -303,13 +327,17 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('columnElementName', columnElementName),
       embedFunction('definiteBlockSize', definiteBlockSize),
       embedFunction('authorColumnContentWidth', authorColumnContentWidth),
+      embedFunction('refusePaintedColumnContainer', refusePaintedColumnContainer),
       embedFunction('ancestorScale', ancestorScale),
       embedFunction('spannersFor', spannersFor),
       embedFunction('prepareColumnContainer', prepareColumnContainer),
       embedFunction('authorColumnCandidate', authorColumnCandidate),
+      embedFunction('refuseNestedColumnContainer', refuseNestedColumnContainer),
+      embedFunction('refuseNestedColumnContainers', refuseNestedColumnContainers),
+      embedFunction('refuseOverlappingColumnContainers', refuseOverlappingColumnContainers),
       embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
       embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
-      embedFunction('measureAuthorColumnRuns', measureAuthorColumnRuns),
+      embedFunction('recordAuthorColumnGeometry', recordAuthorColumnGeometry),
       embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
       embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
       embedFunction('placeColumns', placeColumns),
