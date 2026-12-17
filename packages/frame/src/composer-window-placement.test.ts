@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
 import {
+  COMPOSED_VIEWPORT_STYLE,
   correctedWindowSpacer,
+  createWindowView,
   flowOpeningWindows,
   followingWindowContent,
   measureWindowBoundaries,
@@ -70,6 +72,18 @@ class PlacementElement {
 }
 
 const boundary = (id: string): PlacementElement => new PlacementElement('SPAN', { id, class: 'segnavia-section-boundary' })
+
+test('a window view is size-contained so print cannot fragment it again', () => {
+  const view = createWindowView(
+    { createElement: (tag: string) => new PlacementElement(tag) },
+    { start: 120, end: 840, flow: 'body', top: 0, column: 0, columns: 1 },
+    500,
+    0,
+  )
+  expect(COMPOSED_VIEWPORT_STYLE.split(';')).toContain('contain:size')
+  expect(view.style.cssText.startsWith(COMPOSED_VIEWPORT_STYLE)).toBe(true)
+  expect(view.style.cssText).toContain('block-size:720px')
+})
 
 test('a window keeps its first block at its galley offset', () => {
   expect(correctedWindowSpacer(24, 30, 30)).toBe(24)
