@@ -1,6 +1,8 @@
 import { type Page, type ParentRules, PX_PER_MM, Refusal, type ResolvedParentPage, textArea } from '@segnavia/format'
-import type { PrintedHtmlPage } from '@segnavia/html'
+import { fragmentationCss, type PrintedHtmlPage, TARGET_LINKS_CSS } from '@segnavia/html'
 import { selectParent } from '@segnavia/layout'
+import { COMPOSED_ATTRIBUTE, COMPOSED_VIEW_PRINT_CSS, GALLEY_PRINT_CSS } from './composer.ts'
+import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts'
 
 export class PrintedPagesRefusedError extends Refusal {
   constructor(message: string) {
@@ -15,6 +17,29 @@ export interface PrintedPageGeometry {
   textWidth: number
   textHeight: number
   firstHeight: number
+}
+
+export function printedPageBaseCss(
+  page: PrintedHtmlPage,
+  pageRules: string,
+  geometries: readonly { paper: { width: number } }[],
+  hostBaseCss = '',
+): string {
+  const maxPaperWidth = Math.max(...geometries.map(({ paper }) => paper.width))
+  return (
+    `${pageRules}:where(html,body){margin:0!important;padding:0!important}` +
+    `:where(html:not([${COMPOSED_ATTRIBUTE}]),html:not([${COMPOSED_ATTRIBUTE}]) body){block-size:0!important;min-block-size:0!important}` +
+    `:where([data-segnavia-flow]){position:absolute}` +
+    `:where([data-segnavia-pages]){inline-size:${maxPaperWidth}mm}` +
+    `:where([data-segnavia-printed-page]:last-child){break-after:auto}` +
+    GALLEY_PRINT_CSS +
+    COMPOSED_VIEW_PRINT_CSS +
+    LINE_NUMBER_BASE_CSS +
+    (page.printedPages.sideNotes === undefined ? '' : SIDE_NOTE_BASE_CSS) +
+    TARGET_LINKS_CSS +
+    fragmentationCss(page.printedPages.fragmentation) +
+    hostBaseCss
+  )
 }
 
 function assertCandidate(

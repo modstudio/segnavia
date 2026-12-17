@@ -279,4 +279,15 @@ describe('fontCss', () => {
       'The unicode-range "U+ZZ" on face "Segnavia Scripts" (700, italic) is malformed: U+ZZ is not a CSS unicode-range descriptor (U+hex, U+hex-hex, or U+hex with ? wildcards). Supply a CSS unicode-range list (U+hex, U+hex-hex, or U+hex with ? wildcards; code points at most 10FFFF) to clear this refusal.',
     )
   })
+
+  test('refuses a local face without a family before writing CSS', () => {
+    const missingFamily: FontFace = { family: 'Local Face', data, format: 'truetype' }
+    Reflect.deleteProperty(missingFamily, 'family')
+    const work = () => fontCss({ app: new Map(), local: [missingFamily] })
+
+    expect(work).toThrow(FontCssRefusedError)
+    expect(work).toThrow(
+      'The face at position 0 does not have a non-empty family field; ' + 'supply a non-empty family for every face to clear this refusal.',
+    )
+  })
 })

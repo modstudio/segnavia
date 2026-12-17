@@ -59,7 +59,7 @@ import { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE, embeddedComposerProgressFunc
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
 import { placeParentRegions } from './composer-regions.ts'
 import { composerReplayScript } from './composer-replay.ts'
-import { embeddedComposerStagingFunctions } from './composer-source-staging.ts'
+import { embeddedComposerStagingFunctions, flowSectionNumbering } from './composer-source-staging.ts'
 import { composerTagEntries, embeddedComposerTagFunctions } from './composer-tags.ts'
 import { embeddedTitleValueFunctions } from './composer-title-values.ts'
 import { embeddedComposerWindowPlacementFunctions } from './composer-window-placement.ts'
@@ -71,17 +71,15 @@ import { applyPrintedParentRules } from './printed-parent-selection.ts'
 export { COMPOSE_FAILURE_ATTRIBUTE } from './bridge.ts'
 export { COMPOSED_ATTRIBUTE, COMPOSED_MS_ATTRIBUTE } from './composer-progress.ts'
 export const GALLEY_PRINT_CSS = '@media print{:where([data-segnavia-galley-source]){display:none!important}}'
+// The plan already decided every break, so print fragmentation inside a clipped clone must not push its content out of view.
+export const COMPOSED_VIEW_PRINT_CSS =
+  '@media print{:where([data-segnavia-text] *){break-before:auto!important;break-after:auto!important;break-inside:auto!important}}'
 // A valid book normally establishes its line boxes in one layout frame. One second admits throttled or deferred browser layout while still reporting a bounded measurement failure.
 export const BOOK_MEASUREMENT_WAIT_MS = 1_000
 export const WINDOW_EDGE_INSET_PX = 0.25
 export type { ScreenPresentation } from './book-presentation.ts'
 export { fillRegion, resolveRegionHeads, selectedPageRefusal } from './composer-dress.ts'
-export function flowSectionNumbering(element: Pick<Element, 'getAttribute'>): { counted?: false; restart?: number } | undefined {
-  const counted = element.getAttribute('data-numbering-counted')
-  const restart = element.getAttribute('data-numbering-restart')
-  if (counted !== 'false' && restart === null) return undefined
-  return { counted: counted === 'false' ? false : undefined, restart: restart === null ? undefined : Number(restart) }
-}
+export { flowSectionNumbering } from './composer-source-staging.ts'
 
 export { parsePartValues, partTitleValues, sectionTitleValues } from './composer-title-values.ts'
 
