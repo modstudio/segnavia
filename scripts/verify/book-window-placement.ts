@@ -73,6 +73,7 @@ export async function verifyBookWindowPlacement(renderer: Renderer, work: string
 async function verifyAuthorColumnPruning(renderer: Renderer, work: string, check: Check): Promise<void> {
   for (const entryTag of ['h3', 'p'] as const) {
     const groups = authorColumnPruningGroups(entryTag)
+    const markers = Array.from({ length: 160 }, (_, index) => `ENTRY_${String(index + 1).padStart(3, '0')}`)
     const document: DocumentInput = {
       type: 'document',
       kind: 'book',
@@ -101,19 +102,32 @@ async function verifyAuthorColumnPruning(renderer: Renderer, work: string, check
     }
     let text = ''
     let refusal = ''
+    const file = path.join(work, `book-window-placement-pruning-${entryTag}.pdf`)
     try {
-      const file = path.join(work, `book-window-placement-pruning-${entryTag}.pdf`)
       writeFileSync(file, await renderer.bookPdf(document, { effects: false }))
       text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
     } catch (error) {
       refusal = error instanceof Error ? error.message : String(error)
     }
     const printed = [...text.matchAll(/ENTRY_(\d{3})\s+#(\d+)/g)].map((match) => [Number(match[1]), Number(match[2])])
-    const correct = printed.length === 160 && printed.every(([entry, counter], index) => entry === index + 1 && counter === entry)
+    const numbered = printed.length === 160 && printed.every(([entry, counter]) => entry === counter)
+    const geometry = refusal ? new Map<string, MarkerPosition>() : markerPositions(file, markers)
+    const ordered = Array.from({ length: 4 }, (_, group) => markers.slice(group * 40, (group + 1) * 40)).every((group) => {
+      const visual = group
+        .map((marker) => ({ marker, position: geometry.get(marker) }))
+        .sort((left, right) => {
+          const leftPosition = left.position
+          const rightPosition = right.position
+          if (!leftPosition || !rightPosition) return 0
+          return leftPosition.page - rightPosition.page || leftPosition.x - rightPosition.x || leftPosition.y - rightPosition.y
+        })
+        .map((held) => held.marker)
+      return visual.every((marker, index) => marker === group[index])
+    })
     check(
       `author columns preserve collapsing margins and counters for ${entryTag} entries`,
-      !refusal && correct,
-      JSON.stringify({ refusal, printed }),
+      !refusal && numbered && ordered && geometry.size === 160,
+      JSON.stringify({ refusal, printed, ordered, positioned: geometry.size }),
     )
   }
 }
@@ -127,6 +141,29 @@ function authorColumnPruningGroups(entryTag: 'h3' | 'p'): string {
   }).join('')
 }
 
+function rtlAuthorColumns(markers: string[], groups: number, positions: Map<string, MarkerPosition>): [boolean, boolean] {
+  const heldGroups = Array.from({ length: groups }, (_, group) => markers.slice(group * 20, (group + 1) * 20))
+  const ordered = heldGroups.every((group) => {
+    const held = group.map((marker) => positions.get(marker))
+    return (
+      held.every((position) => position) &&
+      held.every((position, index) => {
+        const previous = held[index - 1]
+        if (!previous || !position) return true
+        if (position.page !== previous.page) return position.page > previous.page
+        const column = position.x > position.width / 2 ? 0 : 1
+        const previousColumn = previous.x > previous.width / 2 ? 0 : 1
+        return column > previousColumn || (column === previousColumn && position.y > previous.y)
+      })
+    )
+  })
+  const startsRight = heldGroups.every((group) => {
+    const first = positions.get(group[0] ?? '')
+    return first !== undefined && first.x > first.width / 2
+  })
+  return [ordered, startsRight]
+}
+
 async function verifyAuthorColumnCase(
   renderer: Renderer,
   work: string,
@@ -136,7 +173,7 @@ async function verifyAuthorColumnCase(
   const fixture = authorColumnDocument(options)
   const name =
     `book-window-placement-author-columns${options.scale ? '-scaled' : ''}${options.hebrew ? '-hebrew' : ''}` +
-    `${options.padded ? '-padded' : ''}`
+    (options.padded ? '-padded' : '')
   const file = path.join(work, `${name}.pdf`)
   writeFileSync(file, await renderer.bookPdf(fixture.document, { effects: false }))
   const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
@@ -145,29 +182,9 @@ async function verifyAuthorColumnCase(
   const ordered = positions.every((position, index) => position >= 0 && (index === 0 || position > (positions[index - 1] ?? -1)))
   const headings = fixture.headings.filter((heading) => text.split(heading).length - 1 !== 1)
   const markerGeometry = options.hebrew || options.padded ? markerPositions(file, fixture.markers) : new Map<string, MarkerPosition>()
-  const rtlGroups = Array.from({ length: fixture.headings.length }, (_, group) => fixture.markers.slice(group * 20, (group + 1) * 20))
-  const rtlOrdered =
-    !options.hebrew ||
-    rtlGroups.every((group) => {
-      const held = group.map((marker) => markerGeometry.get(marker))
-      return (
-        held.every((position) => position) &&
-        held.every((position, index) => {
-          const previous = held[index - 1]
-          if (!previous || !position) return true
-          if (position.page !== previous.page) return position.page > previous.page
-          const column = position.x > position.width / 2 ? 0 : 1
-          const previousColumn = previous.x > previous.width / 2 ? 0 : 1
-          return column > previousColumn || (column === previousColumn && position.y > previous.y)
-        })
-      )
-    })
-  const rtlStartsRight =
-    !options.hebrew ||
-    rtlGroups.every((group) => {
-      const first = markerGeometry.get(group[0] ?? '')
-      return first !== undefined && first.x > first.width / 2
-    })
+  const [rtlOrdered, rtlStartsRight] = options.hebrew
+    ? rtlAuthorColumns(fixture.markers, fixture.headings.length, markerGeometry)
+    : [true, true]
   const xPositions = [...new Set([...markerGeometry.values()].map((position) => position.x))].sort((left, right) => left - right)
   const expectedPitch = (612 - (40 / 25.4) * 72 - 2 * 18 * 0.75 + 24 * 0.75) / 2
   const paddedPitch = !options.padded || Math.abs((xPositions.at(-1) ?? 0) - (xPositions[0] ?? 0) - expectedPitch) < 1
