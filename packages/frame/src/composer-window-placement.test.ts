@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import {
-  COMPOSED_VIEWPORT_STYLE,
+  composedViewportStyle,
   correctedWindowSpacer,
   createWindowView,
   flowOpeningWindows,
@@ -80,8 +80,8 @@ test('a window view is size-contained so print cannot fragment it again', () => 
     500,
     0,
   )
-  expect(COMPOSED_VIEWPORT_STYLE.split(';')).toContain('contain:size')
-  expect(view.style.cssText.startsWith(COMPOSED_VIEWPORT_STYLE)).toBe(true)
+  expect(composedViewportStyle().split(';')).toContain('contain:size')
+  expect(view.style.cssText.startsWith(composedViewportStyle())).toBe(true)
   expect(view.style.cssText).toContain('block-size:720px')
 })
 
