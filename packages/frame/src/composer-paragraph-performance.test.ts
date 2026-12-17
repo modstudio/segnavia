@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { type ParagraphToken, planParagraphLinesWith } from './composer-paragraph.ts'
 import { appendTextTokens } from './composer-paragraph-measure.ts'
 import { hyphenWidth, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
+import { cellTextBoxes } from './composer-table-measure.ts'
 
 const settings = { measure: 32, language: 'en-US', hyphenate: true, spacing: { minimum: 80, desired: 100, maximum: 133 } }
 
@@ -75,6 +76,46 @@ test('reuses one range for uncached graphemes and none for cached graphemes', ()
   expect(cached.map(withoutNode)).toEqual(expected)
   expect(cached.every((token) => Object.is(token.node, node))).toBe(true)
   expect(ranges).toBe(1)
+})
+
+test('cell text boxes reuse one range for every qualifying text node', () => {
+  let index = 0
+  let ranges = 0
+  let selected: unknown
+  const nodes: { parentElement?: { closest: (selector: string) => unknown } }[] = [{}, {}, {}]
+  const rects = new Map<unknown, { top: number; bottom: number }[]>([
+    [nodes[0], [{ top: 12, bottom: 18 }]],
+    [nodes[1], [{ top: 22, bottom: 28 }, { top: 32, bottom: 38 }]],
+    [nodes[2], [{ top: 42, bottom: 48 }]],
+  ])
+  const document = {
+    createTreeWalker: () => ({ nextNode: () => nodes[index++] ?? null }),
+    createRange: () => {
+      ranges++
+      return {
+        selectNodeContents: (node: unknown) => {
+          selected = node
+        },
+        getClientRects: () => rects.get(selected) ?? [],
+      }
+    },
+  }
+  const table = { ownerDocument: document }
+  const parent = { closest: (selector: string) => (selector === 'table' ? table : null) }
+  for (const node of nodes) node.parentElement = parent
+  const originalNodeFilter = globalThis.NodeFilter
+  Reflect.set(globalThis, 'NodeFilter', { SHOW_TEXT: 4 })
+  try {
+    expect(Reflect.apply(cellTextBoxes, undefined, [{}, table, 2])).toEqual([
+      { top: 10, bottom: 16 },
+      { top: 20, bottom: 26 },
+      { top: 30, bottom: 36 },
+      { top: 40, bottom: 46 },
+    ])
+    expect(ranges).toBe(1)
+  } finally {
+    Reflect.set(globalThis, 'NodeFilter', originalNodeFilter)
+  }
 })
 
 test('reuses structured markup only with identical measured content', () => {

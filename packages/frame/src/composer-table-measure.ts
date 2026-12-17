@@ -71,10 +71,11 @@ export function tableRowLines(rows: readonly TableRowMeasurement[]): MeasuredLin
 export function cellTextBoxes(cell: Element, table: Element, origin: number): MeasuredLineBox[] {
   const boxes: MeasuredLineBox[] = []
   const walker = table.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+  let range: Range | undefined
   let node = walker.nextNode()
   while (node) {
     if (!insideSideNote(node.parentElement) && node.parentElement?.closest('table') === table) {
-      const range = table.ownerDocument.createRange()
+      range ??= table.ownerDocument.createRange()
       range.selectNodeContents(node)
       for (const rect of range.getClientRects()) boxes.push({ top: rect.top - origin, bottom: rect.bottom - origin })
     }

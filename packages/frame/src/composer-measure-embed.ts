@@ -5,7 +5,7 @@ import { insideSideNote } from './composer-line-range.ts'
 import { embeddedComposerMarkFunctions } from './composer-marks.ts'
 import {
   applyBoxDecorations,
-  childLineBoxRanges,
+  childLineBoxes,
   composerLayoutReady,
   decorationBoxTop,
   descendantKeepSignals,
@@ -79,7 +79,7 @@ export function embeddedComposerMeasureFunctions(lineNotes = false): string {
     embedFunction('insideSideNote', insideSideNote),
     embedFunction('recursiveLineBoxChild', recursiveLineBoxChild),
     embedFunction('linesWithChildContentBox', linesWithChildContentBox),
-    embedFunction('childLineBoxRanges', childLineBoxRanges),
+    embedFunction('childLineBoxes', childLineBoxes),
     embedFunction('groupedLineBoxes', groupedLineBoxes),
     embedFunction('sizeFlowGalley', sizeFlowGalley),
     embedFunction('tableRowLines', tableRowLines),
