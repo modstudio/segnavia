@@ -26,6 +26,13 @@ export interface AuthorColumnPlacement {
   gap: number
 }
 
+interface PrepareColumnContainerOptions {
+  block: Element
+  flow: Element
+  columns: number
+  property: 'column-count' | 'data-columns'
+}
+
 interface Box {
   top: number
   bottom: number
@@ -103,7 +110,8 @@ function ancestorScale(container: Element, flow: Element): number {
     const held = uniformTransformScale(transform)
     if (held === undefined) {
       throw new Error(
-        `${columnElementName(ancestor)} has a transform that is not a uniform scale and translation; remove that element's transform to clear this refusal.`,
+        `${columnElementName(ancestor)} has a transform that is not a uniform scale and translation; ` +
+          "remove that element's transform to clear this refusal.",
       )
     }
     scale *= held
@@ -118,7 +126,8 @@ function spannersFor(container: HTMLElement): HTMLElement[] {
     if (getComputedStyle(descendant).columnSpan !== 'all') continue
     if (descendant.parentElement !== container) {
       throw new Error(
-        `${columnElementName(descendant)} has column-span: all but is not a direct child of ${columnElementName(container)}; move it directly into the column container or remove column-span to clear this refusal.`,
+        `${columnElementName(descendant)} has column-span: all but is not a direct child of ${columnElementName(container)}; ` +
+          'move it directly into the column container or remove column-span to clear this refusal.',
       )
     }
     spanners.push(descendant)
@@ -126,22 +135,19 @@ function spannersFor(container: HTMLElement): HTMLElement[] {
   return spanners
 }
 
-function prepareColumnContainer(
-  container: HTMLElement,
-  block: Element,
-  flow: Element,
-  columns: number,
-  property: 'column-count' | 'data-columns',
-): AuthorColumnGeometry {
+function prepareColumnContainer(container: HTMLElement, options: PrepareColumnContainerOptions): AuthorColumnGeometry {
+  const { block, flow, columns, property } = options
   const style = getComputedStyle(container)
   if (columns > 12) {
     throw new Error(
-      `${columnElementName(container)} has ${property}: ${String(columns)}; reduce ${property} to an integer from 1 to 12 to clear this refusal.`,
+      `${columnElementName(container)} has ${property}: ${String(columns)}; ` +
+        `reduce ${property} to an integer from 1 to 12 to clear this refusal.`,
     )
   }
   if (style.columnFill === 'auto' && definiteBlockSize(container)) {
     throw new Error(
-      `${columnElementName(container)} has column-fill: auto with a definite block-size; use column-fill: balance or remove the definite block-size to clear this refusal.`,
+      `${columnElementName(container)} has column-fill: auto with a definite block-size; ` +
+        'use column-fill: balance or remove the definite block-size to clear this refusal.',
     )
   }
   if (style.columnRuleStyle !== 'none' && (Number.parseFloat(style.columnRuleWidth) || 0) > 0) {
@@ -174,15 +180,50 @@ export function prepareAuthorColumnContainers(flow: Element, block: Element, rec
     const parent = containers.find((held) => held.element !== candidate.element && held.element.contains(candidate.element))
     if (parent) {
       throw new Error(
-        `${columnElementName(candidate.element)} has ${candidate.property}: ${String(candidate.columns)} inside ${columnElementName(parent.element)}; remove the inner ${candidate.property} or move it outside the outer column container to clear this refusal.`,
+        `${columnElementName(candidate.element)} has ${candidate.property}: ${String(candidate.columns)} inside ` +
+          `${columnElementName(parent.element)}; remove the inner ${candidate.property} or move it outside ` +
+          'the outer column container to clear this refusal.',
       )
     }
   }
   for (const candidate of containers) {
     if (!records.some((record) => record.container === candidate.element)) {
-      records.push(prepareColumnContainer(candidate.element, block, flow, candidate.columns, candidate.property))
+      records.push(
+        prepareColumnContainer(candidate.element, {
+          block,
+          flow,
+          columns: candidate.columns,
+          property: candidate.property,
+        }),
+      )
     }
   }
+}
+
+export function prepareFlowColumnContainers(flow: Element, width: number, pageGap: number, records: AuthorColumnGeometry[]): void {
+  for (const block of flow.children) {
+    const columnsAttribute = block.getAttribute('data-columns')
+    if (columnsAttribute && block instanceof HTMLElement) {
+      const style = getComputedStyle(block)
+      const margins = (Number.parseFloat(style.marginInlineStart) || 0) + (Number.parseFloat(style.marginInlineEnd) || 0)
+      block.style.boxSizing = 'border-box'
+      block.style.inlineSize = `${String(authorColumnWidth(width, Number.parseInt(columnsAttribute, 10), pageGap) - margins)}px`
+    }
+    prepareAuthorColumnContainers(flow, block, records)
+  }
+}
+
+export function measureBlockAuthorColumns(
+  measured: { columns?: number; columnRuns?: AuthorColumnRun[] },
+  element: Element,
+  lines: readonly MeasuredLineBox[],
+  origin: number,
+  records: AuthorColumnGeometry[],
+): void {
+  const columnsAttribute = element.getAttribute('data-columns')
+  if (columnsAttribute) measured.columns = Number.parseInt(columnsAttribute, 10)
+  const runs = measureAuthorColumnRuns(element, lines, origin, records)
+  if (runs.length) measured.columnRuns = runs
 }
 
 export function measureAuthorColumnRuns(
@@ -226,6 +267,15 @@ export function authorColumnWindowPlacement(
   return { offset, width: rect.width, gap: record.gap * record.scale }
 }
 
+export function placedAuthorColumn(
+  records: readonly AuthorColumnGeometry[],
+  flow: Element,
+  window: { start: number; end: number; columns: number },
+  defaults: { width: number; gap: number },
+): AuthorColumnPlacement {
+  return authorColumnWindowPlacement(records, flow, window) ?? { offset: 0, ...defaults }
+}
+
 export function embeddedComposerColumnContainerFunctions(): string {
   return [
     embedFunction('authorColumnCount', authorColumnCount),
@@ -240,7 +290,10 @@ export function embeddedComposerColumnContainerFunctions(): string {
     embedFunction('spannersFor', spannersFor),
     embedFunction('prepareColumnContainer', prepareColumnContainer),
     embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
+    embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
     embedFunction('measureAuthorColumnRuns', measureAuthorColumnRuns),
+    embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
     embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
+    embedFunction('placedAuthorColumn', placedAuthorColumn),
   ].join('\n')
 }

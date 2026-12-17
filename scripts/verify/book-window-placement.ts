@@ -48,12 +48,16 @@ export async function verifyBookWindowPlacement(renderer: Renderer, work: string
   await verifyAuthorColumnWindows(renderer, work, check)
 }
 
-function authorColumnDocument(scale: boolean, hebrew: boolean): { document: DocumentInput; markers: string[]; headings: string[] } {
+function authorColumnDocument(
+  scale: boolean,
+  hebrew: boolean,
+  nested = false,
+): { document: DocumentInput; markers: string[]; headings: string[] } {
   const markers = Array.from({ length: 80 }, (_, index) => `ENTRY_${String(index + 1).padStart(3, '0')}`)
   const headings = ['HEADING_1', 'HEADING_2', 'HEADING_3', 'HEADING_4']
   const contents = markers
     .map((marker, index) => {
-      const heading = index % 20 === 0 ? `<h2>${headings[index / 20]}</h2>` : ''
+      const heading = index % 20 === 0 ? `<h2>${headings[index / 20] ?? ''}</h2>` : ''
       return `${heading}<div class="group"><div>${marker}</div><div>kept detail ${String(index + 1)}</div></div>`
     })
     .join('')
@@ -79,7 +83,12 @@ function authorColumnDocument(scale: boolean, hebrew: boolean): { document: Docu
             type: 'section',
             title: 'Columns',
             children: [
-              { type: 'flow', html: `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>` },
+              {
+                type: 'flow',
+                html: nested
+                  ? '<div class="columns"><div class="columns">nested</div></div>'
+                  : `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>`,
+              },
             ],
           },
         ],
@@ -89,9 +98,14 @@ function authorColumnDocument(scale: boolean, hebrew: boolean): { document: Docu
   return { document, markers, headings }
 }
 
-async function verifyAuthorColumnCase(renderer: Renderer, work: string, check: Check, scale: boolean, hebrew: boolean): Promise<void> {
-  const fixture = authorColumnDocument(scale, hebrew)
-  const name = `book-window-placement-author-columns${scale ? '-scaled' : ''}${hebrew ? '-hebrew' : ''}`
+async function verifyAuthorColumnCase(
+  renderer: Renderer,
+  work: string,
+  check: Check,
+  options: { scale: boolean; hebrew: boolean },
+): Promise<void> {
+  const fixture = authorColumnDocument(options.scale, options.hebrew)
+  const name = `book-window-placement-author-columns${options.scale ? '-scaled' : ''}${options.hebrew ? '-hebrew' : ''}`
   const file = path.join(work, `${name}.pdf`)
   writeFileSync(file, await renderer.bookPdf(fixture.document, { effects: false }))
   const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
@@ -100,19 +114,17 @@ async function verifyAuthorColumnCase(renderer: Renderer, work: string, check: C
   const ordered = positions.every((position, index) => position >= 0 && (index === 0 || position > (positions[index - 1] ?? -1)))
   const headings = fixture.headings.filter((heading) => text.split(heading).length - 1 !== 1)
   check(
-    `${scale ? 'scaled ' : ''}${hebrew ? 'Hebrew ' : ''}author columns print every entry once in reading order with spanning headings`,
+    `${options.scale ? 'scaled ' : ''}${options.hebrew ? 'Hebrew ' : ''}author columns print every entry once in reading order with spanning headings`,
     counts.every((count) => count === 1) && ordered && headings.length === 0,
     JSON.stringify({ wrong: fixture.markers.filter((_, index) => counts[index] !== 1), ordered, headings }),
   )
 }
 
 async function verifyAuthorColumnWindows(renderer: Renderer, work: string, check: Check): Promise<void> {
-  await verifyAuthorColumnCase(renderer, work, check, false, false)
-  await verifyAuthorColumnCase(renderer, work, check, true, false)
-  await verifyAuthorColumnCase(renderer, work, check, false, true)
-  const nested = authorColumnDocument(false, false).document
-  const flow = nested.children[0]?.children[0]?.children[0]
-  if (flow?.type === 'flow') flow.html = '<div class="columns"><div class="columns">nested</div></div>'
+  await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: false })
+  await verifyAuthorColumnCase(renderer, work, check, { scale: true, hebrew: false })
+  await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: true })
+  const nested = authorColumnDocument(false, false, true).document
   let refusal = ''
   try {
     await renderer.bookPdf(nested, { effects: false })

@@ -77,8 +77,7 @@ test('a window view is size-contained so print cannot fragment it again', () => 
   const view = createWindowView(
     { createElement: (tag: string) => new PlacementElement(tag) },
     { start: 120, end: 840, flow: 'body', top: 0, column: 0, columns: 1 },
-    500,
-    0,
+    { width: 500, gap: 0 },
   )
   expect(composedViewportStyle().split(';')).toContain('contain:size')
   expect(view.style.cssText.startsWith(composedViewportStyle())).toBe(true)
@@ -89,9 +88,7 @@ test('an author column window includes its painted offset', () => {
   const view = createWindowView(
     { createElement: (tag: string) => new PlacementElement(tag) },
     { start: 0, end: 100, flow: 'body', top: 0, column: 1, columns: 2 },
-    200,
-    20,
-    35,
+    { width: 200, gap: 20, offset: 35 },
   )
   expect(view.style.cssText).toContain('inset-inline-start:255px')
 })
