@@ -6,6 +6,26 @@ import type { Renderer } from '@segnavia/render'
 
 type Check = (what: string, ok: boolean, detail?: string) => void
 
+interface MarkerPosition {
+  page: number
+  x: number
+  y: number
+  width: number
+}
+
+function markerPositions(file: string, markers: string[]): Map<string, MarkerPosition> {
+  const xml = execFileSync('pdftotext', ['-bbox-layout', file, '-'], { encoding: 'utf8' })
+  const positions = new Map<string, MarkerPosition>()
+  for (const [pageIndex, page] of [...xml.matchAll(/<page width="([\d.]+)"[^>]*>([\s\S]*?)<\/page>/g)].entries()) {
+    const width = Number(page[1])
+    for (const word of (page[2] ?? '').matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)"[^>]*>([^<]+)<\/word>/g)) {
+      const marker = word[3] ?? ''
+      if (markers.includes(marker)) positions.set(marker, { page: pageIndex, x: Number(word[1]), y: Number(word[2]), width })
+    }
+  }
+  return positions
+}
+
 export async function verifyBookWindowPlacement(renderer: Renderer, work: string, check: Check): Promise<void> {
   const wrapped = 'AAA'
   const later = Array.from({ length: 8 }, (_, index) => `P${index}`)
@@ -113,11 +133,35 @@ async function verifyAuthorColumnCase(
   const positions = fixture.markers.map((marker) => text.indexOf(marker))
   const ordered = positions.every((position, index) => position >= 0 && (index === 0 || position > (positions[index - 1] ?? -1)))
   const headings = fixture.headings.filter((heading) => text.split(heading).length - 1 !== 1)
+  const markerGeometry = options.hebrew ? markerPositions(file, fixture.markers) : new Map<string, MarkerPosition>()
+  const rtlGroups = Array.from({ length: fixture.headings.length }, (_, group) => fixture.markers.slice(group * 20, (group + 1) * 20))
+  const rtlOrdered =
+    !options.hebrew ||
+    rtlGroups.every((group) => {
+      const held = group.map((marker) => markerGeometry.get(marker))
+      return (
+        held.every((position) => position) &&
+        held.every((position, index) => {
+          const previous = held[index - 1]
+          if (!previous || !position) return true
+          if (position.page !== previous.page) return position.page > previous.page
+          const column = position.x > position.width / 2 ? 0 : 1
+          const previousColumn = previous.x > previous.width / 2 ? 0 : 1
+          return column > previousColumn || (column === previousColumn && position.y > previous.y)
+        })
+      )
+    })
+  const rtlStartsRight =
+    !options.hebrew ||
+    rtlGroups.every((group) => {
+      const first = markerGeometry.get(group[0] ?? '')
+      return first !== undefined && first.x > first.width / 2
+    })
   const description = `${options.scale ? 'scaled ' : ''}${options.hebrew ? 'Hebrew ' : ''}author columns`
   check(
     `${description} print every entry once in reading order with spanning headings`,
-    counts.every((count) => count === 1) && (options.hebrew || ordered) && headings.length === 0,
-    JSON.stringify({ wrong: fixture.markers.filter((_, index) => counts[index] !== 1), ordered, headings }),
+    counts.every((count) => count === 1) && (options.hebrew ? rtlOrdered && rtlStartsRight : ordered) && headings.length === 0,
+    JSON.stringify({ wrong: fixture.markers.filter((_, index) => counts[index] !== 1), ordered, rtlOrdered, rtlStartsRight, headings }),
   )
 }
 
