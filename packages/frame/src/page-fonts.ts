@@ -106,7 +106,10 @@ function requireAppFontFields(name: string, font: AppFont, place: string): void 
     )
   }
   for (const [index, face] of font.faces.entries()) {
-    if (typeof face.family === 'string' && face.family.length > 0) continue
+    const value: unknown = face
+    if (typeof value === 'object' && value !== null && 'family' in value && typeof value.family === 'string' && value.family.length > 0) {
+      continue
+    }
     throw new FontRefusedError(
       `${place} app font ${JSON.stringify(name)} face ${String(index)} does not have a non-empty family field; ` +
         'return a non-empty family for every face from FontSource to clear this refusal.',

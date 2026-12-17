@@ -43,3 +43,16 @@ test('a host face without a family refuses at the FontSource edge', async () => 
       'return a non-empty family for every face from FontSource to clear this refusal.',
   )
 })
+
+test('a non-object host face refuses at the FontSource edge', async () => {
+  const font: AppFont = { family: 'Body Serif', faces: [] }
+  Reflect.set(font.faces, 0, null)
+  const failure = await resolveHostFont(font)
+
+  expect(failure).toHaveProperty('name', FontRefusedError.name)
+  expect(failure).toHaveProperty(
+    'message',
+    'fonts app font "body" face 0 does not have a non-empty family field; ' +
+      'return a non-empty family for every face from FontSource to clear this refusal.',
+  )
+})

@@ -2,16 +2,13 @@ import { expect, test } from 'bun:test'
 import { Book, Page } from '@segnavia/format'
 import { bookView, resolvePrintedPageHtml } from '@segnavia/html'
 import { bookViewDocument } from './book-document.ts'
-import { COMPOSED_VIEW_PRINT_CSS } from './composer.ts'
 import { printedPageValueDocument } from './printed-page-document.ts'
 
 const authorCss = '.report-page{break-before:page}'
+const composedViewPrintCss =
+  '@media print{:where([data-segnavia-text] *){break-before:auto!important;break-after:auto!important;break-inside:auto!important}}'
 
 test('composed book and printed-page documents cancel author forced breaks before author CSS', () => {
-  expect(COMPOSED_VIEW_PRINT_CSS).toContain('break-before:auto!important')
-  expect(COMPOSED_VIEW_PRINT_CSS).toContain('break-after:auto!important')
-  expect(COMPOSED_VIEW_PRINT_CSS).toContain('break-inside:auto!important')
-
   const book = Book.parse({
     title: 'Book',
     mode: 'paginated',
@@ -34,7 +31,7 @@ test('composed book and printed-page documents cancel author forced breaks befor
   ]
 
   for (const html of documents) {
-    expect(html).toContain(COMPOSED_VIEW_PRINT_CSS)
-    expect(html.indexOf(COMPOSED_VIEW_PRINT_CSS)).toBeLessThan(html.indexOf(authorCss))
+    expect(html).toContain(composedViewPrintCss)
+    expect(html.indexOf(composedViewPrintCss)).toBeLessThan(html.indexOf(authorCss))
   }
 })

@@ -67,7 +67,29 @@ function quotedFamily(family: string): string {
   })
 }
 
-function validatedFace(font: FontFace, origins?: Iterable<OriginApproval>): FontFace {
+function faceIdentity(font: FontFace, position?: number): string {
+  const at = position === undefined ? 'The face' : `The face at position ${String(position)}`
+  const value: unknown = font
+  if (typeof value === 'object' && value !== null && 'url' in value && typeof value.url === 'string') {
+    return `${at} from ${JSON.stringify(value.url)}`
+  }
+  return at
+}
+
+function validatedFace(font: FontFace, origins?: Iterable<OriginApproval>, position?: number): FontFace {
+  const value: unknown = font
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('family' in value) ||
+    typeof value.family !== 'string' ||
+    value.family.length === 0
+  ) {
+    throw new FontCssRefusedError(
+      `${faceIdentity(font, position)} does not have a non-empty family field; ` +
+        'supply a non-empty family for every face to clear this refusal.',
+    )
+  }
   if (!isFontFormat(font.format)) {
     throw faceRefusal(font, `a font format that is one of ${FONT_FORMATS.join(', ')}`, `supply one of ${FONT_FORMATS.join(', ')}`)
   }
@@ -88,8 +110,8 @@ function validatedFace(font: FontFace, origins?: Iterable<OriginApproval>): Font
   return font
 }
 
-export function fontFaceCss(font: FontFace, origins?: Iterable<OriginApproval>): string {
-  const validated = validatedFace(font, origins)
+function fontFaceRule(font: FontFace, origins?: Iterable<OriginApproval>, position?: number): string {
+  const validated = validatedFace(font, origins, position)
   if ('url' in validated) {
     const canonicalUrl = JSON.stringify(new URL(validated.url).href).replaceAll('<', '\\3c ')
     return `@font-face{font-family:${quotedFamily(validated.family)};src:url(${canonicalUrl}) format(${JSON.stringify(validated.format)});font-weight:${validated.weight ?? 'normal'};font-style:${validated.style ?? 'normal'};${unicodeRangeDeclaration(validated)}font-display:block}`
@@ -110,6 +132,10 @@ export function fontFaceCss(font: FontFace, origins?: Iterable<OriginApproval>):
   return `@font-face{font-family:${quotedFamily(face.family)};src:url(data:font/${mimeType(face.format)};base64,${bytesToBase64(face.data)}) format(${JSON.stringify(face.format)});font-weight:${face.weight ?? 'normal'};font-style:${face.style ?? 'normal'};${unicodeRangeDeclaration(face)}font-display:block}`
 }
 
+export function fontFaceCss(font: FontFace, origins?: Iterable<OriginApproval>): string {
+  return fontFaceRule(font, origins)
+}
+
 function customProperty(name: string, font: AppFont): string {
   if (!APP_FONT_NAME.test(name)) {
     throw new FontCssRefusedError(
@@ -128,7 +154,7 @@ export function fontCss(options: { app: Map<string, AppFont>; local?: readonly F
     properties.push(customProperty(name, font))
   }
   for (const font of options.local ?? []) faces.push(font)
-  const rules = faces.map((face) => fontFaceCss(face, options.origins)).join('')
+  const rules = faces.map((face, position) => fontFaceRule(face, options.origins, position)).join('')
   if (properties.length === 0) return rules
   return `${rules}:root{${properties.join(';')}}`
 }
