@@ -18,13 +18,14 @@ test('the embedded table measurement includes every helper it calls', () => {
   const rebuilt = new Function(`${embeddedComposerMeasureFunctions()}; return measureTableLines;`)() as (
     element: Element,
     origin: number,
+    range: Range,
   ) => unknown
   const originalStyle = globalThis.getComputedStyle
   const originalFilter = globalThis.NodeFilter
   globalThis.NodeFilter = { SHOW_TEXT: 4 } as typeof NodeFilter
   globalThis.getComputedStyle = (() => ({ borderCollapse: 'separate' })) as unknown as typeof getComputedStyle
   try {
-    expect(rebuilt(table as unknown as Element, 0)).toEqual([{ top: 10, bottom: 30 }])
+    expect(Reflect.apply(rebuilt, undefined, [table, 0, {}])).toEqual([{ top: 10, bottom: 30 }])
   } finally {
     globalThis.getComputedStyle = originalStyle
     globalThis.NodeFilter = originalFilter

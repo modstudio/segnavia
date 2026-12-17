@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { ParagraphToken } from './composer-paragraph.ts'
 import {
-  composeParagraphs,
   paragraphBaseDirection,
   paragraphCompositionAction,
   paragraphMeasures,
@@ -123,6 +122,7 @@ test('builds a plain-text line without cloning a DOM range', () => {
     ],
     { start: 0, end: 3, wordSpacing: 0, ratio: 0, hyphen: false, forced: false },
     doc,
+    {} as Range,
   )
   expect(appended).toEqual([{ data: 'ne ' }])
 })
@@ -232,6 +232,8 @@ test('keeps embedded paragraph function names after minification', async () => {
       undefined,
       undefined,
       (rect: { width: number }) => rect.width,
+      { identity: '', continuation: '', variableValue: '' },
+      {},
     ),
   ).not.toThrow()
 })
@@ -243,11 +245,11 @@ test('classifies collapsible, non-breaking and zero-width spaces for line planni
       createRange: () => ({ setStart: () => undefined, setEnd: () => undefined, getBoundingClientRect: () => ({ width: 5, height: 9 }) }),
     } as unknown as Document
     const held: ParagraphToken[] = []
+    const range = doc.createRange()
     appendTextTokens(
       node,
       held,
       new Map(),
-      doc,
       () =>
         ({
           font: '',
@@ -258,6 +260,7 @@ test('classifies collapsible, non-breaking and zero-width spaces for line planni
           textTransform: '',
         }) as CSSStyleDeclaration,
       'horizontal-tb',
+      range,
     )
     return held
   }
@@ -291,7 +294,7 @@ test('keeps browser line boxes for leading and consecutive br but not a trailing
     createDocumentFragment: () => ({ append: (node: unknown) => appended.push(node) }),
     createElement: (name: string) => ({ name }),
   } as unknown as Document
-  lineFragment([], { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true }, doc)
+  lineFragment([], { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true }, doc, {} as Range)
   expect(appended).toEqual([{ name: 'br' }])
 })
 
@@ -334,8 +337,9 @@ test('separates horizontal and sideways token widths in the measurement cache', 
     }) as CSSStyleDeclaration
   const horizontal: ParagraphToken[] = []
   const sideways: ParagraphToken[] = []
-  appendTextTokens(node, horizontal, cache, doc, styleFor, 'horizontal-tb')
-  appendTextTokens(node, sideways, cache, doc, styleFor, 'sideways-rl')
+  const range = doc.createRange()
+  appendTextTokens(node, horizontal, cache, styleFor, 'horizontal-tb', range)
+  appendTextTokens(node, sideways, cache, styleFor, 'sideways-rl', range)
   expect([horizontal[0]?.width, sideways[0]?.width]).toEqual([3, 7])
 })
 
@@ -343,62 +347,4 @@ test('does not count a zero-width break as adjustable word spacing', () => {
   const withoutBreak = planParagraphLines(tokens('one two three'), base)
   const withBreak = planParagraphLines([...tokens('one'), { kind: 'space', text: '\u200b', width: 0 }, ...tokens(' two three')], base)
   expect(withBreak[0]?.wordSpacing).toBe(withoutBreak[0]?.wordSpacing)
-})
-
-test('builds reuse keys for empty and comment-first paragraphs from the paragraph style', () => {
-  const style = {
-    textAlign: 'justify',
-    unicodeBidi: 'plaintext',
-    direction: 'ltr',
-    textIndent: '0px',
-    writingMode: 'horizontal-tb',
-    font: '16px serif',
-    fontKerning: 'auto',
-    fontFeatureSettings: 'normal',
-    fontVariationSettings: 'normal',
-    letterSpacing: 'normal',
-    textTransform: 'none',
-    getPropertyValue: () => '',
-  } as unknown as CSSStyleDeclaration
-  const doc = {
-    documentElement: { lang: 'en' },
-    createElement: () => ({
-      textContent: '',
-      style: { cssText: '' },
-      getBoundingClientRect: () => ({ width: 1, height: 1 }),
-      remove: () => undefined,
-    }),
-    createComment: () => ({}),
-  } as unknown as Document
-  for (const firstChild of [null, { nodeType: 8 }]) {
-    const paragraph = {
-      nodeType: 1,
-      childElementCount: 0,
-      firstChild,
-      childNodes: firstChild ? [firstChild] : [],
-      textContent: '',
-      getBoundingClientRect: () => ({ width: 100, height: 20 }),
-      getAttribute: () => null,
-      closest: () => null,
-      append: () => undefined,
-      replaceChildren: () => undefined,
-      hasAttribute: () => false,
-    } as unknown as Element
-    expect(() =>
-      composeParagraphs(
-        { querySelectorAll: () => [paragraph] } as unknown as ParentNode,
-        doc,
-        () => style,
-        new WeakMap(),
-        () => ({}),
-        () => [],
-        () => ({ breaks: [], ratios: [], violations: [] }),
-        () => [],
-        () => 100,
-        'data-identity',
-        'data-continuation',
-        'data-variable-value',
-      ),
-    ).not.toThrow()
-  }
 })

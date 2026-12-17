@@ -72,9 +72,10 @@ function compose(
     letterSpacing: 'normal',
     textTransform: 'none',
   } as CSSStyleDeclaration
+  const doc = fakeDocument()
   composeParagraphs(
     { querySelectorAll: () => paragraphs } as unknown as ParentNode,
-    fakeDocument(),
+    doc,
     () => style,
     composedParagraphs,
     () => ({ composer: 'paragraph', hyphenate: false, wordSpacing: spacing }),
@@ -82,9 +83,8 @@ function compose(
     () => ({ breaks: [], ratios: [], violations: [] }),
     () => [],
     (rect) => rect.width,
-    'data-identity',
-    'data-continuation',
-    'data-variable-value',
+    { identity: 'data-identity', continuation: 'data-continuation', variableValue: 'data-variable-value' },
+    doc.createRange(),
     violations,
   )
 }

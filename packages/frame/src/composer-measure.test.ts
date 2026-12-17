@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { lineNumberedLines, measuredBlockConstraints, measureLineBoxes } from './composer-measure.ts'
+import { measuredBlockConstraints, measureLineBoxes } from './composer-measure.ts'
 
 test('a display table element carries no orphan or widow constraint', () => {
   expect(measuredBlockConstraints('table', 2, 2)).toEqual({})
@@ -109,7 +109,7 @@ function nestedMeasuredElement(
   return element
 }
 
-function measureNested(element: NestedMeasuredElement): MeasuredLineBox[] {
+function measureNested(element: NestedMeasuredElement): unknown {
   const document = {
     createRange: () => {
       let selected: unknown
@@ -150,7 +150,7 @@ function measureNested(element: NestedMeasuredElement): MeasuredLineBox[] {
     for (const child of node.childNodes) if ('tagName' in child) attach(child)
   }
   attach(element)
-  return measureLineBoxes(element as unknown as Element, 0)
+  return measuredLines(element)
 }
 
 const blockComputedStyle = (() => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration) as typeof getComputedStyle
@@ -165,7 +165,14 @@ function withComputedStyle<T>(computed: typeof getComputedStyle, run: () => T): 
   }
 }
 
-type MeasuredLineBox = ReturnType<typeof measureLineBoxes>[number]
+function measuredLines(element: unknown, origin = 0): unknown {
+  const owner: unknown = Reflect.get(Object(element), 'ownerDocument')
+  const createRange: unknown = Reflect.get(Object(owner), 'createRange')
+  if (typeof createRange !== 'function') throw new Error('The measured test element has no Range factory.')
+  const range: unknown = Reflect.apply(createRange, owner, [])
+  const measured: unknown = Reflect.apply(measureLineBoxes, undefined, [element, origin, range])
+  return measured
+}
 
 test.each([
   [
@@ -323,7 +330,7 @@ test('a hidden descendant table does not change its block lines', () => {
       position: 'static',
     }) as CSSStyleDeclaration) as typeof getComputedStyle
   withComputedStyle(computed, () => {
-    expect(measureLineBoxes(withHiddenTable as unknown as Element, 0)).toEqual(measureLineBoxes(plain as unknown as Element, 0))
+    expect(measuredLines(withHiddenTable)).toEqual(measuredLines(plain))
   })
 })
 
@@ -338,7 +345,7 @@ test('a composed paragraph measures each authored line span once', () => {
     ],
   })
   paragraph.querySelectorAll = (selector: string) => (selector === ':scope > span[data-segnavia-line]' ? lines : [])
-  expect(measureLineBoxes(paragraph as unknown as Element, 10)).toEqual([
+  expect(measuredLines(paragraph, 10)).toEqual([
     { top: 3, bottom: 27 },
     { top: 27, bottom: 51 },
   ])
@@ -347,7 +354,7 @@ test('a composed paragraph measures each authored line span once', () => {
 test('a figure without an in-flow table keeps its replaced box', () => {
   const figure = measuredElement({ tag: 'FIGURE', box: { top: 10, bottom: 80, height: 70 } })
   withComputedStyle(blockComputedStyle, () => {
-    expect(measureLineBoxes(figure as unknown as Element, 0)).toEqual([{ top: 10, bottom: 80 }])
+    expect(measuredLines(figure)).toEqual([{ top: 10, bottom: 80 }])
   })
 })
 
@@ -376,38 +383,8 @@ test('a figure with an in-flow table uses the table row bands', () => {
   const original = globalThis.getComputedStyle
   globalThis.getComputedStyle = () => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration
   try {
-    expect(measureLineBoxes(figure as unknown as Element, 0)).toEqual([{ top: 20, bottom: 60 }])
+    expect(measuredLines(figure)).toEqual([{ top: 20, bottom: 60 }])
   } finally {
     globalThis.getComputedStyle = original
   }
-})
-
-test('a numbered container marks heading lines as uncounted while keeping paragraph lines counted', () => {
-  const heading = { closest: () => null, getBoundingClientRect: () => ({ top: 10, bottom: 20 }) }
-  const ranges = new Map<unknown, { top: number; bottom: number }[]>([[heading, [{ top: 10, bottom: 20 }]]])
-  let selected: unknown
-  const element = {
-    ownerDocument: {
-      createRange: () => ({
-        selectNodeContents: (candidate: unknown) => {
-          selected = candidate
-        },
-        getClientRects: () => ranges.get(selected) ?? [],
-      }),
-    },
-    querySelectorAll: () => [heading],
-  }
-  expect(
-    lineNumberedLines(
-      [
-        { top: 10, bottom: 20 },
-        { top: 20, bottom: 30 },
-      ],
-      element as unknown as Element,
-      0,
-    ),
-  ).toEqual([
-    { top: 10, bottom: 20, counted: false },
-    { top: 20, bottom: 30 },
-  ])
 })

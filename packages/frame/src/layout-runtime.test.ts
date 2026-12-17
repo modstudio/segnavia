@@ -51,7 +51,7 @@ test('layout runtime carries the self-contained ink measurement bundle', () => {
 function harness(names = ['first', 'second']) {
   const timers: (() => void)[] = []
   const target = {} as Window
-  const document = { documentElement: {}, querySelectorAll: () => [] } as unknown as Document
+  const document = { documentElement: {}, querySelectorAll: () => [], createRange: () => ({}) } as unknown as Document
   const runtime = installLayoutRuntime(
     target,
     document,
@@ -135,7 +135,7 @@ test('reports are prefixed and bounded in the frame and bounded again by the hos
 
 test('a throwing provider script does not stop a later definition and its refusal names the failed provider', async () => {
   const target = {} as Window & { laterLoaded?: boolean }
-  const document = { querySelectorAll: () => [] } as unknown as Document
+  const document = { querySelectorAll: () => [], createRange: () => ({}) } as unknown as Document
   const generated = layoutRuntimeScript([
     { name: 'broken', script: 'throw new Error("top-level")', priority: 0, order: 0, selects: '.broken' },
     {

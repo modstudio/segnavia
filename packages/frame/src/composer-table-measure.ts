@@ -68,14 +68,12 @@ export function tableRowLines(rows: readonly TableRowMeasurement[]): MeasuredLin
   })
 }
 
-export function cellTextBoxes(cell: Element, table: Element, origin: number): MeasuredLineBox[] {
+export function cellTextBoxes(cell: Element, table: Element, origin: number, range: Range): MeasuredLineBox[] {
   const boxes: MeasuredLineBox[] = []
   const walker = table.ownerDocument.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
-  let range: Range | undefined
   let node = walker.nextNode()
   while (node) {
     if (!insideSideNote(node.parentElement) && node.parentElement?.closest('table') === table) {
-      range ??= table.ownerDocument.createRange()
       range.selectNodeContents(node)
       for (const rect of range.getClientRects()) boxes.push({ top: rect.top - origin, bottom: rect.bottom - origin })
     }
@@ -94,32 +92,37 @@ export function cellReplacedBoxes(cell: Element, table: Element, origin: number)
   return boxes
 }
 
-export function descendantTables(container: Element, outerTable: Element | undefined, origin: number): DescendantTableMeasurement[] {
+export function descendantTables(
+  container: Element,
+  outerTable: Element | undefined,
+  origin: number,
+  range: Range,
+): DescendantTableMeasurement[] {
   const tables: DescendantTableMeasurement[] = []
   for (const nested of container.querySelectorAll('table')) {
     if (insideSideNote(nested) || (nested.parentElement?.closest('table') ?? undefined) !== outerTable || !tableRenderedInFlow(nested))
       continue
     const box = nested.getBoundingClientRect()
-    tables.push({ top: box.top - origin, bottom: box.bottom - origin, lines: measureTableLines(nested, origin) })
+    tables.push({ top: box.top - origin, bottom: box.bottom - origin, lines: measureTableLines(nested, origin, range) })
   }
   return tables
 }
 
-export function measureTableRow(row: Element, table: Element, origin: number): TableRowMeasurement {
+export function measureTableRow(row: Element, table: Element, origin: number, range: Range): TableRowMeasurement {
   const rowBox = row.getBoundingClientRect()
   const cells = Array.from(row.querySelectorAll(':scope > th, :scope > td'))
   return {
     top: rowBox.top - origin,
     bottom: rowBox.bottom - origin,
-    boxes: cells.flatMap((cell) => [...cellTextBoxes(cell, table, origin), ...cellReplacedBoxes(cell, table, origin)]),
-    tables: cells.flatMap((cell) => descendantTables(cell, table, origin)),
+    boxes: cells.flatMap((cell) => [...cellTextBoxes(cell, table, origin, range), ...cellReplacedBoxes(cell, table, origin)]),
+    tables: cells.flatMap((cell) => descendantTables(cell, table, origin, range)),
   }
 }
 
-export function measureTableLines(element: Element, origin: number): MeasuredLineBox[] {
+export function measureTableLines(element: Element, origin: number, range: Range): MeasuredLineBox[] {
   const tableBox = element.getBoundingClientRect()
   const rowElements = Array.from(element.querySelectorAll('tr')).filter((row) => row.closest('table') === element)
-  const rows = rowElements.map((row) => measureTableRow(row, element, origin))
+  const rows = rowElements.map((row) => measureTableRow(row, element, origin, range))
   const rowLines = rows.map((row) => tableRowLines([row]))
   const collapsed = getComputedStyle(element).borderCollapse === 'collapse'
   const collapsedBorderOutset = (row: Element | undefined, edge: 'Start' | 'End') => {

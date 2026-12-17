@@ -38,17 +38,15 @@ export function appendTextTokens(
   node: Text,
   tokens: ParagraphToken[],
   cache: Map<string, number>,
-  doc: Document,
   styleFor: typeof getComputedStyle,
   writingMode: string,
+  range: Range,
 ): void {
   const styleKey = measurementStyleKey(node, styleFor)
-  let range: Range | undefined
   for (const part of graphemes(node.data)) {
     const key = `${writingMode}|${styleKey}|${part.text}`
     let width = cache.get(key)
     if (width === undefined) {
-      range ??= doc.createRange()
       range.setStart(node, part.start)
       range.setEnd(node, part.end)
       width = logicalExtent(range.getBoundingClientRect(), writingMode, 'inline')
@@ -70,13 +68,13 @@ export function appendMeasuredTokens(
   parent: ParentNode,
   tokens: ParagraphToken[],
   cache: Map<string, number>,
-  doc: Document,
   styleFor: typeof getComputedStyle,
   writingMode: string,
+  range: Range,
 ): void {
   for (const node of parent.childNodes) {
     if (node.nodeType === 3) {
-      appendTextTokens(node as Text, tokens, cache, doc, styleFor, writingMode)
+      appendTextTokens(node as Text, tokens, cache, styleFor, writingMode, range)
       continue
     }
     if (node.nodeType !== 1) continue
@@ -85,18 +83,18 @@ export function appendMeasuredTokens(
     if (element.tagName === 'BR') tokens.push({ kind: 'forced', text: '', width: 0, node: element })
     else if (!element.textContent) {
       tokens.push({ kind: 'atomic', text: '', width: logicalExtent(element.getBoundingClientRect(), writingMode, 'inline'), node: element })
-    } else appendMeasuredTokens(element, tokens, cache, doc, styleFor, writingMode)
+    } else appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
   }
 }
 
 export function measuredTokens(
   paragraph: Element,
   cache: Map<string, number>,
-  doc: Document,
   styleFor: typeof getComputedStyle,
+  range: Range,
 ): ParagraphToken[] {
   const writingMode = styleFor(paragraph).writingMode
   const tokens: ParagraphToken[] = []
-  appendMeasuredTokens(paragraph, tokens, cache, doc, styleFor, writingMode)
+  appendMeasuredTokens(paragraph, tokens, cache, styleFor, writingMode, range)
   return tokens
 }

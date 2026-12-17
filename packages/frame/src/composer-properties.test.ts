@@ -17,8 +17,9 @@ test('a direct child without text contributes its own logical inline box', () =>
       ownerDocument: { createTreeWalker: () => ({ nextNode: () => null }) },
       getBoundingClientRect: () => ({ width: 72, height: 24 }),
     }
-    expect(graphemeInlineExtent(node as unknown as Node, 'horizontal-tb')).toBe(72)
-    expect(graphemeInlineExtent(node as unknown as Node, 'vertical-rl')).toBe(24)
+    const range = {} as Range
+    expect(graphemeInlineExtent(node as unknown as Node, 'horizontal-tb', range)).toBe(72)
+    expect(graphemeInlineExtent(node as unknown as Node, 'vertical-rl', range)).toBe(24)
   } finally {
     Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, value: previous })
   }
@@ -65,14 +66,18 @@ test('embedded template and designed-page staging each produce a property fact',
     (held: ReturnType<typeof element>) => held.getAttribute('data-segnavia-id') ?? '',
     () => false,
     () => ({ writingMode: 'horizontal-tb' }),
-  ) as (root: ParentNode, geometry: () => unknown, direction: string, lang: string, lineBoxes: () => unknown[]) => unknown[]
+  ) as (
+    root: ParentNode,
+    options: { geometry: () => unknown; defaultDirection: string; defaultLang: string },
+    lineBoxes: () => unknown[],
+    range: unknown,
+  ) => unknown[]
 
   const facts = run(
     { querySelectorAll: () => [] } as unknown as ParentNode,
-    () => ({}),
-    'ltr',
-    'en',
+    { geometry: () => ({}), defaultDirection: 'ltr', defaultLang: 'en' },
     () => [],
+    {},
   )
   expect(facts).toEqual([
     { id: 'template-measure', name: '--template-measure', kind: 'block', value: 24, unit: 'px' },
