@@ -29,6 +29,7 @@ test('builds line nodes without writing the source paragraph', () => {
     'data-identity',
     'data-continuation',
     'data-variable-value',
+    {} as Range,
   )
   expect(replaced).toBe(false)
   expect(output).toHaveLength(1)

@@ -150,7 +150,7 @@ function measureNested(element: NestedMeasuredElement): MeasuredLineBox[] {
     for (const child of node.childNodes) if ('tagName' in child) attach(child)
   }
   attach(element)
-  return measureLineBoxes(element as unknown as Element, 0)
+  return measureLineBoxes(element as unknown as Element, 0, document.createRange() as unknown as Range)
 }
 
 const blockComputedStyle = (() => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration) as typeof getComputedStyle
@@ -323,7 +323,9 @@ test('a hidden descendant table does not change its block lines', () => {
       position: 'static',
     }) as CSSStyleDeclaration) as typeof getComputedStyle
   withComputedStyle(computed, () => {
-    expect(measureLineBoxes(withHiddenTable as unknown as Element, 0)).toEqual(measureLineBoxes(plain as unknown as Element, 0))
+    expect(measureLineBoxes(withHiddenTable as unknown as Element, 0, withHiddenTable.ownerDocument.createRange() as unknown as Range)).toEqual(
+      measureLineBoxes(plain as unknown as Element, 0, plain.ownerDocument.createRange() as unknown as Range),
+    )
   })
 })
 
@@ -338,7 +340,7 @@ test('a composed paragraph measures each authored line span once', () => {
     ],
   })
   paragraph.querySelectorAll = (selector: string) => (selector === ':scope > span[data-segnavia-line]' ? lines : [])
-  expect(measureLineBoxes(paragraph as unknown as Element, 10)).toEqual([
+  expect(measureLineBoxes(paragraph as unknown as Element, 10, paragraph.ownerDocument.createRange() as unknown as Range)).toEqual([
     { top: 3, bottom: 27 },
     { top: 27, bottom: 51 },
   ])
@@ -347,7 +349,9 @@ test('a composed paragraph measures each authored line span once', () => {
 test('a figure without an in-flow table keeps its replaced box', () => {
   const figure = measuredElement({ tag: 'FIGURE', box: { top: 10, bottom: 80, height: 70 } })
   withComputedStyle(blockComputedStyle, () => {
-    expect(measureLineBoxes(figure as unknown as Element, 0)).toEqual([{ top: 10, bottom: 80 }])
+    expect(measureLineBoxes(figure as unknown as Element, 0, figure.ownerDocument.createRange() as unknown as Range)).toEqual([
+      { top: 10, bottom: 80 },
+    ])
   })
 })
 
@@ -376,7 +380,9 @@ test('a figure with an in-flow table uses the table row bands', () => {
   const original = globalThis.getComputedStyle
   globalThis.getComputedStyle = () => ({ display: 'block', position: 'static' }) as CSSStyleDeclaration
   try {
-    expect(measureLineBoxes(figure as unknown as Element, 0)).toEqual([{ top: 20, bottom: 60 }])
+    expect(measureLineBoxes(figure as unknown as Element, 0, figure.ownerDocument.createRange() as unknown as Range)).toEqual([
+      { top: 20, bottom: 60 },
+    ])
   } finally {
     globalThis.getComputedStyle = original
   }
@@ -405,6 +411,7 @@ test('a numbered container marks heading lines as uncounted while keeping paragr
       ],
       element as unknown as Element,
       0,
+      element.ownerDocument.createRange() as unknown as Range,
     ),
   ).toEqual([
     { top: 10, bottom: 20, counted: false },

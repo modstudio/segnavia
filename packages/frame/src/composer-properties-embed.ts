@@ -32,5 +32,5 @@ ${embedFunction('requireMeasuredLayout', requireMeasuredLayout)}
 ${embedFunction('propertySources', propertySources)}
 ${embedFunction('measureSourcePropertiesImplementation', measureSourcePropertiesImplementation)}
 var propertyStageState={done:false,results:[]};
-var measureSourceProperties=function(){return runStageOnce(propertyStageState,function(){return measureSourcePropertiesImplementation(document,geometryFor,config.direction,config.lang,function(element){return blockLines(element,originTop(element));});});};`
+var measureSourceProperties=function(){return runStageOnce(propertyStageState,function(){return measureSourcePropertiesImplementation(document,{geometry:geometryFor,defaultDirection:config.direction,defaultLang:config.lang},function(element){return blockLines(element,originTop(element));},measuringRange);});};`
 }

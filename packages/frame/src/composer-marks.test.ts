@@ -118,7 +118,8 @@ test('measures the marked owners of each line edge in logical content order', ()
   Reflect.set(globalThis, 'getComputedStyle', () => style)
   try {
     const lines = Array.from({ length: 5 }, (_, index) => ({ top: index * 10, bottom: index * 10 + 10 }))
-    expect(measureLineEdgeOwners(block, lines, 100)).toEqual([
+    const range = document.createRange()
+    expect(measureLineEdgeOwners(block, lines, 100, range)).toEqual([
       { first: 'phrase', last: 'phrase' },
       { first: 'word-1', last: 'word-2' },
       { first: 'word-3', last: 'letter-3' },
@@ -130,6 +131,7 @@ test('measures the marked owners of each line edge in logical content order', ()
       compositionContinuationAttribute: COMPOSITION_CONTINUATION_ATTRIBUTE,
       origin: 100,
       pageListStartAttribute: PAGE_LIST_START_ATTRIBUTE,
+      range,
     })
     expect(measured).toEqual({
       id: 'article',
@@ -148,7 +150,7 @@ test('measures the marked owners of each line edge in logical content order', ()
 
 test('omits line edge owners when a block has no marked descendants', () => {
   const block = element('article', [text('plain', [{ top: 100, bottom: 110 }])])
-  expect(measureLineEdgeOwners(block, [{ top: 0, bottom: 10 }], 100)).toBeUndefined()
+  expect(measureLineEdgeOwners(block, [{ top: 0, bottom: 10 }], 100, document.createRange())).toBeUndefined()
 })
 
 test('marks only the first composed fragment of a page-list start to break before', () => {
@@ -172,6 +174,7 @@ test('marks only the first composed fragment of a page-list start to break befor
       compositionContinuationAttribute: COMPOSITION_CONTINUATION_ATTRIBUTE,
       origin: 100,
       pageListStartAttribute: PAGE_LIST_START_ATTRIBUTE,
+      range: document.createRange(),
     })
     expect(lines.map((line) => line.breakBefore)).toEqual([true, undefined])
   } finally {

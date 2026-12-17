@@ -14,7 +14,7 @@ export function setRangeEnd(range: Range, token: ParagraphToken): void {
   else if (token.node) range.setEndAfter(token.node)
 }
 
-export function lineFragment(tokens: readonly ParagraphToken[], line: ParagraphLine, doc: Document): DocumentFragment {
+export function lineFragment(tokens: readonly ParagraphToken[], line: ParagraphLine, doc: Document, range: Range): DocumentFragment {
   const first = tokens[line.start]
   const last = tokens[line.end - 1]
   const fragment = doc.createDocumentFragment()
@@ -27,7 +27,6 @@ export function lineFragment(tokens: readonly ParagraphToken[], line: ParagraphL
     fragment.append(doc.createTextNode((first.node as Text).data.slice(first.start, last.end)))
     return fragment
   }
-  const range = doc.createRange()
   setRangeStart(range, first)
   setRangeEnd(range, last)
   fragment.append(range.cloneContents())
@@ -82,12 +81,12 @@ export function paragraphLineNodes(
   lines: readonly ParagraphLine[],
   doc: Document,
   direction: string,
-  identityAttribute: string,
-  continuationAttribute: string,
-  variableValueAttribute: string,
+  attributes: { identity: string; continuation: string; variableValue: string },
+  range: Range,
 ): HTMLElement[] {
+  const { identity: identityAttribute, continuation: continuationAttribute, variableValue: variableValueAttribute } = attributes
   const clearIdentities = markCompositionIdentities(paragraph, identityAttribute, variableValueAttribute)
-  const fragments = lines.map((line) => lineFragment(tokens, line, doc))
+  const fragments = lines.map((line) => lineFragment(tokens, line, doc, range))
   clearIdentities()
   removeContinuationIds(fragments)
   markCompositionContinuations(fragments, identityAttribute, continuationAttribute)
@@ -121,9 +120,8 @@ export function rewriteParagraph(
   lines: readonly ParagraphLine[],
   doc: Document,
   direction: string,
-  identityAttribute: string,
-  continuationAttribute: string,
-  variableValueAttribute: string,
+  attributes: { identity: string; continuation: string; variableValue: string },
+  range: Range,
 ): void {
   const output = paragraphLineNodes(
     paragraph,
@@ -131,9 +129,8 @@ export function rewriteParagraph(
     lines,
     doc,
     direction,
-    identityAttribute,
-    continuationAttribute,
-    variableValueAttribute,
+    attributes,
+    range,
   )
   paragraph.replaceChildren(...output)
 }

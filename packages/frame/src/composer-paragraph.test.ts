@@ -123,6 +123,7 @@ test('builds a plain-text line without cloning a DOM range', () => {
     ],
     { start: 0, end: 3, wordSpacing: 0, ratio: 0, hyphen: false, forced: false },
     doc,
+    {} as Range,
   )
   expect(appended).toEqual([{ data: 'ne ' }])
 })
@@ -243,11 +244,11 @@ test('classifies collapsible, non-breaking and zero-width spaces for line planni
       createRange: () => ({ setStart: () => undefined, setEnd: () => undefined, getBoundingClientRect: () => ({ width: 5, height: 9 }) }),
     } as unknown as Document
     const held: ParagraphToken[] = []
+    const range = doc.createRange()
     appendTextTokens(
       node,
       held,
       new Map(),
-      doc,
       () =>
         ({
           font: '',
@@ -258,6 +259,7 @@ test('classifies collapsible, non-breaking and zero-width spaces for line planni
           textTransform: '',
         }) as CSSStyleDeclaration,
       'horizontal-tb',
+      range,
     )
     return held
   }
@@ -291,7 +293,7 @@ test('keeps browser line boxes for leading and consecutive br but not a trailing
     createDocumentFragment: () => ({ append: (node: unknown) => appended.push(node) }),
     createElement: (name: string) => ({ name }),
   } as unknown as Document
-  lineFragment([], { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true }, doc)
+  lineFragment([], { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true }, doc, {} as Range)
   expect(appended).toEqual([{ name: 'br' }])
 })
 
@@ -334,8 +336,9 @@ test('separates horizontal and sideways token widths in the measurement cache', 
     }) as CSSStyleDeclaration
   const horizontal: ParagraphToken[] = []
   const sideways: ParagraphToken[] = []
-  appendTextTokens(node, horizontal, cache, doc, styleFor, 'horizontal-tb')
-  appendTextTokens(node, sideways, cache, doc, styleFor, 'sideways-rl')
+  const range = doc.createRange()
+  appendTextTokens(node, horizontal, cache, styleFor, 'horizontal-tb', range)
+  appendTextTokens(node, sideways, cache, styleFor, 'sideways-rl', range)
   expect([horizontal[0]?.width, sideways[0]?.width]).toEqual([3, 7])
 })
 
@@ -398,6 +401,7 @@ test('builds reuse keys for empty and comment-first paragraphs from the paragrap
         'data-identity',
         'data-continuation',
         'data-variable-value',
+        {} as Range,
       ),
     ).not.toThrow()
   }

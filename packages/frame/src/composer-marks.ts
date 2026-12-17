@@ -63,6 +63,7 @@ export function measureLineEdgeOwners(
   block: MarkElement,
   lines: readonly PaginateLine[],
   origin: number,
+  range: MarkRange,
 ): PaginateLineEdgeOwners[] | undefined {
   const replacedContent = 'img,svg,video,canvas,picture,iframe,object,embed,math'
   if (block.querySelector('[data-segnavia-id]') === null) return undefined
@@ -89,7 +90,6 @@ export function measureLineEdgeOwners(
   const visit = (node: MarkNode) => {
     if (node.nodeType === 3) {
       if (!(node.textContent ?? '').trim()) return
-      const range = block.ownerDocument.createRange()
       range.selectNodeContents(node)
       hold(node.parentElement, range.getClientRects())
       return
@@ -117,12 +117,13 @@ export function measureBlockMarks(
     readonly compositionContinuationAttribute: string
     readonly origin: number
     readonly pageListStartAttribute: string
+    readonly range: MarkRange
   },
 ): void {
-  const { compositionContinuationAttribute, origin, pageListStartAttribute } = options
+  const { compositionContinuationAttribute, origin, pageListStartAttribute, range } = options
   const id = element.getAttribute('data-segnavia-id')
   if (id !== null) measured.id = id
-  const lineEdgeOwners = measureLineEdgeOwners(element, lines, origin)
+  const lineEdgeOwners = measureLineEdgeOwners(element, lines, origin, range)
   if (lineEdgeOwners) measured.lineEdgeOwners = lineEdgeOwners
   if (element.hasAttribute(pageListStartAttribute)) measured.breakBefore = true
   for (const start of element.querySelectorAll?.(`[${pageListStartAttribute}]`) ?? []) {
@@ -147,8 +148,8 @@ export function embeddedComposerMarkFunctions(): string {
     ...embeddedComposerMarkFunctionValues.map(([name, fn]) =>
       embedFunction(name === 'measureBlockMarks' ? 'measureBlockMarksWithAttributes' : name, fn),
     ),
-    'var measureBlockMarks=function(measured,element,lines,origin){return measureBlockMarksWithAttributes(' +
+    'var measureBlockMarks=function(measured,element,lines,origin,range){return measureBlockMarksWithAttributes(' +
       'measured,element,lines,{compositionContinuationAttribute:COMPOSITION_CONTINUATION_ATTRIBUTE,' +
-      'origin:origin,pageListStartAttribute:PAGE_LIST_START_ATTRIBUTE});};',
+      'origin:origin,pageListStartAttribute:PAGE_LIST_START_ATTRIBUTE,range:range});};',
   ].join('\n')
 }

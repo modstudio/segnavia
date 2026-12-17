@@ -31,11 +31,10 @@ export function lineWithinBox(line: MeasuredLineBox, box: Pick<MeasuredLineBox, 
   return middle >= box.top - 0.5 && middle <= box.bottom + 0.5
 }
 
-export function lineNumberedLines(lines: readonly MeasuredLineBox[], element: Element, origin: number): MeasuredLineBox[] {
+export function lineNumberedLines(lines: readonly MeasuredLineBox[], element: Element, origin: number, range: Range): MeasuredLineBox[] {
   const excluded: { top: number; bottom: number }[] = []
   for (const candidate of element.querySelectorAll('h1,h2,h3,h4,h5,h6,table,figure,img')) {
     if (insideSideNote(candidate)) continue
-    const range = element.ownerDocument.createRange()
     range.selectNodeContents(candidate)
     const rects = Array.from(range.getClientRects())
     const boxes = rects.length > 0 ? rects : [candidate.getBoundingClientRect()]
@@ -269,20 +268,17 @@ export function linesWithChildContentBox(lines: readonly MeasuredLineBox[], elem
   return measured
 }
 
-export function childLineBoxes(element: Element, origin: number): { groups: MeasuredLineBox[]; boxes: MeasuredLineBox[] } {
+export function childLineBoxes(element: Element, origin: number, range: Range): { groups: MeasuredLineBox[]; boxes: MeasuredLineBox[] } {
   const groups: MeasuredLineBox[] = []
   const boxes: MeasuredLineBox[] = []
   const children = Array.from(element.childNodes)
   const sideNotes = Array.from(element.querySelectorAll('[data-side-note]'))
   let rangeStart = 0
-  let range: Range | undefined
   const addBoxes = () => {
-    if (!range) return
     for (const rect of range.getClientRects()) boxes.push({ top: rect.top - origin, bottom: rect.bottom - origin })
   }
   const addRange = (end: number) => {
     if (end <= rangeStart) return
-    range ??= element.ownerDocument.createRange()
     range.setStart(element, rangeStart)
     for (const note of sideNotes) {
       let directChild = note
@@ -300,7 +296,7 @@ export function childLineBoxes(element: Element, origin: number): { groups: Meas
     const childElement = 'tagName' in child ? (child as Element) : undefined
     if (!childElement || !recursiveLineBoxChild(childElement)) continue
     addRange(index)
-    groups.push(...linesWithChildContentBox(measureLineBoxes(childElement, origin), childElement, origin))
+    groups.push(...linesWithChildContentBox(measureLineBoxes(childElement, origin, range), childElement, origin))
     rangeStart = index + 1
   }
   addRange(children.length)
@@ -317,7 +313,7 @@ export function groupedLineBoxes(groups: readonly MeasuredLineBox[], boxes: read
   return measured.sort((left, right) => left.top - right.top)
 }
 
-export function measureLineBoxes(element: Element, origin: number): MeasuredLineBox[] {
+export function measureLineBoxes(element: Element, origin: number, range: Range): MeasuredLineBox[] {
   const tag = element.tagName.toLowerCase()
   if (tag === 'img') {
     const box = element.getBoundingClientRect()
@@ -332,14 +328,14 @@ export function measureLineBoxes(element: Element, origin: number): MeasuredLine
   }
   const display = getComputedStyle(element).display
   if (display === 'table' || display === 'inline-table') {
-    return tableRenderedInFlow(element) ? measureTableLines(element, origin) : []
+    return tableRenderedInFlow(element) ? measureTableLines(element, origin, range) : []
   }
-  const tables = descendantTables(element, undefined, origin)
+  const tables = descendantTables(element, undefined, origin, range)
   if (tag === 'figure' && tables.length === 0) {
     const box = element.getBoundingClientRect()
     return [{ top: box.top - origin, bottom: box.bottom - origin }]
   }
-  const measured = childLineBoxes(element, origin)
+  const measured = childLineBoxes(element, origin, range)
   const groups = groupedLineBoxes(measured.groups, measured.boxes)
   if (groups.length > 0 || tables.length > 0) return linesWithDescendantTables(groups, tables)
   const box = element.getBoundingClientRect()

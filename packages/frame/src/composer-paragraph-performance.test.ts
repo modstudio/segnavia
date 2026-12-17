@@ -42,33 +42,26 @@ test('measures a hyphen once for paragraphs with the same measured style', () =>
   expect(appended).toBe(1)
 })
 
-test('reuses one range for uncached graphemes and none for cached graphemes', () => {
+test('text measurement reuses its pass range without creating another', () => {
   let ranges = 0
   const node = { data: 'abab', parentElement: {} }
-  const doc = {
-    createRange: () => {
-      ranges++
-      let start = 0
-      let end = 0
-      return {
-        setStart: (_node: unknown, offset: number) => {
-          start = offset
-        },
-        setEnd: (_node: unknown, offset: number) => {
-          end = offset
-        },
-        getBoundingClientRect: () => {
-          const text = node.data.slice(start, end)
-          return {
-            width: new Map<string, number>([
-              ['a', 3],
-              ['b', 5],
-            ]).get(text),
-            height: 9,
-          }
-        },
-      }
+  const doc = { createRange: () => ranges++ }
+  let start = 0
+  let end = 0
+  const range = {
+    setStart: (_node: unknown, offset: number) => {
+      start = offset
     },
+    setEnd: (_node: unknown, offset: number) => {
+      end = offset
+    },
+    getBoundingClientRect: () => ({
+      width: new Map<string, number>([
+        ['a', 3],
+        ['b', 5],
+      ]).get(node.data.slice(start, end)),
+      height: 9,
+    }),
   }
   const styleFor = () => ({
     font: '16px serif',
@@ -87,18 +80,18 @@ test('reuses one range for uncached graphemes and none for cached graphemes', ()
   ] satisfies Omit<ParagraphToken, 'node'>[]
   const withoutNode = ({ kind, text, width, start, end }: ParagraphToken) => ({ kind, text, width, start, end })
   const measured: ParagraphToken[] = []
-  Reflect.apply(appendTextTokens, undefined, [node, measured, widths, doc, styleFor, 'horizontal-tb'])
+  Reflect.apply(appendTextTokens, undefined, [node, measured, widths, styleFor, 'horizontal-tb', range])
   expect(measured.map(withoutNode)).toEqual(expected)
   expect(measured.every((token) => Object.is(token.node, node))).toBe(true)
-  expect(ranges).toBe(1)
+  expect(ranges).toBe(0)
   const cached: ParagraphToken[] = []
-  Reflect.apply(appendTextTokens, undefined, [node, cached, widths, doc, styleFor, 'horizontal-tb'])
+  Reflect.apply(appendTextTokens, undefined, [node, cached, widths, styleFor, 'horizontal-tb', range])
   expect(cached.map(withoutNode)).toEqual(expected)
   expect(cached.every((token) => Object.is(token.node, node))).toBe(true)
-  expect(ranges).toBe(1)
+  expect(ranges).toBe(0)
 })
 
-test('line boxes reuse one range across child and side-note splits', () => {
+test('line boxes reuse their pass range across child and side-note splits', () => {
   let ranges = 0
   const leading = { rects: [{ top: 12, bottom: 18 }] }
   const trailing = { rects: [{ top: 42, bottom: 48 }] }
@@ -114,27 +107,23 @@ test('line boxes reuse one range across child and side-note splits', () => {
   }
   const note = { tagName: 'ASIDE', parentElement: null, rects: [], closest: () => note }
   const children = [leading, note, child, trailing]
-  const document = {
-    createRange: () => {
-      ranges++
-      let selected: typeof children = []
-      let start = 0
-      return {
-        setStart: (_node: unknown, offset: number) => {
-          start = offset
-        },
-        setEndBefore: (node: (typeof children)[number]) => {
-          selected = children.slice(start, children.indexOf(node))
-        },
-        setStartAfter: (node: (typeof children)[number]) => {
-          start = children.indexOf(node) + 1
-        },
-        setEnd: (_node: unknown, offset: number) => {
-          selected = children.slice(start, offset)
-        },
-        getClientRects: () => selected.flatMap((node) => node.rects),
-      }
+  const document = { createRange: () => ranges++ }
+  let selected: typeof children = []
+  let start = 0
+  const range = {
+    setStart: (_node: unknown, offset: number) => {
+      start = offset
     },
+    setEndBefore: (node: (typeof children)[number]) => {
+      selected = children.slice(start, children.indexOf(node))
+    },
+    setStartAfter: (node: (typeof children)[number]) => {
+      start = children.indexOf(node) + 1
+    },
+    setEnd: (_node: unknown, offset: number) => {
+      selected = children.slice(start, offset)
+    },
+    getClientRects: () => selected.flatMap((node) => node.rects),
   }
   const element = {
     ownerDocument: document,
@@ -153,20 +142,20 @@ test('line boxes reuse one range across child and side-note splits', () => {
     paddingBottom: '0',
   }))
   try {
-    expect(Reflect.apply(childLineBoxes, undefined, [element, 2])).toEqual({
+    expect(Reflect.apply(childLineBoxes, undefined, [element, 2, range])).toEqual({
       groups: [{ top: 18, bottom: 28 }],
       boxes: [
         { top: 10, bottom: 16 },
         { top: 40, bottom: 46 },
       ],
     })
-    expect(ranges).toBe(1)
+    expect(ranges).toBe(0)
   } finally {
     Reflect.set(globalThis, 'getComputedStyle', originalComputedStyle)
   }
 })
 
-test('cell text boxes reuse one range for every qualifying text node', () => {
+test('cell text boxes reuse their pass range for every qualifying text node', () => {
   let ranges = 0
   let selected: { rects: { top: number; bottom: number }[] } = { rects: [] }
   const nodes = [
@@ -183,15 +172,13 @@ test('cell text boxes reuse one range for every qualifying text node', () => {
   const iterator = nodes.values()
   const document = {
     createTreeWalker: () => ({ nextNode: () => iterator.next().value }),
-    createRange: () => {
-      ranges++
-      return {
-        selectNodeContents: (node: (typeof nodes)[number]) => {
-          selected = node
-        },
-        getClientRects: () => selected.rects,
-      }
+    createRange: () => ranges++,
+  }
+  const range = {
+    selectNodeContents: (node: (typeof nodes)[number]) => {
+      selected = node
     },
+    getClientRects: () => selected.rects,
   }
   const table = { ownerDocument: document }
   const ancestors = new Map<string, unknown>([
@@ -203,13 +190,13 @@ test('cell text boxes reuse one range for every qualifying text node', () => {
   const originalNodeFilter = globalThis.NodeFilter
   Reflect.set(globalThis, 'NodeFilter', { SHOW_TEXT: 4 })
   try {
-    expect(Reflect.apply(cellTextBoxes, undefined, [{}, table, 2])).toEqual([
+    expect(Reflect.apply(cellTextBoxes, undefined, [{}, table, 2, range])).toEqual([
       { top: 10, bottom: 16 },
       { top: 20, bottom: 26 },
       { top: 30, bottom: 36 },
       { top: 40, bottom: 46 },
     ])
-    expect(ranges).toBe(1)
+    expect(ranges).toBe(0)
   } finally {
     Reflect.set(globalThis, 'NodeFilter', originalNodeFilter)
   }

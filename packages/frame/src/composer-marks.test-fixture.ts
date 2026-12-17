@@ -49,7 +49,7 @@ export function expectEmbeddedMarkMeasurement(embeddedMeasure: MarkMeasure): voi
   const previous = globalThis.getComputedStyle
   Reflect.set(globalThis, 'getComputedStyle', () => ({ display: 'inline', position: 'static' }))
   try {
-    expect(embeddedMeasure(block, [{ top: 0, bottom: 10 }], 0)).toEqual([{ first: 'image', last: 'image' }])
+    expect(embeddedMeasure(block, [{ top: 0, bottom: 10 }], 0, document.createRange())).toEqual([{ first: 'image', last: 'image' }])
   } finally {
     Reflect.set(globalThis, 'getComputedStyle', previous)
   }

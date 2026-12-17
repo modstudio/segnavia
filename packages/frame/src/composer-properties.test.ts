@@ -17,8 +17,9 @@ test('a direct child without text contributes its own logical inline box', () =>
       ownerDocument: { createTreeWalker: () => ({ nextNode: () => null }) },
       getBoundingClientRect: () => ({ width: 72, height: 24 }),
     }
-    expect(graphemeInlineExtent(node as unknown as Node, 'horizontal-tb')).toBe(72)
-    expect(graphemeInlineExtent(node as unknown as Node, 'vertical-rl')).toBe(24)
+    const range = {} as Range
+    expect(graphemeInlineExtent(node as unknown as Node, 'horizontal-tb', range)).toBe(72)
+    expect(graphemeInlineExtent(node as unknown as Node, 'vertical-rl', range)).toBe(24)
   } finally {
     Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, value: previous })
   }

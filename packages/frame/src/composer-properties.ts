@@ -5,6 +5,7 @@ import { measuredProperties, propertyCssValue } from './composer-properties-poli
 import { blockSubject, type SourceGeometry, type StagedSource, stagedSourceExcluded } from './composer-source-staging.ts'
 
 type LineBoxes = (element: HTMLElement) => readonly unknown[]
+type Measurer = (element: HTMLElement, writingMode: string, lineBoxes: LineBoxes, range: Range) => number
 
 export function directMeasurementNodes(element: HTMLElement): Node[] {
   const nodes = Array.from(element.childNodes).filter(
@@ -13,7 +14,7 @@ export function directMeasurementNodes(element: HTMLElement): Node[] {
   return nodes.length > 0 ? nodes : [element]
 }
 
-export function graphemeInlineExtent(node: Node, writingMode: string): number {
+export function graphemeInlineExtent(node: Node, writingMode: string, range: Range): number {
   const owner = node.ownerDocument
   if (!owner) return 0
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -29,7 +30,6 @@ export function graphemeInlineExtent(node: Node, writingMode: string): number {
   let total = 0
   for (const text of texts) {
     for (const part of segmenter.segment(text.data)) {
-      const range = owner.createRange()
       range.setStart(text, part.index)
       range.setEnd(text, part.index + part.segment.length)
       total += logicalExtent(range.getBoundingClientRect(), writingMode, 'inline')
@@ -38,8 +38,8 @@ export function graphemeInlineExtent(node: Node, writingMode: string): number {
   return total
 }
 
-export function maxContentInlineChildren(element: HTMLElement, writingMode: string): number {
-  return Math.max(0, ...directMeasurementNodes(element).map((node) => graphemeInlineExtent(node, writingMode)))
+export function maxContentInlineChildren(element: HTMLElement, writingMode: string, _lineBoxes: LineBoxes, range: Range): number {
+  return Math.max(0, ...directMeasurementNodes(element).map((node) => graphemeInlineExtent(node, writingMode, range)))
 }
 
 export function measuredBlockExtent(element: HTMLElement, writingMode: string): number {
@@ -50,17 +50,17 @@ export function measuredLineCount(element: HTMLElement, _writingMode: string, li
   return lineBoxes(element).length
 }
 
-export const MEASURERS: Record<MeasureKind, (element: HTMLElement, writingMode: string, lineBoxes: LineBoxes) => number> = {
+export const MEASURERS: Record<MeasureKind, Measurer> = {
   'max-content-inline:children': maxContentInlineChildren,
   block: measuredBlockExtent,
   'line-count': measuredLineCount,
 }
 
-export function measuredValue(element: HTMLElement, kind: MeasureKind, lineBoxes: LineBoxes): number {
-  return Math.max(0, MEASURERS[kind](element, getComputedStyle(element).writingMode, lineBoxes))
+export function measuredValue(element: HTMLElement, kind: MeasureKind, lineBoxes: LineBoxes, range: Range): number {
+  return Math.max(0, MEASURERS[kind](element, getComputedStyle(element).writingMode, lineBoxes, range))
 }
 
-export function measurePropertyElement(element: HTMLElement, lineBoxes: LineBoxes): MeasuredProperty {
+export function measurePropertyElement(element: HTMLElement, lineBoxes: LineBoxes, range: Range): MeasuredProperty {
   const authored = element.getAttribute('data-measure') ?? ''
   const model = MEASURE_KIND_MODEL[authored as MeasureKind]
   const measure = MEASURERS[authored as MeasureKind]
@@ -71,7 +71,7 @@ export function measurePropertyElement(element: HTMLElement, lineBoxes: LineBoxe
   const id = blockSubject(element)
   if (!id)
     throw new Error('data-measure has no identified block subject; add data-segnavia-id to it or a block ancestor to clear this refusal')
-  const value = measuredValue(element, kind, lineBoxes)
+  const value = measuredValue(element, kind, lineBoxes, range)
   return { id, name, kind, value: kind === 'line-count' ? Math.round(value) : Math.round(value * 10_000) / 10_000, unit: model.unit }
 }
 
@@ -104,20 +104,29 @@ export function propertySources(
 
 export function measureSourcePropertiesImplementation(
   root: ParentNode,
-  geometry: (name: string | null | undefined) => SourceGeometry,
-  defaultDirection: string,
-  defaultLang: string,
+  options: {
+    geometry: (name: string | null | undefined) => SourceGeometry
+    defaultDirection: string
+    defaultLang: string
+  },
   lineBoxes: LineBoxes,
+  range: Range,
 ): MeasuredProperty[] {
-  const { ordinary, temporary } = propertySources(root, geometry, defaultDirection, defaultLang, '[data-measure]')
+  const { ordinary, temporary } = propertySources(
+    root,
+    options.geometry,
+    options.defaultDirection,
+    options.defaultLang,
+    '[data-measure]',
+  )
   const results: MeasuredProperty[] = []
   for (const element of ordinary) {
-    const result = measurePropertyElement(element, lineBoxes)
+    const result = measurePropertyElement(element, lineBoxes, range)
     element.style.setProperty(result.name, propertyCssValue(result))
     results.push(result)
   }
   for (const entry of temporary) {
-    const result = measurePropertyElement(entry.fitted, lineBoxes)
+    const result = measurePropertyElement(entry.fitted, lineBoxes, range)
     entry.source.style.setProperty(result.name, propertyCssValue(result))
     results.push(result)
   }

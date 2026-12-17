@@ -255,11 +255,15 @@ function paragraphRewriteForFact(
   cache: Map<string, number>,
   hyphenWidths: Map<string, number>,
   reusable: Map<string, ParagraphRewrite>,
-  styleFor: typeof getComputedStyle,
-  planLines: typeof planParagraphLinesWith,
-  breakForLines: typeof breakLines,
-  pointsForWord: typeof hyphenationPoints,
+  planning: {
+    styleFor: typeof getComputedStyle
+    planLines: typeof planParagraphLinesWith
+    breakForLines: typeof breakLines
+    pointsForWord: typeof hyphenationPoints
+  },
+  range: Range,
 ): ParagraphRewrite | undefined {
+  const { styleFor, planLines, breakForLines, pointsForWord } = planning
   const { paragraph, previous, inlineSize, style, composition, composer } = fact
   if (!composesParagraph(style.textAlign, composer)) return undefined
   const original = Array.from(paragraph.childNodes)
@@ -281,7 +285,7 @@ function paragraphRewriteForFact(
   let source = reuseKey ? reusable.get(reuseKey) : undefined
   let tokens: ParagraphToken[] = []
   if (!source) {
-    tokens = measuredTokens(paragraph, cache, doc, styleFor)
+    tokens = measuredTokens(paragraph, cache, styleFor, range)
     if (paragraph.childElementCount > 0) {
       reuseKey = structuredParagraphReuseKey(paragraph, reuseFacts, tokens)
       source = reusable.get(reuseKey)
@@ -341,11 +345,11 @@ export function composeParagraphs(
   breakForLines: typeof breakLines,
   pointsForWord: typeof hyphenationPoints,
   measureContent: typeof contentInlineSize,
-  identityAttribute: string,
-  continuationAttribute: string,
-  variableValueAttribute: string,
+  attributes: { identity: string; continuation: string; variableValue: string },
+  range: Range,
   composedHjViolations: Map<Element, ComposedHjViolation> = new Map(),
 ): void {
+  const { identity: identityAttribute, variableValue: variableValueAttribute } = attributes
   const cache = new Map<string, number>()
   const hyphenWidths = new Map<string, number>()
   const paragraphs = root.querySelectorAll('p')
@@ -360,7 +364,15 @@ export function composeParagraphs(
   const rewrites: ParagraphRewrite[] = []
   const reusable = new Map<string, ParagraphRewrite>()
   for (const fact of changedFacts) {
-    const rewrite = paragraphRewriteForFact(fact, doc, cache, hyphenWidths, reusable, styleFor, planLines, breakForLines, pointsForWord)
+    const rewrite = paragraphRewriteForFact(
+      fact,
+      doc,
+      cache,
+      hyphenWidths,
+      reusable,
+      { styleFor, planLines, breakForLines, pointsForWord },
+      range,
+    )
     if (rewrite) rewrites.push(rewrite)
   }
   for (const rewrite of rewrites) {
@@ -376,9 +388,8 @@ export function composeParagraphs(
         lines,
         doc,
         direction,
-        identityAttribute,
-        continuationAttribute,
-        variableValueAttribute,
+        attributes,
+        range,
       )
     }
   }

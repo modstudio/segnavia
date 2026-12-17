@@ -87,20 +87,28 @@ function layoutInkRect(
   document: Document,
   value: Range | Node | string,
   elements: readonly Element[],
-  graphemeExtent: typeof graphemeInlineExtent,
-  excess: typeof inkExcess,
+  measurements: { graphemeExtent: typeof graphemeInlineExtent; excess: typeof inkExcess },
+  measuringRange: Range,
 ): DOMRect {
   const range = layoutRange(document, value, elements)
   const box = range.getBoundingClientRect()
   const node = layoutMeasurementNode(range, value)
   const element = (node?.nodeType === 1 ? node : node?.parentElement) as HTMLElement | undefined
   const writingMode = element ? getComputedStyle(element).writingMode : 'horizontal-tb'
-  const inline = node ? graphemeExtent(node, writingMode) : logicalExtent(box, writingMode, 'inline')
-  const overflow = element ? excess(element) : { block: 0, inline: 0 }
+  const inline = node ? measurements.graphemeExtent(node, writingMode, measuringRange) : logicalExtent(box, writingMode, 'inline')
+  const overflow = element ? measurements.excess(element) : { block: 0, inline: 0 }
   const vertical = writingMode.startsWith('vertical')
   const width = vertical ? box.width + overflow.block : Math.max(box.width, inline) + overflow.inline
   const height = vertical ? Math.max(box.height, inline) + overflow.inline : box.height + overflow.block
   return new DOMRect(box.left, box.top, width, height)
+}
+
+function layoutRuntimeMeasurementState(document: Document) {
+  return {
+    reports: [] as { check: 'layout-report'; subject: string; message: string }[],
+    completed: new Set<LayoutPhase>(),
+    measuringRange: document.createRange(),
+  }
 }
 
 export function installLayoutRuntime(
@@ -115,10 +123,9 @@ export function installLayoutRuntime(
   graphemeExtent: typeof graphemeInlineExtent = graphemeInlineExtent,
   excess: typeof inkExcess = inkExcess,
 ): SegnaviaLayoutRuntime {
-  const reports: { check: 'layout-report'; subject: string; message: string }[] = []
-  const completed = new Set<LayoutPhase>()
+  const { reports, completed, measuringRange } = layoutRuntimeMeasurementState(document)
 
-  const lineBoxes = (element: Element): MeasuredLineBox[] => measureLines(element, element.getBoundingClientRect().top)
+  const lineBoxes = (element: Element): MeasuredLineBox[] => measureLines(element, element.getBoundingClientRect().top, measuringRange)
 
   const runtime: SegnaviaLayoutRuntime = {
     define(implementation) {
@@ -147,7 +154,7 @@ export function installLayoutRuntime(
         const context: LayoutContext = {
           page: document.documentElement,
           elements,
-          ink: (value) => layoutInkRect(document, value, elements, graphemeExtent, excess),
+          ink: (value) => layoutInkRect(document, value, elements, { graphemeExtent, excess }, measuringRange),
           lineBoxes,
           report(data) {
             if (reports.length >= reportLimits.issues) return
@@ -201,7 +208,7 @@ export function layoutRuntimeScript(scripts: readonly LoadedLayoutScript[]): str
     )
     .join('\n')
   const serializedRegistrations = JSON.stringify(registrations).replace(/</g, '\\u003c')
-  return `${embeddedComposerMeasureFunctions()}\n${embeddedInkFunctions()}\n${embedFunction('graphemeInlineExtent', graphemeInlineExtent)}\n${embedFunction('layoutRange', layoutRange)}\n${embedFunction('layoutMeasurementNode', layoutMeasurementNode)}\n${embedFunction('layoutInkRect', layoutInkRect)}\n${embedFunction('boundedLayoutText', boundedLayoutText)}\n${embedFunction('installLayoutRuntime', installLayoutRuntime)}\ninstallLayoutRuntime(window,document,setTimeout,clearTimeout,${LAYOUT_PHASE_TIMEOUT_MS},${serializedRegistrations},{issues:${PREFLIGHT_ISSUES_PER_CHECK},subject:${PREFLIGHT_SUBJECT_LIMIT},message:${PREFLIGHT_MESSAGE_LIMIT}},measureLineBoxes,graphemeInlineExtent,inkExcess);\n${definitions}`
+  return `${embeddedComposerMeasureFunctions()}\n${embeddedInkFunctions()}\n${embedFunction('graphemeInlineExtent', graphemeInlineExtent)}\n${embedFunction('layoutRange', layoutRange)}\n${embedFunction('layoutMeasurementNode', layoutMeasurementNode)}\n${embedFunction('layoutInkRect', layoutInkRect)}\n${embedFunction('layoutRuntimeMeasurementState', layoutRuntimeMeasurementState)}\n${embedFunction('boundedLayoutText', boundedLayoutText)}\n${embedFunction('installLayoutRuntime', installLayoutRuntime)}\ninstallLayoutRuntime(window,document,setTimeout,clearTimeout,${LAYOUT_PHASE_TIMEOUT_MS},${serializedRegistrations},{issues:${PREFLIGHT_ISSUES_PER_CHECK},subject:${PREFLIGHT_SUBJECT_LIMIT},message:${PREFLIGHT_MESSAGE_LIMIT}},measureLineBoxes,graphemeInlineExtent,inkExcess);\n${definitions}`
 }
 
 export function withLayoutScripts(html: string, nonce: string, scripts: readonly LoadedLayoutScript[]): string {
