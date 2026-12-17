@@ -205,6 +205,7 @@ export const NON_DRAWING_INPUTS = [
   'packages/layout/src/page-mark-range.ts',
   'packages/layout/src/plan-save-refusals.ts',
   'packages/render/src/asset-refusal.ts',
+  'packages/render/src/composition-wait.ts',
   'packages/render/src/deck-render-option-schemas.ts',
   'packages/render/src/deck-video-option-schema.ts',
   'packages/render/src/errors.ts',
