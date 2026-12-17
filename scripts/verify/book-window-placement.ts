@@ -68,10 +68,17 @@ export async function verifyBookWindowPlacement(renderer: Renderer, work: string
   await verifyAuthorColumnWindows(renderer, work, check)
 }
 
+function authorColumnHtml(contents: string, nested: boolean, direct: boolean): string {
+  if (nested) return '<section><div class="columns"><div class="columns">nested</div></div></section>'
+  if (direct) return `<section class="columns">${contents}</section>`
+  return `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>`
+}
+
 function authorColumnDocument(
   scale: boolean,
   hebrew: boolean,
   nested = false,
+  direct = false,
 ): { document: DocumentInput; markers: string[]; headings: string[] } {
   const markers = Array.from({ length: 80 }, (_, index) => `ENTRY_${String(index + 1).padStart(3, '0')}`)
   const headings = ['HEADING_1', 'HEADING_2', 'HEADING_3', 'HEADING_4']
@@ -105,9 +112,7 @@ function authorColumnDocument(
             children: [
               {
                 type: 'flow',
-                html: nested
-                  ? '<section><div class="columns"><div class="columns">nested</div></div></section>'
-                  : `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>`,
+                html: authorColumnHtml(contents, nested, direct),
               },
             ],
           },
@@ -165,10 +170,26 @@ async function verifyAuthorColumnCase(
   )
 }
 
+async function verifyDirectAuthorColumnFlowChild(renderer: Renderer, work: string, check: Check): Promise<void> {
+  const fixture = authorColumnDocument(false, false, false, true)
+  const file = path.join(work, 'book-window-placement-author-columns-direct.pdf')
+  writeFileSync(file, await renderer.bookPdf(fixture.document, { effects: false }))
+  const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
+  const positions = fixture.markers.map((marker) => text.indexOf(marker))
+  const wrong = fixture.markers.filter((marker, index) => text.split(marker).length - 1 !== 1 || positions[index] === -1)
+  const ordered = positions.every((position, index) => index === 0 || position > (positions[index - 1] ?? -1))
+  check(
+    'a direct flow child with CSS column-count and no data-columns prints every entry once in reading order',
+    wrong.length === 0 && ordered,
+    JSON.stringify({ wrong, ordered }),
+  )
+}
+
 async function verifyAuthorColumnWindows(renderer: Renderer, work: string, check: Check): Promise<void> {
   await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: false })
   await verifyAuthorColumnCase(renderer, work, check, { scale: true, hebrew: false })
   await verifyAuthorColumnCase(renderer, work, check, { scale: false, hebrew: true })
+  await verifyDirectAuthorColumnFlowChild(renderer, work, check)
   const nested = authorColumnDocument(false, false, true).document
   let refusal = ''
   try {
