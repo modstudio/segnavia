@@ -85,6 +85,17 @@ test('a window view is size-contained so print cannot fragment it again', () => 
   expect(view.style.cssText).toContain('block-size:720px')
 })
 
+test('an author column window includes its painted offset', () => {
+  const view = createWindowView(
+    { createElement: (tag: string) => new PlacementElement(tag) },
+    { start: 0, end: 100, flow: 'body', top: 0, column: 1, columns: 2 },
+    200,
+    20,
+    35,
+  )
+  expect(view.style.cssText).toContain('inset-inline-start:255px')
+})
+
 test('a window keeps its first block at its galley offset', () => {
   expect(correctedWindowSpacer(24, 30, 30)).toBe(24)
 })

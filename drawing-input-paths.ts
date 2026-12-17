@@ -15,6 +15,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/bridge-slot-fit.ts',
   'packages/frame/src/bridge.ts',
   'packages/frame/src/composer-axis-policy.ts',
+  'packages/frame/src/composer-column-containers.ts',
   'packages/frame/src/composer-decoration.ts',
   'packages/frame/src/composer-dress.ts',
   'packages/frame/src/composer-fill-policy.ts',

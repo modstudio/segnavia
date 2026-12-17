@@ -45,6 +45,85 @@ export async function verifyBookWindowPlacement(renderer: Renderer, work: string
     JSON.stringify({ missing, text }),
   )
   await verifyScaledWrapperWindows(renderer, work, check)
+  await verifyAuthorColumnWindows(renderer, work, check)
+}
+
+function authorColumnDocument(scale: boolean, hebrew: boolean): { document: DocumentInput; markers: string[]; headings: string[] } {
+  const markers = Array.from({ length: 80 }, (_, index) => `ENTRY_${String(index + 1).padStart(3, '0')}`)
+  const headings = ['HEADING_1', 'HEADING_2', 'HEADING_3', 'HEADING_4']
+  const contents = markers
+    .map((marker, index) => {
+      const heading = index % 20 === 0 ? `<h2>${headings[index / 20]}</h2>` : ''
+      return `${heading}<div class="group"><div>${marker}</div><div>kept detail ${String(index + 1)}</div></div>`
+    })
+    .join('')
+  const scaleRule = scale ? 'inline-size:121.565%;transform:scale(0.8226);transform-origin:top left;' : ''
+  const document: DocumentInput = {
+    type: 'document',
+    kind: 'book',
+    metadata: { title: 'Author column windows' },
+    mode: 'paginated',
+    ...(hebrew ? { lang: 'he' } : {}),
+    page: { paper: 'letter', margin: { blockStart: 18, blockEnd: 18, inlineStart: 20, inlineEnd: 20 } },
+    style: {
+      css:
+        `.wrapper{${scaleRule}}.columns{column-count:2;column-gap:24px}` +
+        '.columns h2{column-span:all;margin:8px 0 4px;background:#000;color:#fff}.group{break-inside:avoid;line-height:18px}',
+    },
+    children: [
+      {
+        type: 'division',
+        name: 'body',
+        children: [
+          {
+            type: 'section',
+            title: 'Columns',
+            children: [
+              { type: 'flow', html: `<section class="wrapper"><div class="columns" data-columns="2">${contents}</div></section>` },
+            ],
+          },
+        ],
+      },
+    ],
+  }
+  return { document, markers, headings }
+}
+
+async function verifyAuthorColumnCase(renderer: Renderer, work: string, check: Check, scale: boolean, hebrew: boolean): Promise<void> {
+  const fixture = authorColumnDocument(scale, hebrew)
+  const name = `book-window-placement-author-columns${scale ? '-scaled' : ''}${hebrew ? '-hebrew' : ''}`
+  const file = path.join(work, `${name}.pdf`)
+  writeFileSync(file, await renderer.bookPdf(fixture.document, { effects: false }))
+  const text = execFileSync('pdftotext', [file, '-'], { encoding: 'utf8' })
+  const counts = fixture.markers.map((marker) => text.split(marker).length - 1)
+  const positions = fixture.markers.map((marker) => text.indexOf(marker))
+  const ordered = positions.every((position, index) => position >= 0 && (index === 0 || position > (positions[index - 1] ?? -1)))
+  const headings = fixture.headings.filter((heading) => text.split(heading).length - 1 !== 1)
+  check(
+    `${scale ? 'scaled ' : ''}${hebrew ? 'Hebrew ' : ''}author columns print every entry once in reading order with spanning headings`,
+    counts.every((count) => count === 1) && ordered && headings.length === 0,
+    JSON.stringify({ wrong: fixture.markers.filter((_, index) => counts[index] !== 1), ordered, headings }),
+  )
+}
+
+async function verifyAuthorColumnWindows(renderer: Renderer, work: string, check: Check): Promise<void> {
+  await verifyAuthorColumnCase(renderer, work, check, false, false)
+  await verifyAuthorColumnCase(renderer, work, check, true, false)
+  await verifyAuthorColumnCase(renderer, work, check, false, true)
+  const nested = authorColumnDocument(false, false).document
+  const flow = nested.children[0]?.children[0]?.children[0]
+  if (flow?.type === 'flow') flow.html = '<div class="columns"><div class="columns">nested</div></div>'
+  let refusal = ''
+  try {
+    await renderer.bookPdf(nested, { effects: false })
+  } catch (error) {
+    refusal = error instanceof Error ? error.message : String(error)
+  }
+  check(
+    'nested author columns refuse with the inner element and column-count remedy',
+    refusal.includes('div.columns has column-count: 2 inside div.columns') && refusal.includes('remove the inner column-count'),
+    refusal,
+  )
 }
 
 // A scaled wrapper lays out taller than it paints. Printing must not fragment a window's clone

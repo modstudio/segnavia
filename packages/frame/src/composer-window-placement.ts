@@ -226,11 +226,12 @@ export function createWindowView<View extends WindowViewElement>(
   window: PlacedWindow,
   width: number,
   columnGap: number,
+  offset = 0,
 ): View {
   const view = document.createElement('div')
   view.setAttribute('data-segnavia-window', '')
   for (const [name, value] of Object.entries(window)) view.setAttribute(`data-${name}`, String(value))
-  const inlineStart = window.column * (width + columnGap)
+  const inlineStart = offset + window.column * (width + columnGap)
   view.style.cssText =
     `${composedViewportStyle()}inset-block-start:${String(window.top)}px;` +
     `inset-inline-start:${String(inlineStart)}px;inline-size:${String(width)}px;` +
@@ -238,11 +239,11 @@ export function createWindowView<View extends WindowViewElement>(
   return view
 }
 
-export function positionWindowClone(clone: HTMLElement, start: number, inlineSize: number): void {
+export function positionWindowClone(clone: HTMLElement, start: number, inlineSize: number, inlineOffset = 0): void {
   clone.style.position = 'absolute'
   clone.style.visibility = 'visible'
   clone.style.insetBlockStart = `${String(-start)}px`
-  clone.style.insetInlineStart = '0'
+  clone.style.insetInlineStart = `${String(-inlineOffset)}px`
   clone.style.inlineSize = `${String(inlineSize)}px`
 }
 

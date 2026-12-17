@@ -1,0 +1,246 @@
+import { embedFunction } from '@segnavia/html'
+
+export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
+
+import type { MeasuredLineBox } from './composer-measure.ts'
+
+export interface AuthorColumnRun {
+  start: number
+  end: number
+  columns: number
+}
+
+export interface AuthorColumnGeometry {
+  flow: Element
+  block: Element
+  container: HTMLElement
+  columns: number
+  gap: number
+  scale: number
+  segments: Box[]
+}
+
+export interface AuthorColumnPlacement {
+  offset: number
+  width: number
+  gap: number
+}
+
+interface Box {
+  top: number
+  bottom: number
+}
+
+export function authorColumnCount(columnCount: string, dataColumns: string | null): number {
+  const computed = Number.parseInt(columnCount, 10)
+  if (Number.isInteger(computed) && computed > 1) return computed
+  return Number.parseInt(dataColumns ?? '', 10)
+}
+
+export function authorColumnGap(columnGap: string, fontSize: string): number {
+  if (columnGap === 'normal') return Number.parseFloat(fontSize) || 0
+  return Number.parseFloat(columnGap) || 0
+}
+
+export function authorColumnWidth(contentWidth: number, columns: number, gap: number): number {
+  return (contentWidth - (columns - 1) * gap) / columns
+}
+
+export function uniformTransformScale(transform: string): number | undefined {
+  if (transform === 'none') return 1
+  const match = /^matrix\(([^)]+)\)$/.exec(transform)
+  if (!match) return undefined
+  const values = match[1]?.split(',').map(Number)
+  if (values?.length !== 6 || values.some((value) => !Number.isFinite(value))) return undefined
+  const [a, b, c, d] = values
+  if (a === undefined || b === undefined || c === undefined || d === undefined) return undefined
+  if (a <= 0 || Math.abs(a - d) > 0.000_001 || Math.abs(b) > 0.000_001 || Math.abs(c) > 0.000_001) return undefined
+  return a
+}
+
+export function measuredAuthorColumnRuns(
+  lines: readonly MeasuredLineBox[],
+  container: Box,
+  spanners: readonly Box[],
+  columns: number,
+): AuthorColumnRun[] {
+  const indexes = lines.flatMap((line, index) => {
+    const middle = (line.top + line.bottom) / 2
+    const inside = middle >= container.top - 0.5 && middle <= container.bottom + 0.5
+    const spanning = spanners.some((box) => middle >= box.top - 0.5 && middle <= box.bottom + 0.5)
+    return inside && !spanning ? [index] : []
+  })
+  const runs: AuthorColumnRun[] = []
+  for (const index of indexes) {
+    const previous = runs.at(-1)
+    if (previous?.end === index) previous.end = index + 1
+    else runs.push({ start: index, end: index + 1, columns })
+  }
+  return runs
+}
+
+function columnElementName(element: Element): string {
+  const tag = element.tagName.toLowerCase()
+  const id = element.getAttribute('id')
+  const firstClass = (element.getAttribute('class') ?? '').trim().split(/\s+/)[0]
+  return `${tag}${id ? `#${id}` : firstClass ? `.${firstClass}` : ''}`
+}
+
+function definiteBlockSize(element: Element): boolean {
+  return element.computedStyleMap().get('block-size')?.toString() !== 'auto'
+}
+
+function contentInlineSize(element: HTMLElement, style: CSSStyleDeclaration, scale: number): number {
+  const borderBox = element.getBoundingClientRect().width / scale
+  const edges = ['borderInlineStartWidth', 'borderInlineEndWidth', 'paddingInlineStart', 'paddingInlineEnd'] as const
+  return borderBox - edges.reduce((sum, edge) => sum + (Number.parseFloat(style[edge]) || 0), 0)
+}
+
+function ancestorScale(container: Element, flow: Element): number {
+  let scale = 1
+  for (let ancestor = container.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    const transform = getComputedStyle(ancestor).transform
+    const held = uniformTransformScale(transform)
+    if (held === undefined) {
+      throw new Error(
+        `${columnElementName(ancestor)} has a transform that is not a uniform scale and translation; remove that element's transform to clear this refusal.`,
+      )
+    }
+    scale *= held
+    if (ancestor === flow) break
+  }
+  return scale
+}
+
+function spannersFor(container: HTMLElement): HTMLElement[] {
+  const spanners: HTMLElement[] = []
+  for (const descendant of container.querySelectorAll<HTMLElement>('*')) {
+    if (getComputedStyle(descendant).columnSpan !== 'all') continue
+    if (descendant.parentElement !== container) {
+      throw new Error(
+        `${columnElementName(descendant)} has column-span: all but is not a direct child of ${columnElementName(container)}; move it directly into the column container or remove column-span to clear this refusal.`,
+      )
+    }
+    spanners.push(descendant)
+  }
+  return spanners
+}
+
+function prepareColumnContainer(
+  container: HTMLElement,
+  block: Element,
+  flow: Element,
+  columns: number,
+  property: 'column-count' | 'data-columns',
+): AuthorColumnGeometry {
+  const style = getComputedStyle(container)
+  if (columns > 12) {
+    throw new Error(
+      `${columnElementName(container)} has ${property}: ${String(columns)}; reduce ${property} to an integer from 1 to 12 to clear this refusal.`,
+    )
+  }
+  if (style.columnFill === 'auto' && definiteBlockSize(container)) {
+    throw new Error(
+      `${columnElementName(container)} has column-fill: auto with a definite block-size; use column-fill: balance or remove the definite block-size to clear this refusal.`,
+    )
+  }
+  if (style.columnRuleStyle !== 'none' && (Number.parseFloat(style.columnRuleWidth) || 0) > 0) {
+    throw new Error(`${columnElementName(container)} has a column-rule; remove column-rule to clear this refusal.`)
+  }
+  const scale = ancestorScale(container, flow)
+  const gap = authorColumnGap(style.columnGap, style.fontSize)
+  const fullWidth = contentInlineSize(container, style, scale)
+  const width = authorColumnWidth(fullWidth, columns, gap)
+  const spanners = spannersFor(container)
+  container.style.columnCount = '1'
+  const edgeSize = style.boxSizing === 'border-box' ? container.getBoundingClientRect().width / scale - fullWidth : 0
+  container.style.inlineSize = `${String(width + edgeSize)}px`
+  for (const spanner of spanners) spanner.style.marginInlineEnd = `${String(-(fullWidth - width))}px`
+  return { flow, block, container, columns, gap, scale, segments: [] }
+}
+
+export function prepareAuthorColumnContainers(flow: Element, block: Element, records: AuthorColumnGeometry[]): void {
+  const containers: { element: HTMLElement; columns: number; property: 'column-count' | 'data-columns' }[] = []
+  for (const element of block.querySelectorAll<HTMLElement>('*')) {
+    const style = getComputedStyle(element)
+    const columns = authorColumnCount(style.columnCount, element.getAttribute('data-columns'))
+    const computedCount = Number.parseInt(style.columnCount, 10)
+    if (columns > 1) {
+      const property = Number.isInteger(computedCount) && computedCount > 1 ? 'column-count' : 'data-columns'
+      containers.push({ element, columns, property })
+    }
+  }
+  for (const candidate of containers) {
+    const parent = containers.find((held) => held.element !== candidate.element && held.element.contains(candidate.element))
+    if (parent) {
+      throw new Error(
+        `${columnElementName(candidate.element)} has ${candidate.property}: ${String(candidate.columns)} inside ${columnElementName(parent.element)}; remove the inner ${candidate.property} or move it outside the outer column container to clear this refusal.`,
+      )
+    }
+  }
+  for (const candidate of containers) {
+    if (!records.some((record) => record.container === candidate.element)) {
+      records.push(prepareColumnContainer(candidate.element, block, flow, candidate.columns, candidate.property))
+    }
+  }
+}
+
+export function measureAuthorColumnRuns(
+  block: Element,
+  lines: readonly MeasuredLineBox[],
+  origin: number,
+  records: AuthorColumnGeometry[],
+): AuthorColumnRun[] {
+  const runs: AuthorColumnRun[] = []
+  for (const record of records) {
+    if (record.block !== block) continue
+    const rect = record.container.getBoundingClientRect()
+    const spanners = Array.from(record.container.children).flatMap((child) => {
+      if (getComputedStyle(child).columnSpan !== 'all') return []
+      const box = child.getBoundingClientRect()
+      return [{ top: box.top - origin, bottom: box.bottom - origin }]
+    })
+    const measured = measuredAuthorColumnRuns(lines, { top: rect.top - origin, bottom: rect.bottom - origin }, spanners, record.columns)
+    record.segments = measured.map((run) => ({ top: lines[run.start]?.top ?? 0, bottom: lines[run.end - 1]?.bottom ?? 0 }))
+    runs.push(...measured)
+  }
+  return runs.sort((left, right) => left.start - right.start)
+}
+
+export function authorColumnWindowPlacement(
+  records: readonly AuthorColumnGeometry[],
+  flow: Element,
+  window: { start: number; end: number; columns: number },
+): AuthorColumnPlacement | undefined {
+  const record = records.find(
+    (candidate) =>
+      candidate.flow === flow &&
+      candidate.columns === window.columns &&
+      candidate.segments.some((segment) => window.end > segment.top && window.start < segment.bottom),
+  )
+  if (!record) return undefined
+  const flowRect = flow.getBoundingClientRect()
+  const rect = record.container.getBoundingClientRect()
+  const direction = getComputedStyle(flow).direction
+  const offset = direction === 'rtl' ? flowRect.right - rect.right : rect.left - flowRect.left
+  return { offset, width: rect.width, gap: record.gap * record.scale }
+}
+
+export function embeddedComposerColumnContainerFunctions(): string {
+  return [
+    embedFunction('authorColumnCount', authorColumnCount),
+    embedFunction('authorColumnGap', authorColumnGap),
+    embedFunction('authorColumnWidth', authorColumnWidth),
+    embedFunction('uniformTransformScale', uniformTransformScale),
+    embedFunction('measuredAuthorColumnRuns', measuredAuthorColumnRuns),
+    embedFunction('columnElementName', columnElementName),
+    embedFunction('definiteBlockSize', definiteBlockSize),
+    embedFunction('contentInlineSize', contentInlineSize),
+    embedFunction('ancestorScale', ancestorScale),
+    embedFunction('spannersFor', spannersFor),
+    embedFunction('prepareColumnContainer', prepareColumnContainer),
+    embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
+    embedFunction('measureAuthorColumnRuns', measureAuthorColumnRuns),
+    embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
+  ].join('\n')
+}
