@@ -1,5 +1,18 @@
 # @segnavia/frame
 
+## 0.67.3
+
+### Patch Changes
+
+- edcebbf: Compose Books and printed pages with one measuring Range per measuring pass instead of one per measured element, table cell and text node, so long documents compose faster with identical output.
+
+  Format raises the image and cover drawing versions because composer drawing inputs changed, with no visual change.
+
+- Updated dependencies [edcebbf]
+  - @segnavia/format@0.67.3
+  - @segnavia/html@0.67.3
+  - @segnavia/layout@0.67.3
+
 ## 0.67.2
 
 ### Patch Changes
