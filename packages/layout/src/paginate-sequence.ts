@@ -1,6 +1,7 @@
 import {
   boundsRefusal,
   columnRefusal,
+  columnRunsRefusal,
   isFront,
   makeBlank,
   needsOpeningBlank,
@@ -84,6 +85,7 @@ export const PAGINATE_SEQUENCE_FUNCTIONS = [
   sequencePageHeight,
   notesOnlyOpeningPage,
   columnRefusal,
+  columnRunsRefusal,
   pagesRefusal,
   boundsRefusal,
   isFront,

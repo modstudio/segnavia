@@ -27,6 +27,33 @@ test('a measured block accepts optional keep-together line runs', () => {
   ).toEqual([{ start: 0, end: 2 }])
 })
 
+test('a measured block accepts ordered column runs within its lines', () => {
+  const measured = {
+    kind: 'text' as const,
+    tag: 'section',
+    position: { chapter: 1, block: 2 },
+    lines: [
+      { top: 0, bottom: 10 },
+      { top: 10, bottom: 20 },
+      { top: 20, bottom: 30 },
+    ],
+  }
+  expect(PaginateBlock.parse({ ...measured, columnRuns: [{ start: 0, end: 2, columns: 2 }] }).columnRuns).toEqual([
+    { start: 0, end: 2, columns: 2 },
+  ])
+  for (const columnRuns of [
+    [{ start: 1, end: 1, columns: 2 }],
+    [{ start: 0, end: 4, columns: 2 }],
+    [
+      { start: 1, end: 3, columns: 2 },
+      { start: 0, end: 1, columns: 3 },
+    ],
+    [{ start: 0, end: 1, columns: 13 }],
+  ]) {
+    expect(PaginateBlock.safeParse({ ...measured, columnRuns }).success).toBe(false)
+  }
+})
+
 test('a measured block accepts the start line of a nested tail keep', () => {
   expect(
     PaginateBlock.parse({

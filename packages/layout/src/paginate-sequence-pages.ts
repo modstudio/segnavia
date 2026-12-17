@@ -21,11 +21,12 @@ export function makeContent(
     placed: PaginateUnit[]
     fragments: PaginatePageNote[]
     lead: number
+    availableHeight?: number | undefined
     planned: Pick<BookPrintedPagePlan, 'parent' | 'face' | 'side'>
   },
 ): PaginateBookPage {
-  const { opener, placed, fragments, lead, planned } = content
-  const layout = paginateColumns(placed, lead)
+  const { opener, placed, fragments, lead, availableHeight, planned } = content
+  const layout = paginateColumns(placed, lead, availableHeight)
   return {
     kind: state.part,
     number: state.pages.length + 1,
@@ -135,6 +136,7 @@ export function paginateFlowing(
         placed: page.placed,
         fragments: page.fragments,
         lead: page.lead,
+        availableHeight: height,
         planned,
       }),
     )

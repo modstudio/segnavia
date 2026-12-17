@@ -88,6 +88,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/slide-print-document.ts',
   'packages/frame/src/svg.ts',
   'packages/html/src/sanitize.ts',
+  'packages/layout/src/balance-columns.ts',
   'packages/layout/src/book-plan-document-numbers.ts',
   'packages/layout/src/book-plan-folios.ts',
   'packages/layout/src/converge-layout.ts',
