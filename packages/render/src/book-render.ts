@@ -56,12 +56,14 @@ export { composedPlanFromTab, lastBookCarrierText } from './book-plan-tab.ts'
 export { continuousBookNeedsScripts, usesKeepWith } from './book-render-support.ts'
 
 export async function awaitBookComposition(tab: Tab, preflight?: ParsedBookPdfOptions['preflight']): Promise<void> {
+  // The render's own bound governs composition.
   await tab.waitForFunction(
     ({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed),
     {
       composed: BOOK_COMPOSED_ATTRIBUTE,
       failed: BOOK_FAILURE_ATTRIBUTE,
     },
+    { timeout: 0 },
   )
   await awaitPreflightReport(tab, preflight)
   const failure = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), BOOK_FAILURE_ATTRIBUTE)

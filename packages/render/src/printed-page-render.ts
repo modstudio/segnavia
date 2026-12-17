@@ -56,12 +56,14 @@ export async function awaitPrintedPageComposition(
   preflight?: ComposedPreflight,
 ): Promise<void> {
   if (!page.printedPages) return
+  // The render's own bound governs composition.
   await tab.waitForFunction(
     ({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed),
     {
       composed: PRINTED_PAGE_COMPOSED_ATTRIBUTE,
       failed: PRINTED_PAGE_FAILURE_ATTRIBUTE,
     },
+    { timeout: 0 },
   )
   await awaitPreflightReport(tab, preflight)
   const failure = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), PRINTED_PAGE_FAILURE_ATTRIBUTE)
