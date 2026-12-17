@@ -51,7 +51,7 @@ import { embeddedComposerInlineOverflowFunctions } from './composer-inline-overf
 import { composerLineLabelConvergenceScript, embeddedComposerLineLabelFunctions } from './composer-line-labels-embed.ts'
 import { embeddedComposerMarginFunctions } from './composer-margin-embed.ts'
 import { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
-import { embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
+import { composerMeasuringPassScript, embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
 import { composerPageReferenceScript } from './composer-page-references.ts'
 import { paragraphComposerScript } from './composer-paragraph.ts'
 import { embeddedPreflightFunctions } from './composer-preflight.ts'
@@ -288,8 +288,7 @@ document.documentElement.setAttribute('data-segnavia-parent-margins',JSON.string
 var columnWidth=function(columns,textWidth,gap){if(columns<=1)return textWidth;return (textWidth-(columns-1)*gap)/columns;};
 var sizeGalleys=function(){var flows=document.querySelectorAll('[data-segnavia-flow]');for(var f=0;f<flows.length;f++){if(flows[f].getAttribute('data-segnavia-kind')==='fixed'||flows[f].getAttribute('data-segnavia-kind')==='templated')continue;var geometry=geometryFor(flows[f].getAttribute('data-page-geometry'));var areas={};var geometryParents=geometry.parents;for(var p=0;p<geometryParents.length;p++)areas[geometryParents[p].name]=geometryParents[p].textArea;var area=flowTextArea(parentsOf(flows[f])||undefined,areas,flowKind(flows[f]),undefined,defaultParentRules);sizeFlowGalley(flows[f],area.width,area.height,config.orphans,config.widows);var blocks=flows[f].children;for(var b=0;b<blocks.length;b++){var columnsAttr=blocks[b].getAttribute('data-columns');if(columnsAttr){var style=getComputedStyle(blocks[b]);var margins=(parseFloat(style.marginInlineStart)||0)+(parseFloat(style.marginInlineEnd)||0);blocks[b].style.boxSizing='border-box';blocks[b].style.inlineSize=(columnWidth(parseInt(columnsAttr,10),area.width,geometry.columnGap)-margins)+'px';}var refs=blocks[b].querySelectorAll('a[href^="#"]');for(var r=0;r<refs.length;r++){var note=document.querySelector('[data-segnavia-note="'+refs[r].getAttribute('href').slice(1)+'"]');if(note){note.style.inlineSize=area.width+'px';note.style.setProperty('--segnavia-text-height',area.height+'px');}}}}};
 var originTop=function(element){return element.getBoundingClientRect().top;};
-var measuringRange=document.createRange();
-var blockLines=function(element,origin){return measureLineBoxes(element,origin,measuringRange);};
+${composerMeasuringPassScript()}
 var lineIndex=function(top,lines){var index=0;for(var i=0;i<lines.length;i++){if(top>=lines[i].top-0.5&&top<lines[i].bottom+0.5)return i;if(lines[i].top<=top)index=i;}return index;};
 var blockKind=function(tag){if(/^h[1-6]$/.test(tag))return 'heading';if(tag==='table')return 'table';if(tag==='figure'||tag==='img')return 'figure';return 'text';};
 var chapterOf=function(element){return Number(element.getAttribute('data-segnavia-chapter')||0);};
@@ -359,6 +358,7 @@ ${composerLineLabelConvergenceScript(lineNotes)}
 fitResults=fitSourceElements();
 fillSourceRegions();
 prepareConfiguredPageList();
+// Measured properties run after source-shaping stages and before pagination.
 propertyResults=measureSourceProperties();
 composeParagraphs(document,document,getComputedStyle,composedParagraphs,readCompositionStyle,planParagraphLinesWith,breakLines,hyphenationPoints,contentInlineSize,paragraphCompositionAttributes,measuringRange,composedHjViolations);
 var selectedLayout=document.querySelector('[${LAYOUT_ATTRIBUTE}]');if(selectedLayout&&!window.segnaviaLayout){fail('Layout provider '+JSON.stringify((selectedLayout.getAttribute('${LAYOUT_ATTRIBUTE}')||'').trim().split(/\\s+/)[0]||'selected')+' was selected, but its runtime was not installed; inject the registered provider runtime to clear this refusal');return;}if(window.segnaviaLayout)await window.segnaviaLayout.run('galley');

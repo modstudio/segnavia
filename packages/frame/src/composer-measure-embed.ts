@@ -55,6 +55,11 @@ function embeddedComposerCoreMeasurementFunctions(): string[] {
   ]
 }
 
+export function composerMeasuringPassScript(): string {
+  return `var measuringRange=document.createRange();
+var blockLines=function(element,origin){return measureLineBoxes(element,origin,measuringRange);};`
+}
+
 export function embeddedComposerMeasureFunctions(lineNotes = false): string {
   return [
     embedFunction('keepSignals', keepSignals),
