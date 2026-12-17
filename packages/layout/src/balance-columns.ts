@@ -27,7 +27,7 @@ function segmentHeight(placed: PaginateUnit[], from: number, to: number): number
   return first && last ? lineExtent(last).end - lineExtent(first).start : 0
 }
 
-interface Partition {
+export interface Partition {
   height: number
   ranges: BalancedColumn[]
 }

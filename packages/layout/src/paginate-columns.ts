@@ -11,7 +11,7 @@ export interface ColumnState {
   lead: number
 }
 
-interface ColumnRunKey {
+export interface ColumnRunKey {
   columns: number
   block: PaginateBlock | undefined
   runIndex: number | undefined
