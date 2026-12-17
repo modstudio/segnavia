@@ -1,7 +1,8 @@
 import { embedFunction } from '@segnavia/html'
+import type { AuthorColumnChildBox } from './composer-column-pruning.ts'
+import { embeddedComposerColumnPruningFunctions } from './composer-column-pruning.ts'
 import { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
-import type { AuthorColumnChildBox } from './composer-column-pruning.ts'
 
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
@@ -242,12 +243,14 @@ export function measureAuthorColumnRuns(
     record.children = Array.from(record.container.children).flatMap((child) => {
       if (!(child instanceof HTMLElement)) return []
       const childRect = child.getBoundingClientRect()
-      return [{
-        element: child,
-        top: childRect.top - origin,
-        bottom: childRect.bottom - origin,
-        blockSize: childRect.height / record.scale,
-      }]
+      return [
+        {
+          element: child,
+          top: childRect.top - origin,
+          bottom: childRect.bottom - origin,
+          blockSize: childRect.height / record.scale,
+        },
+      ]
     })
     runs.push(...measured)
   }
@@ -290,25 +293,27 @@ export function placeColumns(
 }
 
 export function embeddedComposerColumnContainerFunctions(): string {
-  return [
-    embedFunction('authorColumnCount', authorColumnCount),
-    embedFunction('authorColumnGap', authorColumnGap),
-    embedFunction('authorColumnWidth', authorColumnWidth),
-    embedFunction('uniformTransformScale', uniformTransformScale),
-    embedFunction('measuredAuthorColumnRuns', measuredAuthorColumnRuns),
-    embedFunction('computedStyleFor', computedStyleFor),
-    embedFunction('columnElementName', columnElementName),
-    embedFunction('definiteBlockSize', definiteBlockSize),
-    embedFunction('authorColumnContentWidth', authorColumnContentWidth),
-    embedFunction('ancestorScale', ancestorScale),
-    embedFunction('spannersFor', spannersFor),
-    embedFunction('prepareColumnContainer', prepareColumnContainer),
-    embedFunction('authorColumnCandidate', authorColumnCandidate),
-    embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
-    embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
-    embedFunction('measureAuthorColumnRuns', measureAuthorColumnRuns),
-    embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
-    embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
-    embedFunction('placeColumns', placeColumns),
-  ].join('\n')
+  return (
+    [
+      embedFunction('authorColumnCount', authorColumnCount),
+      embedFunction('authorColumnGap', authorColumnGap),
+      embedFunction('authorColumnWidth', authorColumnWidth),
+      embedFunction('uniformTransformScale', uniformTransformScale),
+      embedFunction('measuredAuthorColumnRuns', measuredAuthorColumnRuns),
+      embedFunction('computedStyleFor', computedStyleFor),
+      embedFunction('columnElementName', columnElementName),
+      embedFunction('definiteBlockSize', definiteBlockSize),
+      embedFunction('authorColumnContentWidth', authorColumnContentWidth),
+      embedFunction('ancestorScale', ancestorScale),
+      embedFunction('spannersFor', spannersFor),
+      embedFunction('prepareColumnContainer', prepareColumnContainer),
+      embedFunction('authorColumnCandidate', authorColumnCandidate),
+      embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
+      embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
+      embedFunction('measureAuthorColumnRuns', measureAuthorColumnRuns),
+      embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
+      embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
+      embedFunction('placeColumns', placeColumns),
+    ].join('\n') + embeddedComposerColumnPruningFunctions()
+  )
 }
