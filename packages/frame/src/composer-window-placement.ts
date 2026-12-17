@@ -207,18 +207,32 @@ interface PlacedWindow extends WindowRange {
   columns: number
 }
 
-export function createWindowView(
-  document: Pick<Document, 'createElement'>,
+// A composed viewport is a fixed, clipped view onto the galley: a flow window, a repeated table
+// header or a page note. Size containment makes it monolithic, so the print engine never fragments
+// it again at a sheet edge, which would push content whose layout box outgrows its painted box,
+// such as a scaled wrapper, out of the viewport. It is a function so the frame script reaches it
+// through embedFunction, which keeps its bundled name callable from the other embedded functions.
+export function composedViewportStyle(): string {
+  return 'position:absolute;overflow:clip;contain:size;'
+}
+
+interface WindowViewElement {
+  setAttribute(name: string, value: string): void
+  readonly style: { cssText: string }
+}
+
+export function createWindowView<View extends WindowViewElement>(
+  document: { createElement(tag: string): View },
   window: PlacedWindow,
   width: number,
   columnGap: number,
-): HTMLElement {
+): View {
   const view = document.createElement('div')
   view.setAttribute('data-segnavia-window', '')
   for (const [name, value] of Object.entries(window)) view.setAttribute(`data-${name}`, String(value))
   const inlineStart = window.column * (width + columnGap)
   view.style.cssText =
-    `position:absolute;overflow:clip;inset-block-start:${String(window.top)}px;` +
+    `${composedViewportStyle()}inset-block-start:${String(window.top)}px;` +
     `inset-inline-start:${String(inlineStart)}px;inline-size:${String(width)}px;` +
     `block-size:${String(window.end - window.start)}px`
   return view
@@ -234,6 +248,7 @@ export function positionWindowClone(clone: HTMLElement, start: number, inlineSiz
 
 export function embeddedComposerWindowPlacementFunctions(): string {
   return [
+    embedFunction('composedViewportStyle', composedViewportStyle),
     embedFunction('correctedWindowSpacer', correctedWindowSpacer),
     embedFunction('appendWindowBoundaries', appendWindowBoundaries),
     embedFunction('createWindowView', createWindowView),
