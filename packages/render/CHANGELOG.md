@@ -1,5 +1,17 @@
 # @segnavia/render
 
+## 0.67.1
+
+### Patch Changes
+
+- 21a2093: Book and printed-page composition now run until the render's own bound (`boundMs`) instead of failing after 30 seconds. Format raises the image and cover drawing versions because the render's drawing inputs changed, with no visual change.
+- Updated dependencies [e53ae78]
+- Updated dependencies [21a2093]
+  - @segnavia/format@0.67.1
+  - @segnavia/frame@0.67.1
+  - @segnavia/html@0.67.1
+  - @segnavia/layout@0.67.1
+
 ## 0.67.0
 
 ### Patch Changes
