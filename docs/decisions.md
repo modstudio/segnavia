@@ -293,7 +293,10 @@ then holds windowed clones of the galley on an exact paper, with the parent page
 selected for its role. In print those clones take `break-before`,
 `break-after` and `break-inside` of `auto`, because the plan already made every
 break and Chromium would otherwise fragment a clone again and push its content
-below the clip. Head and foot motifs are expanded by the host first, and the nonce-bound
+below the clip. For the same reason each window, repeated table header and
+page note is size-contained: Chromium fragments by layout boxes, and a clone
+whose content lays out taller than it paints would otherwise be split at a
+sheet edge, its rest printed on the next sheet behind the clip. Head and foot motifs are expanded by the host first, and the nonce-bound
 composer fills their formatted printed-page number and total. Post-print PDF
 stamping is not used for flowing pages because a browser print cannot perform
 the same read-back and stamping pass.
