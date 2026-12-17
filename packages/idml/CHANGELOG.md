@@ -1,5 +1,13 @@
 # @segnavia/idml
 
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [513cb3d]
+  - @segnavia/format@0.67.4
+  - @segnavia/html@0.67.4
+
 ## 0.67.3
 
 ### Patch Changes

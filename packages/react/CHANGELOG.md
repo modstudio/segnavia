@@ -1,5 +1,12 @@
 # @segnavia/react
 
+## 0.67.4
+
+### Patch Changes
+
+- Updated dependencies [513cb3d]
+  - @segnavia/frame@0.67.4
+
 ## 0.67.3
 
 ### Patch Changes
