@@ -44,6 +44,15 @@ const PaginateBlockBase = z.object({
   breakBefore: z.boolean().optional(),
   breakAfter: z.boolean().optional(),
   columns: z.number().optional(),
+  columnRuns: z
+    .array(
+      z.object({
+        start: z.number().int().nonnegative(),
+        end: z.number().int().positive(),
+        columns: z.number().int().min(1).max(12),
+      }),
+    )
+    .optional(),
   orphans: z.number().optional(),
   widows: z.number().optional(),
   keepWithNext: z.boolean().optional(),
@@ -53,10 +62,24 @@ const PaginateBlockBase = z.object({
   footnoteRefs: z.array(PaginateNoteRef).optional(),
   variables: z.array(PaginateVariable).optional(),
 })
-export const PaginateBlock = z.union([
-  PaginateBlockBase.extend({ numbered: z.literal(true), direction: z.enum(['ltr', 'rtl']) }),
-  PaginateBlockBase.extend({ numbered: z.undefined().optional(), direction: z.undefined().optional() }),
-])
+export const PaginateBlock = z
+  .union([
+    PaginateBlockBase.extend({ numbered: z.literal(true), direction: z.enum(['ltr', 'rtl']) }),
+    PaginateBlockBase.extend({ numbered: z.undefined().optional(), direction: z.undefined().optional() }),
+  ])
+  .superRefine((block, context) => {
+    let previousEnd = 0
+    for (const [index, run] of (block.columnRuns ?? []).entries()) {
+      if (run.start < previousEnd || run.start >= run.end || run.end > block.lines.length) {
+        context.addIssue({
+          code: 'custom',
+          path: ['columnRuns', index],
+          message: 'Column runs must be ordered ranges within the block lines.',
+        })
+      }
+      previousEnd = run.end
+    }
+  })
 export type PaginateBlock = z.infer<typeof PaginateBlock>
 
 const PaginateFlowBase = {

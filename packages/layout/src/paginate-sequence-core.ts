@@ -68,6 +68,33 @@ export function columnRefusal(block: PaginateBlock): PaginateBookRefusal | undef
   }
 }
 
+export function columnRunsRefusal(block: PaginateBlock): PaginateBookRefusal | undefined {
+  let previousEnd = 0
+  const malformed = block.columnRuns?.some((run) => {
+    const invalid =
+      !Number.isInteger(run.start) ||
+      !Number.isInteger(run.end) ||
+      !Number.isInteger(run.columns) ||
+      run.start < previousEnd ||
+      run.start < 0 ||
+      run.start >= run.end ||
+      run.end > block.lines.length ||
+      run.columns < 1 ||
+      run.columns > 12
+    previousEnd = run.end
+    return invalid
+  })
+  if (!malformed) return undefined
+  const position = `chapter ${String(block.position.chapter)} block ${String(block.position.block)}`
+  return {
+    tag: block.tag,
+    position: block.position,
+    message:
+      `The ${block.tag} at ${position} could not establish its column runs; ` +
+      'use ordered, non-overlapping line ranges within the block and integer column counts from 1 to 12 to clear this refusal.',
+  }
+}
+
 export function pagesRefusal(flow: PaginateFlow): PaginateBookRefusal | undefined {
   if (flow.kind !== 'fixed' || (Number.isSafeInteger(flow.pages) && flow.pages >= 0)) return undefined
   return {
@@ -84,6 +111,8 @@ export function boundsRefusal(input: PaginateBookInput): PaginateBookRefusal | u
     for (const block of flow.blocks) {
       const columns = columnRefusal(block)
       if (columns) return columns
+      const columnRuns = columnRunsRefusal(block)
+      if (columnRuns) return columnRuns
     }
   }
   return undefined

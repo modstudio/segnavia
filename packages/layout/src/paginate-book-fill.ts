@@ -47,7 +47,7 @@ function used(
 ): number {
   const { textHeight, lead } = page
   return (
-    paginateColumns(placed, lead).height +
+    paginateColumns(placed, lead, textHeight).height +
     paginateNotes({ op: 'space', notes: input.notes, geometry: { ...input.geometry, textHeight }, fragments })
   )
 }

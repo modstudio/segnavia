@@ -105,6 +105,7 @@ export const DRAWING_INPUTS = [
   'packages/layout/src/page-list-breaks.ts',
   'packages/layout/src/paginate-book-fill.ts',
   'packages/layout/src/paginate-book.ts',
+  'packages/layout/src/balance-columns.ts',
   'packages/layout/src/paginate-columns.ts',
   'packages/layout/src/paginate-extent.ts',
   'packages/layout/src/paginate-keeps.ts',

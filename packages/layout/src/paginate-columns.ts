@@ -1,3 +1,4 @@
+import { BALANCE_COLUMN_FUNCTIONS, balanceColumns } from './balance-columns.ts'
 import { lineExtent } from './paginate-extent.ts'
 import type { PaginateBlock, PaginateUnit, PaginateWindow } from './paginate-types.ts'
 
@@ -10,19 +11,23 @@ export interface ColumnState {
   lead: number
 }
 
-function columnCount(block: PaginateBlock): number {
-  return block.columns ?? 1
+interface ColumnRunKey {
+  columns: number
+  run: NonNullable<PaginateBlock['columnRuns']>[number] | undefined
+}
+
+function columnRun(unit: PaginateUnit): ColumnRunKey {
+  const run = unit.block.columnRuns?.find((candidate) => candidate.start <= unit.index && unit.index < candidate.end)
+  return { columns: run?.columns ?? unit.block.columns ?? 1, run }
+}
+
+function sameColumnRun(left: ColumnRunKey, right: ColumnRunKey): boolean {
+  return left.columns === right.columns && left.run === right.run
 }
 
 function columnHeader(placed: PaginateUnit[]): number {
   const first = placed[0]
   return !first || first.index === 0 ? 0 : (first.headerHeight ?? 0)
-}
-
-function columnSizes(count: number, columns: number): number[] {
-  const base = Math.floor(count / columns)
-  const extra = count % columns
-  return Array.from({ length: columns }, (_, index) => base + (index < extra ? 1 : 0))
 }
 
 function columnLineHeight(unit: PaginateUnit): number {
@@ -86,8 +91,12 @@ function finishColumnRun(state: ColumnState, placed: PaginateUnit[], bottom: num
   if (bottom > state.lowest) state.lowest = bottom
 }
 
-function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], range: { from: number; to: number; columns: number }): void {
-  const { from, to, columns } = range
+function layoutColumnRun(
+  state: ColumnState,
+  placed: PaginateUnit[],
+  range: { from: number; to: number; columns: number; availableHeight?: number | undefined },
+): void {
+  const { from, to, columns, availableHeight } = range
   const startY = columnBeginY(state, placed, from)
   if (columns <= 1) {
     const laid = columnStack(placed, from, to, startY)
@@ -95,15 +104,11 @@ function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], range: { fr
     finishColumnRun(state, placed, laid.lastBottom, to)
     return
   }
-  const parts = columnSizes(to - from, columns)
-  let offset = 0
+  const parts = balanceColumns(placed.slice(from, to), columns, availableHeight)
   let tallest = startY
-  for (let column = 0; column < columns; column += 1) {
-    const size = parts[column] ?? 0
-    const start = from + offset
-    const end = start + size
-    offset += size
-    if (size === 0) continue
+  for (const [column, part] of parts.entries()) {
+    const start = from + part.from
+    const end = from + part.to
     const laid = columnStack(placed, start, end, startY)
     emitColumn(state, placed, { from: start, to: end, startY, column, columns })
     if (laid.tallest > tallest) tallest = laid.tallest
@@ -111,7 +116,11 @@ function layoutColumnRun(state: ColumnState, placed: PaginateUnit[], range: { fr
   finishColumnRun(state, placed, tallest, to)
 }
 
-export function paginateColumns(placed: PaginateUnit[], lead: number): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
+export function paginateColumns(
+  placed: PaginateUnit[],
+  lead: number,
+  availableHeight?: number,
+): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
   const headerRepeat = columnHeader(placed)
   const state: ColumnState = {
     windows: [],
@@ -125,23 +134,24 @@ export function paginateColumns(placed: PaginateUnit[], lead: number): { windows
   while (index < placed.length) {
     const unit = placed[index]
     if (!unit) break
-    const columns = columnCount(unit.block)
+    const key = columnRun(unit)
     let end = index + 1
     while (end < placed.length) {
       const next = placed[end]
-      if (!next || columnCount(next.block) !== columns) break
+      if (!next || !sameColumnRun(key, columnRun(next))) break
       end += 1
     }
-    layoutColumnRun(state, placed, { from: index, to: end, columns })
+    layoutColumnRun(state, placed, { from: index, to: end, columns: key.columns, availableHeight })
     index = end
   }
   return { windows: state.windows, height: state.headerRepeat + state.lowest, headerRepeat: state.headerRepeat }
 }
 
 export const PAGINATE_COLUMN_FUNCTIONS = [
-  columnCount,
+  ...BALANCE_COLUMN_FUNCTIONS,
+  columnRun,
+  sameColumnRun,
   columnHeader,
-  columnSizes,
   columnLineHeight,
   columnEdgeStart,
   columnEdgeEnd,
