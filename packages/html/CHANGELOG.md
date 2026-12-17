@@ -1,5 +1,17 @@
 # @segnavia/html
 
+## 0.67.2
+
+### Patch Changes
+
+- 24e5fec: Keep author fragmentation rules from emptying clipped composed page views during print, and refuse FontSource fonts or faces that omit required fields.
+
+  Format raises the image and cover drawing versions because composed page print CSS drawing inputs changed, with no visual change.
+
+- Updated dependencies [24e5fec]
+  - @segnavia/format@0.67.2
+  - @segnavia/layout@0.67.2
+
 ## 0.67.1
 
 ### Patch Changes
