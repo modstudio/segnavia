@@ -37,6 +37,7 @@ import {
 } from './book-render-support.ts'
 import { writePlanFolios } from './book-structure.ts'
 import { fontLoadSetup, type TabRunner } from './browser-tab.ts'
+import { awaitComposedAttribute } from './composition-wait.ts'
 import { RenderRefusedError } from './errors.ts'
 import { type Assets, assetSetup, type RenderOptions } from './options.ts'
 import type { BookOverflowPart, PrintResult } from './overflow.ts'
@@ -56,15 +57,7 @@ export { composedPlanFromTab, lastBookCarrierText } from './book-plan-tab.ts'
 export { continuousBookNeedsScripts, usesKeepWith } from './book-render-support.ts'
 
 export async function awaitBookComposition(tab: Tab, preflight?: ParsedBookPdfOptions['preflight']): Promise<void> {
-  // The render's own bound governs composition.
-  await tab.waitForFunction(
-    ({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed),
-    {
-      composed: BOOK_COMPOSED_ATTRIBUTE,
-      failed: BOOK_FAILURE_ATTRIBUTE,
-    },
-    { timeout: 0 },
-  )
+  await awaitComposedAttribute(tab, BOOK_COMPOSED_ATTRIBUTE, BOOK_FAILURE_ATTRIBUTE)
   await awaitPreflightReport(tab, preflight)
   const failure = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), BOOK_FAILURE_ATTRIBUTE)
   if (failure) throw new RenderRefusedError(failure)

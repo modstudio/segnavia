@@ -8,6 +8,7 @@ import {
 } from '@segnavia/frame/printed-page-document'
 import { type HtmlPage, isPrintedHtmlPage, type PrintedHtmlPage } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
+import { awaitComposedAttribute } from './composition-wait.ts'
 import { RenderRefusedError } from './errors.ts'
 import { fontFaces } from './font-faces.ts'
 import type { ComposedRenderOptions } from './options.ts'
@@ -56,15 +57,7 @@ export async function awaitPrintedPageComposition(
   preflight?: ComposedPreflight,
 ): Promise<void> {
   if (!page.printedPages) return
-  // The render's own bound governs composition.
-  await tab.waitForFunction(
-    ({ composed, failed }) => document.documentElement.hasAttribute(composed) || document.documentElement.hasAttribute(failed),
-    {
-      composed: PRINTED_PAGE_COMPOSED_ATTRIBUTE,
-      failed: PRINTED_PAGE_FAILURE_ATTRIBUTE,
-    },
-    { timeout: 0 },
-  )
+  await awaitComposedAttribute(tab, PRINTED_PAGE_COMPOSED_ATTRIBUTE, PRINTED_PAGE_FAILURE_ATTRIBUTE)
   await awaitPreflightReport(tab, preflight)
   const failure = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), PRINTED_PAGE_FAILURE_ATTRIBUTE)
   if (failure) throw new RenderRefusedError(`The printed-page composer failed: ${failure}`)
