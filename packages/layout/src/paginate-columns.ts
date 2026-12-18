@@ -8,7 +8,7 @@ export interface ColumnState {
   cursorGalley: number | undefined
   lowest: number
   headerRepeat: number
-  lead: number
+  spaceBefore: number
 }
 
 export interface ColumnRunKey {
@@ -41,8 +41,13 @@ function columnLineHeight(unit: PaginateUnit): number {
   return extent.end - extent.start
 }
 
-function columnEdgeStart(unit: PaginateUnit, lead: number): number {
-  return unit.previousEdge ?? lineExtent(unit).start - lead
+export function spaceBeforeFirstLine(unit: PaginateUnit | undefined, spaceBefore: number): number {
+  if (!unit) return 0
+  return unit.previousEdge === undefined ? spaceBefore : 0
+}
+
+function columnEdgeStart(unit: PaginateUnit, spaceBefore: number): number {
+  return (unit.previousEdge ?? lineExtent(unit).start) - spaceBeforeFirstLine(unit, spaceBefore)
 }
 
 function columnEdgeEnd(unit: PaginateUnit): number {
@@ -51,7 +56,7 @@ function columnEdgeEnd(unit: PaginateUnit): number {
 
 function columnBeginY(state: ColumnState, placed: PaginateUnit[], index: number): number {
   const unit = placed[index]
-  if (!unit || state.cursorBottom === undefined || state.cursorGalley === undefined) return state.lead
+  if (!unit || state.cursorBottom === undefined || state.cursorGalley === undefined) return state.spaceBefore
   return state.cursorBottom + (lineExtent(unit).start - state.cursorGalley)
 }
 
@@ -79,7 +84,7 @@ function emitColumn(
   const first = placed[from]
   const last = placed[to - 1]
   if (!first || !last) return
-  const start = columnEdgeStart(first, state.lead)
+  const start = columnEdgeStart(first, state.spaceBefore)
   state.windows.push({
     flow: first.flowId,
     start,
@@ -124,7 +129,7 @@ function layoutColumnRun(
 
 export function paginateColumns(
   placed: PaginateUnit[],
-  lead: number,
+  spaceBefore: number,
   availableHeight?: number,
 ): { windows: PaginateWindow[]; height: number; headerRepeat: number } {
   const headerRepeat = columnHeader(placed)
@@ -134,7 +139,7 @@ export function paginateColumns(
     cursorGalley: undefined,
     lowest: 0,
     headerRepeat,
-    lead: placed[0]?.previousEdge === undefined ? lead : 0,
+    spaceBefore: spaceBeforeFirstLine(placed[0], spaceBefore),
   }
   let index = 0
   while (index < placed.length) {
@@ -159,6 +164,7 @@ export const PAGINATE_COLUMN_FUNCTIONS = [
   sameColumnRun,
   columnHeader,
   columnLineHeight,
+  spaceBeforeFirstLine,
   columnEdgeStart,
   columnEdgeEnd,
   columnBeginY,

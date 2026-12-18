@@ -20,20 +20,20 @@ test('flow edges include decoration that opens and closes on their lines', () =>
   expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 52, 0)]])
 })
 
-test('an opening lead starts the window at the flow top and places its first line at the lead', () => {
+test("the space before a section's first line starts the window at the flow top", () => {
   const pages = paginateBook(
     input({ geometry: { textHeight: 600, notesGap: 10 }, flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }),
   ).pages
   expect(pages[0]?.windows).toEqual([win('c1', 0, 510, 0)])
 })
 
-test('an opening lead is capped to leave room for the first line', () => {
+test("the space before a section's first line is capped to leave room for it", () => {
   const result = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 1, 1, 500)])] }))
   expect(result.refusals).toEqual([])
   expect(result.pages[0]?.windows).toEqual([win('c1', 460, 510, 0)])
 })
 
-test('an opening lead yields to the first line and its note', () => {
+test("the space before a section's first line yields to it and its note", () => {
   const result = paginateBook(
     input({
       geometry: { textHeight: 100, notesGap: 10 },
@@ -47,7 +47,7 @@ test('an opening lead yields to the first line and its note', () => {
   expect(result.pages[0]?.windows).toEqual([win('c1', 35, 95, 0)])
 })
 
-test('each column in the opening run places its first line at the lead', () => {
+test("each column in the opening run places its first line after the section's space before", () => {
   const columns = block('text', 'p', 1, 1, 4, 20, { columns: 2 })
   const windows = paginateBook(input({ flows: [flow('c1', 'chapter', [columns])] })).pages[0]?.windows
   expect(windows).toEqual([win('c1', 0, 40, 0, 0, 2), win('c1', 40, 60, 20, 1, 2)])

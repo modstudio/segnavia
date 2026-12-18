@@ -1,4 +1,4 @@
-import { paginateColumns } from './paginate-columns.ts'
+import { paginateColumns, spaceBeforeFirstLine } from './paginate-columns.ts'
 import { lineExtent } from './paginate-extent.ts'
 import { paginateKeeps } from './paginate-keeps.ts'
 import { measuredExtentFits } from './paginate-measure.ts'
@@ -39,33 +39,33 @@ export function variablesForPages(input: PaginateBookInput, result: PaginateBook
   return { ...result, pages: result.pages.map((page, index) => ({ ...page, variables: variables[index] ?? {} })) }
 }
 
-function used(
-  input: PaginateBookInput,
-  page: { textHeight: number; lead: number },
-  placed: PaginateUnit[],
-  fragments: PaginatePageNote[],
-): number {
-  const { textHeight, lead } = page
+export interface FillGeometry {
+  textHeight: number
+  spaceBefore: number
+}
+
+function used(input: PaginateBookInput, page: FillGeometry, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
+  const { textHeight, spaceBefore } = page
   return (
-    paginateColumns(placed, lead, textHeight).height +
+    paginateColumns(placed, spaceBefore, textHeight).height +
     paginateNotes({ op: 'space', notes: input.notes, geometry: { ...input.geometry, textHeight }, fragments })
   )
 }
 
 function withNotes<T extends object>(
   input: PaginateBookInput,
-  textHeight: number,
-  lead: number,
+  page: FillGeometry,
   extra: T,
 ): {
   notes: PaginateBookInput['notes']
   geometry: PaginateBookInput['geometry'] & { textHeight: number }
   used: (placed: PaginateUnit[], fragments: PaginatePageNote[]) => number
 } & T {
+  const { textHeight } = page
   return {
     notes: input.notes,
     geometry: { ...input.geometry, textHeight },
-    used: (placed: PaginateUnit[], fragments: PaginatePageNote[]) => used(input, { textHeight, lead }, placed, fragments),
+    used: (placed: PaginateUnit[], fragments: PaginatePageNote[]) => used(input, page, placed, fragments),
     ...extra,
   }
 }
@@ -108,87 +108,86 @@ function lineTooTall(unit: PaginateUnit, textHeight: number): boolean {
   return !measuredExtentFits(extent.end - extent.start, textHeight)
 }
 
+function fittedSpaceBefore(input: PaginateBookInput, page: FillGeometry, unit: PaginateUnit, fragments: PaginatePageNote[]): number {
+  const measured = spaceBeforeFirstLine(unit, Math.max(0, lineExtent(unit).start))
+  const room = used(input, { ...page, spaceBefore: 0 }, [unit], fragments)
+  return Math.min(measured, Math.max(0, page.textHeight - room))
+}
+
 function greedyFill(
   input: PaginateBookInput,
   state: { placed: PaginateUnit[]; fragments: PaginatePageNote[] },
-  request: Pick<PaginatePageRequest, 'units' | 'index' | 'textHeight'> & { lead: number },
-): { placed: PaginateUnit[]; fragments: PaginatePageNote[]; index: number } {
+  request: { units: PaginateUnit[]; index: number; page: FillGeometry },
+): { placed: PaginateUnit[]; fragments: PaginatePageNote[]; index: number; page: FillGeometry } {
   const { placed, fragments } = state
-  const { units, index, textHeight, lead } = request
+  const { units, index } = request
+  let page = request.page
   let next = index
   let notes = fragments
   while (next < units.length) {
     const unit = units[next]
-    if (!unit || lineTooTall(unit, textHeight)) break
+    if (!unit || lineTooTall(unit, page.textHeight)) break
     if (placed.length > 0 && (unit.breakBefore || (unit.index === 0 && unit.block.breakBefore))) break
     if (placed.at(-1)?.block.breakAfter && unit.index === 0) break
-    const allocated = paginateNotes(withNotes(input, textHeight, lead, { op: 'allocate', placed, fragments: notes, unit }))
+    const allocated = paginateNotes(withNotes(input, page, { op: 'allocate', placed, fragments: notes, unit }))
     if (!allocated) break
+    if (placed.length === 0) page = { ...page, spaceBefore: fittedSpaceBefore(input, page, unit, allocated) }
     placed.push(unit)
     notes = allocated
     next += 1
   }
-  return { placed, fragments: notes, index: next }
+  return { placed, fragments: notes, index: next, page }
 }
 
-function forcePlace(input: PaginateBookInput, unit: PaginateUnit, textHeight: number, textArea: string | undefined): PaginatePageFill {
-  if (lineTooTall(unit, textHeight)) {
-    return { placed: [], fragments: [], lead: 0, index: 0, pending: [], refusal: blockRefusal(unit.block, textArea) }
+function forcePlace(input: PaginateBookInput, unit: PaginateUnit, page: FillGeometry, textArea: string | undefined): PaginatePageFill {
+  if (lineTooTall(unit, page.textHeight)) {
+    return { placed: [], fragments: [], spaceBefore: 0, index: 0, pending: [], refusal: blockRefusal(unit.block, textArea) }
   }
   const placed: PaginateUnit[] = []
   const fragments: PaginatePageNote[] = []
-  const allocated = paginateNotes(withNotes(input, textHeight, 0, { op: 'allocate', placed, fragments, unit }))
-  if (!allocated) return { placed: [], fragments: [], lead: 0, index: 0, pending: [], refusal: blockRefusal(unit.block, textArea) }
+  const allocated = paginateNotes(withNotes(input, page, { op: 'allocate', placed, fragments, unit }))
+  if (!allocated) return { placed: [], fragments: [], spaceBefore: 0, index: 0, pending: [], refusal: blockRefusal(unit.block, textArea) }
   return {
     placed: [unit],
     fragments: allocated,
-    lead: 0,
+    spaceBefore: 0,
     index: 0,
-    pending: paginateNotes(withNotes(input, textHeight, 0, { op: 'leftover', fragments: allocated })),
+    pending: paginateNotes(withNotes(input, page, { op: 'leftover', fragments: allocated })),
   }
-}
-
-function openingLead(input: PaginateBookInput, textHeight: number, unit: PaginateUnit | undefined, held: PaginatePageNote[]): number {
-  if (!unit || unit.previousEdge !== undefined) return 0
-  const allocated = paginateNotes(withNotes(input, textHeight, 0, { op: 'allocate', placed: [], fragments: held, unit }))
-  if (!allocated) return 0
-  const measuredLead = Math.max(0, lineExtent(unit).start)
-  const room = used(input, { textHeight, lead: 0 }, [unit], allocated)
-  return Math.min(measuredLead, Math.max(0, textHeight - room))
 }
 
 export function fillPage(input: PaginateBookInput, request: PaginatePageRequest): PaginatePageFill {
   const { units, index, pending, textHeight, textArea } = request
-  const held = paginateNotes(withNotes(input, textHeight, 0, { op: 'continue', pending }))
+  const page: FillGeometry = { textHeight, spaceBefore: 0 }
+  const held = paginateNotes(withNotes(input, page, { op: 'continue', pending }))
   const incoming = units[index]
   if (held.leftover.length === 0 && incoming && lineTooTall(incoming, textHeight)) {
-    return { placed: [], fragments: [], lead: 0, index, pending, refusal: blockRefusal(incoming.block, textArea) }
+    return { placed: [], fragments: [], spaceBefore: 0, index, pending, refusal: blockRefusal(incoming.block, textArea) }
   }
   const stuck = held.fragments.length === 0 ? held.leftover[0] : undefined
-  if (stuck) return { placed: [], fragments: [], lead: 0, index, pending: held.leftover, refusal: noteFitRefusal(input, stuck.id) }
-  if (held.leftover.length > 0) return { placed: [], fragments: held.fragments, lead: 0, index, pending: held.leftover }
-  const lead = openingLead(input, textHeight, incoming, held.fragments)
-  const filled = greedyFill(input, { placed: [], fragments: held.fragments }, { units, index, textHeight, lead })
+  if (stuck) return { placed: [], fragments: [], spaceBefore: 0, index, pending: held.leftover, refusal: noteFitRefusal(input, stuck.id) }
+  if (held.leftover.length > 0) return { placed: [], fragments: held.fragments, spaceBefore: 0, index, pending: held.leftover }
+  const filled = greedyFill(input, { placed: [], fragments: held.fragments }, { units, index, page })
   const placed = paginateKeeps(filled.placed, units[filled.index], textHeight, held.fragments.length > 0)
   const nextIndex = filled.index - (filled.placed.length - placed.length)
-  const fragments = paginateNotes(withNotes(input, textHeight, lead, { op: 'recompute', placed, seed: held.fragments }))
+  const fragments = paginateNotes(withNotes(input, filled.page, { op: 'recompute', placed, seed: held.fragments }))
   if (placed.length > 0 || fragments.length > 0) {
     return {
       placed,
       fragments,
-      lead,
+      spaceBefore: filled.page.spaceBefore,
       index: nextIndex,
-      pending: paginateNotes(withNotes(input, textHeight, lead, { op: 'leftover', fragments })),
+      pending: paginateNotes(withNotes(input, filled.page, { op: 'leftover', fragments })),
     }
   }
   const unit = units[nextIndex]
   const leftoverNote = pending[0]
   if (!unit && leftoverNote)
-    return { placed: [], fragments: [], lead: 0, index: nextIndex, pending, refusal: noteFitRefusal(input, leftoverNote.id) }
-  if (!unit) return { placed: [], fragments: [], lead: 0, index: nextIndex, pending, done: true }
-  const forced = forcePlace(input, unit, textHeight, textArea)
+    return { placed: [], fragments: [], spaceBefore: 0, index: nextIndex, pending, refusal: noteFitRefusal(input, leftoverNote.id) }
+  if (!unit) return { placed: [], fragments: [], spaceBefore: 0, index: nextIndex, pending, done: true }
+  const forced = forcePlace(input, unit, { textHeight, spaceBefore: 0 }, textArea)
   if (forced.refusal) return forced
-  return { placed: forced.placed, fragments: forced.fragments, lead: 0, index: nextIndex + 1, pending: forced.pending }
+  return { placed: forced.placed, fragments: forced.fragments, spaceBefore: 0, index: nextIndex + 1, pending: forced.pending }
 }
 
 export const PAGINATE_BOOK_FILL_FUNCTIONS = [
@@ -199,8 +198,8 @@ export const PAGINATE_BOOK_FILL_FUNCTIONS = [
   blockForNote,
   noteFitRefusal,
   lineTooTall,
+  fittedSpaceBefore,
   greedyFill,
   forcePlace,
-  openingLead,
   fillPage,
 ]
