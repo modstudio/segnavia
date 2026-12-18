@@ -184,7 +184,7 @@ export function fillPage(input: PaginateBookInput, request: PaginatePageRequest)
   if (!unit && leftoverNote)
     return { placed: [], fragments: [], spaceBefore: 0, index: nextIndex, pending, refusal: noteFitRefusal(input, leftoverNote.id) }
   if (!unit) return { placed: [], fragments: [], spaceBefore: 0, index: nextIndex, pending, done: true }
-  const forced = forcePlace(input, unit, page, textArea)
+  const forced = forcePlace(input, unit, { textHeight, spaceBefore: 0 }, textArea)
   if (forced.refusal) return forced
   return { placed: forced.placed, fragments: forced.fragments, spaceBefore: 0, index: nextIndex + 1, pending: forced.pending }
 }
