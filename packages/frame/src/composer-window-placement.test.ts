@@ -8,6 +8,7 @@ import {
   measureWindowBoundaries,
   openingDestination,
   placeWindowDestination,
+  positionWindowClone,
   windowBoundaryPlacements,
   windowContentTop,
   windowDestination,
@@ -20,7 +21,7 @@ import {
 class PlacementElement {
   readonly attributes = new Map<string, string>()
   readonly children: PlacementElement[] = []
-  readonly style = { cssText: '' }
+  readonly style = { cssText: '', position: '', visibility: '', insetBlockStart: '', insetInlineStart: '', inlineSize: '' }
   readonly tagName: string
   readonly top: number
 
@@ -77,12 +78,26 @@ test('a window view is size-contained so print cannot fragment it again', () => 
   const view = createWindowView(
     { createElement: (tag: string) => new PlacementElement(tag) },
     { start: 120, end: 840, flow: 'body', top: 0, column: 0, columns: 1 },
-    500,
-    0,
+    { width: 500, gap: 0 },
   )
   expect(composedViewportStyle().split(';')).toContain('contain:size')
   expect(view.style.cssText.startsWith(composedViewportStyle())).toBe(true)
   expect(view.style.cssText).toContain('block-size:720px')
+})
+
+test('an author column window includes its painted offset', () => {
+  const view = createWindowView(
+    { createElement: (tag: string) => new PlacementElement(tag) },
+    { start: 0, end: 100, flow: 'body', top: 0, column: 1, columns: 2 },
+    { width: 200, gap: 20, offset: 35 },
+  )
+  expect(view.style.cssText).toContain('inset-inline-start:255px')
+})
+
+test('an author column clone shifts opposite its painted offset', () => {
+  const clone = new PlacementElement('SECTION')
+  positionWindowClone(clone, 120, 500, 35)
+  expect(clone.style).toMatchObject({ insetBlockStart: '-120px', insetInlineStart: '-35px' })
 })
 
 test('a window keeps its first block at its galley offset', () => {

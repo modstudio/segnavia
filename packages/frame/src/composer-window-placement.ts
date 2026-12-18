@@ -224,25 +224,29 @@ interface WindowViewElement {
 export function createWindowView<View extends WindowViewElement>(
   document: { createElement(tag: string): View },
   window: PlacedWindow,
-  width: number,
-  columnGap: number,
+  placement: { width: number; gap: number; offset?: number },
 ): View {
   const view = document.createElement('div')
   view.setAttribute('data-segnavia-window', '')
   for (const [name, value] of Object.entries(window)) view.setAttribute(`data-${name}`, String(value))
-  const inlineStart = window.column * (width + columnGap)
+  const offset = placement.offset ?? 0
+  const inlineStart = offset + window.column * (placement.width + placement.gap)
   view.style.cssText =
     `${composedViewportStyle()}inset-block-start:${String(window.top)}px;` +
-    `inset-inline-start:${String(inlineStart)}px;inline-size:${String(width)}px;` +
+    `inset-inline-start:${String(inlineStart)}px;inline-size:${String(placement.width)}px;` +
     `block-size:${String(window.end - window.start)}px`
   return view
 }
 
-export function positionWindowClone(clone: HTMLElement, start: number, inlineSize: number): void {
+interface PositionedWindowClone {
+  style: Pick<CSSStyleDeclaration, 'position' | 'visibility' | 'insetBlockStart' | 'insetInlineStart' | 'inlineSize'>
+}
+
+export function positionWindowClone(clone: PositionedWindowClone, start: number, inlineSize: number, inlineOffset = 0): void {
   clone.style.position = 'absolute'
   clone.style.visibility = 'visible'
   clone.style.insetBlockStart = `${String(-start)}px`
-  clone.style.insetInlineStart = '0'
+  clone.style.insetInlineStart = `${String(-inlineOffset)}px`
   clone.style.inlineSize = `${String(inlineSize)}px`
 }
 
