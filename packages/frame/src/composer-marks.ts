@@ -122,6 +122,31 @@ export function applyForcedBreaks(
   }
 }
 
+// Forced breaks apply to block-level boxes only; an inline-level box, a box without a box of its own,
+// and the parts of a table that are not rows report the computed value but never break the flow.
+export function forcedBreakApplies(display: string): boolean {
+  if (display.startsWith('inline') || display.startsWith('ruby')) return false
+  return !['contents', 'none', 'table-cell', 'table-column', 'table-column-group', 'table-caption'].includes(display)
+}
+
+function insideContinuation(descendant: MarkElement, block: MarkElement, attribute: string): boolean {
+  for (let ancestor: MarkElement | null = descendant; ancestor && ancestor !== block; ancestor = ancestor.parentElement) {
+    if (ancestor.hasAttribute(attribute)) return true
+  }
+  return false
+}
+
+// The forced breaks a block-level descendant asks for, read from its computed style.
+export function forcedBreakSides(descendant: MarkElement): { before: boolean; after: boolean } {
+  const style: unknown = Reflect.apply(getComputedStyle, globalThis, [descendant])
+  if (typeof style !== 'object' || style === null) return { before: false, after: false }
+  if (!forcedBreakApplies(String(Reflect.get(style, 'display')))) return { before: false, after: false }
+  return {
+    before: forcedPageBreak(String(Reflect.get(style, 'breakBefore'))),
+    after: forcedPageBreak(String(Reflect.get(style, 'breakAfter'))),
+  }
+}
+
 export function nestedForcedBreaks(
   element: MarkElement,
   lines: readonly PaginateLine[],
@@ -130,20 +155,14 @@ export function nestedForcedBreaks(
 ): number[] {
   const points: number[] = []
   for (const descendant of element.querySelectorAll?.('*') ?? []) {
-    let ancestor: MarkElement | null = descendant
-    let continued = false
-    while (ancestor && ancestor !== element && !continued) {
-      continued = ancestor.hasAttribute(compositionContinuationAttribute)
-      ancestor = ancestor.parentElement
-    }
-    if (continued) continue
-    const style: unknown = Reflect.apply(getComputedStyle, globalThis, [descendant])
-    if (typeof style !== 'object' || style === null) continue
+    if (insideContinuation(descendant, element, compositionContinuationAttribute)) continue
+    const { before, after } = forcedBreakSides(descendant)
+    if (!before && !after) continue
     const indexes = contentLineIndexes(descendant.getClientRects(), lines, origin)
     const first = indexes[0]
     const last = indexes.at(-1)
-    if (first !== undefined && forcedPageBreak(String(Reflect.get(style, 'breakBefore')))) points.push(first)
-    if (last !== undefined && forcedPageBreak(String(Reflect.get(style, 'breakAfter')))) points.push(last + 1)
+    if (before && first !== undefined) points.push(first)
+    if (after && last !== undefined) points.push(last + 1)
   }
   return points
 }
@@ -180,6 +199,9 @@ export const embeddedComposerMarkFunctionValues = [
   ['markContentStyle', markContentStyle],
   ['measureLineEdgeOwners', measureLineEdgeOwners],
   ['applyForcedBreaks', applyForcedBreaks],
+  ['forcedBreakApplies', forcedBreakApplies],
+  ['insideContinuation', insideContinuation],
+  ['forcedBreakSides', forcedBreakSides],
   ['nestedForcedBreaks', nestedForcedBreaks],
   ['measureBlockMarks', measureBlockMarks],
 ] as const

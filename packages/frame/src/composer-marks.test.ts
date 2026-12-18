@@ -23,6 +23,7 @@ interface HeldElement extends MarkElement {
   readonly attributes: ReadonlySet<string>
   readonly breakAfter: string
   readonly breakBefore: string
+  readonly display: string
   getAttribute(name: string): string | null
   getClientRects(): Iterable<{ top: number; bottom: number }>
   hasAttribute(name: string): boolean
@@ -60,6 +61,7 @@ function element(
     boxes?: readonly { top: number; bottom: number }[]
     breakAfter?: string
     breakBefore?: string
+    display?: string
     replaced?: boolean
     sideNote?: boolean
   } = {},
@@ -77,6 +79,7 @@ function element(
     attributes: new Set(options.attributes),
     breakAfter: options.breakAfter ?? 'auto',
     breakBefore: options.breakBefore ?? 'auto',
+    display: options.display ?? 'block',
     getAttribute: (name) => (name === 'data-segnavia-id' ? id : null),
     getClientRects: () => held.boxes,
     hasAttribute: (name) => (name === 'data-side-note' && held.sideNote) || held.attributes.has(name),
@@ -182,12 +185,12 @@ test('measures nested forced breaks at their descendant line boundaries once', (
     boxes: [{ top: 120, bottom: 130 }],
     breakAfter: 'page',
   })
-  const block = element('article', [
-    text('opening', [{ top: 100, bottom: 110 }]),
-    before,
-    after,
-    text('closing', [{ top: 130, bottom: 140 }]),
-  ])
+  const inline = element('inline', [text('opening', [{ top: 100, bottom: 110 }])], {
+    boxes: [{ top: 100, bottom: 110 }],
+    breakBefore: 'page',
+    display: 'inline',
+  })
+  const block = element('article', [inline, before, after, text('closing', [{ top: 130, bottom: 140 }])])
   const lines: PaginateLine[] = [
     { top: 0, bottom: 10 },
     { top: 10, bottom: 20 },
@@ -198,7 +201,7 @@ test('measures nested forced breaks at their descendant line boundaries once', (
   Reflect.set(globalThis, 'getComputedStyle', (held: HeldElement) => ({
     breakAfter: held.breakAfter,
     breakBefore: held.breakBefore,
-    display: 'block',
+    display: held.display,
     position: 'static',
   }))
   try {
@@ -210,6 +213,7 @@ test('measures nested forced breaks at their descendant line boundaries once', (
       range: document.createRange(),
     })
     expect(measured.breakAfter).toBeUndefined()
+    expect(measured.breakBefore).toBeUndefined()
     expect(lines.map((line) => line.breakBefore)).toEqual([undefined, true, undefined, true])
   } finally {
     Reflect.set(globalThis, 'getComputedStyle', previous)
