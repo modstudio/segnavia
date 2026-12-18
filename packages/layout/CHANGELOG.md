@@ -1,5 +1,14 @@
 # @segnavia/layout
 
+## 0.68.1
+
+### Patch Changes
+
+- 0e93ad6: The paginated fill names the space above a section's first line with the trade term and applies its rule in one place. Plans do not change. The cover and image drawing versions rise (to 57 in this release, with the nested-break change) because the embedded pagination script changed, so hosts that cache drawings by version redraw them once.
+- Updated dependencies [f47e7e6]
+- Updated dependencies [0e93ad6]
+  - @segnavia/format@0.68.1
+
 ## 0.68.0
 
 ### Patch Changes
