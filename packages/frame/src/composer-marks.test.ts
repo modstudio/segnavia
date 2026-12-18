@@ -24,6 +24,7 @@ interface HeldElement extends MarkElement {
   readonly breakAfter: string
   readonly breakBefore: string
   readonly display: string
+  readonly position: string
   getAttribute(name: string): string | null
   getClientRects(): Iterable<{ top: number; bottom: number }>
   hasAttribute(name: string): boolean
@@ -62,6 +63,7 @@ function element(
     breakAfter?: string
     breakBefore?: string
     display?: string
+    position?: string
     replaced?: boolean
     sideNote?: boolean
   } = {},
@@ -80,6 +82,7 @@ function element(
     breakAfter: options.breakAfter ?? 'auto',
     breakBefore: options.breakBefore ?? 'auto',
     display: options.display ?? 'block',
+    position: options.position ?? 'static',
     getAttribute: (name) => (name === 'data-segnavia-id' ? id : null),
     getClientRects: () => held.boxes,
     hasAttribute: (name) => (name === 'data-side-note' && held.sideNote) || held.attributes.has(name),
@@ -202,7 +205,7 @@ test('measures nested forced breaks at their descendant line boundaries once', (
     breakAfter: held.breakAfter,
     breakBefore: held.breakBefore,
     display: held.display,
-    position: 'static',
+    position: held.position,
   }))
   try {
     const measured: Pick<PaginateBlock, 'breakAfter' | 'breakBefore'> = {}
@@ -215,6 +218,53 @@ test('measures nested forced breaks at their descendant line boundaries once', (
     expect(measured.breakAfter).toBeUndefined()
     expect(measured.breakBefore).toBeUndefined()
     expect(lines.map((line) => line.breakBefore)).toEqual([undefined, true, undefined, true])
+  } finally {
+    Reflect.set(globalThis, 'getComputedStyle', previous)
+  }
+})
+
+test('breaks around a multi-line descendant and skips side notes and out-of-flow boxes', () => {
+  const span = element('span', [text('span', [{ top: 110, bottom: 130 }])], {
+    boxes: [{ top: 110, bottom: 130 }],
+    breakAfter: 'page',
+    breakBefore: 'page',
+  })
+  const sideNote = element('note', [text('note', [{ top: 120, bottom: 130 }])], {
+    boxes: [{ top: 120, bottom: 130 }],
+    breakBefore: 'page',
+    sideNote: true,
+  })
+  const floating = element('floating', [text('floating', [{ top: 140, bottom: 150 }])], {
+    boxes: [{ top: 140, bottom: 150 }],
+    breakBefore: 'page',
+    position: 'absolute',
+  })
+  const block = element('article', [
+    text('opening', [{ top: 100, bottom: 110 }]),
+    span,
+    sideNote,
+    text('middle', [{ top: 130, bottom: 140 }]),
+    floating,
+    text('closing', [{ top: 140, bottom: 150 }]),
+  ])
+  const lines: PaginateLine[] = [0, 10, 20, 30, 40].map((top) => ({ top, bottom: top + 10 }))
+  const previous = globalThis.getComputedStyle
+  Reflect.set(globalThis, 'getComputedStyle', (held: HeldElement) => ({
+    breakAfter: held.breakAfter,
+    breakBefore: held.breakBefore,
+    display: held.display,
+    position: held.position,
+  }))
+  try {
+    const measured: Pick<PaginateBlock, 'breakAfter' | 'breakBefore'> = {}
+    measureBlockMarks(measured, block, lines, {
+      compositionContinuationAttribute: COMPOSITION_CONTINUATION_ATTRIBUTE,
+      origin: 100,
+      pageListStartAttribute: PAGE_LIST_START_ATTRIBUTE,
+      range: document.createRange(),
+    })
+    expect([measured.breakBefore, measured.breakAfter]).toEqual([undefined, undefined])
+    expect(lines.map((line) => line.breakBefore)).toEqual([undefined, true, undefined, true, undefined])
   } finally {
     Reflect.set(globalThis, 'getComputedStyle', previous)
   }

@@ -35,6 +35,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/composer-line-range.ts',
   'packages/frame/src/composer-margin-embed.ts',
   'packages/frame/src/composer-margin.ts',
+  'packages/frame/src/composer-marks.ts',
   'packages/frame/src/composer-measure-embed.ts',
   'packages/frame/src/composer-measure.ts',
   'packages/frame/src/composer-page-dom.ts',
@@ -207,7 +208,6 @@ export const DRAWING_INPUTS = [
 // Reachable modules that can only report or refuse a render; changing them cannot alter a successful picture.
 export const NON_DRAWING_INPUTS = [
   'packages/frame/src/composition-failure.ts',
-  'packages/frame/src/composer-marks.ts',
   'packages/frame/src/document-brand-refusal.ts',
   'packages/layout/src/page-mark-range.ts',
   'packages/layout/src/plan-save-refusals.ts',

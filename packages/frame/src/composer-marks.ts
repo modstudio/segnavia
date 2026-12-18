@@ -1,6 +1,6 @@
 import type { PaginateBlock, PaginateLine, PaginateLineEdgeOwners } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
-import { forcedPageBreak } from './composer-measure.ts'
+import { forcedPageBreak, skippableDescendantBoxDisplay } from './composer-measure.ts'
 import { PAGE_LIST_START_ATTRIBUTE } from './composer-page-list.ts'
 import { COMPOSITION_CONTINUATION_ATTRIBUTE } from './composer-paragraph-dom.ts'
 
@@ -54,10 +54,27 @@ export function contentLineIndexes(
   return indexes
 }
 
-export function markContentStyle(element: MarkElement): { display: string; position: string } {
+export interface MarkContentStyle {
+  readonly breakAfter: string
+  readonly breakBefore: string
+  readonly display: string
+  readonly position: string
+}
+
+export function isMarkElement(node: MarkNode): node is MarkElement {
+  return 'getAttribute' in node
+}
+
+export function markContentStyle(element: MarkElement): MarkContentStyle {
   const style: unknown = Reflect.apply(getComputedStyle, globalThis, [element])
-  if (typeof style !== 'object' || style === null) return { display: '', position: '' }
-  return { display: String(Reflect.get(style, 'display')), position: String(Reflect.get(style, 'position')) }
+  if (typeof style !== 'object' || style === null) return { breakAfter: '', breakBefore: '', display: '', position: '' }
+  const value = (name: string) => String(Reflect.get(style, name))
+  return {
+    breakAfter: value('breakAfter'),
+    breakBefore: value('breakBefore'),
+    display: value('display'),
+    position: value('position'),
+  }
 }
 
 export function measureLineEdgeOwners(
@@ -82,7 +99,6 @@ export function measureLineEdgeOwners(
       else edge.last = owner
     }
   }
-  const isElement = (node: MarkNode): node is MarkElement => 'getAttribute' in node
   const excluded = (element: MarkElement) => {
     if (element.hasAttribute('data-side-note')) return true
     const style = markContentStyle(element)
@@ -95,7 +111,7 @@ export function measureLineEdgeOwners(
       hold(node.parentElement, range.getClientRects())
       return
     }
-    if (!isElement(node)) return
+    if (!isMarkElement(node)) return
     const element = node
     if (element !== block) {
       if (excluded(element)) return
@@ -125,8 +141,8 @@ export function applyForcedBreaks(
 // Forced breaks apply to block-level boxes only; an inline-level box, a box without a box of its own,
 // and the parts of a table that are not rows report the computed value but never break the flow.
 export function forcedBreakApplies(display: string): boolean {
-  if (display.startsWith('inline') || display.startsWith('ruby')) return false
-  return !['contents', 'none', 'table-cell', 'table-column', 'table-column-group', 'table-caption'].includes(display)
+  if (skippableDescendantBoxDisplay(display)) return false
+  return !['table-cell', 'table-column', 'table-column-group', 'table-caption'].includes(display)
 }
 
 function insideContinuation(descendant: MarkElement, block: MarkElement, attribute: string): boolean {
@@ -136,15 +152,23 @@ function insideContinuation(descendant: MarkElement, block: MarkElement, attribu
   return false
 }
 
-// The forced breaks a block-level descendant asks for, read from its computed style.
-export function forcedBreakSides(descendant: MarkElement): { before: boolean; after: boolean } {
-  const style: unknown = Reflect.apply(getComputedStyle, globalThis, [descendant])
-  if (typeof style !== 'object' || style === null) return { before: false, after: false }
-  if (!forcedBreakApplies(String(Reflect.get(style, 'display')))) return { before: false, after: false }
-  return {
-    before: forcedPageBreak(String(Reflect.get(style, 'breakBefore'))),
-    after: forcedPageBreak(String(Reflect.get(style, 'breakAfter'))),
-  }
+// A box whose subtree is not part of the block's galley flow: a composed continuation, a side note,
+// an undisplayed box, or an absolutely or fixed positioned box.
+function outsideGalleyFlow(element: MarkElement, style: MarkContentStyle, continuationAttribute: string): boolean {
+  if (element.hasAttribute(continuationAttribute) || element.hasAttribute('data-side-note')) return true
+  return style.display === 'none' || style.position === 'absolute' || style.position === 'fixed'
+}
+
+// The galley points where one in-flow descendant forces a page: before its first line, after its last.
+function descendantBreakPoints(descendant: MarkElement, style: MarkContentStyle, lines: readonly PaginateLine[], origin: number): number[] {
+  if (!forcedBreakApplies(style.display)) return []
+  const before = forcedPageBreak(style.breakBefore)
+  const after = forcedPageBreak(style.breakAfter)
+  if (!before && !after) return []
+  const indexes = contentLineIndexes(descendant.getClientRects(), lines, origin)
+  const first = indexes[0]
+  const last = indexes.at(-1)
+  return [...(before && first !== undefined ? [first] : []), ...(after && last !== undefined ? [last + 1] : [])]
 }
 
 export function nestedForcedBreaks(
@@ -154,16 +178,16 @@ export function nestedForcedBreaks(
   compositionContinuationAttribute: string,
 ): number[] {
   const points: number[] = []
-  for (const descendant of element.querySelectorAll?.('*') ?? []) {
-    if (insideContinuation(descendant, element, compositionContinuationAttribute)) continue
-    const { before, after } = forcedBreakSides(descendant)
-    if (!before && !after) continue
-    const indexes = contentLineIndexes(descendant.getClientRects(), lines, origin)
-    const first = indexes[0]
-    const last = indexes.at(-1)
-    if (before && first !== undefined) points.push(first)
-    if (after && last !== undefined) points.push(last + 1)
+  const visit = (parent: MarkNode) => {
+    for (const node of parent.childNodes) {
+      if (!isMarkElement(node)) continue
+      const style = markContentStyle(node)
+      if (outsideGalleyFlow(node, style, compositionContinuationAttribute)) continue
+      points.push(...descendantBreakPoints(node, style, lines, origin))
+      visit(node)
+    }
   }
+  visit(element)
   return points
 }
 
@@ -186,7 +210,7 @@ export function measureBlockMarks(
   if (element.hasAttribute(pageListStartAttribute)) measured.breakBefore = true
   const forcedBreaks = nestedForcedBreaks(element, lines, origin, compositionContinuationAttribute)
   for (const start of element.querySelectorAll?.(`[${pageListStartAttribute}]`) ?? []) {
-    if (start.hasAttribute(compositionContinuationAttribute)) continue
+    if (insideContinuation(start, element, compositionContinuationAttribute)) continue
     const line = contentLineIndexes(start.getClientRects(), lines, origin)[0]
     if (line !== undefined) forcedBreaks.push(line)
   }
@@ -195,13 +219,15 @@ export function measureBlockMarks(
 
 export const embeddedComposerMarkFunctionValues = [
   ['markedOwner', markedOwner],
+  ['isMarkElement', isMarkElement],
   ['contentLineIndexes', contentLineIndexes],
   ['markContentStyle', markContentStyle],
   ['measureLineEdgeOwners', measureLineEdgeOwners],
   ['applyForcedBreaks', applyForcedBreaks],
   ['forcedBreakApplies', forcedBreakApplies],
   ['insideContinuation', insideContinuation],
-  ['forcedBreakSides', forcedBreakSides],
+  ['outsideGalleyFlow', outsideGalleyFlow],
+  ['descendantBreakPoints', descendantBreakPoints],
   ['nestedForcedBreaks', nestedForcedBreaks],
   ['measureBlockMarks', measureBlockMarks],
 ] as const
