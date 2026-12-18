@@ -1,5 +1,14 @@
 # @segnavia/layout
 
+## 0.68.0
+
+### Patch Changes
+
+- e72e60e: Add measured column runs within a pagination block. Balance `data-columns` content by height and keep fitting keep-together runs within one column. Drawing versions rise so hosts redraw kept pictures with the new pagination.
+- Updated dependencies [b476cba]
+- Updated dependencies [e72e60e]
+  - @segnavia/format@0.68.0
+
 ## 0.67.4
 
 ### Patch Changes
