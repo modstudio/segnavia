@@ -39,12 +39,12 @@ export function variablesForPages(input: PaginateBookInput, result: PaginateBook
   return { ...result, pages: result.pages.map((page, index) => ({ ...page, variables: variables[index] ?? {} })) }
 }
 
-interface PageGeometry {
+interface FillGeometry {
   textHeight: number
   spaceBefore: number
 }
 
-function used(input: PaginateBookInput, page: PageGeometry, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
+function used(input: PaginateBookInput, page: FillGeometry, placed: PaginateUnit[], fragments: PaginatePageNote[]): number {
   const { textHeight, spaceBefore } = page
   return (
     paginateColumns(placed, spaceBefore, textHeight).height +
@@ -54,7 +54,7 @@ function used(input: PaginateBookInput, page: PageGeometry, placed: PaginateUnit
 
 function withNotes<T extends object>(
   input: PaginateBookInput,
-  page: PageGeometry,
+  page: FillGeometry,
   extra: T,
 ): {
   notes: PaginateBookInput['notes']
@@ -108,19 +108,20 @@ function lineTooTall(unit: PaginateUnit, textHeight: number): boolean {
   return !measuredExtentFits(extent.end - extent.start, textHeight)
 }
 
-function fittedSpaceBefore(input: PaginateBookInput, page: PageGeometry, unit: PaginateUnit, fragments: PaginatePageNote[]): number {
+function fittedSpaceBefore(input: PaginateBookInput, page: FillGeometry, unit: PaginateUnit, fragments: PaginatePageNote[]): number {
   const measured = spaceBeforeFirstLine(unit, Math.max(0, lineExtent(unit).start))
-  const room = used(input, page, [unit], fragments)
+  const room = used(input, { ...page, spaceBefore: 0 }, [unit], fragments)
   return Math.min(measured, Math.max(0, page.textHeight - room))
 }
 
 function greedyFill(
   input: PaginateBookInput,
   state: { placed: PaginateUnit[]; fragments: PaginatePageNote[] },
-  request: { units: PaginateUnit[]; index: number; page: PageGeometry },
-): { placed: PaginateUnit[]; fragments: PaginatePageNote[]; index: number; spaceBefore: number } {
+  request: { units: PaginateUnit[]; index: number; page: FillGeometry },
+): { placed: PaginateUnit[]; fragments: PaginatePageNote[]; index: number; page: FillGeometry } {
   const { placed, fragments } = state
-  const { units, index, page } = request
+  const { units, index } = request
+  let page = request.page
   let next = index
   let notes = fragments
   while (next < units.length) {
@@ -130,15 +131,15 @@ function greedyFill(
     if (placed.at(-1)?.block.breakAfter && unit.index === 0) break
     const allocated = paginateNotes(withNotes(input, page, { op: 'allocate', placed, fragments: notes, unit }))
     if (!allocated) break
-    if (placed.length === 0) page.spaceBefore = fittedSpaceBefore(input, page, unit, allocated)
+    if (placed.length === 0) page = { ...page, spaceBefore: fittedSpaceBefore(input, page, unit, allocated) }
     placed.push(unit)
     notes = allocated
     next += 1
   }
-  return { placed, fragments: notes, index: next, spaceBefore: page.spaceBefore }
+  return { placed, fragments: notes, index: next, page }
 }
 
-function forcePlace(input: PaginateBookInput, unit: PaginateUnit, page: PageGeometry, textArea: string | undefined): PaginatePageFill {
+function forcePlace(input: PaginateBookInput, unit: PaginateUnit, page: FillGeometry, textArea: string | undefined): PaginatePageFill {
   if (lineTooTall(unit, page.textHeight)) {
     return { placed: [], fragments: [], spaceBefore: 0, index: 0, pending: [], refusal: blockRefusal(unit.block, textArea) }
   }
@@ -157,7 +158,7 @@ function forcePlace(input: PaginateBookInput, unit: PaginateUnit, page: PageGeom
 
 export function fillPage(input: PaginateBookInput, request: PaginatePageRequest): PaginatePageFill {
   const { units, index, pending, textHeight, textArea } = request
-  const page: PageGeometry = { textHeight, spaceBefore: 0 }
+  const page: FillGeometry = { textHeight, spaceBefore: 0 }
   const held = paginateNotes(withNotes(input, page, { op: 'continue', pending }))
   const incoming = units[index]
   if (held.leftover.length === 0 && incoming && lineTooTall(incoming, textHeight)) {
@@ -169,14 +170,14 @@ export function fillPage(input: PaginateBookInput, request: PaginatePageRequest)
   const filled = greedyFill(input, { placed: [], fragments: held.fragments }, { units, index, page })
   const placed = paginateKeeps(filled.placed, units[filled.index], textHeight, held.fragments.length > 0)
   const nextIndex = filled.index - (filled.placed.length - placed.length)
-  const fragments = paginateNotes(withNotes(input, page, { op: 'recompute', placed, seed: held.fragments }))
+  const fragments = paginateNotes(withNotes(input, filled.page, { op: 'recompute', placed, seed: held.fragments }))
   if (placed.length > 0 || fragments.length > 0) {
     return {
       placed,
       fragments,
-      spaceBefore: filled.spaceBefore,
+      spaceBefore: filled.page.spaceBefore,
       index: nextIndex,
-      pending: paginateNotes(withNotes(input, page, { op: 'leftover', fragments })),
+      pending: paginateNotes(withNotes(input, filled.page, { op: 'leftover', fragments })),
     }
   }
   const unit = units[nextIndex]
