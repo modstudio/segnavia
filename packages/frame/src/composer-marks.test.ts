@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { PaginateBlock, PaginateLine } from '@segnavia/format'
-import { type MarkElement, type MarkNode, measureBlockMarks, measureLineEdgeOwners } from './composer-marks.ts'
+import { applyForcedBreaks, type MarkElement, type MarkNode, measureBlockMarks, measureLineEdgeOwners } from './composer-marks.ts'
 import { PAGE_LIST_START_ATTRIBUTE } from './composer-page-list.ts'
 import { COMPOSITION_CONTINUATION_ATTRIBUTE } from './composer-paragraph-dom.ts'
 
@@ -21,6 +21,8 @@ interface HeldElement extends MarkElement {
   readonly sideNote: boolean
   readonly replaced: boolean
   readonly attributes: ReadonlySet<string>
+  readonly breakAfter: string
+  readonly breakBefore: string
   getAttribute(name: string): string | null
   getClientRects(): Iterable<{ top: number; bottom: number }>
   hasAttribute(name: string): boolean
@@ -56,6 +58,8 @@ function element(
   options: {
     attributes?: readonly string[]
     boxes?: readonly { top: number; bottom: number }[]
+    breakAfter?: string
+    breakBefore?: string
     replaced?: boolean
     sideNote?: boolean
   } = {},
@@ -71,6 +75,8 @@ function element(
     sideNote: options.sideNote ?? false,
     replaced: options.replaced ?? false,
     attributes: new Set(options.attributes),
+    breakAfter: options.breakAfter ?? 'auto',
+    breakBefore: options.breakBefore ?? 'auto',
     getAttribute: (name) => (name === 'data-segnavia-id' ? id : null),
     getClientRects: () => held.boxes,
     hasAttribute: (name) => (name === 'data-side-note' && held.sideNote) || held.attributes.has(name),
@@ -80,7 +86,9 @@ function element(
     querySelectorAll: (selector) =>
       selector === `[${PAGE_LIST_START_ATTRIBUTE}]`
         ? descendants(held).filter((child) => child.hasAttribute(PAGE_LIST_START_ATTRIBUTE))
-        : [],
+        : selector === '*'
+          ? descendants(held)
+          : [],
   }
   for (const child of children) child.parentElement = held
   return held
@@ -153,6 +161,61 @@ test('omits line edge owners when a block has no marked descendants', () => {
   expect(measureLineEdgeOwners(block, [{ top: 0, bottom: 10 }], 100, document.createRange())).toBeUndefined()
 })
 
+test('applies forced break points to block edges and interior lines', () => {
+  const measured: Pick<PaginateBlock, 'breakAfter' | 'breakBefore'> = {}
+  const lines: PaginateLine[] = [
+    { top: 0, bottom: 10 },
+    { top: 10, bottom: 20 },
+    { top: 20, bottom: 30 },
+  ]
+  applyForcedBreaks(measured, lines, [0, 2, 3])
+  expect(measured).toEqual({ breakBefore: true, breakAfter: true })
+  expect(lines.map((line) => line.breakBefore)).toEqual([undefined, undefined, true])
+})
+
+test('measures nested forced breaks at their descendant line boundaries once', () => {
+  const before = element('before', [text('before', [{ top: 110, bottom: 120 }])], {
+    boxes: [{ top: 110, bottom: 120 }],
+    breakBefore: 'left',
+  })
+  const after = element('after', [text('after', [{ top: 120, bottom: 130 }])], {
+    boxes: [{ top: 120, bottom: 130 }],
+    breakAfter: 'page',
+  })
+  const block = element('article', [
+    text('opening', [{ top: 100, bottom: 110 }]),
+    before,
+    after,
+    text('closing', [{ top: 130, bottom: 140 }]),
+  ])
+  const lines: PaginateLine[] = [
+    { top: 0, bottom: 10 },
+    { top: 10, bottom: 20 },
+    { top: 20, bottom: 30 },
+    { top: 30, bottom: 40 },
+  ]
+  const previous = globalThis.getComputedStyle
+  Reflect.set(globalThis, 'getComputedStyle', (held: HeldElement) => ({
+    breakAfter: held.breakAfter,
+    breakBefore: held.breakBefore,
+    display: 'block',
+    position: 'static',
+  }))
+  try {
+    const measured: Pick<PaginateBlock, 'breakAfter' | 'breakBefore'> = {}
+    measureBlockMarks(measured, block, lines, {
+      compositionContinuationAttribute: COMPOSITION_CONTINUATION_ATTRIBUTE,
+      origin: 100,
+      pageListStartAttribute: PAGE_LIST_START_ATTRIBUTE,
+      range: document.createRange(),
+    })
+    expect(measured.breakAfter).toBeUndefined()
+    expect(lines.map((line) => line.breakBefore)).toEqual([undefined, true, undefined, true])
+  } finally {
+    Reflect.set(globalThis, 'getComputedStyle', previous)
+  }
+})
+
 test('marks only the first composed fragment of a page-list start to break before', () => {
   const first = element('word-1', [text('first', [{ top: 100, bottom: 110 }])], {
     boxes: [{ top: 100, bottom: 110 }],
@@ -170,13 +233,15 @@ test('marks only the first composed fragment of a page-list start to break befor
   const previous = globalThis.getComputedStyle
   Reflect.set(globalThis, 'getComputedStyle', () => ({ display: 'inline', position: 'static' }))
   try {
-    measureBlockMarks({}, block, lines, {
+    const measured: Pick<PaginateBlock, 'breakBefore'> = {}
+    measureBlockMarks(measured, block, lines, {
       compositionContinuationAttribute: COMPOSITION_CONTINUATION_ATTRIBUTE,
       origin: 100,
       pageListStartAttribute: PAGE_LIST_START_ATTRIBUTE,
       range: document.createRange(),
     })
-    expect(lines.map((line) => line.breakBefore)).toEqual([true, undefined])
+    expect(measured.breakBefore).toBe(true)
+    expect(lines.map((line) => line.breakBefore)).toEqual([undefined, undefined])
   } finally {
     Reflect.set(globalThis, 'getComputedStyle', previous)
   }

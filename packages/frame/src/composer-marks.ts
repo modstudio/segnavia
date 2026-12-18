@@ -1,5 +1,6 @@
 import type { PaginateBlock, PaginateLine, PaginateLineEdgeOwners } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
+import { forcedPageBreak } from './composer-measure.ts'
 import { PAGE_LIST_START_ATTRIBUTE } from './composer-page-list.ts'
 import { COMPOSITION_CONTINUATION_ATTRIBUTE } from './composer-paragraph-dom.ts'
 
@@ -109,8 +110,46 @@ export function measureLineEdgeOwners(
   return owners.map(({ first, last }) => ({ ...(first === undefined ? {} : { first }), ...(last === undefined ? {} : { last }) }))
 }
 
+export function applyForcedBreaks(
+  measured: Pick<PaginateBlock, 'breakAfter' | 'breakBefore'>,
+  lines: readonly PaginateLine[],
+  points: readonly number[],
+): void {
+  for (const point of points) {
+    if (point === 0) measured.breakBefore = true
+    else if (point >= lines.length) measured.breakAfter = true
+    else if (lines[point]) lines[point].breakBefore = true
+  }
+}
+
+export function nestedForcedBreaks(
+  element: MarkElement,
+  lines: readonly PaginateLine[],
+  origin: number,
+  compositionContinuationAttribute: string,
+): number[] {
+  const points: number[] = []
+  for (const descendant of element.querySelectorAll?.('*') ?? []) {
+    let ancestor: MarkElement | null = descendant
+    let continued = false
+    while (ancestor && ancestor !== element && !continued) {
+      continued = ancestor.hasAttribute(compositionContinuationAttribute)
+      ancestor = ancestor.parentElement
+    }
+    if (continued) continue
+    const style: unknown = Reflect.apply(getComputedStyle, globalThis, [descendant])
+    if (typeof style !== 'object' || style === null) continue
+    const indexes = contentLineIndexes(descendant.getClientRects(), lines, origin)
+    const first = indexes[0]
+    const last = indexes.at(-1)
+    if (first !== undefined && forcedPageBreak(String(Reflect.get(style, 'breakBefore')))) points.push(first)
+    if (last !== undefined && forcedPageBreak(String(Reflect.get(style, 'breakAfter')))) points.push(last + 1)
+  }
+  return points
+}
+
 export function measureBlockMarks(
-  measured: Pick<PaginateBlock, 'breakBefore' | 'id' | 'lineEdgeOwners'>,
+  measured: Pick<PaginateBlock, 'breakAfter' | 'breakBefore' | 'id' | 'lineEdgeOwners'>,
   element: MarkElement,
   lines: readonly PaginateLine[],
   options: {
@@ -126,11 +165,13 @@ export function measureBlockMarks(
   const lineEdgeOwners = measureLineEdgeOwners(element, lines, origin, range)
   if (lineEdgeOwners) measured.lineEdgeOwners = lineEdgeOwners
   if (element.hasAttribute(pageListStartAttribute)) measured.breakBefore = true
+  const forcedBreaks = nestedForcedBreaks(element, lines, origin, compositionContinuationAttribute)
   for (const start of element.querySelectorAll?.(`[${pageListStartAttribute}]`) ?? []) {
     if (start.hasAttribute(compositionContinuationAttribute)) continue
     const line = contentLineIndexes(start.getClientRects(), lines, origin)[0]
-    if (line !== undefined && lines[line]) lines[line].breakBefore = true
+    if (line !== undefined) forcedBreaks.push(line)
   }
+  applyForcedBreaks(measured, lines, forcedBreaks)
 }
 
 export const embeddedComposerMarkFunctionValues = [
@@ -138,6 +179,8 @@ export const embeddedComposerMarkFunctionValues = [
   ['contentLineIndexes', contentLineIndexes],
   ['markContentStyle', markContentStyle],
   ['measureLineEdgeOwners', measureLineEdgeOwners],
+  ['applyForcedBreaks', applyForcedBreaks],
+  ['nestedForcedBreaks', nestedForcedBreaks],
   ['measureBlockMarks', measureBlockMarks],
 ] as const
 
