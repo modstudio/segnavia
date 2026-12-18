@@ -39,7 +39,7 @@ export function variablesForPages(input: PaginateBookInput, result: PaginateBook
   return { ...result, pages: result.pages.map((page, index) => ({ ...page, variables: variables[index] ?? {} })) }
 }
 
-interface FillGeometry {
+export interface FillGeometry {
   textHeight: number
   spaceBefore: number
 }
