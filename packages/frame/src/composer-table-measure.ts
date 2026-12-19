@@ -195,10 +195,13 @@ export function headerTablesFor(
       const next = candidates[ancestor]?.parentElement?.closest('table')
       ancestor = next ? candidates.indexOf(next) : -1
     }
+    // The repeated header is the table from its block-start edge through its header group, so its band
+    // includes the caption, the table's own border and the spacing above the header group.
+    const head = (table as HTMLTableElement).tHead?.getBoundingClientRect()
     return {
       top: box.top - origin,
       bottom: box.bottom - origin,
-      height: (table as HTMLTableElement).tHead?.getBoundingClientRect().height ?? 0,
+      height: head && head.height > 0 ? head.bottom - box.top : 0,
       nesting,
     }
   })

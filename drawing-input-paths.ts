@@ -57,6 +57,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/composer-side-note-measure.ts',
   'packages/frame/src/composer-source-staging.ts',
   'packages/frame/src/composer-stage-policy.ts',
+  'packages/frame/src/composer-table-header.ts',
   'packages/frame/src/composer-table-measure.ts',
   'packages/frame/src/composer-tags.ts',
   'packages/frame/src/composer-title-values.ts',

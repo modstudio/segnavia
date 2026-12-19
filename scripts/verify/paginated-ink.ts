@@ -1,5 +1,6 @@
 import type { Frame } from 'playwright-core'
 import type { Harness } from './harness.ts'
+import { hideOtherGalleyBlocks, hideOutsideText } from './paginated-ink-hide.ts'
 import type { InkBand } from './paginated-ink-pixels.ts'
 import {
   bandCaptureHeight,
@@ -205,41 +206,11 @@ async function unmarkWindows(frame: Frame) {
   })
 }
 
-async function hideOutsideText(frame: Frame, hidden: boolean) {
-  await frame.evaluate((hide) => {
-    const nodes = document.querySelectorAll('[data-segnavia-region], [data-segnavia-page-note], [data-segnavia-notes-galley]')
-    for (const node of Array.from(nodes)) (node as HTMLElement).style.visibility = hide ? 'hidden' : ''
-  }, hidden)
-}
-
 interface EdgeBands {
   galleyStart: InkBand
   galleyEnd: InkBand
   pageStart: InkBand
   pageEnd: InkBand
-}
-
-async function hideOtherGalleyBlocks(frame: Frame, view: InkWindow, hide: boolean) {
-  await frame.evaluate(
-    ({ flow, blocks, hide: hideBlocks }) => {
-      const root = document.querySelector(`[data-segnavia-galley-source] [data-segnavia-flow="${flow}"]`)
-      if (!root) return
-      const kept = new Set(blocks)
-      for (const [index, child] of Array.from(root.children).entries()) {
-        if (child.tagName === 'STYLE' || child.tagName === 'SCRIPT') continue
-        const held = child as HTMLElement
-        if (!hideBlocks) {
-          if (held.hasAttribute('data-segnavia-ink-hide')) held.style.visibility = ''
-          held.removeAttribute('data-segnavia-ink-hide')
-          continue
-        }
-        if (kept.has(index)) continue
-        held.setAttribute('data-segnavia-ink-hide', '')
-        held.style.visibility = 'hidden'
-      }
-    },
-    { flow: view.flow, blocks: view.blocks, hide },
-  )
 }
 
 async function captureEdgeBands(
