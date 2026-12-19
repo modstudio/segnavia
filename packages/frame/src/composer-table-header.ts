@@ -162,15 +162,30 @@ function cellGeometry(cell: HeaderElement, direction: 'ltr' | 'rtl'): TableHeade
   }
 }
 
+function ownRows(table: HeaderElement): HeaderElement[] {
+  return elementChildren(table).flatMap((child) => {
+    if (child.tagName === 'TR') return [child]
+    const section = child.tagName === 'THEAD' || child.tagName === 'TBODY' || child.tagName === 'TFOOT'
+    return section ? elementChildren(child).filter((row) => row.tagName === 'TR') : []
+  })
+}
+
+function ownColumns(table: HeaderElement): HeaderElement[] {
+  return elementChildren(table).flatMap((child) => {
+    if (child.tagName === 'COL') return [child]
+    return child.tagName === 'COLGROUP' ? elementChildren(child).filter((column) => column.tagName === 'COL') : []
+  })
+}
+
 function measuredTableGeometry(table: HeaderElement, computedStyle: HeaderComputedStyleFor): TableColumnGeometry {
   const tableStyle = computedStyle(table)
   const direction = tableStyle.direction === 'rtl' ? 'rtl' : 'ltr'
-  const rows = Array.from(table.querySelectorAll('tr')).map((row) =>
+  const rows = ownRows(table).map((row) =>
     elementChildren(row)
       .filter((cell) => cell.tagName === 'TD' || cell.tagName === 'TH')
       .map((cell) => cellGeometry(cell, direction)),
   )
-  const columns = Array.from(table.querySelectorAll('col')).map((column) => ({
+  const columns = ownColumns(table).map((column) => ({
     span: Number(column.getAttribute('span') ?? 1),
     size: column.getBoundingClientRect().width,
   }))
@@ -263,6 +278,8 @@ export function embeddedComposerTableHeaderFunctions(): string {
     elementChildren,
     copyResolvedStyles,
     cellGeometry,
+    ownRows,
+    ownColumns,
     measuredTableGeometry,
     stripIds,
     headerParts,

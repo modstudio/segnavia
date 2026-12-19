@@ -234,3 +234,39 @@ test('the repeated header is a resolved caption, colgroup and thead snapshot', (
   expect(snapshot.style.getPropertyValue('block-size')).toBe('auto')
   expect(snapshot.style.getPropertyValue('height')).toBe('auto')
 })
+
+test('a table nested in a body cell does not size the repeated header', () => {
+  const document = new FakeDocument()
+  const table = styled(document, 'table', 'table')
+  const thead = styled(document, 'thead', 'thead')
+  const headRow = styled(document, 'tr', 'head-row')
+  headRow.append(
+    styled(document, 'th', 'first-head', { left: 0, right: 40, width: 40 }),
+    styled(document, 'th', 'second-head', { left: 40, right: 100, width: 60 }),
+  )
+  thead.append(headRow)
+  const nested = styled(document, 'table', 'nested')
+  const nestedGroup = styled(document, 'colgroup', 'nested-colgroup')
+  nestedGroup.append(styled(document, 'col', 'nested-col', { left: 40, right: 100, width: 60 }))
+  const nestedRow = styled(document, 'tr', 'nested-row')
+  nestedRow.append(
+    styled(document, 'td', 'nested-first', { left: 40, right: 45, width: 5 }),
+    styled(document, 'td', 'nested-second', { left: 45, right: 50, width: 5 }),
+    styled(document, 'td', 'nested-third', { left: 50, right: 100, width: 50 }),
+  )
+  nested.append(nestedGroup, nestedRow)
+  const holder = styled(document, 'td', 'holder', { left: 40, right: 100, width: 60 })
+  holder.append(nested)
+  const bodyRow = styled(document, 'tr', 'body-row')
+  bodyRow.append(styled(document, 'td', 'first-body', { left: 0, right: 40, width: 40 }), holder)
+  const tbody = styled(document, 'tbody', 'tbody')
+  tbody.append(bodyRow)
+  table.append(thead, tbody)
+  const snapshot = tableHeaderSnapshot(table, fakeComputedStyle, document.createElement)
+
+  expect(Array.from(snapshot.querySelectorAll('col')).map((column) => column.style.getPropertyValue('inline-size'))).toEqual([
+    '40px',
+    '60px',
+  ])
+  expect(snapshot.getAttribute('data-segnavia-table-header-note')).toBeNull()
+})
