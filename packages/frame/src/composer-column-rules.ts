@@ -1,5 +1,5 @@
 import { embedFunction } from '@segnavia/html'
-import type { AuthorColumnGeometry, AuthorColumnRule } from './composer-column-containers.ts'
+import type { AuthorColumnRule } from './composer-column-containers.ts'
 
 export interface ColumnRuleWindow {
   column: number
@@ -36,22 +36,34 @@ interface ColumnRulePage {
   windows: readonly ColumnRuleWindow[]
 }
 
-interface ColumnRuleDependencies {
-  geometryForWindow(
-    records: readonly AuthorColumnGeometry[],
-    flow: Element,
-    window: ColumnRuleWindow,
-  ): AuthorColumnGeometry | undefined
-  place(
-    records: readonly AuthorColumnGeometry[],
-    flow: Element,
-    window: ColumnRuleWindow,
-    defaults: readonly [textWidth: number, gap: number],
-  ): ColumnRulePlacement
+interface ColumnRuleRecord {
+  flow: { getAttribute(name: string): string | null }
+  rule?: AuthorColumnRule | undefined
+  scale: number
 }
 
-function sameColumnRow(left: ColumnRuleWindow, right: ColumnRuleWindow): boolean {
-  return left.flow === right.flow && left.top === right.top && left.columns === right.columns
+type ColumnDefaults = readonly [textWidth: number, gap: number]
+
+export interface ColumnRuleFacts<Geometry extends ColumnRuleRecord> {
+  records: readonly Geometry[]
+  geometryForWindow(records: readonly Geometry[], flow: Geometry['flow'], window: ColumnRuleWindow): Geometry | undefined
+  place(records: readonly Geometry[], flow: Geometry['flow'], window: ColumnRuleWindow, defaults: ColumnDefaults): ColumnRulePlacement
+}
+
+// A row is a run of windows of one flow and column count whose column index keeps rising; its windows
+// settle a few pixels apart, so a row is found by that order rather than by equal tops.
+function columnRuleRows(windows: readonly ColumnRuleWindow[]): ColumnRuleWindow[][] {
+  const rows: ColumnRuleWindow[][] = []
+  let row: ColumnRuleWindow[] = []
+  for (const window of windows) {
+    const previous = row.at(-1)
+    const continues = previous?.flow === window.flow && previous.columns === window.columns && window.column > previous.column
+    if (!continues && row.length > 0) rows.push(row)
+    if (!continues) row = []
+    if (window.columns > 1) row.push(window)
+  }
+  if (row.length > 0) rows.push(row)
+  return rows
 }
 
 export function columnRuleSegments(
@@ -59,48 +71,39 @@ export function columnRuleSegments(
   placement: ColumnRulePlacement,
   rule: AuthorColumnRule,
 ): ColumnRuleSegment[] {
-  const rows: ColumnRuleWindow[][] = []
-  for (const window of windows) {
-    if (window.columns <= 1) continue
-    const row = rows.find((held) => held[0] !== undefined && sameColumnRow(held[0], window))
-    if (row) row.push(window)
-    else rows.push([window])
-  }
   const segments: ColumnRuleSegment[] = []
-  for (const row of rows) {
+  for (const row of columnRuleRows(windows)) {
     const columns = new Set(row.map((window) => window.column))
-    const blockSize = Math.max(...row.map((window) => window.end - window.start))
+    const blockStart = Math.min(...row.map((window) => window.top))
+    const blockEnd = Math.max(...row.map((window) => window.top + window.end - window.start))
     for (let column = 0; column < (row[0]?.columns ?? 1) - 1; column += 1) {
       if (!columns.has(column) || !columns.has(column + 1)) continue
       segments.push({
-        blockSize,
-        blockStart: row[0]?.top ?? 0,
-        inlineStart:
-          placement.offset + (column + 1) * (placement.width + placement.gap) - placement.gap / 2 - rule.width / 2,
+        blockSize: blockEnd - blockStart,
+        blockStart,
+        inlineStart: placement.offset + (column + 1) * (placement.width + placement.gap) - placement.gap / 2 - rule.width / 2,
       })
     }
   }
   return segments
 }
 
-export function placeColumnRules(
+export function placeColumnRules<Geometry extends ColumnRuleRecord>(
   area: ColumnRuleArea,
   page: ColumnRulePage,
-  textArea: { width: number },
-  geometry: { columnGap: number },
-  records: readonly AuthorColumnGeometry[],
-  dependencies: ColumnRuleDependencies,
+  defaults: ColumnDefaults,
+  facts: ColumnRuleFacts<Geometry>,
 ): void {
-  for (const record of records) {
+  for (const record of facts.records) {
     if (!record.rule) continue
     const windows = page.windows.filter(
       (window) =>
         record.flow.getAttribute('data-segnavia-flow') === window.flow &&
-        dependencies.geometryForWindow(records, record.flow, window) === record,
+        facts.geometryForWindow(facts.records, record.flow, window) === record,
     )
     const first = windows[0]
     if (!first) continue
-    const placement = dependencies.place(records, record.flow, first, [textArea.width, geometry.columnGap])
+    const placement = facts.place(facts.records, record.flow, first, defaults)
     const rule = { ...record.rule, width: record.rule.width * record.scale }
     for (const segment of columnRuleSegments(windows, placement, rule)) {
       const element = area.ownerDocument.createElement('div')
@@ -116,10 +119,14 @@ export function placeColumnRules(
 
 export function embeddedComposerColumnRuleFunctions(): string {
   return [
-    embedFunction('sameColumnRow', sameColumnRow),
+    embedFunction('columnRuleRows', columnRuleRows),
     embedFunction('columnRuleSegments', columnRuleSegments),
     embedFunction('placeColumnRulesWithRecords', placeColumnRules),
     'var placeColumnRules=function(area,page,textArea,geometry){return placeColumnRulesWithRecords(' +
-      'area,page,textArea,geometry,cFacts,{geometryForWindow:authorColumnGeometryForWindow,place:placeColumns});};',
+      'area,page,[textArea.width,geometry.columnGap],' +
+      '{records:cFacts,geometryForWindow:authorColumnGeometryForWindow,place:placeColumns});};',
+    // Column rules and repeated table headers sit above a page's filled windows, so the page places them in one step.
+    'var placeAbove=function(area,page,textArea,geometry){placeColumnRules(area,page,textArea,geometry);' +
+      'placeHeader(area,page,textArea,geometry);};',
   ].join('\n')
 }

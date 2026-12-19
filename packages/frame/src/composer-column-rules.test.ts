@@ -1,11 +1,6 @@
 import { expect, test } from 'bun:test'
-import {
-  type AuthorColumnGeometry,
-  type AuthorColumnRule,
-  authorColumnGeometryForWindow,
-  placeColumns,
-} from './composer-column-containers.ts'
-import { type ColumnRuleWindow, columnRuleSegments, placeColumnRules } from './composer-column-rules.ts'
+import type { AuthorColumnRule } from './composer-column-containers.ts'
+import { type ColumnRuleFacts, type ColumnRuleWindow, columnRuleSegments, placeColumnRules } from './composer-column-rules.ts'
 
 const rule: AuthorColumnRule = { color: 'rgb(10, 20, 30)', style: 'dashed', width: 2 }
 const placement = { gap: 20, offset: 5, width: 90 }
@@ -33,95 +28,73 @@ test('places one rule between two columns and uses the tallest window', () => {
 })
 
 test('omits a rule beside an empty trailing column', () => {
-  expect(columnRuleSegments([window(0, 3), window(1, 3)], placement, rule)).toEqual([
+  expect(columnRuleSegments([window(0, 3), window(1, 3)], placement, rule)).toEqual([{ blockSize: 40, blockStart: 7, inlineStart: 104 }])
+})
+
+test('keeps one row whose column windows settled at different tops', () => {
+  const windows = [window(0, 2, { start: 38, end: 400, top: 38 }), window(1, 2, { start: 400, end: 764, top: 40 })]
+  expect(columnRuleSegments(windows, placement, rule)).toEqual([{ blockSize: 366, blockStart: 38, inlineStart: 104 }])
+})
+
+test('starts a new row when the column index returns to the first column', () => {
+  const windows = [window(0, 2), window(1, 2), window(0, 2, { top: 60 }), window(1, 2, { top: 61 })]
+  expect(columnRuleSegments(windows, placement, rule)).toEqual([
     { blockSize: 40, blockStart: 7, inlineStart: 104 },
+    { blockSize: 41, blockStart: 60, inlineStart: 104 },
   ])
 })
 
 test('keeps rows split by a spanner separate', () => {
-  const windows = [
-    window(0, 2, { top: 0 }),
-    window(1, 2, { top: 0 }),
-    window(0, 1, { top: 40 }),
-    window(0, 2, { top: 60 }),
-  ]
+  const windows = [window(0, 2, { top: 0 }), window(1, 2, { top: 0 }), window(0, 1, { top: 40 }), window(0, 2, { top: 60 })]
   expect(columnRuleSegments(windows, placement, rule)).toEqual([{ blockSize: 40, blockStart: 0, inlineStart: 104 }])
 })
 
-class FakeElement {
-  attributes = new Map<string, string>()
-  children: FakeElement[] = []
-  style = { cssText: '' }
-  ownerDocument: { createElement(tag: string): FakeElement }
-
-  constructor(readonly tag: string, document?: { createElement(tag: string): FakeElement }) {
-    this.ownerDocument = document ?? { createElement: (tag) => new FakeElement(tag, this.ownerDocument) }
-  }
-
-  append(child: FakeElement) {
-    this.children.push(child)
-  }
-
-  getAttribute(name: string) {
-    return this.attributes.get(name) ?? null
-  }
-
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, value)
-  }
+interface FakeElement {
+  attributes: Map<string, string>
+  style: { cssText: string }
+  setAttribute(name: string, value: string): void
 }
 
-test('draws one logical border with the author rule for every segment', () => {
-  const flow = {
-    getAttribute: (name: string) => (name === 'data-segnavia-flow' ? 'body' : null),
-    getBoundingClientRect: () => ({ left: 0, right: 200 }),
-  } as unknown as Element
-  const container = { getBoundingClientRect: () => ({ left: 0, right: 200 }) } as unknown as HTMLElement
-  const record = {
-    block: {} as Element,
-    blockSegment: { top: 0, bottom: 100 },
-    children: [],
-    columns: 3,
-    container,
-    flow,
-    gap: 20,
-    rule,
-    scale: 1,
-    segments: [{ top: 0, bottom: 100 }],
-    width: 90,
-  } satisfies AuthorColumnGeometry
-  const area = new FakeElement('area')
-  const previous = globalThis.getComputedStyle
-  globalThis.getComputedStyle = ((element: Element) =>
-    element === flow
-      ? { direction: 'ltr' }
-      : { borderInlineStartWidth: '0px', paddingInlineStart: '0px' }) as typeof getComputedStyle
-  try {
-    placeColumnRules(
-      area,
-      { windows: [window(0, 3), window(1, 3), window(2, 3)] },
-      { width: 310 },
-      { columnGap: 20 },
-      [record],
-      { geometryForWindow: authorColumnGeometryForWindow, place: placeColumns },
-    )
-  } finally {
-    globalThis.getComputedStyle = previous
+function fakeArea() {
+  const children: FakeElement[] = []
+  const createElement = (): FakeElement => {
+    const attributes = new Map<string, string>()
+    return { attributes, style: { cssText: '' }, setAttribute: (name, value) => attributes.set(name, value) }
   }
-  expect(area.children).toHaveLength(2)
-  expect(area.children.every((element) => element.attributes.has('data-segnavia-column-rule'))).toBe(true)
-  expect(area.children.map((element) => element.style.cssText)).toEqual([
-    expect.stringContaining('inset-inline-start:99px'),
-    expect.stringContaining('inset-inline-start:209px'),
+  return { children, area: { append: (child: FakeElement) => children.push(child), ownerDocument: { createElement } } }
+}
+
+interface FakeGeometry {
+  flow: { getAttribute(name: string): string | null }
+  rule?: AuthorColumnRule
+  scale: number
+}
+
+const bodyFlow = { getAttribute: (name: string) => (name === 'data-segnavia-flow' ? 'body' : null) }
+
+function facts(records: readonly FakeGeometry[]): ColumnRuleFacts<FakeGeometry> {
+  return { records, geometryForWindow: (all) => all[0], place: () => placement }
+}
+
+test('draws one logical border with the scaled author rule for every segment', () => {
+  const { area, children } = fakeArea()
+  const windows = [window(0, 3), window(1, 3), window(2, 3)]
+  placeColumnRules(area, { windows }, [310, 20], facts([{ flow: bodyFlow, rule, scale: 1.5 }]))
+
+  expect(children.map((element) => element.attributes.has('data-segnavia-column-rule'))).toEqual([true, true])
+  const declarations = children.map((element) => element.style.cssText.split(';'))
+  expect(declarations.map((list) => list.find((entry) => entry.startsWith('inset-inline-start:')))).toEqual([
+    'inset-inline-start:103.5px',
+    'inset-inline-start:213.5px',
   ])
-  expect(area.children.every((element) => element.style.cssText.includes('border-inline-start:2px dashed rgb(10, 20, 30)'))).toBe(true)
+  expect(declarations.map((list) => list.find((entry) => entry.startsWith('border-inline-start:')))).toEqual([
+    'border-inline-start:3px dashed rgb(10, 20, 30)',
+    'border-inline-start:3px dashed rgb(10, 20, 30)',
+  ])
 })
 
-test('does not draw page-level columns without an author geometry record', () => {
-  const area = new FakeElement('area')
-  placeColumnRules(area, { windows: [window(0, 2), window(1, 2)] }, { width: 200 }, { columnGap: 20 }, [], {
-    geometryForWindow: authorColumnGeometryForWindow,
-    place: placeColumns,
-  })
-  expect(area.children).toEqual([])
+test('draws nothing for a container without a column rule', () => {
+  const { area, children } = fakeArea()
+  placeColumnRules(area, { windows: [window(0, 2), window(1, 2)] }, [200, 20], facts([{ flow: bodyFlow, scale: 1 }]))
+  expect(children).toEqual([])
 })
