@@ -1,5 +1,20 @@
 # @segnavia/frame
 
+## 0.69.0
+
+### Minor Changes
+
+- 161aa44: Draw an author CSS column container's column rule between adjacent non-empty columns on every composed page, using its computed width, style and color.
+
+### Patch Changes
+
+- d16b615: Keep a repeated table header's measured column widths and resolved descendant styles when it is placed outside the table's authored ancestors. Image and cover drawing versions rise, to 60 in this release, because affected repeated headers and column rules draw differently.
+- Updated dependencies [161aa44]
+- Updated dependencies [d16b615]
+  - @segnavia/format@0.69.0
+  - @segnavia/html@0.69.0
+  - @segnavia/layout@0.69.0
+
 ## 0.68.1
 
 ### Patch Changes
