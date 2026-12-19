@@ -72,9 +72,8 @@ describe('catalogFontSource', () => {
   test('evicts a rejected load and retries', async () => {
     const loads = { count: 0 }
     const source = catalogFontSource(catalog, retryLoader(loads))
-    expect(async () => {
-      await source.font('body', { signal })
-    }).toThrow('offline')
+    const failure: unknown = await source.font('body', { signal }).catch((error: unknown) => error)
+    expect(String(failure)).toBe('Error: offline')
     expect((await source.font('body', { signal }))?.family).toBe('Catalog Body')
     expect(loads.count).toBe(2)
   })
