@@ -195,6 +195,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer-column-pruning.ts',
       'src/composer-column-refusals.ts',
       'src/composer-column-runs.ts',
+      'src/composer-column-rules.ts',
       'src/composer-computed-style.ts',
       'src/composer-measure.ts',
       'src/composer-measure-embed.ts',

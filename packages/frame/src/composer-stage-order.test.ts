@@ -28,3 +28,12 @@ test('draws margin content once after composed layout and before preflight compl
   expect(preflight).toBeGreaterThan(margin)
   expect(script.slice(composed).match(/drawMarginContent\(/g)).toHaveLength(1)
 })
+
+test('each filled page places its column rules and then its repeated table headers', () => {
+  const script = composerScript('{}')
+  expect(script).toContain(
+    'var placeAbove=function(area,page,textArea,geometry){placeColumnRules(area,page,textArea,geometry);' +
+      'placeHeader(area,page,textArea,geometry);};',
+  )
+  expect(script).toContain('placeAbove(text,page,textArea,geometry);')
+})

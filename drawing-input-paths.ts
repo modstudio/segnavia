@@ -19,6 +19,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/composer-column-geometry.ts',
   'packages/frame/src/composer-column-pruning.ts',
   'packages/frame/src/composer-column-refusals.ts',
+  'packages/frame/src/composer-column-rules.ts',
   'packages/frame/src/composer-column-runs.ts',
   'packages/frame/src/composer-computed-style.ts',
   'packages/frame/src/composer-decoration.ts',
