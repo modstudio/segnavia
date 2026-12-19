@@ -35,7 +35,7 @@ test('the embedded table measurement includes every helper it calls', () => {
 test('the repeated table header drops its block-start margin', () => {
   const placeHeader = COMPOSER_SCRIPT.slice(COMPOSER_SCRIPT.indexOf('var placeHeader='))
   const source = placeHeader.slice(0, placeHeader.indexOf('\nvar ', 1))
-  expect(source).toContain('copyComputedStyle(table,held)')
+  expect(source).toContain('tableHeaderSnapshot(table,getComputedStyle,document.createElement)')
   expect(source).toContain("held.style.marginBlockStart='0'")
 })
 

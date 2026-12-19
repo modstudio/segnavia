@@ -1411,6 +1411,8 @@ direction:
 
 ## Long documents
 
+A repeated table header contains only the table's caption, column groups and header group. It copies every element's resolved style, pins the measured column sizes and drops the table's block-start margin, so author rules scoped through ancestors remain visible without cloning those ancestors or the table body. An unresolved column is left to table layout and named on the repeated header. Pseudo-elements styled only through an ancestor-scoped selector cannot be copied into the detached header and remain unsupported.
+
 `Book` in this section is the lowered value produced by `bookFromDocument`,
 not a host-authored input. Hosts author and parse a book `Document`; frame and
 render consume the lowered `Book`, whose section ids are already required.
