@@ -1,5 +1,6 @@
 import { embedFunction } from '@segnavia/html'
 import type { AuthorColumnRule } from './composer-column-containers.ts'
+import type { AuthorColumnPlacement } from './composer-column-geometry.ts'
 
 export interface ColumnRuleWindow {
   column: number
@@ -14,12 +15,6 @@ export interface ColumnRuleSegment {
   blockSize: number
   blockStart: number
   inlineStart: number
-}
-
-interface ColumnRulePlacement {
-  gap: number
-  offset: number
-  width: number
 }
 
 interface ColumnRuleElement {
@@ -47,7 +42,7 @@ type ColumnDefaults = readonly [textWidth: number, gap: number]
 export interface ColumnRuleFacts<Geometry extends ColumnRuleRecord> {
   records: readonly Geometry[]
   geometryForWindow(records: readonly Geometry[], flow: Geometry['flow'], window: ColumnRuleWindow): Geometry | undefined
-  place(records: readonly Geometry[], flow: Geometry['flow'], window: ColumnRuleWindow, defaults: ColumnDefaults): ColumnRulePlacement
+  place(records: readonly Geometry[], flow: Geometry['flow'], window: ColumnRuleWindow, defaults: ColumnDefaults): AuthorColumnPlacement
 }
 
 // A row is a run of windows of one flow and column count whose column index keeps rising; its windows
@@ -68,7 +63,7 @@ function columnRuleRows(windows: readonly ColumnRuleWindow[]): ColumnRuleWindow[
 
 export function columnRuleSegments(
   windows: readonly ColumnRuleWindow[],
-  placement: ColumnRulePlacement,
+  placement: AuthorColumnPlacement,
   rule: AuthorColumnRule,
 ): ColumnRuleSegment[] {
   const segments: ColumnRuleSegment[] = []

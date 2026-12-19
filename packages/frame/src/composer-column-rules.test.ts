@@ -44,7 +44,7 @@ test('starts a new row when the column index returns to the first column', () =>
   ])
 })
 
-test('keeps rows split by a spanner separate', () => {
+test('ends a row at a window of another column count', () => {
   const windows = [window(0, 2, { top: 0 }), window(1, 2, { top: 0 }), window(0, 1, { top: 40 }), window(0, 2, { top: 60 })]
   expect(columnRuleSegments(windows, placement, rule)).toEqual([{ blockSize: 40, blockStart: 0, inlineStart: 104 }])
 })
@@ -97,4 +97,43 @@ test('draws nothing for a container without a column rule', () => {
   const { area, children } = fakeArea()
   placeColumnRules(area, { windows: [window(0, 2), window(1, 2)] }, [200, 20], facts([{ flow: bodyFlow, scale: 1 }]))
   expect(children).toEqual([])
+})
+
+function flowNamed(name: string): FakeGeometry['flow'] {
+  const attributes = new Map([['data-segnavia-flow', name]])
+  return { getAttribute: (attribute) => attributes.get(attribute) ?? null }
+}
+
+function recordOf(records: readonly FakeGeometry[], flow: FakeGeometry['flow']): FakeGeometry | undefined {
+  return records.find((record) => record.flow === flow)
+}
+
+function attributedFacts(
+  records: readonly FakeGeometry[],
+  placements: ReadonlyMap<FakeGeometry, typeof placement>,
+): ColumnRuleFacts<FakeGeometry> {
+  return {
+    records,
+    geometryForWindow: (all, flow) => recordOf(all, flow),
+    place: (all, flow) => placements.get(recordOf(all, flow) ?? records[0] ?? { flow, scale: 1 }) ?? placement,
+  }
+}
+
+test('each record draws rules only from the windows attributed to it', () => {
+  const { area, children } = fakeArea()
+  const sideFlow = flowNamed('side')
+  const body: FakeGeometry = { flow: bodyFlow, rule, scale: 1 }
+  const side: FakeGeometry = { flow: sideFlow, rule: { ...rule, color: 'blue' }, scale: 1 }
+  const windows = [window(0, 2), window(1, 2), window(0, 2, { flow: 'side', top: 300 }), window(1, 2, { flow: 'side', top: 300 })]
+  const placements = new Map([
+    [body, placement],
+    [side, { gap: 10, offset: 0, width: 50 }],
+  ])
+  placeColumnRules(area, { windows }, [310, 20], attributedFacts([body, side], placements))
+
+  const declarations = children.map((element) => element.style.cssText.split(';'))
+  expect(declarations.map((list) => list.filter((entry) => /^(inset-|border-)/.test(entry)))).toEqual([
+    ['inset-block-start:7px', 'inset-inline-start:104px', 'border-inline-start:2px dashed rgb(10, 20, 30)'],
+    ['inset-block-start:300px', 'inset-inline-start:54px', 'border-inline-start:2px dashed blue'],
+  ])
 })
