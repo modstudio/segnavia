@@ -96,15 +96,13 @@ export function inspectPaginatedBlocks(flowIds?: { table?: string; wrapped?: str
     })
   }
 
+  // A repeated header holds the table's header group and no body rows, and shows the whole header group.
   function headerClipOk(clone: Element) {
     const clip = clone.getBoundingClientRect()
     const head = clone.querySelector('thead')
-    const row = clone.querySelector('tbody tr')
-    if (!head || !row) return false
+    if (!head || clone.querySelector('tbody, tr:not(thead tr)')) return false
     const headBox = head.getBoundingClientRect()
-    const rowBox = row.getBoundingClientRect()
-    const startsAtClip = Math.abs(headBox.top - clip.top) <= 1
-    return startsAtClip && (rowBox.top + rowBox.bottom) / 2 >= clip.bottom - 0.5
+    return Math.abs(headBox.top - clip.top) <= 1 && headBox.bottom <= clip.bottom + 0.5
   }
 
   function cloneMatchesWindow(clone: Element, win: Element) {

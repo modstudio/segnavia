@@ -292,26 +292,25 @@ export function tableHeaderSnapshot(table: HeaderElement, computedStyle: HeaderC
   return held
 }
 
+// Each name is written out because a minified bundle renames the functions themselves.
 export function embeddedComposerTableHeaderFunctions(): string {
   return [
-    spannedCells,
-    spannedSize,
-    columnRangeSizes,
-    tableColumnSizes,
-    elementChildren,
-    copyOwnStyle,
-    copyResolvedStyles,
-    cellGeometry,
-    ownRows,
-    ownColumns,
-    measuredTableGeometry,
-    stripIds,
-    headerParts,
-    expandedColumns,
-    heldHeaderParts,
-    heldColumns,
-    tableHeaderSnapshot,
-  ]
-    .map((fn) => embedFunction(fn.name, fn))
-    .join('\n')
+    embedFunction('spannedCells', spannedCells),
+    embedFunction('spannedSize', spannedSize),
+    embedFunction('columnRangeSizes', columnRangeSizes),
+    embedFunction('tableColumnSizes', tableColumnSizes),
+    embedFunction('elementChildren', elementChildren),
+    embedFunction('copyOwnStyle', copyOwnStyle),
+    embedFunction('copyResolvedStyles', copyResolvedStyles),
+    embedFunction('cellGeometry', cellGeometry),
+    embedFunction('ownRows', ownRows),
+    embedFunction('ownColumns', ownColumns),
+    embedFunction('measuredTableGeometry', measuredTableGeometry),
+    embedFunction('stripIds', stripIds),
+    embedFunction('headerParts', headerParts),
+    embedFunction('expandedColumns', expandedColumns),
+    embedFunction('heldHeaderParts', heldHeaderParts),
+    embedFunction('heldColumns', heldColumns),
+    embedFunction('tableHeaderSnapshot', tableHeaderSnapshot),
+  ].join('\n')
 }
