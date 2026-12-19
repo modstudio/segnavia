@@ -33,9 +33,16 @@ export interface AuthorColumnGeometry {
   gap: number
   width: number
   scale: number
+  rule?: AuthorColumnRule
   blockSegment?: Box
   segments: Box[]
   children: AuthorColumnChildBox[]
+}
+
+export interface AuthorColumnRule {
+  color: string
+  style: string
+  width: number
 }
 
 interface PrepareColumnContainerOptions {
@@ -53,6 +60,14 @@ function authorColumnContentWidth(element: HTMLElement, style: CSSStyleDeclarati
   const borderBox = element.getBoundingClientRect().width / scale
   const edges = ['borderInlineStartWidth', 'borderInlineEndWidth', 'paddingInlineStart', 'paddingInlineEnd'] as const
   return borderBox - edges.reduce((sum, edge) => sum + (Number.parseFloat(style[edge]) || 0), 0)
+}
+
+export function authorColumnRule(
+  style: Pick<CSSStyleDeclaration, 'columnRuleColor' | 'columnRuleStyle' | 'columnRuleWidth'>,
+): AuthorColumnRule | undefined {
+  const width = Number.parseFloat(style.columnRuleWidth) || 0
+  if (style.columnRuleStyle === 'none' || width <= 0) return undefined
+  return { color: style.columnRuleColor, style: style.columnRuleStyle, width }
 }
 
 function ancestorScale(container: Element, flow: Element, styles: ComputedStyles): number {
@@ -106,9 +121,6 @@ function prepareColumnContainer(
         'use column-fill: balance or remove the definite block-size to clear this refusal.',
     )
   }
-  if (style.columnRuleStyle !== 'none' && (Number.parseFloat(style.columnRuleWidth) || 0) > 0) {
-    throw new Error(`${columnElementName(container)} has a column-rule; remove column-rule to clear this refusal.`)
-  }
   refusePaintedColumnContainer(container, style)
   const scale = ancestorScale(container, flow, styles)
   const gap = authorColumnGap(style.columnGap, style.fontSize)
@@ -119,7 +131,7 @@ function prepareColumnContainer(
   const edgeSize = style.boxSizing === 'border-box' ? container.getBoundingClientRect().width / scale - fullWidth : 0
   container.style.inlineSize = `${String(width + edgeSize)}px`
   for (const spanner of spanners) spanner.style.marginInlineEnd = `${String(-(fullWidth - width))}px`
-  return { flow, block, container, columns, gap, width, scale, segments: [], children: [] }
+  return { flow, block, container, columns, gap, width, scale, rule: authorColumnRule(style), segments: [], children: [] }
 }
 
 export function prepareAuthorColumnContainers(
@@ -224,15 +236,7 @@ export function authorColumnWindowPlacement(
   flow: Element,
   window: { start: number; end: number; columns: number },
 ): AuthorColumnPlacement | undefined {
-  const record = records.find(
-    (candidate) =>
-      candidate.flow === flow &&
-      candidate.blockSegment !== undefined &&
-      window.end > candidate.blockSegment.top &&
-      window.start < candidate.blockSegment.bottom &&
-      candidate.columns === window.columns &&
-      candidate.segments.some((segment) => window.end > segment.top && window.start < segment.bottom),
-  )
+  const record = authorColumnGeometryForWindow(records, flow, window)
   if (!record) return undefined
   const flowRect = flow.getBoundingClientRect()
   const rect = record.container.getBoundingClientRect()
@@ -241,6 +245,22 @@ export function authorColumnWindowPlacement(
   const contentStart = (Number.parseFloat(style.borderInlineStartWidth) || 0) + (Number.parseFloat(style.paddingInlineStart) || 0)
   const offset = (direction === 'rtl' ? flowRect.right - rect.right : rect.left - flowRect.left) + contentStart * record.scale
   return { offset, width: record.width * record.scale, gap: record.gap * record.scale }
+}
+
+export function authorColumnGeometryForWindow(
+  records: readonly AuthorColumnGeometry[],
+  flow: Element,
+  window: { start: number; end: number; columns: number },
+): AuthorColumnGeometry | undefined {
+  return records.find(
+    (candidate) =>
+      candidate.flow === flow &&
+      candidate.blockSegment !== undefined &&
+      window.end > candidate.blockSegment.top &&
+      window.start < candidate.blockSegment.bottom &&
+      candidate.columns === window.columns &&
+      candidate.segments.some((segment) => window.end > segment.top && window.start < segment.bottom),
+  )
 }
 
 export function placeColumns(
@@ -270,6 +290,7 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('computedStyleFor', computedStyleFor),
       embedFunction('definiteBlockSize', definiteBlockSize),
       embedFunction('authorColumnContentWidth', authorColumnContentWidth),
+      embedFunction('authorColumnRule', authorColumnRule),
       embedFunction('ancestorScale', ancestorScale),
       embedFunction('spannersFor', spannersFor),
       embedFunction('prepareColumnContainer', prepareColumnContainer),
@@ -279,6 +300,7 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('recordAuthorColumnGeometry', recordAuthorColumnGeometry),
       embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
       embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),
+      embedFunction('authorColumnGeometryForWindow', authorColumnGeometryForWindow),
       embedFunction('placeColumns', placeColumns),
     ].join('\n') +
     embeddedComposerColumnRefusalFunctions() +

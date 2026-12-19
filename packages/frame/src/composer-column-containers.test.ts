@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import {
   authorColumnCount,
   authorColumnGap,
+  authorColumnRule,
   authorColumnWidth,
   measuredAuthorColumnRuns,
   uniformTransformScale,
@@ -11,6 +12,16 @@ test('author columns prefer a computed count and fall back to data-columns', () 
   expect(authorColumnCount('3', '2')).toBe(3)
   expect(authorColumnCount('auto', '2')).toBe(2)
   expect(authorColumnCount('auto', null)).toBeNaN()
+})
+
+test('author column rules retain visible computed values and omit non-drawing rules', () => {
+  expect(authorColumnRule({ columnRuleColor: 'rgb(1, 2, 3)', columnRuleStyle: 'dashed', columnRuleWidth: '3px' })).toEqual({
+    color: 'rgb(1, 2, 3)',
+    style: 'dashed',
+    width: 3,
+  })
+  expect(authorColumnRule({ columnRuleColor: 'red', columnRuleStyle: 'none', columnRuleWidth: '3px' })).toBeUndefined()
+  expect(authorColumnRule({ columnRuleColor: 'red', columnRuleStyle: 'solid', columnRuleWidth: '0px' })).toBeUndefined()
 })
 
 test('author column width uses the computed gap including normal', () => {
