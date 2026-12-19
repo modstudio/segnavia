@@ -1,10 +1,5 @@
 import { embedFunction } from '@segnavia/html'
-import {
-  type AuthorColumnGeometry,
-  type AuthorColumnRule,
-  authorColumnGeometryForWindow,
-  placeColumns,
-} from './composer-column-containers.ts'
+import type { AuthorColumnGeometry, AuthorColumnRule } from './composer-column-containers.ts'
 
 export interface ColumnRuleWindow {
   column: number
@@ -39,6 +34,20 @@ interface ColumnRuleArea {
 
 interface ColumnRulePage {
   windows: readonly ColumnRuleWindow[]
+}
+
+interface ColumnRuleDependencies {
+  geometryForWindow(
+    records: readonly AuthorColumnGeometry[],
+    flow: Element,
+    window: ColumnRuleWindow,
+  ): AuthorColumnGeometry | undefined
+  place(
+    records: readonly AuthorColumnGeometry[],
+    flow: Element,
+    window: ColumnRuleWindow,
+    defaults: readonly [textWidth: number, gap: number],
+  ): ColumnRulePlacement
 }
 
 function sameColumnRow(left: ColumnRuleWindow, right: ColumnRuleWindow): boolean {
@@ -80,17 +89,18 @@ export function placeColumnRules(
   textArea: { width: number },
   geometry: { columnGap: number },
   records: readonly AuthorColumnGeometry[],
+  dependencies: ColumnRuleDependencies,
 ): void {
   for (const record of records) {
     if (!record.rule) continue
     const windows = page.windows.filter(
       (window) =>
         record.flow.getAttribute('data-segnavia-flow') === window.flow &&
-        authorColumnGeometryForWindow(records, record.flow, window) === record,
+        dependencies.geometryForWindow(records, record.flow, window) === record,
     )
     const first = windows[0]
     if (!first) continue
-    const placement = placeColumns(records, record.flow, first, [textArea.width, geometry.columnGap])
+    const placement = dependencies.place(records, record.flow, first, [textArea.width, geometry.columnGap])
     const rule = { ...record.rule, width: record.rule.width * record.scale }
     for (const segment of columnRuleSegments(windows, placement, rule)) {
       const element = area.ownerDocument.createElement('div')
@@ -109,6 +119,7 @@ export function embeddedComposerColumnRuleFunctions(): string {
     embedFunction('sameColumnRow', sameColumnRow),
     embedFunction('columnRuleSegments', columnRuleSegments),
     embedFunction('placeColumnRulesWithRecords', placeColumnRules),
-    'var placeColumnRules=function(area,page,textArea,geometry){return placeColumnRulesWithRecords(area,page,textArea,geometry,cFacts);};',
+    'var placeColumnRules=function(area,page,textArea,geometry){return placeColumnRulesWithRecords(' +
+      'area,page,textArea,geometry,cFacts,{geometryForWindow:authorColumnGeometryForWindow,place:placeColumns});};',
   ].join('\n')
 }

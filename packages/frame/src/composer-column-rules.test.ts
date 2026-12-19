@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test'
-import type { AuthorColumnGeometry, AuthorColumnRule } from './composer-column-containers.ts'
+import {
+  type AuthorColumnGeometry,
+  type AuthorColumnRule,
+  authorColumnGeometryForWindow,
+  placeColumns,
+} from './composer-column-containers.ts'
 import { type ColumnRuleWindow, columnRuleSegments, placeColumnRules } from './composer-column-rules.ts'
 
 const rule: AuthorColumnRule = { color: 'rgb(10, 20, 30)', style: 'dashed', width: 2 }
@@ -92,7 +97,14 @@ test('draws one logical border with the author rule for every segment', () => {
       ? { direction: 'ltr' }
       : { borderInlineStartWidth: '0px', paddingInlineStart: '0px' }) as typeof getComputedStyle
   try {
-    placeColumnRules(area, { windows: [window(0, 3), window(1, 3), window(2, 3)] }, { width: 310 }, { columnGap: 20 }, [record])
+    placeColumnRules(
+      area,
+      { windows: [window(0, 3), window(1, 3), window(2, 3)] },
+      { width: 310 },
+      { columnGap: 20 },
+      [record],
+      { geometryForWindow: authorColumnGeometryForWindow, place: placeColumns },
+    )
   } finally {
     globalThis.getComputedStyle = previous
   }
@@ -107,6 +119,9 @@ test('draws one logical border with the author rule for every segment', () => {
 
 test('does not draw page-level columns without an author geometry record', () => {
   const area = new FakeElement('area')
-  placeColumnRules(area, { windows: [window(0, 2), window(1, 2)] }, { width: 200 }, { columnGap: 20 }, [])
+  placeColumnRules(area, { windows: [window(0, 2), window(1, 2)] }, { width: 200 }, { columnGap: 20 }, [], {
+    geometryForWindow: authorColumnGeometryForWindow,
+    place: placeColumns,
+  })
   expect(area.children).toEqual([])
 })

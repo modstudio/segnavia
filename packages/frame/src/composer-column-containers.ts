@@ -18,6 +18,7 @@ import {
 } from './composer-column-refusals.ts'
 import { type AuthorColumnRun, type Box, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
+import { embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
 
 export { authorColumnCount, authorColumnGap, authorColumnWidth, uniformTransformScale } from './composer-column-geometry.ts'
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
@@ -131,7 +132,8 @@ function prepareColumnContainer(
   const edgeSize = style.boxSizing === 'border-box' ? container.getBoundingClientRect().width / scale - fullWidth : 0
   container.style.inlineSize = `${String(width + edgeSize)}px`
   for (const spanner of spanners) spanner.style.marginInlineEnd = `${String(-(fullWidth - width))}px`
-  return { flow, block, container, columns, gap, width, scale, rule: authorColumnRule(style), segments: [], children: [] }
+  const rule = authorColumnRule(style)
+  return { flow, block, container, columns, gap, width, scale, ...(rule ? { rule } : {}), segments: [], children: [] }
 }
 
 export function prepareAuthorColumnContainers(
@@ -303,6 +305,7 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('authorColumnGeometryForWindow', authorColumnGeometryForWindow),
       embedFunction('placeColumns', placeColumns),
     ].join('\n') +
+    embeddedComposerColumnRuleFunctions() +
     embeddedComposerColumnRefusalFunctions() +
     embeddedComposerColumnPruningFunctions()
   )

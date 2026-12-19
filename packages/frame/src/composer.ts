@@ -33,7 +33,6 @@ import {
 } from './book-presentation.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './bridge.ts'
 import { embeddedComposerColumnContainerFunctions, flowTextArea, type MeasuredLineBox } from './composer-column-containers.ts'
-import { embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
 import {
   embeddedDressPlanPagesFunctions,
   fillFurniture,
@@ -217,7 +216,7 @@ ${embedFunction('advanceVisibleTime', advanceVisibleTime)}
 ${embedFunction('decideVisibleMeasurement', decideVisibleMeasurement)}
 ${embedFunction('appendMeasuredBlock', appendMeasuredBlock)}
 ${embeddedTitleValueFunctions()}
-${embeddedComposerMeasureFunctions(lineNotes)}${embeddedComposerColumnContainerFunctions()}${embeddedComposerColumnRuleFunctions()}
+${embeddedComposerMeasureFunctions(lineNotes)}${embeddedComposerColumnContainerFunctions()}
 ${embeddedComposerMarginFunctions()}
 ${embedFunction('noteFragmentExtent', noteFragmentExtent)}
 ${embedFunction('noteSettlementOverlapsBody', noteSettlementOverlapsBody)}
