@@ -87,6 +87,14 @@ class FakeStyle implements HeaderStyle {
     this.setProperty('inline-size', value)
   }
 
+  set blockSize(value: string) {
+    this.setProperty('block-size', value)
+  }
+
+  set height(value: string) {
+    this.setProperty('height', value)
+  }
+
   set tableLayout(value: string) {
     this.setProperty('table-layout', value)
   }
@@ -223,4 +231,6 @@ test('the repeated header is a resolved caption, colgroup and thead snapshot', (
     '60px',
   ])
   expect(snapshot.style.getPropertyValue('table-layout')).toBe('fixed')
+  expect(snapshot.style.getPropertyValue('block-size')).toBe('auto')
+  expect(snapshot.style.getPropertyValue('height')).toBe('auto')
 })

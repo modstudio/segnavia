@@ -21,7 +21,9 @@ export interface TableColumnGeometry {
 }
 
 export interface HeaderStyle {
+  blockSize: string
   getPropertyValue(name: string): string
+  height: string
   inlineSize: string
   setProperty(name: string, value: string): void
   tableLayout: string
@@ -218,6 +220,8 @@ export function tableHeaderSnapshot(
   for (const source of sources) held.append(source.cloneNode(true))
   copyResolvedStyles(table, held, computedStyle)
   stripIds(held)
+  held.style.blockSize = 'auto'
+  held.style.height = 'auto'
   held.style.tableLayout = 'fixed'
   const sizes = tableColumnSizes(measuredTableGeometry(table, computedStyle))
   const sourceGroups = sources.filter((part) => part.tagName === 'COLGROUP')
