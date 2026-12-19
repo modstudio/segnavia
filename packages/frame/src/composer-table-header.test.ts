@@ -3,21 +3,20 @@ import {
   type HeaderComputedStyle,
   type HeaderElement,
   type HeaderStyle,
-  type TableColumnGeometry,
+  type TableGridGeometry,
   tableColumnSizes,
   tableHeaderSnapshot,
 } from './composer-table-header.ts'
 
-const geometry = (rows: TableColumnGeometry['rows'], overrides: Partial<TableColumnGeometry> = {}): TableColumnGeometry => ({
+const geometry = (rows: TableGridGeometry['rows'], overrides: Partial<TableGridGeometry> = {}): TableGridGeometry => ({
   borderCollapse: 'collapse',
   borderSpacing: 0,
   columns: [],
-  direction: 'ltr',
   rows,
   ...overrides,
 })
 
-const cell = (start: number, end: number, colSpan = 1, rowSpan = 1) => ({ start, end, colSpan, rowSpan })
+const cell = (start: number, end: number, colSpan = 1, rowSpan = 1) => ({ size: end - start, colSpan, rowSpan })
 
 describe('tableColumnSizes', () => {
   test('resolves a colspan grid from the rows that expose its columns', () => {
@@ -42,14 +41,27 @@ describe('tableColumnSizes', () => {
     ).toEqual([25, 35, 40])
   })
 
-  test('reads RTL physical edges in logical order', () => {
+  test('sizes the columns under a spanning author column from the cells that expose them', () => {
     expect(
       tableColumnSizes(
-        geometry([[cell(-100, -70), cell(-70, 0)]], {
-          direction: 'rtl',
+        geometry([[cell(0, 20), cell(20, 100)]], {
+          columns: [{ span: 2, size: 100 }],
         }),
       ),
-    ).toEqual([30, 70])
+    ).toEqual([20, 80])
+  })
+
+  test('takes single author columns as measured column sizes', () => {
+    expect(
+      tableColumnSizes(
+        geometry([[cell(0, 100, 2)]], {
+          columns: [
+            { span: 1, size: 35 },
+            { span: 1, size: 65 },
+          ],
+        }),
+      ),
+    ).toEqual([35, 65])
   })
 
   test('uses collapsed cell extents as column extents', () => {
@@ -174,7 +186,6 @@ function fakeComputedStyle(element: HeaderElement): HeaderComputedStyle {
   return {
     0: '--copied',
     length: 1,
-    direction: 'ltr',
     borderCollapse: 'collapse',
     borderSpacing: '0px',
     getPropertyValue: () => token,
@@ -208,7 +219,7 @@ test('the repeated header is a resolved caption, colgroup and thead snapshot', (
   )
   tbody.append(bodyRow)
   table.append(caption, colgroup, thead, tbody)
-  const snapshot = tableHeaderSnapshot(table, fakeComputedStyle, document.createElement)
+  const snapshot = tableHeaderSnapshot(table, fakeComputedStyle)
 
   expect(Array.from(snapshot.children).map((child) => child.tagName)).toEqual(['CAPTION', 'COLGROUP', 'THEAD'])
   expect(Array.from(snapshot.querySelectorAll('*')).some((child) => child.tagName === 'TBODY')).toBe(false)
@@ -262,11 +273,38 @@ test('a table nested in a body cell does not size the repeated header', () => {
   const tbody = styled(document, 'tbody', 'tbody')
   tbody.append(bodyRow)
   table.append(thead, tbody)
-  const snapshot = tableHeaderSnapshot(table, fakeComputedStyle, document.createElement)
+  const snapshot = tableHeaderSnapshot(table, fakeComputedStyle)
 
   expect(Array.from(snapshot.querySelectorAll('col')).map((column) => column.style.getPropertyValue('inline-size'))).toEqual([
     '40px',
     '60px',
   ])
   expect(snapshot.getAttribute('data-segnavia-table-header-note')).toBeNull()
+})
+
+test('a body group before the header group keeps each header element on its own style and drops column ids', () => {
+  const document = new FakeDocument()
+  const table = styled(document, 'table', 'table')
+  const tbody = styled(document, 'tbody', 'tbody')
+  tbody.append(styled(document, 'tr', 'body-row'))
+  const colgroup = styled(document, 'colgroup', 'colgroup')
+  const column = styled(document, 'col', 'col', { left: 0, right: 100, width: 100 })
+  column.setAttribute('id', 'author-column')
+  colgroup.append(column)
+  const thead = styled(document, 'thead', 'thead')
+  const headRow = styled(document, 'tr', 'head-row')
+  headRow.append(styled(document, 'th', 'head', { left: 0, right: 100, width: 100 }))
+  thead.append(headRow)
+  table.append(tbody, colgroup, thead)
+  const snapshot = tableHeaderSnapshot(table, fakeComputedStyle)
+
+  expect([snapshot, ...Array.from(snapshot.querySelectorAll('*'))].map((element) => element.style.getPropertyValue('--copied'))).toEqual([
+    'table',
+    'colgroup',
+    'col',
+    'thead',
+    'head-row',
+    'head',
+  ])
+  expect(Array.from(snapshot.querySelectorAll('[id]'))).toEqual([])
 })

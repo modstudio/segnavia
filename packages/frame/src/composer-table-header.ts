@@ -1,23 +1,21 @@
 import { embedFunction } from '@segnavia/html'
 
-export interface TableHeaderCellGeometry {
+export interface TableCellGeometry {
   colSpan: number
   rowSpan: number
-  start: number
-  end: number
+  size: number
 }
 
-export interface TableHeaderColumnGeometry {
+export interface TableColumnMeasure {
   span: number
   size: number
 }
 
-export interface TableColumnGeometry {
+export interface TableGridGeometry {
   borderCollapse: 'collapse' | 'separate'
   borderSpacing: number
-  columns: readonly TableHeaderColumnGeometry[]
-  direction: 'ltr' | 'rtl'
-  rows: readonly (readonly TableHeaderCellGeometry[])[]
+  columns: readonly TableColumnMeasure[]
+  rows: readonly (readonly TableCellGeometry[])[]
 }
 
 export interface HeaderStyle {
@@ -37,7 +35,7 @@ export interface HeaderRect {
 
 export interface HeaderElement {
   readonly children: ArrayLike<HeaderElement>
-  readonly ownerDocument: unknown
+  readonly ownerDocument: { createElement(tagName: string): HeaderElement }
   readonly style: HeaderStyle
   readonly tagName: string
   append(...children: HeaderElement[]): void
@@ -55,19 +53,17 @@ export interface HeaderComputedStyle {
   readonly [index: number]: string | undefined
   readonly borderCollapse: string
   readonly borderSpacing: string
-  readonly direction: string
   readonly length: number
   getPropertyValue(name: string): string
 }
 
 export type HeaderComputedStyleFor = (element: HeaderElement) => HeaderComputedStyle
-export type HeaderElementCreator = (this: unknown, tagName: string) => HeaderElement
 
-interface SpannedCell extends TableHeaderCellGeometry {
+interface SpannedCell extends TableCellGeometry {
   column: number
 }
 
-function spannedCells(rows: TableColumnGeometry['rows']): { cells: SpannedCell[]; count: number } {
+function spannedCells(rows: TableGridGeometry['rows']): { cells: SpannedCell[]; count: number } {
   const occupied: number[] = []
   const cells: SpannedCell[] = []
   let count = 0
@@ -88,29 +84,44 @@ function spannedCells(rows: TableColumnGeometry['rows']): { cells: SpannedCell[]
   return { cells, count }
 }
 
-function directColumnSizes(columns: TableColumnGeometry['columns'], count: number): number[] | undefined {
-  if (columns.reduce((total, column) => total + Math.max(1, column.span), 0) !== count) return undefined
-  const sizes: number[] = []
-  for (const column of columns) {
-    const span = Math.max(1, column.span)
-    const size = column.size / span
-    if (!Number.isFinite(size) || size <= 0) return undefined
-    for (let index = 0; index < span; index += 1) sizes.push(size)
-  }
-  return sizes
+interface ColumnRangeSize {
+  start: number
+  end: number
+  size: number
 }
 
-export function tableColumnSizes(geometry: TableColumnGeometry): (number | undefined)[] {
+// A measured box that covers several grid columns also covers the border spacing between them.
+function spannedSize(size: number, span: number, geometry: TableGridGeometry): number {
+  return size - (geometry.borderCollapse === 'separate' ? geometry.borderSpacing * (span - 1) : 0)
+}
+
+// Author columns are measured boxes too, but they place only when their spans account for the whole grid.
+function columnRangeSizes(geometry: TableGridGeometry, count: number): ColumnRangeSize[] {
+  const spans = geometry.columns.map((column) => Math.max(1, column.span))
+  if (spans.reduce((total, span) => total + span, 0) !== count) return []
+  let start = 0
+  return geometry.columns.map((column, index) => {
+    const span = spans[index] ?? 1
+    const range = { start, end: start + span, size: spannedSize(column.size, span, geometry) }
+    start += span
+    return range
+  })
+}
+
+// Every measured cell and column fixes the distance between two grid boundaries; boundaries resolve outward
+// from the table's start edge, so a spanned box is never divided evenly among the columns it covers.
+export function tableColumnSizes(geometry: TableGridGeometry): (number | undefined)[] {
   const grid = spannedCells(geometry.rows)
-  const direct = directColumnSizes(geometry.columns, grid.count)
-  if (direct) return direct
   const boundaries: (number | undefined)[] = Array.from({ length: grid.count + 1 })
   boundaries[0] = 0
-  const constraints = grid.cells.map((cell) => {
-    const physicalSize = Math.abs(cell.end - cell.start)
-    const spacing = geometry.borderCollapse === 'separate' ? geometry.borderSpacing * (cell.colSpan - 1) : 0
-    return { start: cell.column, end: cell.column + cell.colSpan, size: physicalSize - spacing }
-  })
+  const constraints = [
+    ...columnRangeSizes(geometry, grid.count),
+    ...grid.cells.map((cell) => ({
+      start: cell.column,
+      end: cell.column + cell.colSpan,
+      size: spannedSize(cell.size, cell.colSpan, geometry),
+    })),
+  ]
   let changed = true
   while (changed) {
     changed = false
@@ -138,11 +149,16 @@ function elementChildren(element: HeaderElement): HeaderElement[] {
   return Array.from(element.children)
 }
 
-function copyResolvedStyles(source: HeaderElement, clone: HeaderElement, computedStyle: HeaderComputedStyleFor): void {
+function copyOwnStyle(source: HeaderElement, clone: HeaderElement, computedStyle: HeaderComputedStyleFor): void {
   const style = computedStyle(source)
   for (const name of Array.from({ length: style.length }, (_, index) => style[index])) {
     if (name) clone.style.setProperty(name, style.getPropertyValue(name))
   }
+}
+
+// The clone is a full copy of its source here, so their children pair by position.
+function copyResolvedStyles(source: HeaderElement, clone: HeaderElement, computedStyle: HeaderComputedStyleFor): void {
+  copyOwnStyle(source, clone, computedStyle)
   const sources = elementChildren(source)
   const clones = elementChildren(clone)
   for (let index = 0; index < sources.length; index += 1) {
@@ -152,13 +168,11 @@ function copyResolvedStyles(source: HeaderElement, clone: HeaderElement, compute
   }
 }
 
-function cellGeometry(cell: HeaderElement, direction: 'ltr' | 'rtl'): TableHeaderCellGeometry {
-  const rect = cell.getBoundingClientRect()
+function cellGeometry(cell: HeaderElement): TableCellGeometry {
   return {
     colSpan: Number(cell.getAttribute('colspan') ?? 1),
     rowSpan: Number(cell.getAttribute('rowspan') ?? 1),
-    start: direction === 'rtl' ? -rect.right : rect.left,
-    end: direction === 'rtl' ? -rect.left : rect.right,
+    size: cell.getBoundingClientRect().width,
   }
 }
 
@@ -177,13 +191,12 @@ function ownColumns(table: HeaderElement): HeaderElement[] {
   })
 }
 
-function measuredTableGeometry(table: HeaderElement, computedStyle: HeaderComputedStyleFor): TableColumnGeometry {
+function measuredTableGeometry(table: HeaderElement, computedStyle: HeaderComputedStyleFor): TableGridGeometry {
   const tableStyle = computedStyle(table)
-  const direction = tableStyle.direction === 'rtl' ? 'rtl' : 'ltr'
   const rows = ownRows(table).map((row) =>
     elementChildren(row)
       .filter((cell) => cell.tagName === 'TD' || cell.tagName === 'TH')
-      .map((cell) => cellGeometry(cell, direction)),
+      .map((cell) => cellGeometry(cell)),
   )
   const columns = ownColumns(table).map((column) => ({
     span: Number(column.getAttribute('span') ?? 1),
@@ -193,7 +206,6 @@ function measuredTableGeometry(table: HeaderElement, computedStyle: HeaderComput
     borderCollapse: tableStyle.borderCollapse === 'collapse' ? 'collapse' : 'separate',
     borderSpacing: Number.isFinite(Number.parseFloat(tableStyle.borderSpacing)) ? Number.parseFloat(tableStyle.borderSpacing) : 0,
     columns,
-    direction,
     rows,
   }
 }
@@ -211,7 +223,6 @@ function headerParts(table: HeaderElement): HeaderElement[] {
 function expandedColumns(sourceGroup: HeaderElement, cloneGroup: HeaderElement, computedStyle: HeaderComputedStyleFor): HeaderElement[] {
   const columns: HeaderElement[] = []
   const sources = elementChildren(sourceGroup).filter((child) => child.tagName === 'COL')
-  cloneGroup.replaceChildren()
   for (const source of sources) {
     const span = Math.max(1, Number(source.getAttribute('span') ?? 1))
     for (let index = 0; index < span; index += 1) {
@@ -225,24 +236,27 @@ function expandedColumns(sourceGroup: HeaderElement, cloneGroup: HeaderElement, 
   return columns
 }
 
-export function tableHeaderSnapshot(
-  table: HeaderElement,
-  computedStyle: HeaderComputedStyleFor,
-  createElement: HeaderElementCreator,
-): HeaderElement {
+// The held header is the table element with copies of its caption, column groups and header group, each styled
+// from its own original. Column groups are copied empty because their columns are rebuilt one per grid column.
+function heldHeaderParts(table: HeaderElement, computedStyle: HeaderComputedStyleFor): HeaderElement {
   const held = table.cloneNode(false)
-  const sources = headerParts(table)
-  for (const source of sources) held.append(source.cloneNode(true))
-  copyResolvedStyles(table, held, computedStyle)
-  stripIds(held)
+  copyOwnStyle(table, held, computedStyle)
+  for (const source of headerParts(table)) {
+    const part = source.cloneNode(source.tagName !== 'COLGROUP')
+    copyResolvedStyles(source, part, computedStyle)
+    held.append(part)
+  }
   held.style.blockSize = 'auto'
   held.style.height = 'auto'
   held.style.tableLayout = 'fixed'
-  const sizes = tableColumnSizes(measuredTableGeometry(table, computedStyle))
-  const sourceGroups = sources.filter((part) => part.tagName === 'COLGROUP')
+  return held
+}
+
+function heldColumns(table: HeaderElement, held: HeaderElement, computedStyle: HeaderComputedStyleFor, count: number): HeaderElement[] {
+  const sourceGroups = headerParts(table).filter((part) => part.tagName === 'COLGROUP')
   let cloneGroups = elementChildren(held).filter((part) => part.tagName === 'COLGROUP')
   if (cloneGroups.length === 0) {
-    const group = createElement.call(table.ownerDocument, 'colgroup')
+    const group = table.ownerDocument.createElement('colgroup')
     const thead = elementChildren(held).find((part) => part.tagName === 'THEAD')
     held.insertBefore(group, thead ?? null)
     cloneGroups = [group]
@@ -251,11 +265,18 @@ export function tableHeaderSnapshot(
     const source = sourceGroups[index]
     return source ? expandedColumns(source, group, computedStyle) : []
   })
-  while (columns.length < sizes.length) {
-    const column = createElement.call(table.ownerDocument, 'col')
+  while (columns.length < count) {
+    const column = table.ownerDocument.createElement('col')
     cloneGroups.at(-1)?.append(column)
     columns.push(column)
   }
+  return columns
+}
+
+export function tableHeaderSnapshot(table: HeaderElement, computedStyle: HeaderComputedStyleFor): HeaderElement {
+  const held = heldHeaderParts(table, computedStyle)
+  const sizes = tableColumnSizes(measuredTableGeometry(table, computedStyle))
+  const columns = heldColumns(table, held, computedStyle, sizes.length)
   const unresolved: number[] = []
   for (let index = 0; index < sizes.length; index += 1) {
     const size = sizes[index]
@@ -267,15 +288,18 @@ export function tableHeaderSnapshot(
     const name = table.getAttribute('id') ?? table.getAttribute('aria-label') ?? 'unnamed table'
     held.setAttribute('data-segnavia-table-header-note', `${name}: unresolved columns ${unresolved.join(', ')}`)
   }
+  stripIds(held)
   return held
 }
 
 export function embeddedComposerTableHeaderFunctions(): string {
   return [
     spannedCells,
-    directColumnSizes,
+    spannedSize,
+    columnRangeSizes,
     tableColumnSizes,
     elementChildren,
+    copyOwnStyle,
     copyResolvedStyles,
     cellGeometry,
     ownRows,
@@ -284,6 +308,8 @@ export function embeddedComposerTableHeaderFunctions(): string {
     stripIds,
     headerParts,
     expandedColumns,
+    heldHeaderParts,
+    heldColumns,
     tableHeaderSnapshot,
   ]
     .map((fn) => embedFunction(fn.name, fn))
