@@ -43,8 +43,8 @@ const styleFor = () => ({
 
 test.each([null, 'color: red; text-align: justify !important'])('measures in an unbroken layout and restores style %p', (authoredStyle) => {
   const { paragraph, range } = measuringParagraph(authoredStyle)
-  const tokens: { width: number }[] = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
-  expect(tokens.map(({ width }) => width)).toEqual([5, 5, 5])
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
+  expect(tokens).toMatchObject([{ width: 5 }, { width: 5 }, { width: 5 }])
   expect(paragraph.getAttribute('style')).toBe(authoredStyle)
 })
 
@@ -54,7 +54,9 @@ test('restores the style when measurement fails', () => {
   Reflect.set(range, 'getBoundingClientRect', () => {
     throw new Error('measurement failed')
   })
-  expect(() => Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])).toThrow('measurement failed')
+  expect(() => {
+    Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
+  }).toThrow('measurement failed')
   expect(paragraph.getAttribute('style')).toBe(authoredStyle)
 })
 
