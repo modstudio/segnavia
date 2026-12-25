@@ -132,7 +132,7 @@ test('grapheme extents measure descendants without native wrapping and restore t
     setStart() {},
     setEnd() {},
     getBoundingClientRect: () => ({
-      width: widths.get(`${rootStyle}${spanStyle}`.split(UNBROKEN_MEASUREMENT_STYLE).length === 3),
+      width: widths.get(`${String(rootStyle)}${String(spanStyle)}`.split(UNBROKEN_MEASUREMENT_STYLE).length === 3),
       height: 10,
     }),
   }
