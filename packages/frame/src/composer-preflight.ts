@@ -82,9 +82,9 @@ export function hjViolationFolio(
     if (note && noteId) {
       const origin = note.getBoundingClientRect().top
       const box = line.getBoundingClientRect()
-      const noteLine = functions.linesFor(note, origin).findIndex(
-        ({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom,
-      )
+      const noteLine = functions
+        .linesFor(note, origin)
+        .findIndex(({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom)
       if (noteLine >= 0)
         page = pages.findIndex(({ notes }) => notes.some(({ id, start, end }) => id === noteId && noteLine >= start && noteLine < end))
     }
@@ -173,6 +173,7 @@ ${embedFunction('slotFitCoverage', slotFitCoverage)}
 ${embedFunction('fittedSlotModes', fittedSlotModes)}
 ${embedFunction('readSlotOverflowMarker', readSlotOverflowMarker)}
 ${embedFunction('slotMarkCoverage', slotMarkCoverage)}
+var hjFolioFns={linesFor:typeof blockLines==='function'?blockLines:function(){return[];},indexForTarget:typeof pageIndexForTarget==='function'?pageIndexForTarget:function(){return-1;}};
 var publishPreflight=function(plan,flows,regionFacts,slotCoverage){if(!config.preflight)return true;var mergedRegionFacts=[];for(var regionFactIndex=0;regionFactIndex<regionFacts.length;regionFactIndex++)mergeRegionFact(mergedRegionFacts,regionFacts[regionFactIndex]);var pageFacts=preflightPageFacts(plan.pages,planFolios.folios,flows);var report=boundPreflightReport({entries:preflightEntries,facts:{pageCount:plan.pages.length,pages:pageFacts,fits:preflightFits,regions:mergedRegionFacts},coverage:{measured:plan.pages.length,total:plan.pages.length,slots:slotCoverage||{measured:0,total:0}}},config.preflight);publishPreflightReport(report,'${PREFLIGHT_ATTRIBUTE}','${MESSAGE.preflight}',function(message){window.parent.postMessage(message,'*');});var refusal=preflightRefusal(report);if(refusal){fail(refusal);return false;}return true;};
 var completePreflight=function(plan,flows,done){var publish=function(slotCoverage){if(publishPreflight(plan,flows,preflightRegions,slotCoverage))done();};if(config.preflight&&(config.preflight['slot-overset']!=='off'||config.preflight['coverage-incomplete']!=='off')&&typeof window.segnaviaSlotFit==='function'){window.segnaviaSlotFit(function(slots){slots=slots||{};var slotMarks=slotMarkCoverage(slots,document.querySelectorAll('[data-slot-overflow]'));if(config.preflight['slot-overset']!=='off')appendSlotOversetEntries(slots,preflightEntries,{refuseKeys:slotMarks.refuseKeys});publish(slotMarks.coverage);});return;}publish();};`
 }
