@@ -11,6 +11,7 @@ import {
   requireMeasuredLayout,
 } from './composer-properties.ts'
 import { measuredProperties, propertyCssValue } from './composer-properties-policy.ts'
+import { measureUnbrokenLayout, UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
 
 function embeddedMeasurers(): string {
   const functions = [...new Set(Object.values(MEASURERS))]
@@ -21,6 +22,8 @@ function embeddedMeasurers(): string {
 
 export function embeddedComposerPropertyFunctions(): string {
   return `var MEASURE_KIND_MODEL=${JSON.stringify(MEASURE_KIND_MODEL)};
+var UNBROKEN_MEASUREMENT_STYLE=${JSON.stringify(UNBROKEN_MEASUREMENT_STYLE)};
+${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embeddedMeasurers()}
 ${embedFunction('propertyCssValue', propertyCssValue)}
 ${embedFunction('measuredProperties', measuredProperties)}

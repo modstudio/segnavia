@@ -1,5 +1,35 @@
 import { logicalExtent } from './composer-axis-policy.ts'
 
+export const UNBROKEN_MEASUREMENT_STYLE =
+  'text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important'
+
+// A grapheme after a native hyphenation break has two client rects, while
+// justification stretches spaces. Measure the whole subtree without either.
+export function measureUnbrokenLayout<T>(node: Node, measure: () => T): T {
+  function isElement(value: Node): value is Element {
+    return value.nodeType === 1
+  }
+  const root = isElement(node) ? node : node.parentElement
+  if (!root) return measure()
+  const elements = [root, ...Array.from(root.querySelectorAll('*'))]
+  const styles = elements.map((element) => element.getAttribute('style'))
+  for (let index = 0; index < elements.length; index++) {
+    const element = elements[index]
+    if (element) element.setAttribute('style', `${styles[index] ?? ''};${UNBROKEN_MEASUREMENT_STYLE}`)
+  }
+  try {
+    return measure()
+  } finally {
+    for (let index = 0; index < elements.length; index++) {
+      const element = elements[index]
+      if (!element) continue
+      const style = styles[index]
+      if (style === null) element.removeAttribute('style')
+      else if (style !== undefined) element.setAttribute('style', style)
+    }
+  }
+}
+
 export interface ParagraphToken {
   kind: 'text' | 'space' | 'atomic' | 'forced'
   text: string
@@ -7,6 +37,39 @@ export interface ParagraphToken {
   node?: Text | Element
   start?: number
   end?: number
+}
+
+export function wordRanges(tokens: readonly ParagraphToken[]): { start: number; end: number; text: string }[] {
+  const words: { start: number; end: number; text: string }[] = []
+  let start = 0
+  while (start < tokens.length) {
+    if (tokens[start]?.kind !== 'text') {
+      start++
+      continue
+    }
+    let end = start + 1
+    while (end < tokens.length && tokens[end]?.kind === 'text') end++
+    words.push({
+      start,
+      end,
+      text: tokens
+        .slice(start, end)
+        .map((token) => token.text)
+        .join(''),
+    })
+    start = end
+  }
+  return words
+}
+
+export function tokenForOffset(tokens: readonly ParagraphToken[], start: number, point: number): number | undefined {
+  let offset = 0
+  for (let index = start; index < tokens.length && tokens[index]?.kind === 'text'; index++) {
+    offset += tokens[index]?.text.length ?? 0
+    if (offset === point) return index
+    if (offset > point) return undefined
+  }
+  return undefined
 }
 
 export function graphemes(text: string): { text: string; start: number; end: number }[] {
@@ -42,6 +105,8 @@ export function appendTextTokens(
   writingMode: string,
   range: Range,
 ): void {
+  // This and appendMeasuredTokens require measureUnbrokenLayout around the
+  // measured subtree so native wrapping cannot distort Range rectangles.
   const styleKey = measurementStyleKey(node, styleFor)
   for (const part of graphemes(node.data)) {
     const key = `${writingMode}|${styleKey}|${part.text}`
@@ -94,20 +159,7 @@ export function measuredTokens(
   range: Range,
 ): ParagraphToken[] {
   const writingMode = styleFor(paragraph).writingMode
-  function measureUnbrokenParagraph<T>(measure: () => T): T {
-    const styleAttribute = paragraph.getAttribute('style')
-    paragraph.setAttribute(
-      'style',
-      `${styleAttribute ?? ''};text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important`,
-    )
-    try {
-      return measure()
-    } finally {
-      if (styleAttribute === null) paragraph.removeAttribute('style')
-      else paragraph.setAttribute('style', styleAttribute)
-    }
-  }
-  return measureUnbrokenParagraph(() => {
+  return measureUnbrokenLayout(paragraph, () => {
     const tokens: ParagraphToken[] = []
     appendMeasuredTokens(paragraph, tokens, cache, styleFor, writingMode, range)
     return tokens

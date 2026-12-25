@@ -1,3 +1,3 @@
 // These rise together when the way a cover, page or slide picture is drawn changes.
-export const COVER_DRAWING_VERSION = 61
-export const IMAGE_DRAWING_VERSION = 61
+export const COVER_DRAWING_VERSION = 62
+export const IMAGE_DRAWING_VERSION = 62

@@ -1,6 +1,7 @@
 import { MEASURE_KIND_MODEL, type MeasuredProperty, type MeasureKind } from '@segnavia/format'
 import { logicalExtent } from './composer-axis-policy.ts'
 import { designedFits, templateFits } from './composer-fit.ts'
+import { measureUnbrokenLayout } from './composer-paragraph-measure.ts'
 import { measuredProperties, propertyCssValue } from './composer-properties-policy.ts'
 import { blockSubject, type SourceGeometry, type StagedSource, stagedSourceExcluded } from './composer-source-staging.ts'
 
@@ -15,27 +16,29 @@ export function directMeasurementNodes(element: HTMLElement): Node[] {
 }
 
 export function graphemeInlineExtent(node: Node, writingMode: string, range: Range): number {
-  const owner = node.ownerDocument
-  if (!owner) return 0
-  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-  const walker = owner.createTreeWalker(node, NodeFilter.SHOW_TEXT)
-  const texts = node.nodeType === 3 ? [node as Text] : []
-  let found = walker.nextNode() as Text | null
-  while (found) {
-    texts.push(found)
-    found = walker.nextNode() as Text | null
-  }
-  if (texts.length === 0 && 'getBoundingClientRect' in node)
-    return logicalExtent((node as HTMLElement).getBoundingClientRect(), writingMode, 'inline')
-  let total = 0
-  for (const text of texts) {
-    for (const part of segmenter.segment(text.data)) {
-      range.setStart(text, part.index)
-      range.setEnd(text, part.index + part.segment.length)
-      total += logicalExtent(range.getBoundingClientRect(), writingMode, 'inline')
+  return measureUnbrokenLayout(node, () => {
+    const owner = node.ownerDocument
+    if (!owner) return 0
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    const walker = owner.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+    const texts = node.nodeType === 3 ? [node as Text] : []
+    let found = walker.nextNode() as Text | null
+    while (found) {
+      texts.push(found)
+      found = walker.nextNode() as Text | null
     }
-  }
-  return total
+    if (texts.length === 0 && 'getBoundingClientRect' in node)
+      return logicalExtent((node as HTMLElement).getBoundingClientRect(), writingMode, 'inline')
+    let total = 0
+    for (const text of texts) {
+      for (const part of segmenter.segment(text.data)) {
+        range.setStart(text, part.index)
+        range.setEnd(text, part.index + part.segment.length)
+        total += logicalExtent(range.getBoundingClientRect(), writingMode, 'inline')
+      }
+    }
+    return total
+  })
 }
 
 export function maxContentInlineChildren(element: HTMLElement, writingMode: string, _lineBoxes: LineBoxes, range: Range): number {

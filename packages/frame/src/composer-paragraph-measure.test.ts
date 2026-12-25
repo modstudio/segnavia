@@ -1,34 +1,53 @@
 import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
-import { measuredTokens } from './composer-paragraph-measure.ts'
+import { measuredTokens, UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
 
 function measuringParagraph(authoredStyle: string | null) {
-  let styleAttribute = authoredStyle
+  const styles = new Map<object, string | null>()
   const text = { nodeType: 3, data: 'a a', parentElement: {} }
-  const paragraph = {
+  const span = {
     nodeType: 1,
     childNodes: [text],
-    getAttribute: (name: string) => (name === 'style' ? styleAttribute : null),
+    textContent: text.data,
+    tagName: 'SPAN',
+    matches: () => false,
+    querySelectorAll: () => [],
+    getAttribute(name: string) {
+      return name === 'style' ? (styles.get(this) ?? null) : null
+    },
     setAttribute: (name: string, value: string) => {
-      if (name === 'style') styleAttribute = value
+      if (name === 'style') styles.set(span, value)
     },
     removeAttribute: (name: string) => {
-      if (name === 'style') styleAttribute = null
+      if (name === 'style') styles.set(span, null)
     },
   }
-  Reflect.set(text, 'parentElement', paragraph)
+  const paragraph = {
+    nodeType: 1,
+    childNodes: [span],
+    querySelectorAll: () => [span],
+    getAttribute(name: string) {
+      return name === 'style' ? (styles.get(this) ?? null) : null
+    },
+    setAttribute: (name: string, value: string) => {
+      if (name === 'style') styles.set(paragraph, value)
+    },
+    removeAttribute: (name: string) => {
+      if (name === 'style') styles.set(paragraph, null)
+    },
+  }
+  styles.set(paragraph, authoredStyle)
+  styles.set(span, 'white-space: normal')
+  Reflect.set(text, 'parentElement', span)
   const range = {
     setStart: () => undefined,
     setEnd: () => undefined,
     getBoundingClientRect: () => {
-      const measuring =
-        styleAttribute?.includes('text-wrap-mode:nowrap!important') === true &&
-        styleAttribute.includes('text-align:start!important') &&
-        styleAttribute.includes('text-align-last:auto!important')
+      const measuring = [paragraph, span].every((element) => element.getAttribute('style')?.includes(UNBROKEN_MEASUREMENT_STYLE))
       return { width: measuring ? 5 : 500, height: 10 }
     },
   }
-  return { paragraph, range }
+  return { paragraph, range, span }
 }
 
 const styleFor = () => ({
@@ -42,15 +61,16 @@ const styleFor = () => ({
 })
 
 test.each([null, 'color: red; text-align: justify !important'])('measures in an unbroken layout and restores style %p', (authoredStyle) => {
-  const { paragraph, range } = measuringParagraph(authoredStyle)
+  const { paragraph, range, span } = measuringParagraph(authoredStyle)
   const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
   expect(tokens).toMatchObject([{ width: 5 }, { width: 5 }, { width: 5 }])
   expect(paragraph.getAttribute('style')).toBe(authoredStyle)
+  expect(span.getAttribute('style')).toBe('white-space: normal')
 })
 
 test('restores the style when measurement fails', () => {
   const authoredStyle = 'color: red'
-  const { paragraph, range } = measuringParagraph(authoredStyle)
+  const { paragraph, range, span } = measuringParagraph(authoredStyle)
   Reflect.set(range, 'getBoundingClientRect', () => {
     throw new Error('measurement failed')
   })
@@ -58,8 +78,9 @@ test('restores the style when measurement fails', () => {
     Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
   }).toThrow('measurement failed')
   expect(paragraph.getAttribute('style')).toBe(authoredStyle)
+  expect(span.getAttribute('style')).toBe('white-space: normal')
 })
 
-test('embeds the unbroken measurement helper in the paragraph composer', () => {
-  expect(paragraphComposerScript()).toContain('measureUnbrokenParagraph')
+test('defines the shared unbroken measurement helper in the paragraph composer', () => {
+  expect(paragraphComposerScript().match(/function measureUnbrokenLayout\(/g)).toHaveLength(1)
 })

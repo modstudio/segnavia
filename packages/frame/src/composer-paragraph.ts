@@ -28,9 +28,13 @@ import {
   appendMeasuredTokens,
   appendTextTokens,
   graphemes,
+  measureUnbrokenLayout,
   measuredTokens,
   measurementStyleKey,
   type ParagraphToken,
+  tokenForOffset,
+  UNBROKEN_MEASUREMENT_STYLE,
+  wordRanges,
 } from './composer-paragraph-measure.ts'
 import { hyphenWidth, paragraphFitsOneLine, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
 import {
@@ -86,37 +90,6 @@ type ParagraphItem =
   | { type: 'box'; width: number }
   | { type: 'glue'; width: number; stretch: number; shrink: number }
   | { type: 'penalty'; width: number; penalty: number; flagged: boolean }
-function wordRanges(tokens: readonly ParagraphToken[]): { start: number; end: number; text: string }[] {
-  const words: { start: number; end: number; text: string }[] = []
-  let start = 0
-  while (start < tokens.length) {
-    if (tokens[start]?.kind !== 'text') {
-      start++
-      continue
-    }
-    let end = start + 1
-    while (end < tokens.length && tokens[end]?.kind === 'text') end++
-    words.push({
-      start,
-      end,
-      text: tokens
-        .slice(start, end)
-        .map((token) => token.text)
-        .join(''),
-    })
-    start = end
-  }
-  return words
-}
-function tokenForOffset(tokens: readonly ParagraphToken[], start: number, point: number): number | undefined {
-  let offset = 0
-  for (let index = start; index < tokens.length && tokens[index]?.kind === 'text'; index++) {
-    offset += tokens[index]?.text.length ?? 0
-    if (offset === point) return index
-    if (offset > point) return undefined
-  }
-  return undefined
-}
 export function planParagraphLines(tokens: readonly ParagraphToken[], settings: CompositionSettings, markerWidth = 0): ParagraphLine[] {
   return planParagraphLinesWith(tokens, settings, markerWidth, breakLines, hyphenationPoints)
 }
@@ -395,6 +368,7 @@ variableValue:COMPOSITION_VARIABLE_VALUE_ATTRIBUTE};
 ${embedFunction('graphemes', graphemes)}
 ${embedFunction('verticalWritingMode', verticalWritingMode)}
 ${embedFunction('logicalExtent', logicalExtent)}
+var UNBROKEN_MEASUREMENT_STYLE=${JSON.stringify(UNBROKEN_MEASUREMENT_STYLE)};${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embedFunction('measurementStyleKey', measurementStyleKey)}
 ${embedFunction('appendTextTokens', appendTextTokens)}
 ${embedFunction('appendMeasuredTokens', appendMeasuredTokens)}

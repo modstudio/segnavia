@@ -20,6 +20,10 @@ export interface ComposedNoteParagraphReport {
   detail: string
 }
 
+export interface ComposedHyphenationReport {
+  cases: { kind: string; lines: number; oneWordNonFinalLines: string[] }[]
+}
+
 export function composedParagraphLines(): ComposedParagraphLines[] {
   return Array.from(document.querySelectorAll('p'))
     .map((paragraph, index) => ({
@@ -27,6 +31,22 @@ export function composedParagraphLines(): ComposedParagraphLines[] {
       lines: Array.from(paragraph.querySelectorAll(':scope > span[data-segnavia-line]')).map((line) => line.textContent ?? ''),
     }))
     .filter((paragraph) => paragraph.lines.length > 0)
+}
+
+export function composedHyphenationReport(): ComposedHyphenationReport {
+  return {
+    cases: Array.from(document.querySelectorAll<HTMLElement>('[data-hyphenation-check]')).map((paragraph) => {
+      const lines = Array.from(paragraph.querySelectorAll<HTMLElement>(':scope > span[data-segnavia-line]'))
+      return {
+        kind: paragraph.getAttribute('data-hyphenation-check') ?? '',
+        lines: lines.length,
+        oneWordNonFinalLines: lines
+          .slice(0, -1)
+          .map((line) => line.textContent?.trim() ?? '')
+          .filter((line) => line.split(/\s+/u).filter(Boolean).length <= 1),
+      }
+    }),
+  }
 }
 
 function composedLineWidthReportImpl(): ComposedLineWidthReport {

@@ -3,8 +3,10 @@ import path from 'node:path'
 import type { Frame, Page } from 'playwright-core'
 import {
   type ComposedLineWidthReport,
+  type ComposedHyphenationReport,
   type ComposedParagraphLines,
   composedLineWidthReport,
+  composedHyphenationReport,
   composedNoteParagraphReport,
   composedParagraphLines,
 } from './composed-paragraphs.ts'
@@ -96,6 +98,23 @@ export async function verifyComposedBookParagraphs(h: Harness): Promise<void> {
       notes.paragraphs > 0 && notes.matches,
       notes.detail,
     )
+    if (language === 'en') {
+      const hyphenation = await frame.locator('html').evaluate(composedHyphenationReport)
+      const byKind = new Map(hyphenation.cases.map((entry) => [entry.kind, entry]))
+      const matchingLines = (left: string, right: string) => {
+        const leftCase = byKind.get(left)
+        const rightCase = byKind.get(right)
+        return Boolean(leftCase && rightCase && leftCase.lines > 1 && leftCase.lines === rightCase.lines)
+      }
+      h.check(
+        `${id} native and descendant hyphenation compose like unhyphenated controls without one-word non-final lines`,
+        matchingLines('root-auto', 'root-none') &&
+          matchingLines('descendant-auto', 'descendant-none') &&
+          hyphenation.cases.length === 4 &&
+          hyphenation.cases.every((entry) => entry.oneWordNonFinalLines.length === 0),
+        JSON.stringify(hyphenation satisfies ComposedHyphenationReport),
+      )
+    }
   }
 }
 
