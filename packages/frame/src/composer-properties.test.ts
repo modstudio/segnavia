@@ -4,15 +4,13 @@ import { UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
 import { graphemeInlineExtent, propertySources } from './composer-properties.ts'
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
 
-const missingProperty = { configurable: true, writable: true, value: undefined }
-
 test('the embedded measurer table covers every measure kind', () => {
   const embeddedKinds = new Function(`${embeddedComposerPropertyFunctions()};return Object.keys(MEASURERS)`)() as string[]
   expect(embeddedKinds.sort()).toEqual(Object.keys(MEASURE_KIND_MODEL).sort())
 })
 
 test('a direct child without text contributes its own logical inline box', () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'NodeFilter')
+  const previous = Reflect.get(globalThis, 'NodeFilter')
   Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, writable: true, value: { SHOW_TEXT: 4 } })
   try {
     const node = {
@@ -28,7 +26,7 @@ test('a direct child without text contributes its own logical inline box', () =>
     expect(graphemeInlineExtent(node as unknown as Node, 'horizontal-tb', range)).toBe(72)
     expect(graphemeInlineExtent(node as unknown as Node, 'vertical-rl', range)).toBe(24)
   } finally {
-    Object.defineProperty(globalThis, 'NodeFilter', previous ?? missingProperty)
+    Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, writable: true, value: previous })
   }
 })
 
@@ -70,7 +68,7 @@ test('embedded template and designed-page staging each produce a property fact',
     () => [makeEntry(template)],
     () => [makeEntry(designed)],
     (rect: { width: number; height: number }, _writingMode: string, axis: string) => (axis === 'inline' ? rect.width : rect.height),
-    (held: ReturnType<typeof element>) => held.getAttribute('data-segnavia-id') ?? '',
+    (held: ReturnType<typeof element>) => String(held.getAttribute('data-segnavia-id')),
     () => false,
     () => ({ writingMode: 'horizontal-tb' }),
   ) as (
@@ -93,7 +91,7 @@ test('embedded template and designed-page staging each produce a property fact',
 })
 
 test('grapheme extents measure descendants without native wrapping and restore their styles', () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'NodeFilter')
+  const previous = Reflect.get(globalThis, 'NodeFilter')
   Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, writable: true, value: { SHOW_TEXT: 4 } })
   let rootStyle: string | null = null
   let spanStyle: string | null = 'white-space: normal'
@@ -113,7 +111,7 @@ test('grapheme extents measure descendants without native wrapping and restore t
     ownerDocument: {
       createTreeWalker: () => {
         const texts = [text]
-        return { nextNode: () => texts.shift() ?? null }
+        return { nextNode: texts.shift.bind(texts) }
       },
     },
     querySelectorAll: () => [span],
@@ -134,7 +132,7 @@ test('grapheme extents measure descendants without native wrapping and restore t
     setStart() {},
     setEnd() {},
     getBoundingClientRect: () => ({
-      width: widths.get(Boolean(rootStyle?.includes(UNBROKEN_MEASUREMENT_STYLE) && spanStyle?.includes(UNBROKEN_MEASUREMENT_STYLE))),
+      width: widths.get(`${rootStyle}${spanStyle}`.split(UNBROKEN_MEASUREMENT_STYLE).length === 3),
       height: 10,
     }),
   }
@@ -143,7 +141,7 @@ test('grapheme extents measure descendants without native wrapping and restore t
     expect(rootStyle).toBeNull()
     expect(spanStyle).toBe('white-space: normal')
   } finally {
-    Object.defineProperty(globalThis, 'NodeFilter', previous ?? missingProperty)
+    Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, writable: true, value: previous })
   }
 })
 
