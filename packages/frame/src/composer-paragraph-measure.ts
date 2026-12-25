@@ -1,7 +1,6 @@
 import { logicalExtent } from './composer-axis-policy.ts'
 
-export const UNBROKEN_MEASUREMENT_STYLE =
-  'text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important'
+export const UNBROKEN_MEASUREMENT_STYLE = 'text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important'
 
 // A grapheme after a native hyphenation break has two client rects, while
 // justification stretches spaces. Measure the whole subtree without either.

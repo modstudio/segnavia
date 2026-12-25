@@ -1,5 +1,6 @@
 import { MEASURE_KIND_MODEL } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
+import { measureUnbrokenLayout, UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
 import {
   directMeasurementNodes,
   graphemeInlineExtent,
@@ -11,7 +12,6 @@ import {
   requireMeasuredLayout,
 } from './composer-properties.ts'
 import { measuredProperties, propertyCssValue } from './composer-properties-policy.ts'
-import { measureUnbrokenLayout, UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
 
 function embeddedMeasurers(): string {
   const functions = [...new Set(Object.values(MEASURERS))]

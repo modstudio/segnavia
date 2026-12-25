@@ -32,65 +32,6 @@ test('a direct child without text contributes its own logical inline box', () =>
   }
 })
 
-test('grapheme extents measure descendants without native wrapping and restore their styles', () => {
-  const previous = Object.getOwnPropertyDescriptor(globalThis, 'NodeFilter')
-  Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, writable: true, value: { SHOW_TEXT: 4 } })
-  let rootStyle: string | null = null
-  let spanStyle: string | null = 'white-space: normal'
-  const text = { nodeType: 3, data: 'abc', parentElement: undefined }
-  const span = {
-    nodeType: 1,
-    getAttribute: () => spanStyle,
-    setAttribute: (_name: string, value: string) => {
-      spanStyle = value
-    },
-    removeAttribute: () => {
-      spanStyle = null
-    },
-  }
-  const root = {
-    nodeType: 1,
-    ownerDocument: {
-      createTreeWalker: () => {
-        const texts = [text]
-        return { nextNode: () => texts.shift() ?? null }
-      },
-    },
-    querySelectorAll: () => [span],
-    getAttribute: () => rootStyle,
-    setAttribute: (_name: string, value: string) => {
-      rootStyle = value
-    },
-    removeAttribute: () => {
-      rootStyle = null
-    },
-  }
-  Reflect.set(text, 'parentElement', span)
-  const widths = new Map([
-    [true, 6],
-    [false, 600],
-  ])
-  const range = {
-    setStart() {},
-    setEnd() {},
-    getBoundingClientRect: () => ({
-      width: widths.get(Boolean(rootStyle?.includes(UNBROKEN_MEASUREMENT_STYLE) && spanStyle?.includes(UNBROKEN_MEASUREMENT_STYLE))),
-      height: 10,
-    }),
-  }
-  try {
-    expect(Reflect.apply(graphemeInlineExtent, undefined, [root, 'horizontal-tb', range])).toBe(18)
-    expect(rootStyle).toBeNull()
-    expect(spanStyle).toBe('white-space: normal')
-  } finally {
-    Object.defineProperty(globalThis, 'NodeFilter', previous ?? missingProperty)
-  }
-})
-
-test('defines the shared unbroken measurement helper in the property script', () => {
-  expect(embeddedComposerPropertyFunctions().match(/function measureUnbrokenLayout\(/g)).toHaveLength(1)
-})
-
 test('a measured element without layout boxes refuses by block id', () => {
   const hidden = {
     closest: () => null,
@@ -149,4 +90,63 @@ test('embedded template and designed-page staging each produce a property fact',
     { id: 'template-measure', name: '--template-measure', kind: 'block', value: 24, unit: 'px' },
     { id: 'designed-measure', name: '--designed-measure', kind: 'block', value: 36, unit: 'px' },
   ])
+})
+
+test('grapheme extents measure descendants without native wrapping and restore their styles', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'NodeFilter')
+  Object.defineProperty(globalThis, 'NodeFilter', { configurable: true, writable: true, value: { SHOW_TEXT: 4 } })
+  let rootStyle: string | null = null
+  let spanStyle: string | null = 'white-space: normal'
+  const text = { nodeType: 3, data: 'abc', parentElement: undefined }
+  const span = {
+    nodeType: 1,
+    getAttribute: () => spanStyle,
+    setAttribute: (_name: string, value: string) => {
+      spanStyle = value
+    },
+    removeAttribute: () => {
+      spanStyle = null
+    },
+  }
+  const root = {
+    nodeType: 1,
+    ownerDocument: {
+      createTreeWalker: () => {
+        const texts = [text]
+        return { nextNode: () => texts.shift() ?? null }
+      },
+    },
+    querySelectorAll: () => [span],
+    getAttribute: () => rootStyle,
+    setAttribute: (_name: string, value: string) => {
+      rootStyle = value
+    },
+    removeAttribute: () => {
+      rootStyle = null
+    },
+  }
+  Reflect.set(text, 'parentElement', span)
+  const widths = new Map([
+    [true, 6],
+    [false, 600],
+  ])
+  const range = {
+    setStart() {},
+    setEnd() {},
+    getBoundingClientRect: () => ({
+      width: widths.get(Boolean(rootStyle?.includes(UNBROKEN_MEASUREMENT_STYLE) && spanStyle?.includes(UNBROKEN_MEASUREMENT_STYLE))),
+      height: 10,
+    }),
+  }
+  try {
+    expect(Reflect.apply(graphemeInlineExtent, undefined, [root, 'horizontal-tb', range])).toBe(18)
+    expect(rootStyle).toBeNull()
+    expect(spanStyle).toBe('white-space: normal')
+  } finally {
+    Object.defineProperty(globalThis, 'NodeFilter', previous ?? missingProperty)
+  }
+})
+
+test('defines the shared unbroken measurement helper in the property script', () => {
+  expect(embeddedComposerPropertyFunctions().match(/function measureUnbrokenLayout\(/g)).toHaveLength(1)
 })

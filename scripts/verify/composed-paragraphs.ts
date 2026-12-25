@@ -42,7 +42,7 @@ export function composedHyphenationReport(): ComposedHyphenationReport {
         lines: lines.length,
         oneWordNonFinalLines: lines
           .slice(0, -1)
-          .map((line) => line.textContent?.trim() ?? '')
+          .map((line) => line.textContent.trim())
           .filter((line) => line.split(/\s+/u).filter(Boolean).length <= 1),
       }
     }),

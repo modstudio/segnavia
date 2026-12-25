@@ -28,9 +28,9 @@ import {
   appendMeasuredTokens,
   appendTextTokens,
   graphemes,
-  measureUnbrokenLayout,
   measuredTokens,
   measurementStyleKey,
+  measureUnbrokenLayout,
   type ParagraphToken,
   tokenForOffset,
   UNBROKEN_MEASUREMENT_STYLE,
@@ -368,7 +368,8 @@ variableValue:COMPOSITION_VARIABLE_VALUE_ATTRIBUTE};
 ${embedFunction('graphemes', graphemes)}
 ${embedFunction('verticalWritingMode', verticalWritingMode)}
 ${embedFunction('logicalExtent', logicalExtent)}
-var UNBROKEN_MEASUREMENT_STYLE=${JSON.stringify(UNBROKEN_MEASUREMENT_STYLE)};${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
+var UNBROKEN_MEASUREMENT_STYLE=${JSON.stringify(UNBROKEN_MEASUREMENT_STYLE)};
+${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embedFunction('measurementStyleKey', measurementStyleKey)}
 ${embedFunction('appendTextTokens', appendTextTokens)}
 ${embedFunction('appendMeasuredTokens', appendMeasuredTokens)}
