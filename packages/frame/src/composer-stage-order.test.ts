@@ -37,3 +37,9 @@ test('each filled page places its column rules and then its repeated table heade
   )
   expect(script).toContain('placeAbove(text,page,textArea,geometry);')
 })
+
+test('resolves the violation folio helpers when violations are reported, after they are defined', () => {
+  const script = composerScript('{}')
+  expect(script).toContain('var folioFns=function(){return {linesFor:blockLines,indexForTarget:pageIndexForTarget};};')
+  expect(script).toContain('preflightEntries,folioFns())')
+})
