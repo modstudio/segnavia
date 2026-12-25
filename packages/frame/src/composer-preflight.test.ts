@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { appendSlotOversetEntries, boundPreflightReport, PREFLIGHT_PRESETS, type PreflightEntry, preflightRefusal } from '@segnavia/format'
+import { pageIndexForTarget } from '@segnavia/layout'
 import { composerScript } from './composer.ts'
 import { mergeRegionFact } from './composer-fill-policy.ts'
 import {
@@ -233,7 +234,8 @@ test('reports one composed paragraph at the folio showing its worst line', () =>
   flow.children.push(paragraph)
   const pages = [hjPage({ windows: [{ flow: 'body', start: 0, end: 150 }] }), hjPage({ windows: [{ flow: 'body', start: 150, end: 300 }] })]
   Object.assign(flow, { getBoundingClientRect: () => ({ top: 10 }) })
-  expect(hjViolationFolio(paragraph, 1, pages, ['10', '11'], () => [])).toBe('11')
+  const functions = { linesFor: () => [], indexForTarget: pageIndexForTarget }
+  expect(hjViolationFolio(paragraph, 1, pages, ['10', '11'], functions)).toBe('11')
 
   const entries: PreflightEntry[] = []
   appendHjViolationEntries(
@@ -243,7 +245,7 @@ test('reports one composed paragraph at the folio showing its worst line', () =>
     pages,
     ['10', '11'],
     entries,
-    () => [],
+    functions,
   )
   expect(entries).toHaveLength(1)
   expect(entries[0]).toMatchObject({ check: 'hj-violations', subject: 'paragraph-2', location: { folio: '11' } })
@@ -272,10 +274,13 @@ test('reports two violating note paragraphs with distinct subjects and their pla
     [hjPage({ notes: [{ id: 'note-1', start: 0, end: 2 }] })],
     ['7'],
     entries,
-    () => [
-      { top: 0, bottom: 10 },
-      { top: 20, bottom: 30 },
-    ],
+    {
+      linesFor: () => [
+        { top: 0, bottom: 10 },
+        { top: 20, bottom: 30 },
+      ],
+      indexForTarget: pageIndexForTarget,
+    },
   )
   expect(entries.map(({ subject, location }) => ({ subject, location }))).toEqual([
     { subject: 'note note-1 p 1', location: { folio: '7' } },

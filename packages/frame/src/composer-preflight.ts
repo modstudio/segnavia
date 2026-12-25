@@ -10,7 +10,7 @@ import {
   unmeasuredSlotsRefusalMessage,
 } from '@segnavia/format'
 import { embedFunction, fittedSlotModes, readSlotOverflowMarker } from '@segnavia/html'
-import { markAtLine, pageBlockRange, pageIndexForTarget, pageMarkRange } from '@segnavia/layout'
+import { markAtLine, pageBlockRange, type pageIndexForTarget, pageMarkRange } from '@segnavia/layout'
 import { MESSAGE } from './bridge.ts'
 import { preflightPageFacts } from './composer-dress.ts'
 import { type ComposedHjViolation, hjViolationEntry } from './composer-hj-violations.ts'
@@ -27,6 +27,11 @@ interface HjLineBox {
 }
 
 type HjLinesFor = (element: Element, origin: number) => readonly HjLineBox[]
+
+interface HjFolioFunctions {
+  linesFor: HjLinesFor
+  indexForTarget: typeof pageIndexForTarget
+}
 
 export function hjViolationSubject(paragraph: Element, fallbackIndex: number): string {
   const identified = blockSubject(paragraph as HTMLElement)
@@ -55,7 +60,7 @@ export function hjViolationFolio(
   lineIndex: number,
   pages: HjPlanPage[],
   folios: readonly (string | null)[],
-  linesFor: HjLinesFor,
+  functions: HjFolioFunctions,
 ): string | undefined {
   const flow = paragraph.closest('[data-segnavia-flow]')
   const line = paragraph.querySelectorAll(':scope > [data-segnavia-line]')[lineIndex]
@@ -67,7 +72,7 @@ export function hjViolationFolio(
     const heldPage = holder
       ? Number(holder.getAttribute('data-segnavia-designed-page') ?? holder.getAttribute('data-segnavia-templated-page'))
       : undefined
-    page = pageIndexForTarget(pages, {
+    page = functions.indexForTarget(pages, {
       flow: flowId,
       ...(heldPage ? { heldPage } : { top: line.getBoundingClientRect().top - flow.getBoundingClientRect().top }),
     })
@@ -77,7 +82,9 @@ export function hjViolationFolio(
     if (note && noteId) {
       const origin = note.getBoundingClientRect().top
       const box = line.getBoundingClientRect()
-      const noteLine = linesFor(note, origin).findIndex(({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom)
+      const noteLine = functions
+        .linesFor(note, origin)
+        .findIndex(({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom)
       if (noteLine >= 0)
         page = pages.findIndex(({ notes }) => notes.some(({ id, start, end }) => id === noteId && noteLine >= start && noteLine < end))
     }
@@ -90,7 +97,7 @@ export function appendHjViolationEntries(
   pages: HjPlanPage[],
   folios: readonly (string | null)[],
   entries: PreflightEntry[],
-  linesFor: HjLinesFor,
+  functions: HjFolioFunctions,
 ): void {
   let fallbackIndex = 0
   const subjects = new Set<string>()
@@ -104,7 +111,7 @@ export function appendHjViolationEntries(
     entries.push(
       hjViolationEntry(
         subject,
-        hjViolationFolio(paragraph, composed.violation.line, pages, folios, linesFor),
+        hjViolationFolio(paragraph, composed.violation.line, pages, folios, functions),
         composed.violation,
         composed.spacing,
       ),
@@ -166,6 +173,7 @@ ${embedFunction('slotFitCoverage', slotFitCoverage)}
 ${embedFunction('fittedSlotModes', fittedSlotModes)}
 ${embedFunction('readSlotOverflowMarker', readSlotOverflowMarker)}
 ${embedFunction('slotMarkCoverage', slotMarkCoverage)}
+var folioFns=function(){return {linesFor:blockLines,indexForTarget:pageIndexForTarget};};
 var publishPreflight=function(plan,flows,regionFacts,slotCoverage){if(!config.preflight)return true;var mergedRegionFacts=[];for(var regionFactIndex=0;regionFactIndex<regionFacts.length;regionFactIndex++)mergeRegionFact(mergedRegionFacts,regionFacts[regionFactIndex]);var pageFacts=preflightPageFacts(plan.pages,planFolios.folios,flows);var report=boundPreflightReport({entries:preflightEntries,facts:{pageCount:plan.pages.length,pages:pageFacts,fits:preflightFits,regions:mergedRegionFacts},coverage:{measured:plan.pages.length,total:plan.pages.length,slots:slotCoverage||{measured:0,total:0}}},config.preflight);publishPreflightReport(report,'${PREFLIGHT_ATTRIBUTE}','${MESSAGE.preflight}',function(message){window.parent.postMessage(message,'*');});var refusal=preflightRefusal(report);if(refusal){fail(refusal);return false;}return true;};
 var completePreflight=function(plan,flows,done){var publish=function(slotCoverage){if(publishPreflight(plan,flows,preflightRegions,slotCoverage))done();};if(config.preflight&&(config.preflight['slot-overset']!=='off'||config.preflight['coverage-incomplete']!=='off')&&typeof window.segnaviaSlotFit==='function'){window.segnaviaSlotFit(function(slots){slots=slots||{};var slotMarks=slotMarkCoverage(slots,document.querySelectorAll('[data-slot-overflow]'));if(config.preflight['slot-overset']!=='off')appendSlotOversetEntries(slots,preflightEntries,{refuseKeys:slotMarks.refuseKeys});publish(slotMarks.coverage);});return;}publish();};`
 }

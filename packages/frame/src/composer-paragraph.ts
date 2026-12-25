@@ -30,7 +30,11 @@ import {
   graphemes,
   measuredTokens,
   measurementStyleKey,
+  measureUnbrokenLayout,
   type ParagraphToken,
+  tokenForOffset,
+  unbrokenMeasurementStyle,
+  wordRanges,
 } from './composer-paragraph-measure.ts'
 import { hyphenWidth, paragraphFitsOneLine, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
 import {
@@ -86,37 +90,6 @@ type ParagraphItem =
   | { type: 'box'; width: number }
   | { type: 'glue'; width: number; stretch: number; shrink: number }
   | { type: 'penalty'; width: number; penalty: number; flagged: boolean }
-function wordRanges(tokens: readonly ParagraphToken[]): { start: number; end: number; text: string }[] {
-  const words: { start: number; end: number; text: string }[] = []
-  let start = 0
-  while (start < tokens.length) {
-    if (tokens[start]?.kind !== 'text') {
-      start++
-      continue
-    }
-    let end = start + 1
-    while (end < tokens.length && tokens[end]?.kind === 'text') end++
-    words.push({
-      start,
-      end,
-      text: tokens
-        .slice(start, end)
-        .map((token) => token.text)
-        .join(''),
-    })
-    start = end
-  }
-  return words
-}
-function tokenForOffset(tokens: readonly ParagraphToken[], start: number, point: number): number | undefined {
-  let offset = 0
-  for (let index = start; index < tokens.length && tokens[index]?.kind === 'text'; index++) {
-    offset += tokens[index]?.text.length ?? 0
-    if (offset === point) return index
-    if (offset > point) return undefined
-  }
-  return undefined
-}
 export function planParagraphLines(tokens: readonly ParagraphToken[], settings: CompositionSettings, markerWidth = 0): ParagraphLine[] {
   return planParagraphLinesWith(tokens, settings, markerWidth, breakLines, hyphenationPoints)
 }
@@ -219,7 +192,7 @@ function plannedLines(
     const percent = wordSpacingForRatio(ratio, settings.spacing)
     const fittedEnd = tokens[meta.end - 1]?.kind === 'space' ? meta.end - 1 : meta.end
     const spaces = tokens.slice(start, fittedEnd).filter((token) => token.kind === 'space')
-    const wordSpaces = spaces.filter((token) => token.text !== '\u200b')
+    const wordSpaces = spaces.filter((token) => token.text !== '\u200b' && token.width !== 0)
     const natural = wordSpaces.length ? wordSpaces.reduce((sum, token) => sum + token.width, 0) / wordSpaces.length : 0
     if (start === tokens.length && meta.end === tokens.length) continue
     const line = {
@@ -395,6 +368,8 @@ variableValue:COMPOSITION_VARIABLE_VALUE_ATTRIBUTE};
 ${embedFunction('graphemes', graphemes)}
 ${embedFunction('verticalWritingMode', verticalWritingMode)}
 ${embedFunction('logicalExtent', logicalExtent)}
+${embedFunction('unbrokenMeasurementStyle', unbrokenMeasurementStyle)}
+${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embedFunction('measurementStyleKey', measurementStyleKey)}
 ${embedFunction('appendTextTokens', appendTextTokens)}
 ${embedFunction('appendMeasuredTokens', appendMeasuredTokens)}

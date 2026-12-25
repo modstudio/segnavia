@@ -9,13 +9,13 @@ import {
   bunSource,
   entrySpecifier,
   PACKAGES,
-  RUNTIME_EMPTY_TYPE_ENTRIES,
   SOURCE_CONDITION,
   type SourceExport,
   sourceRuntime,
   VUE_MODULE_NAMES,
   VUE_TYPE_ENTRIES,
 } from '../architecture.ts'
+import { assertComposerScriptIdentifiers, assertEmptyTypeEntry, composerScriptExport } from './checks/package-javascript.ts'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const WORK = path.join(ROOT, 'out/package-check')
@@ -69,15 +69,6 @@ function linkConsumerModules(directory: string, includeVue: boolean): void {
 function isVueTypeEntry(packageName: string, exportName: string): boolean {
   const entry = VUE_TYPE_ENTRIES[packageName as keyof typeof VUE_TYPE_ENTRIES]
   return entry?.exportName === exportName
-}
-
-function assertEmptyTypeEntry(packageName: string, exportName: string, javascript: string): void {
-  if (!RUNTIME_EMPTY_TYPE_ENTRIES.some((entry) => entry.packageName === packageName && entry.exportName === exportName)) return
-  const source = new Bun.Transpiler({ loader: 'js' }).scan(javascript)
-  const withoutComments = javascript.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').trim()
-  if (source.imports.length > 0 || (withoutComments !== '' && withoutComments !== 'export {};')) {
-    throw new Error(`@segnavia/${packageName}${exportName.slice(1)} must contain no runtime statements; expected only an empty export {}.`)
-  }
 }
 
 await run(['bun', 'run', 'build'])
@@ -163,6 +154,8 @@ const builtLayout = await import(pathToFileURL(path.join(ROOT, 'packages/frame/d
 if (builtLayout.hasLayoutProvider('diagram')) {
   throw new Error('@segnavia/diagrams/auto must be the entry that registers the diagram provider.')
 }
+const builtComposer: unknown = await import(pathToFileURL(path.join(ROOT, 'packages/frame/dist/composer.js')).href)
+assertComposerScriptIdentifiers(composerScriptExport(builtComposer))
 await import(pathToFileURL(path.join(ROOT, 'packages/diagrams/dist/auto.js')).href)
 const providedLayoutScripts = await builtLayout.loadLayoutScripts('<pre data-segnavia-diagram="mermaid"></pre>')
 if (providedLayoutScripts.length !== 1 || providedLayoutScripts[0]?.name !== 'diagram') {

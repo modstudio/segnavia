@@ -46,6 +46,7 @@ test('layout runtime carries the self-contained ink measurement bundle', () => {
   } as unknown as HTMLElement
   expect(excess(element)).toEqual({ block: 0, inline: 0 })
   expect(layoutRuntimeScript(scripts)).toContain(embedded)
+  expect(layoutRuntimeScript(scripts).match(/function measureUnbrokenLayout\(/g)).toHaveLength(1)
 })
 
 function harness(names = ['first', 'second']) {

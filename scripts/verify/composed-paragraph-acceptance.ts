@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { Frame, Page } from 'playwright-core'
 import {
+  type ComposedHyphenationReport,
   type ComposedLineWidthReport,
   type ComposedParagraphLines,
+  composedHyphenationReport,
   composedLineWidthReport,
   composedNoteParagraphReport,
   composedParagraphLines,
@@ -37,6 +39,21 @@ export function printedDocument(page: LegacyPrintedPage) {
     fragmentation: printedPages?.fragmentation,
     children: [{ type: 'page', body: { html } }],
   }
+}
+
+function composedHyphenationMatches(report: ComposedHyphenationReport): boolean {
+  const byKind = new Map(report.cases.map((entry) => [entry.kind, entry]))
+  const matchingLines = (left: string, right: string) => {
+    const leftCase = byKind.get(left)
+    const rightCase = byKind.get(right)
+    return Boolean(leftCase && rightCase && leftCase.lines > 1 && leftCase.lines === rightCase.lines)
+  }
+  return (
+    matchingLines('root-auto', 'root-none') &&
+    matchingLines('descendant-auto', 'descendant-none') &&
+    report.cases.length === 4 &&
+    report.cases.every((entry) => entry.oneWordNonFinalLines.length === 0)
+  )
 }
 
 export async function printPagesInBrowser(input: {
@@ -96,6 +113,14 @@ export async function verifyComposedBookParagraphs(h: Harness): Promise<void> {
       notes.paragraphs > 0 && notes.matches,
       notes.detail,
     )
+    if (language === 'en') {
+      const hyphenation = await frame.locator('html').evaluate(composedHyphenationReport)
+      h.check(
+        `${id} native and descendant hyphenation compose like unhyphenated controls without one-word non-final lines`,
+        composedHyphenationMatches(hyphenation),
+        JSON.stringify(hyphenation),
+      )
+    }
   }
 }
 
