@@ -33,7 +33,7 @@ import {
   measureUnbrokenLayout,
   type ParagraphToken,
   tokenForOffset,
-  UNBROKEN_MEASUREMENT_STYLE,
+  unbrokenMeasurementStyle,
   wordRanges,
 } from './composer-paragraph-measure.ts'
 import { hyphenWidth, paragraphFitsOneLine, structuredParagraphReuseKey } from './composer-paragraph-performance.ts'
@@ -368,7 +368,7 @@ variableValue:COMPOSITION_VARIABLE_VALUE_ATTRIBUTE};
 ${embedFunction('graphemes', graphemes)}
 ${embedFunction('verticalWritingMode', verticalWritingMode)}
 ${embedFunction('logicalExtent', logicalExtent)}
-var UNBROKEN_MEASUREMENT_STYLE=${JSON.stringify(UNBROKEN_MEASUREMENT_STYLE)};
+${embedFunction('unbrokenMeasurementStyle', unbrokenMeasurementStyle)}
 ${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embedFunction('measurementStyleKey', measurementStyleKey)}
 ${embedFunction('appendTextTokens', appendTextTokens)}

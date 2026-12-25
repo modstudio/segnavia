@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
-import { measuredTokens, UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
+import { measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
 function measuringParagraph(authoredStyle: string | null) {
   const styles = new Map<object, string | null>()
@@ -43,7 +43,7 @@ function measuringParagraph(authoredStyle: string | null) {
     setStart: () => undefined,
     setEnd: () => undefined,
     getBoundingClientRect: () => {
-      const measuring = [paragraph, span].every((element) => element.getAttribute('style')?.includes(UNBROKEN_MEASUREMENT_STYLE))
+      const measuring = [paragraph, span].every((element) => element.getAttribute('style')?.includes(unbrokenMeasurementStyle()))
       return { width: measuring ? 5 : 500, height: 10 }
     },
   }

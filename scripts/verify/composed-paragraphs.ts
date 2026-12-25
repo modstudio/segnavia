@@ -35,7 +35,7 @@ export function composedParagraphLines(): ComposedParagraphLines[] {
 
 export function composedHyphenationReport(): ComposedHyphenationReport {
   return {
-    cases: Array.from(document.querySelectorAll<HTMLElement>('[data-hyphenation-check]')).map((paragraph) => {
+    cases: Array.from(document.querySelectorAll<HTMLElement>('[data-segnavia-galley-source] [data-hyphenation-check]')).map((paragraph) => {
       const lines = Array.from(paragraph.querySelectorAll<HTMLElement>(':scope > span[data-segnavia-line]'))
       return {
         kind: paragraph.getAttribute('data-hyphenation-check') ?? '',

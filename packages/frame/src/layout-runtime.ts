@@ -4,7 +4,7 @@ import { logicalExtent } from './composer-axis-policy.ts'
 import { type MeasuredLineBox, measureLineBoxes } from './composer-measure.ts'
 import { embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
 import { embeddedInkFunctions, inkExcess } from './composer-page-dom.ts'
-import { measureUnbrokenLayout, UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
+import { measureUnbrokenLayout, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 import { graphemeInlineExtent } from './composer-properties.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './composition-failure.ts'
 import { LAYOUT_PHASE_TIMEOUT_MS, type LoadedLayoutScript } from './layout.ts'
@@ -213,7 +213,7 @@ export function layoutRuntimeScript(scripts: readonly LoadedLayoutScript[]): str
   return `${[
     embeddedComposerMeasureFunctions(),
     embeddedInkFunctions(),
-    `var UNBROKEN_MEASUREMENT_STYLE=${JSON.stringify(UNBROKEN_MEASUREMENT_STYLE)};`,
+    embedFunction('unbrokenMeasurementStyle', unbrokenMeasurementStyle),
     embedFunction('measureUnbrokenLayout', measureUnbrokenLayout),
     embedFunction('graphemeInlineExtent', graphemeInlineExtent),
     embedFunction('layoutRange', layoutRange),

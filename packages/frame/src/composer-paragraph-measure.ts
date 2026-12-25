@@ -1,6 +1,8 @@
 import { logicalExtent } from './composer-axis-policy.ts'
 
-export const UNBROKEN_MEASUREMENT_STYLE = 'text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important'
+export function unbrokenMeasurementStyle(): string {
+  return 'text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important'
+}
 
 // A grapheme after a native hyphenation break has two client rects, while
 // justification stretches spaces. Measure the whole subtree without either.
@@ -14,7 +16,7 @@ export function measureUnbrokenLayout<T>(node: Node, measure: () => T): T {
   const styles = elements.map((element) => element.getAttribute('style'))
   for (let index = 0; index < elements.length; index++) {
     const element = elements[index]
-    if (element) element.setAttribute('style', `${styles[index] ?? ''};${UNBROKEN_MEASUREMENT_STYLE}`)
+    if (element) element.setAttribute('style', `${styles[index] ?? ''};${unbrokenMeasurementStyle()}`)
   }
   try {
     return measure()

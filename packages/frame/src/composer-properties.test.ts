@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { MEASURE_KIND_MODEL } from '@segnavia/format'
-import { UNBROKEN_MEASUREMENT_STYLE } from './composer-paragraph-measure.ts'
+import { unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 import { graphemeInlineExtent, propertySources } from './composer-properties.ts'
 import { embeddedComposerPropertyFunctions } from './composer-properties-embed.ts'
 
@@ -132,7 +132,7 @@ test('grapheme extents measure descendants without native wrapping and restore t
     setStart() {},
     setEnd() {},
     getBoundingClientRect: () => ({
-      width: widths.get(`${String(rootStyle)}${String(spanStyle)}`.split(UNBROKEN_MEASUREMENT_STYLE).length === 3),
+      width: widths.get(`${String(rootStyle)}${String(spanStyle)}`.split(unbrokenMeasurementStyle()).length === 3),
       height: 10,
     }),
   }
