@@ -192,7 +192,7 @@ function plannedLines(
     const percent = wordSpacingForRatio(ratio, settings.spacing)
     const fittedEnd = tokens[meta.end - 1]?.kind === 'space' ? meta.end - 1 : meta.end
     const spaces = tokens.slice(start, fittedEnd).filter((token) => token.kind === 'space')
-    const wordSpaces = spaces.filter((token) => token.text !== '\u200b')
+    const wordSpaces = spaces.filter((token) => token.text !== '\u200b' && token.width !== 0)
     const natural = wordSpaces.length ? wordSpaces.reduce((sum, token) => sum + token.width, 0) / wordSpaces.length : 0
     if (start === tokens.length && meta.end === tokens.length) continue
     const line = {

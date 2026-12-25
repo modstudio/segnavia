@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
-import { measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
+import { appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
 function measuringParagraph(authoredStyle: string | null) {
   const styles = new Map<object, string | null>()
@@ -83,4 +83,26 @@ test('restores the style when measurement fails', () => {
 
 test('defines the shared unbroken measurement helper in the paragraph composer', () => {
   expect(paragraphComposerScript().match(/function measureUnbrokenLayout\(/g)).toHaveLength(1)
+})
+
+test('measures each collapsible space without reusing its cached width', () => {
+  const node = { data: ' a ', parentElement: {} }
+  const widths = [0, 3, 3]
+  let start = 0
+  const range = {
+    setStart: (_node: unknown, offset: number) => {
+      start = offset
+    },
+    setEnd: () => undefined,
+    getBoundingClientRect: () => ({ width: widths[start], height: 9 }),
+  }
+  const held: unknown[] = []
+  const cache = new Map<string, number>()
+  Reflect.apply(appendTextTokens, undefined, [node, held, cache, styleFor, 'horizontal-tb', range])
+  expect(held).toMatchObject([
+    { text: ' ', width: 0 },
+    { text: 'a', width: 3 },
+    { text: ' ', width: 3 },
+  ])
+  expect([...cache.keys()]).not.toContainEqual(expect.stringMatching(/\| $/))
 })

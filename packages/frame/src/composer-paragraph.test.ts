@@ -343,8 +343,10 @@ test('separates horizontal and sideways token widths in the measurement cache', 
   expect([horizontal[0]?.width, sideways[0]?.width]).toEqual([3, 7])
 })
 
-test('does not count a zero-width break as adjustable word spacing', () => {
+test('does not count zero-width spaces as adjustable word spacing', () => {
   const withoutBreak = planParagraphLines(tokens('one two three'), base)
   const withBreak = planParagraphLines([...tokens('one'), { kind: 'space', text: '\u200b', width: 0 }, ...tokens(' two three')], base)
+  const withCollapsed = planParagraphLines([...tokens('one'), { kind: 'space', text: ' ', width: 0 }, ...tokens(' two three')], base)
   expect(withBreak[0]?.wordSpacing).toBe(withoutBreak[0]?.wordSpacing)
+  expect(withCollapsed[0]?.wordSpacing).toBe(withoutBreak[0]?.wordSpacing)
 })

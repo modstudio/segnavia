@@ -110,15 +110,15 @@ export function appendTextTokens(
   // measured subtree so native wrapping cannot distort Range rectangles.
   const styleKey = measurementStyleKey(node, styleFor)
   for (const part of graphemes(node.data)) {
+    const breakable = /^[ \t\n\f\r\u200b]+$/u.test(part.text)
     const key = `${writingMode}|${styleKey}|${part.text}`
-    let width = cache.get(key)
+    let width = breakable ? undefined : cache.get(key)
     if (width === undefined) {
       range.setStart(node, part.start)
       range.setEnd(node, part.end)
       width = logicalExtent(range.getBoundingClientRect(), writingMode, 'inline')
-      cache.set(key, width)
+      if (!breakable) cache.set(key, width)
     }
-    const breakable = /^[ \t\n\f\r\u200b]+$/u.test(part.text)
     tokens.push({
       kind: breakable ? 'space' : 'text',
       text: part.text,
