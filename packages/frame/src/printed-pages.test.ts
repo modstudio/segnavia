@@ -1,15 +1,28 @@
 import { expect, test } from 'bun:test'
+import { toggleTestAttribute } from './page-element.test-helper.ts'
 
+// The element classes keep whichever HTMLElement stand-in loaded them first, for every later test file.
+// So this one also serves elements made with Object.create, which run no field initializer.
 class TestElement extends EventTarget {
-  private readonly attributes = new Map<string, string>()
+  private attributes?: Map<string, string>
+  toggleAttribute(name: string, force?: boolean) {
+    return toggleTestAttribute(this, name, force)
+  }
   querySelector() {
     return null
   }
+  hasAttribute(name: string) {
+    return this.attributes?.has(name) ?? false
+  }
+  removeAttribute(name: string) {
+    this.attributes?.delete(name)
+  }
   setAttribute(name: string, value: string) {
+    this.attributes ??= new Map()
     this.attributes.set(name, value)
   }
   getAttribute(name: string) {
-    return this.attributes.get(name) ?? null
+    return this.attributes?.get(name) ?? null
   }
   append() {}
 }
