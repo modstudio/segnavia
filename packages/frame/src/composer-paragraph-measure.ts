@@ -94,7 +94,22 @@ export function measuredTokens(
   range: Range,
 ): ParagraphToken[] {
   const writingMode = styleFor(paragraph).writingMode
-  const tokens: ParagraphToken[] = []
-  appendMeasuredTokens(paragraph, tokens, cache, styleFor, writingMode, range)
-  return tokens
+  function measureUnbrokenParagraph<T>(measure: () => T): T {
+    const styleAttribute = paragraph.getAttribute('style')
+    paragraph.setAttribute(
+      'style',
+      `${styleAttribute ?? ''};text-wrap-mode:nowrap!important;text-align:start!important;text-align-last:auto!important`,
+    )
+    try {
+      return measure()
+    } finally {
+      if (styleAttribute === null) paragraph.removeAttribute('style')
+      else paragraph.setAttribute('style', styleAttribute)
+    }
+  }
+  return measureUnbrokenParagraph(() => {
+    const tokens: ParagraphToken[] = []
+    appendMeasuredTokens(paragraph, tokens, cache, styleFor, writingMode, range)
+    return tokens
+  })
 }
