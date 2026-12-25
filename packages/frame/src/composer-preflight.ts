@@ -10,7 +10,7 @@ import {
   unmeasuredSlotsRefusalMessage,
 } from '@segnavia/format'
 import { embedFunction, fittedSlotModes, readSlotOverflowMarker } from '@segnavia/html'
-import { markAtLine, pageBlockRange, pageIndexForTarget, pageMarkRange } from '@segnavia/layout'
+import { markAtLine, pageBlockRange, type pageIndexForTarget, pageMarkRange } from '@segnavia/layout'
 import { MESSAGE } from './bridge.ts'
 import { preflightPageFacts } from './composer-dress.ts'
 import { type ComposedHjViolation, hjViolationEntry } from './composer-hj-violations.ts'
@@ -27,6 +27,11 @@ interface HjLineBox {
 }
 
 type HjLinesFor = (element: Element, origin: number) => readonly HjLineBox[]
+
+interface HjFolioFunctions {
+  linesFor: HjLinesFor
+  indexForTarget: typeof pageIndexForTarget
+}
 
 export function hjViolationSubject(paragraph: Element, fallbackIndex: number): string {
   const identified = blockSubject(paragraph as HTMLElement)
@@ -55,7 +60,7 @@ export function hjViolationFolio(
   lineIndex: number,
   pages: HjPlanPage[],
   folios: readonly (string | null)[],
-  linesFor: HjLinesFor,
+  functions: HjFolioFunctions,
 ): string | undefined {
   const flow = paragraph.closest('[data-segnavia-flow]')
   const line = paragraph.querySelectorAll(':scope > [data-segnavia-line]')[lineIndex]
@@ -67,7 +72,7 @@ export function hjViolationFolio(
     const heldPage = holder
       ? Number(holder.getAttribute('data-segnavia-designed-page') ?? holder.getAttribute('data-segnavia-templated-page'))
       : undefined
-    page = pageIndexForTarget(pages, {
+    page = functions.indexForTarget(pages, {
       flow: flowId,
       ...(heldPage ? { heldPage } : { top: line.getBoundingClientRect().top - flow.getBoundingClientRect().top }),
     })
@@ -77,7 +82,9 @@ export function hjViolationFolio(
     if (note && noteId) {
       const origin = note.getBoundingClientRect().top
       const box = line.getBoundingClientRect()
-      const noteLine = linesFor(note, origin).findIndex(({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom)
+      const noteLine = functions.linesFor(note, origin).findIndex(
+        ({ top, bottom }) => box.bottom - origin > top && box.top - origin < bottom,
+      )
       if (noteLine >= 0)
         page = pages.findIndex(({ notes }) => notes.some(({ id, start, end }) => id === noteId && noteLine >= start && noteLine < end))
     }
@@ -90,7 +97,7 @@ export function appendHjViolationEntries(
   pages: HjPlanPage[],
   folios: readonly (string | null)[],
   entries: PreflightEntry[],
-  linesFor: HjLinesFor,
+  functions: HjFolioFunctions,
 ): void {
   let fallbackIndex = 0
   const subjects = new Set<string>()
@@ -104,7 +111,7 @@ export function appendHjViolationEntries(
     entries.push(
       hjViolationEntry(
         subject,
-        hjViolationFolio(paragraph, composed.violation.line, pages, folios, linesFor),
+        hjViolationFolio(paragraph, composed.violation.line, pages, folios, functions),
         composed.violation,
         composed.spacing,
       ),

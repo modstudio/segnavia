@@ -163,6 +163,11 @@ const builtLayout = await import(pathToFileURL(path.join(ROOT, 'packages/frame/d
 if (builtLayout.hasLayoutProvider('diagram')) {
   throw new Error('@segnavia/diagrams/auto must be the entry that registers the diagram provider.')
 }
+const builtComposer = await import(pathToFileURL(path.join(ROOT, 'packages/frame/dist/composer.js')).href)
+const undefinedRenamedIdentifier = builtComposer.COMPOSER_SCRIPT.match(/\b[A-Za-z_$][\w$]*\$\d+\b/)?.[0]
+if (undefinedRenamedIdentifier) {
+  throw new Error(`@segnavia/frame composer script refers to undefined bundled identifier ${undefinedRenamedIdentifier}.`)
+}
 await import(pathToFileURL(path.join(ROOT, 'packages/diagrams/dist/auto.js')).href)
 const providedLayoutScripts = await builtLayout.loadLayoutScripts('<pre data-segnavia-diagram="mermaid"></pre>')
 if (providedLayoutScripts.length !== 1 || providedLayoutScripts[0]?.name !== 'diagram') {
