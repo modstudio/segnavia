@@ -1,7 +1,7 @@
 import { defaultParentRules, type PaginateLine, type ParentRules, type TextArea, textHoldingParentRules } from '@segnavia/format'
 import { lineWithinBox, measuredCandidateRun, skippableDescendantBoxDisplay } from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, type MeasuredDecorationBox, parseBoxShadows } from './composer-decoration.ts'
-import { groupedLineBoxes } from './composer-line-boxes.ts'
+import { groupedLineBoxes, type LineBox } from './composer-line-boxes.ts'
 import { insideSideNote } from './composer-line-range.ts'
 import { descendantTables, linesWithDescendantTables, measureTableLines, tableRenderedInFlow } from './composer-table-measure.ts'
 
@@ -12,7 +12,7 @@ export {
   measuredCandidateRun,
   skippableDescendantBoxDisplay,
 } from './composer-block-containers.ts'
-export { groupedLineBoxes } from './composer-line-boxes.ts'
+export { groupedLineBoxes, type LineBox } from './composer-line-boxes.ts'
 
 export interface MeasuredKeepCandidate {
   top: number
@@ -28,10 +28,7 @@ export interface MeasuredKeeps {
   keepWithPrevious?: boolean
 }
 
-export interface MeasuredLineBox {
-  top: number
-  bottom: number
-  width?: number
+export interface MeasuredLineBox extends LineBox {
   counted?: boolean
   decorationTop?: number
   decorationBottom?: number
