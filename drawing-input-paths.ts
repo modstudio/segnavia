@@ -66,7 +66,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/composer-title-values.ts',
   'packages/frame/src/composer-window-placement.ts',
   'packages/frame/src/composer-window-trimming.ts',
-  'packages/frame/src/composer-window-trimming-script.ts',
+  'packages/frame/src/composer-window-placement-script.ts',
   'packages/frame/src/composer-window-trimming-policy.ts',
   'packages/frame/src/composer.ts',
   'packages/frame/src/deck-folios.ts',

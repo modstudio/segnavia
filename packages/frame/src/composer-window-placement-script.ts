@@ -1,5 +1,16 @@
-const WINDOW_TRIM_SCRIPT = `
+const WINDOW_PLACEMENT_SCRIPT = `
 var windowTrimIndexes=new WeakMap();
+var assembleWindowBlock=function(source,win,index,origin,trimIndex,trim,marginBlockStart){
+  var held=trim?trimWindowClone(source,win,trimIndex,getComputedStyle):source.cloneNode(true);
+  pruneAuthorColumnClone(cFacts,source,held,win);
+  var childStyle=getComputedStyle(source);
+  if(forcedPageBreak(childStyle.breakBefore))held.style.breakBefore='auto';
+  if(forcedPageBreak(childStyle.breakAfter))held.style.breakAfter='auto';
+  held.setAttribute('data-segnavia-block',String(index));
+  if(marginBlockStart!==undefined)held.style.marginBlockStart=marginBlockStart;
+  stripCloneIds(held,source,win.start,win.end,origin,blockLines);
+  return held;
+};
 var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
   var flow=document.querySelector('[data-segnavia-flow="'+win.flow+'"]');
   if(!flow)return;
@@ -31,7 +42,6 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
     if(childKind==='boundary'&&boundaryPlacements.anchored[i])continue;
     var extent=blockExtent(child,origin);
     if(!(extent.bottom>win.start&&extent.top<win.end))continue;
-    var childStyle=getComputedStyle(child);
     if(config.preflight&&config.preflight['inline-overflow']!=='off'){
       var tag=child.tagName.toLowerCase();
       var subject=blockSubject(child,win.flow+' '+tag+' block '+i);
@@ -56,13 +66,8 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
       clone.append(spacer);
     }
     appendWindowBoundaries(clone,boundaryPlacements.byAnchor[i],children);
-    var held=trimWindowClone(child,win,trimIndex,getComputedStyle);
-    pruneAuthorColumnClone(cFacts,child,held,win);
-    if(forcedPageBreak(childStyle.breakBefore))held.style.breakBefore='auto';
-    if(forcedPageBreak(childStyle.breakAfter))held.style.breakAfter='auto';
-    held.setAttribute('data-segnavia-block',String(i));
-    if(placed===0)held.style.marginBlockStart='0';
-    stripCloneIds(held,child,win.start,win.end,origin,blockLines);
+    var marginBlockStart=placed===0?'0':undefined;
+    var held=assembleWindowBlock(child,win,i,origin,trimIndex,true,marginBlockStart);
     clone.append(held);
     placed+=1;
   }
@@ -85,15 +90,10 @@ var validateTrimmedWindows=function(){
       var current=view.querySelector('[data-segnavia-block="'+blockIndex+'"]');
       var source=flow.children[blockIndex];
       if(!current||!source)continue;
-      var held=source.cloneNode(true);
       var win={start:Number(view.getAttribute('data-start')),end:Number(view.getAttribute('data-end'))};
-      pruneAuthorColumnClone(cFacts,source,held,win);
-      var style=getComputedStyle(source);
-      if(forcedPageBreak(style.breakBefore))held.style.breakBefore='auto';
-      if(forcedPageBreak(style.breakAfter))held.style.breakAfter='auto';
-      held.setAttribute('data-segnavia-block',String(blockIndex));
-      held.style.marginBlockStart=current.style.marginBlockStart;
-      stripCloneIds(held,source,win.start,win.end,originTop(flow),blockLines);
+      var held=assembleWindowBlock(
+        source,win,blockIndex,originTop(flow),undefined,false,current.style.marginBlockStart
+      );
       current.replaceWith(held);
     }
   }
@@ -118,8 +118,8 @@ var alignWindowPhases=function(){
 };
 `
 
-export function composerWindowTrimScript(boundaryClass: string, pxPerMm: number, subjectLimit: number, edgeInset: number): string {
-  return WINDOW_TRIM_SCRIPT.replaceAll('__BOUNDARY_CLASS__', boundaryClass)
+export function composerWindowPlacementScript(boundaryClass: string, pxPerMm: number, subjectLimit: number, edgeInset: number): string {
+  return WINDOW_PLACEMENT_SCRIPT.replaceAll('__BOUNDARY_CLASS__', boundaryClass)
     .replaceAll('__PX_PER_MM__', String(pxPerMm))
     .replaceAll('__SUBJECT_LIMIT__', String(subjectLimit))
     .replaceAll('__EDGE_INSET__', String(edgeInset))

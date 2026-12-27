@@ -1,7 +1,7 @@
 import { embedFunction } from '@segnavia/html'
 import { embeddedComposerWindowTrimmingFunctions } from './composer-window-trimming.ts'
 
-export { composerWindowTrimScript } from './composer-window-trimming-script.ts'
+export { composerWindowPlacementScript } from './composer-window-placement-script.ts'
 
 export function correctedWindowSpacer(initial: number, galleyContentTop: number, placedContentTop: number): number {
   return initial + galleyContentTop - placedContentTop
