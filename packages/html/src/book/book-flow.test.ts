@@ -152,7 +152,9 @@ describe('book flow', () => {
       `--segnavia-text-inline:${String(126 * PX_PER_MM)}px`,
       `--segnavia-text-block:${String(188 * PX_PER_MM)}px`,
       `--segnavia-text-block-start:${String(10 * PX_PER_MM)}px`,
-    ].join(';').concat(';')
+    ]
+      .join(';')
+      .concat(';')
     expect(figures[0]).toBe(`${geometry}--segnavia-text-inline-start:${String(8 * PX_PER_MM)}px`)
     expect(figures[1]).toBe(`${geometry}--segnavia-text-inline-start:${String(14 * PX_PER_MM)}px`)
     expect(figures[2]).toBe(`${geometry}--segnavia-text-inline-start:${String(14 * PX_PER_MM)}px`)
