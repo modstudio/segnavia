@@ -31,6 +31,7 @@ export interface MeasuredKeeps {
 export interface MeasuredLineBox {
   top: number
   bottom: number
+  width?: number
   counted?: boolean
   decorationTop?: number
   decorationBottom?: number
@@ -245,7 +246,7 @@ export function childLineBoxes(element: Element, origin: number, range: Range): 
   const sideNotes = Array.from(element.querySelectorAll('[data-side-note]'))
   let rangeStart = 0
   const addBoxes = () => {
-    for (const rect of range.getClientRects()) boxes.push({ top: rect.top - origin, bottom: rect.bottom - origin })
+    for (const rect of range.getClientRects()) boxes.push({ top: rect.top - origin, bottom: rect.bottom - origin, width: rect.width })
   }
   const addRange = (end: number) => {
     if (end <= rangeStart) return

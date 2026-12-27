@@ -1,33 +1,42 @@
 interface LineBox {
   top: number
   bottom: number
+  width?: number
 }
 
 export function groupedLineBoxes(groups: readonly LineBox[], boxes: readonly LineBox[]): LineBox[] {
-  const measured = groups.map((group) => ({ line: { ...group }, anchor: group }))
-  const ordered = [...boxes].sort((left, right) => left.bottom - left.top - (right.bottom - right.top) || left.top - right.top)
-  for (const box of ordered) {
-    const height = box.bottom - box.top
+  const heightBucket = (box: LineBox) => Math.round((box.bottom - box.top) * 2) / 2
+  const bucketWidths = new Map<number, number>()
+  for (const box of boxes) {
+    const height = heightBucket(box)
+    bucketWidths.set(height, (bucketWidths.get(height) ?? 0) + (box.width ?? 1))
+  }
+  const typicalHeight = [...bucketWidths].sort((left, right) => right[1] - left[1] || right[0] - left[0])[0]?.[0]
+  const typical = boxes.filter((box) => heightBucket(box) === typicalHeight)
+  const measured = [...groups, ...typical].map((box) => ({ line: { top: box.top, bottom: box.bottom }, anchor: box }))
+  const remaining = boxes
+    .filter((box) => heightBucket(box) !== typicalHeight)
+    .sort((left, right) => left.bottom - left.top - (right.bottom - right.top) || left.top - right.top || left.bottom - right.bottom)
+  const unmatched: LineBox[] = []
+  for (const box of remaining) {
     const candidates = measured
       .map((group) => {
         const overlap = Math.min(group.anchor.bottom, box.bottom) - Math.max(group.anchor.top, box.top)
-        const anchorHeight = group.anchor.bottom - group.anchor.top
-        return { group, overlap, shared: Math.min(height, anchorHeight) }
+        const centerDistance = Math.abs((group.anchor.top + group.anchor.bottom - box.top - box.bottom) / 2)
+        return { group, overlap, centerDistance }
       })
-      .filter((candidate) => candidate.shared > 0 && candidate.overlap >= candidate.shared / 2)
+      .filter((candidate) => candidate.overlap > 0)
       .sort(
         (left, right) =>
-          right.overlap / right.shared - left.overlap / left.shared ||
-          Math.abs((left.group.anchor.top + left.group.anchor.bottom) / 2 - (box.top + box.bottom) / 2) -
-            Math.abs((right.group.anchor.top + right.group.anchor.bottom) / 2 - (box.top + box.bottom) / 2) ||
-          left.group.anchor.top - right.group.anchor.top,
+          right.overlap - left.overlap || left.centerDistance - right.centerDistance || left.group.anchor.top - right.group.anchor.top,
       )
-    const found = candidates[0]?.group
-    if (!found) measured.push({ line: { ...box }, anchor: box })
+    const tallerThanTypical = typicalHeight !== undefined && heightBucket(box) > typicalHeight
+    const found = candidates.length === 1 || !tallerThanTypical ? candidates[0]?.group : undefined
+    if (!found) unmatched.push({ top: box.top, bottom: box.bottom })
     else {
       found.line.top = Math.min(found.line.top, box.top)
       found.line.bottom = Math.max(found.line.bottom, box.bottom)
     }
   }
-  return measured.map((group) => group.line).sort((left, right) => left.top - right.top)
+  return [...measured.map((group) => group.line), ...unmatched].sort((left, right) => left.top - right.top || left.bottom - right.bottom)
 }
