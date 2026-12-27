@@ -27,6 +27,23 @@ test('a measured block accepts optional keep-together line runs', () => {
   ).toEqual([{ start: 0, end: 2 }])
 })
 
+test('a measured block accepts positive nested block-container constraints within its lines', () => {
+  const measured = {
+    kind: 'text' as const,
+    tag: 'section',
+    position: { chapter: 1, block: 2 },
+    lines: [
+      { top: 0, bottom: 10 },
+      { top: 10, bottom: 20 },
+    ],
+  }
+  const blockContainers = [{ start: 0, end: 2, orphans: 2, widows: 3 }]
+  expect(PaginateBlock.parse({ ...measured, blockContainers }).blockContainers).toEqual(blockContainers)
+  expect(PaginateBlock.safeParse({ ...measured, blockContainers: [{ ...blockContainers[0], orphans: 0 }] }).success).toBe(false)
+  expect(PaginateBlock.safeParse({ ...measured, blockContainers: [{ ...blockContainers[0], start: 2 }] }).success).toBe(false)
+  expect(PaginateBlock.safeParse({ ...measured, blockContainers: [{ ...blockContainers[0], end: 3 }] }).success).toBe(false)
+})
+
 test('a measured block accepts ordered column runs within its lines', () => {
   const measured = {
     kind: 'text' as const,

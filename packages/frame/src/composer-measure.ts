@@ -1,7 +1,16 @@
 import { defaultParentRules, type PaginateLine, type ParentRules, type TextArea, textHoldingParentRules } from '@segnavia/format'
+import { lineWithinBox, measuredCandidateRun, skippableDescendantBoxDisplay } from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, type MeasuredDecorationBox, parseBoxShadows } from './composer-decoration.ts'
 import { insideSideNote } from './composer-line-range.ts'
 import { descendantTables, linesWithDescendantTables, measureTableLines, tableRenderedInFlow } from './composer-table-measure.ts'
+
+export {
+  inlineLevelDisplay,
+  lineWithinBox,
+  measuredBlockConstraints,
+  measuredCandidateRun,
+  skippableDescendantBoxDisplay,
+} from './composer-block-containers.ts'
 
 export interface MeasuredKeepCandidate {
   top: number
@@ -24,11 +33,6 @@ export interface MeasuredLineBox {
   decorationTop?: number
   decorationBottom?: number
   headerHeight?: number
-}
-
-export function lineWithinBox(line: MeasuredLineBox, box: Pick<MeasuredLineBox, 'top' | 'bottom'>): boolean {
-  const middle = (line.top + line.bottom) / 2
-  return middle >= box.top - 0.5 && middle <= box.bottom + 0.5
 }
 
 export function lineNumberedLines(lines: readonly MeasuredLineBox[], element: Element, origin: number, range: Range): MeasuredLineBox[] {
@@ -78,21 +82,6 @@ export function descendantKeepSignals(values: KeepSignalValues, parentKeepWith: 
   })
 }
 
-export function inlineLevelDisplay(display: string): boolean {
-  return display.split(' ')[0]?.startsWith('inline') === true
-}
-
-export function skippableDescendantBoxDisplay(display: string): boolean {
-  return (
-    display === 'none' ||
-    display === 'contents' ||
-    inlineLevelDisplay(display) ||
-    display === 'ruby' ||
-    display === 'ruby-base' ||
-    display === 'ruby-text'
-  )
-}
-
 export function decorationBoxTop(candidate: Element, top: number, origin: number, borderTop: number): number {
   if (candidate.tagName !== 'TH' && candidate.tagName !== 'TD') return top - origin
   if (borderTop <= 0) return top - origin
@@ -134,27 +123,6 @@ export function measuredDecorationBoxes(element: Element, origin: number, elemen
     })
   }
   return boxes
-}
-
-export function measuredBlockConstraints(display: string, orphans: number, widows: number): { orphans?: number; widows?: number } {
-  const blockContainers = ['block', 'flow-root', 'list-item', 'inline-block', 'table-cell', 'table-caption']
-  if (!blockContainers.includes(display)) return {}
-  return {
-    ...(Number.isFinite(orphans) && orphans > 0 ? { orphans } : {}),
-    ...(Number.isFinite(widows) && widows > 0 ? { widows } : {}),
-  }
-}
-
-export function measuredCandidateRun(
-  lines: readonly MeasuredLineBox[],
-  candidate: Pick<MeasuredKeepCandidate, 'top' | 'bottom'>,
-): { start: number; end: number } | undefined {
-  const indexes = lines.flatMap((line, index) => {
-    return lineWithinBox(line, candidate) ? [index] : []
-  })
-  const start = indexes[0]
-  const last = indexes.at(-1)
-  return start === undefined || last === undefined ? undefined : { start, end: last + 1 }
 }
 
 export function measuredCandidateKeeps(lines: readonly MeasuredLineBox[], candidate: MeasuredKeepCandidate): MeasuredKeeps {

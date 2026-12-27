@@ -2741,6 +2741,7 @@ is pure and runs in process, with a capped fixed-point loop for page references
 and head-template variables. It may replay a saved `Plan` after checking its
 fingerprints. Dressing is separate from page breaking: it slices the planned
 content, selects parent-page regions and adds furniture and marginal material.
+Measurement records the line ranges and computed orphan and widow constraints of nested block containers, so planning applies them at every wrapper depth.
 Layout providers run in priority order at two phases: `galley`, before the
 first pagination measurement, and `composed`, after note settlement.
 

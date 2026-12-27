@@ -63,6 +63,37 @@ function rewindWidows(context: KeepContext, held: PaginateUnit[], last: Paginate
   return kept(context, countOf(held, block) - need <= 0 ? dropBlock(held, block) : held.slice(0, held.length - need))
 }
 
+function rewindContainerOrphans(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
+  const boundary = last.index + 1
+  const starts = last.block.blockContainers
+    ?.filter((range) => range.start < boundary && boundary < range.end)
+    .filter((range) => held.some((unit) => sameBlock(unit.block, last.block) && unit.index === range.start))
+    .filter((range) => boundary - range.start < range.orphans)
+    .map((range) => range.start)
+  const start = starts?.length ? Math.min(...starts) : undefined
+  if (start === undefined) return undefined
+  return kept(
+    context,
+    held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < start),
+  )
+}
+
+function rewindContainerWidows(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
+  const boundary = last.index + 1
+  const targets = last.block.blockContainers
+    ?.filter((range) => range.start < boundary && boundary < range.end)
+    .flatMap((range) => {
+      const need = range.widows - (range.end - boundary)
+      return need > 0 ? [Math.max(range.start, boundary - need)] : []
+    })
+  const target = targets?.length ? Math.min(...targets) : undefined
+  if (target === undefined) return undefined
+  return kept(
+    context,
+    held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < target),
+  )
+}
+
 function rewindRun(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
   const run = fittingRun(context, last.block, last.index)
   if (!run) return undefined
@@ -102,7 +133,9 @@ export function paginateKeeps(
 ): PaginateUnit[] {
   const context = { allowEmpty, textHeight }
   let result = placed
-  for (let pass = 0; pass < 8; pass += 1) {
+  // A rule applies only while it removes a placed unit, so this stops after at most
+  // placed.length applications, however deeply ranges nest.
+  while (result.length > 0) {
     const last = result.at(-1)
     if (!last) return result
     const following = placed[result.length] ?? next
@@ -111,8 +144,10 @@ export function paginateKeeps(
       rewindRun(context, result, last) ??
       rewindOrphans(context, result, last) ??
       rewindWidows(context, result, last) ??
+      rewindContainerOrphans(context, result, last) ??
+      rewindContainerWidows(context, result, last) ??
       rewindHeading(context, result, last, following)
-    if (!nextResult) return result
+    if (!nextResult || nextResult.length >= result.length) return result
     result = nextResult
   }
   return result
@@ -128,6 +163,8 @@ export const PAGINATE_KEEP_FUNCTIONS = [
   rewindTogether,
   rewindOrphans,
   rewindWidows,
+  rewindContainerOrphans,
+  rewindContainerWidows,
   rewindRun,
   rewindHeading,
 ]
