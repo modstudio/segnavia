@@ -1,8 +1,11 @@
-import type { MeasuredLineBox } from './composer-measure.ts'
+interface LineBox {
+  top: number
+  bottom: number
+}
 
-export function groupedLineBoxes(groups: readonly MeasuredLineBox[], boxes: readonly MeasuredLineBox[]): MeasuredLineBox[] {
+export function groupedLineBoxes(groups: readonly LineBox[], boxes: readonly LineBox[]): LineBox[] {
   const measured = groups.map((group) => ({ line: { ...group }, anchor: group }))
-  const ordered = boxes.toSorted((left, right) => left.bottom - left.top - (right.bottom - right.top) || left.top - right.top)
+  const ordered = [...boxes].sort((left, right) => left.bottom - left.top - (right.bottom - right.top) || left.top - right.top)
   for (const box of ordered) {
     const height = box.bottom - box.top
     const candidates = measured

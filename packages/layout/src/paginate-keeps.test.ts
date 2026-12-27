@@ -78,8 +78,21 @@ describe('paginateKeeps', () => {
   })
 
   test.each([
-    ['two', [{ start: 0, end: 2 }, { start: 1, end: 3 }]],
-    ['three', [{ start: 0, end: 2 }, { start: 1, end: 3 }, { start: 2, end: 4 }]],
+    [
+      'two',
+      [
+        { start: 0, end: 2 },
+        { start: 1, end: 3 },
+      ],
+    ],
+    [
+      'three',
+      [
+        { start: 0, end: 2 },
+        { start: 1, end: 3 },
+        { start: 2, end: 4 },
+      ],
+    ],
   ])('a chain of %s fitting keeps moves together', (_name, keepRuns) => {
     const chained = block('text', 'section', 1, 1, keepRuns.length + 1, 30, { keepRuns })
     const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), chained])] })).pages

@@ -1,8 +1,8 @@
 import { defaultParentRules, type PaginateLine, type ParentRules, type TextArea, textHoldingParentRules } from '@segnavia/format'
 import { lineWithinBox, measuredCandidateRun, skippableDescendantBoxDisplay } from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, type MeasuredDecorationBox, parseBoxShadows } from './composer-decoration.ts'
-import { insideSideNote } from './composer-line-range.ts'
 import { groupedLineBoxes } from './composer-line-boxes.ts'
+import { insideSideNote } from './composer-line-range.ts'
 import { descendantTables, linesWithDescendantTables, measureTableLines, tableRenderedInFlow } from './composer-table-measure.ts'
 
 export {
