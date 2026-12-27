@@ -63,6 +63,33 @@ function rewindWidows(context: KeepContext, held: PaginateUnit[], last: Paginate
   return kept(context, countOf(held, block) - need <= 0 ? dropBlock(held, block) : held.slice(0, held.length - need))
 }
 
+function rewindContainerOrphans(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
+  const boundary = last.index + 1
+  const starts = last.block.blockContainers
+    ?.filter((range) => range.start < boundary && boundary < range.end)
+    .filter((range) => held.some((unit) => sameBlock(unit.block, last.block) && unit.index === range.start))
+    .filter((range) => boundary - range.start < range.orphans)
+    .map((range) => range.start)
+  const start = starts?.length ? Math.min(...starts) : undefined
+  if (start === undefined) return undefined
+  return kept(
+    context,
+    held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < start),
+  )
+}
+
+function rewindContainerWidows(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
+  const boundary = last.index + 1
+  const needs = last.block.blockContainers
+    ?.filter((range) => range.start < boundary && boundary < range.end)
+    .map((range) => range.widows - (range.end - boundary))
+    .filter((need) => need > 0)
+  const need = needs?.length ? Math.max(...needs) : undefined
+  if (need === undefined) return undefined
+  const dropped = countOf(held, last.block) - need <= 0 ? dropBlock(held, last.block) : held.slice(0, held.length - need)
+  return kept(context, dropped)
+}
+
 function rewindRun(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
   const run = fittingRun(context, last.block, last.index)
   if (!run) return undefined
@@ -111,6 +138,8 @@ export function paginateKeeps(
       rewindRun(context, result, last) ??
       rewindOrphans(context, result, last) ??
       rewindWidows(context, result, last) ??
+      rewindContainerOrphans(context, result, last) ??
+      rewindContainerWidows(context, result, last) ??
       rewindHeading(context, result, last, following)
     if (!nextResult) return result
     result = nextResult
@@ -128,6 +157,8 @@ export const PAGINATE_KEEP_FUNCTIONS = [
   rewindTogether,
   rewindOrphans,
   rewindWidows,
+  rewindContainerOrphans,
+  rewindContainerWidows,
   rewindRun,
   rewindHeading,
 ]

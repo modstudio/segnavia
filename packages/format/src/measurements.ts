@@ -59,6 +59,18 @@ const PaginateBlockBase = z.object({
   keepWithNextFrom: z.number().int().nonnegative().optional(),
   keepTogether: z.boolean().optional(),
   keepRuns: z.array(z.object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })).optional(),
+  blockContainers: z
+    .array(
+      z
+        .object({
+          start: z.number().int().nonnegative(),
+          end: z.number().int().positive(),
+          orphans: z.number().int().positive(),
+          widows: z.number().int().positive(),
+        })
+        .strict(),
+    )
+    .optional(),
   footnoteRefs: z.array(PaginateNoteRef).optional(),
   variables: z.array(PaginateVariable).optional(),
 })

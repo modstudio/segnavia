@@ -1,4 +1,10 @@
 import { embedFunction } from '@segnavia/html'
+import {
+  blockContainerDisplay,
+  directlyHoldsInlineContent,
+  measureBlockContainerConstraints,
+  measuredBlockContainers,
+} from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, parseBoxShadows, shadowParts } from './composer-decoration.ts'
 import { measureLineNoteAnchors } from './composer-line-label-measure.ts'
 import { insideSideNote } from './composer-line-range.ts'
@@ -55,6 +61,15 @@ function embeddedComposerCoreMeasurementFunctions(): string[] {
   ]
 }
 
+function embeddedBlockContainerFunctions(): string[] {
+  return [
+    embedFunction('blockContainerDisplay', blockContainerDisplay),
+    embedFunction('directlyHoldsInlineContent', directlyHoldsInlineContent),
+    embedFunction('measuredBlockContainers', measuredBlockContainers),
+    embedFunction('measureBlockContainerConstraints', measureBlockContainerConstraints),
+  ]
+}
+
 // One Range serves the whole measuring pass. Every use selects its own boundaries
 // immediately before reading and never reads across a nested measurement.
 // A provider-supplied Range is never passed in.
@@ -74,6 +89,7 @@ export function embeddedComposerMeasureFunctions(lineNotes = false): string {
     embedFunction('measuredBlockConstraints', measuredBlockConstraints),
     embedFunction('lineWithinBox', lineWithinBox),
     embedFunction('measuredCandidateRun', measuredCandidateRun),
+    ...embeddedBlockContainerFunctions(),
     embedFunction('measuredCandidateKeeps', measuredCandidateKeeps),
     embedFunction('measuredKeepRuns', measuredKeepRuns),
     embedFunction('backgroundPaints', backgroundPaints),

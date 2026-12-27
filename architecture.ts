@@ -197,6 +197,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer-column-runs.ts',
       'src/composer-column-rules.ts',
       'src/composer-computed-style.ts',
+      'src/composer-block-containers.ts',
       'src/composer-measure.ts',
       'src/composer-measure-embed.ts',
       'src/composer-table-measure.ts',

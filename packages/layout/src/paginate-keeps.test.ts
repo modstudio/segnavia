@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { block, flow, input, win } from './paginate-book.test-helper.ts'
 import { paginateBook } from './paginate-book.ts'
+import { paginateKeeps } from './paginate-keeps.ts'
 
 describe('paginateKeeps', () => {
   test('a trailing keep-with-next block stays on the page where it fits', () => {
@@ -74,6 +75,43 @@ describe('paginateKeeps', () => {
     const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [list])] })).pages
 
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 20, 0)], [win('c1', 20, 60, 0)]])
+  })
+
+  test('nested paragraph orphan and widow ranges govern breaks inside a wrapper', () => {
+    const wrapper = block('text', 'section', 1, 1, 6, 40, {
+      blockContainers: [
+        { start: 0, end: 4, orphans: 2, widows: 2 },
+        { start: 4, end: 6, orphans: 2, widows: 2 },
+      ],
+    })
+    const pages = paginateBook(
+      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), wrapper])] }),
+    ).pages
+
+    expect(pages.map((page) => page.windows)).toEqual([
+      [win('c1', 0, 40, 0)],
+      [win('c1', 40, 80, 0)],
+      [win('c1', 80, 100, 0)],
+    ])
+  })
+
+  test('a short nested range converges from its widow rule through its orphan rule', () => {
+    const wrapper = block('text', 'section', 1, 0, 6, 0, {
+      blockContainers: [{ start: 3, end: 6, orphans: 2, widows: 2 }],
+    })
+    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [wrapper])] })).pages
+
+    expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 60, 0)]])
+  })
+
+  test('a nested orphan rewind may empty a page only when the caller permits it', () => {
+    const wrapper = block('text', 'section', 1, 0, 3, 0, {
+      blockContainers: [{ start: 0, end: 3, orphans: 2, widows: 2 }],
+    })
+    const held = [{ flowId: 'c1', block: wrapper, index: 0, top: 0, bottom: 10, refs: [] }]
+
+    expect(paginateKeeps(held, undefined, 50)).toEqual(held)
+    expect(paginateKeeps(held, undefined, 50, true)).toEqual([])
   })
 
   test('a nested tail heading moves with the next block while earlier container lines stay', () => {
