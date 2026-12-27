@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.69.3
+
+### Patch Changes
+
+- bcc2fc2: Count mixed-size inline boxes as one visual line and carry chains of fitting keeps across page boundaries. Page breaks can change; a saved plan keeps its old breaks, so compute a new plan to get these.
+
 ## 0.69.2
 
 ### Patch Changes
