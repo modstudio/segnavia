@@ -1,11 +1,71 @@
 import { describe, expect, test } from 'bun:test'
-import { PX_PER_MM } from '@segnavia/format'
+import { MAX_PART_DEPTH, PX_PER_MM } from '@segnavia/format'
 import { fragmentationCss } from '../fragmentation.ts'
 import { bookDocument } from './book-document.ts'
-import { BOOK_FLOW_COLUMN_MIN_PX, bookBlockPosition, parseBookPositionKey } from './book-flow.ts'
+import { BOOK_FLOW_COLUMN_MIN_PX, bookBlockPosition, bookDocumentCss, parseBookPositionKey } from './book-flow.ts'
 import { parseBookFixture } from './book-test-fixture.ts'
 
+function cssBlockEnd(css: string, start: number): number {
+  const open = css.indexOf('{', start)
+  let depth = 1
+  for (let index = open + 1; index < css.length; index += 1) {
+    if (css[index] === '{') depth += 1
+    if (css[index] !== '}') continue
+    depth -= 1
+    if (depth === 0) return index + 1
+  }
+  return css.length
+}
+
 describe('book flow', () => {
+  test('layers overridable contents and notes defaults while keeping book structure unlayered in every build', () => {
+    const book = parseBookFixture({
+      title: 'Book',
+      mode: 'paginated',
+      page: { paper: 'a5', margin: { blockStart: 10, blockEnd: 12, inlineStart: 14, inlineEnd: 8 } },
+      frontMatter: [{ kind: 'contents' }],
+      body: [{ name: 'part', title: 'Part', children: [{ title: 'One', html: '<p>Text</p>' }] }],
+    })
+    const shallowIndents = Array.from({ length: 5 }, (_, index) => {
+      const level = index + 2
+      return `:where(.segnavia-contents-entry[data-level="${level}"]){padding-inline-start:${level - 1}em}`
+    })
+    const deepIndents = Array.from({ length: MAX_PART_DEPTH }, (_, index) => {
+      const level = index + 7
+      return `:where(.segnavia-contents-entry[data-level="${level}"]){padding-inline-start:${level - 1}em}`
+    })
+    const appearanceDefaults = [
+      ':where(.segnavia-contents-list){list-style:none;padding:0;margin:0}',
+      ':where(.segnavia-contents-entry){display:flex}',
+      ':where(.segnavia-contents-subtitle){display:block}',
+      ':where(.segnavia-contents-page){margin-inline-start:auto}',
+      ...shallowIndents,
+      ...deepIndents,
+      ':where([data-segnavia-notes-galley]){border-block-start:1px solid;padding-block-start:8px}',
+    ]
+    const structuralDefaults = [
+      ':where([data-ref="page"]){unicode-bidi:isolate}',
+      ':where(.segnavia-targets){position:absolute',
+      ':where(.segnavia-section-boundary){display:block',
+    ]
+
+    for (const build of ['galley', 'flow', 'print'] as const) {
+      const css = bookDocumentCss(book, build)
+      const baseStart = css.indexOf('@layer segnavia.base{')
+      const baseEnd = cssBlockEnd(css, baseStart)
+      const baseCss = css.slice(baseStart, baseEnd)
+      const unlayeredCss = `${css.slice(0, baseStart)}${css.slice(baseEnd)}`
+      expect(baseCss).toBe(`@layer segnavia.base{${appearanceDefaults.join('')}}`)
+      for (const rule of appearanceDefaults) {
+        expect(unlayeredCss).not.toContain(rule)
+      }
+      for (const rule of structuralDefaults) {
+        expect(baseCss).not.toContain(rule)
+        expect(unlayeredCss).toContain(rule)
+      }
+    }
+  })
+
   test('adds safe fragmentation to every book build and omits it when disabled', () => {
     const input = {
       title: 'Book',
@@ -69,7 +129,7 @@ describe('book flow', () => {
     expect(flow).toContain('zoom:var(--segnavia-flow-scale,calc(100cqi / var(--segnavia-paper-inline)))')
     expect(flow).toContain('block-size:var(--segnavia-text-block);container-type:inline-size}')
     expect(flow).toContain('class="segnavia-footnotes"')
-    expect(flow).not.toContain('data-segnavia-notes-galley')
+    expect(flow).not.toContain('<aside data-segnavia-notes-galley')
     expect(flow).not.toContain('data-segnavia-head')
     expect(flow).not.toContain('data-segnavia-foot')
     expect([...flow.matchAll(/<section[^>]+data-segnavia-flow="([^"]+)"/g)].flatMap((match) => (match[1] ? [match[1]] : []))).toEqual([
@@ -85,10 +145,19 @@ describe('book flow', () => {
     expect(positions(flow).filter((position) => !position.endsWith(':footnotes'))).toEqual(positions(galley))
 
     const figures = [...flow.matchAll(/<figure[^>]+style="([^"]+)"/g)].map((match) => match[1])
-    const geometry = `--segnavia-paper-inline:${148 * PX_PER_MM}px;--segnavia-paper-block:${210 * PX_PER_MM}px;--segnavia-paper-ratio:${210 / 148};--segnavia-text-inline:${126 * PX_PER_MM}px;--segnavia-text-block:${188 * PX_PER_MM}px;--segnavia-text-block-start:${10 * PX_PER_MM}px;`
-    expect(figures[0]).toBe(`${geometry}--segnavia-text-inline-start:${8 * PX_PER_MM}px`)
-    expect(figures[1]).toBe(`${geometry}--segnavia-text-inline-start:${14 * PX_PER_MM}px`)
-    expect(figures[2]).toBe(`${geometry}--segnavia-text-inline-start:${14 * PX_PER_MM}px`)
+    const geometry = [
+      `--segnavia-paper-inline:${String(148 * PX_PER_MM)}px`,
+      `--segnavia-paper-block:${String(210 * PX_PER_MM)}px`,
+      `--segnavia-paper-ratio:${String(210 / 148)}`,
+      `--segnavia-text-inline:${String(126 * PX_PER_MM)}px`,
+      `--segnavia-text-block:${String(188 * PX_PER_MM)}px`,
+      `--segnavia-text-block-start:${String(10 * PX_PER_MM)}px`,
+    ]
+      .join(';')
+      .concat(';')
+    expect(figures[0]).toBe(`${geometry}--segnavia-text-inline-start:${String(8 * PX_PER_MM)}px`)
+    expect(figures[1]).toBe(`${geometry}--segnavia-text-inline-start:${String(14 * PX_PER_MM)}px`)
+    expect(figures[2]).toBe(`${geometry}--segnavia-text-inline-start:${String(14 * PX_PER_MM)}px`)
   })
 
   test('refuses flow-only builds for a continuous book by build name', () => {
