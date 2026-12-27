@@ -201,4 +201,11 @@ describe('paginateKeeps', () => {
 
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 60, 0)]])
   })
+
+  test('a keep that removes no line ends the rewind', () => {
+    const heading = block('heading', 'h2', 1, 1, 1, 40, { keepWithNext: true, keepWithNextFrom: 5 })
+    const flows = [flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), heading, block('text', 'p', 1, 2, 2, 50)])]
+
+    expect(paginateBook(input({ flows })).pages).toHaveLength(2)
+  })
 })

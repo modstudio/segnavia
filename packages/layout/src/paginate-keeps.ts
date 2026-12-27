@@ -133,8 +133,8 @@ export function paginateKeeps(
 ): PaginateUnit[] {
   const context = { allowEmpty, textHeight }
   let result = placed
-  // Every applied rule removes at least one placed unit, so this reaches a fixed point
-  // after at most placed.length applications even with deeply nested ranges.
+  // A rule applies only while it removes a placed unit, so this stops after at most
+  // placed.length applications, however deeply ranges nest.
   while (result.length > 0) {
     const last = result.at(-1)
     if (!last) return result
@@ -147,7 +147,7 @@ export function paginateKeeps(
       rewindContainerOrphans(context, result, last) ??
       rewindContainerWidows(context, result, last) ??
       rewindHeading(context, result, last, following)
-    if (!nextResult) return result
+    if (!nextResult || nextResult.length >= result.length) return result
     result = nextResult
   }
   return result
