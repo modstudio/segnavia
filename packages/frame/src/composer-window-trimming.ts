@@ -65,10 +65,8 @@ function trimPaintedExtent(element: Element, origin: number, style: CSSStyleDecl
   let top = box.top - origin
   let bottom = box.bottom - origin
   if (style.cssFloat !== 'none' || style.position !== 'static') {
-    const descendants = element.querySelectorAll('*')
-    for (let index = 0; index < descendants.length; index += 1) {
-      const painted = descendants[index]?.getBoundingClientRect()
-      if (!painted) continue
+    for (const descendant of element.querySelectorAll('*')) {
+      const painted = descendant.getBoundingClientRect()
       top = Math.min(top, painted.top - origin)
       bottom = Math.max(bottom, painted.bottom - origin)
     }
@@ -78,17 +76,15 @@ function trimPaintedExtent(element: Element, origin: number, style: CSSStyleDecl
 
 function unsafeTrimSelectors(sheets: StyleSheetList): boolean {
   const inspect = (rules: CSSRuleList): boolean => {
-    for (let index = 0; index < rules.length; index += 1) {
-      const rule = rules[index]
-      if (!rule) continue
+    for (const rule of Array.from(rules)) {
       if ('selectorText' in rule && /:has\s*\(|:empty\b/.test(String(rule.selectorText))) return true
-      if ('cssRules' in rule && inspect((rule as CSSGroupingRule).cssRules)) return true
+      if (rule instanceof CSSGroupingRule && inspect(rule.cssRules)) return true
     }
     return false
   }
-  for (let index = 0; index < sheets.length; index += 1) {
+  for (const sheet of Array.from(sheets)) {
     try {
-      if (inspect(sheets[index]?.cssRules ?? ({} as CSSRuleList))) return true
+      if (inspect(sheet.cssRules)) return true
     } catch {
       return true
     }
@@ -101,11 +97,7 @@ export function indexWindowTrimTree(root: Element, origin: number, styleFor: Sty
   const visit = (element: Element): boolean => {
     const style = styleFor(element)
     let preserveWhole = trimPreservesWhole(element, style, styleFor)
-    const children = element.children
-    for (let index = 0; index < children.length; index += 1) {
-      const child = children[index]
-      if (child && visit(child)) preserveWhole = true
-    }
+    for (const child of Array.from(element.children)) if (visit(child)) preserveWhole = true
     const extent = trimPaintedExtent(element, origin, style)
     records.set(element, { ...extent, inline: style.display.startsWith('inline'), preserveWhole })
     return preserveWhole
@@ -114,11 +106,17 @@ export function indexWindowTrimTree(root: Element, origin: number, styleFor: Sty
   return { records, unsafeFlow: unsafeTrimSelectors(sheets) }
 }
 
+function cloneTrimElement(source: Element, deep: boolean): Element {
+  const clone = source.cloneNode(deep)
+  if (!(clone instanceof Element)) throw new Error('a window clone did not produce an element')
+  return clone
+}
+
 function trimStub(source: Element): Element {
-  const stub = source.cloneNode(false) as HTMLElement
+  const stub = cloneTrimElement(source, false)
   stub.removeAttribute('id')
   stub.setAttribute('aria-hidden', 'true')
-  stub.style.setProperty('display', 'none', 'important')
+  if (stub instanceof HTMLElement || stub instanceof SVGElement) stub.style.setProperty('display', 'none', 'important')
   return stub
 }
 
@@ -132,7 +130,7 @@ function trimSpacer(document: Document, size: number, edge: 'before' | 'after'):
 
 function trimSourcePath(root: Element, source: Element): string {
   const path: number[] = []
-  for (let held: Element | null = source; held && held !== root; held = held.parentElement) {
+  for (let held: Element | null = source; held !== root; held = held.parentElement) {
     if (!held.parentElement) return ''
     path.push(Array.prototype.indexOf.call(held.parentElement.children, held))
   }
@@ -140,48 +138,44 @@ function trimSourcePath(root: Element, source: Element): string {
 }
 
 function pinTrimmedListItem(source: Element, clone: Element): void {
-  if (source.tagName !== 'LI') return
-  clone.setAttribute('value', String((source as HTMLLIElement).value))
+  if (source instanceof HTMLLIElement) clone.setAttribute('value', String(source.value))
 }
 
-function trimWindowChildren(
-  source: Element,
-  clone: Element,
-  root: Element,
-  window: WindowRange,
-  index: WindowTrimIndex,
-  styleFor: StyleReader,
-): void {
-  const sourceRecord = index.records.get(source)
-  const kept: { source: Element; clone: Element; record: WindowTrimRecord }[] = []
-  for (let childIndex = 0; childIndex < source.children.length; childIndex += 1) {
-    const child = source.children[childIndex]
-    if (!child) continue
-    const record = index.records.get(child)
+interface TrimChildrenContext {
+  root: Element
+  window: WindowRange
+  index: WindowTrimIndex
+  styleFor: StyleReader
+}
+
+function trimWindowChildren(source: Element, clone: Element, context: TrimChildrenContext): void {
+  const kept: { source: Element; clone: Element }[] = []
+  for (const child of Array.from(source.children)) {
+    const record = context.index.records.get(child)
     if (!record) continue
-    const overlaps = record.bottom > window.start && record.top < window.end
+    const overlaps = record.bottom > context.window.start && record.top < context.window.end
     const action = windowTrimAction({
       overlaps,
       hasElementChildren: child.children.length > 0,
       inline: record.inline,
-      preserveWhole: index.unsafeFlow || record.preserveWhole,
+      preserveWhole: context.index.unsafeFlow || record.preserveWhole,
     })
     if (action === 'stub') {
       clone.append(trimStub(child))
       continue
     }
-    const held = child.cloneNode(action === 'keep') as HTMLElement
-    held.setAttribute('data-segnavia-trim-path', trimSourcePath(root, child))
+    const held = cloneTrimElement(child, action === 'keep')
+    held.setAttribute('data-segnavia-trim-path', trimSourcePath(context.root, child))
     if (action === 'keep') held.setAttribute('data-segnavia-trim-kept', '')
-    if (child.getAttribute('dir') === 'auto') held.setAttribute('dir', styleFor(child).direction)
+    if (child.getAttribute('dir') === 'auto') held.setAttribute('dir', context.styleFor(child).direction)
     pinTrimmedListItem(child, held)
-    if (action === 'recurse') trimWindowChildren(child, held, root, window, index, styleFor)
+    if (action === 'recurse') trimWindowChildren(child, held, context)
     clone.append(held)
-    kept.push({ source: child, clone: held, record })
+    kept.push({ source: child, clone: held })
   }
   const first = kept[0]
   const last = kept.at(-1)
-  if (!first || !last || !sourceRecord) return
+  if (!first || !last) return
   const sourceBox = source.getBoundingClientRect()
   const before = first.source.getBoundingClientRect().top - sourceBox.top
   const after = sourceBox.bottom - last.source.getBoundingClientRect().bottom
@@ -190,9 +184,9 @@ function trimWindowChildren(
 }
 
 export function trimWindowClone(source: Element, window: WindowRange, index: WindowTrimIndex, styleFor: StyleReader): Element {
-  if (index.unsafeFlow || index.records.get(source)?.preserveWhole) return source.cloneNode(true) as Element
-  const clone = source.cloneNode(false) as Element
-  trimWindowChildren(source, clone, source, window, index, styleFor)
+  if (index.unsafeFlow || index.records.get(source)?.preserveWhole) return cloneTrimElement(source, true)
+  const clone = cloneTrimElement(source, false)
+  trimWindowChildren(source, clone, { root: source, window, index, styleFor })
   return clone
 }
 
@@ -237,9 +231,7 @@ export function trimmedWindowMismatchBlocks(
   const cloneOrigin = clone.getBoundingClientRect().top
   const mismatches: number[] = []
   const blocks = clone.querySelectorAll('[data-segnavia-block]')
-  for (let blockIndex = 0; blockIndex < blocks.length; blockIndex += 1) {
-    const block = blocks[blockIndex]
-    if (!block) continue
+  for (const block of Array.from(blocks)) {
     const source = flow.children[Number(block.getAttribute('data-segnavia-block'))]
     if (!source) continue
     const kept = Array.from(block.querySelectorAll('[data-segnavia-trim-kept]'))
@@ -258,6 +250,7 @@ export function embeddedComposerWindowTrimmingFunctions(): string {
     embedFunction('trimPaintedExtent', trimPaintedExtent),
     embedFunction('unsafeTrimSelectors', unsafeTrimSelectors),
     embedFunction('indexWindowTrimTree', indexWindowTrimTree),
+    embedFunction('cloneTrimElement', cloneTrimElement),
     embedFunction('trimStub', trimStub),
     embedFunction('trimSpacer', trimSpacer),
     embedFunction('trimSourcePath', trimSourcePath),

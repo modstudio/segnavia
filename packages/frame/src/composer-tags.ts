@@ -91,9 +91,8 @@ export function stripCloneIds(
   consider(clone, original)
   const pairChildren = (heldParent: Element, sourceParent: Element): void => {
     let sourceIndex = 0
-    for (let cloneIndex = 0; cloneIndex < heldParent.children.length; cloneIndex += 1) {
-      const held = heldParent.children[cloneIndex]
-      if (!held || held.hasAttribute('data-segnavia-trim-before') || held.hasAttribute('data-segnavia-trim-after')) continue
+    for (const held of Array.from(heldParent.children)) {
+      if (held.hasAttribute('data-segnavia-trim-before') || held.hasAttribute('data-segnavia-trim-after')) continue
       const source = sourceParent.children[sourceIndex]
       sourceIndex += 1
       if (!source) {

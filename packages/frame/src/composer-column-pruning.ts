@@ -26,9 +26,8 @@ interface WindowRange {
 
 function correspondingCloneChild(parent: AuthorColumnTreeElement, sourceIndex: number): AuthorColumnTreeElement | undefined {
   let heldIndex = 0
-  for (let index = 0; index < parent.children.length; index += 1) {
-    const child = parent.children[index]
-    if (!child || child.hasAttribute?.('data-segnavia-trim-before') || child.hasAttribute?.('data-segnavia-trim-after')) continue
+  for (const child of Array.from(parent.children)) {
+    if (child.hasAttribute?.('data-segnavia-trim-before') || child.hasAttribute?.('data-segnavia-trim-after')) continue
     if (heldIndex === sourceIndex) return child
     heldIndex += 1
   }
