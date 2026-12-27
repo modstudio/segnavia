@@ -1,5 +1,13 @@
 # @segnavia/layout
 
+## 0.69.2
+
+### Patch Changes
+
+- a995765: Honor computed orphan and widow constraints on paragraphs nested inside block wrappers when paginating books and printed pages. Page breaks can change, so a saved plan for a wrapped document must be computed again.
+- Updated dependencies [a995765]
+  - @segnavia/format@0.69.2
+
 ## 0.69.1
 
 ### Patch Changes
