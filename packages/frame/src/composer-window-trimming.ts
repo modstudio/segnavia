@@ -1,19 +1,17 @@
 import { embedFunction } from '@segnavia/html'
+import {
+  separatedTrimmedContent,
+  trimListInteger,
+  trimmedListOrdinal,
+  trimSelectorParts,
+  trimSelectorSubject,
+  trimSensitiveSelectorAffectsFlow,
+  type WindowTrimAction,
+  windowTrimAction,
+  windowTrimProtection,
+} from './composer-window-trimming-policy.ts'
 
-export type WindowTrimAction = 'keep' | 'recurse' | 'stub'
-
-export interface WindowTrimFacts {
-  overlaps: boolean
-  hasElementChildren: boolean
-  inline: boolean
-  preserveWhole: boolean
-}
-
-export function windowTrimAction(facts: WindowTrimFacts): WindowTrimAction {
-  if (!facts.overlaps) return 'stub'
-  if (!facts.hasElementChildren || facts.inline || facts.preserveWhole) return 'keep'
-  return 'recurse'
-}
+export { windowTrimAction } from './composer-window-trimming-policy.ts'
 
 interface WindowRange {
   start: number
@@ -49,15 +47,12 @@ function counterOrQuoteStyle(style: CSSStyleDeclaration): boolean {
   )
 }
 
-function trimPreservesWhole(element: Element, style: CSSStyleDeclaration, styleFor: StyleReader): boolean {
+function trimPreservesWhole(element: Element, style: CSSStyleDeclaration): boolean {
   const tag = element.tagName.toLowerCase()
   if (/^(table|thead|tbody|tfoot|tr|td|th|caption|col|colgroup)$/.test(tag)) return true
   if (style.display.includes('flex') || style.display.includes('grid')) return true
   if (style.columnCount !== 'auto' && style.columnCount !== '1') return true
-  if (style.transform !== 'none') return true
-  return (
-    counterOrQuoteStyle(style) || counterOrQuoteStyle(styleFor(element, '::before')) || counterOrQuoteStyle(styleFor(element, '::after'))
-  )
+  return style.transform !== 'none'
 }
 
 function trimPaintedExtent(element: Element, origin: number, style: CSSStyleDeclaration): TrimExtent {
@@ -74,10 +69,11 @@ function trimPaintedExtent(element: Element, origin: number, style: CSSStyleDecl
   return { top, bottom }
 }
 
-function unsafeTrimSelectors(sheets: StyleSheetList): boolean {
+function unsafeTrimSelectors(root: Element, sheets: StyleSheetList): boolean {
+  const matches = (selector: string): boolean => root.matches(selector) || root.querySelector(selector) !== null
   const inspect = (rules: CSSRuleList): boolean => {
     for (const rule of Array.from(rules)) {
-      if ('selectorText' in rule && /:has\s*\(|:empty\b/.test(String(rule.selectorText))) return true
+      if ('selectorText' in rule && trimSensitiveSelectorAffectsFlow(String(rule.selectorText), matches)) return true
       if (rule instanceof CSSGroupingRule && inspect(rule.cssRules)) return true
     }
     return false
@@ -96,14 +92,17 @@ export function indexWindowTrimTree(root: Element, origin: number, styleFor: Sty
   const records = new WeakMap<Element, WindowTrimRecord>()
   const visit = (element: Element): boolean => {
     const style = styleFor(element)
-    let preserveWhole = trimPreservesWhole(element, style, styleFor)
-    for (const child of Array.from(element.children)) if (visit(child)) preserveWhole = true
+    const counterOrQuote =
+      counterOrQuoteStyle(style) || counterOrQuoteStyle(styleFor(element, '::before')) || counterOrQuoteStyle(styleFor(element, '::after'))
+    const protection = windowTrimProtection(trimPreservesWhole(element, style), counterOrQuote)
+    let unsafeFlow = protection.unsafeFlow
+    for (const child of Array.from(element.children)) unsafeFlow = visit(child) || unsafeFlow
     const extent = trimPaintedExtent(element, origin, style)
-    records.set(element, { ...extent, inline: style.display.startsWith('inline'), preserveWhole })
-    return preserveWhole
+    records.set(element, { ...extent, inline: style.display.startsWith('inline'), preserveWhole: protection.preserveWhole })
+    return unsafeFlow
   }
-  visit(root)
-  return { records, unsafeFlow: unsafeTrimSelectors(sheets) }
+  const unsafeFlow = visit(root)
+  return { records, unsafeFlow: unsafeFlow || unsafeTrimSelectors(root, sheets) }
 }
 
 function cloneTrimElement(source: Element, deep: boolean): Element {
@@ -138,7 +137,22 @@ function trimSourcePath(root: Element, source: Element): string {
 }
 
 function pinTrimmedListItem(source: Element, clone: Element): void {
-  if (source instanceof HTMLLIElement) clone.setAttribute('value', String(source.value))
+  if (source.tagName.toLowerCase() !== 'li') return
+  const list = source.parentElement
+  if (list?.tagName.toLowerCase() !== 'ol') return
+  const items = Array.from(list.children).filter((child) => child.tagName.toLowerCase() === 'li')
+  const start = list.getAttribute('start')
+  const ordinal = trimmedListOrdinal({
+    ordered: true,
+    start: start === null ? undefined : trimListInteger(start, 1),
+    reversed: list.hasAttribute('reversed'),
+    values: items.map((item) => {
+      const value = item.getAttribute('value')
+      return value === null ? undefined : trimListInteger(value, 0)
+    }),
+    item: items.indexOf(source),
+  })
+  if (ordinal !== undefined) clone.setAttribute('value', String(ordinal))
 }
 
 interface TrimChildrenContext {
@@ -149,17 +163,25 @@ interface TrimChildrenContext {
 }
 
 function trimWindowChildren(source: Element, clone: Element, context: TrimChildrenContext): void {
-  const kept: { source: Element; clone: Element }[] = []
-  for (const child of Array.from(source.children)) {
+  const children = Array.from(source.children)
+  const actions = children.map((child): WindowTrimAction => {
     const record = context.index.records.get(child)
-    if (!record) continue
-    const overlaps = record.bottom > context.window.start && record.top < context.window.end
-    const action = windowTrimAction({
-      overlaps,
+    if (!record) return 'stub'
+    return windowTrimAction({
+      overlaps: record.bottom > context.window.start && record.top < context.window.end,
       hasElementChildren: child.children.length > 0,
       inline: record.inline,
       preserveWhole: context.index.unsafeFlow || record.preserveWhole,
     })
+  })
+  if (separatedTrimmedContent(actions)) {
+    clone.setAttribute('data-segnavia-trim-kept', '')
+    for (const child of children) clone.append(cloneTrimElement(child, true))
+    return
+  }
+  const kept: { source: Element; clone: Element }[] = []
+  for (const [index, child] of children.entries()) {
+    const action = actions[index] ?? 'stub'
     if (action === 'stub') {
       clone.append(trimStub(child))
       continue
@@ -245,6 +267,13 @@ export function trimmedWindowMismatchBlocks(
 export function embeddedComposerWindowTrimmingFunctions(): string {
   return [
     embedFunction('windowTrimAction', windowTrimAction),
+    embedFunction('windowTrimProtection', windowTrimProtection),
+    embedFunction('trimSelectorParts', trimSelectorParts),
+    embedFunction('trimSelectorSubject', trimSelectorSubject),
+    embedFunction('trimSensitiveSelectorAffectsFlow', trimSensitiveSelectorAffectsFlow),
+    embedFunction('trimListInteger', trimListInteger),
+    embedFunction('trimmedListOrdinal', trimmedListOrdinal),
+    embedFunction('separatedTrimmedContent', separatedTrimmedContent),
     embedFunction('counterOrQuoteStyle', counterOrQuoteStyle),
     embedFunction('trimPreservesWhole', trimPreservesWhole),
     embedFunction('trimPaintedExtent', trimPaintedExtent),
