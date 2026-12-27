@@ -84,15 +84,9 @@ describe('paginateKeeps', () => {
         { start: 4, end: 6, orphans: 2, widows: 2 },
       ],
     })
-    const pages = paginateBook(
-      input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), wrapper])] }),
-    ).pages
+    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), wrapper])] })).pages
 
-    expect(pages.map((page) => page.windows)).toEqual([
-      [win('c1', 0, 40, 0)],
-      [win('c1', 40, 80, 0)],
-      [win('c1', 80, 100, 0)],
-    ])
+    expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 40, 0)], [win('c1', 40, 80, 0)], [win('c1', 80, 100, 0)]])
   })
 
   test('a short nested range converges from its widow rule through its orphan rule', () => {

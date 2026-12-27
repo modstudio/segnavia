@@ -12,6 +12,13 @@ export interface MeasuredBlockContainer {
   widows: number
 }
 
+interface BlockConstraintContext {
+  lines: readonly MeasuredLineBox[]
+  element: Element
+  origin: number
+  style: CSSStyleDeclaration
+}
+
 export function lineWithinBox(line: MeasuredLineBox, box: Pick<MeasuredLineBox, 'top' | 'bottom'>): boolean {
   const middle = (line.top + line.bottom) / 2
   return middle >= box.top - 0.5 && middle <= box.bottom + 0.5
@@ -57,18 +64,11 @@ export function measuredBlockConstraints(display: string, orphans: number, widow
 }
 
 export function directlyHoldsInlineContent(element: Element): boolean {
-  return Array.from(element.childNodes).some((child) => {
-    if (child.nodeType === 3) return /\S/.test(child.textContent ?? '')
-    const style = Reflect.apply(getComputedStyle, undefined, [child])
-    return child.nodeType === 1 && inlineLevelDisplay(style.display)
-  })
+  const holdsText = Array.from(element.childNodes).some((child) => child.nodeType === 3 && /\S/.test(child.textContent ?? ''))
+  return holdsText || Array.from(element.children).some((child) => inlineLevelDisplay(getComputedStyle(child).display))
 }
 
-export function measuredBlockContainers(
-  lines: readonly MeasuredLineBox[],
-  element: Element,
-  origin: number,
-): MeasuredBlockContainer[] {
+export function measuredBlockContainers(lines: readonly MeasuredLineBox[], element: Element, origin: number): MeasuredBlockContainer[] {
   const measured: MeasuredBlockContainer[] = []
   for (const candidate of element.querySelectorAll('*')) {
     if (insideSideNote(candidate) || candidate.closest('table')) continue
@@ -84,12 +84,14 @@ export function measuredBlockContainers(
   return measured
 }
 
-export function measureBlockContainerConstraints(
-  measured: { blockContainers?: MeasuredBlockContainer[] },
-  lines: readonly MeasuredLineBox[],
-  element: Element,
-  origin: number,
+export function measureBlockConstraints(
+  measured: { blockContainers?: MeasuredBlockContainer[]; orphans?: number; widows?: number },
+  context: BlockConstraintContext,
 ): void {
+  const { lines, element, origin, style } = context
+  const constraints = measuredBlockConstraints(style.display, Number.parseInt(style.orphans, 10), Number.parseInt(style.widows, 10))
+  if (constraints.orphans !== undefined) measured.orphans = constraints.orphans
+  if (constraints.widows !== undefined) measured.widows = constraints.widows
   const containers = measuredBlockContainers(lines, element, origin)
   if (containers.length > 0) measured.blockContainers = containers
 }

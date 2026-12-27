@@ -11,6 +11,7 @@ interface TestElementOptions {
 interface TestElement {
   nodeType: number
   childNodes: unknown[]
+  children: unknown[]
   closest: (selector: string) => TestElement | null
   getBoundingClientRect: () => { top: number; bottom: number }
 }
@@ -19,6 +20,7 @@ function element(children: unknown[], options: TestElementOptions = {}): TestEle
   const candidate: TestElement = {
     nodeType: 1,
     childNodes: children,
+    children: children.filter((child) => typeof child === 'object' && child !== null && Reflect.get(child, 'nodeType') === 1),
     closest: (selector) => {
       if (selector === 'table' && options.table) return candidate
       if (selector === '[data-side-note]' && options.sideNote) return candidate

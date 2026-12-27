@@ -2,7 +2,7 @@ import { embedFunction } from '@segnavia/html'
 import {
   blockContainerDisplay,
   directlyHoldsInlineContent,
-  measureBlockContainerConstraints,
+  measureBlockConstraints,
   measuredBlockContainers,
 } from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, parseBoxShadows, shadowParts } from './composer-decoration.ts'
@@ -66,7 +66,7 @@ function embeddedBlockContainerFunctions(): string[] {
     embedFunction('blockContainerDisplay', blockContainerDisplay),
     embedFunction('directlyHoldsInlineContent', directlyHoldsInlineContent),
     embedFunction('measuredBlockContainers', measuredBlockContainers),
-    embedFunction('measureBlockContainerConstraints', measureBlockContainerConstraints),
+    embedFunction('measureBlockConstraints', measureBlockConstraints),
   ]
 }
 
