@@ -7,6 +7,7 @@ import {
   measuredBlockContainers,
 } from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, parseBoxShadows, shadowParts } from './composer-decoration.ts'
+import { attachBox, boxHeight, joiningCandidates, typicalBoxHeight } from './composer-line-boxes.ts'
 import { measureLineNoteAnchors } from './composer-line-label-measure.ts'
 import { insideSideNote } from './composer-line-range.ts'
 import { embeddedComposerMarkFunctions } from './composer-marks.ts'
@@ -72,6 +73,16 @@ function embeddedBlockContainerFunctions(): string[] {
   ]
 }
 
+function embeddedLineBoxFunctions(): string[] {
+  return [
+    embedFunction('boxHeight', boxHeight),
+    embedFunction('typicalBoxHeight', typicalBoxHeight),
+    embedFunction('joiningCandidates', joiningCandidates),
+    embedFunction('attachBox', attachBox),
+    embedFunction('groupedLineBoxes', groupedLineBoxes),
+  ]
+}
+
 // One Range serves the whole measuring pass. Every use selects its own boundaries
 // immediately before reading and never reads across a nested measurement.
 // A provider-supplied Range is never passed in.
@@ -106,7 +117,7 @@ export function embeddedComposerMeasureFunctions(lineNotes = false): string {
     embedFunction('recursiveLineBoxChild', recursiveLineBoxChild),
     embedFunction('linesWithChildContentBox', linesWithChildContentBox),
     embedFunction('childLineBoxes', childLineBoxes),
-    embedFunction('groupedLineBoxes', groupedLineBoxes),
+    ...embeddedLineBoxFunctions(),
     embedFunction('sizeFlowGalley', sizeFlowGalley),
     embedFunction('tableRowLines', tableRowLines),
     embedFunction('linesWithDescendantTables', linesWithDescendantTables),

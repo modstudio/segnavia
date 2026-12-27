@@ -34,6 +34,25 @@ test('breaks a keep run taller than the available height', () => {
   ])
 })
 
+test('does not break a fitting crossing keep after an oversized crossing keep', () => {
+  expect(
+    balanceColumns(
+      units(
+        [10, 10, 10, 10],
+        [
+          { start: 0, end: 4 },
+          { start: 1, end: 3 },
+        ],
+      ),
+      2,
+      30,
+    ),
+  ).toEqual([
+    { from: 0, to: 3 },
+    { from: 3, to: 4 },
+  ])
+})
+
 test('keeps every keep whole when no available height is given', () => {
   expect(balanceColumns(units([10, 10, 10, 10], [{ start: 0, end: 4 }]), 2)).toEqual([{ from: 0, to: 4 }])
 })

@@ -77,6 +77,30 @@ describe('paginateKeeps', () => {
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 20, 0)], [win('c1', 20, 60, 0)]])
   })
 
+  test.each([
+    [
+      'two',
+      [
+        { start: 0, end: 2 },
+        { start: 1, end: 3 },
+      ],
+    ],
+    [
+      'three',
+      [
+        { start: 0, end: 2 },
+        { start: 1, end: 3 },
+        { start: 2, end: 4 },
+      ],
+    ],
+  ])('a chain of %s fitting keeps moves together', (_name, keepRuns) => {
+    const chained = block('text', 'section', 1, 1, keepRuns.length + 1, 30, { keepRuns })
+    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [block('text', 'p', 1, 0, 3, 0), chained])] })).pages
+
+    expect(pages[0]?.windows).toEqual([win('c1', 0, 30, 0)])
+    expect(pages[1]?.windows[0]?.start).toBe(30)
+  })
+
   test('nested paragraph orphan and widow ranges govern breaks inside a wrapper', () => {
     const wrapper = block('text', 'section', 1, 1, 6, 40, {
       blockContainers: [

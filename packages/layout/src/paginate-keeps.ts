@@ -19,6 +19,10 @@ function dropBlock(held: PaginateUnit[], block: PaginateBlock): PaginateUnit[] {
   return held.filter((unit) => !sameBlock(unit.block, block))
 }
 
+function heldBeforeIndex(held: PaginateUnit[], block: PaginateBlock, index: number): PaginateUnit[] {
+  return held.filter((unit) => !sameBlock(unit.block, block) || unit.index < index)
+}
+
 function kept(context: KeepContext, dropped: PaginateUnit[]): PaginateUnit[] | undefined {
   return dropped.length > 0 || context.allowEmpty ? dropped : undefined
 }
@@ -28,15 +32,16 @@ function layoutHeight(block: PaginateBlock): number {
   return paginateColumns(units, 0).height
 }
 
-function fittingRun(context: KeepContext, block: PaginateBlock, index: number): { start: number; end: number } | undefined {
-  return block.keepRuns
+function crossingRunStart(context: KeepContext, block: PaginateBlock, index: number): number | undefined {
+  const starts = block.keepRuns
     ?.filter(
       (run) =>
         run.start <= index &&
-        index < run.end &&
+        index + 1 < run.end &&
         measuredExtentFits(layoutHeight({ ...block, lines: block.lines.slice(run.start, run.end) }), context.textHeight),
     )
-    .sort((left, right) => right.end - right.start - (left.end - left.start))[0]
+    .map((run) => run.start)
+  return starts?.length ? Math.min(...starts) : undefined
 }
 
 function rewindTogether(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
@@ -72,10 +77,7 @@ function rewindContainerOrphans(context: KeepContext, held: PaginateUnit[], last
     .map((range) => range.start)
   const start = starts?.length ? Math.min(...starts) : undefined
   if (start === undefined) return undefined
-  return kept(
-    context,
-    held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < start),
-  )
+  return kept(context, heldBeforeIndex(held, last.block, start))
 }
 
 function rewindContainerWidows(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
@@ -88,21 +90,13 @@ function rewindContainerWidows(context: KeepContext, held: PaginateUnit[], last:
     })
   const target = targets?.length ? Math.min(...targets) : undefined
   if (target === undefined) return undefined
-  return kept(
-    context,
-    held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < target),
-  )
+  return kept(context, heldBeforeIndex(held, last.block, target))
 }
 
 function rewindRun(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
-  const run = fittingRun(context, last.block, last.index)
-  if (!run) return undefined
-  const inRun = (unit: PaginateUnit): boolean => sameBlock(unit.block, last.block) && unit.index >= run.start && unit.index < run.end
-  if (held.filter(inRun).length >= run.end - run.start) return undefined
-  return kept(
-    context,
-    held.filter((unit) => !inRun(unit)),
-  )
+  const start = crossingRunStart(context, last.block, last.index)
+  if (start === undefined) return undefined
+  return kept(context, heldBeforeIndex(held, last.block, start))
 }
 
 function rewindHeading(
@@ -116,10 +110,7 @@ function rewindHeading(
   if (last.block.keepWithNextFrom !== undefined) {
     if (last.index !== last.block.lines.length - 1) return undefined
     const keepWithNextFrom = last.block.keepWithNextFrom
-    return kept(
-      context,
-      held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < keepWithNextFrom),
-    )
+    return kept(context, heldBeforeIndex(held, last.block, keepWithNextFrom))
   }
   if (countOf(held, last.block) !== last.block.lines.length) return undefined
   return kept(context, dropBlock(held, last.block))
@@ -157,9 +148,10 @@ export const PAGINATE_KEEP_FUNCTIONS = [
   sameBlock,
   countOf,
   dropBlock,
+  heldBeforeIndex,
   kept,
   layoutHeight,
-  fittingRun,
+  crossingRunStart,
   rewindTogether,
   rewindOrphans,
   rewindWidows,
