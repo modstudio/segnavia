@@ -2,14 +2,14 @@ export type WindowTrimAction = 'keep' | 'recurse' | 'stub'
 
 export interface WindowTrimFacts {
   overlaps: boolean
-  hasElementChildren: boolean
+  blockContainer: boolean
   inline: boolean
   preserveWhole: boolean
 }
 
 export function windowTrimAction(facts: WindowTrimFacts): WindowTrimAction {
   if (!facts.overlaps) return 'stub'
-  if (!facts.hasElementChildren || facts.inline || facts.preserveWhole) return 'keep'
+  if (!facts.blockContainer || facts.inline || facts.preserveWhole) return 'keep'
   return 'recurse'
 }
 

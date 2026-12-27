@@ -1,4 +1,5 @@
 import { embedFunction } from '@segnavia/html'
+import { addTrimSpacers, embeddedComposerTrimBoxFunctions, trimBlockContainer } from './composer-window-trim-boxes.ts'
 import {
   separatedTrimmedContent,
   trimListInteger,
@@ -119,14 +120,6 @@ function trimStub(source: Element): Element {
   return stub
 }
 
-function trimSpacer(document: Document, size: number, edge: 'before' | 'after'): HTMLElement {
-  const spacer = document.createElement('div')
-  spacer.setAttribute(`data-segnavia-trim-${edge}`, '')
-  spacer.setAttribute('aria-hidden', 'true')
-  spacer.style.cssText = `display:block;block-size:${String(Math.max(0, size))}px;margin:0;border:0;padding:0;overflow:hidden;`
-  return spacer
-}
-
 function trimSourcePath(root: Element, source: Element): string {
   const path: number[] = []
   for (let held: Element | null = source; held !== root; held = held.parentElement) {
@@ -169,7 +162,7 @@ function trimWindowChildren(source: Element, clone: Element, context: TrimChildr
     if (!record) return 'stub'
     return windowTrimAction({
       overlaps: record.bottom > context.window.start && record.top < context.window.end,
-      hasElementChildren: child.children.length > 0,
+      blockContainer: trimBlockContainer(child, context.styleFor),
       inline: record.inline,
       preserveWhole: context.index.unsafeFlow || record.preserveWhole,
     })
@@ -195,18 +188,12 @@ function trimWindowChildren(source: Element, clone: Element, context: TrimChildr
     clone.append(held)
     kept.push({ source: child, clone: held })
   }
-  const first = kept[0]
-  const last = kept.at(-1)
-  if (!first || !last) return
-  const sourceBox = source.getBoundingClientRect()
-  const before = first.source.getBoundingClientRect().top - sourceBox.top
-  const after = sourceBox.bottom - last.source.getBoundingClientRect().bottom
-  if (before > 0.5) clone.insertBefore(trimSpacer(source.ownerDocument, before, 'before'), first.clone)
-  if (after > 0.5) clone.append(trimSpacer(source.ownerDocument, after, 'after'))
+  addTrimSpacers(source, actions, kept, context.styleFor)
 }
 
 export function trimWindowClone(source: Element, window: WindowRange, index: WindowTrimIndex, styleFor: StyleReader): Element {
-  if (index.unsafeFlow || index.records.get(source)?.preserveWhole) return cloneTrimElement(source, true)
+  const whole = index.unsafeFlow || index.records.get(source)?.preserveWhole === true || !trimBlockContainer(source, styleFor)
+  if (whole) return cloneTrimElement(source, true)
   const clone = cloneTrimElement(source, false)
   trimWindowChildren(source, clone, { root: source, window, index, styleFor })
   return clone
@@ -266,6 +253,7 @@ export function trimmedWindowMismatchBlocks(
 
 export function embeddedComposerWindowTrimmingFunctions(): string {
   return [
+    embeddedComposerTrimBoxFunctions(),
     embedFunction('windowTrimAction', windowTrimAction),
     embedFunction('windowTrimProtection', windowTrimProtection),
     embedFunction('trimSelectorParts', trimSelectorParts),
@@ -281,7 +269,6 @@ export function embeddedComposerWindowTrimmingFunctions(): string {
     embedFunction('indexWindowTrimTree', indexWindowTrimTree),
     embedFunction('cloneTrimElement', cloneTrimElement),
     embedFunction('trimStub', trimStub),
-    embedFunction('trimSpacer', trimSpacer),
     embedFunction('trimSourcePath', trimSourcePath),
     embedFunction('pinTrimmedListItem', pinTrimmedListItem),
     embedFunction('trimWindowChildren', trimWindowChildren),

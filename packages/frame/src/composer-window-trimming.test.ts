@@ -8,17 +8,17 @@ import {
 } from './composer-window-trimming-policy.ts'
 
 test('content outside the window becomes a selector-preserving stub', () => {
-  expect(windowTrimAction({ overlaps: false, hasElementChildren: true, inline: false, preserveWhole: false })).toBe('stub')
+  expect(windowTrimAction({ overlaps: false, blockContainer: true, inline: false, preserveWhole: false })).toBe('stub')
 })
 
 test('a block container overlapping the window is recursively trimmed', () => {
-  expect(windowTrimAction({ overlaps: true, hasElementChildren: true, inline: false, preserveWhole: false })).toBe('recurse')
+  expect(windowTrimAction({ overlaps: true, blockContainer: true, inline: false, preserveWhole: false })).toBe('recurse')
 })
 
 test('leaf, inline and protected subtrees stay whole', () => {
-  expect(windowTrimAction({ overlaps: true, hasElementChildren: false, inline: false, preserveWhole: false })).toBe('keep')
-  expect(windowTrimAction({ overlaps: true, hasElementChildren: true, inline: true, preserveWhole: false })).toBe('keep')
-  expect(windowTrimAction({ overlaps: true, hasElementChildren: true, inline: false, preserveWhole: true })).toBe('keep')
+  expect(windowTrimAction({ overlaps: true, blockContainer: false, inline: false, preserveWhole: false })).toBe('keep')
+  expect(windowTrimAction({ overlaps: true, blockContainer: true, inline: true, preserveWhole: false })).toBe('keep')
+  expect(windowTrimAction({ overlaps: true, blockContainer: true, inline: false, preserveWhole: true })).toBe('keep')
 })
 
 test('structural selectors only disable trimming when they can match the flow', () => {
@@ -33,8 +33,8 @@ test('structural selectors only disable trimming when they can match the flow', 
 })
 
 test('a protected descendant does not keep its ancestors whole', () => {
-  const protectedChild = windowTrimAction({ overlaps: true, hasElementChildren: true, inline: false, preserveWhole: true })
-  const ancestor = windowTrimAction({ overlaps: true, hasElementChildren: true, inline: false, preserveWhole: false })
+  const protectedChild = windowTrimAction({ overlaps: true, blockContainer: true, inline: false, preserveWhole: true })
+  const ancestor = windowTrimAction({ overlaps: true, blockContainer: true, inline: false, preserveWhole: false })
   expect({ protectedChild, ancestor }).toEqual({ protectedChild: 'keep', ancestor: 'recurse' })
 })
 

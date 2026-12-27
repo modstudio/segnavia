@@ -9,7 +9,6 @@ export interface AuthorColumnChildBox {
 export interface AuthorColumnTreeElement {
   readonly children: ArrayLike<AuthorColumnTreeElement>
   readonly parentElement: AuthorColumnTreeElement | null
-  hasAttribute?(name: string): boolean
   remove(): void
 }
 
@@ -22,16 +21,6 @@ interface PrunableAuthorColumnRecord {
 interface WindowRange {
   start: number
   end: number
-}
-
-function correspondingCloneChild(parent: AuthorColumnTreeElement, sourceIndex: number): AuthorColumnTreeElement | undefined {
-  let heldIndex = 0
-  for (const child of Array.from(parent.children)) {
-    if (child.hasAttribute?.('data-segnavia-trim-before') || child.hasAttribute?.('data-segnavia-trim-after')) continue
-    if (heldIndex === sourceIndex) return child
-    heldIndex += 1
-  }
-  return undefined
 }
 
 export function removableAuthorColumnChildren(
@@ -53,7 +42,7 @@ function correspondingCloneElement(
     path.push(Array.prototype.indexOf.call(parent.children, held))
   }
   let clone: AuthorColumnTreeElement | undefined = cloneRoot
-  for (let index = path.length - 1; index >= 0; index -= 1) clone = clone && correspondingCloneChild(clone, path[index] ?? -1)
+  for (let index = path.length - 1; index >= 0; index -= 1) clone = clone?.children[path[index] ?? -1]
   return clone
 }
 
@@ -85,7 +74,6 @@ export function pruneAuthorColumnClone(
 export function embeddedComposerColumnPruningFunctions(): string {
   return [
     embedFunction('removableAuthorColumnChildren', removableAuthorColumnChildren),
-    embedFunction('correspondingCloneChild', correspondingCloneChild),
     embedFunction('correspondingCloneElement', correspondingCloneElement),
     embedFunction('removeCorrespondingCloneChild', removeCorrespondingCloneChild),
     embedFunction('pruneAuthorColumnClone', pruneAuthorColumnClone),

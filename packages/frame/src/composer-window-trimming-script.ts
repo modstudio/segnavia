@@ -1,5 +1,13 @@
 const WINDOW_TRIM_SCRIPT = `
 var windowTrimIndexes=new WeakMap();
+// A galley block does not move, so its lines are read once however many pages it spans.
+var windowExtents=new WeakMap();
+var windowExtent=function(element,origin){
+  var held=windowExtents.get(element);
+  if(!held){held=blockExtent(element,origin);windowExtents.set(element,held);}
+  return held;
+};
+var trimStyle=function(element,pseudo){return getComputedStyle(element,pseudo);};
 var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
   var flow=document.querySelector('[data-segnavia-flow="'+win.flow+'"]');
   if(!flow)return;
@@ -15,7 +23,7 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
   var children=flow.children;
   var trimIndex=windowTrimIndexes.get(flow);
   if(!trimIndex){
-    trimIndex=indexWindowTrimTree(flow,origin,getComputedStyle,document.styleSheets);
+    trimIndex=indexWindowTrimTree(flow,origin,trimStyle,document.styleSheets);
     windowTrimIndexes.set(flow,trimIndex);
   }
   var measurements=bm[win.flow];
@@ -29,7 +37,7 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
     var childKind=measurements.kinds[i];
     if(childKind==='ignored')continue;
     if(childKind==='boundary'&&boundaryPlacements.anchored[i])continue;
-    var extent=blockExtent(child,origin);
+    var extent=windowExtent(child,origin);
     if(!(extent.bottom>win.start&&extent.top<win.end))continue;
     var childStyle=getComputedStyle(child);
     if(config.preflight&&config.preflight['inline-overflow']!=='off'){
@@ -56,7 +64,7 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
       clone.append(spacer);
     }
     appendWindowBoundaries(clone,boundaryPlacements.byAnchor[i],children);
-    var held=trimWindowClone(child,win,trimIndex,getComputedStyle);
+    var held=trimWindowClone(child,win,trimIndex,trimStyle);
     pruneAuthorColumnClone(cFacts,child,held,win);
     if(forcedPageBreak(childStyle.breakBefore))held.style.breakBefore='auto';
     if(forcedPageBreak(childStyle.breakAfter))held.style.breakAfter='auto';
@@ -72,7 +80,9 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
   view.append(clone);
   area.append(view);
 };
+// Compares each trimmed copy with the galley once it is settled, and returns how many it had to replace.
 var validateTrimmedWindows=function(){
+  var replaced=0;
   var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-window]');
   for(var i=0;i<views.length;i++){
     var view=views[i];
@@ -95,12 +105,16 @@ var validateTrimmedWindows=function(){
       held.style.marginBlockStart=current.style.marginBlockStart;
       stripCloneIds(held,source,win.start,win.end,originTop(flow),blockLines);
       current.replaceWith(held);
+      replaced+=1;
     }
   }
+  return replaced;
+};
+var settleTrimmedWindows=function(){
+  settleWindowFirstBlocks();
+  if(validateTrimmedWindows())settleWindowFirstBlocks();
 };
 var alignWindowPhases=function(){
-  validateTrimmedWindows();
-  settleWindowFirstBlocks();
   var views=document.querySelectorAll('[data-segnavia-pages] [data-segnavia-window]');
   for(var i=0;i<views.length;i++){
     var view=views[i];

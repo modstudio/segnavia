@@ -228,6 +228,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer.ts',
       'src/composer-window-trimming-script.ts',
       'src/composer-window-trimming-policy.ts',
+      'src/composer-window-trim-boxes.ts',
       'src/composer-window-trimming.ts',
       'src/book-presentation.ts',
       'src/book-document.ts',

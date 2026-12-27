@@ -151,8 +151,9 @@ async function measuredOverflow(tab: Tab, pageWidth: number): Promise<MeasuredOv
       }
       return { left, right }
     }
+    // An element that draws no box cannot overflow the page.
     const elements = [...document.querySelectorAll('*')]
-      .filter((element) => !element.closest('[data-segnavia-galley-source]'))
+      .filter((element) => element.getClientRects().length > 0 && !element.closest('[data-segnavia-galley-source]'))
       .map((element) => {
         const box = element.getBoundingClientRect()
         const clips: HorizontalBox[] = []
