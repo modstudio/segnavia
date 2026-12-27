@@ -1104,6 +1104,7 @@ fonts through `FontSource` and checks `sanitizeBookCss(css).removed` at its own 
 edge, as it uses `findActiveContent` for HTML. Generated font CSS
 comes first, then book CSS, then the host render `css` option, so the host
 retains the final override in every render view.
+Book CSS keeps structural layout rules unlayered and puts its overridable contents and notes appearance defaults in the lowest `segnavia.base` layer.
 
 A host that serves a URL slide resolves the deck's manifest through the
 server-safe bridge entry, includes both the resulting CSS and the bridge in

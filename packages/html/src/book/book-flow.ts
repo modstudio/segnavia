@@ -10,6 +10,7 @@ import {
 import type { Element } from 'domhandler'
 import { isTag } from 'domhandler'
 import { fragmentationCss } from '../fragmentation.ts'
+import { baseLayerCss } from '../style-compile.ts'
 import type { BookBuild } from './types.ts'
 
 export const BOOK_FLOW_COLUMN_MIN_PX = 240
@@ -23,19 +24,22 @@ const CONTENTS_INDENTS = Array.from({ length: 5 }, (_, index) => index + 2)
 const DEEP_CONTENTS_INDENTS = Array.from({ length: MAX_PART_DEPTH }, (_, index) => index + 7)
   .map((level) => `:where(.segnavia-contents-entry[data-level="${level}"]){padding-inline-start:${level - 1}em}`)
   .join('')
-const CONTENTS_PREFIX = `:where(.segnavia-contents-list){list-style:none;padding:0;margin:0}:where(.segnavia-contents-entry){display:flex}:where(.segnavia-contents-subtitle){display:block}:where(.segnavia-contents-page){margin-inline-start:auto}:where([data-ref="page"]){unicode-bidi:isolate}${CONTENTS_INDENTS}`
+const CONTENTS_APPEARANCE = `:where(.segnavia-contents-list){list-style:none;padding:0;margin:0}:where(.segnavia-contents-entry){display:flex}:where(.segnavia-contents-subtitle){display:block}:where(.segnavia-contents-page){margin-inline-start:auto}${CONTENTS_INDENTS}`
+const NOTES_APPEARANCE = ':where([data-segnavia-notes-galley]){border-block-start:1px solid;padding-block-start:8px}'
+const CONTENTS_STRUCTURE = ':where([data-ref="page"]){unicode-bidi:isolate}'
 export const TARGET_LINKS_CSS =
   ':where(.segnavia-targets){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}'
 const SECTION_BOUNDARY = `:where(.${SECTION_BOUNDARY_CLASS}){display:block;block-size:0.01px;overflow:hidden;font-size:0;line-height:0;margin:0;padding:0;border:0}`
 const GALLEY_SUFFIX =
-  ':where([data-segnavia-galleys]){position:relative}:where([data-segnavia-flow]){orphans:inherit;widows:inherit}:where([data-segnavia-kind="fixed"],[data-segnavia-kind="templated"],[data-segnavia-template]){display:none}:where([data-segnavia-notes-galley]){border-block-start:1px solid;padding-block-start:8px}:where([data-segnavia-note]){break-inside:avoid}:where([data-segnavia-galleys] img,[data-segnavia-window] img,[data-segnavia-page-note] img){display:block;max-block-size:var(--segnavia-text-height);max-inline-size:100%;block-size:auto;inline-size:auto}'
+  ':where([data-segnavia-galleys]){position:relative}:where([data-segnavia-flow]){orphans:inherit;widows:inherit}:where([data-segnavia-kind="fixed"],[data-segnavia-kind="templated"],[data-segnavia-template]){display:none}:where([data-segnavia-note]){break-inside:avoid}:where([data-segnavia-galleys] img,[data-segnavia-window] img,[data-segnavia-page-note] img){display:block;max-block-size:var(--segnavia-text-height);max-inline-size:100%;block-size:auto;inline-size:auto}'
 
 function hasParts(book: Book): boolean {
   return bookSections(book).some(({ entry }) => isPart(entry))
 }
 
 function contentsCss(book: Book): string {
-  return `${CONTENTS_PREFIX}${hasParts(book) ? DEEP_CONTENTS_INDENTS : ''}${TARGET_LINKS_CSS}`
+  const appearance = `${CONTENTS_APPEARANCE}${hasParts(book) ? DEEP_CONTENTS_INDENTS : ''}${NOTES_APPEARANCE}`
+  return `${baseLayerCss(appearance)}${CONTENTS_STRUCTURE}${TARGET_LINKS_CSS}`
 }
 
 function printCss(book: Book): string {
