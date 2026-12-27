@@ -31,6 +31,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/composer-fit.ts',
   'packages/frame/src/composer-hj-violations.ts',
   'packages/frame/src/composer-inline-overflow.ts',
+  'packages/frame/src/composer-line-boxes.ts',
   'packages/frame/src/composer-line-label-measure.ts',
   'packages/frame/src/composer-line-labels-embed.ts',
   'packages/frame/src/composer-line-labels.ts',

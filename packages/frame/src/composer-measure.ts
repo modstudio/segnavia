@@ -2,6 +2,7 @@ import { defaultParentRules, type PaginateLine, type ParentRules, type TextArea,
 import { lineWithinBox, measuredCandidateRun, skippableDescendantBoxDisplay } from './composer-block-containers.ts'
 import { backgroundPaints, decorationEdges, type MeasuredDecorationBox, parseBoxShadows } from './composer-decoration.ts'
 import { insideSideNote } from './composer-line-range.ts'
+import { groupedLineBoxes } from './composer-line-boxes.ts'
 import { descendantTables, linesWithDescendantTables, measureTableLines, tableRenderedInFlow } from './composer-table-measure.ts'
 
 export {
@@ -11,6 +12,7 @@ export {
   measuredCandidateRun,
   skippableDescendantBoxDisplay,
 } from './composer-block-containers.ts'
+export { groupedLineBoxes } from './composer-line-boxes.ts'
 
 export interface MeasuredKeepCandidate {
   top: number
@@ -269,16 +271,6 @@ export function childLineBoxes(element: Element, origin: number, range: Range): 
   }
   addRange(children.length)
   return { groups, boxes }
-}
-
-export function groupedLineBoxes(groups: readonly MeasuredLineBox[], boxes: readonly MeasuredLineBox[]): MeasuredLineBox[] {
-  const measured = groups.map((group) => ({ ...group }))
-  for (const box of boxes) {
-    const found = measured.find((group) => Math.abs(group.top - box.top) < 0.5)
-    if (!found) measured.push({ ...box })
-    else if (box.bottom > found.bottom) found.bottom = box.bottom
-  }
-  return measured.sort((left, right) => left.top - right.top)
 }
 
 export function measureLineBoxes(element: Element, origin: number, range: Range): MeasuredLineBox[] {

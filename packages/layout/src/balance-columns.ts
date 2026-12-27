@@ -16,9 +16,10 @@ function breakAllowed(placed: PaginateUnit[], index: number, availableHeight: nu
   const previous = placed[index - 1]
   const next = placed[index]
   if (!previous || previous.block !== next?.block) return true
-  const keep = previous.block.keepRuns?.find((run) => run.start < next.index && next.index < run.end)
-  if (!keep) return true
-  return availableHeight !== undefined && measuredRunHeight(previous.block, keep.start, keep.end) > availableHeight
+  const keeps = previous.block.keepRuns?.filter((run) => run.start < next.index && next.index < run.end) ?? []
+  return keeps.every(
+    (keep) => availableHeight !== undefined && measuredRunHeight(previous.block, keep.start, keep.end) > availableHeight,
+  )
 }
 
 function segmentHeight(placed: PaginateUnit[], from: number, to: number): number {

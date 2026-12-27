@@ -231,7 +231,7 @@ describe('cover digest', () => {
     const newer = { ...motif('a', '2'), label: 'a' }
     const digest = await coverDigest(input, { stamp: 'renderer', motifs: [newer, older] })
     expect(digest).toBe(await coverDigest(input, { stamp: 'renderer', motifs: [older, newer] }))
-    expect(digest).toBe('1fd3c750aa30780957d703aaffb36c7de991ae9b537dedade6e3380dc285f5f6')
+    expect(digest).toBe('92483bf9009d2f51c04be875b2748be030056e7ef9ce82d5ecc59f160cfb4689')
   })
 
   test('is stable across canonical motif order', async () => {
