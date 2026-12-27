@@ -2,6 +2,7 @@ import { embedFunction } from '@segnavia/html'
 import {
   blockContainerDisplay,
   directlyHoldsInlineContent,
+  insidePositionedBox,
   measureBlockConstraints,
   measuredBlockContainers,
 } from './composer-block-containers.ts'
@@ -65,6 +66,7 @@ function embeddedBlockContainerFunctions(): string[] {
   return [
     embedFunction('blockContainerDisplay', blockContainerDisplay),
     embedFunction('directlyHoldsInlineContent', directlyHoldsInlineContent),
+    embedFunction('insidePositionedBox', insidePositionedBox),
     embedFunction('measuredBlockContainers', measuredBlockContainers),
     embedFunction('measureBlockConstraints', measureBlockConstraints),
   ]

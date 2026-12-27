@@ -61,14 +61,12 @@ const PaginateBlockBase = z.object({
   keepRuns: z.array(z.object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })).optional(),
   blockContainers: z
     .array(
-      z
-        .object({
-          start: z.number().int().nonnegative(),
-          end: z.number().int().positive(),
-          orphans: z.number().int().positive(),
-          widows: z.number().int().positive(),
-        })
-        .strict(),
+      z.object({
+        start: z.number().int().nonnegative(),
+        end: z.number().int().positive(),
+        orphans: z.number().int().positive(),
+        widows: z.number().int().positive(),
+      }),
     )
     .optional(),
   footnoteRefs: z.array(PaginateNoteRef).optional(),
@@ -80,6 +78,15 @@ export const PaginateBlock = z
     PaginateBlockBase.extend({ numbered: z.undefined().optional(), direction: z.undefined().optional() }),
   ])
   .superRefine((block, context) => {
+    for (const [index, range] of (block.blockContainers ?? []).entries()) {
+      if (range.start >= range.end || range.end > block.lines.length) {
+        context.addIssue({
+          code: 'custom',
+          path: ['blockContainers', index],
+          message: 'Block-container constraints must be non-empty ranges within the block lines.',
+        })
+      }
+    }
     let previousEnd = 0
     for (const [index, run] of (block.columnRuns ?? []).entries()) {
       if (run.start < previousEnd || run.start >= run.end || run.end > block.lines.length) {

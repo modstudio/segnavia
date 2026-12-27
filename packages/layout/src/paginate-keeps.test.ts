@@ -108,6 +108,28 @@ describe('paginateKeeps', () => {
     expect(paginateKeeps(held, undefined, 50, true)).toEqual([])
   })
 
+  test('a container widow rewind never removes lines before a short range', () => {
+    const wrapper = block('text', 'section', 1, 0, 6, 0, {
+      blockContainers: [{ start: 3, end: 6, orphans: 2, widows: 10 }],
+    })
+    const held = wrapper.lines.slice(0, 5).map((line, index) => ({ flowId: 'c1', block: wrapper, index, ...line, refs: [] }))
+
+    expect(paginateKeeps(held, undefined, 50)).toEqual(held.slice(0, 3))
+  })
+
+  test('nested ranges converge after more than eight rewinds', () => {
+    const blockContainers = Array.from({ length: 10 }, (_, index) => ({
+      start: index + 1,
+      end: index + 3,
+      orphans: 1,
+      widows: 2,
+    }))
+    const wrapper = block('text', 'section', 1, 0, 12, 0, { blockContainers })
+    const held = wrapper.lines.slice(0, 11).map((line, index) => ({ flowId: 'c1', block: wrapper, index, ...line, refs: [] }))
+
+    expect(paginateKeeps(held, undefined, 50)).toEqual(held.slice(0, 1))
+  })
+
   test('a nested tail heading moves with the next block while earlier container lines stay', () => {
     const container = block('text', 'section', 1, 1, 3, 20, { keepWithNext: true, keepWithNextFrom: 1 })
     const pages = paginateBook(

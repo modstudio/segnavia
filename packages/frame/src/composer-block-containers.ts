@@ -1,9 +1,5 @@
 import { insideSideNote } from './composer-line-range.ts'
-
-interface MeasuredLineBox {
-  top: number
-  bottom: number
-}
+import type { MeasuredLineBox } from './composer-measure.ts'
 
 export interface MeasuredBlockContainer {
   start: number
@@ -68,12 +64,23 @@ export function directlyHoldsInlineContent(element: Element): boolean {
   return holdsText || Array.from(element.children).some((child) => inlineLevelDisplay(getComputedStyle(child).display))
 }
 
+export function insidePositionedBox(candidate: Element, measuredElement: Element): boolean {
+  let current: Element | null = candidate
+  while (current) {
+    const position = getComputedStyle(current).position
+    if (position === 'absolute' || position === 'fixed') return true
+    if (current === measuredElement) return false
+    current = current.parentElement
+  }
+  return false
+}
+
 export function measuredBlockContainers(lines: readonly MeasuredLineBox[], element: Element, origin: number): MeasuredBlockContainer[] {
   const measured: MeasuredBlockContainer[] = []
   for (const candidate of element.querySelectorAll('*')) {
-    if (insideSideNote(candidate) || candidate.closest('table')) continue
+    if (insideSideNote(candidate) || candidate.closest('table') || candidate.querySelector('table')) continue
     const style = getComputedStyle(candidate)
-    if (skippableDescendantBoxDisplay(style.display) || !blockContainerDisplay(style.display)) continue
+    if (!blockContainerDisplay(style.display) || insidePositionedBox(candidate, element)) continue
     if (!directlyHoldsInlineContent(candidate)) continue
     const constraints = measuredBlockConstraints(style.display, Number.parseInt(style.orphans, 10), Number.parseInt(style.widows, 10))
     if (constraints.orphans === undefined || constraints.widows === undefined) continue

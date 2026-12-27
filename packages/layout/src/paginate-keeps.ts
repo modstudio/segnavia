@@ -80,14 +80,18 @@ function rewindContainerOrphans(context: KeepContext, held: PaginateUnit[], last
 
 function rewindContainerWidows(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
   const boundary = last.index + 1
-  const needs = last.block.blockContainers
+  const targets = last.block.blockContainers
     ?.filter((range) => range.start < boundary && boundary < range.end)
-    .map((range) => range.widows - (range.end - boundary))
-    .filter((need) => need > 0)
-  const need = needs?.length ? Math.max(...needs) : undefined
-  if (need === undefined) return undefined
-  const dropped = countOf(held, last.block) - need <= 0 ? dropBlock(held, last.block) : held.slice(0, held.length - need)
-  return kept(context, dropped)
+    .flatMap((range) => {
+      const need = range.widows - (range.end - boundary)
+      return need > 0 ? [Math.max(range.start, boundary - need)] : []
+    })
+  const target = targets?.length ? Math.min(...targets) : undefined
+  if (target === undefined) return undefined
+  return kept(
+    context,
+    held.filter((unit) => !sameBlock(unit.block, last.block) || unit.index < target),
+  )
 }
 
 function rewindRun(context: KeepContext, held: PaginateUnit[], last: PaginateUnit): PaginateUnit[] | undefined {
@@ -129,7 +133,9 @@ export function paginateKeeps(
 ): PaginateUnit[] {
   const context = { allowEmpty, textHeight }
   let result = placed
-  for (let pass = 0; pass < 8; pass += 1) {
+  // Every applied rule removes at least one placed unit, so this reaches a fixed point
+  // after at most placed.length applications even with deeply nested ranges.
+  while (result.length > 0) {
     const last = result.at(-1)
     if (!last) return result
     const following = placed[result.length] ?? next

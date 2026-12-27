@@ -32,6 +32,11 @@ test('the embedded table measurement includes every helper it calls', () => {
   }
 })
 
+test('the generated composer script embeds and calls nested block-container measurement', () => {
+  expect(embeddedComposerMeasureFunctions()).toContain('var measureBlockConstraints=')
+  expect(COMPOSER_SCRIPT).toContain('measureBlockConstraints(block,')
+})
+
 test('the repeated table header drops its block-start margin', () => {
   const placeHeader = COMPOSER_SCRIPT.slice(COMPOSER_SCRIPT.indexOf('var placeHeader='))
   const source = placeHeader.slice(0, placeHeader.indexOf('\nvar ', 1))
