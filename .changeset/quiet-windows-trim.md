@@ -1,5 +1,7 @@
 ---
 '@segnavia/frame': patch
+'@segnavia/render': patch
+'@segnavia/format': patch
 ---
 
-Trim composed page clones inside block containers while preserving galley geometry and falling back to the full block whenever retained lines move.
+Composing a book whose chapters are wrapped in containers no longer copies the whole chapter onto every page: each page holds only what it shows, unless a table, flex, grid, column layout or counter requires the whole copy. A box that is not drawn is no longer measured for overflow.
