@@ -226,7 +226,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer-replay.ts',
       'src/composer-window-placement.ts',
       'src/composer.ts',
-      'src/composer-window-trimming-script.ts',
+      'src/composer-window-placement-script.ts',
       'src/composer-window-trimming-policy.ts',
       'src/composer-window-trim-boxes.ts',
       'src/composer-window-trimming.ts',

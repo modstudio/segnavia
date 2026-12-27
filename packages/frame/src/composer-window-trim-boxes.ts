@@ -64,7 +64,7 @@ function sizeTrimStub(stub: Element, size: number): void {
     ['overflow', 'hidden'],
     ['min-block-size', '0'],
     ['max-block-size', 'none'],
-    ['block-size', `${String(size)}px`],
+    ['block-size', `${String(Math.round(size * 64) / 64)}px`], // layout positions come in 64ths of a pixel
   ] as const
   for (const [property, value] of declarations) stub.style.setProperty(property, value, 'important')
 }
