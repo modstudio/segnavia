@@ -1,5 +1,13 @@
 # @segnavia/html
 
+## 0.69.4
+
+### Patch Changes
+
+- cbb9ea6: Allow document rules that were previously ignored to override book contents and notes defaults, which may change their appearance.
+  - @segnavia/format@0.69.4
+  - @segnavia/layout@0.69.4
+
 ## 0.69.3
 
 ### Patch Changes
