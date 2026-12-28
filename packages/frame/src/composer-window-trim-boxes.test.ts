@@ -57,7 +57,7 @@ test('text or an inline box beside the blocks makes the container one whole', ()
 const cloneStyleFor = (source: Box, clone?: Box): TrimBoxStyle => ({ ...styleFor(source), ...clone?.style })
 
 for (const side of ['Top', 'Bottom'] as const) {
-  const order = (children: Box[]): Box[] => (side === 'Top' ? children : children.toReversed())
+  const order = (children: Box[]): Box[] => (side === 'Top' ? children : [...children].reverse())
   for (const margin of [24, -12]) {
     test(`${side} collapse uses the clone's sized stub instead of the source margin ${String(margin)}`, () => {
       const edge = box({ [`margin${side}`]: `${String(margin)}px` }, [], 'outside the window')
@@ -88,11 +88,29 @@ class InlineBox {
   }
 }
 
+type CloneStyleReader = (source: InlineBox, clone: InlineBox, reader: () => TrimBoxStyle) => TrimBoxStyle
+
+function isCloneStyleReader(value: unknown): value is CloneStyleReader {
+  return typeof value === 'function'
+}
+
+function isScriptRuntime(value: unknown): value is { runInNewContext(script: string, scope: object): unknown } {
+  return typeof value === 'object' && value !== null && 'runInNewContext' in value && typeof value.runInNewContext === 'function'
+}
+
+function cloneStyleReader(): CloneStyleReader {
+  const vm: unknown = process.getBuiltinModule('node:vm')
+  if (!isScriptRuntime(vm)) throw new Error('the test runtime does not provide script evaluation')
+  const reader = vm.runInNewContext(`${embeddedComposerTrimBoxFunctions()};trimCloneStyle`, {
+    HTMLElement: InlineBox,
+    SVGElement: InlineBox,
+  })
+  if (!isCloneStyleReader(reader)) throw new Error('the embedded composer did not provide its clone style reader')
+  return reader
+}
+
 test('the clone adapter retains resolved author values and recognizes stub priority overrides', () => {
-  const readStyle = new Function('HTMLElement', 'SVGElement', `${embeddedComposerTrimBoxFunctions()};return trimCloneStyle`)(
-    InlineBox,
-    InlineBox,
-  ) as (source: InlineBox, clone: InlineBox, reader: () => TrimBoxStyle) => TrimBoxStyle
+  const readStyle = cloneStyleReader()
   const authored = { marginTop: '1.5em', marginBottom: '0px', getPropertyPriority: () => '' }
   const source = new InlineBox(authored)
   const kept = new InlineBox({ ...authored })
