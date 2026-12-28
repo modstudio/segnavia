@@ -56,7 +56,8 @@ export function templateStagingArea(
 }
 
 export function embeddedComposerStagingFunctions(): string {
-  return `var TEMPLATED_PARENT_RULES=${JSON.stringify(TEMPLATED_PARENT_RULES)};
+  return `${embeddedComposerSourceIdFunctions()}
+var TEMPLATED_PARENT_RULES=${JSON.stringify(TEMPLATED_PARENT_RULES)};
 ${embedFunction('textHoldingParentRules', textHoldingParentRules)}
 ${embedFunction('flowTextAreas', flowTextAreas)}
 ${embedFunction('flowTextArea', flowTextArea)}
@@ -76,4 +77,51 @@ export function blockSubject(element: HTMLElement, fallback = ''): string {
     element.closest<HTMLElement>('[data-segnavia-id]')?.getAttribute('data-segnavia-id') ??
     fallback
   )
+}
+
+// Galley descendants stay idless during settlement; copies recover destinations without changing source selector matches.
+function stripSourceIds(root: Element, ids: WeakMap<Element, string>): void {
+  for (const element of Array.from(root.querySelectorAll('[id]'))) {
+    const id = element.getAttribute('id')
+    if (id === null) continue
+    ids.set(element, id)
+    element.removeAttribute('id')
+  }
+}
+
+// A recomposition measures and copies the galley as the first pass did, so it gets its ids back first.
+function restoreSourceIds(root: Element, ids: WeakMap<Element, string>): void {
+  for (const element of Array.from(root.querySelectorAll('*'))) {
+    const id = ids.get(element)
+    if (id !== undefined) element.setAttribute('id', id)
+  }
+}
+
+function cloneSourceWithIds(source: Element, deep: boolean, ids: WeakMap<Element, string>): Element {
+  const clone = source.cloneNode(deep)
+  if (!(clone instanceof Element)) throw new Error('a source clone did not produce an element')
+  const restore = (original: Element, held: Element): void => {
+    const id = ids.get(original)
+    if (id !== undefined) held.setAttribute('id', id)
+    for (let index = 0; index < held.children.length; index += 1) {
+      const child = held.children[index]
+      const sourceChild = original.children[index]
+      if (child && sourceChild) restore(sourceChild, child)
+    }
+  }
+  restore(source, clone)
+  return clone
+}
+
+function embeddedComposerSourceIdFunctions(): string {
+  return `${embedFunction('stripSourceIds', stripSourceIds)}
+${embedFunction('restoreSourceIds', restoreSourceIds)}
+${embedFunction('cloneSourceWithIds', cloneSourceWithIds)}
+var sourceIds=new WeakMap();
+var measureAfresh=function(composed){
+  composed.remove();
+  restoreSourceIds(document.querySelector('[data-segnavia-galleys]'),sourceIds);
+  return measureInput();
+};
+var cloneSource=function(source,deep){return cloneSourceWithIds(source,deep,sourceIds);};`
 }

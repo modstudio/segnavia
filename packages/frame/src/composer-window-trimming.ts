@@ -152,6 +152,7 @@ interface TrimChildrenContext {
   window: WindowRange
   index: WindowTrimIndex
   styleFor: StyleReader
+  cloneElement: typeof cloneTrimElement
 }
 
 function trimActionFor(source: Element, context: Pick<TrimChildrenContext, 'window' | 'index'>): WindowTrimAction {
@@ -169,7 +170,7 @@ function trimWindowChildren(source: Element, clone: Element, context: TrimChildr
   const actions = children.map((child) => trimActionFor(child, context))
   if (separatedTrimmedContent(actions)) {
     clone.setAttribute('data-segnavia-trim-kept', '')
-    for (const child of children) clone.append(cloneTrimElement(child, true))
+    for (const child of children) clone.append(context.cloneElement(child, true))
     return
   }
   const kept: { source: Element; clone: Element }[] = []
@@ -179,7 +180,7 @@ function trimWindowChildren(source: Element, clone: Element, context: TrimChildr
       clone.append(trimStub(child))
       continue
     }
-    const held = cloneTrimElement(child, action === 'keep')
+    const held = context.cloneElement(child, action === 'keep')
     held.setAttribute('data-segnavia-trim-path', trimSourcePath(context.root, child))
     if (action === 'keep') held.setAttribute('data-segnavia-trim-kept', '')
     if (child.getAttribute('dir') === 'auto') held.setAttribute('dir', context.styleFor(child).direction)
@@ -191,11 +192,17 @@ function trimWindowChildren(source: Element, clone: Element, context: TrimChildr
   addTrimSpacers(source, actions, kept, context.styleFor)
 }
 
-export function trimWindowClone(source: Element, window: WindowRange, index: WindowTrimIndex, styleFor: StyleReader): Element {
-  const context = { root: source, window, index, styleFor }
+export function trimWindowClone(
+  source: Element,
+  window: WindowRange,
+  index: WindowTrimIndex,
+  adapters: { styleFor: StyleReader; cloneElement?: typeof cloneTrimElement },
+): Element {
+  const { styleFor, cloneElement = cloneTrimElement } = adapters
+  const context = { root: source, window, index, styleFor, cloneElement }
   // The caller has already found this block on the page, so it is never stubbed: it is trimmed or copied whole.
-  if (trimActionFor(source, context) !== 'recurse') return cloneTrimElement(source, true)
-  const clone = cloneTrimElement(source, false)
+  if (trimActionFor(source, context) !== 'recurse') return cloneElement(source, true)
+  const clone = cloneElement(source, false)
   if (source.getAttribute('dir') === 'auto') clone.setAttribute('dir', styleFor(source).direction)
   trimWindowChildren(source, clone, context)
   return clone
