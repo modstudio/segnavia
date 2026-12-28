@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.69.5
+
+### Patch Changes
+
+- d4f3a39: Composing a book whose chapters are wrapped in containers no longer copies the whole chapter onto every page: each page holds only what it shows. Boxes outside the page remain as empty placeholders, so read an element's content from the page that shows it. Tables, flex, grid and column layouts, composed paragraphs and chapters that use counters stay whole. A box that is not drawn is no longer measured for overflow.
+
 ## 0.69.4
 
 ## 0.69.3

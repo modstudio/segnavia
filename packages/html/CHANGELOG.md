@@ -1,5 +1,13 @@
 # @segnavia/html
 
+## 0.69.5
+
+### Patch Changes
+
+- Updated dependencies [d4f3a39]
+  - @segnavia/format@0.69.5
+  - @segnavia/layout@0.69.5
+
 ## 0.69.4
 
 ### Patch Changes
