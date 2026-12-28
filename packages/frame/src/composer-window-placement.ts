@@ -195,11 +195,16 @@ export function windowOpens(openings: Record<string, FlowOpeningWindow>, flow: s
   return opening?.page === page && opening.window === window
 }
 
-export function appendWindowBoundaries(clone: Element, boundaries: readonly number[] | undefined, children: HTMLCollection): void {
+export function appendWindowBoundaries(
+  clone: Element,
+  boundaries: readonly number[] | undefined,
+  children: HTMLCollection,
+  copy: (child: Element) => Node = (child) => child.cloneNode(true),
+): void {
   if (!boundaries) return
   for (const boundary of boundaries) {
     const child = children[boundary]
-    if (child) clone.append(child.cloneNode(true))
+    if (child) clone.append(copy(child))
   }
 }
 

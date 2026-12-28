@@ -9,7 +9,7 @@ var windowExtent=function(element,origin){
 };
 var trimStyle=function(element,pseudo){return getComputedStyle(element,pseudo);};
 var assembleWindowBlock=function(source,win,index,origin,trimIndex,trim,marginBlockStart){
-  var held=trim?trimWindowClone(source,win,trimIndex,trimStyle):source.cloneNode(true);
+  var held=trim?trimWindowClone(source,win,trimIndex,{styleFor:trimStyle,cloneElement:cloneSource}):cloneSource(source,true);
   pruneAuthorColumnClone(cFacts,source,held,win);
   var childStyle=getComputedStyle(source);
   if(forcedPageBreak(childStyle.breakBefore))held.style.breakBefore='auto';
@@ -24,7 +24,7 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
   if(!flow)return;
   var c=placeColumns(cFacts,flow,win,[textArea.width,geometry.columnGap]);
   var view=createWindowView(document,win,c);
-  var clone=flow.cloneNode(false);
+  var clone=cloneSource(flow,false);
   positionWindowClone(clone,win.start,textArea.width,c.offset);
   var origin=originTop(flow);
   var flowRect=flow.getBoundingClientRect();
@@ -73,7 +73,7 @@ var placeWindow=function(area,win,opening,textArea,geometry,folio,bm){
         spacerProperties.marginBlockEnd+'px;border:0;overflow:hidden;';
       clone.append(spacer);
     }
-    appendWindowBoundaries(clone,boundaryPlacements.byAnchor[i],children);
+    appendWindowBoundaries(clone,boundaryPlacements.byAnchor[i],children,function(child){return cloneSource(child,true);});
     var marginBlockStart=placed===0?'0':undefined;
     var held=assembleWindowBlock(child,win,i,origin,trimIndex,true,marginBlockStart);
     clone.append(held);
