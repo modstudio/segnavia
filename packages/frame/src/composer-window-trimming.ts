@@ -93,11 +93,16 @@ export function indexWindowTrimTree(root: Element, origin: number, styleFor: Sty
       trimOwnExtent(element, origin, style.display),
       children.map((child) => child.extent),
     )
-    records.set(element, { ...extent, holdsInlineContent: directlyHoldsInlineContent(element), preserveWhole })
+    records.set(element, { ...extent, holdsInlineContent: trimHoldsInlineContent(element), preserveWhole })
     return { extent, unsafeFlow }
   }
   const indexed = visit(root)
   return { records, unsafeFlow: indexed.unsafeFlow || unsafeTrimSelectors(root, sheets) }
+}
+
+// A composed paragraph shows its lines as blocks, but they are one line-broken whole.
+function trimHoldsInlineContent(element: Element): boolean {
+  return directlyHoldsInlineContent(element) || element.querySelector(':scope > [data-segnavia-line]') !== null
 }
 
 function cloneTrimElement(source: Element, deep: boolean): Element {
@@ -264,6 +269,7 @@ export function embeddedComposerWindowTrimmingFunctions(): string {
     embedFunction('trimGeneratedStyleFacts', trimGeneratedStyleFacts),
     embedFunction('trimOwnExtent', trimOwnExtent),
     embedFunction('unsafeTrimSelectors', unsafeTrimSelectors),
+    embedFunction('trimHoldsInlineContent', trimHoldsInlineContent),
     embedFunction('indexWindowTrimTree', indexWindowTrimTree),
     embedFunction('cloneTrimElement', cloneTrimElement),
     embedFunction('trimStub', trimStub),
