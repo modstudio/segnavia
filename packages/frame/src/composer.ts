@@ -374,7 +374,7 @@ var composed=await compose(prepared,input.geometry.noteSeries||[]);
 if(document.documentElement.hasAttribute('${COMPOSE_FAILURE_ATTRIBUTE}'))return;
 var settlement=settleHeldNoteViews();
 if(settlement==='failed')return;
-if(settlement==='overlap'&&!config.plan){input=measureInput();var repaired=planConverged();if(!repaired)return;composed.remove();input=measureInput();plan=repaired;prepared=preparePlan(plan);if(!prepared)return;composed=await compose(prepared,input.geometry.noteSeries||[]);if(document.documentElement.hasAttribute('${COMPOSE_FAILURE_ATTRIBUTE}'))return;settlement=settleHeldNoteViews();}
+if(settlement==='overlap'&&!config.plan){input=measureInput();var repaired=planConverged();if(!repaired)return;input=measureAfresh(composed);plan=repaired;prepared=preparePlan(plan);if(!prepared)return;composed=await compose(prepared,input.geometry.noteSeries||[]);if(document.documentElement.hasAttribute('${COMPOSE_FAILURE_ATTRIBUTE}'))return;settlement=settleHeldNoteViews();}
 if(settlement==='failed')return;
 if(settlement==='overlap'){fail('settled page note lines move the note stack into the planned body; shorten the page notes or body so their settled line boxes do not overlap');return;}
 if(config.savedPlans&&!config.plan)saved=savePlan(input,plan,config.numbering);

@@ -89,6 +89,14 @@ function stripSourceIds(root: Element, ids: WeakMap<Element, string>): void {
   }
 }
 
+// A recomposition measures and copies the galley as the first pass did, so it gets its ids back first.
+function restoreSourceIds(root: Element, ids: WeakMap<Element, string>): void {
+  for (const element of Array.from(root.querySelectorAll('*'))) {
+    const id = ids.get(element)
+    if (id !== undefined) element.setAttribute('id', id)
+  }
+}
+
 function cloneSourceWithIds(source: Element, deep: boolean, ids: WeakMap<Element, string>): Element {
   const clone = source.cloneNode(deep)
   if (!(clone instanceof Element)) throw new Error('a source clone did not produce an element')
@@ -107,7 +115,13 @@ function cloneSourceWithIds(source: Element, deep: boolean, ids: WeakMap<Element
 
 function embeddedComposerSourceIdFunctions(): string {
   return `${embedFunction('stripSourceIds', stripSourceIds)}
+${embedFunction('restoreSourceIds', restoreSourceIds)}
 ${embedFunction('cloneSourceWithIds', cloneSourceWithIds)}
 var sourceIds=new WeakMap();
+var measureAfresh=function(composed){
+  composed.remove();
+  restoreSourceIds(document.querySelector('[data-segnavia-galleys]'),sourceIds);
+  return measureInput();
+};
 var cloneSource=function(source,deep){return cloneSourceWithIds(source,deep,sourceIds);};`
 }

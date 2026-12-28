@@ -55,6 +55,7 @@ function destinations(root: CopyElement): (string | null)[] {
 }
 
 interface PlacementRuntime {
+  restore: () => void
   compose(plan: unknown, series: unknown[]): Promise<unknown>
   assemble: (...args: unknown[]) => CopyElement
 }
@@ -118,6 +119,7 @@ async function composition(alignNotes: boolean) {
     reportComposeProgress: () => {},
     applyRegionOverflowTo: () => {},
     settleWindowFirstBlocks: () => {},
+    measureInput: () => null,
     alignHeldNotes: () => alignNotes,
     trimmedWindowMismatchBlocks: () => [0],
     originTop: () => 0,
@@ -143,7 +145,8 @@ async function composition(alignNotes: boolean) {
   if (!isScriptRuntime(vm)) throw new Error('the test runtime does not provide script evaluation')
   const runtime = vm.runInNewContext(
     `${embeddedComposerStagingFunctions()}\n${composerWindowPlacementScript('', 1, 1, 0)}\n${script.slice(start, end)}\n` +
-      'alignWindowPhases=function(){};({compose:compose,assemble:assembleWindowBlock});',
+      'alignWindowPhases=function(){};({compose:compose,assemble:assembleWindowBlock,' +
+      'restore:function(){measureAfresh({remove:function(){}});}});',
     scope,
   )
   if (!isRuntime(runtime)) throw new Error('the embedded composer did not provide its window placement functions')
@@ -152,6 +155,9 @@ async function composition(alignNotes: boolean) {
     block,
     galleys,
     sourceMeasurements,
+    restore: () => {
+      runtime.restore()
+    },
     run: async () => {
       await runtime.compose({ pages: [] }, [])
       if (!current.replacement) throw new Error('the mismatched window was not replaced')
@@ -162,15 +168,22 @@ async function composition(alignNotes: boolean) {
 
 test.each([true, false])('late full copies retain only window destinations when note alignment returns %p', async (alignNotes) => {
   const fixture = await composition(alignNotes)
+  const sourceIdCount = fixture.galleys.querySelectorAll('[id]').length
   const first = await fixture.run()
   expect(destinations(first.initial)).toEqual(['block', null, 'heading', 'anchor', null])
   expect(destinations(first.fallback)).toEqual(destinations(first.initial))
   expect(fixture.galleys.querySelectorAll('[id]')).toHaveLength(0)
   expect(fixture.galleys.getAttribute('id')).toBe('galley-root')
   expect(fixture.sourceMeasurements.slice(-5)).toEqual([true, true, true, true, true])
+  fixture.restore()
+  expect(fixture.galleys.querySelectorAll('[id]')).toHaveLength(sourceIdCount)
   const rerun = await fixture.run()
   expect(destinations(rerun.initial)).toEqual(destinations(first.initial))
   expect(destinations(rerun.fallback)).toEqual(destinations(first.initial))
   expect(fixture.galleys.querySelectorAll('[id]')).toHaveLength(0)
   expect(fixture.galleys.getAttribute('id')).toBe('galley-root')
+})
+
+test('a recomposition measures through the step that discards the old pages and restores the galley ids', () => {
+  expect(composerScript('{}')).toContain('input=measureAfresh(composed);')
 })
