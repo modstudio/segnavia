@@ -1,5 +1,12 @@
 # @segnavia/voice
 
+## 0.69.7
+
+### Patch Changes
+
+- Updated dependencies [61ea8d3]
+  - @segnavia/format@0.69.7
+
 ## 0.69.6
 
 ### Patch Changes
