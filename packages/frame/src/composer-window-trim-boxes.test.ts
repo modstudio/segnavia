@@ -1,5 +1,11 @@
 import { expect, test } from 'bun:test'
-import { collapsedTrimMargin, type TrimBox, type TrimBoxStyle, trimBlockContainer } from './composer-window-trim-boxes.ts'
+import {
+  collapsedTrimMargin,
+  embeddedComposerTrimBoxFunctions,
+  type TrimBox,
+  type TrimBoxStyle,
+  trimBlockContainer,
+} from './composer-window-trim-boxes.ts'
 
 interface Box extends TrimBox<Box> {
   readonly style: Partial<TrimBoxStyle>
@@ -45,4 +51,55 @@ test('text or an inline box beside the blocks makes the container one whole', ()
   expect(trimBlockContainer(box({}, [block], 'loose words'), styleFor)).toBe(false)
   expect(trimBlockContainer(box({}, [block, box({ display: 'inline' })]), styleFor)).toBe(false)
   expect(trimBlockContainer(box({}, [], 'a paragraph'), styleFor)).toBe(false)
+})
+
+// Source and clone have the same child indexes, including the empty trim stubs.
+const cloneStyleFor = (source: Box, clone?: Box): TrimBoxStyle => ({ ...styleFor(source), ...clone?.style })
+
+for (const side of ['Top', 'Bottom'] as const) {
+  const order = (children: Box[]): Box[] => (side === 'Top' ? children : children.toReversed())
+  for (const margin of [24, -12]) {
+    test(`${side} collapse uses the clone's sized stub instead of the source margin ${String(margin)}`, () => {
+      const edge = box({ [`margin${side}`]: `${String(margin)}px` }, [], 'outside the window')
+      const source = box({}, [box({}, [edge])])
+      const stub = box({ display: 'block', overflow: 'hidden', marginTop: '0px', marginBottom: '0px' })
+      const clone = box({}, [box({}, [stub])])
+      expect(collapsedTrimMargin(source, side, cloneStyleFor, clone)).toBe(0)
+      expect(collapsedTrimMargin(source, side, styleFor)).toBe(margin)
+    })
+  }
+
+  test(`${side} collapse skips hidden stubs and includes kept positive and negative margins at any depth`, () => {
+    const hidden = box({ [`margin${side}`]: '80px' }, [], 'removed')
+    const kept = box({ [`margin${side}`]: '-7px' }, [], 'kept')
+    const children = order([hidden, kept])
+    const source = box({ [`margin${side}`]: '18px' }, [box({}, children)])
+    const stub = box({ display: 'none' })
+    const clone = box({}, [box({}, order([stub, box({})]))])
+    expect(collapsedTrimMargin(source, side, cloneStyleFor, clone)).toBe(11)
+  })
+}
+
+class InlineBox {
+  readonly style: Partial<TrimBoxStyle> & { getPropertyPriority(property: string): string }
+
+  constructor(style: InlineBox['style']) {
+    this.style = style
+  }
+}
+
+test('the clone adapter retains resolved author values and recognizes stub priority overrides', () => {
+  const readStyle = new Function('HTMLElement', 'SVGElement', `${embeddedComposerTrimBoxFunctions()};return trimCloneStyle`)(
+    InlineBox,
+    InlineBox,
+  ) as (source: InlineBox, clone: InlineBox, reader: () => TrimBoxStyle) => TrimBoxStyle
+  const authored = { marginTop: '1.5em', marginBottom: '0px', getPropertyPriority: () => '' }
+  const source = new InlineBox(authored)
+  const kept = new InlineBox({ ...authored })
+  const computed = (): TrimBoxStyle => ({ ...unstyled, marginTop: '24px', marginBottom: '18px' })
+  expect(readStyle(source, kept, computed).marginTop).toBe('24px')
+  expect(readStyle(source, kept, computed).marginBottom).toBe('18px')
+  const stub = new InlineBox({ ...authored, marginTop: '0px', getPropertyPriority: () => 'important' })
+  expect(readStyle(source, stub, computed).marginTop).toBe('0px')
+  expect(readStyle(source, stub, computed).marginBottom).toBe('0px')
 })
