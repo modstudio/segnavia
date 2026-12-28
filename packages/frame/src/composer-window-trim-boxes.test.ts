@@ -98,13 +98,18 @@ function isScriptRuntime(value: unknown): value is { runInNewContext(script: str
   return typeof value === 'object' && value !== null && 'runInNewContext' in value && typeof value.runInNewContext === 'function'
 }
 
-function cloneStyleReader(): CloneStyleReader {
+function embeddedFunction(name: string): unknown {
   const vm: unknown = process.getBuiltinModule('node:vm')
   if (!isScriptRuntime(vm)) throw new Error('the test runtime does not provide script evaluation')
-  const reader = vm.runInNewContext(`${embeddedComposerTrimBoxFunctions()};trimCloneStyle`, {
+  const reader = vm.runInNewContext(`${embeddedComposerTrimBoxFunctions()};${name}`, {
     HTMLElement: InlineBox,
     SVGElement: InlineBox,
   })
+  return reader
+}
+
+function cloneStyleReader(): CloneStyleReader {
+  const reader = embeddedFunction('trimCloneStyle')
   if (!isCloneStyleReader(reader)) throw new Error('the embedded composer did not provide its clone style reader')
   return reader
 }
@@ -120,4 +125,70 @@ test('the clone adapter retains resolved author values and recognizes stub prior
   const stub = new InlineBox({ ...authored, marginTop: '0px', getPropertyPriority: () => 'important' })
   expect(readStyle(source, stub, computed).marginTop).toBe('0px')
   expect(readStyle(source, stub, computed).marginBottom).toBe('0px')
+})
+
+class SpacerBox extends InlineBox {
+  readonly children: SpacerBox[]
+  readonly inset: number
+  readonly childNodes = []
+  readonly declarations = new Map<string, string>()
+  previousElementSibling: SpacerBox | undefined
+  nextElementSibling: SpacerBox | undefined
+
+  constructor(children: SpacerBox[] = [], inset = 0, style: Partial<TrimBoxStyle> = {}) {
+    super({ ...style, getPropertyPriority: () => '' })
+    this.children = children
+    this.inset = inset
+    Object.assign(this.style, {
+      setProperty: (property: string, value: string): void => {
+        this.declarations.set(property, value)
+        if (property === 'margin') Object.assign(this.style, { marginTop: value, marginBottom: value })
+        if (property === 'overflow') this.style.overflow = value
+      },
+    })
+    for (const [index, child] of children.entries()) {
+      child.previousElementSibling = children[index - 1]
+      child.nextElementSibling = children[index + 1]
+    }
+  }
+
+  getBoundingClientRect(): { top: number; bottom: number } {
+    return { top: this.inset, bottom: 400 - this.inset }
+  }
+}
+
+type AddSpacers = (
+  source: SpacerBox,
+  actions: string[],
+  kept: { source: SpacerBox; clone: SpacerBox }[],
+  reader: (element: SpacerBox) => TrimBoxStyle,
+) => void
+
+function isAddSpacers(value: unknown): value is AddSpacers {
+  return typeof value === 'function'
+}
+
+function spacerWriter(): AddSpacers {
+  const addSpacers = embeddedFunction('addTrimSpacers')
+  if (!isAddSpacers(addSpacers)) throw new Error('the embedded composer did not provide addTrimSpacers')
+  return addSpacers
+}
+
+test('outer spacers use the inner sized stubs on both edges', () => {
+  const addSpacers = spacerWriter()
+  const kept = { source: new SpacerBox([], 150), clone: new SpacerBox() }
+  const inner = new SpacerBox(
+    [new SpacerBox([], 100, { marginTop: '24px' }), kept.source, new SpacerBox([], 100, { marginBottom: '24px' })],
+    100,
+  )
+  const innerClone = new SpacerBox([new SpacerBox(), kept.clone, new SpacerBox()])
+  const outer = new SpacerBox([new SpacerBox(), inner, new SpacerBox()])
+  const before = new SpacerBox()
+  const after = new SpacerBox()
+  new SpacerBox([before, innerClone, after])
+  const computed = (element: SpacerBox): TrimBoxStyle => ({ ...unstyled, ...element.style })
+  addSpacers(inner, ['stub', 'keep', 'stub'], [kept], computed)
+  addSpacers(outer, ['stub', 'recurse', 'stub'], [{ source: inner, clone: innerClone }], computed)
+  expect(before.declarations.get('block-size')).toBe('100px')
+  expect(after.declarations.get('block-size')).toBe('100px')
 })

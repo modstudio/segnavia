@@ -2,6 +2,8 @@ import { embedFunction } from '@segnavia/html'
 
 type StyleReader = (element: Element, pseudo?: string | null) => CSSStyleDeclaration
 
+type TrimCloneStyle<Box> = (element: Box, clone?: Box) => TrimBoxStyle
+
 export interface TrimBox<Box> {
   readonly children: ArrayLike<Box>
   readonly childNodes: ArrayLike<{ readonly nodeType: number; readonly textContent: string | null }>
@@ -26,32 +28,33 @@ export function trimBlockContainer<Box extends TrimBox<Box>>(element: Box, style
 export function collapsedTrimMargin<Box extends TrimBox<Box>>(
   element: Box,
   side: 'Top' | 'Bottom',
-  styleFor: (element: Box, clone?: Box) => TrimBoxStyle,
+  styleFor: TrimCloneStyle<Box>,
   clone?: Box,
 ): number {
   let positive = 0
   let negative = 0
   const clones = new Map<Box, Box>()
   if (clone) clones.set(element, clone)
-  const cloneStyleFor = (box: Box): TrimBoxStyle => styleFor(box, clones.get(box))
+  const styleOfHeld = (box: Box): TrimBoxStyle => styleFor(box, clones.get(box))
   let held: Box | undefined = element
   while (held) {
     const children: Box[] = Array.from(held.children)
+    // trimWindowChildren appends one clone per source child in order, including stubs.
     const clonedChildren = clones.get(held)?.children
     for (const [index, child] of children.entries()) {
       const clonedChild = clonedChildren?.[index]
       if (clonedChild) clones.set(child, clonedChild)
     }
-    const style = cloneStyleFor(held)
+    const style = styleOfHeld(held)
     const margin = Number.parseFloat(style[`margin${side}`]) || 0
     positive = Math.max(positive, margin)
     negative = Math.min(negative, margin)
     const separated =
       Number.parseFloat(style[`border${side}Width`]) > 0 || Number.parseFloat(style[`padding${side}`]) > 0 || style.display !== 'block'
-    if (separated || style.overflow !== 'visible' || !trimBlockContainer(held, cloneStyleFor)) break
+    if (separated || style.overflow !== 'visible' || !trimBlockContainer(held, styleOfHeld)) break
     if (side === 'Bottom') children.reverse()
     held = children.find((child) => {
-      const childStyle = cloneStyleFor(child)
+      const childStyle = styleOfHeld(child)
       return childStyle.display !== 'none' && childStyle.cssFloat === 'none' && !/absolute|fixed/.test(childStyle.position)
     })
   }
@@ -117,20 +120,19 @@ export function addTrimSpacers(
   const last = kept.at(-1)
   if (!first || !last) return
   const px = (value: string): number => Number.parseFloat(value) || 0
-  const cloneStyleFor = (original: Element, clone?: Element): TrimBoxStyle => trimCloneStyle(original, clone, styleFor)
+  const cloneStyle: TrimCloneStyle<Element> = (original, clone) => trimCloneStyle(original, clone, styleFor)
   const style = styleFor(source)
   const box = source.getBoundingClientRect()
   if (actions[0] === 'stub') {
     const contentTop = box.top + px(style.borderTopWidth) + px(style.paddingTop)
-    const before =
-      first.source.getBoundingClientRect().top - contentTop - collapsedTrimMargin(first.source, 'Top', cloneStyleFor, first.clone)
+    const before = first.source.getBoundingClientRect().top - contentTop - collapsedTrimMargin(first.source, 'Top', cloneStyle, first.clone)
     const stub = first.clone.previousElementSibling
     if (stub) sizeTrimStub(stub, before)
   }
   if (actions.at(-1) === 'stub') {
     const contentBottom = box.bottom - px(style.borderBottomWidth) - px(style.paddingBottom)
     const after =
-      contentBottom - last.source.getBoundingClientRect().bottom - collapsedTrimMargin(last.source, 'Bottom', cloneStyleFor, last.clone)
+      contentBottom - last.source.getBoundingClientRect().bottom - collapsedTrimMargin(last.source, 'Bottom', cloneStyle, last.clone)
     const stub = last.clone.nextElementSibling
     if (stub) sizeTrimStub(stub, after)
   }
