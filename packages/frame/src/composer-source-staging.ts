@@ -79,9 +79,9 @@ export function blockSubject(element: HTMLElement, fallback = ''): string {
   )
 }
 
-// The live galley stays idless during settlement; copies recover destinations without changing its selector matches.
+// Galley descendants stay idless during settlement; copies recover destinations without changing source selector matches.
 function stripSourceIds(root: Element, ids: WeakMap<Element, string>): void {
-  for (const element of [root, ...Array.from(root.querySelectorAll('[id]'))]) {
+  for (const element of Array.from(root.querySelectorAll('[id]'))) {
     const id = element.getAttribute('id')
     if (id === null) continue
     ids.set(element, id)
