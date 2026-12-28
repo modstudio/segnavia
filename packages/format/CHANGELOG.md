@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.69.6
+
+### Patch Changes
+
+- 8365b4c: Preserve window destinations when a trimmed page falls back to a full copy, including recomposition after note settlement.
+
 ## 0.69.5
 
 ### Patch Changes
