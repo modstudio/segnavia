@@ -18,51 +18,52 @@ export const BOOK_BRIDGE_MESSAGES = new Set([
 ])
 
 async function inlineKeepReport(frame: FrameLocator) {
-  return frame
-    .locator('[data-keep-probes]')
-    .last()
-    .evaluate((root) => {
-      const line = (selector: string) => {
-        const element = root.querySelector(selector)
-        if (!element) return undefined
+  return frame.locator('body').evaluate((body) => {
+    // A page holds only what it prints, so each probe is read from the page copy that shows it.
+    const shown = (selector: string) =>
+      Array.from(body.querySelectorAll<HTMLElement>(`[data-keep-probes] ${selector}`))
+        .filter((element) => !element.closest('[data-segnavia-galley-source]'))
+        .find((element) => element.getClientRects().length > 0)
+    const line = (selector: string) => {
+      const element = shown(selector)
+      if (!element) return undefined
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getClientRects()[0]?.top
+    }
+    const elementLine = (selector: string) => shown(selector)?.getBoundingClientRect().top
+    const wordLine = (selector: string) => {
+      const row = shown(selector)
+      const word = row?.getAttribute('data-word')
+      if (!row || !word) return undefined
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const start = node.nodeValue?.indexOf(word) ?? -1
+        if (start < 0) continue
         const range = document.createRange()
-        range.selectNodeContents(element)
+        range.setStart(node, start)
+        range.setEnd(node, start + word.length)
         return range.getClientRects()[0]?.top
       }
-      const elementLine = (selector: string) => root.querySelector(selector)?.getBoundingClientRect().top
-      const wordLine = (selector: string) => {
-        const row = root.querySelector(selector)
-        const word = row?.getAttribute('data-word')
-        if (!row || !word) return undefined
-        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          const start = node.nodeValue?.indexOf(word) ?? -1
-          if (start < 0) continue
-          const range = document.createRange()
-          range.setStart(node, start)
-          range.setEnd(node, start + word.length)
-          return range.getClientRects()[0]?.top
-        }
-        return undefined
-      }
-      const lines = {
-        control: [line('[data-keep-control]'), wordLine('[data-keep-control-row]')],
-        next: [line('[data-keep-next]'), wordLine('[data-keep-next-row]')],
-        previous: [line('[data-keep-previous]'), wordLine('[data-keep-previous-row]')],
-        image: [elementLine('[data-keep-image]'), wordLine('[data-keep-image-row]')],
-        neighborImage: [line('[data-keep-before-image]'), elementLine('[data-keep-neighbor-image]')],
-      }
-      const sharesLine = (pair: (number | undefined)[]) =>
-        pair[0] !== undefined && pair[1] !== undefined && Math.abs(pair[0] - pair[1]) < 16
-      return {
-        control: lines.control[0] === lines.control[1],
-        next: lines.next[0] === lines.next[1],
-        previous: lines.previous[0] === lines.previous[1],
-        image: sharesLine(lines.image),
-        neighborImage: sharesLine(lines.neighborImage),
-        lines,
-      }
-    })
+      return undefined
+    }
+    const lines = {
+      control: [line('[data-keep-control]'), wordLine('[data-keep-control-row]')],
+      next: [line('[data-keep-next]'), wordLine('[data-keep-next-row]')],
+      previous: [line('[data-keep-previous]'), wordLine('[data-keep-previous-row]')],
+      image: [elementLine('[data-keep-image]'), wordLine('[data-keep-image-row]')],
+      neighborImage: [line('[data-keep-before-image]'), elementLine('[data-keep-neighbor-image]')],
+    }
+    const sharesLine = (pair: (number | undefined)[]) => pair[0] !== undefined && pair[1] !== undefined && Math.abs(pair[0] - pair[1]) < 16
+    return {
+      control: lines.control[0] === lines.control[1],
+      next: lines.next[0] === lines.next[1],
+      previous: lines.previous[0] === lines.previous[1],
+      image: sharesLine(lines.image),
+      neighborImage: sharesLine(lines.neighborImage),
+      lines,
+    }
+  })
 }
 
 export async function verifyInlineBookKeeps(frame: FrameLocator, label: string, check: Check): Promise<void> {

@@ -89,19 +89,23 @@ export function stripCloneIds(
     node.setAttribute('aria-hidden', 'true')
   }
   consider(clone, original)
-  const ids = clone.querySelectorAll('[id]')
-  const sources = original.querySelectorAll('[id]')
-  for (let index = 0; index < ids.length; index += 1) {
-    const source = sources[index]
-    const held = ids[index]
-    if (!held) continue
-    if (!source) {
-      held.removeAttribute('id')
-      held.setAttribute('aria-hidden', 'true')
-      continue
+  const pairChildren = (heldParent: Element, sourceParent: Element): void => {
+    let sourceIndex = 0
+    for (const held of Array.from(heldParent.children)) {
+      const source = sourceParent.children[sourceIndex]
+      sourceIndex += 1
+      if (!source) {
+        if (held.getAttribute('id')) {
+          held.removeAttribute('id')
+          held.setAttribute('aria-hidden', 'true')
+        }
+        continue
+      }
+      consider(held, source)
+      pairChildren(held, source)
     }
-    consider(held, source)
   }
+  pairChildren(clone, original)
 }
 
 export function embeddedComposerTagFunctions(): string {
