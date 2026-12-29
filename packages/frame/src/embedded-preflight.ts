@@ -63,9 +63,21 @@ export function emptyDirectionEntries(root: ParentNode): PreflightEntry[] {
 }
 
 export function embeddedPreflightBounds(): string {
-  return `var PREFLIGHT_CHECKS=${JSON.stringify(PREFLIGHT_CHECKS)},PREFLIGHT_ISSUES_PER_CHECK=${PREFLIGHT_ISSUES_PER_CHECK},PREFLIGHT_SUBJECT_LIMIT=${PREFLIGHT_SUBJECT_LIMIT},PREFLIGHT_MESSAGE_LIMIT=${PREFLIGHT_MESSAGE_LIMIT},PREFLIGHT_FOLIO_LIMIT=${PREFLIGHT_FOLIO_LIMIT},PREFLIGHT_BLOCK_LIMIT=${PREFLIGHT_BLOCK_LIMIT},PREFLIGHT_PAGES_LIMIT=${PREFLIGHT_PAGES_LIMIT};
-var PREFLIGHT_FITS_LIMIT=${PREFLIGHT_FITS_LIMIT},PREFLIGHT_FIT_GROUP_LIMIT=${PREFLIGHT_FIT_GROUP_LIMIT},PREFLIGHT_FIT_SIZE_LIMIT=${PREFLIGHT_FIT_SIZE_LIMIT},PREFLIGHT_FIT_VALUES_LIMIT=${PREFLIGHT_FIT_VALUES_LIMIT},PREFLIGHT_REGIONS_LIMIT=${PREFLIGHT_REGIONS_LIMIT},PREFLIGHT_DROPPED_IDS_LIMIT=${PREFLIGHT_DROPPED_IDS_LIMIT};
-var PREFLIGHT_REGION_FIELD_LIMIT=${PREFLIGHT_REGION_FIELD_LIMIT},PREFLIGHT_SLOTS_LIMIT=${PREFLIGHT_SLOTS_LIMIT};
+  return `var PREFLIGHT_CHECKS=${JSON.stringify(PREFLIGHT_CHECKS)};
+var PREFLIGHT_ISSUES_PER_CHECK=${PREFLIGHT_ISSUES_PER_CHECK};
+var PREFLIGHT_SUBJECT_LIMIT=${PREFLIGHT_SUBJECT_LIMIT};
+var PREFLIGHT_MESSAGE_LIMIT=${PREFLIGHT_MESSAGE_LIMIT};
+var PREFLIGHT_FOLIO_LIMIT=${PREFLIGHT_FOLIO_LIMIT};
+var PREFLIGHT_BLOCK_LIMIT=${PREFLIGHT_BLOCK_LIMIT};
+var PREFLIGHT_PAGES_LIMIT=${PREFLIGHT_PAGES_LIMIT};
+var PREFLIGHT_FITS_LIMIT=${PREFLIGHT_FITS_LIMIT};
+var PREFLIGHT_FIT_GROUP_LIMIT=${PREFLIGHT_FIT_GROUP_LIMIT};
+var PREFLIGHT_FIT_SIZE_LIMIT=${PREFLIGHT_FIT_SIZE_LIMIT};
+var PREFLIGHT_FIT_VALUES_LIMIT=${PREFLIGHT_FIT_VALUES_LIMIT};
+var PREFLIGHT_REGIONS_LIMIT=${PREFLIGHT_REGIONS_LIMIT};
+var PREFLIGHT_DROPPED_IDS_LIMIT=${PREFLIGHT_DROPPED_IDS_LIMIT};
+var PREFLIGHT_REGION_FIELD_LIMIT=${PREFLIGHT_REGION_FIELD_LIMIT};
+var PREFLIGHT_SLOTS_LIMIT=${PREFLIGHT_SLOTS_LIMIT};
 ${embedFunction('emptyDirectionEntries', emptyDirectionEntries)}
 ${embedFunction('coverageIncompleteMessage', coverageIncompleteMessage)}
 ${embedFunction('slotCoverageIncompleteMessage', slotCoverageIncompleteMessage)}
@@ -87,7 +99,8 @@ ${embedFunction('fittedSlotModes', fittedSlotModes)}
 ${embedFunction('readSlotOverflowMarker', readSlotOverflowMarker)}
 ${embedFunction('slotMarkCoverage', slotMarkCoverage)}
 var surfacePreflightProfile=${JSON.stringify(profile)};
-var publishSurfacePreflight=function(slots,failures){slots=slots||{};var slotMarks=slotMarkCoverage(slots,document.querySelectorAll('[data-slot-overflow]'));
+var publishSurfacePreflight=function(slots,failures){slots=slots||{};
+var slotMarks=slotMarkCoverage(slots,document.querySelectorAll('[data-slot-overflow]'));
 var entries=surfacePreflightProfile['empty-direction']!=='off'?emptyDirectionEntries(document):[];
 if(surfacePreflightProfile['slot-overset']!=='off')appendSlotOversetEntries(slots,entries,{refuseKeys:slotMarks.refuseKeys});if(surfacePreflightProfile['font-missing']!=='off')entries=entries.concat(fontMissingEntries(failures||[]));if(window.segnaviaLayout&&surfacePreflightProfile['layout-report']!=='off')entries=entries.concat(window.segnaviaLayout.reports());var report=boundPreflightReport({entries:entries,facts:{pageCount:1,pages:[],fits:[],regions:[]},coverage:{measured:1,total:1,slots:slotMarks.coverage}},surfacePreflightProfile);publishPreflightReport(report,'${attribute}','${message}',post);};`
 }

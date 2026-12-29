@@ -144,9 +144,8 @@ function appendTemplated(
 
 function columnsValueOk(value: string, node: Element): boolean {
   if (!/^[0-9]+$/.test(value)) return false
-  const count = Number(value)
   const maximum = elements(node.children).some((child) => child.attribs['data-segnavia-role'] === 'direction') ? 6 : BOOK_COLUMN_MAX
-  return count >= BOOK_COLUMN_MIN && count <= maximum
+  return Number(value) >= BOOK_COLUMN_MIN && Number(value) <= maximum
 }
 
 function columnIssues(section: BuiltSection): string[] {
