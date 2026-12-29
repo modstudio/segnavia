@@ -1,5 +1,15 @@
 # @segnavia/frame
 
+## 0.69.9
+
+### Patch Changes
+
+- d79e477: Keep trimmed print lines aligned with the full page and avoid duplicate space beside hidden heading labels. Advance the cover and image drawing versions to 79.
+- Updated dependencies [d79e477]
+  - @segnavia/format@0.69.9
+  - @segnavia/html@0.69.9
+  - @segnavia/layout@0.69.9
+
 ## 0.69.8
 
 ### Patch Changes

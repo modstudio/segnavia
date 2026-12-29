@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/idml",
   "description": "IDML import and conversion into validated Segnavia books.",
-  "version": "0.69.8",
+  "version": "0.69.9",
   "type": "module",
   "license": "MIT",
   "repository": {
