@@ -1,3 +1,4 @@
+export { languageScript } from './language-script.ts'
 export {
   Brand,
   type BrandLogo,
@@ -6,6 +7,7 @@ export {
   type CompositionCustomProperties,
   DATA_IMAGE_MEDIA_TYPES,
   Dimension,
+  flattenTextStyle,
   HexColor,
   HYPHENATE_CUSTOM_PROPERTY,
   KEEP_WITH_CUSTOM_PROPERTY,

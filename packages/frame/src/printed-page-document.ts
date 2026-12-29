@@ -28,6 +28,7 @@ import {
   withLibraryEntries,
 } from '@segnavia/format'
 import {
+  applyLanguageStyles,
   type HtmlPage,
   isPrintedHtmlPage,
   type PrintedHtmlPage,
@@ -256,10 +257,12 @@ export function buildPrintedPageValueDocument(
     ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${builtFlows.html}</div>`
     : builtFlows.html
   const flow = `<div data-segnavia-galleys>${flows}</div>`
-  const body = `${parts
+  const head = parts
     .flat()
     .map((part) => part.head)
-    .join('')}${targetLinksForIdsHtml(builtFlows.destinations)}${flow}<script nonce="${options.nonce}">${composerScript(json)}</script>`
+    .join('')
+  const links = targetLinksForIdsHtml(builtFlows.destinations)
+  const body = `${head}${links}${applyLanguageStyles(flow, page)}<script nonce="${options.nonce}">${composerScript(json)}</script>`
   return buildFrameDocument(body, {
     scripts: 'refuse',
     nonce: options.nonce,

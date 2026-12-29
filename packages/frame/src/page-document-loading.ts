@@ -1,4 +1,11 @@
-import { type HtmlPage, isPrintedHtmlPage, type PrintedHtmlPage, printedPageAuthorHtml, resolvePrintedPageHtml } from '@segnavia/html'
+import {
+  applyLanguageStyles,
+  type HtmlPage,
+  isPrintedHtmlPage,
+  type PrintedHtmlPage,
+  printedPageAuthorHtml,
+  resolvePrintedPageHtml,
+} from '@segnavia/html'
 import { type BuiltFrameDocument, buildFrameDocument, type FrameOptions, newNonce } from './bridge.ts'
 import { type LoadedLayoutScript, layoutsUsed, loadLayoutScripts } from './layout.ts'
 import { buildPrintedPageValueDocument, type printedPageValueDocument } from './printed-page-document.ts'
@@ -56,7 +63,7 @@ export function loadPageDocument(
 ): void {
   loadLayoutDocument(
     page.html,
-    (nonce, layoutScripts) => buildFrameDocument(page.html, { ...options, nonce, layoutScripts }),
+    (nonce, layoutScripts) => buildFrameDocument(applyLanguageStyles(page.html, page), { ...options, nonce, layoutScripts }),
     loaded,
     failed,
     loadLayouts,

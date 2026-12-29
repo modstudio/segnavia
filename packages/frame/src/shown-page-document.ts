@@ -1,5 +1,5 @@
 import { type FontFailure, type OriginApproval, type PreflightProfile, pageDirection, printProperties } from '@segnavia/format'
-import type { HtmlPage } from '@segnavia/html'
+import { applyLanguageStyles, type HtmlPage } from '@segnavia/html'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 import type { PreparedSlots } from './slot-render.ts'
@@ -29,7 +29,7 @@ export function buildShownPageDocument(
   options: ShownPageDocumentOptions & { nonce: string },
 ): BuiltFrameDocument {
   const html = slotHtml(page.html, resolved)
-  return buildFrameDocument(html, {
+  return buildFrameDocument(applyLanguageStyles(html, page), {
     scripts: page.scripts,
     nonce: options.nonce,
     dir: pageDirection({ ...page, html }),

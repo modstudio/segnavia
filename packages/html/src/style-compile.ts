@@ -1,6 +1,7 @@
 import {
   type Dimension,
   type FontManifest,
+  flattenTextStyle,
   type MergedStyleSheet,
   type Motif,
   mergeStyleSheets,
@@ -61,16 +62,6 @@ function tokensCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
   return declarations.length === 0 ? '' : `:root{${declarations.join(';')}}`
 }
 
-function flattenedStyle(name: string, styles: MergedStyleSheet['textStyles']): TextStyle {
-  const chain: TextStyle[] = []
-  let cursor = styles[name]?.value
-  while (cursor) {
-    chain.unshift(cursor)
-    cursor = cursor.basedOn === undefined ? undefined : styles[cursor.basedOn]?.value
-  }
-  return Object.assign({}, ...chain)
-}
-
 function styleValue(property: keyof typeof TEXT_STYLE_PROPERTIES, value: unknown): string | undefined {
   if (property === 'keepWithNext') return value === true ? 'next' : undefined
   if (property === 'wordSpacing') return serializeWordSpacing(value as NonNullable<TextStyle['wordSpacing']>)
@@ -85,22 +76,31 @@ function styleValue(property: keyof typeof TEXT_STYLE_PROPERTIES, value: unknown
   return String(value)
 }
 
+function declarationsFor(style: Partial<TextStyle>): string {
+  const declarations: string[] = []
+  for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as [
+    keyof typeof TEXT_STYLE_PROPERTIES,
+    (typeof TEXT_STYLE_PROPERTIES)[keyof typeof TEXT_STYLE_PROPERTIES],
+  ][]) {
+    const value = style[property as keyof TextStyle]
+    if (value === undefined) continue
+    const compiled = styleValue(property, value)
+    if (compiled !== undefined) declarations.push(`${fact.cssProperty}:${compiled}`)
+  }
+  return declarations.join(';')
+}
+
 function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
   const rules: string[] = []
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     if (entry.origin !== origin) continue
-    const style = flattenedStyle(name, sheet.textStyles)
-    const declarations: string[] = []
-    for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as [
-      keyof typeof TEXT_STYLE_PROPERTIES,
-      (typeof TEXT_STYLE_PROPERTIES)[keyof typeof TEXT_STYLE_PROPERTIES],
-    ][]) {
-      const value = style[property as keyof TextStyle]
-      if (value === undefined) continue
-      const compiled = styleValue(property, value)
-      if (compiled !== undefined) declarations.push(`${fact.cssProperty}:${compiled}`)
+    const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
+    rules.push(`.segnavia-style-${name}{${declarationsFor(style)}}`)
+    for (const [tag, language] of Object.entries(style.languages ?? {})) {
+      const declarations = declarationsFor(language)
+      const size = String(language.sizeAdjust ?? 100)
+      rules.push(`[data-segnavia-language="${name}:${tag}"]{unicode-bidi:isolate;font-size:${size}%;${declarations}}`)
     }
-    rules.push(`.segnavia-style-${name}{${declarations.join(';')}}`)
   }
   return rules.join('')
 }

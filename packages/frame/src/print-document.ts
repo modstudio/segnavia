@@ -29,6 +29,7 @@ import {
   sharedImpositionPress,
 } from '@segnavia/format'
 import {
+  applyLanguageStyles,
   type HtmlPage,
   isPrintedHtmlPage,
   pageOrPrintedFromInput,
@@ -292,10 +293,9 @@ export function printablePlacementFrame(
   const layout = pagePlacementLayout(page.size, placement, fit)
   const properties = page.print ? printProperties(page.print) : ''
   const padding = layout.inset ? printPadding(placement.bleed) : ''
-  const nonce = options.nonce ?? newNonce()
-  const document = buildFrameDocument(page.html, {
+  const document = buildFrameDocument(applyLanguageStyles(page.html, page), {
     scripts: page.scripts,
-    nonce,
+    nonce: options.nonce ?? newNonce(),
     dir: pageDirection(page),
     lang: page.lang,
     fonts: page.style?.fonts,

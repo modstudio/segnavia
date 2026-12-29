@@ -20,6 +20,7 @@ import { FontRefusedError, fontManifestReferences, refuseMissingFontSource, reso
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
 import { expandFramePage, expandPrintedFramePage, type MotifsOptions } from '@segnavia/frame/motifs'
 import {
+  applyLanguageStyles,
   documentOutlineSource,
   type EstablishedPageDay,
   FontCssRefusedError,
@@ -270,7 +271,6 @@ interface ResolvedPageDocumentOptions extends Pick<RenderOptions, 'origins' | 'c
 }
 
 export function resolvedPageDocument(page: HtmlPage, baseCss: string, options: ResolvedPageDocumentOptions): string {
-  const nonce = options.nonce ?? newNonce()
   let sheets: string[]
   try {
     sheets = frameStyleSheets(page.style, page.brand, baseCss)
@@ -278,9 +278,9 @@ export function resolvedPageDocument(page: HtmlPage, baseCss: string, options: R
     if (error instanceof StyleSheetRefusedError) throw new RenderRefusedError(error.message)
     throw error
   }
-  return frameDocument(page.html, {
+  return frameDocument(applyLanguageStyles(page.html, page), {
     scripts: page.scripts,
-    nonce,
+    nonce: options.nonce ?? newNonce(),
     dir: pageDirection(page),
     lang: page.lang,
     fonts: page.style?.fonts,
