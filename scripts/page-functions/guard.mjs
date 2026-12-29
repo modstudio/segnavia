@@ -14,9 +14,10 @@ const native = Function.prototype.toString
 // A recorded function answers with its own toString and never reaches this one.
 Function.prototype.toString = function () {
   const text = native.call(this)
-  for (const held of found.get(text) ?? []) {
-    unrecorded.add(`${held.binding?.reference ?? this.name} (${path.relative(root, held.file)})`)
-  }
+  if (text.endsWith('{ [native code] }')) return text
+  const held = found.get(text) ?? []
+  for (const { binding, file } of held) unrecorded.add(`${binding?.reference ?? this.name} (${path.relative(root, file)})`)
+  if (held.length === 0) unrecorded.add(`${this.name || 'an unnamed function'} (${text.slice(0, 80)})`)
   return text
 }
 const generated = await generatePageScripts(root)
