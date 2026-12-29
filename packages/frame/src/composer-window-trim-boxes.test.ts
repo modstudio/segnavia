@@ -157,7 +157,7 @@ type AddSpacers = (
   source: SpacerBox,
   actions: string[],
   kept: { source: SpacerBox; clone: SpacerBox }[],
-  reader: (element: SpacerBox) => TrimBoxStyle,
+  reader: (element: SpacerBox, pseudo?: string) => TrimBoxStyle & { content?: string },
 ) => void
 
 function isAddSpacers(value: unknown): value is AddSpacers {
@@ -190,24 +190,39 @@ test('outer spacers use the inner sized stubs on both edges', () => {
 })
 
 test('spacers subtract the laid out padding and collapsed margin before rounding', () => {
-  const kept = { source: new SpacerBox([], 21975.0625, { marginTop: '33.6px' }), clone: new SpacerBox() }
-  const source = new SpacerBox([new SpacerBox(), kept.source], 0, { paddingTop: '93.3333px' })
+  const kept = { source: new SpacerBox([], 21975.0625, { marginTop: '33.7px' }), clone: new SpacerBox() }
+  const source = new SpacerBox([new SpacerBox(), kept.source], 0, { paddingTop: '93.34px' })
   const stub = new SpacerBox()
   new SpacerBox([stub, kept.clone])
   spacerWriter()(source, ['stub', 'keep'], [kept], (element) => ({ ...unstyled, ...element.style }))
-  expect(stub.declarations.get('block-size')).toBe('21848.140625px')
+  expect(stub.declarations.get('block-size')).toBe('21848.046875px')
 })
 
 for (const side of ['Top', 'Bottom'] as const) {
   const order = (children: SpacerBox[]): SpacerBox[] => (side === 'Top' ? children : [...children].reverse())
   const actions = side === 'Top' ? ['stub', 'keep'] : ['keep', 'stub']
-  test(`a hidden child beside generated content gets no ${side} spacer`, () => {
+  const pseudo = side === 'Top' ? '::before' : '::after'
+  const computed = (element: SpacerBox, selector?: string): TrimBoxStyle & { content?: string } => {
+    if (selector === pseudo) return { ...unstyled, content: '"label"', marginTop: '5px', marginBottom: '5px' }
+    return { ...unstyled, ...element.style }
+  }
+  test(`a hidden child gets no ${side} spacer`, () => {
     const kept = { source: new SpacerBox([], 20.796875), clone: new SpacerBox() }
     const hidden = new SpacerBox([], 0, { display: 'none' })
     const stub = new SpacerBox()
     const source = new SpacerBox(order([hidden, kept.source]))
     new SpacerBox(order([stub, kept.clone]))
     spacerWriter()(source, actions, [kept], (element) => ({ ...unstyled, ...element.style }))
-    expect(stub.declarations.has('display')).toBe(false)
+    expect(stub.declarations.size).toBe(0)
+  })
+
+  test(`the ${side} spacer counts only the margin beyond generated content`, () => {
+    const kept = { source: new SpacerBox([], 100), clone: new SpacerBox() }
+    const omitted = new SpacerBox([], 40, { [`margin${side}`]: '12px' })
+    const stub = new SpacerBox()
+    const source = new SpacerBox(order([omitted, kept.source]))
+    new SpacerBox(order([stub, kept.clone]))
+    spacerWriter()(source, actions, [kept], computed)
+    expect(stub.declarations.get('block-size')).toBe('67px')
   })
 }

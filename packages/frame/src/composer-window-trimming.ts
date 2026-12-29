@@ -1,6 +1,6 @@
 import { embedFunction } from '@segnavia/html'
 import { directlyHoldsInlineContent } from './composer-block-containers.ts'
-import { addTrimSpacers, embeddedComposerTrimBoxFunctions } from './composer-window-trim-boxes.ts'
+import { addTrimSpacers, embeddedComposerTrimBoxFunctions, layoutUnitPx } from './composer-window-trim-boxes.ts'
 import {
   separatedTrimmedContent,
   trimListInteger,
@@ -219,7 +219,7 @@ type TrimLines = readonly { top: number; bottom: number }[]
 
 export function sameTrimmedLines(expected: TrimLines, actual: TrimLines): boolean {
   // Even one Chromium layout unit (1/64 px) can move a printed line by a whole pixel.
-  const tolerance = 1 / 128
+  const tolerance = layoutUnitPx() / 2
   return (
     expected.length === actual.length &&
     expected.every((wanted, index) => {

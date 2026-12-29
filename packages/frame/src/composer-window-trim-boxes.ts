@@ -23,9 +23,14 @@ export function trimBlockContainer<Box extends TrimBox<Box>>(element: Box, style
   return !ownText && children.length > 0 && children.every((child) => !styleFor(child).display.startsWith('inline'))
 }
 
+export function layoutUnitPx(): number {
+  return 1 / 64
+}
+
 // Chromium truncates computed lengths to layout units before adding them to box positions.
 function trimLayoutPixels(value: string): number {
-  return Math.trunc((Number.parseFloat(value) || 0) * 64) / 64
+  const unit = layoutUnitPx()
+  return Math.trunc((Number.parseFloat(value) || 0) / unit) * unit
 }
 
 // A block's margin and the margins of the edge children that nothing separates from it collapse into one: the
@@ -97,6 +102,7 @@ function trimCloneStyle(source: Element, clone: Element | undefined, styleFor: S
 // container, so no sibling or child-index selector sees an element the source does not have.
 function sizeTrimStub(stub: Element, size: number): void {
   if (size <= 0 || !(stub instanceof HTMLElement || stub instanceof SVGElement)) return
+  const unit = layoutUnitPx()
   const declarations = [
     ['display', 'block'],
     ['visibility', 'hidden'],
@@ -108,7 +114,7 @@ function sizeTrimStub(stub: Element, size: number): void {
     ['overflow', 'hidden'],
     ['min-block-size', '0'],
     ['max-block-size', 'none'],
-    ['block-size', `${String(Math.round(size * 64) / 64)}px`], // layout positions come in 64ths of a pixel
+    ['block-size', `${String(Math.round(size / unit) * unit)}px`],
   ] as const
   for (const [property, value] of declarations) stub.style.setProperty(property, value, 'important')
 }
@@ -120,7 +126,9 @@ function trimSpacerEdge(source: Element, omitted: Element, side: 'Top' | 'Bottom
   const pseudo = styleFor(source, start ? '::before' : '::after')
   if (pseudo.content && pseudo.content !== 'none' && pseudo.content !== 'normal' && pseudo.display !== 'none') {
     const box = omitted.getBoundingClientRect()
-    const margin = collapsedTrimMargin(omitted, side, (element) => styleFor(element))
+    const facingMargin = start ? pseudo.marginBottom : pseudo.marginTop
+    const generated = pseudo.display === 'block' ? trimLayoutPixels(facingMargin) : 0
+    const margin = Math.max(0, collapsedTrimMargin(omitted, side, (element) => styleFor(element)) - generated)
     return start ? box.top - margin : box.bottom + margin
   }
   const style = styleFor(source)
@@ -143,33 +151,34 @@ export function addTrimSpacers(
   const cloneStyle: TrimCloneStyle<Element> = (original, clone) => trimCloneStyle(original, clone, styleFor)
   const children = Array.from(source.children)
   const hasBox = (child: Element): boolean => styleFor(child).display !== 'none'
-  if (actions[0] === 'stub') {
-    const omitted = children.slice(0, children.indexOf(first.source)).filter(hasBox)
-    const edge = omitted[0]
+  const edges = [
+    { side: 'Top', held: first, stubbed: actions[0] === 'stub' },
+    { side: 'Bottom', held: last, stubbed: actions.at(-1) === 'stub' },
+  ] as const
+  for (const { side, held, stubbed } of edges) {
+    if (!stubbed) continue
+    const start = side === 'Top'
+    const index = children.indexOf(held.source)
+    const run = start ? children.slice(0, index) : children.slice(index + 1)
+    const omitted = run.filter(hasBox)
+    if (!start) omitted.reverse()
+    const outermost = omitted[0]
     const nearest = omitted.at(-1)
-    const stub = nearest && first.clone.parentElement?.children[children.indexOf(nearest)]
-    if (edge && stub) {
-      const top = trimSpacerEdge(source, edge, 'Top', styleFor)
-      const margin = collapsedTrimMargin(first.source, 'Top', cloneStyle, first.clone)
-      sizeTrimStub(stub, first.source.getBoundingClientRect().top - top - margin)
-    }
-  }
-  if (actions.at(-1) === 'stub') {
-    const omitted = children.slice(children.indexOf(last.source) + 1).filter(hasBox)
-    const edge = omitted.at(-1)
-    const nearest = omitted[0]
-    const stub = nearest && last.clone.parentElement?.children[children.indexOf(nearest)]
-    if (edge && stub) {
-      const bottom = trimSpacerEdge(source, edge, 'Bottom', styleFor)
-      const margin = collapsedTrimMargin(last.source, 'Bottom', cloneStyle, last.clone)
-      sizeTrimStub(stub, bottom - last.source.getBoundingClientRect().bottom - margin)
-    }
+    if (!outermost || !nearest) continue
+    const stub = held.clone.parentElement?.children[children.indexOf(nearest)]
+    if (!stub) continue
+    const boundary = trimSpacerEdge(source, outermost, side, styleFor)
+    const margin = collapsedTrimMargin(held.source, side, cloneStyle, held.clone)
+    const box = held.source.getBoundingClientRect()
+    const gap = start ? box.top - boundary : boundary - box.bottom
+    sizeTrimStub(stub, gap - margin)
   }
 }
 
 export function embeddedComposerTrimBoxFunctions(): string {
   return [
     embedFunction('trimBlockContainer', trimBlockContainer),
+    embedFunction('layoutUnitPx', layoutUnitPx),
     embedFunction('trimLayoutPixels', trimLayoutPixels),
     embedFunction('trimSpacerEdge', trimSpacerEdge),
     embedFunction('collapsedTrimMargin', collapsedTrimMargin),
