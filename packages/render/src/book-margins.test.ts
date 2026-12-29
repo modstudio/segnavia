@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { BOOK_PARENT_NAMES, bookParentPages } from '@segnavia/format'
+import { BOOK_PARENT_NAMES, bookParentPages, HeadTemplate } from '@segnavia/format'
+import { resolveRegionHeads } from '@segnavia/frame/composer'
 import { type BookPrintedPagePlan, parseBookFixture } from '@segnavia/html'
 import { bookPlanFolios } from '@segnavia/layout'
 import { continuousMarginVariableValues, marginFactsFor } from './book-margin-facts.ts'
@@ -54,6 +55,27 @@ test('resolves chapter-number on the server margin path', () => {
     [{ name: 'chapter', kind: 'text', from: 'chapter-number', pick: 'first' }],
   )
   expect(facts[0]?.variables?.chapter).toBe('4')
+})
+
+test('resolves and clears kavana on the server margin path', () => {
+  const facts = marginFactsFor(
+    [
+      { id: 'first', kind: 'chapter', division: 'body', kavana: 'Intention' },
+      { id: 'next', kind: 'chapter', division: 'body' },
+    ],
+    new Map([
+      ['first', { page: 1, x: 0, y: 0 }],
+      ['next', { page: 2, x: 0, y: 0 }],
+    ]),
+    2,
+    new Set(),
+    { system: 'arabic', printed: true },
+    [{ name: 'kavana', kind: 'text', from: 'kavana', pick: 'first' }],
+  )
+  expect(facts[0]?.variables?.kavana).toBe('Intention')
+  expect(facts[1]?.variables?.kavana).toBeUndefined()
+  const heads = resolveRegionHeads([HeadTemplate.parse({ name: 'head', parts: [{ variable: 'kavana' }] })], facts[1]?.variables ?? {}, {})
+  expect(heads.head).toBe('')
 })
 
 test('agrees with the layout numbering totals for roman front matter and a Hebrew body', () => {

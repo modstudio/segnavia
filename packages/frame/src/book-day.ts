@@ -11,11 +11,16 @@ type InitialBookView =
   | { kind: 'refused' }
   | { kind: 'deferred' }
 
-function initialBookView(view: BookView, hasSources: boolean, failed?: (reason: unknown) => void): InitialBookView {
+function initialBookView(
+  view: BookView,
+  hasSources: boolean,
+  profile: PreflightProfile,
+  failed?: (reason: unknown) => void,
+): InitialBookView {
   const html = `${view.html}${view.flow ?? ''}`
   if (hasSources || layoutsUsed(html).length > 0) return { kind: 'deferred' }
   try {
-    return { kind: 'ready', prepared: prepareBookViewWithoutSources(view) }
+    return { kind: 'ready', prepared: prepareBookViewWithoutSources(view, profile) }
   } catch (reason) {
     failed?.(reason)
     return { kind: 'refused' }
@@ -38,7 +43,7 @@ async function prepareDatedBookView(
   const layoutScripts = layoutsUsed(html).length > 0 ? await loadLayoutScripts(html) : []
   const prepared =
     !options.motifs && !options.fonts && !options.placements
-      ? prepareBookViewWithoutSources(view)
+      ? prepareBookViewWithoutSources(view, options.profile)
       : await prepareBookView(
           view,
           options.motifs,
@@ -81,7 +86,7 @@ export function startBookViewLoad(
   const accept = async ({ day, view: filled }: { day: AsOfDay; view: BookView }) => {
     if (!options.current()) return
     options.day(day)
-    const initial = initialBookView(filled, Boolean(options.motifs || options.fonts || options.placements), options.failed)
+    const initial = initialBookView(filled, Boolean(options.motifs || options.fonts || options.placements), options.profile, options.failed)
     if (initial.kind === 'refused' || !options.current()) return
     if (initial.kind === 'ready') {
       options.prepared(initial.prepared, filled)
@@ -93,7 +98,12 @@ export function startBookViewLoad(
     options.prepared(result.prepared, filled)
   }
   if (!(resolved instanceof Promise)) {
-    const initial = initialBookView(resolved.view, Boolean(options.motifs || options.fonts || options.placements), options.failed)
+    const initial = initialBookView(
+      resolved.view,
+      Boolean(options.motifs || options.fonts || options.placements),
+      options.profile,
+      options.failed,
+    )
     if (initial.kind === 'refused') {
       options.settled()
       return

@@ -1,4 +1,4 @@
-import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE } from '@segnavia/format'
+import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE, retainOpenerVariable } from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
 import { LABEL_ATTRIBUTE, MARKED_ATTRIBUTE } from './condition-attributes.ts'
 import { parse, serialize } from './sanitize.ts'
@@ -114,5 +114,5 @@ export function resolveEdition(document: Document, edition?: string): Document {
       regions: Object.fromEntries(Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: html(region.html) }])),
     })),
   }
-  return changed.value || !unconditional ? resolved : document
+  return changed.value || !unconditional ? retainOpenerVariable(document, resolved) : document
 }

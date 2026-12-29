@@ -362,7 +362,7 @@ export async function expandFrameBookView(
   day?: AsOfDay,
   profile?: PreflightProfile,
 ): Promise<ExpandedBook<BookView>> {
-  const preflight = profile ? { profile, entries: [] as PreflightEntry[] } : undefined
+  const preflight = profile ? { profile, entries: openerArtworkEntries(view, profile) } : undefined
   const shape = viewShape(expandBookViewLogoMotifs(view))
   const expanded = motifs ? await expandBookShape(shape, motifs, signal, day) : { book: shape.book, fonts: [] }
   return resolveBookShape({ ...expanded, preflight: preflight?.entries ?? [] }, placements, 'screen', signal, pageWidths, day, preflight)

@@ -14,7 +14,7 @@ function addOpener(
   const { opener, title } = entry
   if (!opener || title === undefined) return
   const direction = entry.dir ?? languageDirection(entry.lang) ?? book.dir
-  const dir = (value: string) => resolveDirection(direction, book.lang, value)
+  const dir = (value: string) => resolveDirection(direction, entry.lang ?? book.lang, value)
   const heading = element('h1', { dir: dir(plainText(title)) }, runTextNodes(title))
   const words = [heading]
   if (opener.kavana) {
@@ -24,14 +24,15 @@ function addOpener(
   }
   const src = opener.artwork?.src.trim()
   if (src) {
-    // Both grid items occupy the same cell. The later image paints over the in-flow text.
+    // Both grid items occupy the same cell. The later layer covers the entire in-flow copy.
     const image = element('img', {
       src,
       alt: '',
       style:
-        'grid-area:1/1;inline-size:100%;min-inline-size:0;background:Canvas;' +
+        'display:block;inline-size:100%;min-inline-size:0;' +
         (opener.height ? `block-size:${opener.height};object-fit:contain;` : 'block-size:auto;'),
     })
+    const artwork = element('div', { style: 'grid-area:1/1;min-inline-size:0;background:Canvas;display:grid;align-items:center' }, [image])
     const copy = element('div', { style: 'grid-area:1/1;min-inline-size:0;align-self:center' }, words)
     section.node.children.unshift(
       element(
@@ -40,7 +41,7 @@ function addOpener(
           class: 'segnavia-opener',
           style: 'display:grid;grid-template-columns:minmax(0,1fr);break-inside:avoid;break-after:avoid',
         },
-        [copy, image],
+        [copy, artwork],
       ),
     )
   } else {

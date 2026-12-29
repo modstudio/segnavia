@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { BookOpens } from './book-opens.ts'
 import { closedObject, defined } from './closed-object.ts'
+import { ABSOLUTE_PX, lengthPx } from './css-length.ts'
 import { Direction } from './direction.ts'
 import { NumberingRestart, SectionNumbering } from './folio.ts'
 import { NumberSystem } from './numbering.ts'
@@ -109,10 +110,7 @@ export const SectionOpener = closedObject({
   height: z
     .string()
     .trim()
-    .refine(
-      (value) => /^\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|in|cm|mm|q)$/i.test(value) && Number.parseFloat(value) > 0,
-      'use a positive absolute CSS length such as 40mm for opener.height',
-    )
+    .refine((value) => lengthPx(value, ABSOLUTE_PX) !== undefined, 'use a positive absolute CSS length such as 40mm for opener.height')
     .optional(),
 })
 
@@ -193,6 +191,10 @@ export interface BookDivisions {
 }
 
 /** The canonical reading order for every feature that consumes a book. */
+export function missingOpenerArtworkIds(book: BookDivisions): string[] {
+  return bookSections(book).flatMap(({ entry, id }) => ('opener' in entry && entry.opener && !entry.opener.artwork?.src.trim() ? [id] : []))
+}
+
 export function bookSections(book: BookDivisions): BookSectionEntry[] {
   const sections: BookSectionEntry[] = []
   const walk = (

@@ -11,6 +11,7 @@ export {
 } from './as-of-policy.ts'
 export * from './board-exports.ts'
 export * from './book-exports.ts'
+export { missingOpenerArtworkIds } from './book-section.ts'
 export { type BrandSource, resolveBrand } from './brand.ts'
 export {
   type CatalogFontLoad,
@@ -43,6 +44,7 @@ export {
   coverDigestMaterial,
   digestCoverMaterial,
 } from './cover.ts'
+export { ABSOLUTE_PX, ABSOLUTE_UNITS, lengthPx, parseCssLength } from './css-length.ts'
 export {
   Annotation,
   annotationCueIssues,
@@ -194,6 +196,7 @@ export {
 export * from './motif.ts'
 export { DEFAULT_READING_SPEED, type NarrationPacing, narrationTiming } from './narration-timing.ts'
 export * from './numbering.ts'
+export { retainOpenerVariable } from './opener-variable.ts'
 export {
   type AssetRefusal,
   type AssetRefusalReason,

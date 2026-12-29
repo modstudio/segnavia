@@ -205,6 +205,7 @@ export const BookView = BookShape.pick({
   title: BookShape.shape.title.optional(),
   html: z.string(),
   flow: z.string().optional(),
+  missingOpenerArtwork: z.array(z.string()).optional(),
   pagination: BookViewPagination.optional(),
 })
 export type BookView = z.infer<typeof BookView>
