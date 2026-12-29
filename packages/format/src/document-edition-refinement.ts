@@ -43,8 +43,7 @@ function refineHtmlConditions(location: HtmlLocation, attribute: string, declare
         code: 'custom',
         path: location.path,
         message:
-          `${renderedPath}: ${attribute} names no condition; ` +
-          'name a declared condition or remove the attribute to clear this refusal',
+          `${renderedPath}: ${attribute} names no condition; ` + 'name a declared condition or remove the attribute to clear this refusal',
       })
     }
     for (const name of names) {

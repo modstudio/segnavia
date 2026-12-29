@@ -21,7 +21,7 @@ function keepElement(attributes: Record<string, string>, selection: Selection): 
   const matches = selection.marked.filter(({ name }) => names.includes(name))
   if (matches.length > 0) {
     attributes[MARKED_ATTRIBUTE] = matches.map(({ name }) => name).join(' ')
-    const labels = matches.flatMap(({ label }) => label === undefined ? [] : [label])
+    const labels = matches.flatMap(({ label }) => (label === undefined ? [] : [label]))
     if (labels.length > 0) attributes[LABEL_ATTRIBUTE] = labels.join(', ')
   }
   return true
@@ -46,16 +46,20 @@ function resolveHtml(html: string, selection: Selection): string {
   return serialize(tree)
 }
 
-function resolveNode(node: Document['children'][number], selection: Selection, html: (value: string) => string): Document['children'][number] | undefined {
-  if ('conditions' in node && node.conditions !== undefined && !node.conditions.some((name) => selection.enabled.has(name))) return undefined
+function resolveNode(
+  node: Document['children'][number],
+  selection: Selection,
+  html: (value: string) => string,
+): Document['children'][number] | undefined {
+  if ('conditions' in node && node.conditions !== undefined && !node.conditions.some((name) => selection.enabled.has(name)))
+    return undefined
   const { conditions: _conditions, ...unmarked } = node as typeof node & { conditions?: string[] }
   let next: Document['children'][number] = unmarked
   if (next.type === 'flow') next = { ...next, html: html(next.html) }
   if (next.type === 'part' && next.html !== undefined) next = { ...next, html: html(next.html) }
   if (next.type === 'page') {
     const body = next.body && 'html' in next.body ? { ...next.body, html: html(next.body.html) } : next.body
-    const regions =
-      next.regions && Object.fromEntries(Object.entries(next.regions).map(([name, value]) => [name, html(value)]))
+    const regions = next.regions && Object.fromEntries(Object.entries(next.regions).map(([name, value]) => [name, html(value)]))
     next = { ...next, body, regions }
   }
   if (next.type === 'slide' && 'kind' in next.content && next.content.kind === 'html') {
@@ -105,9 +109,7 @@ export function resolveEdition(document: Document, edition?: string): Document {
     templates: document.templates.map((template) => ({ ...template, html: html(template.html) })),
     parentPages: document.parentPages.map((parent) => ({
       ...parent,
-      regions: Object.fromEntries(
-        Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: html(region.html) }]),
-      ),
+      regions: Object.fromEntries(Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: html(region.html) }])),
     })),
   }
   return changed || !unconditional ? resolved : document

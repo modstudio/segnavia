@@ -123,6 +123,7 @@ test('builds a plain-text line without cloning a DOM range', () => {
     { start: 0, end: 3, wordSpacing: 0, ratio: 0, hyphen: false, forced: false },
     doc,
     {} as Range,
+    {} as Element,
   )
   expect(appended).toEqual([{ data: 'ne ' }])
 })
@@ -167,8 +168,12 @@ test('marks continuation identities while keeping the first clone authoritative'
     new Map([
       ['data-segnavia-composition-identity', '4'],
       ['data-segnavia-composition-variable-value', 'whole value'],
+      ['data-segnavia-label', 'Label'],
     ]),
-    new Map([['data-segnavia-composition-identity', '4']]),
+    new Map([
+      ['data-segnavia-composition-identity', '4'],
+      ['data-segnavia-label', 'Label'],
+    ]),
   ]
   const fragments = attributes.map((held) => ({
     querySelectorAll: () => [
@@ -180,6 +185,8 @@ test('marks continuation identities while keeping the first clone authoritative'
     ],
   })) as unknown as ParentNode[]
   markCompositionContinuations(fragments, COMPOSITION_IDENTITY_ATTRIBUTE, COMPOSITION_CONTINUATION_ATTRIBUTE)
+  expect(attributes[0]?.get('data-segnavia-label')).toBe('Label')
+  expect(attributes[1]?.has('data-segnavia-label')).toBe(false)
   expect(attributes[0]?.get('data-segnavia-composition-variable-value')).toBe('whole value')
   expect(attributes[0]?.has('data-segnavia-composition-continuation')).toBe(false)
   expect(attributes[1]?.has('data-segnavia-composition-continuation')).toBe(true)
@@ -294,7 +301,13 @@ test('keeps browser line boxes for leading and consecutive br but not a trailing
     createDocumentFragment: () => ({ append: (node: unknown) => appended.push(node) }),
     createElement: (name: string) => ({ name }),
   } as unknown as Document
-  lineFragment([], { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true }, doc, {} as Range)
+  lineFragment(
+    [],
+    { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true },
+    doc,
+    {} as Range,
+    {} as Element,
+  )
   expect(appended).toEqual([{ name: 'br' }])
 })
 

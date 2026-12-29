@@ -153,3 +153,13 @@ test('composeParagraphs drops an earlier violation when a changed measure sets c
   compose([held], composedParagraphs, violations, linesFor)
   expect(violations.has(held)).toBe(false)
 })
+
+test('leaves labeled paragraphs to native line breaking', () => {
+  const held = paragraph('aa', () => 40)
+  held.querySelectorAll = (() => [{}]) as unknown as Element['querySelectorAll']
+  const composed = new WeakMap()
+  compose([held], composed, new Map(), () => {
+    throw new Error('generated label width is outside the text tokens')
+  })
+  expect(composed.has(held)).toBe(false)
+})
