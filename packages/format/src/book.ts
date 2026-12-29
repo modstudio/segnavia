@@ -5,6 +5,7 @@ import { refineBookPolicies } from './book-policy-refinement.ts'
 import { BookChapterEntry, BookItem, BookTemplate, bookSections, isPart, isPlacedSection, StructureNumberingLevel } from './book-section.ts'
 import { partDepthIssues } from './book-structure-policy.ts'
 import { closedObject, withoutFields } from './closed-object.ts'
+import { Deliveries } from './delivery.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
 import { HeadTemplates } from './head-template.ts'
@@ -107,6 +108,7 @@ export const BookShape = closedObject({
   headTemplates: HeadTemplates,
   slots: Slots.optional(),
   style: StyleSheet.optional(),
+  deliveries: Deliveries.optional(),
   asOf: AsOf.optional(),
   print: PressGeometry.optional(),
   numbering: closedObject({
@@ -195,6 +197,7 @@ export const BookView = BookShape.pick({
   lang: true,
   scripts: true,
   style: true,
+  deliveries: true,
   limits: true,
   asOf: true,
 }).extend({

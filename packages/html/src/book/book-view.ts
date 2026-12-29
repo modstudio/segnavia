@@ -10,6 +10,7 @@ export function bookViewFromHtml(book: Book, html: string, outline?: OutlineSour
     ...(book.brand === undefined ? {} : { brand: book.brand }),
     ...(book.dir === undefined ? {} : { dir: book.dir }),
     ...(book.lang === undefined ? {} : { lang: book.lang }),
+    ...(book.deliveries === undefined ? {} : { deliveries: book.deliveries }),
     ...(book.style === undefined ? {} : { style: book.style }),
     ...(book.limits === undefined ? {} : { limits: book.limits }),
     ...(book.asOf === undefined ? {} : { asOf: book.asOf }),

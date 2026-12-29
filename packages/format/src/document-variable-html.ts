@@ -55,7 +55,7 @@ function tagAttributes(html: string, start: number): HtmlTag {
   return { attributes, name, next: index }
 }
 
-function nextTagAttributes(html: string, from: number): HtmlTag | undefined {
+export function nextTagAttributes(html: string, from: number): HtmlTag | undefined {
   let start = html.indexOf('<', from)
   while (start >= 0) {
     if (html.startsWith('<!--', start)) {
