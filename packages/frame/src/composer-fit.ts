@@ -1,6 +1,7 @@
 import type { FitStrategy } from '@segnavia/format'
 import { embedFunction, fitList, fittedSlotModes, parseCssLength, readSlotOverflowMarker } from '@segnavia/html'
 import { FIT_SEARCH_HELPER_FUNCTIONS, fitSearch, reduceFitGroups } from '@segnavia/layout'
+import { embeddedPathTextFunctions, isPathSlot } from './bridge-path-fit.ts'
 import { FIT_AXES, fitApplication, fitAxis, fitBounds, fitLimitEntry, fitMeasurements, fitValue } from './composer-fit-policy.ts'
 import { embeddedInkFunctions, fillTemplateRegions, inkExcess } from './composer-page-dom.ts'
 import {
@@ -217,6 +218,7 @@ function fitSourceElementsImplementation(
     finishTemporaryFits?: typeof finishTemporaryFits
     fitElement?: typeof fitElement
     fitMeasurements?: typeof fitMeasurements
+    isPathSlot?: typeof isPathSlot
     reduceFitGroups?: typeof reduceFitGroups
     templateFits?: typeof templateFits
   }
@@ -230,6 +232,8 @@ function fitSourceElementsImplementation(
   )
   const candidates = [...ordinary, ...temporary.map((entry) => entry.fitted)]
   const results = candidates.flatMap((element) => {
+    // The frame bridge fits a slot on a path against the path, which no box measures.
+    if ((shared.isPathSlot ?? isPathSlot)(element)) return []
     const result = (shared.fitElement ?? fitElement)(element, absolutePx)
     return result ? [result] : []
   })
@@ -253,6 +257,7 @@ ${embedFunction('fitBounds', fitBounds)}
 ${embedFunction('fitApplication', fitApplication)}
 ${embedFunction('runStageOnce', runStageOnce)}
 ${embedFunction('fitMeasurements', fitMeasurements)}
+${embeddedPathTextFunctions()}
 ${embedFunction('fitLimitEntry', fitLimitEntry)}
 ${embedFunction('fitList', fitList)}
 ${embedFunction('applyFitStyles', applyFitStyles)}

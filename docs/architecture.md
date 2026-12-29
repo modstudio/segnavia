@@ -2122,6 +2122,36 @@ that still has no box after the laid-out retry budget is `unmeasured`, without
 overriding a measured state for the same key. Browser and server printing consume
 that same report, and an overflowed or unmeasured `refuse` slot prevents output.
 
+**Type on a path.** An author sets a line on any path with SVG's own
+`<text><textPath href="#id">`; the browser shapes and places the letters on
+screen and in the PDF. In InDesign's Type on a Path terms:
+
+| InDesign | In the page |
+| --- | --- |
+| The path | the `<path>` the `textPath` names |
+| Align Center | `dominant-baseline="central"`: the path runs through the middle of the letters, which spaces them evenly on curves |
+| Align Baseline | `dominant-baseline="alphabetic"` |
+| Align Ascender | `dominant-baseline="text-before-edge"` |
+| Align Descender | `dominant-baseline="text-after-edge"` |
+| Start, center and end brackets | `text-anchor` with `startOffset` |
+| Flip | draw the path the other way |
+| Spacing | `letter-spacing` |
+| Overset | the slot overflow marker |
+
+Chrome ignores `text-top` and `text-bottom` on a `textPath`, and does not
+support its `side` attribute. Sharp turns are not tightened automatically;
+`letter-spacing` is the manual remedy. Path text without the overflow marker is
+plain SVG: letters past the end of the path are hidden and nothing is reported.
+
+A slot's overflow marker on path text, on the `text` or its `textPath`, fits the
+computed text length to the length of path the anchor and direction leave from
+`startOffset`, not to a box; the composed-document fit leaves such a slot to the
+bridge for that reason. A line that still overflows, in any mode, is drawn
+whole and reported `overflowed`: the bridge gives it its own copy of the path,
+continued straight along the end tangents, and leaves the authored path as it
+was. A `truncate` slot gets no ellipsis on a path. A reference to anything but a
+`path`, a path with `pathLength` or a path of no length reports `unmeasured`.
+
 **Sideways overflow.** On screen, content that overflows a page sideways is
 clipped at the page edge. Chromium's print path instead shrinks the whole page
 to fit it. A render at a fixed size (a page with a fixed width and height and
