@@ -5,6 +5,7 @@ import {
   type BookView,
   type BrandLogo,
   bookFromDocument,
+  bookSections,
   type DocumentInput,
   type FontReference,
   isDesignedSection,
@@ -331,6 +332,17 @@ export async function expandFrameBookValue(
   profile?: PreflightProfile,
 ): Promise<ExpandedBook<Book>> {
   const preflight = profile ? { profile, entries: [] as PreflightEntry[] } : undefined
+  if (preflight && preflight.profile['opener-artwork'] !== 'off') {
+    for (const { entry, id } of bookSections(book)) {
+      if ('opener' in entry && entry.opener && !entry.opener.artwork?.src.trim()) {
+        preflight.entries.push({
+          check: 'opener-artwork',
+          subject: id,
+          message: 'Section opener has no artwork. Provide opener.artwork.src or turn off opener-artwork for a text opener.',
+        })
+      }
+    }
+  }
   const placementOptions = placements ? { ...placements, report: placementReportWithPreflight(placements.report, preflight) } : placements
   const entriesResolved = await resolveBookEntries(book, placementOptions, purpose, signal, day)
   const shape = bookShape(entriesResolved)

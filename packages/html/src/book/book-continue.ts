@@ -11,6 +11,7 @@ function boundary(section: BuiltSection): ReturnType<typeof element> {
     {
       class: SECTION_BOUNDARY_CLASS,
       'data-segnavia-section-title': title,
+      ...(section.info.kavana ? { 'data-segnavia-kavana': section.info.kavana } : {}),
       ...(section.info.kind === 'chapter' && section.info.number !== undefined
         ? { 'data-segnavia-section-number': section.info.number }
         : {}),

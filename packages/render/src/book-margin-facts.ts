@@ -136,6 +136,7 @@ export function marginFactsFor(
         recordFolio: numbers.recordFolios[documentIndex] ?? undefined,
         recordTotal: owner ? numbers.recordTotals[owner.section.id] : undefined,
         sectionTitle: owner?.section.title,
+        kavana: owner?.section.kavana,
         chapterNumber: owner?.section.number,
         partTitles: owner?.section.parts,
         partNumbers: owner?.section.partNumbers,

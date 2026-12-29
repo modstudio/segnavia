@@ -35,10 +35,11 @@ interface SectionTitleNode {
 type TextVariable = Extract<Variable, { kind: 'text' }>
 
 function isSectionTitleVariable(variable: Variable): variable is TextVariable {
-  return variable.kind === 'text' && ['section-title', 'chapter-number', 'part-title', 'part-number'].includes(variable.from)
+  return variable.kind === 'text' && ['section-title', 'kavana', 'chapter-number', 'part-title', 'part-number'].includes(variable.from)
 }
 
 function sectionTitleValue(variable: TextVariable, titleNode: SectionTitleNode): string {
+  if (variable.from === 'kavana') return titleNode.getAttribute('data-segnavia-kavana') ?? ''
   if (variable.from === 'section-title') return titleNode.getAttribute('data-segnavia-section-title') ?? ''
   if (variable.from === 'chapter-number') return titleNode.getAttribute('data-segnavia-section-number') ?? ''
   if (variable.from !== 'part-title' && variable.from !== 'part-number') return ''

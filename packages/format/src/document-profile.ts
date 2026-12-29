@@ -16,6 +16,7 @@ export const DOCUMENT_PROFILES = {
     topology: 'book',
     pageFields: ['body', 'template', 'regions'],
     sectionFields: [
+      'opener',
       'title',
       'contentsLabel',
       'subtitle',

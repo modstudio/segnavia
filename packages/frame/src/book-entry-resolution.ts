@@ -2,9 +2,12 @@ import {
   type AsOfDay,
   type Book,
   type BookItem,
+  bookSections,
   isPart,
   isPlacedSection,
   type PlacedSection,
+  type PreflightEntry,
+  type PreflightProfile,
   pageOrPrintedFromDocument,
 } from '@segnavia/format'
 import {
@@ -19,6 +22,20 @@ import {
 import type { ResolvedAsset } from './board-policy.ts'
 import { bookPlacementWidth } from './placement-resolution.ts'
 import { escapeHtml } from './svg.ts'
+
+export function openerArtworkEntries(book: Book, profile: PreflightProfile): PreflightEntry[] {
+  if (profile['opener-artwork'] === 'off') return []
+  return bookSections(book).flatMap(({ entry, id }): PreflightEntry[] => {
+    if (!('opener' in entry) || !entry.opener || entry.opener.artwork?.src.trim()) return []
+    return [
+      {
+        check: 'opener-artwork',
+        subject: id,
+        message: 'Section opener has no artwork. Provide opener.artwork.src or turn off opener-artwork for a text opener.',
+      },
+    ]
+  })
+}
 
 const [MEDIA_ATTRIBUTE, PAGE_ATTRIBUTE, BOX_ATTRIBUTE, CROP_ATTRIBUTE] = PLACEMENT_ATTRIBUTES
 

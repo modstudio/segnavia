@@ -1,5 +1,5 @@
 import { Board, type Board as BoardValue } from './board.ts'
-import { Book, type Book as BookValue } from './book.ts'
+import { Book, type Book as BookValue, bookSections } from './book.ts'
 import { defined, withoutFields } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
 import { Document, type DocumentInput, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
@@ -77,6 +77,8 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
   requireKind(document, 'book')
   const projection = documentBookProjection(document)
   const divisions = projection.divisions
+  const variables = document.variables.map(variable)
+  const hasKavana = bookSections(divisions).some(({ entry }) => 'opener' in entry && entry.opener?.kavana)
   const simpleBody = divisions.body.every((entry) => !('name' in entry) && (!('kind' in entry) || entry.kind !== 'contents'))
   const loweredDivisions = {
     frontMatter: divisions.frontMatter,
@@ -103,7 +105,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     parentPages: document.parentPages.map(parentPage),
     parentRules: document.parentRules,
     templates: document.templates.map(template),
-    variables: document.variables.map(variable),
+    variables: hasKavana ? [...variables, { name: 'kavana', kind: 'text', from: 'kavana', pick: 'first' }] : variables,
     headTemplates: document.headTemplates.map(headTemplate),
     notes: document.noteSeries.map(noteSeries),
     numbering: typeof document.numbering === 'object' ? document.numbering : undefined,

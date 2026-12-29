@@ -98,7 +98,26 @@ export const TemplatedSection = closedObject({
 })
 export type TemplatedSection = z.infer<typeof TemplatedSection>
 
+const optionalText = z
+  .string()
+  .transform((value) => (value.trim() ? value : undefined))
+  .optional()
+export const SectionOpener = closedObject({
+  artwork: closedObject({ src: z.string() }).optional(),
+  kavana: optionalText,
+  description: optionalText,
+  height: z
+    .string()
+    .trim()
+    .refine(
+      (value) => /^\+?(?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|pc|in|cm|mm|q)$/i.test(value) && Number.parseFloat(value) > 0,
+      'use a positive absolute CSS length such as 40mm for opener.height',
+    )
+    .optional(),
+})
+
 export const BookSection = closedObject({
+  opener: SectionOpener.optional(),
   html: z.string(),
   ...sectionFields,
 })

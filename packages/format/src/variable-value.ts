@@ -11,6 +11,7 @@ export interface VariablePageFacts {
   recordCount?: number | undefined
   recordFolio?: string | undefined
   recordTotal?: string | undefined
+  kavana?: string | undefined
   sectionTitle?: string | undefined
   chapterNumber?: string | undefined
   partTitles?: Record<string, string> | undefined
@@ -19,6 +20,7 @@ export interface VariablePageFacts {
 }
 
 export function textVariableValue(variable: Extract<Variable, { kind: 'text' }>, facts: VariablePageFacts): string {
+  if (variable.from === 'kavana') return facts.kavana ?? ''
   if (variable.from === 'section-title') return facts.sectionTitle ?? ''
   if (variable.from === 'chapter-number') return facts.chapterNumber ?? ''
   if (variable.from === 'part-title' || variable.from === 'part-number') {

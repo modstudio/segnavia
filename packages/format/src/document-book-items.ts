@@ -82,7 +82,7 @@ function sectionItem(section: Extract<DocumentNode, { type: 'section' }>, divisi
   const flow = section.children.find((node): node is Extract<DocumentNode, { type: 'flow' }> => node.type === 'flow')
   if (flow) {
     const title = section.title ?? flow.title
-    const flowFields = defined({ ...fields, title, html: flow.html })
+    const flowFields = defined({ ...fields, opener: section.opener, title, html: flow.html })
     if (division !== 'body') return flowFields
     if (title === undefined) throw new Error('a body chapter needs a title; provide a section or flow title to clear this refusal')
     const chapterFields = withoutContents(flowFields)
