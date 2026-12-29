@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { Deck, fitPage, Imposition, impose, Page } from '@segnavia/format'
+import { Deck, deckFromDocument, Document, fitPage, Imposition, impose, Page } from '@segnavia/format'
 import { resolvePageHtml } from '@segnavia/html'
 import {
   htmlSlideDocument,
@@ -11,6 +11,23 @@ import {
   printablePaper,
 } from './print-document.ts'
 import { escapeHtml } from './svg.ts'
+
+test('a delivery survives deck lowering and appears before the printed slide text', () => {
+  const document = Document.parse({
+    type: 'document',
+    kind: 'deck',
+    title: 'Deck',
+    settings: { lang: 'he' },
+    deliveries: [{ name: 'quietly', labels: { en: 'Quietly:', he: 'בשקט:' } }],
+    children: [{ type: 'slide', content: { kind: 'html', html: '<p data-segnavia-delivery="quietly">Words.</p>' } }],
+  })
+  const deck = deckFromDocument(document)
+  const content = deck.slides[0]!.content
+  if (!('html' in content)) throw new Error('Expected an HTML slide')
+  expect(htmlSlideDocument(deck, content.html, { nonce: 'known' })).toContain(
+    '<span data-segnavia-delivery-label lang="he" dir="rtl">בשקט:</span> Words.',
+  )
+})
 
 const grid = Imposition.parse({
   paper: { width: 26, height: 26, unit: 'mm' },

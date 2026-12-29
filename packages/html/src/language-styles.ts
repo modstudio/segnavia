@@ -1,4 +1,6 @@
 import {
+  DELIVERY_ATTRIBUTE,
+  DELIVERY_LABEL_ATTRIBUTE,
   type Direction,
   type Document,
   flattenTextStyle,
@@ -187,7 +189,6 @@ function paragraphs(source: Source): Map<string, Paragraph> {
   return result
 }
 
-const deliveryAttribute = 'data-segnavia-delivery'
 
 function nearestLanguage(node: Element): string | undefined {
   for (let current: Element | null = node; current; current = current.parent && isTag(current.parent) ? current.parent : null) {
@@ -210,7 +211,7 @@ function writeDelivery(node: Element, labels: Record<string, string>, documentLa
   if (!selected) return
   if (headingTextBlock(node)) applyBlockDirection(node, direction)
   const [lang, value] = selected
-  const span = element('span', { 'data-segnavia-delivery-label': '', lang, dir: languageDirection(lang) }, [text(value)])
+  const span = element('span', { [DELIVERY_LABEL_ATTRIBUTE]: '', lang, dir: languageDirection(lang) }, [text(value)])
   node.children.unshift(span, text(' '))
   linkChildren(node)
 }
@@ -224,7 +225,7 @@ function writeDeliveries(
   const labels = new Map(deliveries.map((delivery) => [delivery.name, delivery.labels]))
   let changed = false
   for (const node of nodes) {
-    const declared = labels.get(node.attribs[deliveryAttribute] ?? '')
+    const declared = labels.get(node.attribs[DELIVERY_ATTRIBUTE] ?? '')
     if (!declared) continue
     writeDelivery(node, declared, documentLang, direction)
     changed = true
@@ -235,14 +236,15 @@ function writeDeliveries(
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
   const styles = html.includes(textStyleClass('')) ? paragraphs(source) : new Map<string, Paragraph>()
-  const deliveries = html.toLowerCase().includes(deliveryAttribute) ? source.deliveries : undefined
+  const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
   if (!styles.size && !deliveries?.length) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
+  const documentLang = source.lang ?? root?.attribs['lang']
   const rootDir = root?.attribs['dir']?.toLowerCase()
   const direction =
-    rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(root?.attribs['lang'] ?? source.lang ?? ''))
+    rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
   let changed = false
   for (const block of nodes) {
     if (!headingTextBlock(block)) continue
@@ -252,6 +254,6 @@ export function applyLanguageStyles(html: string, source: Source): string {
     applyParagraph(block, paragraph, direction)
     changed = true
   }
-  if (deliveries?.length && writeDeliveries(nodes, deliveries, source.lang ?? root?.attribs['lang'], direction)) changed = true
+  if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
   return changed ? serialize(document) : html
 }
