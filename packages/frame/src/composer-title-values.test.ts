@@ -92,9 +92,13 @@ test('leaves chapter-number empty while resolving part-number on a part opening'
   ])
 })
 
+function kavanaAttribute(value: string | null) {
+  return (name: string) => (name === 'data-segnavia-kavana' ? value : null)
+}
+
 test('kavana clears at the next section boundary', () => {
   const nodes = ['Intention', null].map((value, top) => ({
-    getAttribute: (name: string) => new Map([['data-segnavia-kavana', value]]).get(name) ?? null,
+    getAttribute: kavanaAttribute(value),
     getBoundingClientRect: () => ({ top }),
   }))
   expect(sectionTitleValues([{ name: 'kavana', kind: 'text', from: 'kavana', pick: 'first' }], nodes, [], 0, (top) => top)).toEqual([

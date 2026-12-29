@@ -11,12 +11,9 @@ type InitialBookView =
   | { kind: 'refused' }
   | { kind: 'deferred' }
 
-function initialBookView(
-  view: BookView,
-  hasSources: boolean,
-  profile: PreflightProfile,
-  failed?: (reason: unknown) => void,
-): InitialBookView {
+function initialBookView(view: BookView, options: Parameters<typeof startBookViewLoad>[2]): InitialBookView {
+  const { profile, failed } = options
+  const hasSources = Boolean(options.motifs || options.fonts || options.placements)
   const html = `${view.html}${view.flow ?? ''}`
   if (hasSources || layoutsUsed(html).length > 0) return { kind: 'deferred' }
   try {
@@ -83,12 +80,10 @@ export function startBookViewLoad(
     options.settled()
     return
   }
-  const initialFor = (book: BookView) =>
-    initialBookView(book, Boolean(options.motifs || options.fonts || options.placements), options.profile, options.failed)
   const accept = async ({ day, view: filled }: { day: AsOfDay; view: BookView }) => {
     if (!options.current()) return
     options.day(day)
-    const initial = initialFor(filled)
+    const initial = initialBookView(filled, options)
     if (initial.kind === 'refused' || !options.current()) return
     if (initial.kind === 'ready') {
       options.prepared(initial.prepared, filled)
@@ -100,7 +95,7 @@ export function startBookViewLoad(
     options.prepared(result.prepared, filled)
   }
   if (!(resolved instanceof Promise)) {
-    const initial = initialFor(resolved.view)
+    const initial = initialBookView(resolved.view, options)
     if (initial.kind === 'refused') {
       options.settled()
       return
