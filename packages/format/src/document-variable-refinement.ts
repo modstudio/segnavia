@@ -240,13 +240,13 @@ function refineHeadTemplates(
 
 function sectionDeclarations(document: DocumentVariableSource, declared: Set<string>, ctx: z.RefinementCtx): Set<string> {
   const parts = new Set(document.partNames ?? [])
-  let hasKavana = false
+  const opener = { hasKavana: false }
   if (document.children)
     walkDocumentNodes(document.children, (node) => {
       if (node.type === 'part') parts.add(node.name)
-      if (node.type === 'section' && hasOpenerKavana(node)) hasKavana = true
+      if (node.type === 'section' && hasOpenerKavana(node)) opener.hasKavana = true
     })
-  if (hasKavana) {
+  if (opener.hasKavana) {
     const index = document.variables.findIndex((variable) => variable.name === openerVariable.name)
     if (index >= 0)
       ctx.addIssue({

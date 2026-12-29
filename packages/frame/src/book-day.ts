@@ -83,10 +83,12 @@ export function startBookViewLoad(
     options.settled()
     return
   }
+  const initialFor = (book: BookView) =>
+    initialBookView(book, Boolean(options.motifs || options.fonts || options.placements), options.profile, options.failed)
   const accept = async ({ day, view: filled }: { day: AsOfDay; view: BookView }) => {
     if (!options.current()) return
     options.day(day)
-    const initial = initialBookView(filled, Boolean(options.motifs || options.fonts || options.placements), options.profile, options.failed)
+    const initial = initialFor(filled)
     if (initial.kind === 'refused' || !options.current()) return
     if (initial.kind === 'ready') {
       options.prepared(initial.prepared, filled)
@@ -98,12 +100,7 @@ export function startBookViewLoad(
     options.prepared(result.prepared, filled)
   }
   if (!(resolved instanceof Promise)) {
-    const initial = initialBookView(
-      resolved.view,
-      Boolean(options.motifs || options.fonts || options.placements),
-      options.profile,
-      options.failed,
-    )
+    const initial = initialFor(resolved.view)
     if (initial.kind === 'refused') {
       options.settled()
       return

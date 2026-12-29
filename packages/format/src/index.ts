@@ -11,7 +11,6 @@ export {
 } from './as-of-policy.ts'
 export * from './board-exports.ts'
 export * from './book-exports.ts'
-export { missingOpenerArtworkIds } from './book-section.ts'
 export { type BrandSource, resolveBrand } from './brand.ts'
 export {
   type CatalogFontLoad,
