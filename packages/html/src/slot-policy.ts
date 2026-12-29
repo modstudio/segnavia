@@ -1,8 +1,10 @@
 import {
   isMeasuredSlotFit,
   Refusal,
+  SLOT_LINES_LIMIT,
   type SlotDeclaration,
   type SlotFitState,
+  type SlotLines,
   type SlotReport,
   type SlotState,
   unmeasuredSlotsRefusalMessage,
@@ -59,6 +61,47 @@ export function unmeasuredSlotRefusal(
       : [],
   )
   return unmeasured.length === 0 ? undefined : new UnmeasuredSlotsRefusedError(unmeasured)
+}
+
+/**
+ * The declared slots' path lines across every page measured, in page order. A
+ * page holds its latest measurement only, so measuring it again adds nothing.
+ */
+export function slotLinesAcrossPages(
+  declarations: readonly SlotDeclaration[],
+  pages: ReadonlyMap<number, SlotLines>,
+): SlotLines | undefined {
+  const declared = new Set(declarations.map((slot) => slot.key))
+  const ordered = [...pages].sort(([first], [second]) => first - second)
+  const found = new Map<string, SlotLines[string]>()
+  for (const [, lines] of ordered) {
+    for (const [key, entries] of Object.entries(lines)) {
+      if (declared.has(key)) found.set(key, [...(found.get(key) ?? []), ...entries].slice(0, SLOT_LINES_LIMIT))
+    }
+  }
+  return found.size === 0 ? undefined : Object.fromEntries(found)
+}
+
+/**
+ * The fit merge of one preparation: states by rank, and each page's latest path
+ * lines. It writes the merged report back and hands it to the host.
+ */
+export function slotFitMerger(
+  declarations: readonly SlotDeclaration[],
+  held: { report: SlotReport },
+  host: { report?: ((report: SlotReport) => void) | undefined },
+): (slots: Record<string, SlotFitState>, lines?: SlotLines, page?: number) => SlotReport {
+  const pages = new Map<number, SlotLines>()
+  return (slots, lines, page = 0) => {
+    const report = mergeSlotFitResults(declarations, held.report, slots)
+    pages.set(page, lines ?? {})
+    const found = slotLinesAcrossPages(declarations, pages)
+    if (found) report.lines = found
+    else delete report.lines
+    held.report = report
+    host.report?.(report)
+    return report
+  }
 }
 
 /** Merges measured fit states into filled declared slots; any other state, and any undeclared key, is left as it was. */

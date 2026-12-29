@@ -100,6 +100,7 @@ describe('slot fit bridge', () => {
       clientHeight: 10,
       scrollWidth: 10,
       scrollHeight: 10,
+      closest: () => null,
       getClientRects: () => (waiting ? [] : [{}]),
       getAttribute: (name: string) => (name === 'data-slot-overflow' ? 'role:refuse' : null),
       style: {},
@@ -144,13 +145,37 @@ describe('slot fit bridge', () => {
 
   test('a laid-out document reports unmeasured after the retry budget', async () => {
     const frames: (() => void)[] = []
-    const element = { getClientRects: () => [], getAttribute: () => 'name:refuse', style: {} }
+    const element = { getClientRects: () => [], getAttribute: () => 'name:refuse', closest: () => null, style: {} }
     const run = startSlotFitBridge([element], frames)
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
     for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
       frames.shift()?.()
     await run.settled
     expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'unmeasured' } })
+  })
+
+  test('a box-less copy in the hidden galley source spends no retry', async () => {
+    const measured = {
+      clientWidth: 10,
+      clientHeight: 10,
+      scrollWidth: 10,
+      scrollHeight: 10,
+      getClientRects: () => [{}],
+      getAttribute: () => 'name:refuse',
+      style: {},
+    }
+    const source = (key: string) => ({
+      getClientRects: () => [],
+      getAttribute: () => `${key}:refuse`,
+      closest: () => ({}),
+      style: {},
+    })
+    const frames: (() => void)[] = []
+    const run = startSlotFitBridge([source('name'), source('role'), measured], frames)
+    // No animation frame is run: a counted copy would leave the fit waiting for one.
+    await run.settled
+    expect(frames).toHaveLength(0)
+    expect(run.messages).toContainEqual({ type: MESSAGE.slotFit, slots: { name: 'fit', role: 'unmeasured' } })
   })
 
   test('an unlaid duplicate does not override a measured state', async () => {
@@ -164,7 +189,7 @@ describe('slot fit bridge', () => {
       getAttribute: () => 'name:refuse',
       style: {},
     }
-    const unlaid = { getClientRects: () => [], getAttribute: () => 'name:refuse', style: {} }
+    const unlaid = { getClientRects: () => [], getAttribute: () => 'name:refuse', closest: () => null, style: {} }
     const run = startSlotFitBridge([measured, unlaid], frames)
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
     for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
@@ -181,6 +206,7 @@ describe('slot fit bridge', () => {
       clientHeight: 10,
       scrollWidth: 20,
       scrollHeight: 10,
+      closest: () => null,
       getClientRects: () => (laid ? [{}] : []),
       getAttribute: () => 'name:refuse',
       style: {},

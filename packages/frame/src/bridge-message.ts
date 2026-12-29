@@ -7,12 +7,21 @@ import {
   type PreflightReport,
   SLOT_FIT_STATES,
   SLOT_KEYS_LIMIT,
+  SLOT_LINES_LIMIT,
   type SlotFitState,
+  type SlotLine,
+  type SlotLines,
 } from '@segnavia/format'
 import { boundedFontReportMessage } from './font-load.ts'
 
 export interface FontFailureDetail {
   failures: FontFailure[]
+}
+
+/** What a slot-fit message carries beside its type. */
+interface SlotFitPayload {
+  slots: Record<string, SlotFitState>
+  lines?: SlotLines
 }
 
 interface FrameMessageFields {
@@ -23,6 +32,7 @@ interface FrameMessageFields {
   animated?: boolean
   lengthMs?: number | null
   slots?: Record<string, SlotFitState>
+  lines?: SlotLines
   failures?: FontFailure[]
   report?: PreflightReport
   placement?: string
@@ -92,17 +102,34 @@ function soundPlayMessage(data: Record<string, unknown>, type: string): FrameMes
     : null
 }
 
-export function slotFitMessageData(
-  data: unknown,
-  slotFit = 'segnavia:slot-fit',
-): { type: string; slots: Record<string, SlotFitState> } | null {
+function isSlotLine(value: unknown): value is SlotLine {
+  if (!value || typeof value !== 'object' || !('size' in value) || !('length' in value)) return false
+  const { size, length } = value
+  return [size, length].every((each) => typeof each === 'number' && Number.isFinite(each) && each >= 0)
+}
+
+// A key with a malformed entry is dropped whole, so the entries kept stay in step with their lines.
+function boundSlotLines(value: unknown): SlotLines | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const entries = Object.entries(value)
+  if (entries.length > SLOT_KEYS_LIMIT) return undefined
+  const kept = entries.flatMap(([key, lines]) =>
+    Array.isArray(lines) && lines.length <= SLOT_LINES_LIMIT && lines.every(isSlotLine)
+      ? [[key, lines.map(({ size, length }) => ({ size, length }))] as const]
+      : [],
+  )
+  return kept.length === 0 ? undefined : Object.fromEntries(kept)
+}
+
+export function slotFitMessageData<Type extends string>(data: unknown, slotFit: Type): (SlotFitPayload & { type: Type }) | null {
   if (!data || typeof data !== 'object' || (data as { type?: unknown }).type !== slotFit) return null
   const slots = (data as { slots?: unknown }).slots
   if (!slots || typeof slots !== 'object' || Array.isArray(slots)) return null
   const entries = Object.entries(slots)
   const valid = new Set<unknown>(SLOT_FIT_STATES)
   if (entries.length > SLOT_KEYS_LIMIT || entries.some(([key, state]) => typeof key !== 'string' || !valid.has(state))) return null
-  return { type: slotFit, slots: Object.fromEntries(entries) }
+  const lines = boundSlotLines((data as { lines?: unknown }).lines)
+  return { type: slotFit, slots: Object.fromEntries(entries), ...(lines ? { lines } : {}) }
 }
 
 function presentationMessage(data: Record<string, unknown>, types: MessageTypes): FrameMessage | null {

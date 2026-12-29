@@ -135,9 +135,9 @@ async function printFrame(options: PrintFrameOptions): Promise<void> {
       frames.map((frame) => frame.contentWindow as Window),
       images,
       deadline,
-      (fit) => {
+      (fit, lines, page) => {
         recordSlotFitMeasurements(measured, fit)
-        options.slots.mergeFit(fit)
+        options.slots.mergeFit(fit, lines, page)
       },
       () => slotFitStillPending(options.slots.marked, measured, refuseKeys),
     )

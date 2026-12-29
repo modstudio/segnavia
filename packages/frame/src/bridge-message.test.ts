@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
-import { PREFLIGHT_PRESETS } from '@segnavia/format'
+import { PREFLIGHT_PRESETS, SLOT_KEYS_LIMIT, SLOT_LINES_LIMIT } from '@segnavia/format'
 import { MESSAGE } from './bridge.ts'
-import { dispatchFontFailures, dispatchPreflight, messageFromFrames } from './bridge-message.ts'
+import { dispatchFontFailures, dispatchPreflight, messageFromFrames, slotFitMessageData } from './bridge-message.ts'
 
 const messageTypes = MESSAGE
 
@@ -56,4 +56,16 @@ test('dispatches the shared bubbling and composed preflight event', () => {
   expect(received?.detail).toBe(report)
   expect(received?.bubbles).toBe(true)
   expect(received?.composed).toBe(true)
+})
+
+test('bounds the path lines a slot-fit message carries and drops malformed ones', () => {
+  const line = { size: 18, length: 90.5 }
+  const read = (lines: unknown) => slotFitMessageData({ type: MESSAGE.slotFit, slots: { name: 'fit' }, lines }, MESSAGE.slotFit)
+  expect(read({ name: [{ ...line, extra: 'x' }], role: [line, { size: -1, length: 2 }], bio: [{ size: 1 }] })?.lines).toEqual({
+    name: [line],
+  })
+  expect(read({ name: Array.from({ length: SLOT_LINES_LIMIT + 1 }, () => line) })).not.toHaveProperty('lines')
+  const keys = Array.from({ length: SLOT_KEYS_LIMIT + 1 }, (_, index) => [`k${String(index)}`, [line]])
+  expect(read(Object.fromEntries(keys))).not.toHaveProperty('lines')
+  expect(read([line])).toEqual({ type: MESSAGE.slotFit, slots: { name: 'fit' } })
 })

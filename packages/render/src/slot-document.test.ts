@@ -22,3 +22,15 @@ test('a deck document slot view groups each slide and reads fit results merged t
   expect(view.report.slots.name).toBe('overflowed')
   expect(slots.report.slots.name).toBe('overflowed')
 })
+
+test('one group holding every page maps each local page to its own job page', async () => {
+  const slots = await prepareSlots([{ key: 'name', label: 'Name', type: 'text', required: false, overflow: 'shrink', minSize: 6 }], {
+    fill: { id: 'host', values: { name: 'Mina' } },
+  })
+  for (let page = 0; page < 4; page++) slots.apply('<p data-slot-value="name">Name</p>')
+  const line = (size: number) => ({ name: [{ size, length: size }] })
+  // A continuous book measures front and body apart, each numbering its pages from zero.
+  slotsForDocument(slots, [[0, 1]]).mergeFit({ name: 'fit' }, line(2), 1)
+  slotsForDocument(slots, [[2, 3]]).mergeFit({ name: 'fit' }, line(4), 1)
+  expect(slots.report.lines).toEqual({ name: [...line(2).name, ...line(4).name] })
+})

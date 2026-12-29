@@ -1,4 +1,4 @@
-import type { SlotDeclaration, SlotFitState, SlotReport } from '@segnavia/format'
+import type { SlotDeclaration, SlotFitState, SlotLines, SlotReport } from '@segnavia/format'
 
 export interface PreparedSlots {
   declarations: SlotDeclaration[]
@@ -8,5 +8,6 @@ export interface PreparedSlots {
   /** The measurement marks owned by each frame, in application order. */
   frames: readonly ReadonlyMap<string, number>[]
   apply(html: string, scope?: { recordSlots?: readonly string[] }): string
-  mergeFit(slots: Record<string, SlotFitState>): SlotReport
+  /** Merges one page's fit message; `page` is its place in document order. */
+  mergeFit(slots: Record<string, SlotFitState>, lines?: SlotLines, page?: number): SlotReport
 }

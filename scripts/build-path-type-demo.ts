@@ -1,8 +1,8 @@
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { bookFromDocument, type DocumentInput, type Fill, PREFLIGHT_PRESETS, type SlotDeclarationInput } from '@segnavia/format'
 import { bookValueDocument } from '@segnavia/frame/book-document'
-import { newNonce } from '@segnavia/frame/bridge'
+import { frameDocument, newNonce } from '@segnavia/frame/bridge'
 import { parseDocument } from '@segnavia/html'
 import { filledBook, type Renderer } from '@segnavia/render'
 import { fixtureIds } from './build-book-fixture-ids.ts'
@@ -23,6 +23,28 @@ const lines = [
 ] as const
 
 export const pathTypeKeys = lines.map((line) => line.key)
+
+// Names centred by their ink: bare and pointed, with and without lamed, and mixed, on a top and a bottom arc.
+export const inkNames = ['דוד בן ישראל', 'שָׁלוֹם', 'דָּוִד', 'שלום', 'Ari אָרִי Kim']
+// Two shallow circles, over and under their centres, so how far ink lies from a path is its distance from the centre.
+export const inkArcs = [
+  { d: 'M40 200A1200 1200 0 0 1 760 200', centre: 1344.7, radius: 1200, outward: 1 },
+  { d: 'M40 100A1200 1200 0 0 0 760 100', centre: -1044.7, radius: 1200, outward: -1 },
+]
+
+/** One arc per name and side, each name marked on its `textPath`; the face is the fixture's Noto Serif Hebrew. */
+export function inkCenterHtml(font: string): string {
+  const rows = inkArcs.flatMap(({ d }, arc) =>
+    inkNames.map((name, index) => {
+      const id = `ink-${String(arc)}-${String(index)}`
+      const line = `<textPath href="#${id}" startOffset="50%" data-path-align="ink-center">${name}</textPath>`
+      const drawn = `<path id="${id}" d="${d}" fill="none"/><text text-anchor="middle" dominant-baseline="central">${line}</text>`
+      return `<svg width="800" height="300" style="display:block;font:96px Ink,serif;fill:#000">${drawn}</svg>`
+    }),
+  )
+  const style = `@font-face{font-family:Ink;src:url(data:font/ttf;base64,${font})}body{margin:0;background:#fff}`
+  return `<!doctype html><html><head><style>${style}</style></head><body>${rows.join('')}</body></html>`
+}
 
 function drawnLine(line: (typeof lines)[number]): string {
   const id = 'shape' in line ? line.shape : line.key
@@ -95,7 +117,8 @@ function buildPathTypeDemo(site: string): void {
       import './segnavia.js'
       await customElements.whenDefined('segnavia-page')
       const element = document.getElementById('path-type')
-      element.slots = { fill: ${JSON.stringify(pathTypeFill)}, report: report => { window.pathTypeReport = report.slots } }
+      const report = ({ slots, lines }) => { window.pathTypeReport = slots; window.pathTypeSizes = lines }
+      element.slots = { fill: ${JSON.stringify(pathTypeFill)}, report }
       element.page = ${JSON.stringify(pathTypePage)}
     </script></body></html>`,
   )
@@ -113,8 +136,32 @@ async function buildPathTypePdf(renderer: Renderer, output: string, site: string
       }
     },
   })
+  await buildInkCenter(renderer, output, site)
   writeFileSync(path.join(output, 'path-type.pdf'), pdf)
   writeFileSync(path.join(site, 'path-type-print.json'), JSON.stringify(lines))
+}
+
+/** The marked names with no slot, so the server PDF holds only ink centring, and their baselines there. */
+async function buildInkCenter(renderer: Renderer, output: string, site: string): Promise<void> {
+  const font = readFileSync(path.join(import.meta.dirname, '../fixtures/hebrew-notice/NotoSerifHebrew-Regular.ttf')).toString('base64')
+  const html = inkCenterHtml(font)
+  writeFileSync(path.join(site, 'path-ink.html'), bookInkFrame(html))
+  let printed: PathTypeLine[] = []
+  const pdf = await renderer.pagePdf(
+    { type: 'document', kind: 'page', size: { width: 800, height: 3000 }, children: [{ type: 'page', body: { html } }] },
+    {
+      beforeOutput: async (tab) => {
+        printed = await tab.evaluate(readPathTypeLines)
+      },
+    },
+  )
+  writeFileSync(path.join(output, 'path-ink.pdf'), pdf)
+  writeFileSync(path.join(site, 'path-ink-print.json'), JSON.stringify(printed))
+}
+
+/** The same document as a host previews it: in a sandboxed frame with the bridge. */
+function bookInkFrame(html: string): string {
+  return frameDocument(html, { scripts: 'refuse', nonce: newNonce() })
 }
 
 // A paginated book takes filled slots and composes copies of its source, so each
