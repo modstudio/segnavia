@@ -17,7 +17,7 @@ import {
   structureNumbers,
   type TemplatedSection,
 } from '@segnavia/format'
-import type { Document } from 'domhandler'
+import type { Document, Element } from 'domhandler'
 import { elements, parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
@@ -145,8 +145,8 @@ function appendTemplated(
 function columnsValueOk(value: string, node: Element): boolean {
   if (!/^[0-9]+$/.test(value)) return false
   const count = Number(value)
-  if (count >= BOOK_COLUMN_MIN && count <= BOOK_COLUMN_MAX) return true
-  return count <= 6 && count > 4 && elements(node.children).some((child) => child.attribs['data-segnavia-role'] === 'direction')
+  const maximum = elements(node.children).some((child) => child.attribs['data-segnavia-role'] === 'direction') ? 6 : BOOK_COLUMN_MAX
+  return count >= BOOK_COLUMN_MIN && count <= maximum
 }
 
 function columnIssues(section: BuiltSection): string[] {

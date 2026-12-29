@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { appendSlotOversetEntries, boundPreflightReport, PREFLIGHT_PRESETS, type PreflightEntry, preflightRefusal } from '@segnavia/format'
 import { pageIndexForTarget } from '@segnavia/layout'
 import { composerScript } from './composer.ts'
+import { unevenDirectionStacks } from './composer-directions.ts'
 import { mergeRegionFact } from './composer-fill-policy.ts'
 import {
   appendHjViolationEntries,
@@ -52,7 +53,7 @@ test('waits for slot fit before publishing its one report', () => {
     { parent: { postMessage: (message: unknown) => posted.push(message) }, segnaviaSlotFit: (done: typeof fitted) => (fitted = done) },
     {
       documentElement: { setAttribute: () => {} },
-      querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [],
+      querySelectorAll: (selector: string) => (selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : []),
     },
     mergeRegionFact,
     [],
@@ -92,7 +93,10 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
       parent: { postMessage: (message: { report?: import('@segnavia/format').PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
-    { documentElement: { setAttribute: () => {} }, querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [] },
+    {
+      documentElement: { setAttribute: () => {} },
+      querySelectorAll: (selector: string) => (selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : []),
+    },
     mergeRegionFact,
     [],
   ) as (plan: { pages: unknown[] }, flows: unknown[], done: () => void) => void
@@ -127,7 +131,10 @@ test('measures slot coverage without reporting slot overset when that check is o
       parent: { postMessage: (message: { report?: import('@segnavia/format').PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
-    { documentElement: { setAttribute: () => {} }, querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [] },
+    {
+      documentElement: { setAttribute: () => {} },
+      querySelectorAll: (selector: string) => (selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : []),
+    },
     mergeRegionFact,
     [],
   ) as (plan: { pages: unknown[] }, flows: unknown[], done: () => void) => void
@@ -166,7 +173,7 @@ test('embedded surface preflight reports an unmeasured refuse mark under strict'
     (message: { report: import('@segnavia/format').PreflightReport }) => posted.push(message),
     {
       documentElement: { setAttribute: () => {} },
-      querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [],
+      querySelectorAll: (selector: string) => (selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : []),
     },
     {},
   ) as (slots: Record<string, string>, failures: unknown[]) => void
@@ -309,4 +316,16 @@ test('does not collect H&J entries when the profile turns the check off', () => 
   expect(composerScript(JSON.stringify({ preflight: { ...PREFLIGHT_PRESETS.default, 'hj-violations': 'off' } }))).toContain(
     "if(config.preflight&&config.preflight['hj-violations']!=='off')appendHjViolationEntries",
   )
+})
+
+test('balances direction stacks only above the declared height ratio', () => {
+  expect(unevenDirectionStacks([20, 40, 30], 2)).toBe(false)
+  expect(unevenDirectionStacks([20, 41, 30], 2)).toBe(true)
+  expect(unevenDirectionStacks([0, 40], 2)).toBe(true)
+  expect(unevenDirectionStacks([0, 0], 2)).toBe(false)
+})
+
+test('empty directions block the default profile and respect an explicit override', () => {
+  expect(PREFLIGHT_PRESETS.default['empty-direction']).toBe('error')
+  expect(PREFLIGHT_PRESETS.off['empty-direction']).toBe('off')
 })

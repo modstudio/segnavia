@@ -19,6 +19,7 @@ import {
 import { embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
 import { type AuthorColumnRun, type Box, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
+import { balanceUnevenDirections, unevenDirectionStacks } from './composer-directions.ts'
 
 export { authorColumnCount, authorColumnGap, authorColumnWidth, uniformTransformScale } from './composer-column-geometry.ts'
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
@@ -172,8 +173,9 @@ export function prepareFlowColumnContainers(
   flow: Element,
   width: number,
   pageGap: number,
-  context: { records: AuthorColumnGeometry[]; styles: ComputedStyles },
+  context: { records: AuthorColumnGeometry[]; styles: ComputedStyles; fontsReady?: boolean },
 ): void {
+  if (context.fontsReady) balanceUnevenDirections(flow)
   const { records, styles } = context
   for (const block of flow.children) {
     const columnsAttribute = block.getAttribute('data-columns')
@@ -298,6 +300,8 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('prepareColumnContainer', prepareColumnContainer),
       embedFunction('authorColumnCandidate', authorColumnCandidate),
       embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
+      embedFunction('unevenDirectionStacks', unevenDirectionStacks),
+      embedFunction('balanceUnevenDirections', balanceUnevenDirections),
       embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
       embedFunction('recordAuthorColumnGeometry', recordAuthorColumnGeometry),
       embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),

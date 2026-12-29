@@ -4,8 +4,7 @@ import { BookMode, BookPage, BookShape } from './book.ts'
 import { closedObject, includes } from './closed-object.ts'
 import { DeckShape } from './deck.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
-import { DirectionLayout, DirectionTypes, refineDirections } from './document-directions.ts'
-import { refineDocumentEditions } from './document-edition-refinement.ts'
+import { directionFields, refinePassages } from './document-directions.ts'
 import { refineUnsupportedDocumentFields } from './document-field-refinement.ts'
 import { definitionCollections, documentStructuralFields } from './document-fields.ts'
 import { type DocumentParseOptions, type IdentifiedDocument, identifyDocument } from './document-identity.ts'
@@ -117,8 +116,7 @@ export const DocumentShape = closedObject({
     .superRefine((editions, ctx) => {
       refineLibraryNames('edition', editions, ctx)
     }),
-  directionTypes: DirectionTypes.optional(),
-  directionLayout: DirectionLayout.optional(),
+  ...directionFields,
   defaultEdition: z.string().optional(),
 })
 
@@ -284,8 +282,7 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
   refineRootFields(document, profile, ctx)
   refineDocumentNodes(document, profile, ctx)
   refineDefinitions(document, profile, ctx)
-  refineDocumentEditions(document, ctx)
-  refineDirections(document, ctx)
+  refinePassages(document, ctx)
   refineUnsupportedDocumentFields(document, ctx)
   refineDocumentVariables({ ...document, lang: document.settings?.lang }, ctx)
   refineProfileShape(document, profile, ctx)
@@ -295,7 +292,6 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
 
 export type DocumentInput = z.input<typeof DocumentSchema>
 export type Document = IdentifiedDocument<z.infer<typeof DocumentSchema>>
-export type { DocumentParseOptions }
 
 export const DocumentField = DocumentSchema.transform((document) => identifyDocument(document))
 
@@ -321,4 +317,4 @@ export const Document: DocumentSchemaWithIds = Object.assign(DocumentSchema, {
     }
   },
 })
-export type { DocumentKind }
+export type { DocumentKind, DocumentParseOptions }

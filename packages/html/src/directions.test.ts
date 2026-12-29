@@ -32,14 +32,14 @@ test('stacks items by declaration order and keeps markers isolated in RTL', () =
   const html = item('thought', 'one') + ' \n<!-- gap -->' + item('do', 'two') + item('thought', 'three')
   const nodes = rendered(Document.parse({ ...input(html), directionLayout: { unevenLimit: 2 } }))
   const table = nodes.find((node) => node.name === 'table')
-  expect(table?.attribs.role).toBe('presentation')
+  expect(table?.attribs['role']).toBe('presentation')
   expect(table?.attribs['data-segnavia-uneven-limit']).toBe('2')
   expect(nodes.filter((node) => node.name === 'td')).toHaveLength(2)
   const blocks = nodes.filter((node) => node.name === 'p')
   expect(blocks.map((node) => node.attribs['data-segnavia-type'])).toEqual(['do', 'thought', 'thought'])
-  expect(blocks[0]?.attribs.dir).toBe('rtl')
-  expect(blocks[0]?.attribs.class).toBe('segnavia-style-detail')
-  expect(nodes.find((node) => node.name === 'bdi')?.attribs.dir).toBe('rtl')
+  expect(blocks[0]?.attribs['dir']).toBe('rtl')
+  expect(blocks[0]?.attribs['class']).toBe('segnavia-style-detail')
+  expect(nodes.find((node) => node.name === 'bdi')?.attribs['dir']).toBe('rtl')
 })
 
 test('uses the surviving edition for sets and checks empty inline content before the marker', () => {
@@ -62,9 +62,18 @@ test('uses the surviving edition for sets and checks empty inline content before
 
 test('centres singles, balances one type and honours a wrapping stack override', () => {
   const single = item('do', 'a')
-  expect(rendered(Document.parse(input(single)))[0]?.attribs.style).toContain('text-align:center')
+  expect(rendered(Document.parse(input(single)))[0]?.attribs['style']).toContain('text-align:center')
   expect(rendered(Document.parse(input(single + single)))[0]?.attribs['data-columns']).toBe('2')
   const stack = rendered(Document.parse(input('<div data-columns="1">' + single + item('thought', 'b') + '</div>')))
   expect(stack.some((node) => node.name === 'table')).toBe(false)
   expect(stack[0]?.attribs['data-columns']).toBeUndefined()
+})
+
+test('balances excess types in declaration order and allows centering to be disabled', () => {
+  const html = item('action', 'one') + item('thought', 'two') + item('do', 'three')
+  const nodes = rendered(Document.parse({ ...input(html), directionLayout: { columns: 2 } }))
+  expect(nodes[0]?.attribs['data-columns']).toBe('2')
+  expect(nodes.filter((node) => node.name === 'p').map((node) => node.attribs['data-segnavia-type'])).toEqual(['do', 'thought', 'action'])
+  const single = rendered(Document.parse({ ...input(item('do', 'one')), directionLayout: { centerWhenSingle: false } }))
+  expect(single[0]?.attribs['style']).toBeUndefined()
 })
