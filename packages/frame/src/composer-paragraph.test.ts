@@ -9,13 +9,7 @@ import {
   setParagraphVariableValue,
 } from './composer-paragraph.ts'
 import { contentInlineSize } from './composer-paragraph-box.ts'
-import {
-  COMPOSITION_CONTINUATION_ATTRIBUTE,
-  COMPOSITION_IDENTITY_ATTRIBUTE,
-  lineFragment,
-  markCompositionContinuations,
-  removeContinuationIds,
-} from './composer-paragraph-dom.ts'
+import { lineFragment, removeContinuationIds } from './composer-paragraph-dom.ts'
 import { appendTextTokens } from './composer-paragraph-measure.ts'
 
 function tokens(text: string, width = 5): ParagraphToken[] {
@@ -121,8 +115,7 @@ test('builds a plain-text line without cloning a DOM range', () => {
       { kind: 'space', text: ' ', width: 1, node: text, start: 3, end: 4 },
     ],
     { start: 0, end: 3, wordSpacing: 0, ratio: 0, hyphen: false, forced: false },
-    doc,
-    {} as Range,
+    { doc, range: {} as Range, paragraph: null },
   )
   expect(appended).toEqual([{ data: 'ne ' }])
 })
@@ -160,29 +153,6 @@ test('removes an id from continuation clones only', () => {
   })) as unknown as ParentNode[]
   removeContinuationIds(fragments)
   expect(elements.map((held) => held.id)).toEqual(['chapter', '', 'note'])
-})
-
-test('marks continuation identities while keeping the first clone authoritative', () => {
-  const attributes = [
-    new Map([
-      ['data-segnavia-composition-identity', '4'],
-      ['data-segnavia-composition-variable-value', 'whole value'],
-    ]),
-    new Map([['data-segnavia-composition-identity', '4']]),
-  ]
-  const fragments = attributes.map((held) => ({
-    querySelectorAll: () => [
-      {
-        getAttribute: (name: string) => held.get(name) ?? null,
-        removeAttribute: (name: string) => held.delete(name),
-        setAttribute: (name: string, value: string) => held.set(name, value),
-      },
-    ],
-  })) as unknown as ParentNode[]
-  markCompositionContinuations(fragments, COMPOSITION_IDENTITY_ATTRIBUTE, COMPOSITION_CONTINUATION_ATTRIBUTE)
-  expect(attributes[0]?.get('data-segnavia-composition-variable-value')).toBe('whole value')
-  expect(attributes[0]?.has('data-segnavia-composition-continuation')).toBe(false)
-  expect(attributes[1]?.has('data-segnavia-composition-continuation')).toBe(true)
 })
 
 test('keeps embedded paragraph function names after minification', async () => {
@@ -294,7 +264,11 @@ test('keeps browser line boxes for leading and consecutive br but not a trailing
     createDocumentFragment: () => ({ append: (node: unknown) => appended.push(node) }),
     createElement: (name: string) => ({ name }),
   } as unknown as Document
-  lineFragment([], { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true }, doc, {} as Range)
+  lineFragment(
+    [],
+    { start: 0, end: 0, wordSpacing: 0, ratio: 0, hyphen: false, forced: true, blank: true },
+    { doc, range: {} as Range, paragraph: null },
+  )
   expect(appended).toEqual([{ name: 'br' }])
 })
 

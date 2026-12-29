@@ -430,19 +430,37 @@ internal value has no id.
 ### Editions
 
 A Document declares named conditions in `conditions` and named editions in
-`editions`. Each edition lists the conditions that are on, and `defaultEdition`
-is required when conditions are declared. HTML marks a block or inline range
-with `data-segnavia-condition="name name"`; page, section, division, part and
-placed nodes use `conditions: string[]`. A marked item is kept when any named
-condition is on. `Document.parse` refuses a marker or node that names an
-undeclared condition, and a marker that names none.
+`editions`. Each edition turns on the names in `conditions` and `marked`.
+Either list can be empty. A name in both lists is marked. A Document with
+conditions requires `defaultEdition`.
 
-`resolveEdition` removes hidden nodes and elements and strips the markers before
-contents, outline, notes, folios or pagination run. It refuses an edition the
-document does not declare. The removed element is exact:
-authors put an adjoining space inside a conditional inline range when that space
-should disappear with it. Kept text retains its own `dir` and `lang`; removing a
-whole element leaves no directional isolate behind.
+HTML uses `data-segnavia-condition="name name"` on a block or inline range.
+Any active name keeps the element. Nesting requires each enclosing condition
+to match. Any active name in `data-segnavia-condition-except` removes the
+element even when an inclusion matches. An exception alone keeps the element
+until a listed name is active. Page, section, division, part and placed nodes
+use `conditions: string[]`. A marked name keeps a matching node without adding
+a mark to its content. `Document.parse` refuses undeclared references and
+empty HTML condition lists.
+
+`resolveEdition` removes hidden content and strips the source markers before
+contents, outline, notes, folios and pagination. It refuses an unknown edition.
+Authors put an adjoining space inside a conditional inline range when that
+space should disappear with it. Kept text retains its own `dir` and `lang`.
+
+The resolver strips authored `data-segnavia-marked` and `data-segnavia-label`
+values. On each retained HTML element it writes matching marked names in
+declaration order, separated by spaces, to `data-segnavia-marked`. It joins
+their optional condition labels in the same order with a comma and space.
+Only elements with a label receive `data-segnavia-label`. A host style can
+shade a passage with `[data-segnavia-marked~="shabbos"]` and print the label
+once at its start with `[data-segnavia-label]::before{content:attr(data-segnavia-label)}`.
+The library supplies no appearance.
+
+The paragraph composer preserves inline ancestors across line breaks and
+keeps ids and labels on the first piece. Paragraphs with a label on the
+paragraph or a descendant use native line breaking so generated content
+participates in measurement. Page windows clip the resulting line boxes.
 
 Browser player, stage, page, thumbnail, document, paper, printed-pages and board
 elements accept `edition` as a property and attribute and resolve it before

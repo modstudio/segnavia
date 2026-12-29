@@ -3,7 +3,7 @@ import { composeParagraphs, type ParagraphLine } from './composer-paragraph.ts'
 
 const spacing = { minimum: 80, desired: 100, maximum: 120 }
 
-function paragraph(text: string, width: () => number): Element {
+function paragraph(text: string, width: () => number, labeled = false): Element {
   const held = {
     nodeType: 1,
     childElementCount: 0,
@@ -12,7 +12,7 @@ function paragraph(text: string, width: () => number): Element {
     getBoundingClientRect: () => ({ width: width(), height: 20 }),
     getAttribute: () => null,
     closest: () => null,
-    querySelectorAll: () => [],
+    querySelectorAll: () => (labeled ? [{}] : []),
     hasAttribute: () => false,
     setAttribute: () => undefined,
     removeAttribute: () => undefined,
@@ -152,4 +152,13 @@ test('composeParagraphs drops an earlier violation when a changed measure sets c
   measure = 100
   compose([held], composedParagraphs, violations, linesFor)
   expect(violations.has(held)).toBe(false)
+})
+
+test('leaves labeled paragraphs to native line breaking', () => {
+  const held = paragraph('aa', () => 40, true)
+  const composed = new WeakMap<Element, { children: Node[]; inlineSize: number }>()
+  compose([held], composed, new Map(), () => {
+    throw new Error('generated label width is outside the text tokens')
+  })
+  expect(composed.has(held)).toBe(false)
 })

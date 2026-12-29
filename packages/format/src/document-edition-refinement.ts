@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { renderIssuePath } from './closed-object.ts'
+import { CONDITION_ATTRIBUTE, conditionNames, EXCEPT_ATTRIBUTE } from './condition-attributes.ts'
 import { contentHtml, dataAttributeValues, type HtmlLocation, htmlValues } from './document-html.ts'
 import { walkDocumentNodes } from './document-node-refinement.ts'
 import type { DocumentNode } from './document-nodes.ts'
@@ -8,7 +9,7 @@ import type { ParentPageNode, TemplateNode } from './document-nodes-book.ts'
 interface EditionDocument {
   children: DocumentNode[]
   conditions: { name: string }[]
-  editions: { name: string; conditions: string[] }[]
+  editions: { name: string; conditions: string[]; marked?: string[] | undefined }[]
   defaultEdition?: string | undefined
   parentPages: ParentPageNode[]
   templates: TemplateNode[]
@@ -16,10 +17,6 @@ interface EditionDocument {
 
 function unknownConditionIssue(subject: string, name: string): string {
   return `${subject} names unknown condition ${JSON.stringify(name)}; declare it or remove the reference to clear this refusal`
-}
-
-function conditionNames(value: string): string[] {
-  return value.trim() === '' ? [] : value.trim().split(/\s+/)
 }
 
 function editionHtml(document: EditionDocument): HtmlLocation[] {
@@ -34,17 +31,16 @@ function editionHtml(document: EditionDocument): HtmlLocation[] {
   ]
 }
 
-function refineHtmlConditions(location: HtmlLocation, declared: ReadonlySet<string>, ctx: z.RefinementCtx): void {
+function refineHtmlConditions(location: HtmlLocation, attribute: string, declared: ReadonlySet<string>, ctx: z.RefinementCtx): void {
   const renderedPath = renderIssuePath(location.path)
-  for (const marker of dataAttributeValues(location.html, 'data-segnavia-condition')) {
+  for (const marker of dataAttributeValues(location.html, attribute)) {
     const names = conditionNames(marker)
     if (names.length === 0) {
+      const subject = `${renderedPath}: ${attribute}`
       ctx.addIssue({
         code: 'custom',
         path: location.path,
-        message:
-          `${renderedPath}: data-segnavia-condition names no condition; ` +
-          'name a declared condition or remove the attribute to clear this refusal',
+        message: `${subject} names no condition; name a declared condition or remove the attribute to clear this refusal`,
       })
     }
     for (const name of names) {
@@ -52,7 +48,7 @@ function refineHtmlConditions(location: HtmlLocation, declared: ReadonlySet<stri
       ctx.addIssue({
         code: 'custom',
         path: location.path,
-        message: `${renderedPath}: ${unknownConditionIssue('data-segnavia-condition', name)}`,
+        message: `${renderedPath}: ${unknownConditionIssue(attribute, name)}`,
       })
     }
   }
@@ -78,15 +74,17 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     })
   }
   document.editions.forEach((edition, index) => {
-    edition.conditions.forEach((name, conditionIndex) => {
-      if (!declared.has(name)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['editions', index, 'conditions', conditionIndex],
-          message: unknownConditionIssue(`edition ${JSON.stringify(edition.name)}`, name),
-        })
-      }
-    })
+    for (const field of ['conditions', 'marked'] as const) {
+      edition[field]?.forEach((name, conditionIndex) => {
+        if (!declared.has(name)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['editions', index, field, conditionIndex],
+            message: unknownConditionIssue(`edition ${JSON.stringify(edition.name)}`, name),
+          })
+        }
+      })
+    }
   })
   walkDocumentNodes(document.children, (node, path) => {
     if (!('conditions' in node) || node.conditions === undefined) return
@@ -96,6 +94,7 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     })
   })
   for (const location of editionHtml(document)) {
-    refineHtmlConditions(location, declared, ctx)
+    refineHtmlConditions(location, CONDITION_ATTRIBUTE, declared, ctx)
+    refineHtmlConditions(location, EXCEPT_ATTRIBUTE, declared, ctx)
   }
 }
