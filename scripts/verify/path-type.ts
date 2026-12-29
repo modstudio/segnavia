@@ -1,9 +1,14 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import type { Locator } from 'playwright-core'
 import { z } from 'zod'
 import { inkArcs, inkNames, type PathTypeLine, pathTypeKeys, readPathTypeLines } from '../build-path-type-demo.ts'
 import { type Harness, ROOT, SITE } from './harness.ts'
+
+// Together they match the wait the check had before.
+const NUDGES = 30
+const NUDGE_INTERVAL_MS = 1_000
 
 declare global {
   interface Window {
@@ -38,19 +43,29 @@ function checkCssPath(h: Harness, report: Record<string, string>, lines: PathTyp
   )
 }
 
+const everySlotReported = (): boolean => Object.values(window.pathTypeReport ?? { pending: 'filled' }).every((state) => state !== 'filled')
+
+// Playwright's chromium-1223 build leaves this sandboxed frame without layout
+// until the frame itself changes, and the bridge waits for layout before it
+// measures. A change made before the frame is ready for it is lost, so the
+// change repeats until the frame reports.
+async function nudgeUntilReported(h: Harness, frame: Locator): Promise<void> {
+  for (let attempt = 0; attempt < NUDGES && !(await h.page.evaluate(everySlotReported)); attempt++) {
+    await frame.evaluate((element) => {
+      element.setAttribute('style', 'display:none')
+      element.getBoundingClientRect()
+      element.removeAttribute('style')
+    })
+    await h.page.waitForTimeout(NUDGE_INTERVAL_MS)
+  }
+  await h.page.waitForFunction(everySlotReported)
+}
+
 async function openPreview(h: Harness): Promise<{ report: Record<string, string>; lines: PathTypeLine[]; drawn: string | null }> {
   await h.page.goto(h.url('path-type.html'))
   const frame = h.page.locator('#path-type iframe').first()
   await frame.contentFrame().locator('textPath').first().waitFor({ state: 'attached' })
-  // Playwright's chromium-1223 build leaves this sandboxed frame without layout
-  // until the frame itself changes, and the bridge waits for layout before it
-  // measures. chromium_headless_shell-1248 does not need this.
-  await frame.evaluate((element) => {
-    element.setAttribute('style', 'display:none')
-    element.getBoundingClientRect()
-    element.removeAttribute('style')
-  })
-  await h.page.waitForFunction(() => Object.values(window.pathTypeReport ?? { pending: 'filled' }).every((state) => state !== 'filled'))
+  await nudgeUntilReported(h, frame)
   return {
     report: await h.page.evaluate(() => window.pathTypeReport ?? {}),
     lines: await frame.contentFrame().locator('body').evaluate(readPathTypeLines),
