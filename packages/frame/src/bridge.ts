@@ -18,7 +18,6 @@ import {
   type PreflightProfile,
   preflightEnabled,
   type Scripts,
-  type SlotFitState,
 } from '@segnavia/format'
 import { baseLayerCss } from '@segnavia/html'
 import { animationReport } from './animation-timing.ts'
@@ -42,7 +41,7 @@ export type { FrameMessage } from './bridge-message.ts'
 export { dispatchComposeProgress, dispatchFontFailures, dispatchPreflight } from './bridge-message.ts'
 export { headingMessage, type PageSelection, SELECTION_TEXT_LIMIT, type SelectionMessage, selectionMessage } from './bridge-selection.ts'
 export { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './composition-failure.ts'
-export { documentNeedsSlotFit } from './document-slot-fit.ts'
+export * from './document-slot-fit.ts'
 export { FONT_FAILURE_ATTRIBUTE, fontFailuresAttribute } from './font-load.ts'
 export { MESSAGE } from './frame-message-types.ts'
 export { BLOCK_DIRECTION_CSS, frameStyleSheets, StyleSheetRefusedError } from './frame-style-sheets.ts'
@@ -395,8 +394,8 @@ export function messageFrom(
 }
 
 /** Validates the narrow slot-fit payload before a host accepts page measurements. */
-export function slotFitMessageData(data: unknown): { type: typeof MESSAGE.slotFit; slots: Record<string, SlotFitState> } | null {
-  return validateSlotFitMessage(data, MESSAGE.slotFit) as { type: typeof MESSAGE.slotFit; slots: Record<string, SlotFitState> } | null
+export function slotFitMessageData(data: unknown): ReturnType<typeof validateSlotFitMessage<typeof MESSAGE.slotFit>> {
+  return validateSlotFitMessage(data, MESSAGE.slotFit)
 }
 
 export function animationMessage(

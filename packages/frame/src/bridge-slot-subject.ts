@@ -3,6 +3,7 @@
  * single line to measure. Each function is embedded in the frame by its source
  * text.
  */
+import type { SlotLine } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
 import {
   continuePath,
@@ -27,6 +28,8 @@ export interface SlotSubject {
   fits: () => boolean
   truncate: () => void
   drawWhole: () => void
+  /** A line on a path states its final size and drawn length; a box has neither. */
+  line?: () => SlotLine
 }
 
 /** How an HTML slot is measured: against its own box. */
@@ -69,6 +72,7 @@ export function pathSubject(element: Element, textPath: SVGTextPathElement, path
       return textLength <= pathTextRoom(placement) + 0.5
     },
     truncate: () => {},
+    line: () => ({ size: Number.parseFloat(getComputedStyle(textPath).fontSize), length: textPath.getComputedTextLength() }),
     drawWhole: () => {
       const { placement, textLength } = measure()
       continuePath(textPath, path, placement, textLength)

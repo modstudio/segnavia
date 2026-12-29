@@ -15,6 +15,7 @@ export function slotsForDocument(slots: PreparedSlots, groups: readonly (readonl
     marked,
     frames: groups.flatMap((group) => group.flatMap((index) => (slots.frames[index] ? [slots.frames[index]] : []))),
     apply: slots.apply,
-    mergeFit: slots.mergeFit,
+    // This document's frames are numbered from zero; the job's pages are not.
+    mergeFit: (fit, lines, page = 0) => slots.mergeFit(fit, lines, groups[page]?.[0] ?? page),
   }
 }

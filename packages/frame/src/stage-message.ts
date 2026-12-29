@@ -38,6 +38,10 @@ export function handleStageMessage(
     const slideId = pool.slideIdFor(event.source)
     if (slideId) refuse(slideId, new Error(message?.text ?? ''))
   }
-  if (message?.type === MESSAGE.slotFit && message.slots) resolvedSlots?.mergeFit(message.slots)
+  if (message?.type === MESSAGE.slotFit && message.slots) {
+    const slideId = pool.slideIdFor(event.source)
+    const page = controller?.state.deck?.slides.findIndex((slide) => slide.id === slideId)
+    resolvedSlots?.mergeFit(message.slots, message.lines, page)
+  }
   if (message?.type === MESSAGE.key && message.key && event.source === pool.activeFrame()?.contentWindow) controller?.key(message.key)
 }

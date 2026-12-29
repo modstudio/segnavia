@@ -2119,7 +2119,9 @@ After images and fonts settle, the bridge waits while its document has no layout
 then applies truncation or shrinking and measures the element's own inline and
 block overflow. It reports one worst state per slot before readiness; a slot
 that still has no box after the laid-out retry budget is `unmeasured`, without
-overriding a measured state for the same key. Browser and server printing consume
+overriding a measured state for the same key. A composed document's hidden copy
+of its source (`data-segnavia-galley-source`) never gets a box in print, so a
+box-less slot there is not waited for. Browser and server printing consume
 that same report, and an overflowed or unmeasured `refuse` slot prevents output.
 
 **Type on a path.** An author sets a line on any path with SVG's own
@@ -2158,6 +2160,28 @@ is measured as one box, never by the lines of text inside it. The same measurer
 serves the composed book's pagination, its measured line counts and preflight,
 and a layout provider's `lineBoxes` on a page or slide. A `truncate` slot gets no ellipsis on a path. A reference to anything but a
 `path`, a path with `pathLength` or a path of no length reports `unmeasured`.
+
+**Ink centering.** `central` is the middle of the font's box. Hebrew has no
+ascender but lamed, and nekudos hang below the letters, so it sets such a line
+low. `data-path-align="ink-center"`, on a `textPath` or on a `text` holding
+exactly one, centers the line by what it prints: once fonts are ready, in the
+same pass as the slot fit, the bridge measures the line's text (after
+`text-transform`) on a canvas in the line's computed font and direction, and
+sets `dominant-baseline: alphabetic` with a `baseline-shift` of
+-((ascent - descent) / 2) em, which follows a shrinking size. It needs no
+overflow marker and leaves spacing and fit alone. A marked element with no
+single line, or a failed measurement, keeps its authored alignment; HTML is
+untouched. A server render waits for it before output. Measured in Chromium
+only: Safari and Firefox are not measured, and may place stacked marks
+differently.
+
+**Fitted size.** For each line on a path that a slot's overflow marker fits,
+`SlotReport.lines[key]` holds `{ size, length }`: the final computed font size
+and the final `getComputedTextLength()`, both in the SVG's user units, one
+entry per line in document order, so a host can draw a band to a name's length.
+HTML slots and unmeasured lines add nothing, and a composed document counts its
+pages, not its source. Measuring a page again replaces its entries. An imposed
+browser print that places one page more than once lists it once per placement.
 
 **Sideways overflow.** On screen, content that overflows a page sideways is
 clipped at the page edge. Chromium's print path instead shrinks the whole page

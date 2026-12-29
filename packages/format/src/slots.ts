@@ -103,10 +103,22 @@ export const SLOT_KEYS_LIMIT = 200
 export const SLOT_ORIGINS = ['design', 'hand', 'source'] as const
 export type SlotOrigin = (typeof SLOT_ORIGINS)[number]
 
+/** Most path lines one slot reports. */
+export const SLOT_LINES_LIMIT = 1000
+/** A fitted line on a path: its final font size and drawn length, in the SVG's user units. */
+export interface SlotLine {
+  size: number
+  length: number
+}
+/** Per slot key, one entry for each of its lines on a path, in document order. */
+export type SlotLines = Record<string, SlotLine[]>
+
 export interface SlotReport {
   fill: string | null
   slots: Record<string, SlotState>
   origins: Record<string, SlotOrigin>
+  /** Present once a line on a path has been measured. */
+  lines?: SlotLines
 }
 
 export interface SlotsOptions {

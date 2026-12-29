@@ -41,7 +41,7 @@ export function handlePageFrameMessage(target: HTMLElement, event: MessageEvent,
     return
   }
   if (message?.type === MESSAGE.slotFit && message.slots && samePageFrame(state.currentFrame, state.slotFrame))
-    state.resolvedSlots?.mergeFit(message.slots)
+    state.resolvedSlots?.mergeFit(message.slots, message.lines)
   if (!state.page || message?.type !== MESSAGE.height || message.height === undefined) return
   if (state.page.printedPages) {
     if (!samePageFrame(state.currentFrame, state.composedFrame)) return

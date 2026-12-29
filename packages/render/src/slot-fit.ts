@@ -1,5 +1,5 @@
 import { isMeasuredSlotFit } from '@segnavia/format'
-import { slotFitMessageData } from '@segnavia/frame/bridge'
+import { documentMarksInkCenter, INK_CENTER_SELECTOR, INK_CENTERED_ATTRIBUTE, slotFitMessageData } from '@segnavia/frame/bridge'
 import { type PreparedSlots, requiredSlotRefusal, unmeasuredSlotRefusal } from '@segnavia/html'
 import type { BrowserContext, Page } from 'playwright-core'
 
@@ -8,8 +8,41 @@ export async function installSlotFitCapture(context: BrowserContext): Promise<vo
     if (window !== window.top) return
     const target = window as typeof window & { __segnaviaSlotFit?: unknown[] }
     target.__segnaviaSlotFit = []
-    window.addEventListener('message', (event) => target.__segnaviaSlotFit?.push(event.data))
+    window.addEventListener('message', (event) => {
+      // Each report keeps which frame sent it, the page it measured.
+      const frames = [...document.querySelectorAll<HTMLIFrameElement>('iframe[srcdoc]')]
+      const page = Math.max(
+        0,
+        frames.findIndex((frame) => frame.contentWindow === event.source),
+      )
+      target.__segnaviaSlotFit?.push(event.data && typeof event.data === 'object' ? { ...event.data, page } : event.data)
+    })
   })
+}
+
+/**
+ * Waits for a document's fonts, then for the bridge to centre the lines an
+ * author marked. A frame that marks none is ready at once.
+ */
+export async function settleTypeBeforeOutput(tab: Page, html: string, timeout: number): Promise<void> {
+  await tab.evaluate(() => document.fonts.ready.then(() => true)).catch(() => {})
+  if (!documentMarksInkCenter(html)) return
+  const centred = tab
+    .frames()
+    .map((frame) =>
+      frame
+        .waitForFunction(
+          ([marked, done]) => !document.querySelector(marked ?? '') || document.documentElement.hasAttribute(done ?? ''),
+          [INK_CENTER_SELECTOR, INK_CENTERED_ATTRIBUTE],
+          { timeout },
+        )
+        .catch(() => {}),
+    )
+  await Promise.all(centred)
+}
+
+function capturedPage(data: unknown): number | undefined {
+  return data && typeof data === 'object' && 'page' in data && typeof data.page === 'number' ? data.page : undefined
 }
 
 export async function mergeCapturedSlotFit(
@@ -39,7 +72,7 @@ export async function mergeCapturedSlotFit(
       for (const [key, state] of Object.entries(fit.slots)) {
         if (isMeasuredSlotFit(state)) measured.set(key, (measured.get(key) ?? 0) + 1)
       }
-      slots.mergeFit(fit.slots)
+      slots.mergeFit(fit.slots, fit.lines, capturedPage(data))
     }
   }
   const refusal = requiredSlotRefusal(slots.declarations, slots.report)

@@ -1,4 +1,4 @@
-import { isMeasuredSlotFit } from '@segnavia/format'
+import { isMeasuredSlotFit, type SlotLines } from '@segnavia/format'
 import { MESSAGE, type SlotFitState, slotFitMessageData } from './bridge.ts'
 
 export type PrintImage = EventTarget & { readonly complete: boolean; decode?: () => Promise<unknown> }
@@ -22,12 +22,17 @@ export function recordSlotFitMeasurements(measured: Map<string, number>, slots: 
   }
 }
 
+/** A frame's place among the document's frames, which is the page it measured. */
+function pageOf(frames: readonly EventTarget[], source: MessageEventSource | null): number {
+  return frames.findIndex((frame) => frame === source)
+}
+
 export function printDocumentSettled(
   messages: EventTarget,
   frameWindows: readonly EventTarget[],
   images: readonly PrintImage[],
   deadline: Promise<unknown>,
-  onSlotFit?: (slots: Record<string, SlotFitState>) => void,
+  onSlotFit?: (slots: Record<string, SlotFitState>, lines?: SlotLines, page?: number) => void,
   slotFitPending?: () => boolean,
 ): Promise<boolean> {
   return new Promise((resolve) => {
@@ -61,7 +66,7 @@ export function printDocumentSettled(
       if (!frameWindows.includes(message.source as unknown as EventTarget)) return
       const fit = slotFitMessageData(message.data)
       if (fit) {
-        onSlotFit?.(fit.slots)
+        onSlotFit?.(fit.slots, fit.lines, pageOf(frameWindows, message.source))
         finishIfSettled()
         return
       }

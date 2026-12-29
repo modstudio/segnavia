@@ -48,7 +48,7 @@ export {
   unmeasuredSlotRefusal,
 } from './slot-policy.ts'
 
-import { mergeSlotFitResults } from './slot-policy.ts'
+import { slotFitMerger } from './slot-policy.ts'
 
 /** Whether an item needs slot preparation for declarations, filling, asset resolution or reporting. */
 export function hasSlotWork(declarations: readonly SlotDeclaration[] | undefined, options: SlotsOptions | undefined): boolean {
@@ -372,12 +372,7 @@ async function prepared(declarations: SlotDeclaration[], options: SlotsOptions, 
     },
     frames: resolved.frames,
     apply: (html, scope) => applySlots(html, resolved, scope),
-    mergeFit: (slots) => {
-      const report = mergeSlotFitResults(declarations, resolved.report, slots)
-      resolved.report = report
-      options.report?.(report)
-      return report
-    },
+    mergeFit: slotFitMerger(declarations, resolved, options),
   }
   return result
 }

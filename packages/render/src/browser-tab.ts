@@ -33,7 +33,7 @@ import {
   waitsForReadiness,
 } from './render-readiness.ts'
 import { PAGE_READY_BOUND_MS } from './renderer.ts'
-import { installSlotFitCapture, mergeCapturedSlotFit } from './slot-fit.ts'
+import { installSlotFitCapture, mergeCapturedSlotFit, settleTypeBeforeOutput } from './slot-fit.ts'
 
 export interface BrowserTabSetup {
   viewport: { width: number; height: number }
@@ -334,7 +334,7 @@ export async function renderInBrowserTab<T>(
     if (needsLibraryReadiness(setup.readiness)) waits.push(layoutPromise)
     await waitForTabReadiness(tab, setup.readiness, waits, () => ({ author: authorReady, layouts: layoutsReady }))
   }
-  await tab.evaluate(() => document.fonts.ready.then(() => true)).catch(() => {})
+  await settleTypeBeforeOutput(tab, setup.html, PAGE_READY_BOUND_MS)
   let fontFailures = setup.fontFailures ?? []
   if (setup.fontLoadReport || setup.preflightReport) {
     const value = await tab.evaluate((attribute) => document.documentElement.getAttribute(attribute), FONT_FAILURE_ATTRIBUTE)
