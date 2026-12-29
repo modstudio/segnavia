@@ -19,6 +19,7 @@ import {
 import { embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
 import { type AuthorColumnRun, type Box, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
+import { activeDirectionColumns, balanceUnevenDirections, unevenDirectionStacks } from './composer-directions.ts'
 
 export { authorColumnCount, authorColumnGap, authorColumnWidth, uniformTransformScale } from './composer-column-geometry.ts'
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
@@ -122,7 +123,7 @@ function prepareColumnContainer(
         'use column-fill: balance or remove the definite block-size to clear this refusal.',
     )
   }
-  refusePaintedColumnContainer(container, style)
+  if (!container.hasAttribute('data-segnavia-direction-set')) refusePaintedColumnContainer(container, style)
   const scale = ancestorScale(container, flow, styles)
   const gap = authorColumnGap(style.columnGap, style.fontSize)
   const fullWidth = authorColumnContentWidth(container, style, scale)
@@ -148,9 +149,10 @@ export function prepareAuthorColumnContainers(
     const candidate = authorColumnCandidate(element, block, styles)
     if (candidate) containers.push(candidate)
   }
-  refuseNestedColumnContainers(block, containers)
-  refuseOverlappingColumnContainers(containers)
-  for (const candidate of containers) {
+  const active = activeDirectionColumns(block, containers)
+  refuseNestedColumnContainers(block, active)
+  refuseOverlappingColumnContainers(active)
+  for (const candidate of active) {
     if (!records.some((record) => record.container === candidate.element)) {
       records.push(
         prepareColumnContainer(candidate.element, { block, flow, columns: candidate.columns, property: candidate.property }, styles),
@@ -172,8 +174,9 @@ export function prepareFlowColumnContainers(
   flow: Element,
   width: number,
   pageGap: number,
-  context: { records: AuthorColumnGeometry[]; styles: ComputedStyles },
+  context: { records: AuthorColumnGeometry[]; styles: ComputedStyles; fontsReady?: boolean },
 ): void {
+  if (context.fontsReady) balanceUnevenDirections(flow)
   const { records, styles } = context
   for (const block of flow.children) {
     const columnsAttribute = block.getAttribute('data-columns')
@@ -181,6 +184,7 @@ export function prepareFlowColumnContainers(
       const style = computedStyleFor(block, styles)
       const margins = (Number.parseFloat(style.marginInlineStart) || 0) + (Number.parseFloat(style.marginInlineEnd) || 0)
       block.style.boxSizing = 'border-box'
+      block.style.columnCount = '1'
       block.style.inlineSize = `${String(authorColumnWidth(width, Number.parseInt(columnsAttribute, 10), pageGap) - margins)}px`
     }
     prepareAuthorColumnContainers(flow, block, records, styles)
@@ -298,6 +302,9 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('prepareColumnContainer', prepareColumnContainer),
       embedFunction('authorColumnCandidate', authorColumnCandidate),
       embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
+      embedFunction('unevenDirectionStacks', unevenDirectionStacks),
+      embedFunction('activeDirectionColumns', activeDirectionColumns),
+      embedFunction('balanceUnevenDirections', balanceUnevenDirections),
       embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
       embedFunction('recordAuthorColumnGeometry', recordAuthorColumnGeometry),
       embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),

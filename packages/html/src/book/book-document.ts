@@ -18,18 +18,11 @@ import {
   type TemplatedSection,
 } from '@segnavia/format'
 import type { Document } from 'domhandler'
-import { elements, parse, serialize } from '../sanitize.ts'
+import { parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
 import { notesGalleys, targetLinks, variableSetPoints, withBlankPages } from './book-document-nodes.ts'
-import {
-  BOOK_COLUMN_MAX,
-  BOOK_COLUMN_MIN,
-  bookDocumentCss,
-  bookFlowPageGeometry,
-  markBlockPositions,
-  resolveBookBuild,
-} from './book-flow.ts'
+import { bookDocumentCss, bookFlowPageGeometry, columnIssues, markBlockPositions, resolveBookBuild } from './book-flow.ts'
 import { selectedFlowRoots } from './book-flow-selection.ts'
 import {
   authoredSection,
@@ -140,23 +133,6 @@ function appendTemplated(
   appendHeldHeadings(entry, held.headings, sectionEntry.depth, build.headings)
   const context = noteSectionContext(sectionEntry, held.built.info.id, 0, entry.title, build.partTargets)
   transformNotes(held.built.node, book, context, build.notes, build.build === 'galley')
-}
-
-function columnsValueOk(value: string): boolean {
-  if (!/^[0-9]+$/.test(value)) return false
-  const count = Number(value)
-  return count >= BOOK_COLUMN_MIN && count <= BOOK_COLUMN_MAX
-}
-
-function columnIssues(section: BuiltSection): string[] {
-  const where = `${section.info.title ?? section.info.id} (${section.info.id})`
-  return elements(section.node.children).flatMap((node) => {
-    const value = node.attribs['data-columns']
-    if (value === undefined || columnsValueOk(value)) return []
-    return [
-      `The ${node.name} in ${where} could not establish data-columns ${JSON.stringify(value)}; set it to an integer from ${BOOK_COLUMN_MIN} to ${BOOK_COLUMN_MAX} to clear this`,
-    ]
-  })
 }
 
 function notesHeading(book: Book, notes: CollectedNotes): ReturnType<typeof element> {

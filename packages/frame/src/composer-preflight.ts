@@ -167,6 +167,10 @@ ${embedFunction('inlineVarHasFallback', inlineVarHasFallback)}
 ${embedFunction('inlineVariablesWithoutFallback', inlineVariablesWithoutFallback)}
 ${embedFunction('markFurnitureInvalidVariables', markFurnitureInvalidVariables)}
 ${embedFunction('fontMissingEntries', fontMissingEntries)}
+var appendSourcePreflight=function(entries,profile,failures){
+  if(profile['empty-direction']!=='off')entries.push(...emptyDirectionEntries(document));
+  if(profile['font-missing']!=='off')entries.push(...fontMissingEntries(failures));
+};
 ${embedFunction('publishPreflightReport', publishPreflightReport)}
 ${embedFunction('isMeasuredSlotFit', isMeasuredSlotFit)}
 ${embedFunction('slotFitCoverage', slotFitCoverage)}

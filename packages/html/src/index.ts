@@ -63,6 +63,7 @@ export {
   BOOK_COLUMN_MIN,
   BOOK_FLOW_COLUMN_MIN_PX,
   type BookPositionKey,
+  DIRECTION_COLUMNS_CSS,
   parseBookPositionKey,
   TARGET_LINKS_CSS,
 } from './book/book-flow.ts'

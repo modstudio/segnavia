@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { MAX_PART_DEPTH, PX_PER_MM } from '@segnavia/format'
+import { Book, MAX_PART_DEPTH, PX_PER_MM } from '@segnavia/format'
 import { fragmentationCss } from '../fragmentation.ts'
 import { bookDocument } from './book-document.ts'
 import { BOOK_FLOW_COLUMN_MIN_PX, bookBlockPosition, bookDocumentCss, parseBookPositionKey } from './book-flow.ts'
@@ -88,6 +88,17 @@ describe('book flow', () => {
     })
     expect(parseBookPositionKey('missing-index')).toBeUndefined()
   })
+  test('direction wrappers allow six columns and name that limit in the refusal', () => {
+    const issues = (count: number) => {
+      const html = `<div data-columns="${String(count)}"><p data-segnavia-role="direction" data-segnavia-type="do">Read</p></div>`
+      return bookDocument(Book.parse({ title: 'Book', mode: 'continuous', chapters: [{ id: 'section-1', title: 'One', html }] })).issues
+    }
+    expect(issues(6)).toEqual([])
+    expect(issues(7)).toEqual([
+      'The div in One (section-1) could not establish data-columns "7"; set it to an integer from 2 to 6 to clear this',
+    ])
+  })
+
   test('shows held pages, responsive columns and continuous notes with the galley positions', () => {
     const book = parseBookFixture({
       title: 'Book',
