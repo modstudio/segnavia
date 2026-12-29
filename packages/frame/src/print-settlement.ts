@@ -24,7 +24,7 @@ export function recordSlotFitMeasurements(measured: Map<string, number>, slots: 
 
 /** A frame's place among the document's frames, which is the page it measured. */
 function pageOf(frames: readonly EventTarget[], source: MessageEventSource | null): number {
-  return frames.findIndex((frame) => frame === source)
+  return frames.findIndex((frame) => Object.is(frame, source))
 }
 
 export function printDocumentSettled(

@@ -7,15 +7,16 @@ export function slotsForDocument(slots: PreparedSlots, groups: readonly (readonl
     const keys = new Set(group.flatMap((index) => [...(slots.frames[index]?.keys() ?? [])]))
     for (const key of keys) marked.set(key, (marked.get(key) ?? 0) + 1)
   }
+  const order = groups.flatMap((group) => group.filter((index) => slots.frames[index]))
   return {
     declarations: slots.declarations,
     get report() {
       return slots.report
     },
     marked,
-    frames: groups.flatMap((group) => group.flatMap((index) => (slots.frames[index] ? [slots.frames[index]] : []))),
+    frames: order.flatMap((index) => (slots.frames[index] ? [slots.frames[index]] : [])),
     apply: slots.apply,
     // This document's frames are numbered from zero; the job's pages are not.
-    mergeFit: (fit, lines, page = 0) => slots.mergeFit(fit, lines, groups[page]?.[0] ?? page),
+    mergeFit: (fit, lines, page = 0) => slots.mergeFit(fit, lines, order[page] ?? page),
   }
 }

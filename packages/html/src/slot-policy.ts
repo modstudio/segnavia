@@ -1,6 +1,7 @@
 import {
   isMeasuredSlotFit,
   Refusal,
+  SLOT_LINES_LIMIT,
   type SlotDeclaration,
   type SlotFitState,
   type SlotLines,
@@ -75,7 +76,7 @@ export function slotLinesAcrossPages(
   const found = new Map<string, SlotLines[string]>()
   for (const [, lines] of ordered) {
     for (const [key, entries] of Object.entries(lines)) {
-      if (declared.has(key)) found.set(key, [...(found.get(key) ?? []), ...entries])
+      if (declared.has(key)) found.set(key, [...(found.get(key) ?? []), ...entries].slice(0, SLOT_LINES_LIMIT))
     }
   }
   return found.size === 0 ? undefined : Object.fromEntries(found)

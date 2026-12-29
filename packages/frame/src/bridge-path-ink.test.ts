@@ -30,4 +30,6 @@ test('a document that marks only ink centring needs the bridge', () => {
   expect(documentNeedsSlotFit('<textPath data-path-align="ink-center">Ari</textPath>')).toBe(true)
   expect(documentNeedsSlotFit("<text data-path-align='ink-center'></text>")).toBe(true)
   expect(documentNeedsSlotFit('<text data-path-align="center"></text>')).toBe(false)
+  // A printed document holds each page in an escaped srcdoc.
+  expect(documentNeedsSlotFit('<iframe srcdoc="&lt;textPath data-path-align=&quot;ink-center&quot;&gt;"></iframe>')).toBe(true)
 })
