@@ -17,6 +17,7 @@ import { sanitizeBookCss } from './book-css.ts'
 import { quoteFamily } from './css-family.ts'
 import { cssTokens } from './css-tokens.ts'
 import { type CssPreflightFinding, cssCustomPropertyDefinitions } from './sanitize-css.ts'
+import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
 
 const LAYER_ORDER = '@layer segnavia.base, segnavia.brand, segnavia.document, segnavia.author;'
 const DEFAULT_BASE_CSS = ''
@@ -95,11 +96,11 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
-    rules.push(`.segnavia-style-${name}{${declarationsFor(style)}}`)
+    rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)
       const size = String(language.sizeAdjust ?? 100)
-      rules.push(`[data-segnavia-language="${name}:${tag}"]{unicode-bidi:isolate;font-size:${size}%;${declarations}}`)
+      rules.push(`[${languageAttribute}="${languageAttributeKey(name, tag)}"]{unicode-bidi:isolate;font-size:${size}%;${declarations}}`)
     }
   }
   return rules.join('')

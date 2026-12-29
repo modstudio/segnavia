@@ -1,16 +1,15 @@
-import { languageScript, type TextStyle } from '@segnavia/format'
+import { languageScript, scriptMatcher, type TextStyle } from '@segnavia/format'
 
 export interface Language {
   tag: string
   script: string
-  letters: RegExp
 }
 
 export function languageEntries(style: TextStyle): Language[] {
   const entries: Language[] = []
   for (const tag of Object.keys(style.languages ?? {})) {
     const script = languageScript(tag)
-    if (script) entries.push({ tag, script, letters: new RegExp(`\\p{Script=${script}}`, 'u') })
+    if (script) entries.push({ tag, script })
   }
   return entries
 }
@@ -57,6 +56,7 @@ function markPhrase(chars: string[], labels: (Phrase | undefined)[], phrase: Phr
 
 /** Empty strings separate runs at block, replaced and explicitly labelled elements. */
 export function phraseLabels(chars: string[], entries: Language[], paired: boolean): (Phrase | undefined)[] {
+  const matchers = entries.map((entry) => scriptMatcher(entry.script))
   const labels = new Array<Phrase | undefined>(chars.length)
   let phrase: Phrase | undefined
   for (const [index, char] of chars.entries()) {
@@ -64,7 +64,7 @@ export function phraseLabels(chars: string[], entries: Language[], paired: boole
       if (phrase?.end === index && /\p{M}/u.test(char)) phrase.end++
       continue
     }
-    const language = entries.find((entry) => entry.letters.test(char))
+    const language = entries[matchers.findIndex((matcher) => matcher.test(char))]
     if (phrase && phrase.language !== language) {
       markPhrase(chars, labels, phrase, paired)
       phrase = undefined

@@ -1411,10 +1411,14 @@ direction:
   spaces, digits and punctuation travel with the run. `surroundingMarks`
   defaults to `base`. With `phrase`, adjacent paired quotes and brackets
   travel with it too. Sentence punctuation stays outside. Inline formatting
-  can split at a phrase edge with the id on the first part only. Blocks,
-  breaks and replaced elements end a run. A descendant with `lang` keeps its
-  content and direction, gains a direction if missing and receives the
-  matching script settings. The generated markup lives only in the render.
+  can split at a phrase edge only on `b`, `strong`, `i`, `em`, `u`, `s`, `sub`,
+  `sup`, `small`, `mark` and `span` with only class and style values totalling
+  under 256 characters. Other containers stay whole and are segmented inside,
+  so a phrase crossing one can occupy several isolates. Blocks, breaks and
+  replaced elements end a run. An authored `lang` subtree stays out of automatic
+  segmentation. Each explicit language within it gets matching script settings
+  and a direction from its script when missing. The generated markup lives only
+  in the render.
 - **Filled-in values** are isolated (`dir="auto"`), so a value in one
   direction cannot reorder the sentence around it.
 - **Captions** follow the narration's `dir`, else its `lang`, else its text.

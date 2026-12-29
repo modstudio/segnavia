@@ -5,12 +5,14 @@ import {
   mergeStyleSheets,
   resolveDirection,
   type StyleSheet,
+  scriptDirection,
   type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
+import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
 
 interface Source {
   style?: StyleSheet | undefined
@@ -29,32 +31,45 @@ const boundaries = new Set(
   'br wbr img svg math audio video canvas iframe object embed input select textarea button picture script style template title'.split(' '),
 )
 
-function isBoundary(node: Element): boolean {
-  return headingTextBlock(node) || boundaries.has(node.name) || node.attribs['lang'] !== undefined
+const formatting = new Set('b strong i em u s sub sup small mark span'.split(' '))
+
+function canSplit(node: Element): boolean {
+  if (!formatting.has(node.name)) return false
+  const attributes = Object.keys(node.attribs)
+  if (attributes.some((name) => name !== 'class' && name !== 'style')) return false
+  return (node.attribs['class']?.length ?? 0) + (node.attribs['style']?.length ?? 0) < 256
+}
+
+function languageDirection(lang: string): Direction {
+  const script = languageScript(lang)
+  return script ? scriptDirection(script) : resolveDirection(undefined, lang, '')
 }
 
 function label(node: Element, language: Language, style: string): void {
-  node.attribs['data-segnavia-language'] = `${style}:${language.tag}`
+  node.attribs[languageAttribute] = languageAttributeKey(style, language.tag)
 }
 
 function labelAuthored(node: Element, paragraph: Paragraph): void {
   const { lang, dir } = node.attribs
-  if (lang === undefined) return
-  node.attribs['dir'] = dir ?? resolveDirection(undefined, lang, '')
-  const script = languageScript(lang)
-  const language = paragraph.entries.find((entry) => entry.script === script)
-  if (language) label(node, language, paragraph.name)
+  if (lang !== undefined) {
+    node.attribs['dir'] = dir ?? languageDirection(lang)
+    const script = languageScript(lang)
+    const language = paragraph.entries.find((entry) => entry.script === script)
+    if (language) label(node, language, paragraph.name)
+  }
+  for (const child of node.children) {
+    if (isTag(child) && !headingTextBlock(child)) labelAuthored(child, paragraph)
+  }
 }
 
-function collect(nodes: ChildNode[], chars: string[], paragraph: Paragraph): void {
+function collect(nodes: ChildNode[], chars: string[]): void {
   for (const node of nodes) {
     if (isText(node)) {
       for (const char of node.data) chars.push(char)
-    } else if (isTag(node) && !isBoundary(node)) {
-      collect(node.children, chars, paragraph)
+    } else if (isTag(node) && canSplit(node)) {
+      collect(node.children, chars)
     } else if (isTag(node)) {
       chars.push('')
-      labelAuthored(node, paragraph)
     }
   }
 }
@@ -97,13 +112,8 @@ function splitInline(node: Element, pieces: Piece[], cursor: Cursor): void {
     append(pieces, cursor.labels[cursor.position], node)
     return
   }
-  for (const [index, child] of children.entries()) {
-    const attributes = { ...node.attribs }
-    if (index > 0) {
-      delete attributes['id']
-      delete attributes['data-segnavia-id']
-    }
-    append(pieces, child.phrase, element(node.name, attributes, child.nodes))
+  for (const child of children) {
+    append(pieces, child.phrase, element(node.name, { ...node.attribs }, child.nodes))
   }
 }
 
@@ -111,7 +121,7 @@ function splitNodes(nodes: ChildNode[], cursor: Cursor): Piece[] {
   const pieces: Piece[] = []
   for (const node of nodes) {
     if (isText(node)) splitText(node.data, pieces, cursor)
-    else if (isTag(node) && !isBoundary(node)) splitInline(node, pieces, cursor)
+    else if (isTag(node) && canSplit(node)) splitInline(node, pieces, cursor)
     else if (isTag(node)) {
       cursor.position++
       append(pieces, undefined, node)
@@ -123,19 +133,33 @@ function splitNodes(nodes: ChildNode[], cursor: Cursor): Piece[] {
 function applyParagraph(block: Element, paragraph: Paragraph, direction: Direction): void {
   const { lang, dir } = block.attribs
   if (dir?.toLowerCase() !== 'ltr' && dir?.toLowerCase() !== 'rtl') {
-    block.attribs['dir'] = lang ? resolveDirection(undefined, lang, '') : direction
+    block.attribs['dir'] = lang ? languageDirection(lang) : direction
   }
-  const chars: string[] = []
-  collect(block.children, chars, paragraph)
   const base = lang && languageScript(lang)
   const entries = paragraph.entries.filter((entry) => entry.script !== base)
+  segment(block, paragraph, entries)
+}
+
+function prepareChildren(block: Element, paragraph: Paragraph, entries: Language[]): void {
+  for (const node of block.children) {
+    if (!isTag(node) || headingTextBlock(node) || boundaries.has(node.name)) continue
+    if (node.attribs['lang'] !== undefined) labelAuthored(node, paragraph)
+    else if (!canSplit(node)) segment(node, paragraph, entries)
+    else prepareChildren(node, paragraph, entries)
+  }
+}
+
+function segment(block: Element, paragraph: Paragraph, entries: Language[]): void {
+  prepareChildren(block, paragraph, entries)
+  const chars: string[] = []
+  collect(block.children, chars)
   const labels = phraseLabels(chars, entries, paragraph.paired)
   if (!labels.some(Boolean)) return
   const pieces = splitNodes(block.children, { labels, position: 0 })
   block.children = pieces.flatMap(({ phrase, nodes }) => {
     if (!phrase) return nodes
     const language = phrase.language
-    const span = element('span', { lang: language.tag, dir: resolveDirection(undefined, language.tag, '') }, nodes)
+    const span = element('span', { lang: language.tag, dir: scriptDirection(language.script) }, nodes)
     label(span, language, paragraph.name)
     return [span]
   })
@@ -151,14 +175,14 @@ function paragraphs(source: Source): Map<string, Paragraph> {
     const style: TextStyle = flattenTextStyle(entry.value, (parent) => styles[parent]?.value)
     if (style.kind !== 'paragraph' || !style.languages) continue
     const entries = languageEntries(style)
-    if (entries.length) result.set(`segnavia-style-${name}`, { name, entries, paired: style.surroundingMarks === 'phrase' })
+    if (entries.length) result.set(textStyleClass(name), { name, entries, paired: style.surroundingMarks === 'phrase' })
   }
   return result
 }
 
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  if (!html.includes('segnavia-style-')) return html
+  if (!html.includes(textStyleClass(''))) return html
   const styles = paragraphs(source)
   if (!styles.size) return html
   const document = parse(html)
@@ -166,7 +190,7 @@ export function applyLanguageStyles(html: string, source: Source): string {
   const root = nodes.find((node) => node.name === 'html')
   const rootDir = root?.attribs['dir']?.toLowerCase()
   const direction =
-    rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : resolveDirection(source.dir, root?.attribs['lang'] ?? source.lang, '')
+    rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(root?.attribs['lang'] ?? source.lang ?? ''))
   let changed = false
   for (const block of nodes) {
     if (!headingTextBlock(block)) continue

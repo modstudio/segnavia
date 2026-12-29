@@ -33,13 +33,17 @@ test('explicit direction wins and document direction never depends on the first 
   expect(applyLanguageStyles(`${open}>שלום</p>`, { brand })).toBe(`${open} dir="ltr">${hebrew}שלום</span></p>`)
 })
 
-test('one phrase crosses inline nodes and splits their edges without repeating ids', () => {
+test('a phrase crosses formatting but stops at elements with ids', () => {
   const input = `${open} lang="en"><em id="a">A שָׁ</em> 2 <b>ב</b><i id="b">ג! B</i><br>ד<img src="x">ה.</p>`
   expect(applyLanguageStyles(input, { brand })).toBe(
     open +
-      ' lang="en" dir="ltr"><em id="a">A </em>' +
+      ' lang="en" dir="ltr"><em id="a">A ' +
       hebrew +
-      '<em>שָׁ</em> 2 <b>ב</b><i id="b">ג</i></span><i>! B</i><br>' +
+      'שָׁ</span></em> 2 ' +
+      hebrew +
+      '<b>ב</b></span><i id="b">' +
+      hebrew +
+      'ג</span>! B</i><br>' +
       hebrew +
       'ד</span><img src="x">' +
       hebrew +
@@ -70,4 +74,47 @@ test('brand inheritance supplies paired marks and language settings to the docum
 test('ordinary styles leave the exact source bytes alone', () => {
   const input = "<P class='segnavia-style-body'>שלום &amp; hello.</P>"
   expect(applyLanguageStyles(input, { style: StyleSheet.parse({ textStyles: { body: { kind: 'paragraph' } } }) })).toBe(input)
+})
+
+test('identity and directional containers stay whole and authored languages nest', () => {
+  const input =
+    `${open} lang="en"><span data-variable="title">A שלום B</span>` +
+    `<span dir="auto" data-slot-value="name">John שלום</span>` +
+    `<span lang="en">Read <em lang="he">שלום</em></span></p>`
+  expect(applyLanguageStyles(input, { brand })).toBe(
+    `${open} lang="en" dir="ltr"><span data-variable="title">A ${hebrew}שלום</span> B</span>` +
+      `<span dir="auto" data-slot-value="name">John ${hebrew}שלום</span></span>` +
+      '<span lang="en" dir="ltr" data-segnavia-language="body:en">Read ' +
+      '<em lang="he" dir="rtl" data-segnavia-language="body:he">שלום</em></span></p>',
+  )
+})
+
+test('only short formatting attributes can repeat at phrase edges', () => {
+  for (const [attr, length, count] of [
+    ['class', 255, 2],
+    ['class', 256, 1],
+    ['data-value', 65536, 1],
+  ] as const) {
+    const start = `<span ${attr}="${'a'.repeat(length)}">`
+    const result = applyLanguageStyles(`${open} lang="en">${start}A א</span></p>`, { brand })
+    expect(result.split(start).length - 1).toBe(count)
+  }
+})
+
+test('composite scripts and script-specific directions select the phrase', () => {
+  for (const [tag, value, dir] of [
+    ['zh', '中文', 'ltr'],
+    ['zh-Hant', '漢字', 'ltr'],
+    ['ja', '漢かなカナ', 'ltr'],
+    ['ko', '한글', 'ltr'],
+    ['ff-Adlm', '𞤀', 'rtl'],
+    ['az-Arab', 'ا', 'rtl'],
+    ['aii', 'ܐ', 'rtl'],
+    ['pa-Arab', 'ا', 'rtl'],
+  ] as const) {
+    const style = StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', languages: { [tag]: { fontFamily: ['Other'] } } } } })
+    expect(applyLanguageStyles(`${open} lang="en">${value}.</p>`, { style })).toContain(
+      `<span lang="${tag}" dir="${dir}" data-segnavia-language="body:${tag}">${value}</span>.`,
+    )
+  }
 })
