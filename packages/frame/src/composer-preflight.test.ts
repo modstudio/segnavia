@@ -1,13 +1,5 @@
 import { expect, test } from 'bun:test'
-import {
-  appendSlotOversetEntries,
-  boundPreflightReport,
-  PREFLIGHT_PRESETS,
-  type PreflightEntry,
-  type PreflightProfile,
-  type PreflightReport,
-  preflightRefusal,
-} from '@segnavia/format'
+import { PREFLIGHT_PRESETS, type PreflightEntry, type PreflightProfile, type PreflightReport, preflightRefusal } from '@segnavia/format'
 import { pageIndexForTarget } from '@segnavia/layout'
 import { composerScript } from './composer.ts'
 import { mergeRegionFact } from './composer-fill-policy.ts'
@@ -18,7 +10,7 @@ import {
   hjViolationSubject,
   markFurnitureInvalidVariables,
 } from './composer-preflight.ts'
-import { embeddedSurfacePreflight, slotMarkCoverage } from './embedded-preflight.ts'
+import { embeddedSurfacePreflight } from './embedded-preflight.ts'
 import { surfacePreflightProfile } from './surface-preflight.ts'
 
 function hjPage(
@@ -152,18 +144,6 @@ test('measures slot coverage without reporting slot overset when that check is o
   ])
 })
 
-test('slot preflight coverage counts distinct marked keys and only measured states', () => {
-  const mark = (value: string) => ({ getAttribute: () => value })
-  const facts = slotMarkCoverage({ name: 'fit', title: 'unmeasured' }, [mark('name:refuse'), mark('name:refuse'), mark('title:shrink:8')])
-  expect(facts.coverage).toEqual({ measured: 1, total: 2 })
-  expect(facts.refuseKeys).toEqual(new Set(['name']))
-})
-
-test('slot mark coverage ignores inherited slot-fit properties', () => {
-  const mark = (value: string) => ({ getAttribute: () => value })
-  expect(slotMarkCoverage({}, [mark('__proto__:refuse'), mark('constructor:refuse')]).coverage).toEqual({ measured: 0, total: 2 })
-})
-
 function surfaceReport(profile: PreflightProfile, selector: string, value: string, slots: Record<string, string>) {
   const markers = (key: string) => (key === selector ? [{ getAttribute: () => value }] : [])
   let report: PreflightReport | undefined
@@ -203,20 +183,6 @@ test('embedded surface preflight reports an unmeasured refuse mark under strict'
       { check: 'coverage-incomplete', subject: 'slots', severity: 'error' },
     ],
   })
-})
-
-test('slot overset names its subject and remedy under warning and strict profiles', () => {
-  const entries: PreflightEntry[] = []
-  appendSlotOversetEntries({ title: 'overflowed', body: 'fit' }, entries)
-  const facts = { pageCount: 0, pages: [], fits: [] }
-  expect(boundPreflightReport({ entries, facts }, PREFLIGHT_PRESETS.default).issues[0]).toMatchObject({
-    check: 'slot-overset',
-    subject: 'title',
-    severity: 'warning',
-  })
-  expect(preflightRefusal(boundPreflightReport({ entries, facts }, PREFLIGHT_PRESETS.strict))).toBe(
-    'Slot title is overset; shorten its value or enlarge the slot to clear it.',
-  )
 })
 
 test('checks only no-fallback inline furniture variables and skips computed style when off', () => {

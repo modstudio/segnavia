@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { boundPreflightReport, PREFLIGHT_PRESETS, type PreflightEntry } from '@segnavia/format'
+import { appendSlotOversetEntries, boundPreflightReport, PREFLIGHT_PRESETS, type PreflightEntry, preflightRefusal } from '@segnavia/format'
+import { slotMarkCoverage } from './embedded-preflight.ts'
 import { mergeSurfacePreflightReports, SurfacePreflightCoordinator, type SurfacePreflightItem } from './surface-preflight.ts'
 
 const facts = { pageCount: 1, pages: [], fits: [] }
@@ -182,4 +183,30 @@ test('merging short page reports computes one coverage issue from the merged cou
       severity: 'warning',
     },
   ])
+})
+
+test('slot preflight coverage counts distinct marked keys and only measured states', () => {
+  const mark = (value: string) => ({ getAttribute: () => value })
+  const facts = slotMarkCoverage({ name: 'fit', title: 'unmeasured' }, [mark('name:refuse'), mark('name:refuse'), mark('title:shrink:8')])
+  expect(facts.coverage).toEqual({ measured: 1, total: 2 })
+  expect(facts.refuseKeys).toEqual(new Set(['name']))
+})
+
+test('slot mark coverage ignores inherited slot-fit properties', () => {
+  const mark = (value: string) => ({ getAttribute: () => value })
+  expect(slotMarkCoverage({}, [mark('__proto__:refuse'), mark('constructor:refuse')]).coverage).toEqual({ measured: 0, total: 2 })
+})
+
+test('slot overset names its subject and remedy under warning and strict profiles', () => {
+  const entries: PreflightEntry[] = []
+  appendSlotOversetEntries({ title: 'overflowed', body: 'fit' }, entries)
+  const facts = { pageCount: 0, pages: [], fits: [] }
+  expect(boundPreflightReport({ entries, facts }, PREFLIGHT_PRESETS.default).issues[0]).toMatchObject({
+    check: 'slot-overset',
+    subject: 'title',
+    severity: 'warning',
+  })
+  expect(preflightRefusal(boundPreflightReport({ entries, facts }, PREFLIGHT_PRESETS.strict))).toBe(
+    'Slot title is overset; shorten its value or enlarge the slot to clear it.',
+  )
 })

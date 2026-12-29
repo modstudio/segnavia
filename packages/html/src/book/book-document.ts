@@ -17,7 +17,7 @@ import {
   structureNumbers,
   type TemplatedSection,
 } from '@segnavia/format'
-import type { Document, Element } from 'domhandler'
+import type { Document } from 'domhandler'
 import { parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'

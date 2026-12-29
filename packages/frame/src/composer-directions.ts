@@ -1,3 +1,15 @@
+import type { AuthorColumnCandidate } from './composer-column-refusals.ts'
+
+// The enclosing column run owns the layout when a generated set is nested inside it.
+export function activeDirectionColumns(block: Element, containers: AuthorColumnCandidate[]): AuthorColumnCandidate[] {
+  const outerColumns = Number.parseInt(block.getAttribute('data-columns') ?? '1', 10)
+  return containers.filter(
+    ({ element }) =>
+      !element.hasAttribute('data-segnavia-direction-set') ||
+      (outerColumns <= 1 && !containers.some((parent) => parent.element !== element && parent.element.contains(element))),
+  )
+}
+
 export function unevenDirectionStacks(heights: readonly number[], limit: number): boolean {
   return Math.max(...heights) > Math.min(...heights) * limit
 }

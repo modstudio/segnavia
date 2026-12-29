@@ -90,8 +90,9 @@ export function columnIssues(section: BuiltSection): string[] {
     if (value === undefined) return []
     const { min, max } = columnRange(node)
     if (/^[0-9]+$/.test(value) && Number(value) >= min && Number(value) <= max) return []
+    const range = `${String(min)} to ${String(max)}`
     return [
-      `The ${node.name} in ${where} could not establish data-columns ${JSON.stringify(value)}; set it to an integer from ${String(min)} to ${String(max)} to clear this`,
+      `The ${node.name} in ${where} could not establish data-columns ${JSON.stringify(value)}; set it to an integer from ${range} to clear this`,
     ]
   })
 }
@@ -114,7 +115,7 @@ function columnFallbacks(gap: number): string {
   return flowColumns
     .map(({ count, selector }) => {
       const threshold = count * BOOK_FLOW_COLUMN_MIN_PX + (count - 1) * gap
-      return `@container (max-width:${threshold}px){${selector}{column-count:1}}`
+      return `@container (max-width:${String(threshold)}px){${selector}{column-count:1}}`
     })
     .join('')
 }

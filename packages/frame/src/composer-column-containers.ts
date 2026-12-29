@@ -19,7 +19,7 @@ import {
 import { embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
 import { type AuthorColumnRun, type Box, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
-import { balanceUnevenDirections, unevenDirectionStacks } from './composer-directions.ts'
+import { activeDirectionColumns, balanceUnevenDirections, unevenDirectionStacks } from './composer-directions.ts'
 
 export { authorColumnCount, authorColumnGap, authorColumnWidth, uniformTransformScale } from './composer-column-geometry.ts'
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
@@ -149,12 +149,7 @@ export function prepareAuthorColumnContainers(
     const candidate = authorColumnCandidate(element, block, styles)
     if (candidate) containers.push(candidate)
   }
-  const outerColumns = Number.parseInt(block.getAttribute('data-columns') ?? '1', 10)
-  const active = containers.filter(
-    ({ element }) =>
-      !element.hasAttribute('data-segnavia-direction-set') ||
-      (outerColumns <= 1 && !containers.some((parent) => parent.element !== element && parent.element.contains(element))),
-  )
+  const active = activeDirectionColumns(block, containers)
   refuseNestedColumnContainers(block, active)
   refuseOverlappingColumnContainers(active)
   for (const candidate of active) {
@@ -308,6 +303,7 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('authorColumnCandidate', authorColumnCandidate),
       embedFunction('prepareAuthorColumnContainers', prepareAuthorColumnContainers),
       embedFunction('unevenDirectionStacks', unevenDirectionStacks),
+      embedFunction('activeDirectionColumns', activeDirectionColumns),
       embedFunction('balanceUnevenDirections', balanceUnevenDirections),
       embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
       embedFunction('recordAuthorColumnGeometry', recordAuthorColumnGeometry),

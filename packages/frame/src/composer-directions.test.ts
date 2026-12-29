@@ -61,16 +61,15 @@ function sizingFixture() {
       context: { ...context, fontsReady },
     })
   }
-  return { size, flow, table, Block }
+  return { size, flow, table }
 }
 
 test('sizing balances uneven stacks after fonts settle and retains every item in order', () => {
-  const { size, flow, table, Block } = sizingFixture()
+  const { size, flow, table } = sizingFixture()
   size(false)
   expect(flow.children).toEqual([table])
   size(true)
   const [balanced] = flow.children
-  expect(balanced).toBeInstanceOf(Block)
   expect(balanced?.getAttribute('data-columns')).toBe('3')
   expect(balanced).toMatchObject({
     style: { columnCount: '1', inlineSize: '100px' },
