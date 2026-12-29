@@ -27,6 +27,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/composer-column-runs.ts',
   'packages/frame/src/composer-computed-style.ts',
   'packages/frame/src/composer-decoration.ts',
+  'packages/frame/src/composer-directions.ts',
   'packages/frame/src/composer-dress.ts',
   'packages/frame/src/composer-fill-policy.ts',
   'packages/frame/src/composer-fill.ts',

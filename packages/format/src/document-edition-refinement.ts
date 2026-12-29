@@ -19,7 +19,7 @@ function unknownConditionIssue(subject: string, name: string): string {
   return `${subject} names unknown condition ${JSON.stringify(name)}; declare it or remove the reference to clear this refusal`
 }
 
-function editionHtml(document: EditionDocument): HtmlLocation[] {
+export function editionHtml(document: Pick<EditionDocument, 'children' | 'templates' | 'parentPages'>): HtmlLocation[] {
   return [
     ...contentHtml(document.children),
     ...document.templates.flatMap((template, index) =>

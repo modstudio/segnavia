@@ -52,7 +52,7 @@ test('waits for slot fit before publishing its one report', () => {
     { parent: { postMessage: (message: unknown) => posted.push(message) }, segnaviaSlotFit: (done: typeof fitted) => (fitted = done) },
     {
       documentElement: { setAttribute: () => {} },
-      querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }],
+      querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [],
     },
     mergeRegionFact,
     [],
@@ -92,7 +92,7 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
       parent: { postMessage: (message: { report?: import('@segnavia/format').PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
-    { documentElement: { setAttribute: () => {} }, querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }] },
+    { documentElement: { setAttribute: () => {} }, querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [] },
     mergeRegionFact,
     [],
   ) as (plan: { pages: unknown[] }, flows: unknown[], done: () => void) => void
@@ -127,7 +127,7 @@ test('measures slot coverage without reporting slot overset when that check is o
       parent: { postMessage: (message: { report?: import('@segnavia/format').PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
-    { documentElement: { setAttribute: () => {} }, querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }] },
+    { documentElement: { setAttribute: () => {} }, querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [] },
     mergeRegionFact,
     [],
   ) as (plan: { pages: unknown[] }, flows: unknown[], done: () => void) => void
@@ -166,7 +166,7 @@ test('embedded surface preflight reports an unmeasured refuse mark under strict'
     (message: { report: import('@segnavia/format').PreflightReport }) => posted.push(message),
     {
       documentElement: { setAttribute: () => {} },
-      querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }],
+      querySelectorAll: (selector: string) => selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : [],
     },
     {},
   ) as (slots: Record<string, string>, failures: unknown[]) => void

@@ -1,6 +1,7 @@
 import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE } from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
 import { LABEL_ATTRIBUTE, MARKED_ATTRIBUTE } from './condition-attributes.ts'
+import { layoutDirections } from './directions.ts'
 import { parse, serialize } from './sanitize.ts'
 
 interface Selection {
@@ -95,9 +96,10 @@ export function resolveEdition(document: Document, edition?: string): Document {
   }
   const changed = { value: false }
   const html = (value: string) => {
-    if (unconditional && !/data-segnavia-(?:marked|label)\b/i.test(value)) return value
-    changed.value = true
-    return resolveHtml(value, selection)
+    const filtered = unconditional && !/data-segnavia-(?:marked|label)\b/i.test(value) ? value : resolveHtml(value, selection)
+    const laidOut = layoutDirections(filtered, document)
+    if (laidOut !== value) changed.value = true
+    return laidOut
   }
   const children = document.children.flatMap((node) => resolveNode(node, selection, html) ?? [])
   if (!unconditional && document.children.length > 0 && children.length === 0) {

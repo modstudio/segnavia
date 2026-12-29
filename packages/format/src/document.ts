@@ -4,6 +4,7 @@ import { BookMode, BookPage, BookShape } from './book.ts'
 import { closedObject, includes } from './closed-object.ts'
 import { DeckShape } from './deck.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
+import { DirectionLayout, DirectionTypes, refineDirections } from './document-directions.ts'
 import { refineDocumentEditions } from './document-edition-refinement.ts'
 import { refineUnsupportedDocumentFields } from './document-field-refinement.ts'
 import { definitionCollections, documentStructuralFields } from './document-fields.ts'
@@ -116,6 +117,8 @@ export const DocumentShape = closedObject({
     .superRefine((editions, ctx) => {
       refineLibraryNames('edition', editions, ctx)
     }),
+  directionTypes: DirectionTypes.optional(),
+  directionLayout: DirectionLayout.optional(),
   defaultEdition: z.string().optional(),
 })
 
@@ -282,6 +285,7 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
   refineDocumentNodes(document, profile, ctx)
   refineDefinitions(document, profile, ctx)
   refineDocumentEditions(document, ctx)
+  refineDirections(document, ctx)
   refineUnsupportedDocumentFields(document, ctx)
   refineDocumentVariables({ ...document, lang: document.settings?.lang }, ctx)
   refineProfileShape(document, profile, ctx)

@@ -179,6 +179,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/printed-parent-selection.ts',
       'src/layout-settle.ts',
       'src/composer-decoration.ts',
+      'src/composer-directions.ts',
       'src/composer-fit.ts',
       'src/composer-fit-policy.ts',
       'src/composer-inline-overflow.ts',

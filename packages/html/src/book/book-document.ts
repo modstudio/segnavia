@@ -142,17 +142,18 @@ function appendTemplated(
   transformNotes(held.built.node, book, context, build.notes, build.build === 'galley')
 }
 
-function columnsValueOk(value: string): boolean {
+function columnsValueOk(value: string, node: Element): boolean {
   if (!/^[0-9]+$/.test(value)) return false
   const count = Number(value)
-  return count >= BOOK_COLUMN_MIN && count <= BOOK_COLUMN_MAX
+  if (count >= BOOK_COLUMN_MIN && count <= BOOK_COLUMN_MAX) return true
+  return count <= 6 && count > 4 && elements(node.children).some((child) => child.attribs['data-segnavia-role'] === 'direction')
 }
 
 function columnIssues(section: BuiltSection): string[] {
   const where = `${section.info.title ?? section.info.id} (${section.info.id})`
   return elements(section.node.children).flatMap((node) => {
     const value = node.attribs['data-columns']
-    if (value === undefined || columnsValueOk(value)) return []
+    if (value === undefined || columnsValueOk(value, node)) return []
     return [
       `The ${node.name} in ${where} could not establish data-columns ${JSON.stringify(value)}; set it to an integer from ${BOOK_COLUMN_MIN} to ${BOOK_COLUMN_MAX} to clear this`,
     ]
