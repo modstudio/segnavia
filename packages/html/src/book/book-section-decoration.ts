@@ -6,7 +6,11 @@ import { encodedPartNumbers } from './book-part-values.ts'
 import { element, text } from './dom.ts'
 import { runTextNodes } from './run-nodes.ts'
 
-function addOpener(section: BuiltSection, entry: BookSection, book: Pick<Book, 'dir' | 'lang'>): void {
+function addOpener(
+  section: BuiltSection,
+  entry: Pick<BookSection, 'opener' | 'title' | 'dir' | 'lang'>,
+  book: Pick<Book, 'dir' | 'lang'>,
+): void {
   const { opener, title } = entry
   if (!opener || title === undefined) return
   const direction = entry.dir ?? languageDirection(entry.lang) ?? book.dir
@@ -26,7 +30,7 @@ function addOpener(section: BuiltSection, entry: BookSection, book: Pick<Book, '
       alt: '',
       style:
         'grid-area:1/1;inline-size:100%;min-inline-size:0;background:Canvas;' +
-        (opener.height ? 'block-size:' + opener.height + ';object-fit:contain;' : 'block-size:auto;'),
+        (opener.height ? `block-size:${opener.height};object-fit:contain;` : 'block-size:auto;'),
     })
     const copy = element('div', { style: 'grid-area:1/1;min-inline-size:0;align-self:center' }, words)
     section.node.children.unshift(
@@ -48,11 +52,11 @@ function addOpener(section: BuiltSection, entry: BookSection, book: Pick<Book, '
   }
 }
 
-export function decorateSection(sectionEntry: BookSectionEntry, build: DocumentBuild): void {
+export function decorateSection(sectionEntry: BookSectionEntry, build: DocumentBuild, book: Book): void {
   const section = build.sections.at(-1)
   if (!section) return
   const { entry } = sectionEntry
-  if ('opener' in entry) addOpener(section, entry, build.book)
+  if ('opener' in entry) addOpener(section, entry, book)
   const number = build.structureNumbers.get(sectionEntry.id)?.text
   if (number !== undefined) {
     section.node.attribs['data-segnavia-section-number'] = number

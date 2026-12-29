@@ -193,7 +193,6 @@ function notesSection(
 }
 
 export interface DocumentBuild {
-  book: Pick<Book, 'dir' | 'lang'>
   build: BookBuild
   notes: ReturnType<typeof noteState>
   sections: BuiltSection[]
@@ -387,7 +386,6 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
     sections: [],
     headings: [],
     issues: [],
-    book,
     templates: new Map(book.templates.map((template) => [template.name, template])),
     designedNumber: 0,
     templatedNumber: 0,

@@ -5,7 +5,6 @@ import {
   type BookView,
   type BrandLogo,
   bookFromDocument,
-  bookSections,
   type DocumentInput,
   type FontReference,
   isDesignedSection,
@@ -32,7 +31,7 @@ import {
   resolvePlacements,
 } from '@segnavia/html'
 import type { AssetPlacementsOptions } from './board-policy.ts'
-import { resolveBookEntries } from './book-entry-resolution.ts'
+import { openerArtworkEntries, resolveBookEntries } from './book-entry-resolution.ts'
 import type { BrandsOptions } from './brands.ts'
 import { frameBrandLogo } from './frame-style-sheets.ts'
 import {
@@ -331,18 +330,7 @@ export async function expandFrameBookValue(
   day?: AsOfDay,
   profile?: PreflightProfile,
 ): Promise<ExpandedBook<Book>> {
-  const preflight = profile ? { profile, entries: [] as PreflightEntry[] } : undefined
-  if (preflight && preflight.profile['opener-artwork'] !== 'off') {
-    for (const { entry, id } of bookSections(book)) {
-      if ('opener' in entry && entry.opener && !entry.opener.artwork?.src.trim()) {
-        preflight.entries.push({
-          check: 'opener-artwork',
-          subject: id,
-          message: 'Section opener has no artwork. Provide opener.artwork.src or turn off opener-artwork for a text opener.',
-        })
-      }
-    }
-  }
+  const preflight = profile ? { profile, entries: openerArtworkEntries(book, profile) } : undefined
   const placementOptions = placements ? { ...placements, report: placementReportWithPreflight(placements.report, preflight) } : placements
   const entriesResolved = await resolveBookEntries(book, placementOptions, purpose, signal, day)
   const shape = bookShape(entriesResolved)

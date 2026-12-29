@@ -237,16 +237,15 @@ function refineHeadTemplates(
   return heads
 }
 
-export function refineDocumentVariables(document: DocumentVariableSource, ctx: z.RefinementCtx): void {
-  const declared = new Set(withLibraryEntries(LIBRARY_VARIABLES, document.variables).map((variable) => variable.name))
+function sectionDeclarations(document: DocumentVariableSource, declared: Set<string>, ctx: z.RefinementCtx): Set<string> {
   const parts = new Set(document.partNames ?? [])
-  let hasKavana = false
+  const kavanas: string[] = []
   if (document.children)
     walkDocumentNodes(document.children, (node) => {
       if (node.type === 'part') parts.add(node.name)
-      if (node.type === 'section' && node.opener?.kavana?.trim()) hasKavana = true
+      if (node.type === 'section' && node.opener?.kavana?.trim()) kavanas.push(node.opener.kavana)
     })
-  if (hasKavana) {
+  if (kavanas.length) {
     const index = document.variables.findIndex((variable) => variable.name === 'kavana')
     if (index >= 0)
       ctx.addIssue({
@@ -256,6 +255,12 @@ export function refineDocumentVariables(document: DocumentVariableSource, ctx: z
       })
     declared.add('kavana')
   }
+  return parts
+}
+
+export function refineDocumentVariables(document: DocumentVariableSource, ctx: z.RefinementCtx): void {
+  const declared = new Set(withLibraryEntries(LIBRARY_VARIABLES, document.variables).map((variable) => variable.name))
+  const parts = sectionDeclarations(document, declared, ctx)
   const readsDocumentFacts = document.variables.some((variable) => variable.kind === 'meta')
   if (readsDocumentFacts && !intlAcceptsLanguage(document.lang))
     ctx.addIssue({
