@@ -132,8 +132,7 @@ class SpacerBox extends InlineBox {
   readonly inset: number
   readonly childNodes = []
   readonly declarations = new Map<string, string>()
-  previousElementSibling: SpacerBox | undefined
-  nextElementSibling: SpacerBox | undefined
+  parentElement: SpacerBox | undefined
 
   constructor(children: SpacerBox[] = [], inset = 0, style: Partial<TrimBoxStyle> = {}) {
     super({ ...style, getPropertyPriority: () => '' })
@@ -146,10 +145,7 @@ class SpacerBox extends InlineBox {
         if (property === 'overflow') this.style.overflow = value
       },
     })
-    for (const [index, child] of children.entries()) {
-      child.previousElementSibling = children[index - 1]
-      child.nextElementSibling = children[index + 1]
-    }
+    for (const child of children) child.parentElement = this
   }
 
   getBoundingClientRect(): { top: number; bottom: number } {
@@ -192,3 +188,26 @@ test('outer spacers use the inner sized stubs on both edges', () => {
   expect(before.declarations.get('block-size')).toBe('100px')
   expect(after.declarations.get('block-size')).toBe('100px')
 })
+
+test('spacers subtract the laid out padding and collapsed margin before rounding', () => {
+  const kept = { source: new SpacerBox([], 21975.0625, { marginTop: '33.6px' }), clone: new SpacerBox() }
+  const source = new SpacerBox([new SpacerBox(), kept.source], 0, { paddingTop: '93.3333px' })
+  const stub = new SpacerBox()
+  new SpacerBox([stub, kept.clone])
+  spacerWriter()(source, ['stub', 'keep'], [kept], (element) => ({ ...unstyled, ...element.style }))
+  expect(stub.declarations.get('block-size')).toBe('21848.140625px')
+})
+
+for (const side of ['Top', 'Bottom'] as const) {
+  const order = (children: SpacerBox[]): SpacerBox[] => (side === 'Top' ? children : [...children].reverse())
+  const actions = side === 'Top' ? ['stub', 'keep'] : ['keep', 'stub']
+  test(`a hidden child beside generated content gets no ${side} spacer`, () => {
+    const kept = { source: new SpacerBox([], 20.796875), clone: new SpacerBox() }
+    const hidden = new SpacerBox([], 0, { display: 'none' })
+    const stub = new SpacerBox()
+    const source = new SpacerBox(order([hidden, kept.source]))
+    new SpacerBox(order([stub, kept.clone]))
+    spacerWriter()(source, actions, [kept], (element) => ({ ...unstyled, ...element.style }))
+    expect(stub.declarations.has('display')).toBe(false)
+  })
+}

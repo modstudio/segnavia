@@ -217,12 +217,14 @@ export function sourceForTrimPath(root: Element, path: string): Element | undefi
 
 type TrimLines = readonly { top: number; bottom: number }[]
 
-function sameTrimmedLines(expected: TrimLines, actual: TrimLines): boolean {
+export function sameTrimmedLines(expected: TrimLines, actual: TrimLines): boolean {
+  // Even one Chromium layout unit (1/64 px) can move a printed line by a whole pixel.
+  const tolerance = 1 / 128
   return (
     expected.length === actual.length &&
     expected.every((wanted, index) => {
       const placed = actual[index]
-      return Boolean(placed && Math.abs(wanted.top - placed.top) <= 0.5 && Math.abs(wanted.bottom - placed.bottom) <= 0.5)
+      return Boolean(placed && Math.abs(wanted.top - placed.top) <= tolerance && Math.abs(wanted.bottom - placed.bottom) <= tolerance)
     })
   )
 }
