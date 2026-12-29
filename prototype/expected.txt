@@ -1,0 +1,13 @@
+From the tree root run bun run build, then bun prototype/probe.ts.
+The probe prints the PDF path and pdftotext output by page.
+
+Contents must list Kadesh with the opener's page number.
+The page with Opening must contain Kadesh in extracted text.
+Inspect that page visually. The navy-to-teal artwork must cover the entire
+heading and the opener must have no running title. Select the artwork area
+to confirm the hidden text is Kadesh.
+The page with Continuation must show Kadesh in the running head and
+include it in extracted text.
+
+The probe checks title presence on each page. Confirm the locations and
+visual coverage in the PDF before accepting the result.
