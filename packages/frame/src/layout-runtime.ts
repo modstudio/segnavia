@@ -6,7 +6,7 @@ import { embeddedComposerMeasureFunctions } from './composer-measure-embed.ts'
 import { embeddedInkFunctions, inkExcess } from './composer-page-dom.ts'
 import { measureUnbrokenLayout, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 import { graphemeInlineExtent } from './composer-properties.ts'
-import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './composition-failure.ts'
+import { layoutFailureHandler } from './composition-failure.ts'
 import { LAYOUT_PHASE_TIMEOUT_MS, type LoadedLayoutScript } from './layout.ts'
 
 export type LayoutPhase = 'galley' | 'composed'
@@ -245,6 +245,6 @@ export function layoutReadyBridgeScript(options: {
   if ((options.layoutScripts?.length ?? 0) === 0) return { declaration: '', join: '' }
   const expression = options.readyAfterAttribute
     ? 'null'
-    : `window.segnaviaLayout.run('galley').then(function(){return window.segnaviaLayout.run('composed');}).catch(function(error){var text=String(error&&error.message||error).slice(0,${COMPOSE_FAILURE_TEXT_LIMIT});document.documentElement.setAttribute('${COMPOSE_FAILURE_ATTRIBUTE}',text);post({type:'segnavia:compose-failure',text:text});return new Promise(function(){});})`
+    : `window.segnaviaLayout.run('galley').then(function(){return window.segnaviaLayout.run('composed');}).catch(${layoutFailureHandler()})`
   return { declaration: `var layouts=${expression};`, join: ',layouts' }
 }
