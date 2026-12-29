@@ -1,5 +1,15 @@
 # @segnavia/frame
 
+## 0.69.7
+
+### Patch Changes
+
+- 61ea8d3: Size page-window trim spacers from the margins retained by the clone so nested blocks keep their galley positions.
+- Updated dependencies [61ea8d3]
+  - @segnavia/format@0.69.7
+  - @segnavia/html@0.69.7
+  - @segnavia/layout@0.69.7
+
 ## 0.69.6
 
 ### Patch Changes
