@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { closedObject } from './closed-object.ts'
 import { FontManifest } from './fonts.ts'
+import { languageConflict } from './language-script.ts'
 import { RequiredLogicalMargin } from './margins.ts'
 import { Motif } from './motif.ts'
 import { Orientation, Paper } from './paper.ts'
@@ -92,7 +93,7 @@ export function parseWordSpacing(value: string): WordSpacing | undefined {
 
 export const COMPOSER_VALUES = ['paragraph', 'single-line'] as const
 
-const TextStyleShape = {
+const TextProperties = {
   kind: z.enum(['paragraph', 'character']),
   basedOn: StyleName.optional(),
   fontFamily: z.union([TokenReference, z.array(z.string().min(1)).min(1)]).optional(),
@@ -111,6 +112,21 @@ const TextStyleShape = {
   wordSpacing: WordSpacing.optional(),
   hyphenate: z.boolean().optional(),
 } as const
+
+const LanguageStyle = closedObject({
+  fontFamily: TextProperties.fontFamily.unwrap(),
+  sizeAdjust: z.number().positive().optional(),
+  fontWeight: TextProperties.fontWeight,
+  fontStyle: TextProperties.fontStyle,
+  letterSpacing: TextProperties.letterSpacing,
+  color: TextProperties.color,
+})
+
+const TextStyleShape = {
+  ...TextProperties,
+  languages: z.record(z.string(), LanguageStyle).optional(),
+  surroundingMarks: z.enum(['base', 'phrase']).optional(),
+}
 
 export const KEEP_WITH_CUSTOM_PROPERTY = '--segnavia-keep-with'
 export const COMPOSER_CUSTOM_PROPERTY = '--segnavia-composer'
@@ -154,7 +170,7 @@ export function readCompositionStyle(properties: CompositionCustomProperties): P
   })
 }
 
-type TextStyleProperty = Exclude<keyof typeof TextStyleShape, 'kind' | 'basedOn'>
+type TextStyleProperty = Exclude<keyof typeof TextProperties, 'kind' | 'basedOn'>
 interface TextStylePropertyFact {
   kinds: readonly TextStyleKind[]
   tokenGroup?: TextStyleTokenGroup | undefined
@@ -180,6 +196,13 @@ export const TEXT_STYLE_PROPERTIES = {
 } as const satisfies Record<TextStyleProperty, TextStylePropertyFact>
 
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
+  for (const field of ['languages', 'surroundingMarks'] as const) {
+    if (style.kind === 'character' && style[field] !== undefined) {
+      ctx.addIssue({ code: 'custom', path: [field], message: 'use a paragraph style or remove this field to clear this refusal' })
+    }
+  }
+  const conflict = languageConflict(style.languages ?? {})
+  if (conflict) ctx.addIssue({ code: 'custom', path: ['languages', conflict.tag], message: conflict.message })
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
     const supplied = Reflect.get(style, property) !== undefined
     if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
@@ -194,6 +217,23 @@ export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) =
   }
 })
 export type TextStyle = z.infer<typeof TextStyle>
+
+export function flattenTextStyle(style: TextStyle, lookup: (name: string) => TextStyle | undefined): TextStyle {
+  const chain: TextStyle[] = []
+  let current: TextStyle | undefined = style
+  while (current && chain.length < 9) {
+    chain.unshift(current)
+    current = current.basedOn === undefined ? undefined : lookup(current.basedOn)
+  }
+  const flattened = { ...style }
+  const languages: NonNullable<TextStyle['languages']> = {}
+  for (const entry of chain) {
+    Object.assign(flattened, entry)
+    Object.assign(languages, entry.languages)
+  }
+  if (flattened.languages) flattened.languages = languages
+  return flattened
+}
 
 export const PageGeometry = closedObject({
   paper: Paper,
@@ -218,6 +258,13 @@ export const StyleSheet = closedObject({
   fonts: FontManifest.optional(),
   css: z.string().optional(),
 }).superRefine((sheet, ctx) => {
+  for (const [name, style] of Object.entries(sheet.textStyles ?? {})) {
+    if (!style.basedOn || !style.languages) continue
+    const inherited = flattenTextStyle(style, (parent) => sheet.textStyles?.[parent]).languages
+    if (!inherited) continue
+    const conflict = languageConflict(inherited)
+    if (conflict) ctx.addIssue({ code: 'custom', path: ['textStyles', name, 'languages', conflict.tag], message: conflict.message })
+  }
   const seen = new Map<string, number>()
   for (const [index, motif] of (sheet.motifs ?? []).entries()) {
     const previous = seen.get(motif.key)

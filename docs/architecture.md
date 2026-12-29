@@ -1410,9 +1410,33 @@ Every inner styling hook crosses the player shadow boundary; the public hooks ar
 Every place the library writes or lays out text follows the text's own
 direction:
 
-- **Blocks in a frame** keep their own valid `dir`; otherwise they take the
+- **Blocks in a frame** keep their own valid `dir`; otherwise ordinary blocks take the
   direction of their first strong letter (`BLOCK_DIRECTION_CSS`), under the
   page's `dir`.
+- **Multilingual paragraphs** take direction from the block's `dir`, then its
+  `lang`, then the document's declared direction or language, falling back to
+  left to right. A paragraph style opts in with `languages`, a map of language
+  tags to required `fontFamily` stacks or tokens. Each entry can set
+  `sizeAdjust` (a percentage of paragraph size, default 100), `fontWeight`,
+  `fontStyle`, `letterSpacing` and `color`. With `basedOn`, a child replaces
+  each matching entry in full and inherits other tags and `surroundingMarks`.
+  Each tag must resolve through `Intl.Locale` maximization to a distinct
+  Unicode script. Languages sharing a script need author markup.
+- **Phrase isolation** runs on render HTML for screen and print using the
+  merged brand and document styles. A block wearing `segnavia-style-<name>`
+  gets one isolated `lang` and `dir` span per run of matching letters, except
+  for the block's own language script. Combining marks and intervening
+  spaces, digits and punctuation travel with the run. `surroundingMarks`
+  defaults to `base`. With `phrase`, adjacent paired quotes and brackets
+  travel with it too. Sentence punctuation stays outside. Inline formatting
+  can split at a phrase edge only on `b`, `strong`, `i`, `em`, `u`, `s`, `sub`,
+  `sup`, `small`, `mark` and `span` with only class and style values totalling
+  under 256 characters. Other containers stay whole and are segmented inside,
+  so a phrase crossing one can occupy several isolates. Blocks, breaks and
+  replaced elements end a run. An authored `lang` subtree stays out of automatic
+  segmentation. Each explicit language within it gets matching script settings
+  and a direction from its script when missing. The generated markup lives only
+  in the render.
 - **Filled-in values** are isolated (`dir="auto"`), so a value in one
   direction cannot reorder the sentence around it.
 - **Captions** follow the narration's `dir`, else its `lang`, else its text.
@@ -2595,6 +2619,37 @@ data remain independently editable. Measurements, pagination plans and reports
 are derived values, never authored state. The same model supports screen and
 print, with print developed in depth first.
 
+### Kadesh passages
+
+The first slice is current. Paragraph styles select fonts and settings by
+language, isolate other scripts and use declared direction as described in
+**Bidirectional text**. The remaining slices are targets. They extend the
+running HTML with attributes backed by Document declarations. Removing the
+attributes leaves ordinary HTML. The render derives its markup each time.
+
+1. **Marked passages.** An edition's `marked` conditions keep the passage and
+   stamp `data-segnavia-marked` with the condition name. A style can shade it
+   and show the optional condition `label`. Nested conditions combine with
+   AND, and `data-segnavia-condition-except` excludes a condition.
+2. **Delivery.** The Document declares `deliveries` with a name and a label
+   per language. A block or span with `data-segnavia-delivery` gets an isolated
+   library-written label in its own direction. Speakers belong to dialogue.
+3. **Directions.** A block or inline span carries `data-segnavia-role="direction"`
+   and `data-segnavia-type`. The Document's `directionTypes` declare name,
+   label, marker, style and order. Consecutive directions form a set with
+   `columns`, `centerWhenSingle` and `unevenLimit` on the role. A block's
+   `data-columns` overrides the set. Role blocks use declared direction.
+   A prototype must establish one column per type in the paginated composer.
+4. **Siman openers.** A section opener places a real heading behind artwork
+   for the contents, running heads, screen readers and PDF text. An optional
+   kavana binds a running-head variable and an optional description prints
+   visibly. A prototype must establish that the hidden heading reaches the PDF.
+
+Parsing will refuse unknown roles, undeclared types, deliveries or conditions,
+role parts outside their role and openers without titles. Preflight will flag
+empty directions and missing opener artwork, keeping the document saveable
+and blocking print for the affected edition.
+
 ### Target domain model
 
 ```mermaid
@@ -2960,6 +3015,22 @@ ops; it also owns sanitizing, block-id minting, realization and CSS compilation.
 and screen elements. `render` owns printing and finishing, including one
 metadata writer and one outline writer. `idml` maps named styles, regions,
 sections and conditions onto `Document`.
+
+Page scripts are assembled at run time from `fn.name` and `fn.toString()`, and
+the embedded functions call one another by those names. A host's bundler rewrites
+both, so `scripts/build.ts` records in each built module the name and source of
+every function a page script reads (`scripts/page-functions/record.mjs`), and
+`fn.name` and `fn.toString()` answer with them in any host build. The record step
+learns the functions by running the generators listed in
+`scripts/page-functions/generators.mjs`, and records by name the few listed there
+that no generator can reach. Its guard fails the build when generating a script
+reads an unrecorded function, or a generator exported under the usual names is not
+listed. An embedded
+function is therefore declared at its module's top level (a declaration, a
+constant, or a member of a constant object or array), and a constant it reads is
+declared in the script under a literal name. The self-contained browser bundles are
+built before the record step and carry no recorded sources. `scripts/verify/bundled-host.ts` checks a minified, split
+host build with and without `keepNames`.
 
 `<segnavia-printed-pages>` is the headless screen viewer for a printed
 document. It measures the document once, gives every paper its full

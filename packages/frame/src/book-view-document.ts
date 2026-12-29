@@ -15,6 +15,7 @@ import {
   resolveLineNumbers,
   withLibraryEntries,
 } from '@segnavia/format'
+import { applyLanguageStyles } from '@segnavia/html'
 import { composerPageGeometries, composerPageRules } from './book-page-geometries.ts'
 import { BOOK_LAYOUTS, BOOK_PAGE_ATTRIBUTE, bookPresentationScript, embeddedBookPresentationFunctions } from './book-presentation.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
@@ -146,7 +147,7 @@ export function buildPaginatedViewDocument(
     ...(options.breaks === undefined ? {} : { breaks: options.breaks }),
   }
   const json = JSON.stringify(config).replace(/</g, '\\u003c')
-  const body = `${view.html}<script nonce="${options.nonce}">${composerScript(json)}</script>`
+  const body = `${applyLanguageStyles(view.html, view)}<script nonce="${options.nonce}">${composerScript(json)}</script>`
   return buildFrameDocument(body, {
     scripts: 'refuse',
     nonce: options.nonce,
@@ -179,7 +180,7 @@ export function buildFlowViewDocument(
 ): BuiltFrameDocument {
   if (!view.flow || !view.pagination) throw new Error('A flow frame requires a paginated view built with its flow.')
   const script = `var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};${embeddedBookPresentationFunctions()}${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
-  return buildFrameDocument(`${view.flow}<script nonce="${options.nonce}">${script}</script>`, {
+  return buildFrameDocument(`${applyLanguageStyles(view.flow, view)}<script nonce="${options.nonce}">${script}</script>`, {
     scripts: 'refuse',
     nonce: options.nonce,
     dir: view.pagination.direction,

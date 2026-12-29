@@ -20,7 +20,7 @@ import {
 import { BOOK_COMPOSED_ATTRIBUTE, BOOK_FAILURE_ATTRIBUTE, bookValueDocument as paginatedBookDocument } from '@segnavia/frame/book-document'
 import { frameDocument, frameStyleSheets, newNonce } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
-import { bookDocument, type PreparedSlots } from '@segnavia/html'
+import { applyLanguageStyles, bookDocument, type PreparedSlots } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
 import { bookPageCss, renderBookPdf } from './book-pdf.ts'
 import { type ChunkBookPrintOptions, refuseUnsupportedChunks, renderChunkedBrowserBookPdf } from './book-pdf-chunk-browser.ts'
@@ -129,7 +129,7 @@ function bookSrcdoc(
       progressCallback: options.progressCallback,
       ...chunkDocumentOptions(options.only, options.pageTargets, options.flowPixelPhases),
     })
-  return frameDocument(html, {
+  return frameDocument(applyLanguageStyles(html, book), {
     scripts: marginLayer ? 'refuse' : book.scripts,
     nonce,
     dir: marginLayer ? 'ltr' : resolveDirection(book.dir, book.lang, book.title),
