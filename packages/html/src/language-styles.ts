@@ -37,6 +37,15 @@ function label(node: Element, language: Language, style: string): void {
   node.attribs['data-segnavia-language'] = `${style}:${language.tag}`
 }
 
+function labelAuthored(node: Element, paragraph: Paragraph): void {
+  const { lang, dir } = node.attribs
+  if (lang === undefined) return
+  node.attribs['dir'] = dir ?? resolveDirection(undefined, lang, '')
+  const script = languageScript(lang)
+  const language = paragraph.entries.find((entry) => entry.script === script)
+  if (language) label(node, language, paragraph.name)
+}
+
 function collect(nodes: ChildNode[], chars: string[], paragraph: Paragraph): void {
   for (const node of nodes) {
     if (isText(node)) {
@@ -45,12 +54,7 @@ function collect(nodes: ChildNode[], chars: string[], paragraph: Paragraph): voi
       collect(node.children, chars, paragraph)
     } else if (isTag(node)) {
       chars.push('')
-      const lang = node.attribs['lang']
-      if (lang === undefined) continue
-      if (!node.attribs['dir']) node.attribs['dir'] = resolveDirection(undefined, lang, '')
-      const script = languageScript(lang)
-      const language = paragraph.entries.find((entry) => entry.script === script)
-      if (language) label(node, language, paragraph.name)
+      labelAuthored(node, paragraph)
     }
   }
 }

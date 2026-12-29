@@ -190,6 +190,26 @@ export function printedPageValueDocument(
   return buildPrintedPageValueDocument(source, options).html
 }
 
+function printedGalleys(page: PrintedHtmlPage, parentRules: ParentRules): string {
+  const sections = page.printedPages.sections
+  const parts = printedSectionParts(sections)
+  const normalizedSections = normalizedPrintedSections(sections, parts)
+  const implicit = onlyImplicitSection(sections)
+  const builtFlows = implicit
+    ? printedSectionOutlineHtml({ ...implicit, html: parts[0]?.[0]?.body ?? '' })
+    : printedSectionFlows(normalizedSections, parentRules)
+  const flows = implicit
+    ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${builtFlows.html}</div>`
+    : builtFlows.html
+  const flow = `<div data-segnavia-galleys>${flows}</div>`
+  const head = parts
+    .flat()
+    .map((part) => part.head)
+    .join('')
+  const links = targetLinksForIdsHtml(builtFlows.destinations)
+  return `${head}${links}${applyLanguageStyles(flow, page)}`
+}
+
 export function buildPrintedPageValueDocument(
   source: PrintedHtmlPage | Page | HtmlPage,
   options: Parameters<typeof printedPageValueDocument>[1],
@@ -246,23 +266,7 @@ export function buildPrintedPageValueDocument(
     ...printedPageReplayOptions(options),
   }
   const json = JSON.stringify(config).replace(/</g, '\\u003c')
-  const sections = page.printedPages.sections
-  const parts = printedSectionParts(sections)
-  const normalizedSections = normalizedPrintedSections(sections, parts)
-  const implicit = onlyImplicitSection(sections)
-  const builtFlows = implicit
-    ? printedSectionOutlineHtml({ ...implicit, html: parts[0]?.[0]?.body ?? '' })
-    : printedSectionFlows(normalizedSections, parentRules)
-  const flows = implicit
-    ? `<div data-segnavia-flow="${implicit.id}" data-segnavia-parent-rules="${JSON.stringify(parentRules).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${builtFlows.html}</div>`
-    : builtFlows.html
-  const flow = `<div data-segnavia-galleys>${flows}</div>`
-  const head = parts
-    .flat()
-    .map((part) => part.head)
-    .join('')
-  const links = targetLinksForIdsHtml(builtFlows.destinations)
-  const body = `${head}${links}${applyLanguageStyles(flow, page)}<script nonce="${options.nonce}">${composerScript(json)}</script>`
+  const body = `${printedGalleys(page, parentRules)}<script nonce="${options.nonce}">${composerScript(json)}</script>`
   return buildFrameDocument(body, {
     scripts: 'refuse',
     nonce: options.nonce,
