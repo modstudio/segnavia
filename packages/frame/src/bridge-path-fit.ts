@@ -4,6 +4,7 @@
  * hides letters past the end of a path, continue a copy of it for a line that
  * stays too long. Each function is embedded in the frame by its source text.
  */
+import type { Point } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
 
 export interface PathPlacement {
@@ -12,32 +13,29 @@ export interface PathPlacement {
   offset: number
   length: number
 }
-export interface Point {
-  x: number
-  y: number
-}
-export interface SlotSubject {
-  /** The element whose font size governs the slot's glyphs. */
-  target: Element
-  onPath: boolean
-  measurable: boolean
-  fits: () => boolean
-  truncate: () => void
-  drawWhole: () => void
+
+/**
+ * The share of a line that lies before its offset, toward the path's start.
+ * `text-anchor` names a side of the line in its reading direction, so rtl swaps
+ * which side of the offset `start` and `end` grow toward.
+ */
+export function anchorLead(anchor: string, rtl: boolean): number {
+  if (anchor === 'middle') return 0.5
+  return (anchor === 'end') === rtl ? 0 : 1
 }
 
-/** The length of line the path holds around its offset, as anchored. */
+/** The length of line the path holds around its offset; none when the offset is off the path. */
 export function pathTextRoom({ anchor, rtl, offset, length }: PathPlacement): number {
-  const forward = length - offset
-  if (anchor === 'middle') return Math.max(0, 2 * Math.min(offset, forward))
-  return Math.max(0, (anchor === 'end') === rtl ? forward : offset)
+  if (offset < 0 || offset > length) return 0
+  const lead = anchorLead(anchor, rtl)
+  if (lead === 0.5) return 2 * Math.min(offset, length - offset)
+  return lead === 0 ? length - offset : offset
 }
 
 /** How far a line of this length reaches past each end of its path. */
 export function pathOverhang(placement: PathPlacement, textLength: number): { before: number; after: number } {
   const { anchor, rtl, offset, length } = placement
-  const lead = anchor === 'middle' ? 0.5 : (anchor === 'end') === rtl ? 0 : 1
-  const from = offset - lead * textLength
+  const from = offset - anchorLead(anchor, rtl) * textLength
   const to = from + textLength
   // One unit of slack keeps the last glyph's midpoint on the continued path.
   return { before: from < 0 ? 1 - from : 0, after: to > length ? to - length + 1 : 0 }
@@ -89,13 +87,41 @@ export function referencedPath(textPath: Element): SVGPathElement | null {
   return found.hasAttribute('pathLength') || !found.getAttribute('d') ? null : found
 }
 
-/** The transform a textPath applies to its path: the path's own, never an ancestor's. */
-export function pathMatrix(path: SVGPathElement): { a: number; b: number; c: number; d: number } {
-  const css = getComputedStyle(path).transform
-  if (css && css !== 'none') return new DOMMatrix(css)
-  const list = path.transform.baseVal
-  const set = list.numberOfItems > 0 ? list.consolidate() : null
-  return set ? set.matrix : { a: 1, b: 0, c: 0, d: 1 }
+/** The box a path's percentages and transform origin are read against. */
+export function referenceBox(path: SVGPathElement, transformBox: string): { x: number; y: number; width: number; height: number } {
+  if (transformBox !== 'view-box') return path.getBBox()
+  const svg = path.ownerSVGElement
+  const view = svg?.viewBox.baseVal
+  if (view?.width) return { x: 0, y: 0, width: view.width, height: view.height }
+  return { x: 0, y: 0, width: svg?.width.baseVal.value ?? 0, height: svg?.height.baseVal.value ?? 0 }
+}
+
+/** A computed pair such as `50% 10px`, in user units; `none` is no movement. */
+export function lengthPair(value: string, width: number, height: number): [number, number] {
+  const [x = '0', y = '0'] = value === 'none' ? [] : value.split(' ')
+  const resolve = (part: string, size: number) => (part.endsWith('%') ? (Number.parseFloat(part) / 100) * size : Number.parseFloat(part))
+  return [resolve(x, width), resolve(y, height)]
+}
+
+/**
+ * The transform a textPath applies to its path: the path's own, never an
+ * ancestor's. CSS composes `translate`, `rotate` and `scale` before `transform`,
+ * about the transform origin, and computes none of them into `transform`.
+ */
+export function pathMatrix(path: SVGPathElement): DOMMatrix {
+  const style = getComputedStyle(path)
+  const box = referenceBox(path, style.transformBox)
+  const [originX, originY] = lengthPair(style.transformOrigin, box.width, box.height)
+  const [moveX, moveY] = lengthPair(style.translate, box.width, box.height)
+  const turn = style.rotate === 'none' ? 0 : Number.parseFloat(style.rotate.split(' ').at(-1) ?? '0')
+  const [scaleX = 1, scaleY = scaleX] = style.scale === 'none' ? [] : style.scale.split(' ').map(Number)
+  const own = style.transform === 'none' ? new DOMMatrix() : new DOMMatrix(style.transform)
+  return new DOMMatrix()
+    .translate(box.x + originX + moveX, box.y + originY + moveY)
+    .rotate(turn)
+    .scale(scaleX, scaleY)
+    .multiply(own)
+    .translate(-box.x - originX, -box.y - originY)
 }
 
 export function pathLengthAsSet(path: SVGPathElement): number {
@@ -143,74 +169,19 @@ export function continuePath(textPath: SVGTextPathElement, path: SVGPathElement,
   const copy = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   copy.setAttribute('id', `segnavia-path-fit-${String(index)}`)
   copy.setAttribute('d', data)
-  const transform = path.getAttribute('transform')
-  if (transform !== null) copy.setAttribute('transform', transform)
-  const computed = getComputedStyle(path)
-  if (computed.transform && computed.transform !== 'none') {
-    copy.style.transform = computed.transform
-    copy.style.transformOrigin = computed.transformOrigin
-  }
+  // The copy carries the whole transform resolved, because its longer outline
+  // would move an origin or a percentage that is read against the path's box.
+  copy.style.transform = pathMatrix(path).toString()
+  copy.style.transformOrigin = '0 0'
+  copy.style.transformBox = 'view-box'
+  copy.style.translate = 'none'
+  copy.style.rotate = 'none'
+  copy.style.scale = 'none'
   const definitions = document.createElementNS('http://www.w3.org/2000/svg', 'defs')
   definitions.appendChild(copy)
   svg.appendChild(definitions)
   textPath.setAttribute('href', `#segnavia-path-fit-${String(index)}`)
   textPath.setAttribute('startOffset', String(placement.offset + before))
-}
-
-/** How an HTML slot is measured: against its own box. */
-export function boxSubject(element: Element): SlotSubject {
-  return {
-    target: element,
-    onPath: false,
-    measurable: true,
-    fits: () => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight,
-    truncate: () => {
-      if (!(element instanceof HTMLElement)) return
-      element.style.whiteSpace = 'nowrap'
-      element.style.overflow = 'hidden'
-      element.style.textOverflow = 'ellipsis'
-    },
-    drawWhole: () => {},
-  }
-}
-
-export function unmeasurableSubject(element: Element): SlotSubject {
-  return { target: element, onPath: true, measurable: false, fits: () => false, truncate: () => {}, drawWhole: () => {} }
-}
-
-/** How text on a path is measured: its computed length against the room on the path. */
-export function pathSubject(element: Element, textPath: SVGTextPathElement, path: SVGPathElement, length: number): SlotSubject {
-  const measure = () => {
-    const style = getComputedStyle(textPath)
-    const start = textPath.startOffset.baseVal
-    const offset = start.unitType === 2 ? (start.valueInSpecifiedUnits / 100) * length : start.value
-    const placement = { anchor: style.textAnchor, rtl: style.direction === 'rtl', offset, length }
-    return { placement, textLength: textPath.getComputedTextLength() }
-  }
-  const same = getComputedStyle(element).fontSize === getComputedStyle(textPath).fontSize
-  return {
-    target: same ? element : textPath,
-    onPath: true,
-    measurable: true,
-    fits: () => {
-      const { placement, textLength } = measure()
-      return textLength <= pathTextRoom(placement) + 0.5
-    },
-    truncate: () => {},
-    drawWhole: () => {
-      const { placement, textLength } = measure()
-      continuePath(textPath, path, placement, textLength)
-    },
-  }
-}
-
-export function slotSubject(element: Element): SlotSubject {
-  if (!isPathText(element)) return boxSubject(element)
-  const textPath = markedTextPath(element)
-  const path = textPath && referencedPath(textPath)
-  if (!textPath || !path) return unmeasurableSubject(element)
-  const length = pathLengthAsSet(path)
-  return length > 0 ? pathSubject(element, textPath, path, length) : unmeasurableSubject(element)
 }
 
 export function embeddedPathTextFunctions(): string {
@@ -220,17 +191,16 @@ ${embedFunction('isPathSlot', isPathSlot)}`
 
 export function embeddedPathFitFunctions(): string {
   return `${embedFunction('isPathText', isPathText)}
+${embedFunction('anchorLead', anchorLead)}
 ${embedFunction('pathTextRoom', pathTextRoom)}
 ${embedFunction('pathOverhang', pathOverhang)}
 ${embedFunction('continuedPathData', continuedPathData)}
 ${embedFunction('markedTextPath', markedTextPath)}
 ${embedFunction('referencedPath', referencedPath)}
+${embedFunction('referenceBox', referenceBox)}
+${embedFunction('lengthPair', lengthPair)}
 ${embedFunction('pathMatrix', pathMatrix)}
 ${embedFunction('pathLengthAsSet', pathLengthAsSet)}
 ${embedFunction('beyondPathEnd', beyondPathEnd)}
-${embedFunction('continuePath', continuePath)}
-${embedFunction('boxSubject', boxSubject)}
-${embedFunction('unmeasurableSubject', unmeasurableSubject)}
-${embedFunction('pathSubject', pathSubject)}
-${embedFunction('slotSubject', slotSubject)}`
+${embedFunction('continuePath', continuePath)}`
 }

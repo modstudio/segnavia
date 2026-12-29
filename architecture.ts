@@ -146,6 +146,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/layout-selection.ts',
       'src/bridge-slot-fit.ts',
       'src/bridge-path-fit.ts',
+      'src/bridge-slot-subject.ts',
       'src/bridge-composition.ts',
       'src/composition-failure.ts',
       'src/composer-tags.ts',

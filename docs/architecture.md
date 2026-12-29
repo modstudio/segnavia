@@ -2153,8 +2153,10 @@ computed text length to the length of path the anchor and direction leave from
 bridge for that reason. A line that still overflows, in any mode, is drawn
 whole and reported `overflowed`: the bridge gives it its own copy of the path,
 continued straight along the end tangents, and leaves the authored path as it
-was. A composed book places an `svg` block as one box, never by the lines of
-text inside it. A `truncate` slot gets no ellipsis on a path. A reference to anything but a
+was. An `svg` block
+is measured as one box, never by the lines of text inside it. The same measurer
+serves the composed book's pagination, its measured line counts and preflight,
+and a layout provider's `lineBoxes` on a page or slide. A `truncate` slot gets no ellipsis on a path. A reference to anything but a
 `path`, a path with `pathLength` or a path of no length reports `unmeasured`.
 
 **Sideways overflow.** On screen, content that overflows a page sideways is

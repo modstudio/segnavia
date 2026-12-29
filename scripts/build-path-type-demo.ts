@@ -17,6 +17,9 @@ const lines = [
   { key: 'mixed', value: 'Ari אָרִי 2026', d: 'M60 680A240 70 0 0 1 540 680', offset: '50%' },
   { key: 'tight', value: 'Alexandria Montgomery', d: 'M200 730L400 730', offset: '50%', shape: 'short', lift: -30 },
   { key: 'long', value: 'Alexandria Cassiopeia Montgomery-Worthington', d: '', offset: '50%', shape: 'short' },
+  // Paths that CSS scales and moves: each is twice as long as its data, and drawn at y = 775 and 805.
+  { key: 'cssFit', value: 'Scaled Ames', d: 'M100 385L200 385', offset: '50%', style: 'scale:2;translate:0 5px' },
+  { key: 'cssLong', value: 'Alexandria Montgomery-Worthington', d: 'M100 400L200 400', offset: '50%', style: 'scale:2;translate:0 5px' },
 ] as const
 
 export const pathTypeKeys = lines.map((line) => line.key)
@@ -24,7 +27,8 @@ export const pathTypeKeys = lines.map((line) => line.key)
 function drawnLine(line: (typeof lines)[number]): string {
   const id = 'shape' in line ? line.shape : line.key
   const transform = 'transform' in line ? ` transform="${line.transform}"` : ''
-  const shape = line.d ? `<path id="${id}" d="${line.d}" fill="none" stroke="#c9c9c9"${transform}/>` : ''
+  const style = 'style' in line ? ` style="${line.style}"` : ''
+  const shape = line.d ? `<path id="${id}" d="${line.d}" fill="none" stroke="#c9c9c9"${transform}${style}/>` : ''
   const lift = 'lift' in line ? ` dy="${String(line.lift)}"` : ''
   const onPath = `<textPath href="#${id}" startOffset="${line.offset}" data-slot-value="${line.key}">Name</textPath>`
   return `${shape}<text${lift} text-anchor="middle" dominant-baseline="central">${onPath}</text>`
@@ -41,7 +45,7 @@ const declarations: SlotDeclarationInput[] = lines.map((line) => ({
 export const pathTypePage: DocumentInput = {
   type: 'document',
   kind: 'page',
-  size: { width: 600, height: 760 },
+  size: { width: 600, height: 830 },
   data: { slots: declarations },
   children: [
     {
@@ -49,7 +53,7 @@ export const pathTypePage: DocumentInput = {
       body: {
         html: [
           '<!doctype html><html><body style="margin:0;background:#fff">',
-          '<svg width="600" height="760" viewBox="0 0 600 760" style="display:block;font:32px serif;fill:#17324d">',
+          '<svg width="600" height="830" viewBox="0 0 600 830" style="display:block;font:32px serif;fill:#17324d">',
           ...lines.map(drawnLine),
           '</svg></body></html>',
         ].join(''),

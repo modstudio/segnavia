@@ -9,7 +9,14 @@ test('the room on a path follows the anchor and the direction', () => {
   expect(pathTextRoom(at('start', true))).toBe(30)
   expect(pathTextRoom(at('end', true))).toBe(70)
   expect(pathTextRoom(at('middle', true))).toBe(60)
+})
+
+test('an offset off the path leaves no room, whichever way the line grows', () => {
   expect(pathTextRoom(at('start', false, 120))).toBe(0)
+  expect(pathTextRoom(at('end', false, 120))).toBe(0)
+  expect(pathTextRoom(at('start', false, -10))).toBe(0)
+  expect(pathTextRoom(at('start', true, -10))).toBe(0)
+  expect(pathTextRoom(at('middle', false, 120))).toBe(0)
 })
 
 test('the overhang falls on the side the anchor grows toward', () => {

@@ -19,6 +19,24 @@ const letters = (text: string): string =>
     .sort()
     .join('')
 
+/** Halfway between where the first and the last character start. */
+function middle(line: PathTypeLine | undefined): number {
+  return ((line?.positions[0]?.[0] ?? 0) + (line?.positions.at(-1)?.[0] ?? 0)) / 2
+}
+
+// Each CSS-moved line is centred on x = 300 at its drawn height, measured at its drawn length.
+function checkCssPath(h: Harness, report: Record<string, string>, lines: PathTypeLine[]): void {
+  const line = (key: (typeof pathTypeKeys)[number]) => lines[pathTypeKeys.indexOf(key)]
+  const level = (key: 'cssFit' | 'cssLong', height: number) => line(key)?.positions.every(([, y]) => Math.abs(y - height) < 1) === true
+  const seen = JSON.stringify({ report, fit: line('cssFit'), long: line('cssLong') })
+  h.check('a path that CSS scales holds a line at its drawn length', report['cssFit'] === 'fit' && level('cssFit', 775), seen)
+  h.check(
+    'a too-long name on a CSS-scaled, translated path is continued where the path is drawn',
+    report['cssLong'] === 'overflowed' && level('cssLong', 805) && Math.abs(middle(line('cssLong')) - 300) < 10,
+    seen,
+  )
+}
+
 async function openPreview(h: Harness): Promise<{ report: Record<string, string>; lines: PathTypeLine[]; drawn: string | null }> {
   await h.page.goto(h.url('path-type.html'))
   const frame = h.page.locator('#path-type iframe').first()
@@ -124,6 +142,7 @@ async function checkBook(h: Harness): Promise<void> {
 export async function verifyPathType(h: Harness): Promise<void> {
   const { report, lines, drawn } = await openPreview(h)
   checkFit(h, report, lines)
+  checkCssPath(h, report, lines)
   h.check('the drawn path another line uses stays as authored', drawn === 'M200 730L400 730', String(drawn))
   checkPrinted(h, lines)
   await h.evidence('path-type.png')

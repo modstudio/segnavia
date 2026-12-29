@@ -1,8 +1,8 @@
 import { FITTED_SLOT_MODES } from '@segnavia/html'
-import { embeddedPathFitFunctions } from './bridge-path-fit.ts'
+import { embeddedSlotSubjectFunctions } from './bridge-slot-subject.ts'
 
 export function slotFitBridgeScript(message: string): string {
-  return `${embeddedPathFitFunctions()}
+  return `${embeddedSlotSubjectFunctions()}
 var slotFitTries=0;
 var slotFitElements=[],slotFitSlots=Object.create(null),slotFitPosted=false;
 var slotFit=function(done,postResult){var marked=document.querySelectorAll('[data-slot-overflow]');if(!marked.length){if(done)done(slotFitSlots);return;}var retry=function(){slotFit(done,postResult);};var wait=function(){if(!window.requestAnimationFrame){setTimeout(retry,50);return;}var finished=false;var finish=function(){if(finished)return;finished=true;retry();};var fallback=setTimeout(finish,50);window.requestAnimationFrame(function(){clearTimeout(fallback);finish();});};if(document.documentElement.getClientRects().length===0){wait();return;}var slots=slotFitSlots;var rank={unmeasured:-1,fit:0,shrunk:1,overflowed:2};var unlaid=false,markedKeys=Object.create(null);
