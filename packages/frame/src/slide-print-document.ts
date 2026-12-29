@@ -7,7 +7,7 @@ import type { LoadedLayoutScript } from './layout.ts'
 export const PRINT_COLOR_CSS = '*,*::before,*::after{print-color-adjust:exact;-webkit-print-color-adjust:exact}'
 
 export function htmlSlideDocument(
-  deck: Pick<Deck, 'scripts' | 'dir' | 'lang' | 'style' | 'brand' | 'brandName' | 'title'>,
+  deck: Pick<Deck, 'scripts' | 'dir' | 'lang' | 'style' | 'deliveries' | 'brand' | 'brandName' | 'title'>,
   html: string,
   options: {
     baseCss?: string

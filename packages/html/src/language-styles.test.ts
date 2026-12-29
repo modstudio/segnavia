@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
-import { StyleSheet } from '@segnavia/format'
+import { bookFromDocument, StyleSheet } from '@segnavia/format'
+import { bookView } from './book/book-view.ts'
+import { parseDocument } from './document.ts'
 import { applyLanguageStyles } from './language-styles.ts'
 import { compileStyleSheet } from './style-compile.ts'
 
@@ -117,4 +119,46 @@ test('composite scripts and script-specific directions select the phrase', () =>
       `<span lang="${tag}" dir="${dir}" data-segnavia-language="body:${tag}">${value}</span>.`,
     )
   }
+})
+
+test('delivery labels follow authored language, then document language, then declaration order', () => {
+  const deliveries = [{ name: 'quietly', labels: { he: 'בשקט:', en: 'Quietly:', 'en-GB': 'Softly:' } }]
+  const marker = 'data-segnavia-delivery="quietly"'
+  const label = (lang: string, dir: string, value: string) =>
+    `<span data-segnavia-delivery-label lang="${lang}" dir="${dir}">${value}</span> `
+  const input = `<p lang="he-IL" ${marker}>Read <span lang="en-gb" ${marker}>שלום.</span></p>`
+  expect(applyLanguageStyles(input, { deliveries, lang: 'en', dir: 'ltr' })).toBe(
+    `<p lang="he-IL" ${marker} dir="rtl">${label('he', 'rtl', 'בשקט:')}Read ` +
+      `<span lang="en-gb" ${marker}>${label('en-GB', 'ltr', 'Softly:')}שלום.</span></p>`,
+  )
+  const inherited = `<p lang="fr"><span ${marker}>Word</span></p>`
+  expect(applyLanguageStyles(inherited, { deliveries, lang: 'en-US' })).toContain(label('en', 'ltr', 'Quietly:'))
+  expect(applyLanguageStyles(inherited, { deliveries })).toContain(label('he', 'rtl', 'בשקט:'))
+  expect(applyLanguageStyles(inherited.replace('fr', 'he'), { deliveries, lang: 'en' })).toContain(label('he', 'rtl', 'בשקט:'))
+})
+
+test('a delivery keeps its span whole across scripts and writes escaped text before the words', () => {
+  const deliveries = [{ name: 'quietly', labels: { en: '<soft> & low:' } }]
+  const input = `${open} lang="en"><span data-segnavia-delivery="quietly">Read שלום.</span></p>`
+  expect(applyLanguageStyles(input, { brand, deliveries })).toBe(
+    `${open} lang="en" dir="ltr"><span data-segnavia-delivery="quietly">` +
+      '<span data-segnavia-delivery-label lang="en" dir="ltr">&lt;soft&gt; &amp; low:</span> ' +
+      `Read ${hebrew}שלום</span>.</span></p>`,
+  )
+})
+
+test('book lowering carries a delivery through the view without storing its label in the flow', () => {
+  const html = '<p data-segnavia-delivery="quietly">Words.</p>'
+  const document = parseDocument({
+    type: 'document',
+    kind: 'book',
+    title: 'Book',
+    mode: 'continuous',
+    settings: { lang: 'he' },
+    deliveries: [{ name: 'quietly', labels: { en: 'Quietly:', he: 'בשקט:' } }],
+    children: [{ type: 'section', title: 'Section', children: [{ type: 'flow', html }] }],
+  })
+  const view = bookView(bookFromDocument(document))
+  expect(view.html).not.toContain('data-segnavia-delivery-label')
+  expect(applyLanguageStyles(view.html, view)).toContain('<span data-segnavia-delivery-label lang="he" dir="rtl">בשקט:</span> Words.')
 })

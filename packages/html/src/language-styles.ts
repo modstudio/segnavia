@@ -1,5 +1,6 @@
 import {
   type Direction,
+  type Document,
   flattenTextStyle,
   mergeStyleSheets,
   resolveDirection,
@@ -15,6 +16,7 @@ import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
 
 interface Source {
+  deliveries?: Document['deliveries']
   style?: StyleSheet | undefined
   brand?: StyleSheet | undefined
   lang?: string | undefined
@@ -130,11 +132,16 @@ function splitNodes(nodes: ChildNode[], cursor: Cursor): Piece[] {
   return pieces
 }
 
-function applyParagraph(block: Element, paragraph: Paragraph, direction: Direction): void {
+function applyBlockDirection(block: Element, direction: Direction): void {
   const { lang, dir } = block.attribs
   if (dir?.toLowerCase() !== 'ltr' && dir?.toLowerCase() !== 'rtl') {
     block.attribs['dir'] = lang ? languageDirection(lang) : direction
   }
+}
+
+function applyParagraph(block: Element, paragraph: Paragraph, direction: Direction): void {
+  applyBlockDirection(block, direction)
+  const lang = block.attribs['lang']
   const base = lang && scriptOfLanguage(lang)
   const entries = paragraph.entries.filter((entry) => entry.script !== base)
   segment(block, paragraph, entries)
@@ -180,11 +187,56 @@ function paragraphs(source: Source): Map<string, Paragraph> {
   return result
 }
 
+const deliveryAttribute = 'data-segnavia-delivery'
+
+function nearestLanguage(node: Element): string | undefined {
+  for (let current: Element | null = node; current; current = current.parent && isTag(current.parent) ? current.parent : null) {
+    if (current.attribs['lang']) return current.attribs['lang']
+  }
+  return undefined
+}
+
+function deliveryLabel(labels: Record<string, string>, lang: string | undefined, documentLang: string | undefined) {
+  const entries = Object.entries(labels)
+  const match = (tag: string | undefined) => {
+    const lower = tag?.toLowerCase()
+    return entries.find(([key]) => key.toLowerCase() === lower) ?? entries.find(([key]) => key.toLowerCase() === lower?.split('-')[0])
+  }
+  return match(lang) ?? match(documentLang) ?? entries[0]
+}
+
+function writeDelivery(node: Element, labels: Record<string, string>, documentLang: string | undefined, direction: Direction): void {
+  const selected = deliveryLabel(labels, nearestLanguage(node), documentLang)
+  if (!selected) return
+  if (headingTextBlock(node)) applyBlockDirection(node, direction)
+  const [lang, value] = selected
+  const span = element('span', { 'data-segnavia-delivery-label': '', lang, dir: languageDirection(lang) }, [text(value)])
+  node.children.unshift(span, text(' '))
+  linkChildren(node)
+}
+
+function writeDeliveries(
+  nodes: Element[],
+  deliveries: NonNullable<Source['deliveries']>,
+  documentLang: string | undefined,
+  direction: Direction,
+): boolean {
+  const labels = new Map(deliveries.map((delivery) => [delivery.name, delivery.labels]))
+  let changed = false
+  for (const node of nodes) {
+    const declared = labels.get(node.attribs[deliveryAttribute] ?? '')
+    if (!declared) continue
+    writeDelivery(node, declared, documentLang, direction)
+    changed = true
+  }
+  return changed
+}
+
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  if (!html.includes(textStyleClass(''))) return html
-  const styles = paragraphs(source)
-  if (!styles.size) return html
+  const styles = html.includes(textStyleClass('')) ? paragraphs(source) : new Map<string, Paragraph>()
+  const deliveries = html.toLowerCase().includes(deliveryAttribute) ? source.deliveries : undefined
+  if (!styles.size && !deliveries?.length) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
@@ -200,5 +252,6 @@ export function applyLanguageStyles(html: string, source: Source): string {
     applyParagraph(block, paragraph, direction)
     changed = true
   }
+  if (deliveries?.length && writeDeliveries(nodes, deliveries, source.lang ?? root?.attribs['lang'], direction)) changed = true
   return changed ? serialize(document) : html
 }

@@ -98,6 +98,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     print: document.print,
     ...settings(document),
     style: document.style,
+    deliveries: document.deliveries,
     ...data(document),
     ...loweredDivisions,
     parentPages: document.parentPages.map(parentPage),
@@ -171,6 +172,7 @@ function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
     limits: document.limits,
     ...pageAndDeckSettings(document),
     style: document.style,
+    deliveries: document.deliveries,
     ...data(document),
     printedPages,
   })
@@ -228,6 +230,7 @@ export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckVa
       print: document.print,
       ...pageAndDeckSettings(document),
       style: document.style,
+      deliveries: document.deliveries,
       ...data(document),
       slides,
     }),
