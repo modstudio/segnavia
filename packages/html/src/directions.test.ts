@@ -69,6 +69,18 @@ test('centres singles, balances one type and honours a wrapping stack override',
   expect(stack[0]?.attribs['data-columns']).toBeUndefined()
 })
 
+test('a six-column set leaves the column count to the surface', () => {
+  const html = item('do', 'a').repeat(6)
+  const [set] = rendered(Document.parse({ ...input(html), directionLayout: { columns: 6 } }))
+  expect(set?.attribs['data-columns']).toBe('6')
+  expect(set?.attribs['style']).toBeUndefined()
+})
+
+test('embedded content counts without descendant text', () => {
+  const html = item('do', '<svg><path/></svg>') + item('do', '<canvas></canvas>')
+  expect(rendered(Document.parse(input(html))).some((node) => 'data-segnavia-empty-direction' in node.attribs)).toBe(false)
+})
+
 test('balances excess types in declaration order and allows centering to be disabled', () => {
   const html = item('action', 'one') + item('thought', 'two') + item('do', 'three')
   const nodes = rendered(Document.parse({ ...input(html), directionLayout: { columns: 2 } }))

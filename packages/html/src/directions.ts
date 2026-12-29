@@ -1,4 +1,4 @@
-import { type Document, entryDirection, languageDirection, resolveDirection } from '@segnavia/format'
+import { type Document, defaultDirectionLayout, entryDirection, languageDirection, resolveDirection } from '@segnavia/format'
 import { type ChildNode, type Element, isComment, isTag, isText, type ParentNode } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { parse, serialize } from './sanitize.ts'
@@ -7,10 +7,12 @@ import { textStyleClass } from './style-names.ts'
 type Declaration = NonNullable<Document['directionTypes']>[number]
 type Source = Pick<Document, 'directionTypes' | 'directionLayout' | 'settings'>
 
+const embeddedContent = new Set(['img', 'svg', 'canvas', 'video', 'audio', 'iframe', 'object', 'embed', 'picture', 'math'])
+
 function hasContent(node: ChildNode): boolean {
   if (isText(node)) return node.data.trim().length > 0
   if (!isTag(node) || ['script', 'style', 'template'].includes(node.name)) return false
-  return node.name === 'img' || node.children.some(hasContent)
+  return embeddedContent.has(node.name) || node.children.some(hasContent)
 }
 
 function decorate(node: Element, declaration: Declaration, source: Source): void {
@@ -45,23 +47,32 @@ function keepWhole(item: Element): void {
   item.attribs['style'] = (item.attribs['style'] ?? '') + ';break-inside:avoid'
 }
 
-function setLayout(items: Element[], source: Source): Element[] {
-  const layout = source.directionLayout
-  const columns = layout?.columns ?? 3
-  if (items.length === 1) {
+type Layout = NonNullable<Source['directionLayout']>
+
+function planSet(names: string[], types: string[], layout: Layout) {
+  if (types.length === 1) return { mode: layout.centerWhenSingle ? 'center' : 'single' } as const
+  const groups = names.map((name) => types.flatMap((type, index) => (type === name ? [index] : []))).filter((group) => group.length)
+  const columns = Math.min(types.length, layout.columns)
+  const mode = groups.length === 1 || groups.length > layout.columns ? 'balance' : 'table'
+  return { mode, groups, columns }
+}
+
+function setLayout(items: Element[], declarations: Map<string, Declaration>, layout: Layout): Element[] {
+  const plan = planSet(
+    [...declarations.keys()],
+    items.map((item) => item.attribs['data-segnavia-type'] ?? ''),
+    layout,
+  )
+  if (!plan.groups) {
     const item = items[0]
-    if (!item) return items
-    if (layout?.centerWhenSingle ?? true) item.attribs['style'] = (item.attribs['style'] ?? '') + ';text-align:center'
+    if (item && plan.mode === 'center') item.attribs['style'] = (item.attribs['style'] ?? '') + ';text-align:center'
     return items
   }
-  const groups = new Map<string, Element[]>()
-  for (const { name } of source.directionTypes ?? []) groups.set(name, [])
-  for (const item of items) groups.get(item.attribs['data-segnavia-type'] ?? '')?.push(item)
-  const present = [...groups.values()].filter((group) => group.length)
-  const count = String(Math.min(items.length, columns))
-  if (present.length === 1 || present.length > columns) {
+  const present = plan.groups.map((group) => group.flatMap((index) => items.slice(index, index + 1)))
+  const count = String(plan.columns)
+  if (plan.mode === 'balance') {
     items.forEach(keepWhole)
-    return [element('div', { 'data-segnavia-direction-set': '', 'data-columns': count, style: 'column-count:' + count }, present.flat())]
+    return [element('div', { 'data-segnavia-direction-set': '', 'data-columns': count }, present.flat())]
   }
   const cells = present.map((group) => element('td', { style: cellStyle }, [element('div', {}, group)]))
   const row = element('tr', { style: reset + 'display:table-row!important' }, cells)
@@ -71,7 +82,7 @@ function setLayout(items: Element[], source: Source): Element[] {
     'data-segnavia-direction-set': '',
     style: reset + 'display:table!important;table-layout:fixed!important;inline-size:100%!important;border-spacing:0!important',
   }
-  if (layout?.unevenLimit !== undefined) {
+  if (layout.unevenLimit !== undefined) {
     attrs['data-segnavia-uneven-limit'] = String(layout.unevenLimit)
     attrs['data-segnavia-balance-columns'] = count
   }
@@ -85,13 +96,13 @@ function directionBlock(node: Element, declarations: Map<string, Declaration>, s
   return headingTextBlock(node)
 }
 
-function arrange(parent: ParentNode, declarations: Map<string, Declaration>, source: Source, override?: string): void {
+function arrange(parent: ParentNode, declarations: Map<string, Declaration>, source: Source & { layout: Layout }, override?: string): void {
   const columns = isTag(parent) ? (parent.attribs['data-columns'] ?? override) : override
   const children: ChildNode[] = []
   let items: Element[] = []
   const flush = () => {
     if (!items.length) return
-    if (columns === undefined) children.push(...setLayout(items, source))
+    if (columns === undefined) children.push(...setLayout(items, declarations, source.layout))
     else {
       items.forEach(keepWhole)
       children.push(...items)
@@ -118,6 +129,9 @@ function arrange(parent: ParentNode, declarations: Map<string, Declaration>, sou
 export function layoutDirections(html: string, source: Source): string {
   if (!source.directionTypes?.length || !/data-segnavia-role\b/i.test(html)) return html
   const tree = parse(html)
-  arrange(tree, new Map(source.directionTypes.map((entry) => [entry.name, entry])), source)
+  arrange(tree, new Map(source.directionTypes.map((entry) => [entry.name, entry])), {
+    ...source,
+    layout: source.directionLayout ?? defaultDirectionLayout,
+  })
   return serialize(tree)
 }

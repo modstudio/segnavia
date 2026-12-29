@@ -1,6 +1,8 @@
 import {
   type Book,
   bookSections,
+  DIRECTION_COLUMN_MAX,
+  DIRECTION_COLUMN_MIN,
   isPart,
   MAX_PART_DEPTH,
   PX_PER_MM,
@@ -10,7 +12,9 @@ import {
 import type { Element } from 'domhandler'
 import { isTag } from 'domhandler'
 import { fragmentationCss } from '../fragmentation.ts'
+import { elements } from '../sanitize.ts'
 import { baseLayerCss } from '../style-compile.ts'
+import type { BuiltSection } from './book-held.ts'
 import type { BookBuild } from './types.ts'
 
 export const BOOK_FLOW_COLUMN_MIN_PX = 240
@@ -74,20 +78,50 @@ export function bookFlowPageGeometry(book: Book, name?: string): BookFlowPageGeo
   }
 }
 
+function columnRange(node: Element) {
+  const directions = elements(node.children).some((child) => child.attribs['data-segnavia-role'] === 'direction')
+  return directions ? { min: DIRECTION_COLUMN_MIN, max: DIRECTION_COLUMN_MAX } : { min: BOOK_COLUMN_MIN, max: BOOK_COLUMN_MAX }
+}
+
+export function columnIssues(section: BuiltSection): string[] {
+  const where = `${section.info.title ?? section.info.id} (${section.info.id})`
+  return elements(section.node.children).flatMap((node) => {
+    const value = node.attribs['data-columns']
+    if (value === undefined) return []
+    const { min, max } = columnRange(node)
+    if (/^[0-9]+$/.test(value) && Number(value) >= min && Number(value) <= max) return []
+    return [
+      `The ${node.name} in ${where} could not establish data-columns ${JSON.stringify(value)}; set it to an integer from ${String(min)} to ${String(max)} to clear this`,
+    ]
+  })
+}
+
+const directionColumns = Array.from({ length: DIRECTION_COLUMN_MAX - DIRECTION_COLUMN_MIN + 1 }, (_, index) => index + DIRECTION_COLUMN_MIN)
+const bookColumns = Array.from({ length: BOOK_COLUMN_MAX - BOOK_COLUMN_MIN + 1 }, (_, index) => index + BOOK_COLUMN_MIN)
+
+function directionSelector(count: number): string {
+  return `:where([data-columns="${String(count)}"]:is([data-segnavia-direction-set],:has(>[data-segnavia-role="direction"])))`
+}
+
+export const DIRECTION_COLUMNS_CSS = directionColumns.map((count) => `${directionSelector(count)}{column-count:${String(count)}}`).join('')
+
+const flowColumns = [
+  ...bookColumns.map((count) => ({ count, selector: `:where([data-columns="${String(count)}"])` })),
+  ...directionColumns.filter((count) => !bookColumns.includes(count)).map((count) => ({ count, selector: directionSelector(count) })),
+]
+
 function columnFallbacks(gap: number): string {
-  return Array.from({ length: BOOK_COLUMN_MAX - BOOK_COLUMN_MIN + 1 }, (_, index) => index + BOOK_COLUMN_MIN)
-    .map((count) => {
+  return flowColumns
+    .map(({ count, selector }) => {
       const threshold = count * BOOK_FLOW_COLUMN_MIN_PX + (count - 1) * gap
-      return `@container (max-width:${threshold}px){:where([data-columns="${count}"]){column-count:1}}`
+      return `@container (max-width:${threshold}px){${selector}{column-count:1}}`
     })
     .join('')
 }
 
 function flowCss(book: Book): string {
   const gap = (book.page?.columnGap ?? 0) * PX_PER_MM
-  const columns = Array.from({ length: BOOK_COLUMN_MAX - BOOK_COLUMN_MIN + 1 }, (_, index) => index + BOOK_COLUMN_MIN)
-    .map((count) => `:where([data-columns="${count}"]){column-count:${count}}`)
-    .join('')
+  const columns = flowColumns.map(({ count, selector }) => `${selector}{column-count:${String(count)}}`).join('')
   return `${contentsCss(book)}:where([data-segnavia-flow]){container-type:inline-size}:where([data-columns]){column-gap:${gap}px}${columns}:where([data-segnavia-flow-page]){inline-size:100%;container-type:inline-size;margin-inline:0}:where([data-segnavia-flow-page-size]){position:relative;inline-size:100cqi;block-size:calc(100cqi * var(--segnavia-paper-ratio));overflow:hidden}:where([data-segnavia-flow-paper]){position:absolute;inset-block-start:0;inset-inline-start:0;inline-size:var(--segnavia-paper-inline);block-size:var(--segnavia-paper-block);overflow:hidden;zoom:var(--segnavia-flow-scale,calc(100cqi / var(--segnavia-paper-inline)))}:where([data-segnavia-flow-text]){position:absolute;inset-block-start:var(--segnavia-text-block-start);inset-inline-start:var(--segnavia-text-inline-start);inline-size:var(--segnavia-text-inline);block-size:var(--segnavia-text-block);container-type:inline-size}${columnFallbacks(gap)}`
 }
 

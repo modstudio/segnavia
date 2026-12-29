@@ -1,5 +1,13 @@
 import { expect, test } from 'bun:test'
-import { appendSlotOversetEntries, boundPreflightReport, PREFLIGHT_PRESETS, type PreflightEntry, preflightRefusal } from '@segnavia/format'
+import {
+  appendSlotOversetEntries,
+  boundPreflightReport,
+  PREFLIGHT_PRESETS,
+  type PreflightEntry,
+  type PreflightProfile,
+  type PreflightReport,
+  preflightRefusal,
+} from '@segnavia/format'
 import { pageIndexForTarget } from '@segnavia/layout'
 import { composerScript } from './composer.ts'
 import { mergeRegionFact } from './composer-fill-policy.ts'
@@ -11,6 +19,7 @@ import {
   markFurnitureInvalidVariables,
 } from './composer-preflight.ts'
 import { embeddedSurfacePreflight, slotMarkCoverage } from './embedded-preflight.ts'
+import { surfacePreflightProfile } from './surface-preflight.ts'
 
 function hjPage(
   overrides: Partial<{
@@ -69,7 +78,7 @@ test('waits for slot fit before publishing its one report', () => {
 })
 
 test('strict preflight refuses an unmeasured refuse slot', () => {
-  const posted: { report?: import('@segnavia/format').PreflightReport }[] = []
+  const posted: { report?: PreflightReport }[] = []
   const failures: string[] = []
   const complete = new Function(
     'config',
@@ -89,7 +98,7 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
     [],
     (reason: string) => failures.push(reason),
     {
-      parent: { postMessage: (message: { report?: import('@segnavia/format').PreflightReport }) => posted.push(message) },
+      parent: { postMessage: (message: { report?: PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
     { documentElement: { setAttribute: () => {} }, querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }] },
@@ -103,7 +112,7 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
 })
 
 test('measures slot coverage without reporting slot overset when that check is off', () => {
-  const posted: { report?: import('@segnavia/format').PreflightReport }[] = []
+  const posted: { report?: PreflightReport }[] = []
   const failures: string[] = []
   const profile = { ...PREFLIGHT_PRESETS.default, 'slot-overset': 'off', 'coverage-incomplete': 'error' } as const
   const complete = new Function(
@@ -124,7 +133,7 @@ test('measures slot coverage without reporting slot overset when that check is o
     [],
     (reason: string) => failures.push(reason),
     {
-      parent: { postMessage: (message: { report?: import('@segnavia/format').PreflightReport }) => posted.push(message) },
+      parent: { postMessage: (message: { report?: PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
     { documentElement: { setAttribute: () => {} }, querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }] },
@@ -155,27 +164,38 @@ test('slot mark coverage ignores inherited slot-fit properties', () => {
   expect(slotMarkCoverage({}, [mark('__proto__:refuse'), mark('constructor:refuse')]).coverage).toEqual({ measured: 0, total: 2 })
 })
 
-function slotMarkers(selector: string) {
-  return selector === '[data-slot-overflow]' ? [{ getAttribute: () => 'name:refuse' }] : []
-}
-
-test('embedded surface preflight reports an unmeasured refuse mark under strict', () => {
-  const posted: { report: import('@segnavia/format').PreflightReport }[] = []
+function surfaceReport(profile: PreflightProfile, selector: string, value: string, slots: Record<string, string>) {
+  const markers = (key: string) => (key === selector ? [{ getAttribute: () => value }] : [])
+  let report: PreflightReport | undefined
   const publish = new Function(
     'post',
     'document',
     'window',
-    `${embeddedSurfacePreflight(PREFLIGHT_PRESETS.strict, 'data-report', 'preflight')};return publishSurfacePreflight`,
+    `${embeddedSurfacePreflight(profile, 'data-report', 'preflight')};return publishSurfacePreflight`,
   )(
-    (message: { report: import('@segnavia/format').PreflightReport }) => posted.push(message),
-    {
-      documentElement: { setAttribute: () => {} },
-      querySelectorAll: slotMarkers,
+    (message: { report: PreflightReport }) => {
+      report = message.report
     },
+    { documentElement: { setAttribute: () => {} }, querySelectorAll: markers },
     {},
   ) as (slots: Record<string, string>, failures: unknown[]) => void
-  publish({ name: 'unmeasured' }, [])
-  expect(posted[0]?.report).toMatchObject({
+  publish(slots, [])
+  if (!report) throw new Error('Expected a posted report')
+  return report
+}
+
+test('empty directions block print by default and respect an explicit override', () => {
+  const selector = '[data-segnavia-empty-direction]'
+  const report = surfaceReport(surfacePreflightProfile('default'), selector, 'do', {})
+  expect(report.issues).toMatchObject([{ check: 'empty-direction', subject: 'do', severity: 'error' }])
+  expect(preflightRefusal(report)).toContain('This direction is empty')
+  const disabled = surfaceReport(surfacePreflightProfile({ 'empty-direction': 'off' }), selector, 'do', {})
+  expect(disabled.issues).toEqual([])
+  expect(preflightRefusal(disabled)).toBeUndefined()
+})
+
+test('embedded surface preflight reports an unmeasured refuse mark under strict', () => {
+  expect(surfaceReport(PREFLIGHT_PRESETS.strict, '[data-slot-overflow]', 'name:refuse', { name: 'unmeasured' })).toMatchObject({
     status: 'errors',
     coverage: { slots: { measured: 0, total: 1 } },
     issues: [

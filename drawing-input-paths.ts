@@ -107,6 +107,8 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/printed-parent-selection.ts',
   'packages/frame/src/slide-print-document.ts',
   'packages/frame/src/svg.ts',
+  'packages/html/src/directions.ts',
+  'packages/html/src/resolve-edition.ts',
   'packages/html/src/sanitize.ts',
   'packages/layout/src/balance-columns.ts',
   'packages/layout/src/book-plan-document-numbers.ts',

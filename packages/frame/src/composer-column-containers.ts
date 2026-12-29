@@ -123,7 +123,7 @@ function prepareColumnContainer(
         'use column-fill: balance or remove the definite block-size to clear this refusal.',
     )
   }
-  refusePaintedColumnContainer(container, style)
+  if (!container.hasAttribute('data-segnavia-direction-set')) refusePaintedColumnContainer(container, style)
   const scale = ancestorScale(container, flow, styles)
   const gap = authorColumnGap(style.columnGap, style.fontSize)
   const fullWidth = authorColumnContentWidth(container, style, scale)
@@ -149,9 +149,15 @@ export function prepareAuthorColumnContainers(
     const candidate = authorColumnCandidate(element, block, styles)
     if (candidate) containers.push(candidate)
   }
-  refuseNestedColumnContainers(block, containers)
-  refuseOverlappingColumnContainers(containers)
-  for (const candidate of containers) {
+  const outerColumns = Number.parseInt(block.getAttribute('data-columns') ?? '1', 10)
+  const active = containers.filter(
+    ({ element }) =>
+      !element.hasAttribute('data-segnavia-direction-set') ||
+      (outerColumns <= 1 && !containers.some((parent) => parent.element !== element && parent.element.contains(element))),
+  )
+  refuseNestedColumnContainers(block, active)
+  refuseOverlappingColumnContainers(active)
+  for (const candidate of active) {
     if (!records.some((record) => record.container === candidate.element)) {
       records.push(
         prepareColumnContainer(candidate.element, { block, flow, columns: candidate.columns, property: candidate.property }, styles),
@@ -183,6 +189,7 @@ export function prepareFlowColumnContainers(
       const style = computedStyleFor(block, styles)
       const margins = (Number.parseFloat(style.marginInlineStart) || 0) + (Number.parseFloat(style.marginInlineEnd) || 0)
       block.style.boxSizing = 'border-box'
+      block.style.columnCount = '1'
       block.style.inlineSize = `${String(authorColumnWidth(width, Number.parseInt(columnsAttribute, 10), pageGap) - margins)}px`
     }
     prepareAuthorColumnContainers(flow, block, records, styles)

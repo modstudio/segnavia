@@ -16,11 +16,16 @@ const DirectionTypes = z.array(DirectionType).superRefine((types, ctx) => {
   refineLibraryNames('direction type', types, ctx)
 })
 
+export const DIRECTION_COLUMN_MIN = 2
+export const DIRECTION_COLUMN_MAX = 6
+
 const DirectionLayout = closedObject({
-  columns: z.number().int().min(2).max(6).default(3),
+  columns: z.number().int().min(DIRECTION_COLUMN_MIN).max(DIRECTION_COLUMN_MAX).default(3),
   centerWhenSingle: z.boolean().default(true),
   unevenLimit: z.number().gt(1).optional(),
 })
+
+export const defaultDirectionLayout = DirectionLayout.parse({})
 
 export const directionFields = {
   directionTypes: DirectionTypes.optional(),
@@ -47,8 +52,8 @@ function roleIssue(tag: NonNullable<ReturnType<typeof nextTagAttributes>>, decla
 
 export function refinePassages(document: DocumentShapeValue, ctx: z.RefinementCtx): void {
   const declared = new Set(document.directionTypes?.map(({ name }) => name))
-  for (const { html, path, region } of documentHtmlLocations(document)) {
-    if (region) continue
+  for (const { html, path, fieldPath, region } of documentHtmlLocations(document)) {
+    if (region || fieldPath.at(-1) === 'notes') continue
     if (!/data-segnavia-(role|type)\b/i.test(html)) continue
     for (let tag = nextTagAttributes(html, 0); tag; tag = nextTagAttributes(html, tag.next)) {
       const message = roleIssue(tag, declared)
