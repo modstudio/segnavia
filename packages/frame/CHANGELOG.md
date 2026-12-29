@@ -1,5 +1,21 @@
 # @segnavia/frame
 
+## 0.69.10
+
+### Patch Changes
+
+- 922add4: Text on a path marked `data-path-align="ink-center"` is centred on the letters
+  printed, and the slot report gives each fitted path line its final size and drawn
+  length in `lines`.
+
+  A paginated page with a shrink, truncate or refuse slot no longer spends forty
+  retries on the hidden copy of its source before printing.
+
+- Updated dependencies [922add4]
+  - @segnavia/format@0.69.10
+  - @segnavia/html@0.69.10
+  - @segnavia/layout@0.69.10
+
 ## 0.69.9
 
 ### Patch Changes
