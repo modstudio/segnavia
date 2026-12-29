@@ -273,7 +273,8 @@ export function childLineBoxes(element: Element, origin: number, range: Range): 
 
 export function measureLineBoxes(element: Element, origin: number, range: Range): MeasuredLineBox[] {
   const tag = element.tagName.toLowerCase()
-  if (tag === 'img') {
+  // A drawing is one box: the text set inside an svg has no lines a page can break between.
+  if (tag === 'img' || tag === 'svg') {
     const box = element.getBoundingClientRect()
     return [{ top: box.top - origin, bottom: box.bottom - origin }]
   }

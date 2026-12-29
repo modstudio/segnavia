@@ -22,6 +22,7 @@ import { verifyMedia } from './verify/media.ts'
 import { verifyPages } from './verify/pages.ts'
 import { verifyPaperPicker } from './verify/paper-picker.ts'
 import { verifyPapers } from './verify/papers.ts'
+import { verifyPathType } from './verify/path-type.ts'
 import { verifyPlayer } from './verify/player.ts'
 import { verifyPlayerLayout } from './verify/player-layout.ts'
 import { verifyPrintedPagesViewer } from './verify/printed-pages-viewer.ts'
@@ -61,6 +62,7 @@ const sections: readonly VerifySection[] = [
   { name: 'verifyHeadless', run: () => verifyHeadless(h) },
   { name: 'verifyThumbnail', run: () => verifyThumbnail(h) },
   { name: 'verifySlots', run: () => verifySlots(h) },
+  { name: 'verifyPathType', run: () => verifyPathType(h) },
   { name: 'verifyStyleLayers', run: () => verifyStyleLayers(h) },
   { name: 'verifyImageFit', run: () => verifyImageFit(h) },
   { name: 'verifyComponents', run: () => verifyComponents(h) },

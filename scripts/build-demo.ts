@@ -25,9 +25,9 @@ import { buildMarkdownEditorDemo } from './build-markdown-editor-demo.ts'
 import { buildPageDemo } from './build-page-demo.ts'
 import { buildPagePdfs } from './build-page-pdfs.ts'
 import { buildPaperDemo } from './build-paper-demo.ts'
+import { buildSlotDemos, buildSlotPdfs } from './build-path-type-demo.ts'
 import { buildProgressDemo } from './build-progress-demo.ts'
 import { buildSandboxDemo } from './build-sandbox-demo.ts'
-import { buildSlotDemo, buildSlotPdf } from './build-slot-demo.ts'
 import { buildThumbnailDemo } from './build-thumbnail-demo.ts'
 import { chromiumPath } from './chromium-path.ts'
 import { copyDemoBundles } from './copy-demo-bundles.ts'
@@ -365,7 +365,7 @@ await buildMarkdownEditorDemo(ROOT, SITE)
 await buildBookDemo(SITE)
 await buildLayoutProviderDemo(ROOT, SITE)
 buildPaperDemo(SITE)
-await buildSlotDemo(SITE)
+await buildSlotDemos(SITE)
 await buildDocumentDemo(ROOT, SITE)
 await buildBoardDemo(SITE, `shots/${listShot.file}`, `shots/${formShot.file}`)
 const schemas = path.join(OUT, 'schema')
@@ -412,7 +412,7 @@ try {
   writeFileSync(path.join(OUT, 'page-fixed.jpeg'), await renderer.pageImage(fixedPage, { format: 'jpeg' }))
   writeFileSync(path.join(OUT, 'page-letter.pdf'), await renderer.pagePdf(marginPage))
   writeFileSync(path.join(OUT, 'page-postcard.pdf'), await renderer.pagePdf(postcardPage))
-  await buildSlotPdf(renderer, OUT)
+  await buildSlotPdfs(renderer, OUT, SITE)
   await buildDeckPdfs(renderer, OUT, `shots/${listShot.file}`, listShot, inline)
   await buildPagePdfs(renderer, OUT, SITE)
   writeFileSync(path.join(OUT, 'page-rtl.pdf'), await renderer.pagePdf(hebrewPage))

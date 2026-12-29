@@ -1,5 +1,19 @@
 # @segnavia/frame
 
+## 0.69.8
+
+### Patch Changes
+
+- 6d1ad55: A slot set on an SVG text path now fits against the length of its path: it
+  shrinks to fit, reports overflow, and a line that is still too long is drawn
+  whole along a continued copy of the path instead of losing letters. An `svg` block is now measured as one
+  box in composed books, preflight and layout providers, so text set inside a
+  drawing no longer splits it into lines.
+- Updated dependencies [6d1ad55]
+  - @segnavia/format@0.69.8
+  - @segnavia/html@0.69.8
+  - @segnavia/layout@0.69.8
+
 ## 0.69.7
 
 ### Patch Changes
