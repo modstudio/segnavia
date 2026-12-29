@@ -11,6 +11,9 @@
   A paginated page with a shrink, truncate or refuse slot no longer spends forty
   retries on the hidden copy of its source before printing.
 
+  The cover and image drawing versions rise to 80, so hosts that cache drawings by
+  version redraw them once.
+
 ## 0.69.9
 
 ### Patch Changes
