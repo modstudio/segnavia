@@ -19,7 +19,7 @@ function initialBookView(view: BookView, options: Parameters<typeof startBookVie
   try {
     return { kind: 'ready', prepared: prepareBookViewWithoutSources(view, profile) }
   } catch (reason) {
-    failed?.(reason)
+    failed(reason)
     return { kind: 'refused' }
   }
 }
