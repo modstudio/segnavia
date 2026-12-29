@@ -31,6 +31,7 @@ function decorate(node: Element, declaration: Declaration, source: Source): void
         },
         [text(marker)],
       ),
+      text(' '),
     )
   }
 }
