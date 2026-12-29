@@ -311,6 +311,32 @@ describe('block keeps', () => {
     expect(script).toContain('holdNote(root,fragments[i].start!==0,textArea.width)')
   })
 
+  test('galley sizing passes the current layout font readiness to column preparation', () => {
+    const script = composerScript('{}')
+    const sizing = script.split('\n').find((line) => line.startsWith('var sizeGalleys='))
+    const run = new Function(
+      'document',
+      'prepareFlowColumnContainers',
+      `
+      const config = {}, cFacts = [], cStyles = new WeakMap(), defaultParentRules = {}
+      const flowKind = () => 'body', parentsOf = () => undefined
+      const geometryFor = () => ({ parents: [], columnGap: 12 })
+      const flowTextArea = () => ({ width: 400, height: 600 })
+      const sizeFlowGalley = () => {}
+      ${sizing}
+      sizeGalleys(false)
+      sizeGalleys(true)
+    `,
+    )
+    const readiness: boolean[] = []
+    run(
+      { querySelectorAll: () => [{ getAttribute: () => null, children: [] }] },
+      (_flow: unknown, _width: number, _gap: number, context: { fontsReady: boolean }) => readiness.push(context.fontsReady),
+    )
+    expect(readiness).toEqual([false, true])
+    expect(script).toContain('sizeGalleys(layoutFontsReady);')
+  })
+
   test('waits for faces requested by established layout before measuring', () => {
     const script = composerScript('{}')
     const layout = script.indexOf('if(!hasLayout)return nextLayoutFrame().then(composeWhenMeasurable)')
