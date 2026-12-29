@@ -11,6 +11,9 @@
   bundle before compression. A page script that fails with a script error now says
   which part failed, such as `page composer: x is not defined`.
 
+  The cover and image drawing versions rise to 81, so hosts that cache drawings by
+  version redraw them once.
+
 ## 0.69.10
 
 ### Patch Changes
