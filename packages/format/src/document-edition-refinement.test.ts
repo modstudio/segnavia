@@ -62,6 +62,19 @@ test.each([
   expect(error.issues.some((issue) => issue.message.includes(message))).toBe(true)
 })
 
+test('refuses undeclared marked and except names at their source', () => {
+  const error = documentError({
+    type: 'document',
+    kind: 'page',
+    children: [{ type: 'page', body: { html: '<p data-segnavia-condition-except="student missing">Hidden</p>' } }],
+    conditions: [{ type: 'condition', name: 'student' }],
+    editions: [{ type: 'edition', name: 'student', marked: ['missing'] }],
+    defaultEdition: 'student',
+  })
+  expect(error.issues.map((issue) => issue.path)).toContainEqual(['editions', 0, 'marked', 0])
+  expect(error.issues.map((issue) => issue.message).join()).toContain('data-segnavia-condition-except names unknown condition "missing"')
+})
+
 test('reports a duplicate variable name exactly once', () => {
   const error = documentError({
     type: 'document',

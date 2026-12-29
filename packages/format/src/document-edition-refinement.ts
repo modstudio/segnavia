@@ -8,7 +8,7 @@ import type { ParentPageNode, TemplateNode } from './document-nodes-book.ts'
 interface EditionDocument {
   children: DocumentNode[]
   conditions: { name: string }[]
-  editions: { name: string; conditions: string[] }[]
+  editions: { name: string; conditions: string[]; marked?: string[] | undefined }[]
   defaultEdition?: string | undefined
   parentPages: ParentPageNode[]
   templates: TemplateNode[]
@@ -34,16 +34,16 @@ function editionHtml(document: EditionDocument): HtmlLocation[] {
   ]
 }
 
-function refineHtmlConditions(location: HtmlLocation, declared: ReadonlySet<string>, ctx: z.RefinementCtx): void {
+function refineHtmlConditions(location: HtmlLocation, attribute: string, declared: ReadonlySet<string>, ctx: z.RefinementCtx): void {
   const renderedPath = renderIssuePath(location.path)
-  for (const marker of dataAttributeValues(location.html, 'data-segnavia-condition')) {
+  for (const marker of dataAttributeValues(location.html, attribute)) {
     const names = conditionNames(marker)
     if (names.length === 0) {
       ctx.addIssue({
         code: 'custom',
         path: location.path,
         message:
-          `${renderedPath}: data-segnavia-condition names no condition; ` +
+          `${renderedPath}: ${attribute} names no condition; ` +
           'name a declared condition or remove the attribute to clear this refusal',
       })
     }
@@ -52,7 +52,7 @@ function refineHtmlConditions(location: HtmlLocation, declared: ReadonlySet<stri
       ctx.addIssue({
         code: 'custom',
         path: location.path,
-        message: `${renderedPath}: ${unknownConditionIssue('data-segnavia-condition', name)}`,
+        message: `${renderedPath}: ${unknownConditionIssue(attribute, name)}`,
       })
     }
   }
@@ -78,15 +78,17 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     })
   }
   document.editions.forEach((edition, index) => {
-    edition.conditions.forEach((name, conditionIndex) => {
-      if (!declared.has(name)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['editions', index, 'conditions', conditionIndex],
-          message: unknownConditionIssue(`edition ${JSON.stringify(edition.name)}`, name),
-        })
-      }
-    })
+    for (const field of ['conditions', 'marked'] as const) {
+      edition[field]?.forEach((name, conditionIndex) => {
+        if (!declared.has(name)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['editions', index, field, conditionIndex],
+            message: unknownConditionIssue(`edition ${JSON.stringify(edition.name)}`, name),
+          })
+        }
+      })
+    }
   })
   walkDocumentNodes(document.children, (node, path) => {
     if (!('conditions' in node) || node.conditions === undefined) return
@@ -96,6 +98,7 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     })
   })
   for (const location of editionHtml(document)) {
-    refineHtmlConditions(location, declared, ctx)
+    refineHtmlConditions(location, 'data-segnavia-condition', declared, ctx)
+    refineHtmlConditions(location, 'data-segnavia-condition-except', declared, ctx)
   }
 }
