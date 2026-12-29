@@ -85,6 +85,11 @@ test('returns the same document when no conditions are declared', () => {
   expect(() => resolveEdition(document, 'missing')).toThrow('requested edition "missing" is unknown')
 })
 
+function editionBody(document: Document, edition: string): string | undefined {
+  const page = resolveEdition(document, edition).children[0]
+  return page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : undefined
+}
+
 test('marks active HTML names in declaration order and lets exceptions veto inclusion', () => {
   const html = [
     '<p data-segnavia-condition="shared teacher student" data-segnavia-label="fake">Both</p>',
@@ -109,16 +114,12 @@ test('marks active HTML names in declaration order and lets exceptions veto incl
     defaultEdition: 'marked',
     children: [{ type: 'page', conditions: ['student'], body: { html } }],
   })
-  const body = (edition: string) => {
-    const page = resolveEdition(document, edition).children[0]
-    return page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : undefined
-  }
-  expect(body('marked')).toBe(
+  expect(editionBody(document, 'marked')).toBe(
     '<p data-segnavia-marked="student teacher" data-segnavia-label="Student">Both</p><p>Kept</p>' +
       '<p data-segnavia-marked="teacher"><span data-segnavia-marked="student" data-segnavia-label="Student">Inside</span></p>' +
       '<p>Plain</p>',
   )
-  expect(body('mixed')).toBe(
+  expect(editionBody(document, 'mixed')).toBe(
     '<p data-segnavia-marked="student shared" data-segnavia-label="Student, Shared">Both</p>' +
       '<p data-segnavia-marked="shared" data-segnavia-label="Shared"><span>Nested</span></p>' +
       '<p><span data-segnavia-marked="student" data-segnavia-label="Student">Inside</span></p><p>Plain</p>',

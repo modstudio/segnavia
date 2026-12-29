@@ -17,9 +17,7 @@ export function setRangeEnd(range: Range, token: ParagraphToken): void {
 export function lineFragment(
   tokens: readonly ParagraphToken[],
   line: ParagraphLine,
-  doc: Document,
-  range: Range,
-  paragraph: Element,
+  { doc, range, paragraph }: { doc: Document; range: Range; paragraph: Element | null },
 ): DocumentFragment {
   const first = tokens[line.start]
   const last = tokens[line.end - 1]
@@ -42,8 +40,8 @@ export function lineFragment(
     ancestor = common.nodeType === 1 ? (common as Element) : common.parentElement
   }
   while (ancestor && ancestor !== paragraph) {
-    const wrapper = ancestor.cloneNode(false) as Element
-    wrapper.append(content)
+    const wrapper = ancestor.cloneNode(false)
+    wrapper.appendChild(content)
     content = wrapper
     ancestor = ancestor.parentElement
   }
@@ -106,7 +104,7 @@ export function paragraphLineNodes(
 ): HTMLElement[] {
   const { identity: identityAttribute, continuation: continuationAttribute, variableValue: variableValueAttribute } = attributes
   const clearIdentities = markCompositionIdentities(paragraph, identityAttribute, variableValueAttribute)
-  const fragments = lines.map((line) => lineFragment(tokens, line, doc, range, paragraph))
+  const fragments = lines.map((line) => lineFragment(tokens, line, { doc, range, paragraph }))
   clearIdentities()
   removeContinuationIds(fragments)
   markCompositionContinuations(fragments, identityAttribute, continuationAttribute)
@@ -122,7 +120,8 @@ export function paragraphLineNodes(
       ...(fillsMeasure ? ['text-align-last:justify', `word-spacing:${line.wordSpacing}px`] : []),
       ...(index > 0 ? ['text-indent:0'] : []),
     ].join(';')
-    span.append(fragments[index] as DocumentFragment)
+    const fragment = fragments[index]
+    if (fragment) span.append(fragment)
     if (line.hyphen) {
       const marker = doc.createElement('span')
       marker.setAttribute('data-segnavia-hyphen', '')

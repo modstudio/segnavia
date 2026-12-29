@@ -14,10 +14,10 @@ function keepElement(attributes: Record<string, string>, selection: Selection): 
   const excluded = conditionNames(attributes[EXCEPT_ATTRIBUTE] ?? '')
   if (excluded.some((name) => selection.enabled.has(name))) return false
   if (marker !== undefined && !names.some((name) => selection.enabled.has(name))) return false
-  delete attributes[CONDITION_ATTRIBUTE]
-  delete attributes[EXCEPT_ATTRIBUTE]
-  delete attributes[MARKED_ATTRIBUTE]
-  delete attributes[LABEL_ATTRIBUTE]
+  Reflect.deleteProperty(attributes, CONDITION_ATTRIBUTE)
+  Reflect.deleteProperty(attributes, EXCEPT_ATTRIBUTE)
+  Reflect.deleteProperty(attributes, MARKED_ATTRIBUTE)
+  Reflect.deleteProperty(attributes, LABEL_ATTRIBUTE)
   const matches = selection.marked.filter(({ name }) => names.includes(name))
   if (matches.length > 0) {
     attributes[MARKED_ATTRIBUTE] = matches.map(({ name }) => name).join(' ')
@@ -91,10 +91,10 @@ export function resolveEdition(document: Document, edition?: string): Document {
     enabled: new Set([...(entry?.conditions ?? []), ...marked]),
     marked: document.conditions.filter(({ name }) => marked.has(name)),
   }
-  let changed = false
+  const changed = { value: false }
   const html = (value: string) => {
     if (unconditional && !/data-segnavia-(?:marked|label)\b/i.test(value)) return value
-    changed = true
+    changed.value = true
     return resolveHtml(value, selection)
   }
   const children = document.children.flatMap((node) => resolveNode(node, selection, html) ?? [])
@@ -112,5 +112,5 @@ export function resolveEdition(document: Document, edition?: string): Document {
       regions: Object.fromEntries(Object.entries(parent.regions).map(([name, region]) => [name, { ...region, html: html(region.html) }])),
     })),
   }
-  return changed || !unconditional ? resolved : document
+  return changed.value || !unconditional ? resolved : document
 }
