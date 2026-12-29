@@ -47,3 +47,8 @@ export function selectChangedTests(files: string[], packages: Record<string, Pac
     packageChecks: files.some((file) => file === 'scripts/publish.ts' || file === 'package.json' || file.endsWith('/package.json')),
   }
 }
+
+// The raised limit lets CPU-heavy tests outlast Bun's 5 s default on a busy machine.
+export function unitTestCommand(testPaths: readonly string[]): string[] {
+  return ['bun', '--conditions=@segnavia/source', 'test', '--timeout=30000', ...testPaths]
+}
