@@ -36,11 +36,11 @@ function refineHtmlConditions(location: HtmlLocation, attribute: string, declare
   for (const marker of dataAttributeValues(location.html, attribute)) {
     const names = conditionNames(marker)
     if (names.length === 0) {
+      const subject = `${renderedPath}: ${attribute}`
       ctx.addIssue({
         code: 'custom',
         path: location.path,
-        message:
-          `${renderedPath}: ${attribute} names no condition; ` + 'name a declared condition or remove the attribute to clear this refusal',
+        message: `${subject} names no condition; name a declared condition or remove the attribute to clear this refusal`,
       })
     }
     for (const name of names) {
