@@ -1,5 +1,6 @@
 import type { z } from 'zod'
 import { renderIssuePath } from './closed-object.ts'
+import { CONDITION_ATTRIBUTE, conditionNames, EXCEPT_ATTRIBUTE } from './condition-attributes.ts'
 import { contentHtml, dataAttributeValues, type HtmlLocation, htmlValues } from './document-html.ts'
 import { walkDocumentNodes } from './document-node-refinement.ts'
 import type { DocumentNode } from './document-nodes.ts'
@@ -16,10 +17,6 @@ interface EditionDocument {
 
 function unknownConditionIssue(subject: string, name: string): string {
   return `${subject} names unknown condition ${JSON.stringify(name)}; declare it or remove the reference to clear this refusal`
-}
-
-function conditionNames(value: string): string[] {
-  return value.trim() === '' ? [] : value.trim().split(/\s+/)
 }
 
 function editionHtml(document: EditionDocument): HtmlLocation[] {
@@ -97,7 +94,7 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
     })
   })
   for (const location of editionHtml(document)) {
-    refineHtmlConditions(location, 'data-segnavia-condition', declared, ctx)
-    refineHtmlConditions(location, 'data-segnavia-condition-except', declared, ctx)
+    refineHtmlConditions(location, CONDITION_ATTRIBUTE, declared, ctx)
+    refineHtmlConditions(location, EXCEPT_ATTRIBUTE, declared, ctx)
   }
 }

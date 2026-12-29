@@ -50,7 +50,7 @@ export function lineFragment(
 }
 
 export function markCompositionIdentities(paragraph: Element, identityAttribute: string, variableValueAttribute: string): () => void {
-  const elements = paragraph.querySelectorAll('[data-variable],.segnavia-note-ref > a,[data-segnavia-line-note],[data-segnavia-label]')
+  const elements = paragraph.querySelectorAll('[data-variable],.segnavia-note-ref > a,[data-segnavia-line-note]')
   for (let index = 0; index < elements.length; index++) {
     const element = elements[index]
     element?.setAttribute(identityAttribute, String(index))
@@ -75,7 +75,6 @@ export function markCompositionContinuations(
       const identity = element.getAttribute(identityAttribute) ?? ''
       element.removeAttribute(identityAttribute)
       if (seen.has(identity)) {
-        element.removeAttribute('data-segnavia-label')
         element.setAttribute(continuationAttribute, '')
       } else seen.add(identity)
     }

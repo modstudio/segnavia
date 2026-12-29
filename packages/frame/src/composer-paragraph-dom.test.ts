@@ -98,18 +98,12 @@ test('marks continuation identities while keeping the first clone authoritative'
     new Map([
       ['data-segnavia-composition-identity', '4'],
       ['data-segnavia-composition-variable-value', 'whole value'],
-      ['data-segnavia-label', 'Label'],
     ]),
-    new Map([
-      ['data-segnavia-composition-identity', '4'],
-      ['data-segnavia-label', 'Label'],
-    ]),
+    new Map([['data-segnavia-composition-identity', '4']]),
   ]
   const { doc } = fixture()
   const fragments = attributes.map((held) => identityFragment(doc, held))
   markCompositionContinuations(fragments, COMPOSITION_IDENTITY_ATTRIBUTE, COMPOSITION_CONTINUATION_ATTRIBUTE)
-  expect(attributes[0]?.get('data-segnavia-label')).toBe('Label')
-  expect(attributes[1]?.has('data-segnavia-label')).toBe(false)
   expect(attributes[0]?.get('data-segnavia-composition-variable-value')).toBe('whole value')
   expect(attributes[0]?.has('data-segnavia-composition-continuation')).toBe(false)
   expect(attributes[1]?.has('data-segnavia-composition-continuation')).toBe(true)

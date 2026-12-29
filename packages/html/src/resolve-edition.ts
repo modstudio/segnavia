@@ -1,6 +1,6 @@
-import type { Document } from '@segnavia/format'
+import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE } from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
-import { CONDITION_ATTRIBUTE, conditionNames, EXCEPT_ATTRIBUTE, LABEL_ATTRIBUTE, MARKED_ATTRIBUTE } from './condition-attributes.ts'
+import { LABEL_ATTRIBUTE, MARKED_ATTRIBUTE } from './condition-attributes.ts'
 import { parse, serialize } from './sanitize.ts'
 
 interface Selection {
@@ -8,23 +8,17 @@ interface Selection {
   marked: Document['conditions']
 }
 
-function keepElement(attributes: Record<string, string>, selection: Selection): boolean {
+function keepElement(attributes: Readonly<Record<string, string>>, selection: Selection): { mark?: string; label?: string } | undefined {
   const marker = attributes[CONDITION_ATTRIBUTE]
   const names = conditionNames(marker ?? '')
   const excluded = conditionNames(attributes[EXCEPT_ATTRIBUTE] ?? '')
-  if (excluded.some((name) => selection.enabled.has(name))) return false
-  if (marker !== undefined && !names.some((name) => selection.enabled.has(name))) return false
-  Reflect.deleteProperty(attributes, CONDITION_ATTRIBUTE)
-  Reflect.deleteProperty(attributes, EXCEPT_ATTRIBUTE)
-  Reflect.deleteProperty(attributes, MARKED_ATTRIBUTE)
-  Reflect.deleteProperty(attributes, LABEL_ATTRIBUTE)
+  if (excluded.some((name) => selection.enabled.has(name))) return undefined
+  if (marker !== undefined && !names.some((name) => selection.enabled.has(name))) return undefined
   const matches = selection.marked.filter(({ name }) => names.includes(name))
-  if (matches.length > 0) {
-    attributes[MARKED_ATTRIBUTE] = matches.map(({ name }) => name).join(' ')
-    const labels = matches.flatMap(({ label }) => (label === undefined ? [] : [label]))
-    if (labels.length > 0) attributes[LABEL_ATTRIBUTE] = labels.join(', ')
-  }
-  return true
+  if (matches.length === 0) return {}
+  const mark = matches.map(({ name }) => name).join(' ')
+  const labels = matches.flatMap(({ label }) => (label === undefined ? [] : [label]))
+  return labels.length > 0 ? { mark, label: labels.join(', ') } : { mark }
 }
 
 function resolveHtml(html: string, selection: Selection): string {
@@ -36,7 +30,15 @@ function resolveHtml(html: string, selection: Selection): string {
         kept.push(node)
         continue
       }
-      if (!keepElement(node.attribs, selection)) continue
+      const attributes = node.attribs
+      const decision = keepElement(attributes, selection)
+      if (!decision) continue
+      Reflect.deleteProperty(attributes, CONDITION_ATTRIBUTE)
+      Reflect.deleteProperty(attributes, EXCEPT_ATTRIBUTE)
+      Reflect.deleteProperty(attributes, MARKED_ATTRIBUTE)
+      Reflect.deleteProperty(attributes, LABEL_ATTRIBUTE)
+      if (decision.mark !== undefined) attributes[MARKED_ATTRIBUTE] = decision.mark
+      if (decision.label !== undefined) attributes[LABEL_ATTRIBUTE] = decision.label
       node.children = resolve(node.children)
       kept.push(node)
     }
