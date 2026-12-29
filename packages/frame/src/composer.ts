@@ -31,7 +31,6 @@ import {
   type ScreenPresentation,
   spreadSlots,
 } from './book-presentation.ts'
-import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSE_FAILURE_TEXT_LIMIT } from './bridge.ts'
 import { embeddedComposerColumnContainerFunctions, flowTextArea, type MeasuredLineBox } from './composer-column-containers.ts'
 import {
   embeddedDressPlanPagesFunctions,
@@ -64,6 +63,7 @@ import { embeddedComposerTableHeaderFunctions } from './composer-table-header.ts
 import { composerTagEntries, embeddedComposerTagFunctions } from './composer-tags.ts'
 import { embeddedTitleValueFunctions } from './composer-title-values.ts'
 import { composerWindowPlacementScript, embeddedComposerWindowPlacementFunctions } from './composer-window-placement.ts'
+import { COMPOSE_FAILURE_ATTRIBUTE, composerFailureHandlers } from './composition-failure.ts'
 import { declaredFontLoadExpression } from './font-load.ts'
 import { LAYOUT_ATTRIBUTE } from './layout.ts'
 import { advanceVisibleTime, decideLayoutSettle, LAYOUT_SETTLE_MS } from './layout-settle.ts'
@@ -254,7 +254,7 @@ export function composerScript(configJson: string): string {
   const outlineEntriesJson = JSON.stringify(tagEntries)?.replace(/</g, '\\u003c') ?? 'undefined'
   const script = `(function(){
 var composeStarted=performance.now();
-var fail=function(reason){var text=String(reason).slice(0,${COMPOSE_FAILURE_TEXT_LIMIT});document.documentElement.setAttribute('${COMPOSE_FAILURE_ATTRIBUTE}',text||'book composition failed without a reported reason');};
+${composerFailureHandlers()}
 var config=${configJson};var outlineEntries=${outlineEntriesJson};
 var preflightEntries=[],fitPreflightEntries=[],preflightFits=[],preflightRegions=[],fitResults=[],propertyResults=[],cFacts=[],cStyles=new WeakMap();
 var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};
@@ -278,7 +278,7 @@ tagComposerHeadings(document,outlineEntries);
 var ABSOLUTE_PX=${JSON.stringify(ABSOLUTE_PX)};
 var elementWithAttr=function(root,attr,value){var nodes=root.querySelectorAll('['+attr+']');for(var i=0;i<nodes.length;i++){if(nodes[i].getAttribute(attr)===value)return nodes[i];}return null;};
 var readyImages=function(root){var images=Array.from(root.querySelectorAll('img,image'));return Promise.all(images.map(function(image){if(image.tagName.toLowerCase()==='img'&&image.decode)return image.decode().catch(function(){});if(image.tagName.toLowerCase()==='img'&&image.complete)return Promise.resolve();return new Promise(function(resolve){image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});});}));};
-try{
+window.removeEventListener('error',scriptError);try{
 var geometryByName={};var configuredGeometries=config.geometries;var defaultGeometry=configuredGeometries[0];for(var geometryIndex=1;geometryIndex<configuredGeometries.length;geometryIndex++){var configuredGeometry=configuredGeometries[geometryIndex];geometryByName[configuredGeometry.name]=configuredGeometry;}
 var geometryFor=function(name){if(name===undefined||name===null||name==='')return defaultGeometry;var geometry=geometryByName[name];if(!geometry)throw new Error('page geometry '+JSON.stringify(name)+' is not configured; declare it in style.pageGeometries, or remove pageGeometry to clear this refusal');return geometry;};
 var parentsFor=function(geometry){var parents={};var source=geometry.parents;for(var parentIndex=0;parentIndex<source.length;parentIndex++)parents[source[parentIndex].name]=source[parentIndex];return parents;};
@@ -380,11 +380,11 @@ if(settlement==='overlap'){fail('settled page note lines move the note stack int
 if(config.savedPlans&&!config.plan)saved=savePlan(input,plan,config.numbering);
 if(saved)publishPlan(saved);
 return Promise.all([document.fonts?document.fonts.ready:Promise.resolve(),readyImages(composed)]).then(async function(){var settled=settleHeldNoteViews();if(settled==='failed')return;if(settled==='overlap'){fail('settled page note lines move the note stack into the planned body; shorten the page notes or body so their settled line boxes do not overlap');return;}if(window.segnaviaLayout){await window.segnaviaLayout.run('composed');preflightEntries=preflightEntries.concat(window.segnaviaLayout.reports());if(config.preflight)markComposedOverflow(composed,config.pageMarker,regionExcess,preflightEntries);}drawMarginContent(input,prepared,config,preflightEntries,document);presentScreen(composed,prepared.pages.length);completePreflight(prepared,input.flows,function(){markCompositionComplete(document.documentElement,performance.now()-composeStarted);});});
-}catch(error){fail(error instanceof Error?error.message:String(error));}
+}catch(error){failScript(error);}
 };
 return composeWhenMeasurable();
-}).catch(function(error){fail(error instanceof Error?error.message:String(error));});
-}catch(error){fail(error instanceof Error?error.message:String(error));}
+}).catch(function(error){failScript(error);});
+}catch(error){failScript(error);}
 })();`
   return script
 }
