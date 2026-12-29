@@ -189,7 +189,6 @@ function paragraphs(source: Source): Map<string, Paragraph> {
   return result
 }
 
-
 function nearestLanguage(node: Element): string | undefined {
   for (let current: Element | null = node; current; current = current.parent && isTag(current.parent) ? current.parent : null) {
     if (current.attribs['lang']) return current.attribs['lang']
@@ -243,8 +242,7 @@ export function applyLanguageStyles(html: string, source: Source): string {
   const root = nodes.find((node) => node.name === 'html')
   const documentLang = source.lang ?? root?.attribs['lang']
   const rootDir = root?.attribs['dir']?.toLowerCase()
-  const direction =
-    rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
+  const direction = rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
   let changed = false
   for (const block of nodes) {
     if (!headingTextBlock(block)) continue

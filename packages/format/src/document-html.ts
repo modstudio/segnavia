@@ -13,7 +13,7 @@ export interface HtmlLocation {
 
 function htmlValues(node: { type: DocumentNodeType } & Record<string, unknown>, path: PropertyKey[]): HtmlLocation[] {
   return [...DOCUMENT_NODE_MODEL[node.type].content].flatMap((field): HtmlLocation[] => {
-    const value = node[field]
+    const value: unknown = node[field]
     const fieldPath = [...path, field]
     const body = field !== 'regions' && field !== 'notes' && node.type !== 'template'
     if (typeof value === 'string') return [{ html: value, path, fieldPath, body }]
@@ -23,7 +23,7 @@ function htmlValues(node: { type: DocumentNodeType } & Record<string, unknown>, 
     }
     const entries = Object.entries(value)
     if (!entries.every(([, entry]) => typeof entry === 'string')) return []
-    return entries.map(([name, html]) => ({ html, path, fieldPath: [...fieldPath, name], body }))
+    return entries.map(([name, entry]) => ({ html: String(entry), path, fieldPath: [...fieldPath, name], body }))
   })
 }
 
@@ -42,9 +42,7 @@ export function documentHtmlLocations(document: {
 }): HtmlLocation[] {
   return [
     ...contentHtml(document.children ?? []),
-    ...(document.templates ?? []).flatMap((template, index) =>
-      htmlValues({ ...template, type: 'template' }, ['templates', index]),
-    ),
+    ...(document.templates ?? []).flatMap((template, index) => htmlValues({ ...template, type: 'template' }, ['templates', index])),
     ...document.parentPages.flatMap((parent, index) =>
       Object.entries(parent.regions).map(([name, region]) => {
         const path = ['parentPages', index, 'regions', name]
