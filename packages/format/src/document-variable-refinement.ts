@@ -1,6 +1,6 @@
 import type { z } from 'zod'
 import { renderIssuePath } from './closed-object.ts'
-import { contentHtml, dataAttributeValues, htmlValues } from './document-html.ts'
+import { dataAttributeValues, documentHtmlLocations } from './document-html.ts'
 import { walkDocumentNodes } from './document-node-refinement.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import type { HeadTemplateNode, TemplateNode, VariableNode } from './document-nodes-book.ts'
@@ -254,20 +254,8 @@ export function refineDocumentVariables(document: DocumentVariableSource, ctx: z
     refineVariable({ variable, index, document, parts, ctx })
   })
   const templates = document.templates ?? []
-  const regionHtml = document.parentPages.flatMap((parent, parentIndex) =>
-    Object.entries(parent.regions).map(([name, region]) => ({
-      html: region.html,
-      path: ['parentPages', parentIndex, 'regions', name],
-      region: true,
-    })),
-  )
-  const html = [
-    ...contentHtml(document.children ?? []),
-    ...templates.flatMap((template, index) =>
-      htmlValues({ ...template, type: 'template' }).map((value) => ({ html: value, path: ['templates', index] })),
-    ),
-    ...regionHtml,
-  ]
+  const html = documentHtmlLocations(document)
+  const regionHtml = html.filter((location) => location.region)
   const slots = new Set([
     ...templates.flatMap((template) => template.slots?.map((slot) => slot.key) ?? []),
     ...(document.recordSlotNames ?? []),

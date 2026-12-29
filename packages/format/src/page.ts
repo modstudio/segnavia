@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { closedObject } from './closed-object.ts'
 import { PixelSize } from './deck.ts'
+import { Deliveries } from './delivery.ts'
 import { Direction } from './direction.ts'
 import { Imposition } from './imposition-schema.ts'
 import { DocumentLimitsValue } from './limits.ts'
@@ -74,6 +75,7 @@ const PageShape = closedObject({
   limits: DocumentLimitsValue.optional(),
   slots: Slots.optional(),
   style: StyleSheet.optional(),
+  deliveries: Deliveries.optional(),
 }).superRefine((page, ctx) => {
   const fields = bodyChoices(page).map(({ field }) => field)
   const sections = page.printedPages?.sections

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { closedObject, isRecord } from './closed-object.ts'
 import type { DeviceShotAnnotationIssue, NarrationIssue } from './deck-refinement-types.ts'
+import { Deliveries } from './delivery.ts'
 import { DEVICE_SHOT_DEVICES, type DeviceShotDevice } from './device.ts'
 import { Direction, TextDirection } from './direction.ts'
 import { Box, MeasuredSize, PixelSize, Point } from './geometry.ts'
@@ -224,6 +225,7 @@ export const DeckShape = closedObject({
   captions: z.enum(['on', 'off', 'viewer']).optional(),
   slots: Slots.optional(),
   style: StyleSheet.optional(),
+  deliveries: Deliveries.optional(),
   asOf: AsOf.optional(),
   print: PressGeometry.optional(),
   slides: z.array(Slide).min(1),
