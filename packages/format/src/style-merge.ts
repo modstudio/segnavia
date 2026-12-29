@@ -1,8 +1,10 @@
 import type { FontManifest } from './fonts.ts'
+import { languageConflict } from './language-script.ts'
 import type { Motif } from './motif.ts'
 import {
   type BrandLogo,
   type Dimension,
+  flattenTextStyle,
   type HexColor,
   type PageGeometry,
   type StyleSheet,
@@ -94,18 +96,33 @@ function tokenReference(value: unknown): string | undefined {
   return typeof value.token === 'string' ? value.token : undefined
 }
 
-function validateTokens(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {
+function validateTokens(sheet: MergedStyleSheet, path: string, values: object): MergeStyleSheetsResult | undefined {
+  for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
+    const value: unknown = Object.entries(values).find(([field]) => field === property)?.[1]
+    const token = tokenReference(value)
+    const tokenGroup = 'tokenGroup' in fact ? fact.tokenGroup : undefined
+    if (token === undefined || tokenGroup === undefined || sheet.tokens[tokenGroup][token] !== undefined) continue
+    return refusal(
+      `${path}.${property}.token`,
+      `${JSON.stringify(token)} is unknown in tokens.${tokenGroup}`,
+      `add tokens.${tokenGroup}.${token} or use a literal value`,
+    )
+  }
+  return undefined
+}
+
+function validateStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
-    for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
-      const value = Object.entries(entry.value).find(([field]) => field === property)?.[1]
-      const token = tokenReference(value)
-      const tokenGroup = 'tokenGroup' in fact ? fact.tokenGroup : undefined
-      if (token === undefined || tokenGroup === undefined || sheet.tokens[tokenGroup][token] !== undefined) continue
-      return refusal(
-        `textStyles.${name}.${property}.token`,
-        `${JSON.stringify(token)} is unknown in tokens.${tokenGroup}`,
-        `add tokens.${tokenGroup}.${token} or use a literal value`,
-      )
+    const path = `textStyles.${name}`
+    const invalid = validateTokens(sheet, path, entry.value)
+    if (invalid) return invalid
+    if (!entry.value.languages) continue
+    const flattened = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
+    const conflict = languageConflict(flattened.languages ?? {})
+    if (conflict) return { ok: false, refusal: `${path}.languages.${conflict.tag}: ${conflict.message}` }
+    for (const [tag, language] of Object.entries(entry.value.languages)) {
+      const invalidLanguage = validateTokens(sheet, `${path}.languages.${tag}`, language)
+      if (invalidLanguage) return invalidLanguage
     }
   }
   return undefined
@@ -129,5 +146,5 @@ export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleS
       ...(document.css === undefined ? {} : { document: document.css }),
     },
   }
-  return validateBasedOn(sheet.textStyles) ?? validateTokens(sheet) ?? { ok: true, sheet }
+  return validateBasedOn(sheet.textStyles) ?? validateStyles(sheet) ?? { ok: true, sheet }
 }

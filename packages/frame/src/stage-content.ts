@@ -9,7 +9,7 @@ import {
   type PreflightProfile,
   type Slide,
 } from '@segnavia/format'
-import { expandLogoMotifs, MotifRefusedError } from '@segnavia/html'
+import { applyLanguageStyles, expandLogoMotifs, MotifRefusedError } from '@segnavia/html'
 import {
   type BuiltFrameDocument,
   buildFrameDocument,
@@ -63,7 +63,7 @@ function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions
   try {
     const { logo, owner } = frameBrandLogo(deck)
     const expanded = expandLogoMotifs(html, logo, owner)
-    return buildFrameDocument(slotHtml(expanded, options.slots), {
+    return buildFrameDocument(applyLanguageStyles(slotHtml(expanded, options.slots), deck), {
       scripts: deck.scripts,
       nonce: newNonce(),
       dir: deck.dir,

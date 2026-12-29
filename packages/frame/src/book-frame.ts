@@ -7,6 +7,7 @@ import {
   resolvePreflightProfile,
   type Scripts,
 } from '@segnavia/format'
+import { applyLanguageStyles } from '@segnavia/html'
 import type { BookLayout } from './book-presentation.ts'
 import { buildFlowViewDocument, buildPaginatedViewDocument } from './book-view-document.ts'
 import { buildFrameDocument, frameStyleSheets, newNonce } from './bridge.ts'
@@ -47,7 +48,7 @@ export function bookFrame(
     }
   }
   const nonce = newNonce()
-  const document = buildFrameDocument(view.html, {
+  const document = buildFrameDocument(applyLanguageStyles(view.html, view), {
     scripts: view.scripts,
     nonce,
     dir: resolveDirection(view.dir, view.lang, view.title ?? ''),

@@ -1,5 +1,5 @@
 import type { Deck, OriginApproval } from '@segnavia/format'
-import { expandLogoMotifs } from '@segnavia/html'
+import { applyLanguageStyles, expandLogoMotifs } from '@segnavia/html'
 import { frameDocument, frameStyleSheets } from './bridge.ts'
 import { frameBrandLogo } from './frame-style-sheets.ts'
 import type { LoadedLayoutScript } from './layout.ts'
@@ -19,7 +19,7 @@ export function htmlSlideDocument(
   },
 ): string {
   const { logo, owner } = frameBrandLogo(deck)
-  return frameDocument(expandLogoMotifs(html, logo, owner), {
+  return frameDocument(applyLanguageStyles(expandLogoMotifs(html, logo, owner), deck), {
     scripts: deck.scripts,
     nonce: options.nonce,
     dir: deck.dir,

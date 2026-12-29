@@ -1,4 +1,5 @@
 import { Brand, type Brand as BrandValue, Document, type Document as DocumentValue } from '@segnavia/format'
+import { textStyleClass } from './style-names.ts'
 
 export interface BrandSpecimenOptions {
   lang: 'en' | 'he'
@@ -36,7 +37,8 @@ function specimenHtml(brand: BrandValue): string {
   const styles = Object.keys(brand.textStyles ?? {})
     .map(
       (name) =>
-        `<section><h3>${escaped(name)}</h3><p class="segnavia-style-${escaped(name)}" dir="ltr">${LATIN}</p><p class="segnavia-style-${escaped(name)}" dir="rtl">${HEBREW}</p></section>`,
+        `<section><h3>${escaped(name)}</h3><p class="${textStyleClass(escaped(name))}" dir="ltr">${LATIN}</p>` +
+        `<p class="${textStyleClass(escaped(name))}" dir="rtl">${HEBREW}</p></section>`,
     )
     .join('')
   return `<style>main{max-width:60rem;margin:auto;padding:2rem}h2{margin-block-start:2rem}.logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1rem}.logo img{display:block;max-inline-size:100%;max-block-size:8rem}.colors{display:flex;flex-wrap:wrap;gap:1rem}.swatch{display:block;width:6rem;height:4rem;border:1px solid currentColor}figure{margin:0}</style><main><h1>Brand specimen</h1>${logos ? `<h2>Logo</h2><div class="logos">${logos}</div>` : ''}<h2>Colors</h2><div class="colors">${colors}</div><h2>Font families</h2>${families}<h2>Text styles</h2>${styles}</main>`
