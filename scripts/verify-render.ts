@@ -13,6 +13,7 @@ import { postcardPage } from './demo-page-fixtures.ts'
 import { screenDeck, screenPage } from './screen-document.ts'
 import { verifyBackdropRaster } from './verify/backdrop-raster.ts'
 import { verifyBookRender } from './verify/book-render.ts'
+import { verifyBundledHost } from './verify/bundled-host.ts'
 import { verifyClippedBleed } from './verify/clipped-bleed.ts'
 import { verifyLongDeckNotes } from './verify/deck-notes-render.ts'
 import { verifyDeckRender } from './verify/deck-render.ts'
@@ -59,20 +60,10 @@ const refusal = (work: Promise<unknown>) =>
   )
 // With no output root, pdftoppm writes the single page to stdout; an empty
 // image would make the comparison pass without comparing anything.
-const collectionPdf = execFileSync('pdftoppm', [
-  '-singlefile',
-  '-gray',
-  '-r',
-  '96',
-  path.resolve(import.meta.dirname, '../out/font-collection.pdf'),
-])
-const standalonePdf = execFileSync('pdftoppm', [
-  '-singlefile',
-  '-gray',
-  '-r',
-  '96',
-  path.resolve(import.meta.dirname, '../out/font-standalone.pdf'),
-])
+const rasterised = (file: string) =>
+  execFileSync('pdftoppm', ['-singlefile', '-gray', '-r', '96', path.resolve(import.meta.dirname, '../out', file)])
+const collectionPdf = rasterised('font-collection.pdf')
+const standalonePdf = rasterised('font-standalone.pdf')
 check(
   'a collection face has the same PDF glyph ink as its standalone face',
   collectionPdf.length > 0 && collectionPdf.equals(standalonePdf),
@@ -95,6 +86,7 @@ const output = path.resolve(import.meta.dirname, '../out')
 const renderer = await openRenderer({ executablePath: CHROMIUM, ffmpegPath: FFMPEG, concurrency: 2, jsHeapMb })
 const work = mkdtempSync(path.join(tmpdir(), 'segnavia-render-'))
 try {
+  await verifyBundledHost(CHROMIUM, check)
   await verifyVideoRender(renderer, work, FFMPEG, FFPROBE, check)
   await verifyPdfjsBrowser(CHROMIUM, renderer, check)
   await verifyPageAsOfRender(renderer, work, check)

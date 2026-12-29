@@ -107,7 +107,7 @@ test('wraps composer start-up exceptions in a bounded failure report', () => {
   const declarations = script.indexOf('var readyImages=')
   const start = script.indexOf('try{\nvar geometryByName=', declarations)
   const geometry = script.indexOf('var configuredGeometries=config.geometries', start)
-  const report = script.lastIndexOf('catch(error){fail(error instanceof Error?error.message:String(error));}')
+  const report = script.lastIndexOf('catch(error){failScript(error);}')
 
   expect(start).toBeGreaterThan(declarations)
   expect(geometry).toBeGreaterThan(start)

@@ -1,4 +1,4 @@
-import { languageScript, scriptMatcher, type TextStyle } from '@segnavia/format'
+import { scriptMatcher, scriptOfLanguage, type TextStyle } from '@segnavia/format'
 
 export interface Language {
   tag: string
@@ -8,7 +8,7 @@ export interface Language {
 export function languageEntries(style: TextStyle): Language[] {
   const entries: Language[] = []
   for (const tag of Object.keys(style.languages ?? {})) {
-    const script = languageScript(tag)
+    const script = scriptOfLanguage(tag)
     if (script) entries.push({ tag, script })
   }
   return entries

@@ -2998,6 +2998,22 @@ and screen elements. `render` owns printing and finishing, including one
 metadata writer and one outline writer. `idml` maps named styles, regions,
 sections and conditions onto `Document`.
 
+Page scripts are assembled at run time from `fn.name` and `fn.toString()`, and
+the embedded functions call one another by those names. A host's bundler rewrites
+both, so `scripts/build.ts` records in each built module the name and source of
+every function a page script reads (`scripts/page-functions/record.mjs`), and
+`fn.name` and `fn.toString()` answer with them in any host build. The record step
+learns the functions by running the generators listed in
+`scripts/page-functions/generators.mjs`, and records by name the few listed there
+that no generator can reach. Its guard fails the build when generating a script
+reads an unrecorded function, or a generator exported under the usual names is not
+listed. An embedded
+function is therefore declared at its module's top level (a declaration, a
+constant, or a member of a constant object or array), and a constant it reads is
+declared in the script under a literal name. The self-contained browser bundles are
+built before the record step and carry no recorded sources. `scripts/verify/bundled-host.ts` checks a minified, split
+host build with and without `keepNames`.
+
 `<segnavia-printed-pages>` is the headless screen viewer for a printed
 document. It measures the document once, gives every paper its full
 `paperViewport` box immediately, and composes only papers near the part of

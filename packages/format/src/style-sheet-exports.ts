@@ -1,4 +1,4 @@
-export { languageScript, scriptDirection, scriptMatcher } from './language-script.ts'
+export { scriptDirection, scriptMatcher, scriptOfLanguage } from './language-script.ts'
 export {
   Brand,
   type BrandLogo,

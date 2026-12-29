@@ -41,7 +41,7 @@ export function scriptDirection(script: string): 'ltr' | 'rtl' {
 }
 
 /** A language must resolve to a script that Unicode can match on individual letters. */
-export function languageScript(tag: string): string | undefined {
+export function scriptOfLanguage(tag: string): string | undefined {
   try {
     const script = new Intl.Locale(tag).maximize().script
     if (!script) return undefined
@@ -55,7 +55,7 @@ export function languageScript(tag: string): string | undefined {
 export function languageConflict(languages: Record<string, unknown>): { tag: string; message: string } | undefined {
   const scripts = new Map<string, string>()
   for (const tag of Object.keys(languages)) {
-    const script = languageScript(tag)
+    const script = scriptOfLanguage(tag)
     if (!script) return { tag, message: 'use a language tag with a determinable Unicode script to clear this refusal' }
     for (const part of scriptsFor(script)) {
       const previous = scripts.get(part)

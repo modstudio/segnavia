@@ -1,11 +1,11 @@
 import {
   type Direction,
   flattenTextStyle,
-  languageScript,
   mergeStyleSheets,
   resolveDirection,
   type StyleSheet,
   scriptDirection,
+  scriptOfLanguage,
   type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
@@ -41,7 +41,7 @@ function canSplit(node: Element): boolean {
 }
 
 function languageDirection(lang: string): Direction {
-  const script = languageScript(lang)
+  const script = scriptOfLanguage(lang)
   return script ? scriptDirection(script) : resolveDirection(undefined, lang, '')
 }
 
@@ -53,7 +53,7 @@ function labelAuthored(node: Element, paragraph: Paragraph): void {
   const { lang, dir } = node.attribs
   if (lang !== undefined) {
     node.attribs['dir'] = dir ?? languageDirection(lang)
-    const script = languageScript(lang)
+    const script = scriptOfLanguage(lang)
     const language = paragraph.entries.find((entry) => entry.script === script)
     if (language) label(node, language, paragraph.name)
   }
@@ -135,7 +135,7 @@ function applyParagraph(block: Element, paragraph: Paragraph, direction: Directi
   if (dir?.toLowerCase() !== 'ltr' && dir?.toLowerCase() !== 'rtl') {
     block.attribs['dir'] = lang ? languageDirection(lang) : direction
   }
-  const base = lang && languageScript(lang)
+  const base = lang && scriptOfLanguage(lang)
   const entries = paragraph.entries.filter((entry) => entry.script !== base)
   segment(block, paragraph, entries)
 }
