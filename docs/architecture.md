@@ -2143,13 +2143,18 @@ support its `side` attribute. Sharp turns are not tightened automatically;
 `letter-spacing` is the manual remedy. Path text without the overflow marker is
 plain SVG: letters past the end of the path are hidden and nothing is reported.
 
+A slot that fills a line on a path puts `data-slot-value` on the `textPath`,
+not on the `text`: filling an element replaces its children, so filling the
+`text` replaces the `textPath` and the line leaves the path.
+
 A slot's overflow marker on path text, on the `text` or its `textPath`, fits the
 computed text length to the length of path the anchor and direction leave from
 `startOffset`, not to a box; the composed-document fit leaves such a slot to the
 bridge for that reason. A line that still overflows, in any mode, is drawn
 whole and reported `overflowed`: the bridge gives it its own copy of the path,
 continued straight along the end tangents, and leaves the authored path as it
-was. A `truncate` slot gets no ellipsis on a path. A reference to anything but a
+was. A composed book places an `svg` block as one box, never by the lines of
+text inside it. A `truncate` slot gets no ellipsis on a path. A reference to anything but a
 `path`, a path with `pathLength` or a path of no length reports `unmeasured`.
 
 **Sideways overflow.** On screen, content that overflows a page sideways is

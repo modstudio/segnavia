@@ -23,8 +23,9 @@ async function openPreview(h: Harness): Promise<{ report: Record<string, string>
   await h.page.goto(h.url('path-type.html'))
   const frame = h.page.locator('#path-type iframe').first()
   await frame.contentFrame().locator('textPath').first().waitFor({ state: 'attached' })
-  // Headless Chromium can leave a sandboxed frame without layout until the frame
-  // itself changes, and the bridge waits for layout before it measures.
+  // Playwright's chromium-1223 build leaves this sandboxed frame without layout
+  // until the frame itself changes, and the bridge waits for layout before it
+  // measures. chromium_headless_shell-1248 does not need this.
   await frame.evaluate((element) => {
     element.setAttribute('style', 'display:none')
     element.getBoundingClientRect()
@@ -60,17 +61,64 @@ function checkFit(h: Harness, report: Record<string, string>, lines: PathTypeLin
   )
 }
 
-function checkPrinted(h: Harness, lines: PathTypeLine[]): void {
-  const printed = printedLines.parse(JSON.parse(readFileSync(path.join(SITE, 'path-type-print.json'), 'utf8')))
+type Positions = Pick<PathTypeLine, 'positions'>
+
+/** The farthest any character sits in the print tab from where the preview set it. */
+function farthest(lines: Positions[], printed: Positions[]): number {
   const apart = lines.flatMap((each, index) =>
     each.positions.map(([x, y], at) => {
       const other = printed[index]?.positions[at]
       return other ? Math.hypot(x - other[0], y - other[1]) : Number.POSITIVE_INFINITY
     }),
   )
-  h.check('preview and server PDF set every character in the same place', Math.max(...apart) < 1, String(Math.max(...apart)))
+  return Math.max(...apart)
+}
+
+function checkPrinted(h: Harness, lines: PathTypeLine[]): void {
+  const printed = printedLines.parse(JSON.parse(readFileSync(path.join(SITE, 'path-type-print.json'), 'utf8')))
+  const apart = farthest(lines, printed)
+  h.check('preview and server PDF set every character in the same place', apart < 1, String(apart))
   const pdf = execFileSync('pdftotext', [path.join(ROOT, 'out/path-type.pdf'), '-'], { encoding: 'utf8' })
   h.check('the server PDF keeps every letter as text', letters(pdf) === letters(lines.map((each) => each.text).join('')), pdf)
+}
+
+const bookPrint = z.object({
+  lines: z.array(z.object({ positions: z.array(z.tuple([z.number(), z.number()])) })),
+  report: z.object({ slots: z.record(z.string(), z.string()) }),
+})
+
+// A composed book keeps its source beside the page copies, so every copy of a line is checked.
+async function checkBook(h: Harness): Promise<void> {
+  await h.page.goto(h.url('path-type-book.html'))
+  const frame = await (await h.page.$('iframe'))?.contentFrame()
+  if (!frame) throw new Error('The path type book frame did not load.')
+  await h.page.waitForFunction(() => window.pathTypeReport !== undefined)
+  const report = await h.page.evaluate(() => window.pathTypeReport ?? {})
+  const lines = await frame.evaluate(readPathTypeLines)
+  const paged = await frame.locator('[data-segnavia-book-page] textPath').count()
+  const seen = JSON.stringify({ report, paged, lines })
+  h.check('a composed book reports the shrunk and the too-long name', report['tight'] === 'shrunk' && report['long'] === 'overflowed', seen)
+  h.check(
+    'every character of every path line in a composed book is drawn, on its pages too',
+    paged === 2 && lines.every((each) => each.positions.every(([x, y]) => x !== 0 || y !== 0)),
+    seen,
+  )
+  const printed = bookPrint.parse(JSON.parse(readFileSync(path.join(SITE, 'path-type-book-print.json'), 'utf8')))
+  h.check(
+    'the server book PDF reports the same and sets every character as the preview does',
+    printed.report.slots['tight'] === 'shrunk' &&
+      printed.report.slots['long'] === 'overflowed' &&
+      printed.lines.length === lines.length &&
+      farthest(lines, printed.lines) < 1,
+    JSON.stringify(printed),
+  )
+  const pdf = execFileSync('pdftotext', [path.join(ROOT, 'out/path-type-book.pdf'), '-'], { encoding: 'utf8' })
+  h.check(
+    'the server book PDF keeps every letter of both names',
+    lines.every((each) => Array.from(letters(each.text)).every((letter) => letters(pdf).includes(letter))),
+    pdf,
+  )
+  await h.evidence('path-type-book.png')
 }
 
 export async function verifyPathType(h: Harness): Promise<void> {
@@ -79,4 +127,5 @@ export async function verifyPathType(h: Harness): Promise<void> {
   h.check('the drawn path another line uses stays as authored', drawn === 'M200 730L400 730', String(drawn))
   checkPrinted(h, lines)
   await h.evidence('path-type.png')
+  await checkBook(h)
 }
