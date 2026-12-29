@@ -94,7 +94,7 @@ test('leaves chapter-number empty while resolving part-number on a part opening'
 
 test('kavana clears at the next section boundary', () => {
   const nodes = ['Intention', null].map((value, top) => ({
-    getAttribute: (name: string) => (name === 'data-segnavia-kavana' ? value : null),
+    getAttribute: () => value,
     getBoundingClientRect: () => ({ top }),
   }))
   expect(sectionTitleValues([{ name: 'kavana', kind: 'text', from: 'kavana', pick: 'first' }], nodes, [], 0, (top) => top)).toEqual([
