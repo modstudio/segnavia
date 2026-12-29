@@ -1,4 +1,6 @@
 import type { z } from 'zod'
+import { profileRefusal } from './document-profile.ts'
+import type { NamedFieldsRefinement } from './document-refinement-types.ts'
 import { renamedParentRulesFieldIssue } from './parent-rules.ts'
 
 interface UnsupportedDocumentFields {
@@ -15,4 +17,16 @@ export function refineUnsupportedDocumentFields(document: UnsupportedDocumentFie
       ctx.addIssue({ code: 'custom', ...renamedParentRulesFieldIssue('template field parents', ['templates', index, 'parents']) })
     }
   })
+}
+
+export function refineNamedFields(
+  value: Record<string, unknown> | undefined,
+  allowed: readonly string[],
+  { kind, subject, ctx }: NamedFieldsRefinement,
+): void {
+  for (const [field, held] of Object.entries(value ?? {})) {
+    if (held !== undefined && !allowed.includes(field)) {
+      ctx.addIssue({ code: 'custom', path: [subject, field], message: profileRefusal(field, kind, allowed, `${subject} field`) })
+    }
+  }
 }

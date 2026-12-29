@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { closedObject } from './closed-object.ts'
 import type { DocumentShapeValue } from './document.ts'
-import { editionHtml, refineDocumentEditions } from './document-edition-refinement.ts'
+import { documentHtmlLocations } from './document-html.ts'
 import { nextTagAttributes } from './document-variable-html.ts'
 import { refineLibraryNames } from './library-names.ts'
 
@@ -46,9 +46,9 @@ function roleIssue(tag: NonNullable<ReturnType<typeof nextTagAttributes>>, decla
 }
 
 export function refinePassages(document: DocumentShapeValue, ctx: z.RefinementCtx): void {
-  refineDocumentEditions(document, ctx)
   const declared = new Set(document.directionTypes?.map(({ name }) => name))
-  for (const { html, path } of editionHtml(document)) {
+  for (const { html, path, region } of documentHtmlLocations(document)) {
+    if (region) continue
     if (!/data-segnavia-(role|type)\b/i.test(html)) continue
     for (let tag = nextTagAttributes(html, 0); tag; tag = nextTagAttributes(html, tag.next)) {
       const message = roleIssue(tag, declared)

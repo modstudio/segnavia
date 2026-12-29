@@ -1437,6 +1437,21 @@ direction:
   segmentation. Each explicit language within it gets matching script settings
   and a direction from its script when missing. The generated markup lives only
   in the render.
+- **Delivery labels** mark how words are said. A Document declares
+  `deliveries` as a list of names with nonempty `labels` maps, for example
+  `{ name: "quietly", labels: { en: "Quietly:", he: "בשקט:" } }`.
+  A block or span in a flow, part, page, slide or record body carries
+  `data-segnavia-delivery="quietly"`. The nearest authored `lang` on the
+  element or an ancestor selects the label, falling back to the document
+  language. The library tries the whole tag, its primary subtag, the
+  document language by the same rule, then the first declared label.
+  On screen and in print it prepends a `data-segnavia-delivery-label` span
+  with the selected language and its own explicit direction, followed by
+  one space. The label supplies its punctuation. The block uses the same
+  direction rule as a multilingual paragraph. The authored marker stays
+  intact and the label exists only in render HTML. `Document.parse` refuses
+  undeclared names, multiple names on one element and markers on void or
+  replaced elements or in templates and regions.
 - **Filled-in values** are isolated (`dir="auto"`), so a value in one
   direction cannot reorder the sentence around it.
 - **Captions** follow the narration's `dir`, else its `lang`, else its text.
@@ -2621,9 +2636,9 @@ print, with print developed in depth first.
 
 ### Kadesh passages
 
-Paragraph styles select fonts and settings by
-language, isolate other scripts and use declared direction as described in
-**Bidirectional text**. The passage roles extend the
+Paragraph styles and delivery labels are current. Paragraph styles select fonts
+and settings by language, isolate other scripts and use declared direction as
+described in **Bidirectional text**. Directions are current too. The passage roles extend the
 running HTML with attributes backed by Document declarations. Removing the
 attributes leaves ordinary HTML. The render derives its markup each time.
 
@@ -2631,10 +2646,7 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    stamp `data-segnavia-marked` with the condition name. A style can shade it
    and show the optional condition `label`. Nested conditions combine with
    AND, and `data-segnavia-condition-except` excludes a condition.
-2. **Delivery.** The Document declares `deliveries` with a name and a label
-   per language. A block or span with `data-segnavia-delivery` gets an isolated
-   library-written label in its own direction. Speakers belong to dialogue.
-3. **Directions.** A block or inline span carries `data-segnavia-role="direction"`
+2. **Directions.** A block or inline span carries `data-segnavia-role="direction"`
    and `data-segnavia-type`. The Document declares `directionTypes` in reading
    order. Each has a name and optional editor label, text marker and text style.
    The marker is an isolated first child with `data-segnavia-direction-marker`.
@@ -2655,14 +2667,14 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    `empty-direction` preflight check defaults to error for a surviving direction
    without text or an image. A marker alone leaves the direction empty. The
    document stays saveable and the error blocks print for the affected edition.
-4. **Siman openers.** A section opener places a real heading behind artwork
+3. **Siman openers.** A section opener places a real heading behind artwork
    for the contents, running heads, screen readers and PDF text. An optional
    kavana binds a running-head variable and an optional description prints
    visibly. A prototype must establish that the hidden heading reaches the PDF.
 
-Parsing will refuse undeclared deliveries and openers without titles. Preflight
-will flag missing opener artwork, keeping the document saveable and blocking
-print for the affected edition.
+Parsing will refuse openers without titles. Preflight will flag missing opener
+artwork, keeping the document saveable and blocking print for the affected
+edition.
 
 ### Target domain model
 

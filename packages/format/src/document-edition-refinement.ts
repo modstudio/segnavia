@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 import { renderIssuePath } from './closed-object.ts'
 import { CONDITION_ATTRIBUTE, conditionNames, EXCEPT_ATTRIBUTE } from './condition-attributes.ts'
-import { contentHtml, dataAttributeValues, type HtmlLocation, htmlValues } from './document-html.ts'
+import { dataAttributeValues, documentHtmlLocations, type HtmlLocation } from './document-html.ts'
 import { walkDocumentNodes } from './document-node-refinement.ts'
 import type { DocumentNode } from './document-nodes.ts'
 import type { ParentPageNode, TemplateNode } from './document-nodes-book.ts'
@@ -17,18 +17,6 @@ interface EditionDocument {
 
 function unknownConditionIssue(subject: string, name: string): string {
   return `${subject} names unknown condition ${JSON.stringify(name)}; declare it or remove the reference to clear this refusal`
-}
-
-export function editionHtml(document: Pick<EditionDocument, 'children' | 'templates' | 'parentPages'>): HtmlLocation[] {
-  return [
-    ...contentHtml(document.children),
-    ...document.templates.flatMap((template, index) =>
-      htmlValues({ ...template, type: 'template' }).map((html) => ({ html, path: ['templates', index] })),
-    ),
-    ...document.parentPages.flatMap((parent, index) =>
-      htmlValues({ ...parent, type: 'parentPage' }).map((html) => ({ html, path: ['parentPages', index] })),
-    ),
-  ]
 }
 
 function refineHtmlConditions(location: HtmlLocation, attribute: string, declared: ReadonlySet<string>, ctx: z.RefinementCtx): void {
@@ -93,7 +81,9 @@ export function refineDocumentEditions(document: EditionDocument, ctx: z.Refinem
         ctx.addIssue({ code: 'custom', path: [...path, 'conditions', index], message: unknownConditionIssue(`${node.type} node`, name) })
     })
   })
-  for (const location of editionHtml(document)) {
+  for (const location of documentHtmlLocations(document)) {
+    // Edition checks cover node HTML and templates, excluding nested parent-page regions.
+    if (location.region) continue
     refineHtmlConditions(location, CONDITION_ATTRIBUTE, declared, ctx)
     refineHtmlConditions(location, EXCEPT_ATTRIBUTE, declared, ctx)
   }

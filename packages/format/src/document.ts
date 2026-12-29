@@ -3,9 +3,12 @@ import { AsOf } from './as-of.ts'
 import { BookMode, BookPage, BookShape } from './book.ts'
 import { closedObject, includes } from './closed-object.ts'
 import { DeckShape } from './deck.ts'
+import { Deliveries } from './delivery.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
+import { refineDeliveries } from './document-delivery.ts'
 import { directionFields, refinePassages } from './document-directions.ts'
-import { refineUnsupportedDocumentFields } from './document-field-refinement.ts'
+import { refineDocumentEditions } from './document-edition-refinement.ts'
+import { refineNamedFields, refineUnsupportedDocumentFields } from './document-field-refinement.ts'
 import { definitionCollections, documentStructuralFields } from './document-fields.ts'
 import { type DocumentParseOptions, type IdentifiedDocument, identifyDocument } from './document-identity.ts'
 import { refineLoweredDocument } from './document-lowered-check.ts'
@@ -32,7 +35,6 @@ import {
   profileRefusal,
   requiredFieldRefusal,
 } from './document-profile.ts'
-import type { NamedFieldsRefinement } from './document-refinement-types.ts'
 import { refineDocumentVariables } from './document-variable-refinement.ts'
 import { Imposition } from './imposition-schema.ts'
 import { refineLibraryNames } from './library-names.ts'
@@ -74,6 +76,7 @@ export const DocumentShape = closedObject({
   limits: DocumentLimitsValue.optional(),
   settings: DocumentSettings.optional(),
   style: StyleSheet.optional(),
+  deliveries: Deliveries.optional(),
   data: DocumentData.optional(),
   size: PageSize.optional(),
   asOf: AsOf.optional(),
@@ -143,18 +146,6 @@ function refineSettings(
         path: ['settings', field],
         message: profileRefusal(field, document.kind, profile.settings, 'settings field'),
       })
-    }
-  }
-}
-
-function refineNamedFields(
-  value: Record<string, unknown> | undefined,
-  allowed: readonly string[],
-  { kind, subject, ctx }: NamedFieldsRefinement,
-): void {
-  for (const [field, held] of Object.entries(value ?? {})) {
-    if (held !== undefined && !allowed.includes(field)) {
-      ctx.addIssue({ code: 'custom', path: [subject, field], message: profileRefusal(field, kind, allowed, `${subject} field`) })
     }
   }
 }
@@ -282,6 +273,8 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
   refineRootFields(document, profile, ctx)
   refineDocumentNodes(document, profile, ctx)
   refineDefinitions(document, profile, ctx)
+  refineDeliveries(document, ctx)
+  refineDocumentEditions(document, ctx)
   refinePassages(document, ctx)
   refineUnsupportedDocumentFields(document, ctx)
   refineDocumentVariables({ ...document, lang: document.settings?.lang }, ctx)
