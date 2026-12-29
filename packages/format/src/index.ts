@@ -26,6 +26,7 @@ export {
   type ComposedPagesImposition,
   imposeComposedPages,
 } from './composed-pages-imposition.ts'
+export { CONDITION_ATTRIBUTE, conditionNames, EXCEPT_ATTRIBUTE } from './condition-attributes.ts'
 export {
   COVER_SHEET,
   Cover,

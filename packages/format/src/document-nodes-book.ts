@@ -88,8 +88,13 @@ export const VariableNode = z.discriminatedUnion('kind', [
   MetaVariable.extend(VariableNodeFields),
 ])
 
-export const ConditionNode = NodeId.extend({ type: z.literal('condition'), name: z.string() })
-export const EditionNode = NodeId.extend({ type: z.literal('edition'), name: z.string(), conditions: z.array(z.string()) })
+export const ConditionNode = NodeId.extend({ type: z.literal('condition'), name: z.string(), label: z.string().optional() })
+export const EditionNode = NodeId.extend({
+  type: z.literal('edition'),
+  name: z.string(),
+  conditions: z.array(z.string()).default([]),
+  marked: z.array(z.string()).optional(),
+})
 
 export const DocumentDefinitionNodeMembers = [
   ParentPageNode,

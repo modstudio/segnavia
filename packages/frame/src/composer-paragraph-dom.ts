@@ -14,7 +14,11 @@ export function setRangeEnd(range: Range, token: ParagraphToken): void {
   else if (token.node) range.setEndAfter(token.node)
 }
 
-export function lineFragment(tokens: readonly ParagraphToken[], line: ParagraphLine, doc: Document, range: Range): DocumentFragment {
+export function lineFragment(
+  tokens: readonly ParagraphToken[],
+  line: ParagraphLine,
+  { doc, range, paragraph }: { doc: Document; range: Range; paragraph: Element | null },
+): DocumentFragment {
   const first = tokens[line.start]
   const last = tokens[line.end - 1]
   const fragment = doc.createDocumentFragment()
@@ -23,13 +27,25 @@ export function lineFragment(tokens: readonly ParagraphToken[], line: ParagraphL
     return fragment
   }
   if (!first?.node || !last?.node) return fragment
+  let content: Node
+  let ancestor: Element | null
   if (first.node === last.node && first.node.nodeType === 3 && first.start !== undefined && last.end !== undefined) {
-    fragment.append(doc.createTextNode((first.node as Text).data.slice(first.start, last.end)))
-    return fragment
+    content = doc.createTextNode((first.node as Text).data.slice(first.start, last.end))
+    ancestor = first.node.parentElement
+  } else {
+    setRangeStart(range, first)
+    setRangeEnd(range, last)
+    content = range.cloneContents()
+    const common = range.commonAncestorContainer
+    ancestor = common.nodeType === 1 ? (common as Element) : common.parentElement
   }
-  setRangeStart(range, first)
-  setRangeEnd(range, last)
-  fragment.append(range.cloneContents())
+  while (ancestor && ancestor !== paragraph) {
+    const wrapper = ancestor.cloneNode(false)
+    wrapper.appendChild(content)
+    content = wrapper
+    ancestor = ancestor.parentElement
+  }
+  fragment.append(content)
   return fragment
 }
 
@@ -58,8 +74,9 @@ export function markCompositionContinuations(
     for (const element of fragment.querySelectorAll(`[${identityAttribute}]`)) {
       const identity = element.getAttribute(identityAttribute) ?? ''
       element.removeAttribute(identityAttribute)
-      if (seen.has(identity)) element.setAttribute(continuationAttribute, '')
-      else seen.add(identity)
+      if (seen.has(identity)) {
+        element.setAttribute(continuationAttribute, '')
+      } else seen.add(identity)
     }
   }
 }
@@ -86,7 +103,7 @@ export function paragraphLineNodes(
 ): HTMLElement[] {
   const { identity: identityAttribute, continuation: continuationAttribute, variableValue: variableValueAttribute } = attributes
   const clearIdentities = markCompositionIdentities(paragraph, identityAttribute, variableValueAttribute)
-  const fragments = lines.map((line) => lineFragment(tokens, line, doc, range))
+  const fragments = lines.map((line) => lineFragment(tokens, line, { doc, range, paragraph }))
   clearIdentities()
   removeContinuationIds(fragments)
   markCompositionContinuations(fragments, identityAttribute, continuationAttribute)
@@ -102,7 +119,8 @@ export function paragraphLineNodes(
       ...(fillsMeasure ? ['text-align-last:justify', `word-spacing:${line.wordSpacing}px`] : []),
       ...(index > 0 ? ['text-indent:0'] : []),
     ].join(';')
-    span.append(fragments[index] as DocumentFragment)
+    const fragment = fragments[index]
+    if (fragment) span.append(fragment)
     if (line.hyphen) {
       const marker = doc.createElement('span')
       marker.setAttribute('data-segnavia-hyphen', '')
