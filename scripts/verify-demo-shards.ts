@@ -38,6 +38,7 @@ export const VERIFY_DEMO_SECTIONS_BY_DURATION = [
   'verifyImageFit',
   'verifyCapture',
   'verifySlots',
+  'verifyPathType',
   'verifyStyleLayers',
   'verifyVue',
 ] as const
