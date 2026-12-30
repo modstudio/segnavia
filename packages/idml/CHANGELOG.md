@@ -1,5 +1,25 @@
 # @segnavia/idml
 
+## 0.71.0
+
+### Minor Changes
+
+- 5add595: Keep IDML pages that hold art or nothing. A page no story reaches becomes a designed page of its own when it has visible art, or lies before the body starts, so front matter keeps its pages and numbering. Hidden items are no longer drawn as art.
+- 50fad59: Import chapter art as a chapter opener. A new optional `openers` question and `IdmlOpenerAnswer` name, by page, the chapters whose opening art becomes `section.opener` artwork over a real heading; the paragraph the title is read from is not printed again. A page that cannot open its chapter keeps its title block and is reported.
+- 065431e: Title imported IDML chapters from the paragraph style the host names, through a new optional `chapterTitles` question and answer, and never from story ids. A question marked `optional` never refuses an import. `IdmlCandidate.preview` is now optional. A section or part whose label is blank no longer has a contents or outline entry.
+- e63cdc9: Import instruction styles as directions. A new optional `directions` question and `IdmlDirectionsAnswer` name the paragraph and character styles whose text is a direction; each becomes a declared direction type with that text style. `directionLayout.arrangement` is new: `columns`, the default, arranges adjacent directions as before, and `flow` leaves each where it is in the text, with no columns, table or centering. The import sets `flow`. `@segnavia/html` exports `hasContent`, the test for whether a direction shows anything.
+- d9e6966: Import paragraph shading and borders as text-style `shading`, `border`, `padding` and `boxWidth`. Borders were not imported before. A text style's `padding` also takes a size per logical side, `blockStart`, `blockEnd`, `inlineStart` and `inlineEnd`; one size keeps working, and `@segnavia/format` exports `PADDING_SIDES`, `isPaddingSides` and `PaddingSides`. Shading colours are now hex with their tint mixed in. Adjacent imported boxes with the same settings join, and a border adds its own width to the box. What the settings cannot say stays CSS or is reported.
+
+### Patch Changes
+
+- Updated dependencies [563bfde]
+- Updated dependencies [065431e]
+- Updated dependencies [e63cdc9]
+- Updated dependencies [d9e6966]
+- Updated dependencies [e0a45c4]
+  - @segnavia/format@0.71.0
+  - @segnavia/html@0.71.0
+
 ## 0.70.0
 
 ### Patch Changes
