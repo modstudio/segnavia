@@ -1,4 +1,4 @@
-// An empty paragraph typed for vertical space is space before the block after it.
+// An empty paragraph typed for vertical space is space between the blocks around it.
 
 export type SpacedBlock =
   | { kind: 'content' }
@@ -6,28 +6,54 @@ export type SpacedBlock =
   /** `height` is in points; `fixed` marks an empty paragraph that does something besides taking space. */
   | { kind: 'empty'; height: number; fixed: boolean }
 
+export interface MovedSpace {
+  /** The points the dropped paragraphs took. */
+  height: number
+  /** The index of the paragraph before them, where the story has one. */
+  after: number | undefined
+}
+
 export interface EmptyParagraphPlan {
   dropped: Set<number>
   kept: number[]
-  /** Points to add to a block's space before, by block index. */
-  added: Map<number, number>
+  /** The space to add before a block, by block index. */
+  moved: Map<number, MovedSpace>
+}
+
+const droppable = (block: SpacedBlock) => block.kind === 'empty' && !block.fixed
+
+interface Run {
+  indexes: number[]
+  height: number
+}
+
+// A run is dropped whole, and only where a paragraph follows it and no table precedes it:
+// a table states no space after that the gap could be summed from.
+function closeRun(plan: EmptyParagraphPlan, blocks: readonly SpacedBlock[], run: Run, next: number): void {
+  const first = run.indexes[0]
+  if (first === undefined) return
+  if (blocks[next]?.kind === 'table' || blocks[first - 1]?.kind === 'table') {
+    plan.kept.push(...run.indexes)
+    return
+  }
+  for (const index of run.indexes) plan.dropped.add(index)
+  plan.moved.set(next, { height: run.height, after: first > 0 ? first - 1 : undefined })
 }
 
 export function planEmptyParagraphs(blocks: readonly SpacedBlock[]): EmptyParagraphPlan {
-  const plan: EmptyParagraphPlan = { dropped: new Set(), kept: [], added: new Map() }
-  let target: number | undefined
-  for (let index = blocks.length - 1; index >= 0; index--) {
-    const block = blocks[index]
-    if (!block) continue
-    if (block.kind !== 'empty' || block.fixed) {
-      target = block.kind === 'table' ? undefined : index
-      if (block.kind === 'empty') plan.kept.push(index)
-    } else if (target === undefined) plan.kept.push(index)
-    else {
-      plan.dropped.add(index)
-      plan.added.set(target, (plan.added.get(target) ?? 0) + block.height)
+  const plan: EmptyParagraphPlan = { dropped: new Set(), kept: [], moved: new Map() }
+  let run: Run = { indexes: [], height: 0 }
+  for (const [index, block] of blocks.entries()) {
+    if (block.kind === 'empty' && droppable(block)) {
+      run.indexes.push(index)
+      run.height += block.height
+      continue
     }
+    if (block.kind === 'empty') plan.kept.push(index)
+    closeRun(plan, blocks, run, index)
+    run = { indexes: [], height: 0 }
   }
-  plan.kept.reverse()
+  // Nothing follows the last run, so it stays.
+  plan.kept.push(...run.indexes)
   return plan
 }

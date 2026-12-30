@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { Document } from '@segnavia/format'
+import { planEmptyParagraphs } from './empty-paragraphs.ts'
 import { importIdml } from './import.ts'
 import { testZip } from './zip.test-helper.ts'
 
@@ -31,6 +32,7 @@ const STYLES = `<idPkg:Styles xmlns:idPkg="x">
     <ParagraphStyle Self="ParagraphStyle/Body" Name="Body" PointSize="10" SpaceBefore="2">
       <Properties><Leading type="unit">14</Leading></Properties>
     </ParagraphStyle>
+    <ParagraphStyle Self="ParagraphStyle/Trailed" Name="Trailed" BasedOn="ParagraphStyle/Body" SpaceAfter="6"/>
     <ParagraphStyle Self="ParagraphStyle/Wide" Name="Wide" SpanColumnType="SpanColumns"
       ParagraphShadingOn="true" ParagraphShadingColor="Color/Gray"/>
   </RootParagraphStyleGroup>
@@ -105,14 +107,31 @@ async function imported(fixture: Fixture) {
 const found = (report: Awaited<ReturnType<typeof importStory>>['report']) =>
   report.workarounds.map(({ pattern, became, locations }) => `${pattern}:${became}:${String(locations.length)}`)
 
+/** The declarations of the override class on the paragraph holding `text`. */
+function override(html: string, css: string, text: string): string {
+  const name = new RegExp(`class="[^"]*(idml-o-\\d+)"[^>]*>${text}<`).exec(html)?.[1]
+  return new RegExp(`\\.${String(name)}\\{([^}]*)\\}`).exec(css)?.[1] ?? ''
+}
+
 test('empty paragraphs become space before the next block', async () => {
   const { html, css, report } = await imported({ story: paragraphs('One', '', '', 'Two') })
 
   expect(html.match(/<p\b/g)).toHaveLength(2)
   // Its own 2 points, then two empty paragraphs of 2 before and 14 of leading.
-  const override = /class="segnavia-style-body (idml-o-\d+)"[^>]*>Two/.exec(html)?.[1]
-  expect(css).toContain(`.${String(override)}{margin-block-start:34pt`)
+  expect(override(html, css, 'Two')).toContain('margin-block-start:34pt')
+  // The paragraph above states no space after, so no browser margin may stand in for it.
+  expect(override(html, css, 'One')).toContain('margin-block-end:0pt')
   expect(found(report)).toEqual(['emptyParagraph:spaceBefore:2'])
+})
+
+test('the moved space includes the space after above it, which margins would collapse', async () => {
+  const story = `${range(run('<Content>One</Content><Br/>'), 'Trailed')}${range(run('<Br/><Content>Two</Content>'))}`
+  const { html, css } = await imported({ story })
+
+  // 6 after the first, 16 for the empty paragraph and 2 before the second.
+  expect(override(html, css, 'Two')).toContain('margin-block-start:24pt')
+  // A stated space after is left as the file has it.
+  expect(override(html, css, 'One')).not.toContain('margin-block-end')
 })
 
 test('an empty paragraph that does more than take space is kept and reported', async () => {
@@ -123,12 +142,20 @@ test('an empty paragraph that does more than take space is kept and reported', a
   expect(found(report)).toEqual(['emptyParagraph:unmodeled:1'])
 })
 
-test('an empty paragraph with nothing after it, or before a table, stays', async () => {
+test('an empty paragraph with nothing after it, or beside a table, stays', async () => {
   const table =
     '<Table Self="t" ColumnCount="1" BodyRowCount="1"><Row Name="0"/><Column Name="0" SingleColumnWidth="50"/><Cell Name="0:0"/></Table>'
   const { report } = await imported({ story: range(run(`<Content>One</Content><Br/><Br/>${table}<Br/><Content>Two</Content><Br/><Br/>`)) })
 
   expect(found(report)).toEqual(['emptyParagraph:unmodeled:2'])
+})
+
+test('an empty paragraph with a table directly above stays', () => {
+  const gap = { kind: 'empty', height: 16, fixed: false } as const
+  const plan = planEmptyParagraphs([{ kind: 'table' }, gap, { kind: 'content' }])
+
+  expect(plan.kept).toEqual([1])
+  expect(plan.dropped.size).toBe(0)
 })
 
 test('typed numbers in sequence become one ordered list, across an empty paragraph', async () => {

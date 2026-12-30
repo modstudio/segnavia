@@ -193,9 +193,11 @@ the bound `html` exports.
 A file records how its author got an effect on the page, so body stories are
 read for the effect. Pure recognizers run over each story's paragraphs, outside
 table cells and master stories. An empty paragraph is dropped and its space
-before, leading and space after are added to the next block's space before; it
-stays where no block with content follows, where a table follows, or where it
-also starts a column, frame or page or draws shading, a border or a rule.
+before, leading and space after are added to the next block's space before,
+together with the space after of the paragraph above, because adjacent margins
+collapse; a paragraph above that states no space after is given none. It stays
+where no block with content follows, where a table is on either side, or where
+it also starts a column, frame or page or draws shading, a border or a rule.
 Consecutive paragraphs that open with a number and a space or tab, counting
 from 1 or alef without a gap over two or more, become one `ol`, each `li`
 keeping its paragraph's classes, direction and language, with a marker that

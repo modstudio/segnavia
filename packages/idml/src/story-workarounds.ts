@@ -1,5 +1,5 @@
 // Applies the block recognizers to a story and reports what each one found.
-import { planEmptyParagraphs, type SpacedBlock } from './empty-paragraphs.ts'
+import { type EmptyParagraphPlan, planEmptyParagraphs, type SpacedBlock } from './empty-paragraphs.ts'
 import type { ReportCollector } from './report.ts'
 import type { ParagraphBlock, StoryBlock } from './story-blocks.ts'
 import { rangeAttributes, type StoryToken } from './story-tokens.ts'
@@ -74,20 +74,47 @@ function spaced(block: StoryBlock, styles: StyleMapper): SpacedBlock {
 const locationOf = (block: StoryBlock): string =>
   block.kind === 'table' ? block.location : (block.tokens[0]?.location ?? block.end?.location ?? block.range.location)
 
+// The margin a paragraph's space after renders as, which shading offsets reduce.
+function endMargin(values: Record<string, string>): number {
+  const offset = values['ParagraphShadingOn'] === 'true' ? points(values['ParagraphShadingBottomOffset'], 0) : 0
+  return points(values['SpaceAfter'], 0) - offset
+}
+
+/**
+ * The spacing to write on paragraphs, by block index. Adjacent margins collapse to the larger, so the
+ * space before holds the whole gap: the space after above it, the dropped paragraphs and its own.
+ */
+function movedSpacing(blocks: StoryBlock[], plan: EmptyParagraphPlan, styles: StyleMapper): Map<number, Record<string, string>> {
+  const spacing = new Map<number, Record<string, string>>()
+  const set = (index: number, name: string, value: number) => {
+    spacing.set(index, { ...spacing.get(index), [name]: String(Math.round(value * 1000) / 1000) })
+  }
+  for (const [index, { height: moved, after }] of plan.moved) {
+    const block = blocks[index]
+    if (block?.kind !== 'paragraph') continue
+    const previous = after === undefined ? undefined : blocks[after]
+    const above = previous?.kind === 'paragraph' ? resolvedValues(previous, styles) : undefined
+    const own = points(resolvedValues(block, styles)['SpaceBefore'], 0)
+    set(index, 'SpaceBefore', own + moved + Math.max(0, above ? endMargin(above) : 0))
+    // Unstated, the browser's own paragraph margin would apply where the file has none.
+    if (after !== undefined && above && above['SpaceAfter'] === undefined) set(after, 'SpaceAfter', 0)
+  }
+  return spacing
+}
+
 function withoutEmpty(blocks: StoryBlock[], { styles, report }: WorkaroundContext): StoryBlock[] {
   const plan = planEmptyParagraphs(blocks.map((block) => spaced(block, styles)))
+  const spacing = movedSpacing(blocks, plan, styles)
   return blocks.flatMap((block, index) => {
     if (plan.dropped.has(index)) {
       report.workaround('emptyParagraph', 'spaceBefore', locationOf(block))
       return []
     }
     if (plan.kept.includes(index)) report.workaround('emptyParagraph', 'unmodeled', locationOf(block))
-    const added = plan.added.get(index)
-    if (added === undefined || block.kind === 'table') return [block]
-    const own = points(resolvedValues(block, styles)['SpaceBefore'], 0)
-    // The space the dropped paragraphs left is formatting local to this one.
-    const attributes = { ...block.range.attributes, SpaceBefore: String(Math.round((own + added) * 1000) / 1000) }
-    return [{ ...block, range: { ...block.range, attributes } }]
+    const written = spacing.get(index)
+    if (!written || block.kind === 'table') return [block]
+    // The moved space is formatting local to this paragraph.
+    return [{ ...block, range: { ...block.range, attributes: { ...block.range.attributes, ...written } } }]
   })
 }
 
