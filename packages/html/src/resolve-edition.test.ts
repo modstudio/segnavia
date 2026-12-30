@@ -90,12 +90,13 @@ function editionBody(document: Document, edition: string): string | undefined {
   return page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : undefined
 }
 
-test('marks active HTML names in declaration order and lets exceptions veto inclusion', () => {
+test('marks active HTML names in declaration order and lets unmarked exceptions veto inclusion', () => {
   const html = [
     '<p data-segnavia-condition="shared teacher student" data-segnavia-label="fake">Both</p>',
-    '<p data-segnavia-condition="teacher" data-segnavia-condition-except="shared student">Excluded</p>',
-    '<p data-segnavia-condition-except="shared">Kept</p>',
-    '<p data-segnavia-condition="shared"><span data-segnavia-condition="teacher">Nested</span></p>',
+    '<p data-segnavia-condition="teacher" data-segnavia-condition-except="shared student" data-segnavia-label-except="fake">Excluded</p>',
+    '<p data-segnavia-condition-except="teacher">Kept</p>',
+    '<p data-segnavia-condition="shared" data-segnavia-condition-except="student">' +
+      '<span data-segnavia-condition="teacher">Nested</span></p>',
     '<p data-segnavia-condition="teacher"><span data-segnavia-condition="student">Inside</span></p>',
     '<p data-segnavia-marked="fake" data-segnavia-label="fake">Plain</p>',
   ].join('')
@@ -103,35 +104,44 @@ test('marks active HTML names in declaration order and lets exceptions veto incl
     type: 'document',
     kind: 'page',
     conditions: [
-      { type: 'condition', name: 'student', label: 'Student' },
+      { type: 'condition', name: 'student', label: 'Student', exceptLabel: 'Staff' },
       { type: 'condition', name: 'teacher' },
-      { type: 'condition', name: 'shared', label: 'Shared' },
+      { type: 'condition', name: 'shared', label: 'Shared', exceptLabel: 'Private' },
     ],
     editions: [
-      { type: 'edition', name: 'marked', marked: ['teacher', 'student'] },
+      { type: 'edition', name: 'marked', conditions: ['student'], marked: ['teacher', 'student'] },
+      { type: 'edition', name: 'off', conditions: ['student'] },
       { type: 'edition', name: 'mixed', conditions: ['teacher', 'student'], marked: ['shared', 'student'] },
     ],
     defaultEdition: 'marked',
     children: [{ type: 'page', conditions: ['student'], body: { html } }],
   })
+  expect(editionBody(document, 'off')).toBe('<p>Both</p><p>Kept</p><p>Plain</p>')
   expect(editionBody(document, 'marked')).toBe(
-    '<p data-segnavia-marked="student teacher" data-segnavia-label="Student">Both</p><p>Kept</p>' +
+    '<p data-segnavia-marked="student teacher" data-segnavia-label="Student">Both</p>' +
+      '<p data-segnavia-marked="teacher" data-segnavia-marked-except="student" data-segnavia-label-except="Staff">Excluded</p>' +
+      '<p data-segnavia-marked-except="teacher">Kept</p>' +
       '<p data-segnavia-marked="teacher"><span data-segnavia-marked="student" data-segnavia-label="Student">Inside</span></p>' +
       '<p>Plain</p>',
   )
   expect(editionBody(document, 'mixed')).toBe(
     '<p data-segnavia-marked="student shared" data-segnavia-label="Student, Shared">Both</p>' +
-      '<p data-segnavia-marked="shared" data-segnavia-label="Shared"><span>Nested</span></p>' +
+      '<p data-segnavia-marked-except="student shared" data-segnavia-label-except="Staff, Private">Excluded</p>' +
+      '<p data-segnavia-marked="shared" data-segnavia-label="Shared" ' +
+      'data-segnavia-marked-except="student" data-segnavia-label-except="Staff"><span>Nested</span></p>' +
       '<p><span data-segnavia-marked="student" data-segnavia-label="Student">Inside</span></p><p>Plain</p>',
   )
   expect(document.children[0]).toMatchObject({ body: { html } })
 })
 
 test('strips authored marks even without conditions', () => {
+  const html =
+    '<p data-segnavia-marked="fake" data-segnavia-label="fake" ' +
+    'data-segnavia-marked-except="fake" data-segnavia-label-except="fake">Body</p>'
   const document = Document.parse({
     type: 'document',
     kind: 'page',
-    children: [{ type: 'page', body: { html: '<p data-segnavia-marked="fake" data-segnavia-label="fake">Body</p>' } }],
+    children: [{ type: 'page', body: { html } }],
   })
   expect(resolveEdition(document).children[0]).toMatchObject({ body: { html: '<p>Body</p>' } })
 })

@@ -58,6 +58,8 @@ export function paragraphCompositionFacts(
   readStyle: typeof readCompositionStyle,
   measureContent: typeof contentInlineSize,
 ): ParagraphCompositionFact[] {
+  // A literal: this function's source runs in the page, where an imported constant is not defined.
+  const carrier = '[data-segnavia-label], [data-segnavia-label-except]'
   const facts: ParagraphCompositionFact[] = []
   for (const paragraph of paragraphs) {
     const style = styleFor(paragraph)
@@ -65,9 +67,7 @@ export function paragraphCompositionFacts(
     const previous = composedParagraphs.get(paragraph)
     const composition = style.textAlign === 'justify' ? readStyle(style) : {}
     // Generated labels have no text tokens to measure. Keep their native line boxes.
-    const labeled =
-      style.textAlign === 'justify' &&
-      (paragraph.hasAttribute('data-segnavia-label') || paragraph.querySelectorAll('[data-segnavia-label]').length > 0)
+    const labeled = style.textAlign === 'justify' && (paragraph.matches(carrier) || paragraph.querySelector(carrier) !== null)
     const composer = labeled ? 'single-line' : (composition.composer ?? compositionDefaults().composer)
     facts.push({ paragraph, previous, inlineSize, style, composition, composer })
   }

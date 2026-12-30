@@ -3,7 +3,7 @@ import { composeParagraphs, type ParagraphLine } from './composer-paragraph.ts'
 
 const spacing = { minimum: 80, desired: 100, maximum: 120 }
 
-function paragraph(text: string, width: () => number, labeled = false): Element {
+function paragraph(text: string, width: () => number, labeled = false, ownLabel = ''): Element {
   const held = {
     nodeType: 1,
     childElementCount: 0,
@@ -12,6 +12,8 @@ function paragraph(text: string, width: () => number, labeled = false): Element 
     getBoundingClientRect: () => ({ width: width(), height: 20 }),
     getAttribute: () => null,
     closest: () => null,
+    matches: (selector: string) => selector.split(', ').includes(`[${ownLabel}]`),
+    querySelector: () => (labeled ? {} : null),
     querySelectorAll: () => (labeled ? [{}] : []),
     hasAttribute: () => false,
     setAttribute: () => undefined,
@@ -154,8 +156,10 @@ test('composeParagraphs drops an earlier violation when a changed measure sets c
   expect(violations.has(held)).toBe(false)
 })
 
-test('leaves labeled paragraphs to native line breaking', () => {
-  const held = paragraph('aa', () => 40, true)
+test.each([
+  ['a descendant label', paragraph('aa', () => 40, true)],
+  ['an exclusion label on the paragraph', paragraph('aa', () => 40, false, 'data-segnavia-label-except')],
+] as const)('leaves justified paragraphs with %s to native line breaking', (_, held) => {
   const composed = new WeakMap<Element, { children: Node[]; inlineSize: number }>()
   compose([held], composed, new Map(), () => {
     throw new Error('generated label width is outside the text tokens')
