@@ -15,7 +15,7 @@ interface ParagraphBoxOptions {
   location: string
 }
 
-function enabled(value: string | undefined): boolean {
+export function enabled(value: string | undefined): boolean {
   return value?.trim().toLowerCase() === 'true'
 }
 

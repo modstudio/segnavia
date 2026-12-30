@@ -16,6 +16,8 @@ export interface StoryToken {
   node?: IdmlTextNode
 }
 
+export const showsNothing = (tokens: StoryToken[]): boolean => tokens.every((token) => token.kind === 'text' && !token.text)
+
 export function rangeAttributes(node: IdmlTextNode | undefined): Record<string, string> {
   if (!node) return {}
   const result = { ...node.attributes }

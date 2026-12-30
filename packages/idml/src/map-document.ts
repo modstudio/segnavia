@@ -23,7 +23,7 @@ import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
 import { ReportCollector } from './report.ts'
 import { type StoryHtmlResult, storyHtml } from './stories.ts'
-import { LIST_CLASS, LIST_CSS } from './story-workarounds.ts'
+import { LIST_CSS } from './story-workarounds.ts'
 import { StyleMapper } from './styles.ts'
 import { resolveSwatchColor } from './swatch-color.ts'
 import { TableStyleMapper } from './table-styles.ts'
@@ -70,8 +70,9 @@ function importedStyle(tableCss: string, sheet: StyleSheetParts, extraCss: strin
   return { ...(named ? { textStyles } : {}), ...(css ? { css } : {}), ...(references.length > 0 ? { fonts } : {}) }
 }
 
-function listCss(chapters: ImportedChapter[]): string {
-  return chapters.some((chapter) => chapter.html.includes(`class="${LIST_CLASS} `)) ? LIST_CSS : ''
+// Every body story reaches the document, as a chapter or inside a title block, so any of its lists does.
+function extraCss(masterCss: string, mapped: { mapped: StoryHtmlResult }[]): string {
+  return mapped.some((entry) => entry.mapped.list) ? `${masterCss}${LIST_CSS}` : masterCss
 }
 
 export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: ParentPage[]): void {
@@ -240,7 +241,7 @@ export function modelToDocument(
         ...(columnGap === undefined ? {} : { columnGap: columnGap * MM_PER_PT }),
       },
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
-      style: importedStyle(tableStyles.css(), styles.sheet(), `${masters.css}${listCss(chapters)}`, fonts),
+      style: importedStyle(tableStyles.css(), styles.sheet(), extraCss(masters.css, mapped), fonts),
       rectoOpenings: openingPolicy.rectoOpenings,
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),

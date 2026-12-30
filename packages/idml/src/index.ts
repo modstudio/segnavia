@@ -18,7 +18,7 @@ export type {
   IdmlSpread,
   IdmlStory,
 } from './model.ts'
-export type { IdmlFontUse, IdmlLinkUse, IdmlReportData, IdmlWorkaround } from './report.ts'
+export type { IdmlFontUse, IdmlLinkUse, IdmlReportData, IdmlWorkaround, IdmlWorkaroundPattern, IdmlWorkaroundResult } from './report.ts'
 export type {
   IdmlAnswer,
   IdmlAnswers,

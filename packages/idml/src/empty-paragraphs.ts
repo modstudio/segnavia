@@ -27,12 +27,12 @@ interface Run {
   height: number
 }
 
-// A run is dropped whole, and only where a paragraph follows it and no table precedes it:
+// A run is dropped whole, and only where a block with content follows it and no table precedes it:
 // a table states no space after that the gap could be summed from.
 function closeRun(plan: EmptyParagraphPlan, blocks: readonly SpacedBlock[], run: Run, next: number): void {
   const first = run.indexes[0]
   if (first === undefined) return
-  if (blocks[next]?.kind === 'table' || blocks[first - 1]?.kind === 'table') {
+  if (blocks[next]?.kind !== 'content' || blocks[first - 1]?.kind === 'table') {
     plan.kept.push(...run.indexes)
     return
   }

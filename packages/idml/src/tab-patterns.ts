@@ -1,6 +1,8 @@
 // Structures built from tabs that the document has no item for yet.
 
-export type TabPattern = 'speakerLabel' | 'refrain' | 'alignedPairs' | 'itemRow'
+import type { IdmlWorkaroundPattern } from './report.ts'
+
+export type TabPattern = Extract<IdmlWorkaroundPattern, 'speakerLabel' | 'refrain' | 'alignedPairs' | 'itemRow'>
 
 export interface TabMatch {
   pattern: TabPattern

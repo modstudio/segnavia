@@ -70,11 +70,13 @@ function page(element: Element): IdmlPage {
   const id = attribute(element, 'Self')
   if (!id) throw refusal('an IDML Page has no Self identifier', 'give every Page a Self identifier')
   const showMasterItems = boolAttribute(element, 'ShowMasterItems', true)
+  const appliedMaster = attribute(element, 'AppliedMaster')
   return {
     id,
     name: attribute(element, 'Name') ?? id,
-    appliedMaster: attribute(element, 'AppliedMaster'),
+    ...(appliedMaster === undefined ? {} : { appliedMaster }),
     ...(showMasterItems ? {} : { showMasterItems }),
+    ...(attribute(element, 'OverrideList')?.trim() ? { overridesMaster: true } : {}),
     stories: [],
     side: 'single',
   }
@@ -270,7 +272,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
   const styles = parts.flatMap((part) =>
     part.name.endsWith('/Styles.xml') || part.name === 'Resources/Styles.xml' ? parseStyles(part.all, part.name) : [],
   )
-  reportUnmappedFeatures(parts, styles, report)
+  reportUnmappedFeatures(parts, styles, spreadResult.values, report)
   return {
     id: attribute(document, 'Self') ?? 'IDML document',
     preferences: {

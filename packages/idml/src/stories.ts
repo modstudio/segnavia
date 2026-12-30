@@ -6,6 +6,7 @@ import { Element, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import type { ReportCollector } from './report.ts'
 import { type ParagraphBlock, storyBlocks } from './story-blocks.ts'
+import { storyFacts } from './story-facts.ts'
 import { rangeAttributes, type StoryToken, storyTokens } from './story-tokens.ts'
 import { LIST_CLASS, type PlannedBlock, recognizeWorkarounds } from './story-workarounds.ts'
 import type { StyleMapper } from './styles.ts'
@@ -27,6 +28,9 @@ export interface StoryHtmlResult {
   gutter?: number
   variables: TextVariable[]
   headTemplates: HeadTemplate[]
+  /** Whether the HTML holds a page number or a numbered list. */
+  folio: boolean
+  list: boolean
 }
 
 export interface StoryHtmlOptions {
@@ -303,7 +307,8 @@ export function storyHtml(
     const empty = new Element(options.inlineParagraphs ? 'span' : 'p', options.inlineParagraphs ? { style: 'display:block' } : {}, [
       new Element('br', {}, []),
     ])
-    return { html: serialize(empty, { xmlMode: false, encodeEntities: 'utf8' }), variables: [], headTemplates: [] }
+    const html = serialize(empty, { xmlMode: false, encodeEntities: 'utf8' })
+    return { html, variables: [], headTemplates: [], folio: false, list: false }
   }
   const context = { story, styles, report, bookDirection, bookLanguage, options }
   const blocks = storyBlocks(story.root, report)
@@ -317,36 +322,10 @@ export function storyHtml(
       ]),
     )
   }
-  const used = (story.textVariables ?? []).filter((variable) =>
-    paragraphs.some((paragraph) => serialize(paragraph).includes(`data-variable="${variable.name}"`)),
-  )
-  const placed = story.master
-    ? (story.textVariables ?? []).filter((variable) =>
-        paragraphs.some((paragraph) => serialize(paragraph).includes(`idml:${variable.name}:`)),
-      )
-    : []
   return {
     html: serialize(paragraphs, { xmlMode: false, encodeEntities: 'utf8' }),
+    list: planned.some((block) => block.kind === 'list'),
     ...(story.frame ? { gutter: story.frame.gutter } : {}),
-    variables: [
-      ...new Map(
-        [...used, ...placed].map((variable) => [
-          variable.name,
-          {
-            name: variable.name,
-            kind: 'text' as const,
-            from: 'content' as const,
-            pick: variable.searchStrategy === 'LastOnPage' ? ('last' as const) : ('first' as const),
-          },
-        ]),
-      ).values(),
-    ],
-    headTemplates: placed.map((variable) => ({
-      name: `idml:${variable.name}:${variable.searchStrategy === 'LastOnPage' ? 'last' : 'first'}`,
-      parts: [{ variable: variable.name }],
-      separator: '',
-      dropEmpty: true,
-      collapseEqual: true,
-    })),
+    ...storyFacts(paragraphs, story.textVariables ?? [], story.master ?? false),
   }
 }

@@ -1,11 +1,13 @@
 // Applies the block recognizers to a story and reports what each one found.
 import { type EmptyParagraphPlan, planEmptyParagraphs, type SpacedBlock } from './empty-paragraphs.ts'
+import { enabled } from './paragraph-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { ParagraphBlock, StoryBlock } from './story-blocks.ts'
-import { rangeAttributes, type StoryToken } from './story-tokens.ts'
+import { rangeAttributes, type StoryToken, showsNothing } from './story-tokens.ts'
 import type { StyleMapper } from './styles.ts'
 import { tabPatterns } from './tab-patterns.ts'
 import { type NumberSystem, typedNumber, typedNumberRuns } from './typed-numbers.ts'
+import type { IdmlTextNode } from './types.ts'
 
 export const LIST_CLASS = 'idml-list'
 
@@ -59,10 +61,10 @@ const BOX_SETTINGS = ['ParagraphShadingOn', 'ParagraphBorderOn', 'RuleAbove', 'R
 
 function doesMore(block: ParagraphBlock, values: Record<string, string>): boolean {
   const breaks = [values['StartParagraph'], rangeAttributes(block.end?.character)['ParagraphBreakType']]
-  return breaks.some((value) => value !== undefined && value !== 'Anywhere') || BOX_SETTINGS.some((name) => values[name] === 'true')
+  return breaks.some((value) => value !== undefined && value !== 'Anywhere') || BOX_SETTINGS.some((name) => enabled(values[name]))
 }
 
-const isEmpty = (block: ParagraphBlock) => !block.holdsItem && block.tokens.every((token) => token.kind === 'text' && !token.text)
+const isEmpty = (block: ParagraphBlock) => !block.holdsItem && showsNothing(block.tokens)
 
 function spaced(block: StoryBlock, styles: StyleMapper): SpacedBlock {
   if (block.kind === 'table') return { kind: 'table' }
@@ -76,7 +78,7 @@ const locationOf = (block: StoryBlock): string =>
 
 // The margin a paragraph's space after renders as, which shading offsets reduce.
 function endMargin(values: Record<string, string>): number {
-  const offset = values['ParagraphShadingOn'] === 'true' ? points(values['ParagraphShadingBottomOffset'], 0) : 0
+  const offset = enabled(values['ParagraphShadingOn']) ? points(values['ParagraphShadingBottomOffset'], 0) : 0
   return points(values['SpaceAfter'], 0) - offset
 }
 
@@ -102,6 +104,14 @@ function movedSpacing(blocks: StoryBlock[], plan: EmptyParagraphPlan, styles: St
   return spacing
 }
 
+// `<Properties>` outranks attributes when a range is read, so a written setting replaces both.
+function withSettings(range: IdmlTextNode, written: Record<string, string>): IdmlTextNode {
+  const children = range.children.map((child) =>
+    child.name === 'Properties' ? { ...child, children: child.children.filter((setting) => !(setting.name in written)) } : child,
+  )
+  return { ...range, attributes: { ...range.attributes, ...written }, children }
+}
+
 function withoutEmpty(blocks: StoryBlock[], { styles, report }: WorkaroundContext): StoryBlock[] {
   const plan = planEmptyParagraphs(blocks.map((block) => spaced(block, styles)))
   const spacing = movedSpacing(blocks, plan, styles)
@@ -114,7 +124,7 @@ function withoutEmpty(blocks: StoryBlock[], { styles, report }: WorkaroundContex
     const written = spacing.get(index)
     if (!written || block.kind === 'table') return [block]
     // The moved space is formatting local to this paragraph.
-    return [{ ...block, range: { ...block.range, attributes: { ...block.range.attributes, ...written } } }]
+    return [{ ...block, range: withSettings(block.range, written) }]
   })
 }
 

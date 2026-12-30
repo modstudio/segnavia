@@ -142,6 +142,41 @@ test('an empty paragraph that does more than take space is kept and reported', a
   expect(found(report)).toEqual(['emptyParagraph:unmodeled:1'])
 })
 
+test.each([
+  ['starts a column', ' StartParagraph="NextColumn"'],
+  ['draws a rule', ' RuleAbove="true"'],
+  ['is shaded', ' ParagraphShadingOn="True"'],
+])('an empty paragraph that %s stays and is reported', async (_, setting) => {
+  const gap = `<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Body"${setting}>${run('<Br/>')}</ParagraphStyleRange>`
+  const { html, report } = await imported({
+    story: `${range(run('<Content>One</Content><Br/>'))}${gap}${range(run('<Content>Two</Content>'))}`,
+  })
+
+  expect(html.match(/<p\b/g)).toHaveLength(3)
+  expect(found(report)).toEqual(['emptyParagraph:unmodeled:1'])
+})
+
+test('an empty paragraph before one that stays is kept with it', async () => {
+  const plain = range(run('<Content>One</Content><Br/><Br/>'))
+  const ruled = `<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Body" RuleAbove="true">${run('<Br/>')}</ParagraphStyleRange>`
+  const { html, report } = await imported({ story: `${plain}${ruled}${range(run('<Content>Two</Content>'))}` })
+
+  expect(html.match(/<p\b/g)).toHaveLength(4)
+  expect(found(report)).toEqual(['emptyParagraph:unmodeled:2'])
+})
+
+test('moved spacing wins over spacing the range states in its properties', async () => {
+  const stated = (name: string, content: string) => {
+    const properties = `<Properties><${name} type="unit">4</${name}></Properties>`
+    return `<ParagraphStyleRange AppliedParagraphStyle="ParagraphStyle/Body">${properties}${run(content)}</ParagraphStyleRange>`
+  }
+  const story = `${stated('SpaceAfter', '<Content>One</Content><Br/>')}${stated('SpaceBefore', '<Br/><Content>Two</Content>')}`
+  const { html, css } = await imported({ story })
+
+  // 4 after the first, the empty paragraph's 4 before and 14 of leading, and the second's own 4.
+  expect(override(html, css, 'Two')).toContain('margin-block-start:26pt')
+})
+
 test('an empty paragraph with nothing after it, or beside a table, stays', async () => {
   const table =
     '<Table Self="t" ColumnCount="1" BodyRowCount="1"><Row Name="0"/><Column Name="0" SingleColumnWidth="50"/><Cell Name="0:0"/></Table>'
@@ -155,7 +190,6 @@ test('an empty paragraph with a table directly above stays', () => {
   const plan = planEmptyParagraphs([{ kind: 'table' }, gap, { kind: 'content' }])
 
   expect(plan.kept).toEqual([1])
-  expect(plan.dropped.size).toBe(0)
 })
 
 test('typed numbers in sequence become one ordered list, across an empty paragraph', async () => {

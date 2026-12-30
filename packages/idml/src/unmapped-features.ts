@@ -2,19 +2,22 @@
 import { isApproximatedComposer } from './composition-style.ts'
 import type { ParsedPart } from './parse-parts.ts'
 import type { ReportCollector } from './report.ts'
-import type { IdmlStyle } from './types.ts'
-import { attribute, elements, localName } from './xml.ts'
+import type { IdmlPage, IdmlStyle } from './types.ts'
+import { attribute } from './xml.ts'
 
-// A body page that changes one master item on itself has nowhere to carry the change.
-function reportMasterOverrides(parts: ParsedPart[], report: ReportCollector): void {
-  const spreads = parts.flatMap((part) => part.all).filter((element) => localName(element.name) === 'Spread')
-  for (const page of spreads.flatMap((spread) => elements(spread, 'Page'))) {
-    const id = attribute(page, 'Self')
-    if (id && attribute(page, 'OverrideList')?.trim()) report.unmappedFeature('masterItemOverride', id)
+// A page that changes one master item on itself has nowhere to carry the change.
+function reportMasterOverrides(spreads: { pages: IdmlPage[] }[], report: ReportCollector): void {
+  for (const page of spreads.flatMap((spread) => spread.pages)) {
+    if (page.overridesMaster) report.unmappedFeature('masterItemOverride', page.id)
   }
 }
 
-export function reportUnmappedFeatures(parts: ParsedPart[], styles: IdmlStyle[], report: ReportCollector): void {
+export function reportUnmappedFeatures(
+  parts: ParsedPart[],
+  styles: IdmlStyle[],
+  spreads: { pages: IdmlPage[] }[],
+  report: ReportCollector,
+): void {
   for (const part of parts) {
     for (const element of part.all) {
       const composer = attribute(element, 'Composer')
@@ -26,5 +29,5 @@ export function reportUnmappedFeatures(parts: ParsedPart[], styles: IdmlStyle[],
   for (const style of styles) {
     if (style.kind === 'object' && !style.name.startsWith('$ID/')) report.unmappedFeature('objectStyle', style.name)
   }
-  reportMasterOverrides(parts, report)
+  reportMasterOverrides(spreads, report)
 }

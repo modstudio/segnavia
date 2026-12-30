@@ -16,12 +16,24 @@ export interface IdmlLinkUse {
   locations: string[]
 }
 
+export type IdmlWorkaroundPattern =
+  | 'emptyParagraph'
+  | 'typedNumber'
+  | 'speakerLabel'
+  | 'refrain'
+  | 'alignedPairs'
+  | 'itemRow'
+  | 'pageNumberFrame'
+  | 'runningHeadFrame'
+
+/** The item a workaround became, or `unmodeled` where it stays as the file has it. */
+export type IdmlWorkaroundResult = 'spaceBefore' | 'orderedList' | 'folio' | 'headTemplate' | 'unmodeled'
+
 export interface IdmlWorkaround {
   /** The hand-made construction that was recognized. */
-  pattern: string
+  pattern: IdmlWorkaroundPattern
   locations: string[]
-  /** The item it became, or `unmodeled` where it stays as the file has it. */
-  became: string
+  became: IdmlWorkaroundResult
 }
 
 export interface IdmlReportData {
@@ -179,7 +191,7 @@ export class ReportCollector {
   }
 
   // Every location is kept, because each one is a place to check or rework.
-  workaround(pattern: string, became: string, location: string): void {
+  workaround(pattern: IdmlWorkaroundPattern, became: IdmlWorkaroundResult, location: string): void {
     const key = `${pattern}\u0000${became}`
     const found = this.workarounds.get(key) ?? { pattern, locations: [], became }
     if (!found.locations.includes(location)) found.locations.push(location)

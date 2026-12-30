@@ -1,6 +1,6 @@
 // A story as its sequence of paragraphs and tables.
 import type { ReportCollector } from './report.ts'
-import { type StoryToken, storyTokens } from './story-tokens.ts'
+import { type StoryToken, showsNothing, storyTokens } from './story-tokens.ts'
 import type { IdmlTextNode } from './types.ts'
 
 export interface ParagraphBlock {
@@ -26,8 +26,6 @@ function paragraphRanges(node: IdmlTextNode): IdmlTextNode[] {
   return node.name === 'Story' || node.name === 'XMLElement' ? node.children.flatMap(paragraphRanges) : []
 }
 
-const visible = (tokens: StoryToken[]) => tokens.some((token) => token.kind !== 'text' || Boolean(token.text))
-
 function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[] {
   const output: StoryBlock[] = []
   const all = storyTokens(range, report)
@@ -43,7 +41,7 @@ function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[]
     if (token.kind === 'paragraph') flush(token)
     else if (token.kind === 'omitted') holdsItem = true
     else if (token.kind === 'table' && token.node) {
-      if (visible(current)) flush()
+      if (!showsNothing(current)) flush()
       current = []
       output.push({ kind: 'table', node: token.node, location: token.location })
       // The break that follows closes the table's own paragraph.
@@ -52,7 +50,7 @@ function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[]
     } else current.push(token)
   }
   const shown = all.filter((token) => token.kind !== 'omitted')
-  if (visible(current) || (!wroteTable && (shown.length === 0 || shown.at(-1)?.kind !== 'paragraph'))) flush()
+  if (!showsNothing(current) || (!wroteTable && (shown.length === 0 || shown.at(-1)?.kind !== 'paragraph'))) flush()
   return output
 }
 
