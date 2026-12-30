@@ -504,9 +504,11 @@ conditions requires `defaultEdition`.
 
 HTML uses `data-segnavia-condition="name name"` on a block or inline range.
 Any active name keeps the element. Nesting requires each enclosing condition
-to match. Any active name in `data-segnavia-condition-except` removes the
-element even when an inclusion matches. An exception alone keeps the element
-until a listed name is active. Page, section, division, part and placed nodes
+to match. A name in `data-segnavia-condition-except` removes the element
+when the edition turns it on through `conditions` alone, even when an inclusion
+matches. A marked exception keeps the passage if its inclusions match and no
+unmarked active exception removes it. An exception alone keeps the element
+when all its names are off or marked. Page, section, division, part and placed nodes
 use `conditions: string[]`. A marked name keeps a matching node without adding
 a mark to its content. `Document.parse` refuses undeclared references and
 empty HTML condition lists.
@@ -516,13 +518,34 @@ contents, outline, notes, folios and pagination. It refuses an unknown edition.
 Authors put an adjoining space inside a conditional inline range when that
 space should disappear with it. Kept text retains its own `dir` and `lang`.
 
-The resolver strips authored `data-segnavia-marked` and `data-segnavia-label`
-values. On each retained HTML element it writes matching marked names in
+The resolver strips authored values of all four mark and label attributes. On each retained HTML element it writes matching marked names in
 declaration order, separated by spaces, to `data-segnavia-marked`. It joins
 their optional condition labels in the same order with a comma and space.
 Only elements with a label receive `data-segnavia-label`. A host style can
 shade a passage with `[data-segnavia-marked~="shabbos"]` and print the label
 once at its start with `[data-segnavia-label]::before{content:attr(data-segnavia-label)}`.
+For exceptions the resolver writes `data-segnavia-marked-except` and joins
+the optional `exceptLabel` values into `data-segnavia-label-except` using
+the same ordering and separators. A passage can carry both pairs. The host
+can print each label at the start, including both on a single passage, with
+these rules. The generated text takes its direction from its first strong
+letter. The combined rule isolates each label with Unicode first-strong
+isolates.
+
+```css
+[data-segnavia-label]::before {
+  content: attr(data-segnavia-label);
+  unicode-bidi: plaintext;
+}
+[data-segnavia-label-except]::before {
+  content: attr(data-segnavia-label-except);
+  unicode-bidi: plaintext;
+}
+[data-segnavia-label][data-segnavia-label-except]::before {
+  content: "\2068" attr(data-segnavia-label) "\2069 · \2068" attr(data-segnavia-label-except) "\2069";
+}
+```
+
 The library supplies no appearance.
 
 The paragraph composer preserves inline ancestors across line breaks and

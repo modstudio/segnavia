@@ -67,7 +67,9 @@ export function paragraphCompositionFacts(
     // Generated labels have no text tokens to measure. Keep their native line boxes.
     const labeled =
       style.textAlign === 'justify' &&
-      (paragraph.hasAttribute('data-segnavia-label') || paragraph.querySelectorAll('[data-segnavia-label]').length > 0)
+      (paragraph.hasAttribute('data-segnavia-label') ||
+        paragraph.hasAttribute('data-segnavia-label-except') ||
+        paragraph.querySelectorAll('[data-segnavia-label], [data-segnavia-label-except]').length > 0)
     const composer = labeled ? 'single-line' : (composition.composer ?? compositionDefaults().composer)
     facts.push({ paragraph, previous, inlineSize, style, composition, composer })
   }

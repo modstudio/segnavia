@@ -1,25 +1,53 @@
 import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE, retainOpenerVariable } from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
-import { LABEL_ATTRIBUTE, MARKED_ATTRIBUTE } from './condition-attributes.ts'
+import { LABEL_ATTRIBUTE, LABEL_EXCEPT_ATTRIBUTE, MARKED_ATTRIBUTE, MARKED_EXCEPT_ATTRIBUTE } from './condition-attributes.ts'
 import { layoutDirections } from './directions.ts'
 import { parse, serialize } from './sanitize.ts'
 
 interface Selection {
   enabled: ReadonlySet<string>
+  unmarked: ReadonlySet<string>
   marked: Document['conditions']
 }
 
-function keepElement(attributes: Readonly<Record<string, string>>, selection: Selection): { mark?: string; label?: string } | undefined {
+function writeMarks(
+  attributes: Record<string, string>,
+  matches: Document['conditions'],
+  {
+    markAttribute,
+    labelAttribute,
+    labelKey,
+  }: {
+    markAttribute: string
+    labelAttribute: string
+    labelKey: 'label' | 'exceptLabel'
+  },
+): void {
+  Reflect.deleteProperty(attributes, markAttribute)
+  Reflect.deleteProperty(attributes, labelAttribute)
+  if (matches.length === 0) return
+  attributes[markAttribute] = matches.map(({ name }) => name).join(' ')
+  const labels = matches.flatMap((condition) => condition[labelKey] ?? [])
+  if (labels.length > 0) attributes[labelAttribute] = labels.join(', ')
+}
+
+function keepElement(attributes: Record<string, string>, selection: Selection): boolean {
   const marker = attributes[CONDITION_ATTRIBUTE]
   const names = conditionNames(marker ?? '')
   const excluded = conditionNames(attributes[EXCEPT_ATTRIBUTE] ?? '')
-  if (excluded.some((name) => selection.enabled.has(name))) return undefined
-  if (marker !== undefined && !names.some((name) => selection.enabled.has(name))) return undefined
-  const matches = selection.marked.filter(({ name }) => names.includes(name))
-  if (matches.length === 0) return {}
-  const mark = matches.map(({ name }) => name).join(' ')
-  const labels = matches.flatMap(({ label }) => (label === undefined ? [] : [label]))
-  return labels.length > 0 ? { mark, label: labels.join(', ') } : { mark }
+  if (excluded.some((name) => selection.unmarked.has(name))) return false
+  if (marker !== undefined && !names.some((name) => selection.enabled.has(name))) return false
+  Reflect.deleteProperty(attributes, CONDITION_ATTRIBUTE)
+  Reflect.deleteProperty(attributes, EXCEPT_ATTRIBUTE)
+  const includedMarks = selection.marked.filter(({ name }) => names.includes(name))
+  const excludedMarks = selection.marked.filter(({ name }) => excluded.includes(name))
+  writeMarks(attributes, includedMarks, { markAttribute: MARKED_ATTRIBUTE, labelAttribute: LABEL_ATTRIBUTE, labelKey: 'label' })
+  writeMarks(attributes, excludedMarks, {
+    markAttribute: MARKED_EXCEPT_ATTRIBUTE,
+    labelAttribute: LABEL_EXCEPT_ATTRIBUTE,
+    labelKey: 'exceptLabel',
+  })
+  return true
 }
 
 function resolveHtml(html: string, selection: Selection): string {
@@ -31,15 +59,7 @@ function resolveHtml(html: string, selection: Selection): string {
         kept.push(node)
         continue
       }
-      const attributes = node.attribs
-      const decision = keepElement(attributes, selection)
-      if (!decision) continue
-      Reflect.deleteProperty(attributes, CONDITION_ATTRIBUTE)
-      Reflect.deleteProperty(attributes, EXCEPT_ATTRIBUTE)
-      Reflect.deleteProperty(attributes, MARKED_ATTRIBUTE)
-      Reflect.deleteProperty(attributes, LABEL_ATTRIBUTE)
-      if (decision.mark !== undefined) attributes[MARKED_ATTRIBUTE] = decision.mark
-      if (decision.label !== undefined) attributes[LABEL_ATTRIBUTE] = decision.label
+      if (!keepElement(node.attribs, selection)) continue
       node.children = resolve(node.children)
       kept.push(node)
     }
@@ -92,6 +112,7 @@ export function resolveEdition(document: Document, edition?: string): Document {
   const marked = new Set(entry?.marked)
   const selection = {
     enabled: new Set([...(entry?.conditions ?? []), ...marked]),
+    unmarked: new Set(entry?.conditions.filter((name) => !marked.has(name))),
     marked: document.conditions.filter(({ name }) => marked.has(name)),
   }
   const changed = { value: false }
