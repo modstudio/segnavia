@@ -236,8 +236,15 @@ test('joins only adjacent column blocks with equal resolved boxes', () => {
     .join('\n')
   const result = applyLanguageStyles(html, { style: sheet })
   expect(result).toBe(
-    html.replace('style-base"', 'style-base" data-segnavia-box-end').replace('style-same"', 'style-same" data-segnavia-box-start="base"'),
+    html
+      .replaceAll('style-short"', 'style-short" dir="auto"')
+      .replace('style-base"', 'style-base" data-segnavia-box-end')
+      .replace('style-same"', 'style-same" data-segnavia-box-start="base"'),
   )
+  const mixed = '<p class="segnavia-style-base segnavia-style-different">One</p><p class="segnavia-style-base">Two</p>'
+  expect(applyLanguageStyles(mixed, { style: sheet })).toBe(mixed)
+  const rtl = '<p lang="he" class="segnavia-style-short">שלום</p>'
+  expect(applyLanguageStyles(rtl, { style: sheet })).toContain('dir="rtl"')
   const inline = html.replaceAll('p>', 'span>').replaceAll('<p ', '<span ')
   expect(applyLanguageStyles(inline, { style: sheet })).toBe(inline)
 })

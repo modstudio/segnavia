@@ -40,7 +40,7 @@ interface BoxStyle {
 export function textBoxes(sheet: MergedStyleSheet): Map<string, BoxStyle> {
   const boxes = new Map<string, BoxStyle>()
   const entries = Object.entries(sheet.textStyles)
-  if (!entries.some(([, { value }]) => value.shading || value.border || value.padding || value.boxWidth)) return boxes
+  if (!entries.some(([, { value }]) => value.shading ?? value.border ?? value.padding ?? value.boxWidth)) return boxes
   for (const origin of ['brand', 'document']) {
     for (const [name, entry] of entries) {
       if (entry.origin !== origin) continue

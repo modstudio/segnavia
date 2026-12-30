@@ -120,28 +120,40 @@ function declarationsFor(style: Partial<TextStyle>): string {
 }
 
 function joinedCss(name: string, style: TextStyle): string {
-  if (style.boxWidth === 'text' || (!style.shading && !style.border && !style.padding)) return ''
   const selector = `.${textStyleClass(name)}`
-  const padding = styleValue('padding', style.padding ?? '0px') ?? '0px'
-  const before = styleValue('spaceBefore', style.spaceBefore ?? 'var(--segnavia-box-gap,0px)') ?? '0px'
-  const after = styleValue('spaceAfter', style.spaceAfter ?? 'var(--segnavia-box-gap,0px)') ?? '0px'
-  return (
-    `[${joinedStart}="${name}"]{--segnavia-box-after:${after}}` +
-    `${selector}[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;margin-block-end:0}` +
-    `${selector}[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;` +
-    `margin-block-start:0;padding-block-start:calc(${padding} + max(${before},var(--segnavia-box-after)))}` +
-    `:where(p)[${joinedStart}]{--segnavia-box-gap:1em}`
-  )
+  const before = style.spaceBefore && styleValue('spaceBefore', style.spaceBefore)
+  const after = style.spaceAfter && styleValue('spaceAfter', style.spaceAfter)
+  const padding = style.padding && styleValue('padding', style.padding)
+  const rules: string[] = []
+  if (after) rules.push(`[${joinedStart}~="${name}"]{--segnavia-box-after:${after}}`)
+  if (before) rules.push(`${selector}[${joinedStart}]{--segnavia-box-before:${before}}`)
+  if (padding) rules.push(`${selector}[${joinedStart}]{--segnavia-box-padding:${padding}}`)
+  if (style.shading || style.border || style.padding) {
+    rules.push(
+      `${selector}[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;margin-block-end:0}`,
+      `${selector}[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;` +
+        'margin-block-start:0;padding-block-start:calc(var(--segnavia-box-padding,0px) + ' +
+        'max(var(--segnavia-box-before,var(--segnavia-box-gap)),var(--segnavia-box-after,var(--segnavia-box-gap))))}',
+    )
+  }
+  return rules.join('')
 }
 
+const joinedDefaults =
+  `:where([${joinedStart}]){--segnavia-box-before:initial;--segnavia-box-after:initial;` +
+  '--segnavia-box-padding:initial;--segnavia-box-gap:0px}' +
+  `:where(p[${joinedStart}]){--segnavia-box-gap:1em}`
+
 function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
-  const rules: string[] = []
-  for (const [name, entry] of Object.entries(sheet.textStyles)) {
+  const entries = Object.entries(sheet.textStyles)
+  const boxes = entries.some(([, { value }]) => value.shading ?? value.border ?? value.padding)
+  const rules: string[] = boxes && origin === 'brand' ? [joinedDefaults] : []
+  for (const [name, entry] of entries) {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
     rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
     if (style.boxWidth) rules.push(`.${textStyleClass(name)}${textBlockSelector}{${widthCss(style)}}`)
-    rules.push(joinedCss(name, style))
+    if (boxes) rules.push(joinedCss(name, style))
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)
       const size = String(language.sizeAdjust ?? 100)
