@@ -159,7 +159,7 @@ export function appendMeasuredTokens(
         styleFor,
         writingMode,
         range,
-        kept || element.hasAttribute('data-segnavia-keep-last-words'),
+        kept || element.matches('[data-segnavia-keep-last-words]'),
       )
   }
 }
