@@ -304,7 +304,16 @@ A question marked `optional` never refuses an import: left open, the file is
 mapped without it. `chapterTitles`, which names the paragraph style that titles
 chapters, is one, and `openers`, which names by page the chapters that open with
 their art, is another; its candidates are the pages where a chapter opens with
-art, one each, and an answer naming any other page is refused.
+art, one each, and an answer naming any other page is refused. `directions`,
+which names the paragraph and character styles whose text is a direction, is the
+third; its candidates are the named styles the text uses, and an answer naming
+any other is refused. Each named style becomes a `directionTypes` entry with
+that text style, one for each kind that carries the name. Its paragraphs and
+runs carry the direction role, the type and their own `dir`: a paragraph's
+resolved direction, a run's declared one, else its first strong letter, else its
+paragraph's. One that shows neither text nor art is left unmarked. The import
+sets `directionLayout.arrangement` to `flow`, so the pages keep the file's
+layout. Names alone never make a style a direction.
 
 Tables become native `table`, `colgroup`, row-region and `td` elements. Their
 named cell anchors determine the grid, so source order cannot change placement;
@@ -2852,10 +2861,13 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    line of the direction.
    Blocks take their direction from their own direction, language or the Document.
 
-   After edition resolution, adjacent sibling blocks form a set across whitespace
-   and comments. Inline spans stay in the line. `directionLayout` defaults to
-   three columns (range 2 to 6) and `centerWhenSingle: true`. A single takes
-   full width. Multiple types that fit use a one-row presentation table with
+   `directionLayout.arrangement` says whether the library arranges marked
+   blocks. Under `flow` each stays where it is in the text, with no set, columns,
+   table or centering; its role, type, text style, marker and preflight are
+   unchanged. Under `columns`, the default, adjacent sibling blocks form a set
+   after edition resolution, across whitespace and comments. Inline spans stay in
+   the line. `directionLayout` also defaults to three columns (range 2 to 6) and
+   `centerWhenSingle: true`. A single takes full width. Multiple types that fit use a one-row presentation table with
    one top-aligned cell per type. The table follows the reading direction and
    keeps authored order within each type. One type or more types than columns
    use balanced columns, capped at the item count, with whole items in type order.

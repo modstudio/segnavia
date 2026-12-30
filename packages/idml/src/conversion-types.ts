@@ -1,3 +1,5 @@
+import type { answerShapes } from './conversion-answers.ts'
+
 export interface IdmlFindingPage {
   id: string
   name: string
@@ -29,13 +31,18 @@ export interface IdmlOpenerAnswer {
   /** The names of the pages whose art becomes their chapter's opener. */
   pages: string[]
 }
+export interface IdmlDirectionsAnswer {
+  /** The names of the paragraph and character styles whose text is a direction. */
+  styles: string[]
+}
 export interface IdmlAnswers {
   parts?: IdmlPartMarker
   titles?: IdmlTitleAnswer
   chapterTitles?: IdmlStyleAnswer
   openers?: IdmlOpenerAnswer
+  directions?: IdmlDirectionsAnswer
 }
-export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer | IdmlStyleAnswer | IdmlOpenerAnswer
+export type IdmlAnswer = NonNullable<IdmlAnswers[keyof IdmlAnswers]>
 export interface IdmlPreview {
   parts: { openerPage: string; title?: string; chapters: number }[]
   untitled: number
@@ -47,10 +54,10 @@ export interface IdmlCandidate {
   preview?: IdmlPreview
 }
 export interface IdmlQuestion {
-  id: 'parts' | 'titles' | 'chapterTitles' | 'openers'
+  id: keyof IdmlAnswers
   prompt: string
   candidates: IdmlCandidate[]
-  accepts: 'pages' | 'titles' | 'paragraphStyle'
+  accepts: (typeof answerShapes)[keyof IdmlAnswers]['accepts']
   /** An optional question left open never refuses an import; the file is mapped without it. */
   optional?: boolean
 }

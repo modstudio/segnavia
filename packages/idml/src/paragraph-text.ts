@@ -9,6 +9,8 @@ const NO_STYLE = '$ID/[No paragraph style]'
 /** A paragraph range: the id of its style, and the words of each paragraph in it. */
 export interface StyledRange {
   style: string
+  /** The ids of the character styles its runs take. */
+  characterStyles: string[]
   paragraphs: string[]
 }
 
@@ -18,9 +20,7 @@ function words(tokens: StoryToken[]): string {
 }
 
 // A break closes a paragraph, so the one that ends a range opens no other.
-function paragraphsOf(range: IdmlTextNode): string[] {
-  // The story's own rendering reports what it leaves out, so this reading reports nothing.
-  const tokens = storyTokens(range, new ReportCollector())
+function paragraphsOf(tokens: StoryToken[]): string[] {
   const paragraphs: StoryToken[][] = [[]]
   for (const token of tokens) {
     if (token.kind === 'paragraph') paragraphs.push([])
@@ -30,12 +30,19 @@ function paragraphsOf(range: IdmlTextNode): string[] {
   return paragraphs.map(words)
 }
 
+function styledRange(range: IdmlTextNode): StyledRange {
+  // The story's own rendering reports what it leaves out, so this reading reports nothing.
+  const tokens = storyTokens(range, new ReportCollector())
+  return {
+    style: rangeAttributes(range)['AppliedParagraphStyle'] ?? NO_STYLE,
+    characterStyles: tokens.flatMap((token) => rangeAttributes(token.character)['AppliedCharacterStyle'] ?? []),
+    paragraphs: paragraphsOf(tokens),
+  }
+}
+
 export function styledRanges(node: IdmlTextNode | undefined): StyledRange[] {
   if (!node) return []
-  const own =
-    node.name === 'ParagraphStyleRange'
-      ? [{ style: rangeAttributes(node)['AppliedParagraphStyle'] ?? NO_STYLE, paragraphs: paragraphsOf(node) }]
-      : []
+  const own = node.name === 'ParagraphStyleRange' ? [styledRange(node)] : []
   return [...own, ...node.children.flatMap(styledRanges)]
 }
 

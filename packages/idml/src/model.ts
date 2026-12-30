@@ -20,7 +20,7 @@ import { refusal } from './refusal.ts'
 import { type IdmlReportData, ReportCollector } from './report.ts'
 import { parseSections } from './section-parse.ts'
 import { parseStories } from './story-model.ts'
-import { parseStyles, parseSwatches } from './styles.ts'
+import { parseStyles, parseSwatches } from './style-parse.ts'
 import type {
   IdmlAnchoredFrame,
   IdmlConditional,
