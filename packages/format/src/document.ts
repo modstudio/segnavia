@@ -57,6 +57,7 @@ const DocumentSettings = closedObject({
   lang: z.string().optional(),
   lineNumbers: LineNumbers.optional(),
   sideNotes: SideNotes.optional(),
+  openerStyles: BookShape.shape.openerStyles,
 })
 const DocumentData = closedObject({ slots: Slots.optional() })
 const DocumentPrint = closedObject({

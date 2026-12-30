@@ -1,4 +1,5 @@
 import { type Book, type BookSection, type BookSectionEntry, languageDirection, plainText, resolveDirection } from '@segnavia/format'
+import { textStyleClass } from '../style-names.ts'
 import type { DocumentBuild } from './book-document.ts'
 import type { BuiltSection } from './book-held.ts'
 import { attachPendingPartHeadings, partNames } from './book-part-build.ts'
@@ -9,16 +10,21 @@ import { runTextNodes } from './run-nodes.ts'
 function addOpener(
   section: BuiltSection,
   entry: Pick<BookSection, 'opener' | 'title' | 'dir' | 'lang'>,
-  book: Pick<Book, 'dir' | 'lang'>,
+  book: Pick<Book, 'dir' | 'lang' | 'openerStyles'>,
 ): void {
   const { opener, title } = entry
   if (!opener || title === undefined) return
   const direction = entry.dir ?? languageDirection(entry.lang) ?? book.dir
-  const dir = (value: string) => resolveDirection(direction, entry.lang ?? book.lang, value)
-  const heading = element('h1', { dir: dir(plainText(title)) }, runTextNodes(title))
+  const heading = element('h1', { dir: resolveDirection(direction, entry.lang ?? book.lang, plainText(title)) }, runTextNodes(title))
+  const styles = book.openerStyles
+  if (styles?.title) heading.attribs['class'] = textStyleClass(styles.title)
+  const paragraph = (value: string, base: string, style?: string) => {
+    const classes = style ? [base, textStyleClass(style)] : [base]
+    return element('p', { class: classes.join(' '), dir: resolveDirection(entry.dir, entry.lang, value) }, [text(value)])
+  }
   const words = [heading]
   if (opener.kavana) {
-    words.push(element('p', { class: 'segnavia-kavana', dir: dir(opener.kavana) }, [text(opener.kavana)]))
+    words.push(paragraph(opener.kavana, 'segnavia-kavana', styles?.kavana))
     section.info.kavana = opener.kavana
     section.node.attribs['data-segnavia-kavana'] = opener.kavana
   }
@@ -48,7 +54,7 @@ function addOpener(
     section.node.children.unshift(...words)
   }
   if (opener.description) {
-    const description = element('p', { class: 'segnavia-opener-description', dir: dir(opener.description) }, [text(opener.description)])
+    const description = paragraph(opener.description, 'segnavia-opener-description', styles?.description)
     section.node.children.splice(src ? 1 : words.length, 0, description)
   }
 }

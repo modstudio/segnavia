@@ -33,3 +33,18 @@ test('an opener needs its own non-blank title, a flow and a free kavana name', (
   )
   expect(() => Document.parse({ ...input, children: [{ ...section, opener: { height: '50%' } }] })).toThrow(/absolute CSS length/)
 })
+
+test('book opener styles require paragraph styles from the document or resolved brand', () => {
+  const settings = { openerStyles: { title: 'heading', kavana: 'intent', description: 'caption' } }
+  const style = { textStyles: { heading: { kind: 'paragraph' }, intent: { kind: 'paragraph' } } }
+  const source = { ...input, settings, style }
+  expect(() => Document.parse(source)).toThrow(/description.*unknown text style.*caption/)
+  const document = Document.parse({ ...source, brand: 'house' })
+  expect(bookFromDocument(document).openerStyles).toEqual(settings.openerStyles)
+  expect(() => bookFromDocument(document, {})).toThrow(/description.*unknown text style.*caption/)
+  expect(() => bookFromDocument(document, { textStyles: { caption: { kind: 'character' } } })).toThrow(
+    /description.*character style.*caption/,
+  )
+  const book = bookFromDocument(document, { textStyles: { caption: { kind: 'paragraph' } } })
+  expect(book.openerStyles).toEqual(settings.openerStyles)
+})

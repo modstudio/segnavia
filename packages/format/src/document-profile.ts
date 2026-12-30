@@ -6,7 +6,7 @@ export const DOCUMENT_PROFILES = {
     children: ['division', 'part', 'section', 'flow', 'page', 'placed', 'contents', 'record'],
     definitions: ['parentPages', 'templates', 'noteSeries', 'variables', 'headTemplates', 'conditions', 'editions'],
     settingsDir: ['ltr', 'rtl', 'auto'],
-    settings: ['scripts', 'dir', 'lang', 'lineNumbers', 'sideNotes'],
+    settings: ['scripts', 'dir', 'lang', 'lineNumbers', 'sideNotes', 'openerStyles'],
     metadata: ['title', 'authors', 'subject', 'extra'],
     style: ['logo', 'tokens', 'textStyles', 'pageGeometries', 'motifs', 'fonts', 'css'],
     required: ['title', 'mode'],
