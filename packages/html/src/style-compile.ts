@@ -131,7 +131,7 @@ const joinedEdges =
 function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
   const entries = Object.entries(sheet.textStyles)
   const boxes = entries.some(([, { value }]) => value.shading ?? value.border ?? value.padding)
-  const rules: string[] = boxes && origin === 'brand' ? [joinedEdges] : []
+  const rules: string[] = []
   for (const [name, entry] of entries) {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
@@ -143,6 +143,8 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
       rules.push(`[${languageAttribute}="${languageAttributeKey(name, tag)}"]{unicode-bidi:isolate;font-size:${size}%;${declarations}}`)
     }
   }
+  // Last in the last typed layer: a brand or document style's own border must not redraw a joined edge.
+  if (boxes && origin === 'document') rules.push(joinedEdges)
   return rules.join('')
 }
 

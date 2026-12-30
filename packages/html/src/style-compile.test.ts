@@ -233,3 +233,11 @@ test('lowers inherited boxes and both widths with logical alignment', () => {
   expect(css).toContain('border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0')
   expect(css).toContain('border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0')
 })
+
+test('removes joined edges after the brand and document styles that draw them', () => {
+  const boxed = { kind: 'paragraph', border: { color: '#111', width: { value: 1, unit: 'pt' } } }
+  const css = compiled({ textStyles: { held: boxed } }, { textStyles: { own: boxed } }).join('')
+  const edges = css.indexOf('[data-segnavia-box-start]{border-block-start-width:0')
+  expect(edges).toBeGreaterThan(css.indexOf('.segnavia-style-held{'))
+  expect(edges).toBeGreaterThan(css.indexOf('.segnavia-style-own{'))
+})
