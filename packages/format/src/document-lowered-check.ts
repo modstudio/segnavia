@@ -24,6 +24,7 @@ const BOOK_ROOT_PATHS: Readonly<Record<string, Path>> = {
   lang: ['settings', 'lang'],
   lineNumbers: ['settings', 'lineNumbers'],
   sideNotes: ['settings', 'sideNotes'],
+  openerStyles: ['settings', 'openerStyles'],
   style: ['style'],
   slots: ['data', 'slots'],
   parentPages: ['parentPages'],

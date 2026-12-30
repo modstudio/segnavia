@@ -1,5 +1,14 @@
 # @segnavia/frame
 
+## 0.73.0
+
+### Patch Changes
+
+- Updated dependencies [0eec448]
+  - @segnavia/format@0.73.0
+  - @segnavia/html@0.73.0
+  - @segnavia/layout@0.73.0
+
 ## 0.72.0
 
 ### Patch Changes

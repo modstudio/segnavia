@@ -32,3 +32,33 @@ test('opener artwork covers an in-flow heading and kavana while the description 
   expect(result.sections[1]?.kavana).toBe('Intention')
   expect(result.sections[2]?.kavana).toBeUndefined()
 })
+
+test('opener paragraphs use their own direction in an English book and carry the book’s paragraph styles', () => {
+  const book = parseBookFixture({
+    title: 'Book',
+    lang: 'en',
+    dir: 'ltr',
+    mode: 'continuous',
+    openerStyles: { title: 'heading', kavana: 'intent', description: 'caption' },
+    style: {
+      textStyles: {
+        heading: { kind: 'paragraph' },
+        intent: { kind: 'paragraph' },
+        caption: { kind: 'paragraph', textAlign: 'center' },
+      },
+    },
+    chapters: [
+      {
+        title: 'קידוש',
+        html: '<p>Text</p>',
+        opener: { kavana: 'כוונה', description: 'תיאור' },
+      },
+      { title: 'Mixed', html: '<p>Text</p>', opener: { kavana: 'כוונה', description: 'Description' } },
+    ],
+  })
+  const { html } = bookDocument(book)
+  expect(html).toContain('<h1 dir="ltr" class="segnavia-style-heading">קידוש</h1>')
+  expect(html).toContain('<p class="segnavia-kavana segnavia-style-intent" dir="rtl">כוונה</p>')
+  expect(html).toContain('<p class="segnavia-opener-description segnavia-style-caption" dir="rtl">תיאור</p>')
+  expect(html).toContain('<p class="segnavia-opener-description segnavia-style-caption" dir="ltr">Description</p>')
+})

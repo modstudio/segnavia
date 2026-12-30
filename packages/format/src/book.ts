@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { lineKeyedNoteSeriesIssues, resolvedLineNumberSystem } from './book-note-series.ts'
+import { OpenerStyles, refineOpenerStyles } from './book-opener-styles.ts'
 import { refineBookPolicies } from './book-policy-refinement.ts'
 import { BookChapterEntry, BookItem, BookTemplate, bookSections, isPart, isPlacedSection, StructureNumberingLevel } from './book-section.ts'
 import { partDepthIssues } from './book-structure-policy.ts'
@@ -107,6 +108,7 @@ export const BookShape = closedObject({
   variables: Variables,
   headTemplates: HeadTemplates,
   slots: Slots.optional(),
+  openerStyles: OpenerStyles.optional(),
   style: StyleSheet.optional(),
   deliveries: Deliveries.optional(),
   asOf: AsOf.optional(),
@@ -212,6 +214,7 @@ export type BookView = z.infer<typeof BookView>
 export type BookViewInput = z.input<typeof BookView>
 
 const ValidatedBookShape = BookShape.superRefine((book, ctx) => {
+  refineOpenerStyles(book, ctx)
   for (const { entry, path } of bookSections({ ...book, body: book.body ?? book.chapters ?? [] })) {
     if (!isPlacedSection(entry)) continue
     try {
