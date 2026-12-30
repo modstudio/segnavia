@@ -95,6 +95,11 @@ on their containing roots, and refuses only findings introduced by the change.
 A finding in a file the change does not touch, on the same line and under the
 same rule as a base finding, is that existing finding even when its message
 reads differently, because a type it names was reworded elsewhere.
+An unmeasured finding on a line the change inserts is introduced even when the
+base held the same one. Inserted means written without replacing a line, and a
+line removed elsewhere in the change and written here has moved instead. A line
+that replaces another is held to the base's count, and the existing findings on
+it are listed as an advisory that does not fail the check.
 The pre-push hook runs `bun run check --changed`; that branch scope compares
 the working tree with the merge base of `origin/main`, includes transitive
 package importers, and is the same comparison used by the CI check job. A

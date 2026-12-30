@@ -81,7 +81,10 @@ another tool's API.
   introduces. The `strict-ratchet` check compares the change with its real base;
   existing findings may remain, measured findings may hold or shrink, and
   findings may move with their code, but no baseline or suppression records the
-  debt.
+  debt. An unmeasured finding on a line the change inserts without replacing
+  another is introduced even when an identical one was removed; a moved line
+  is not inserted. The check lists
+  existing findings on modified lines without failing.
 - Strict debt retires as files are worked, never through a change made only
   to clear it. When a change edits a line that carries an existing finding and
   the fix stays on that line, fix it; leave a fix that would reach other files.
