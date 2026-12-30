@@ -2,6 +2,8 @@
 
 `@segnavia/idml` inspects IDML package bytes and converts supported stories, styles, masters, tables, and artwork into a validated book-kind `Document`. A host uses it to present structural conversion questions, supply font and linked-art mappings, and import the resolved result without network access. `importIdml` returns that document with its import report.
 
+Each named paragraph and character style becomes a text style linked to its parent by `basedOn`, and formatting a text style cannot hold stays in the document's CSS under the same class. The report's `styleNames` maps IDML style names to text style names, and `styleInheritance` names the styles whose `BasedOn` was repaired because it was unknown, cyclic or too deep.
+
 See the [architecture guide](../../docs/architecture.md) for the full design.
 
 ## Entry points

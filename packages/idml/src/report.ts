@@ -31,6 +31,8 @@ export interface IdmlReportData {
   versoOpenings: Record<string, string[]>
   mixedMasterChapters: IdmlMixedMasterChapter[]
   unmappedFeatures: Record<string, string[]>
+  styleNames: Record<string, string>
+  styleInheritance: Record<string, string[]>
 }
 
 const BUCKET_NAMES = {
@@ -50,6 +52,11 @@ export function fontUseKey(appliedFont: string, fontStyle: string | undefined): 
   return `${appliedFont}\u0000${fontStyle ?? ''}`
 }
 
+function sortedNames(values: Map<string, string[]>): Record<string, string[]> {
+  const entries = [...values].sort(([a], [b]) => a.localeCompare(b))
+  return Object.fromEntries(entries.map(([key, names]) => [key, [...names].sort((a, b) => a.localeCompare(b))]))
+}
+
 export class ReportCollector {
   readonly locations = new Map<string, string[]>()
   readonly fonts = new Map<string, IdmlFontUse>()
@@ -59,6 +66,8 @@ export class ReportCollector {
   readonly versoOpenings = new Map<string, string[]>()
   readonly mixedMasterChapters: IdmlMixedMasterChapter[]
   readonly unmappedFeatures = new Map<string, string[]>()
+  readonly styleNames = new Map<string, string>()
+  readonly styleInheritance = new Map<string, string[]>()
   private readonly buckets = Object.fromEntries(Object.keys(BUCKET_NAMES).map((name) => [name, new Map<string, number>()])) as Record<
     BucketKey,
     Map<string, number>
@@ -91,6 +100,10 @@ export class ReportCollector {
     for (const [key, locations] of Object.entries(seed?.locations ?? {})) this.locations.set(key, [...locations])
     for (const [feature, values] of Object.entries(seed?.unmappedFeatures ?? {})) {
       for (const value of values) this.unmappedFeature(feature, value)
+    }
+    for (const [name, value] of Object.entries(seed?.styleNames ?? {})) this.styleName(name, value)
+    for (const [fault, names] of Object.entries(seed?.styleInheritance ?? {})) {
+      for (const name of names) this.styleFault(fault, name)
     }
     this.seedKeyedRecords(seed)
   }
@@ -146,9 +159,22 @@ export class ReportCollector {
   }
 
   unmappedFeature(feature: string, value: string): void {
-    const found = this.unmappedFeatures.get(feature) ?? []
-    if (!found.includes(value)) found.push(value)
-    this.unmappedFeatures.set(feature, found)
+    this.recordName(this.unmappedFeatures, feature, value)
+  }
+
+  styleFault(fault: string, name: string): void {
+    this.recordName(this.styleInheritance, fault, name)
+  }
+
+  // A paragraph and a character style may share a name; the first one keeps the entry.
+  styleName(name: string, textStyle: string): void {
+    if (!this.styleNames.has(name)) this.styleNames.set(name, textStyle)
+  }
+
+  private recordName(target: Map<string, string[]>, key: string, name: string): void {
+    const found = target.get(key) ?? []
+    if (!found.includes(name)) found.push(name)
+    target.set(key, found)
   }
 
   private recordKeyed(target: Map<string, string[]>, key: string, location: string): void {
@@ -184,11 +210,9 @@ export class ReportCollector {
       unmappedFonts: [...this.unmappedFonts.values()],
       links: [...this.links.values()],
       mixedMasterChapters: [...this.mixedMasterChapters],
-      unmappedFeatures: Object.fromEntries(
-        [...this.unmappedFeatures]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([feature, values]) => [feature, [...values].sort((a, b) => a.localeCompare(b))]),
-      ),
+      unmappedFeatures: sortedNames(this.unmappedFeatures),
+      styleNames: Object.fromEntries([...this.styleNames].sort(([a], [b]) => a.localeCompare(b))),
+      styleInheritance: sortedNames(this.styleInheritance),
     }
   }
 

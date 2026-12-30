@@ -190,7 +190,7 @@ test('maps RTL master heads, chapter parents, variables, unmapped items, and no-
   expect(book.variables.map((item) => item.name)).toContain('Siman')
   expect(book.headTemplates.map((item) => item.name)).toContain('idml:Siman:last')
   expect(book.parentPages[0]?.regions.head?.html).toContain('class="idml-master-frame-1"')
-  expect(book.parentPages[0]?.regions.head?.html).toContain('class="idml-c-mark idml-o-2"')
+  expect(book.parentPages[0]?.regions['head']?.html).toContain('class="segnavia-style-mark idml-o-2"')
   expect(book.style?.css).toContain(
     ':where(.idml-master-frame-1){position:absolute;inset-inline-start:13.052778mm;inline-size:7.055556mm;inset-block-start:0.705556mm;block-size:1.763889mm}',
   )
@@ -201,7 +201,7 @@ test('maps RTL master heads, chapter parents, variables, unmapped items, and no-
     ':where(.idml-master-frame-3){position:absolute;inset-inline-start:9.525mm;inline-size:7.055556mm;inset-block-start:1.058333mm;block-size:1.763889mm}',
   )
   const firstHtml = book.body[0] && 'html' in book.body[0] ? book.body[0].html : ''
-  expect(firstHtml).toContain('<span data-variable="Siman"><span class="idml-c-mark">Whole </span>')
+  expect(firstHtml).toContain('<span data-variable="Siman"><span class="segnavia-style-mark">Whole </span>')
   expect(firstHtml).toContain('>run</span></span>')
   expect(book.body[0]?.parentRules).toEqual([
     { when: { blank: true }, parent: 'segnavia:blank' },

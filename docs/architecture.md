@@ -152,10 +152,26 @@ package manifest may name Vue in a dependency field, because consumers supply
 it for the types-only opt-ins. `format`, `html` and `idml` run anywhere. `idml`
 accepts package bytes, refuses unsupported ZIP forms and bounded-resource
 violations, and returns a validated book-kind `Document` plus an import report.
-Body stories become sections in its body division, and the paragraph and
-character styles they use become `idml-*` classes in `Document.style.css`,
-with physical indents and alignment resolved to logical properties by each
-paragraph's direction. Paragraph shading uses
+Body stories become sections in its body division. Every named paragraph and
+character style, used or not, becomes a text style in
+`Document.style.textStyles`, linked to its named parent by `basedOn`, and the
+paragraphs and runs that apply it carry its `segnavia-style-<name>` class. The
+name is a slug of the style's full group path; paragraph and character styles
+share one namespace, and a later collision in file order takes a numeric
+suffix. A text style holds the properties its IDML style sets itself. What a
+text style cannot say stays in `Document.style.css` under the same class, with
+inherited declarations included because CSS classes do not follow `basedOn`. A
+property also stays CSS where a descendant declares none, which `basedOn`
+cannot express, or where an inheriting descendant resolves it to a different
+value, as alignment does across directions. IDML's own `$ID/` styles are the
+base rather than text styles: a style with no named parent takes their
+properties as its own, and one applied directly is an `idml-*` class in
+`Document.style.css`, as local overrides are. An unused style asks the host for
+no font and adds nothing to the report. A `basedOn` that names no style of its
+kind or closes a cycle is dropped, and a chain over eight links is cut where it
+exceeds them, the cut style taking what it inherited. Physical indents and
+alignment are resolved to logical properties by each paragraph's direction.
+Paragraph shading uses
 the resolved swatch and tint, and expands its logical padding while reducing
 the matching margins so its offsets do not move the text. When one master
 applies another, the importer recursively places the matching recto or verso
@@ -218,7 +234,11 @@ other placements outside a chapter's opener page, including master-spread
 placements, are reported rather than silently dropped.
 The report names every unmapped element, style or override property, special
 character, language and spot color, with locations, and lists the fonts the
-styles reference. Its `unmappedFeatures` lists, by feature (`composer`,
+styles reference. Its `styleNames` maps each named IDML style to its text style
+name; where a paragraph and a character style share an IDML name, it maps the
+one first in the file. Its `styleInheritance` names, under `unknownParent`,
+`cycle` or `depth`, the styles whose inheritance was repaired. Its
+`unmappedFeatures` lists, by feature (`composer`,
 `alternateLayout` or `objectStyle`), the names of IDML features for which the
 document has no carrier; a composer is listed only when the library approximates
 it. The importer's synchronous `font` seam maps each distinct

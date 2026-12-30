@@ -2,7 +2,6 @@ import {
   Document,
   type DocumentInput,
   defaultNewId,
-  type FontReference,
   MM_PER_PT,
   type ParentPage,
   type ParentRules,
@@ -58,10 +57,15 @@ function anchoredFrameIssue(
   return undefined
 }
 
-function importedStyle(css: string, references: FontReference[]): DocumentInput['style'] {
-  if (!css && references.length === 0) return undefined
+// Fonts are read last because writing the style sheet resolves them.
+function importedStyle(tableCss: string, sheet: StyleSheetParts, masterCss: string, mapper: FontMapper): DocumentInput['style'] {
+  const css = `${tableCss}${sheet.css}${masterCss}`
+  const { textStyles } = sheet
+  const references = mapper.bookFonts()
+  const named = Object.keys(textStyles).length > 0
+  if (!css && !named && references.length === 0) return undefined
   const fonts = persistedFontManifestWithReferences(undefined, references)
-  return { ...(css ? { css } : {}), ...(references.length > 0 ? { fonts } : {}) }
+  return { ...(named ? { textStyles } : {}), ...(css ? { css } : {}), ...(references.length > 0 ? { fonts } : {}) }
 }
 
 export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: ParentPage[]): void {
@@ -80,6 +84,7 @@ interface ImportedChapter {
   parentRules?: ParentRules
 }
 
+type StyleSheetParts = ReturnType<StyleMapper['sheet']>
 type DocumentChild = DocumentInput['children'][number]
 
 function chapterSection(chapter: ImportedChapter, newId: () => string): DocumentChild {
@@ -208,8 +213,6 @@ export function modelToDocument(
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)
   const columnGap = bodyColumnGap(model, stories, report)
-  const css = `${tableStyles.css()}${styles.css()}${masters.css}`
-  const bookFonts = fonts.bookFonts()
   const body = conversion ? partBody(chapters, conversion, newId) : chapters.map((chapter) => chapterSection(chapter, newId))
   return Document.parse(
     {
@@ -223,7 +226,7 @@ export function modelToDocument(
         ...(columnGap === undefined ? {} : { columnGap: columnGap * MM_PER_PT }),
       },
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
-      style: importedStyle(css, bookFonts),
+      style: importedStyle(tableStyles.css(), styles.sheet(), masters.css, fonts),
       rectoOpenings: openingPolicy.rectoOpenings,
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),

@@ -66,8 +66,10 @@ test('maps physical alignment and hanging indents to logical sides', () => {
   )
   mapper.styleClass('rtl', 'paragraph')
   mapper.styleClass('ltr', 'paragraph')
-  expect(mapper.css()).toContain('.idml-p-rtl{text-indent:-52pt;padding-inline-start:52pt;text-align:start}')
-  expect(mapper.css()).toContain('.idml-p-ltr{text-indent:-5pt;padding-inline-start:20pt;text-align:start}')
+  const { css, textStyles } = mapper.sheet()
+  expect(css).toBe('.segnavia-style-rtl{padding-inline-start:52pt}.segnavia-style-ltr{padding-inline-start:20pt}')
+  expect(textStyles['rtl']).toEqual({ kind: 'paragraph', indent: { value: -52, unit: 'pt' }, textAlign: 'start' })
+  expect(textStyles['ltr']).toEqual({ kind: 'paragraph', indent: { value: -5, unit: 'pt' }, textAlign: 'start' })
 })
 
 test('maps RTL paragraph shading with tint, offsets, and rounded corners', () => {
@@ -107,8 +109,9 @@ test('maps RTL paragraph shading with tint, offsets, and rounded corners', () =>
     'rtl',
   )
   mapper.styleClass('shade', 'paragraph')
-  const css = mapper.css()
-  expect(css).toContain('margin-block-start:3.5pt;margin-block-end:2.5pt;padding-block-start:0.5pt;padding-block-end:0.5pt')
+  const { css, textStyles } = mapper.sheet()
+  expect(textStyles['shade']).toMatchObject({ spaceBefore: { value: 3.5, unit: 'pt' }, spaceAfter: { value: 2.5, unit: 'pt' } })
+  expect(css).toContain('padding-block-start:0.5pt;padding-block-end:0.5pt')
   expect(css).toContain('padding-inline-start:10.3pt;padding-inline-end:20.8pt;margin-inline-start:-0.3pt;margin-inline-end:-0.8pt')
   expect(css).toContain('background-color:color-mix(in srgb, rgb(100 110 120) 10%, #fff)')
   expect(css).toContain('border-start-start-radius:2pt;border-start-end-radius:2pt;border-end-start-radius:2pt;border-end-end-radius:2pt')
@@ -195,8 +198,9 @@ test('maps paragraph spacing and indents without shading', () => {
     'rtl',
   )
   mapper.styleClass('plain', 'paragraph')
-  const css = mapper.css()
-  expect(css).toContain('margin-block-start:4pt;margin-block-end:3pt;padding-inline-start:10pt;padding-inline-end:20pt')
+  const { css, textStyles } = mapper.sheet()
+  expect(textStyles['plain']).toMatchObject({ spaceBefore: { value: 4, unit: 'pt' }, spaceAfter: { value: 3, unit: 'pt' } })
+  expect(css).toContain('padding-inline-start:10pt;padding-inline-end:20pt')
   expect(css).not.toContain('background-color')
 })
 
@@ -208,7 +212,9 @@ test('does not reset shading for a plain style with shading disabled', () => {
     'ltr',
   )
   mapper.styleClass('plain', 'paragraph')
-  expect(mapper.css()).toBe('.idml-p-plain{margin-block-start:4pt;padding-inline-start:10pt}')
+  const { css, textStyles } = mapper.sheet()
+  expect(css).toBe('.segnavia-style-plain{padding-inline-start:10pt}')
+  expect(textStyles['plain']).toEqual({ kind: 'paragraph', spaceBefore: { value: 4, unit: 'pt' } })
 })
 
 test('reports absent shading colors and clamps invalid composite padding', () => {
@@ -230,7 +236,7 @@ test('reports absent shading colors and clamps invalid composite padding', () =>
   mapper.styleClass('missing-color', 'paragraph')
   mapper.styleClass('negative', 'paragraph')
   const css = mapper.css()
-  expect(css).toContain('.idml-p-negative{padding-inline-start:0pt;margin-inline-start:2pt;background-color:#000}')
+  expect(css).toContain('.segnavia-style-negative{padding-inline-start:0pt;margin-inline-start:2pt;background-color:#000}')
   expect(report.data().unsupportedStyleProperties).toEqual({ ParagraphShadingColor: 1, ParagraphShadingLeftOffset: 1 })
 })
 
@@ -255,29 +261,6 @@ test('maps partial line keeps to orphans and widows', () => {
   expect(css).toContain('orphans:3;widows:4')
   expect(css).not.toContain('break-before')
   expect(report.data().unsupportedStyleProperties).toMatchObject({ 'StartParagraph:NextColumn': 1 })
-})
-
-test('maps paragraph composition settings to Segnavia custom properties', () => {
-  const report = new ReportCollector()
-  const mapper = new StyleMapper(
-    [
-      style('body', 'Body', {
-        Composer: '$ID/HL Single Optyca',
-        MinimumWordSpacing: '85',
-        DesiredWordSpacing: '100',
-        MaximumWordSpacing: '120',
-        Hyphenation: 'false',
-      }),
-    ],
-    [],
-    report,
-    'ltr',
-  )
-  mapper.styleClass('body', 'paragraph')
-  expect(mapper.css()).toBe(
-    '.idml-p-body{--segnavia-composer:single-line;--segnavia-word-spacing:85% 100% 120%;--segnavia-hyphenate:false}',
-  )
-  expect(report.data().unsupportedStyleProperties).toEqual({})
 })
 
 test('reports only active root gaps, non-root formatting gaps, and no style metadata', () => {

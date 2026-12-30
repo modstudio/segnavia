@@ -53,7 +53,7 @@ test('splits paragraphs at nested Br nodes, preserves line separators, and escap
   ])
   const result = storyHtml({ id: 'story', root, frame: { columns: 2, gutter: 12 } }, styles, report, 'rtl', 'he')
   expect(result.html).toBe(
-    '<p class="idml-p-body" data-columns="2">&lt;script&gt;one<br>line</p><p class="idml-p-body" data-columns="2">two</p>',
+    '<p class="segnavia-style-body" data-columns="2">&lt;script&gt;one<br>line</p><p class="segnavia-style-body" data-columns="2">two</p>',
   )
   expect(findActiveContent(result.html)).toEqual([])
   expect(sanitize(result.html)).toBe(result.html)
@@ -80,8 +80,8 @@ test('emits columns, language and direction only where they differ and counts om
     node('ParagraphStyleRange', [node('Content', [], {}, 'English'), node('Table')], { AppliedParagraphStyle: 'en' }),
   ])
   const result = storyHtml({ id: 'story', root, frame: { columns: 2, gutter: 10 } }, styles, report, 'rtl', 'he')
-  expect(result.html).toContain('<p class="idml-p-body" data-columns="2">עברית</p>')
-  expect(result.html).toContain('<p class="idml-p-english" dir="ltr" lang="en-US">English</p>')
+  expect(result.html).toContain('<p class="segnavia-style-body" data-columns="2">עברית</p>')
+  expect(result.html).toContain('<p class="segnavia-style-english" dir="ltr" lang="en-US">English</p>')
   expect(report.data().unsupportedElements).toEqual({ Table: 1 })
 })
 
@@ -135,7 +135,13 @@ test('splits a paragraph around a table and preserves reported cell paragraph bo
   ])
   const result = storyHtml({ id: 'story', root }, styles, report, 'rtl', 'he', { tableStyles: tables })
   expect(result.html).toBe(
-    '<p class="idml-p-body">Before</p><table class="idml-t-ledger" dir="ltr"><colgroup><col style="width:60pt"></colgroup><tbody><tr><td><p class="idml-p-english" dir="ltr" lang="en-US"><span class="idml-c-strong">Cell</span></p><p class="idml-p-english" dir="ltr" lang="en-US">Second</p></td></tr></tbody></table><p class="idml-p-body">After</p>',
+    [
+      '<p class="segnavia-style-body">Before</p>',
+      '<table class="idml-t-ledger" dir="ltr"><colgroup><col style="width:60pt"></colgroup><tbody><tr><td>',
+      '<p class="segnavia-style-english" dir="ltr" lang="en-US"><span class="segnavia-style-strong">Cell</span></p>',
+      '<p class="segnavia-style-english" dir="ltr" lang="en-US">Second</p></td></tr></tbody></table>',
+      '<p class="segnavia-style-body">After</p>',
+    ].join(''),
   )
   expect(report.data().unsupportedElements).toEqual({ Table: 1 })
 })
@@ -172,8 +178,12 @@ test('maps a character style and a local character override onto one span', () =
     ),
   ])
   const result = storyHtml({ id: 'story', root }, styles, report, 'rtl', 'he')
-  expect(result.html).toContain('<span class="idml-c-strong idml-o-1">מודגש</span>')
-  expect(styles.css()).toContain('.idml-c-strong{font-size:11pt;letter-spacing:0.05em}')
+  expect(result.html).toContain('<span class="segnavia-style-strong idml-o-1">מודגש</span>')
+  expect(styles.sheet().textStyles['strong']).toEqual({
+    kind: 'character',
+    fontSize: { value: 11, unit: 'pt' },
+    letterSpacing: { value: 0.05, unit: 'em' },
+  })
   expect(styles.css()).toContain('.idml-o-1{font-size:13pt}')
 })
 
@@ -211,7 +221,7 @@ test('walks a tagged story wrapper and defaults an unset span to one frame colum
     node('XMLElement', [node('ParagraphStyleRange', [node('Content', [], {}, 'Tagged')], { AppliedParagraphStyle: 'plain' })]),
   ])
   const result = storyHtml({ id: 'tagged', root, frame: { columns: 2, gutter: 8 } }, styles, report, 'ltr', undefined)
-  expect(result.html).toBe('<p class="idml-p-plain" data-columns="2">Tagged</p>')
+  expect(result.html).toBe('<p class="segnavia-style-plain" data-columns="2">Tagged</p>')
 })
 
 test('reports a body processing instruction as a special character', () => {
