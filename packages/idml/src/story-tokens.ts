@@ -19,6 +19,17 @@ export interface StoryToken {
   range?: IdmlTextNode | undefined
 }
 
+const holdsParagraphs = (node: IdmlTextNode): boolean => node.name === 'Story' || node.name === 'XMLElement'
+
+/**
+ * A story's paragraph ranges in reading order. By default those the story's text is made of;
+ * `descends` widens the walk to say which other nodes are read into.
+ */
+export function paragraphRanges(node: IdmlTextNode, descends = holdsParagraphs): IdmlTextNode[] {
+  const own = node.name === 'ParagraphStyleRange' ? [node] : []
+  return descends(node) ? [...own, ...node.children.flatMap((child) => paragraphRanges(child, descends))] : own
+}
+
 export const showsNothing = (tokens: StoryToken[]): boolean => tokens.every((token) => token.kind === 'text' && !token.text)
 
 export function rangeAttributes(node: IdmlTextNode | undefined): Record<string, string> {

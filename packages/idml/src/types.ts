@@ -51,6 +51,8 @@ export interface IdmlImportOptions {
 }
 
 export type IdmlPoint = [number, number]
+/** An affine transform, in the order `ItemTransform` writes its six numbers. */
+export type IdmlMatrix = [number, number, number, number, number, number]
 export interface IdmlBounds {
   left: number
   top: number

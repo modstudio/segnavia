@@ -3,6 +3,7 @@ import { findActiveContent, sanitize } from '@segnavia/html'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { ReportCollector } from './report.ts'
 import { artSvg } from './svg-path.ts'
+import { paintsNothing } from './swatch-color.ts'
 import type { IdmlAssetMap, IdmlBounds, IdmlLinkPlacement, IdmlPage, IdmlSwatch, ItemState } from './types.ts'
 
 /** Markup for a linked URI, sanitized, or nothing where the host has none. */
@@ -72,8 +73,7 @@ export function showsArt(page: IdmlPage, conditions: ConditionMapper | undefined
 // An unfilled shape keeps its outline only in the file, so nothing of it is drawn.
 export function reportUnfilled(page: IdmlPage, report: ReportCollector): void {
   for (const polygon of (page.art ?? []).flatMap((art) => art.polygons)) {
-    if (polygon.fill === 'None' || polygon.fill.endsWith('/None'))
-      report.add(report.unsupportedElements, 'unfilled Polygon', polygon.location)
+    if (paintsNothing(polygon.fill)) report.add(report.unsupportedElements, 'unfilled Polygon', polygon.location)
   }
 }
 

@@ -3,6 +3,7 @@ import { bookFromDocument } from '@segnavia/format'
 import { sanitize } from '@segnavia/html'
 import { importIdml } from './import.ts'
 import { bracketRange } from './text-path-geometry.ts'
+import type { IdmlAnswers } from './types.ts'
 import { testZip } from './zip.test-helper.ts'
 
 // A circle of radius 30 round (50, 50), from its lowest point, as InDesign writes an oval.
@@ -45,6 +46,8 @@ interface Fixture {
   stories: Record<string, string>
   pages?: number
   master?: string
+  styles?: string
+  answers?: IdmlAnswers
 }
 
 const MAP = [
@@ -53,7 +56,7 @@ const MAP = [
   '<idPkg:Spread src="Spreads/s.xml"/><idPkg:MasterSpread src="MasterSpreads/m.xml"/>',
 ].join('')
 
-async function imported({ items, stories, pages = 1, master = '' }: Fixture) {
+async function imported({ items, stories, pages = 1, master = '', styles = '', answers = {} }: Fixture) {
   const spread = Array.from({ length: pages }, (_, page) => `<Page Self="p${String(page)}" GeometricBounds="0 0 100 100" ${at(page)}/>`)
   const bytes = await testZip([
     { name: 'mimetype', content: 'application/vnd.adobe.indesign-idml-package' },
@@ -63,12 +66,14 @@ async function imported({ items, stories, pages = 1, master = '' }: Fixture) {
       name: 'MasterSpreads/m.xml',
       content: `<MasterSpread Self="m"><Page Self="mp" GeometricBounds="0 0 100 100"/>${master}</MasterSpread>`,
     },
+    { name: 'Resources/Styles.xml', content: `<idPkg:Styles><RootParagraphStyleGroup>${styles}</RootParagraphStyleGroup></idPkg:Styles>` },
     ...Object.entries(stories).map(([id, content]) => ({ name: `Stories/${id}.xml`, content })),
   ])
-  const result = await importIdml(bytes, { answers: { parts: { none: true } } })
+  const result = await importIdml(bytes, { answers: { parts: { none: true }, ...answers } })
   const html = JSON.stringify(bookFromDocument(result.document).body).replaceAll('\\"', '"')
   const flowing = bookFromDocument(result.document).body.filter((entry) => !('kind' in entry && entry.kind === 'designed'))
-  return { html, flowing: flowing.length, report: result.report.unsupportedElements }
+  const { unsupportedElements: report, unsupportedStyleProperties: properties } = result.report
+  return { html, flowing: flowing.length, report, properties }
 }
 
 const reported = (report: Record<string, number>) => Object.keys(report).filter((key) => key.startsWith('TextPath'))
@@ -107,14 +112,52 @@ describe('type on a path', () => {
 
     expect(flowing).toBe(1)
     expect(html).toContain('idml-title-block')
+    expect(html).toContain('<textPath')
+    expect(html).toContain('ring text')
     expect(html.indexOf('ring text')).toBeLessThan(html.indexOf('A much longer body story'))
+  })
+
+  test('keeps the path text ahead of a chapter whose opening page art becomes its opener', async () => {
+    const heading = 'AppliedParagraphStyle="ParagraphStyle/Heading"'
+    const art = `<Polygon FillColor="Swatch/Black">${outline}</Polygon>`
+    const { html } = await imported({
+      items: frame(0, 'body') + art + oval(0, 'ring'),
+      stories: { body: story('body', heading, 'The title<Br/>A much longer body story'), ring: story('ring') },
+      styles: '<ParagraphStyle Self="ParagraphStyle/Heading" Name="Heading"/>',
+      answers: { chapterTitles: { paragraphStyle: 'Heading' }, openers: { pages: ['p0'] } },
+    })
+
+    expect(html).toContain('"opener":{')
+    expect(html).toContain('<textPath')
+    expect(html.indexOf('ring text')).toBeLessThan(html.indexOf('A much longer body story'))
+  })
+
+  test('draws a flipped path the other way, with the range measured from the other end', async () => {
+    const items = oval(0, 'ring').replace('"NotFlipped"', '"Flipped"')
+    const { html, flowing, report } = await imported({ items, stories: { ring: story('ring') } })
+
+    expect(flowing).toBe(0)
+    expect(reported(report)).toEqual([])
+    // The outline starts at the same anchor and leaves it for the other neighbour.
+    expect(html).toContain('d="M56 96C33.33 96 16 78.67 16 56')
+    // A whole turn from 20, seen from the far side, starts 20 short of the turn's end.
+    expect(Number(/startOffset="([\d.]+)"/.exec(html)?.[1])).toBeCloseTo((188.5 - 20) * (4 / 3), -1)
+  })
+
+  test('draws a path without its spacing and reports it as a property', async () => {
+    const items = oval(0, 'ring').replace('PathSpacing="0"', 'PathSpacing="3"')
+    const { html, report, properties } = await imported({ items, stories: { ring: story('ring') } })
+
+    expect(html).toContain('<textPath')
+    expect(reported(report)).toEqual([])
+    expect(properties['PathSpacing:3']).toBe(1)
   })
 
   test.each([
     ['PathEffect="SkewPathEffect"', 'TextPath:PathEffect:SkewPathEffect'],
-    ['FlipPathEffect="Flipped"', 'TextPath:FlipPathEffect:Flipped'],
+    ['TextAlignment="Unknown"', 'TextPath:TextAlignment:Unknown'],
   ])('keeps the text flowing where %s cannot be drawn', async (setting, name) => {
-    const items = oval(0, 'ring').replace('FlipPathEffect="NotFlipped"', '').replace('StartBracket', `${setting} StartBracket`)
+    const items = oval(0, 'ring').replace('TextAlignment="BaselineTextAlignment"', '').replace('StartBracket', `${setting} StartBracket`)
     const { html, flowing, report } = await imported({ items, stories: { ring: story('ring') } })
 
     expect(flowing).toBe(1)
@@ -139,6 +182,14 @@ describe('type on a path', () => {
 
     expect(flowing).toBe(2)
     expect(reported(report)).toEqual(['TextPath:page of flowing text'])
+  })
+
+  test('keeps a path flowing on a page inside another story that a refused path leaves threaded', async () => {
+    const items = frame(0, 'body') + oval(1, 'body') + oval(1, 'ring') + frame(2, 'body')
+    const { flowing, report } = await imported({ items, stories: { body: story('body'), ring: story('ring') }, pages: 3 })
+
+    expect(flowing).toBe(2)
+    expect(reported(report).sort()).toEqual(['TextPath:page of flowing text', 'TextPath:threaded'])
   })
 
   test('never flows a master page path as a chapter', async () => {

@@ -1,30 +1,39 @@
 import { type AnyNode, type Element, isTag } from 'domhandler'
 import { framePreference } from './frame-preferences.ts'
-import { carriesOnlyText, type ItemTransform, textPathsOf } from './text-path-placement.ts'
-import type { IdmlBounds, IdmlFramePreference, IdmlPageItem, IdmlPolygon, IdmlTextPath, IdmlUnmappedPlacement, ItemState } from './types.ts'
+import { itemPaint } from './item-paint.ts'
+import { carriesOnlyText, textPathsOf } from './text-path-placement.ts'
+import type {
+  IdmlBounds,
+  IdmlFramePreference,
+  IdmlMatrix,
+  IdmlPageItem,
+  IdmlPolygon,
+  IdmlTextPath,
+  IdmlUnmappedPlacement,
+  ItemState,
+} from './types.ts'
 import { GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName } from './xml.ts'
 
-type Transform = ItemTransform
 type Point = [number, number]
-const IDENTITY: Transform = [1, 0, 0, 1, 0, 0]
+const IDENTITY: IdmlMatrix = [1, 0, 0, 1, 0, 0]
 
-export function itemTransform(value: string | undefined): Transform {
+export function itemTransform(value: string | undefined): IdmlMatrix {
   const values = (value ?? '').trim().split(/\s+/).map(Number)
-  return values.length === 6 && values.every(Number.isFinite) ? (values as Transform) : IDENTITY
+  return values.length === 6 && values.every(Number.isFinite) ? (values as IdmlMatrix) : IDENTITY
 }
 
-function transform(element: Element): Transform {
+function transform(element: Element): IdmlMatrix {
   return itemTransform(attribute(element, 'ItemTransform'))
 }
 
-function compose(parent: Transform, child: Transform): Transform {
+function compose(parent: IdmlMatrix, child: IdmlMatrix): IdmlMatrix {
   const [a, b, c, d, x, y] = parent
   const [e, f, g, h, u, v] = child
   return [a * e + c * f, b * e + d * f, a * g + c * h, b * g + d * h, a * u + c * v + x, b * u + d * v + y]
 }
 
-export function applyTransform(value: Transform, point: Point): Point {
+export function applyTransform(value: IdmlMatrix, point: Point): Point {
   return [value[0] * point[0] + value[2] * point[1] + value[4], value[1] * point[0] + value[3] * point[1] + value[5]]
 }
 
@@ -53,7 +62,7 @@ export function placementBounds(points: Point[]): IdmlBounds | undefined {
   return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
 }
 
-function frameBounds(element: Element, matrix: Transform): IdmlBounds | undefined {
+function frameBounds(element: Element, matrix: IdmlMatrix): IdmlBounds | undefined {
   const anchors = elements(element)
     .map((candidate) => attribute(candidate, 'Anchor'))
     .filter((value): value is string => value !== undefined)
@@ -120,7 +129,7 @@ function centered(box: IdmlBounds): Point {
   return [(box.left + box.right) / 2, (box.top + box.bottom) / 2]
 }
 
-function framePlacement(element: Element, matrix: Transform, location: string): FramePlacement | undefined {
+function framePlacement(element: Element, matrix: IdmlMatrix, location: string): FramePlacement | undefined {
   const story = attribute(element, 'ParentStory')
   if (!story) return undefined
   const box = frameBounds(element, matrix)
@@ -138,7 +147,7 @@ function pointAttribute(element: Element, name: string, fallback?: Point): Point
   return pointValue(attribute(element, name), fallback)
 }
 
-function geometryPaths(element: Element, matrix: Transform): IdmlPolygon['paths'] {
+function geometryPaths(element: Element, matrix: IdmlMatrix): IdmlPolygon['paths'] {
   return elements(element, 'GeometryPathType').flatMap((path) => {
     const points = elements(path, 'PathPointType').flatMap((candidate) => {
       const anchor = pointAttribute(candidate, 'Anchor')
@@ -159,17 +168,14 @@ function geometryPaths(element: Element, matrix: Transform): IdmlPolygon['paths'
 const pathBounds = (paths: IdmlPolygon['paths']): IdmlBounds | undefined =>
   placementBounds(paths.flatMap((path) => path.points.flatMap((point) => [point.anchor, point.left, point.right])))
 
-function polygonPlacement(element: Element, matrix: Transform, location: string, group: string): PolygonPlacement | undefined {
+function polygonPlacement(element: Element, matrix: IdmlMatrix, location: string, group: string): PolygonPlacement | undefined {
   const paths = geometryPaths(element, matrix)
   const box = pathBounds(paths)
   if (!box) return undefined
-  const weight = Number(attribute(element, 'StrokeWeight'))
-  const color = attribute(element, 'StrokeColor')
   return {
     polygon: {
       paths,
-      fill: attribute(element, 'FillColor') ?? 'Swatch/None',
-      ...(Number.isFinite(weight) && weight > 0 && color && !color.endsWith('/None') ? { stroke: { color, weight } } : {}),
+      ...itemPaint(element),
       location,
     },
     bounds: box,
@@ -190,7 +196,7 @@ function linkedUri(element: Element): string | undefined {
 interface PageItem {
   element: Element
   name: string
-  matrix: Transform
+  matrix: IdmlMatrix
   location: string
   group: string | undefined
   state: ItemState
@@ -216,14 +222,16 @@ function collectTextPaths(result: SpreadPlacements, { element, matrix, location,
   for (const path of found) result.textPaths.push({ ...path, paths, ...(bounds ? { bounds } : {}), ...state })
 }
 
+const isShape = (name: string): boolean => SHAPE_ELEMENTS.some((shape) => shape === name)
+
 function collectTerminal(result: SpreadPlacements, item: PageItem): boolean {
-  if (item.name === 'TextFrame' || SHAPE_ELEMENTS.some((shape) => shape === item.name)) collectTextPaths(result, item)
+  if (item.name === 'TextFrame' || isShape(item.name)) collectTextPaths(result, item)
   if (item.name === 'TextFrame') {
     const frame = framePlacement(item.element, item.matrix, item.location)
     if (frame) result.frames.push({ ...frame, ...item.state })
     return true
   }
-  if ((SHAPE_ELEMENTS as readonly string[]).includes(item.name)) {
+  if (isShape(item.name)) {
     if (!carriesOnlyText(item.element)) collectShape(result, item)
     return true
   }
@@ -232,7 +240,7 @@ function collectTerminal(result: SpreadPlacements, item: PageItem): boolean {
 
 interface Walk {
   node: AnyNode
-  matrix: Transform
+  matrix: IdmlMatrix
   group: string | undefined
   state: Omit<IdmlPageItem, 'location'>
 }
@@ -247,14 +255,12 @@ export function spreadPlacements(spread: Element, location: string): SpreadPlace
     if (!current || !isTag(current.node)) continue
     const name = localName(current.node.name)
     if (name === 'Page' || name === 'Spread' || name === 'MasterSpread') continue
-    const matrix = ['Group', 'TextFrame', ...SHAPE_ELEMENTS].includes(name)
-      ? compose(current.matrix, transform(current.node))
-      : current.matrix
+    const matrix =
+      name === 'Group' || name === 'TextFrame' || isShape(name) ? compose(current.matrix, transform(current.node)) : current.matrix
     const itemLocation = `${location}#${name}[${++sequence}]`
     const group = name === 'Group' ? (current.group ?? attribute(current.node, 'Self') ?? itemLocation) : current.group
     const state = itemState(current.node.attribs, current.state)
-    if (name === 'TextFrame' || (SHAPE_ELEMENTS as readonly string[]).includes(name))
-      result.items.push({ ...state, location: itemLocation })
+    if (name === 'TextFrame' || isShape(name)) result.items.push({ ...state, location: itemLocation })
     if (
       collectTerminal(result, {
         element: current.node,

@@ -272,11 +272,17 @@ A path that cannot be drawn is reported as `TextPath:<cause>` and its story
 keeps flowing as text: `page of flowing text`, `off page`, `threaded` (the story
 also runs through a frame or another path), `hidden`, `no path`, `compound path`,
 `mirrored item`, `scaled item`, `brackets`, `PathEffect:<value>` other than
-rainbow, `FlipPathEffect:Flipped`, `PathAlignment:<value>` other than centre on
-a stroked item, `TextAlignment:<value>`, `multiple paragraphs` (a forced line
-break also leaves no single line, as `unsupported content`, like a table, list or
-anchored object). A nonzero `PathSpacing` and a justification a path has no side
-for are reported and the path is drawn without them. A path on a master page is
+rainbow, `PathAlignment:<value>` other than centre on a stroked item,
+`TextAlignment:<value>`, `multiple paragraphs`, and `unsupported content` (a
+table, list, anchored object or forced line break, none of which one line can
+hold). `missing story` names a path whose story the file does not hold, so
+nothing flows for it.
+
+A flipped path is drawn the other way, from the same first anchor, with the
+bracket range measured from the other end. A nonzero `PathSpacing` and a
+justification a path has no side for are reported under
+`unsupportedStyleProperties`, and the path is drawn without them: how the file's
+spacing value maps to `letter-spacing` is not established. A path on a master page is
 reported as `TextPath:master page`; like a master frame's text, its story never
 flows as a chapter.
 

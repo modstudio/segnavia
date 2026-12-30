@@ -147,17 +147,17 @@ function placedPages({ model, mapped, storyPages, masters, report, conditions, n
       mapped.map(({ story }) => story),
       storyPages,
     )
-  const paths = textPathDrawings({ model, mapped, storyPages, planned, report, ...text })
-  const flowing = mapped.filter(({ story }) => !paths.stories.has(story.id))
-  const openers = mapOpeners(model, flowing, storyPages, masters, report, {
+  // A header never flows; a story only a path holds has no page, so it changes no flow.
+  const flows = mapped.map(({ story }) => story.id).filter((id) => !planned.claimed.has(id))
+  const paths = textPathDrawings({ model, mapped, storyPages, planned, flows, report, ...text })
+  const openers = mapOpeners(model, mapped, storyPages, masters, report, {
     resolve,
     conditions,
     planned,
     requested: openerRequest(conversion),
     paths: paths.drawings,
   })
-  const emitted = flowing.filter(({ story }) => !openers.claimed.has(story.id))
-  const flows = emitted.map(({ story }) => story.id)
+  const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id) && !paths.stories.has(story.id))
   const own = artPages({ model, flows, storyPages, masters, report, conditions, resolve, newId, paths: paths.drawings })
   reportPlacements(model, new Set([...openers.consumedPages, ...own.consumed]), report)
   return { openers, emitted, ownPages: own.pages }

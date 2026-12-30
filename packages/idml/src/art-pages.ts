@@ -35,7 +35,7 @@ interface ArtPageContext {
   paths?: PathDrawings | undefined
 }
 
-export function insideFlow(ordinal: number, flows: readonly string[], storyPages: Map<string, PageUse[]>): boolean {
+function insideFlow(ordinal: number, flows: readonly string[], storyPages: Map<string, PageUse[]>): boolean {
   return flows.some((story) => {
     const uses = storyPages.get(story) ?? []
     return uses.some((use) => use.ordinal < ordinal) && uses.some((use) => use.ordinal > ordinal)
@@ -66,10 +66,15 @@ function pageHtml(page: IdmlPage, content: PlacedArtContext, model: IdmlModel): 
   return `<div class="idml-art-page" style="${size}">${children.join('')}</div>`
 }
 
+/** A page no story reaches, which no flowing chapter runs through. */
+export function unreached(page: IdmlPage, ordinal: number, flows: readonly string[], storyPages: Map<string, PageUse[]>): boolean {
+  return page.stories.length === 0 && !insideFlow(ordinal, flows, storyPages)
+}
+
 // A page is kept for the art it shows, or for lying ahead of the body.
 function keptPages({ model, flows, storyPages, conditions, paths }: ArtPageContext): [number, IdmlPage][] {
   const body = documentPages(model)
-  const free = [...body.entries()].filter(([ordinal, page]) => page.stories.length === 0 && !insideFlow(ordinal, flows, storyPages))
+  const free = [...body.entries()].filter(([ordinal, page]) => unreached(page, ordinal, flows, storyPages))
   const shown = new Set(free.filter(([, page]) => showsArt(page, conditions, paths)).map(([ordinal]) => ordinal))
   const flowPages = [...flows.flatMap((story) => (storyPages.get(story) ?? []).map((use) => use.ordinal)), ...shown]
   const start = bodyStartPage({ sections: model.sections ?? [], pages: body, flowPages })

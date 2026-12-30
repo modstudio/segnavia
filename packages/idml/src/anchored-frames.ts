@@ -2,6 +2,7 @@ import type { TextDirection } from '@segnavia/format'
 import { applyTransform, itemState, itemTransform, onLayer, placementBounds, pointValue } from './placements.ts'
 import { formatRoundedNumber, logicalCornerRadii } from './positioned-box.ts'
 import { flattenedStyle } from './styles.ts'
+import { paintsNothing } from './swatch-color.ts'
 import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, IdmlTextNode } from './types.ts'
 
 function descendants(node: IdmlTextNode): IdmlTextNode[] {
@@ -57,8 +58,8 @@ function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFra
     width: width(node),
     position: setting?.attributes.AnchoredPosition ?? 'InlinePosition',
     ...(anchorYoffset === undefined ? {} : { anchorYoffset }),
-    ...(values.FillColor && !values.FillColor.endsWith('/None') && values.FillColor !== 'None' ? { fill: values.FillColor } : {}),
-    ...(strokeWeight && strokeWeight > 0 && strokeColor && !strokeColor.endsWith('/None') && strokeColor !== 'None'
+    ...(values.FillColor && !paintsNothing(values.FillColor) ? { fill: values.FillColor } : {}),
+    ...(strokeWeight && strokeWeight > 0 && strokeColor && !paintsNothing(strokeColor)
       ? { stroke: { color: strokeColor, weight: strokeWeight } }
       : {}),
     ...(Object.values(corners).some((value) => value !== undefined) ? { corners } : {}),

@@ -1,7 +1,7 @@
 // The one reading of what a story's paragraphs say and which style each takes.
 import type { IdmlModel } from './model.ts'
 import { ReportCollector } from './report.ts'
-import { rangeAttributes, type StoryToken, storyTokens } from './story-tokens.ts'
+import { paragraphRanges, rangeAttributes, type StoryToken, storyTokens } from './story-tokens.ts'
 import type { IdmlTextNode } from './types.ts'
 
 const NO_STYLE = '$ID/[No paragraph style]'
@@ -41,9 +41,8 @@ function styledRange(range: IdmlTextNode): StyledRange {
 }
 
 export function styledRanges(node: IdmlTextNode | undefined): StyledRange[] {
-  if (!node) return []
-  const own = node.name === 'ParagraphStyleRange' ? [styledRange(node)] : []
-  return [...own, ...node.children.flatMap(styledRanges)]
+  // Every range counts here, a table cell's and a nested one included.
+  return node ? paragraphRanges(node, () => true).map(styledRange) : []
 }
 
 /** A style id as the name the file gives it, or the id where it gives none. */

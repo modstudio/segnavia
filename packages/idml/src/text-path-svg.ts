@@ -1,19 +1,19 @@
 // A story set on its path as SVG: `<path>` and `<text><textPath>`, one line.
-import { resolveDirection, type TextDirection } from '@segnavia/format'
+import { ABSOLUTE_PX, resolveDirection, type TextDirection } from '@segnavia/format'
 import serialize from 'dom-serializer'
 import { type AnyNode, Element, isTag, isText, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import type { PathDrawing } from './placed-art.ts'
 import { formatRoundedNumber } from './positioned-box.ts'
 import type { StoryHtmlResult } from './stories.ts'
-import { rangeAttributes } from './story-tokens.ts'
+import { paragraphRanges, rangeAttributes } from './story-tokens.ts'
 import type { StyleMapper } from './styles.ts'
 import { pathData } from './svg-path.ts'
 import { bracketRange, pathLength, pathRun } from './text-path-geometry.ts'
 import type { IdmlBounds, IdmlPathPoint, IdmlPoint, IdmlStory, IdmlTextNode, IdmlTextPath } from './types.ts'
 
 // The drawing's user unit is a CSS pixel, so a text style's point size is its true size.
-const PX_PER_PT = 4 / 3
+const PX_PER_PT = Number(ABSOLUTE_PX['pt'])
 const DEFAULT_POINT_SIZE = 12
 const BASELINES: Record<string, string> = {
   BaselineTextAlignment: 'alphabetic',
@@ -43,6 +43,14 @@ export interface PathLine {
 
 const numberOf = (value: string | undefined): number | undefined => (value === undefined ? undefined : Number(value))
 
+// A flipped line runs the outline the other way, so its range is measured from the other end.
+function flipped(line: PathLine): PathLine {
+  const { points, open, length, start, end } = line
+  const reversed = [...points].reverse().map(({ anchor, left, right }) => ({ anchor, left: right, right: left }))
+  const from = open ? length - end : (((length - end) % length) + length) % length
+  return { ...line, points: reversed, start: from, end: from + (end - start) }
+}
+
 /** The one outline the text runs along, or why the item gives none. */
 export function pathLine(path: IdmlTextPath): PathLine | string {
   const [outline, ...others] = path.paths
@@ -54,7 +62,9 @@ export function pathLine(path: IdmlTextPath): PathLine | string {
   const length = pathLength(points)
   const { StartBracket, EndBracket } = path.settings
   const range = bracketRange(length, outline.open, { start: numberOf(StartBracket), end: numberOf(EndBracket) })
-  return range ? { points, open: outline.open, length, bounds, ...range } : 'brackets'
+  if (!range) return 'brackets'
+  const line = { points, open: outline.open, length, bounds, ...range }
+  return path.settings['FlipPathEffect'] === 'Flipped' ? flipped(line) : line
 }
 
 export interface PathSettings {
@@ -65,10 +75,9 @@ export interface PathSettings {
 
 /** The settings the drawing takes, or the one that changes it past drawing. */
 export function pathSettings({ settings, strokeWeight }: IdmlTextPath): PathSettings | string {
-  const { PathEffect = 'RainbowPathEffect', FlipPathEffect = 'NotFlipped' } = settings
+  const { PathEffect = 'RainbowPathEffect' } = settings
   const { PathAlignment = 'CenterPathAlignment', TextAlignment = 'BaselineTextAlignment', PathSpacing = '0' } = settings
   if (PathEffect !== 'RainbowPathEffect') return `PathEffect:${PathEffect}`
-  if (FlipPathEffect === 'Flipped') return 'FlipPathEffect:Flipped'
   // Without a stroke weight the top, bottom and centre of the path are one line.
   if (PathAlignment !== 'CenterPathAlignment' && strokeWeight > 0) return `PathAlignment:${PathAlignment}`
   const baseline = BASELINES[TextAlignment]
@@ -99,10 +108,6 @@ function run(node: AnyNode): Element | Text | undefined {
 function runsOf(nodes: AnyNode[]): (Element | Text)[] | undefined {
   const runs = nodes.flatMap((node) => run(node) ?? [])
   return runs.length === nodes.length ? runs : undefined
-}
-
-function paragraphRanges(node: IdmlTextNode): IdmlTextNode[] {
-  return node.name === 'ParagraphStyleRange' ? [node] : node.children.flatMap(paragraphRanges)
 }
 
 function largestSize(root: IdmlTextNode | undefined, styles: StyleMapper): number {
