@@ -16,12 +16,13 @@ import {
   refuseOverlappingColumnContainers,
   refusePaintedColumnContainer,
 } from './composer-column-refusals.ts'
-import { embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
+import { type AuthorColumnRule, authorColumnRule, embeddedComposerColumnRuleFunctions } from './composer-column-rules.ts'
 import { type AuthorColumnRun, type Box, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 import { type ComputedStyles, computedStyleFor } from './composer-computed-style.ts'
-import { activeDirectionColumns, balanceUnevenDirections, unevenDirectionStacks } from './composer-directions.ts'
+import { activeDirectionColumns, balanceUnevenDirections, measureSharedColumnSpace, unevenDirectionStacks } from './composer-directions.ts'
 
 export { authorColumnCount, authorColumnGap, authorColumnWidth, uniformTransformScale } from './composer-column-geometry.ts'
+export { type AuthorColumnRule, authorColumnRule } from './composer-column-rules.ts'
 export { type AuthorColumnRun, measuredAuthorColumnRuns } from './composer-column-runs.ts'
 export { flowTextArea, type MeasuredLineBox } from './composer-measure.ts'
 
@@ -41,12 +42,6 @@ export interface AuthorColumnGeometry {
   children: AuthorColumnChildBox[]
 }
 
-export interface AuthorColumnRule {
-  color: string
-  style: string
-  width: number
-}
-
 interface PrepareColumnContainerOptions {
   block: Element
   flow: Element
@@ -62,14 +57,6 @@ function authorColumnContentWidth(element: HTMLElement, style: CSSStyleDeclarati
   const borderBox = element.getBoundingClientRect().width / scale
   const edges = ['borderInlineStartWidth', 'borderInlineEndWidth', 'paddingInlineStart', 'paddingInlineEnd'] as const
   return borderBox - edges.reduce((sum, edge) => sum + (Number.parseFloat(style[edge]) || 0), 0)
-}
-
-export function authorColumnRule(
-  style: Pick<CSSStyleDeclaration, 'columnRuleColor' | 'columnRuleStyle' | 'columnRuleWidth'>,
-): AuthorColumnRule | undefined {
-  const width = Number.parseFloat(style.columnRuleWidth) || 0
-  if (style.columnRuleStyle === 'none' || width <= 0) return undefined
-  return { color: style.columnRuleColor, style: style.columnRuleStyle, width }
 }
 
 function ancestorScale(container: Element, flow: Element, styles: ComputedStyles): number {
@@ -192,13 +179,16 @@ export function prepareFlowColumnContainers(
 }
 
 export function measureBlockAuthorColumns(
-  measured: { columns?: number; columnRuns?: AuthorColumnRun[] },
+  measured: { columns?: number; columnRuns?: AuthorColumnRun[]; sharedColumnStart?: number; sharedColumnEnd?: number },
   element: Element,
   options: { lines: readonly MeasuredLineBox[]; origin: number; records: AuthorColumnGeometry[] },
 ): void {
   const { lines, origin, records } = options
   const columnsAttribute = element.getAttribute('data-columns')
-  if (columnsAttribute) measured.columns = Number.parseInt(columnsAttribute, 10)
+  if (columnsAttribute) {
+    measured.columns = Number.parseInt(columnsAttribute, 10)
+    measureSharedColumnSpace(measured, element, lines[0], lines.at(-1))
+  }
   const runs = recordAuthorColumnGeometry(element, lines, origin, records)
   if (runs.length) measured.columnRuns = runs
 }
@@ -220,6 +210,9 @@ export function recordAuthorColumnGeometry(
       return [{ top: box.top - origin, bottom: box.bottom - origin }]
     })
     const measured = measuredAuthorColumnRuns(lines, { top: rect.top - origin, bottom: rect.bottom - origin }, spanners, record.columns)
+    for (const run of measured) {
+      measureSharedColumnSpace(run, record.container, lines[run.start], lines[run.end - 1])
+    }
     record.segments = measured.map((run) => ({ top: lines[run.start]?.top ?? 0, bottom: lines[run.end - 1]?.bottom ?? 0 }))
     record.children = Array.from(record.container.children).flatMap((child) => {
       if (!(child instanceof HTMLElement)) return []
@@ -306,6 +299,7 @@ export function embeddedComposerColumnContainerFunctions(): string {
       embedFunction('activeDirectionColumns', activeDirectionColumns),
       embedFunction('balanceUnevenDirections', balanceUnevenDirections),
       embedFunction('prepareFlowColumnContainers', prepareFlowColumnContainers),
+      embedFunction('measureSharedColumnSpace', measureSharedColumnSpace),
       embedFunction('recordAuthorColumnGeometry', recordAuthorColumnGeometry),
       embedFunction('measureBlockAuthorColumns', measureBlockAuthorColumns),
       embedFunction('authorColumnWindowPlacement', authorColumnWindowPlacement),

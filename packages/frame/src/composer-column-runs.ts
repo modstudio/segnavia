@@ -4,6 +4,8 @@ export interface AuthorColumnRun {
   start: number
   end: number
   columns: number
+  sharedColumnStart?: number
+  sharedColumnEnd?: number
 }
 
 export interface Box {

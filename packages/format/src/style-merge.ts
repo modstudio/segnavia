@@ -1,3 +1,4 @@
+import type { DocumentShapeValue } from './document.ts'
 import type { FontManifest } from './fonts.ts'
 import { languageConflict } from './language-script.ts'
 import type { Motif } from './motif.ts'
@@ -151,6 +152,22 @@ function validateBoxTokens(sheet: MergedStyleSheet, path: string, style: TextSty
 
 function validateTextBox(sheet: MergedStyleSheet, path: string, style: TextStyle) {
   return validateTokens(sheet, path, style) ?? validateBorder(sheet, path, style.border) ?? validateBoxTokens(sheet, path, style)
+}
+
+export function validateDirectionRuleColors(
+  brand: StyleSheet | undefined,
+  document: StyleSheet | undefined,
+  layout: DocumentShapeValue['directionLayout'],
+): void {
+  if (!layout?.ruleAbove && !layout?.ruleBelow) return
+  const merged = mergeStyleSheets(brand, document ?? {})
+  if (!merged.ok) throw new Error(merged.refusal)
+  for (const name of ['ruleAbove', 'ruleBelow'] as const) {
+    const rule = layout[name]
+    if (!rule) continue
+    const invalid = validateTokens(merged.sheet, `directionLayout.${name}`, rule)
+    if (invalid && !invalid.ok) throw new Error(invalid.refusal)
+  }
 }
 
 function validateStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {

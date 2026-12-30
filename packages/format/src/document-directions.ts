@@ -4,11 +4,30 @@ import type { DocumentShapeValue } from './document.ts'
 import { documentHtmlLocations } from './document-html.ts'
 import { nextTagAttributes } from './document-variable-html.ts'
 import { refineLibraryNames } from './library-names.ts'
+import { Dimension, HexColor, TokenReference } from './style-sheet.ts'
+
+const PictureMarker = closedObject({
+  src: z.string().trim().min(1),
+  alt: z.string().trim().min(1),
+  height: Dimension.refine(({ value }) => value > 0, {
+    error: 'a marker height must be above zero; use a positive value or leave it out to clear this refusal',
+  }).optional(),
+})
+
+const RuleSize = Dimension.refine(({ value }) => value >= 0, {
+  error: 'rule sizes cannot be negative; use zero or a positive value to clear this refusal',
+})
+
+const DirectionRule = closedObject({
+  color: z.union([TokenReference, HexColor]),
+  width: RuleSize,
+  offset: RuleSize.optional(),
+})
 
 const DirectionType = closedObject({
   name: z.string().trim().min(1),
   label: z.string().optional(),
-  marker: z.string().optional(),
+  marker: z.union([z.string(), PictureMarker]).optional(),
   style: z.string().optional(),
 })
 
@@ -25,6 +44,8 @@ const DirectionLayout = closedObject({
   columns: z.number().int().min(DIRECTION_COLUMN_MIN).max(DIRECTION_COLUMN_MAX).default(3),
   centerWhenSingle: z.boolean().default(true),
   unevenLimit: z.number().gt(1).optional(),
+  ruleAbove: DirectionRule.optional(),
+  ruleBelow: DirectionRule.optional(),
 })
 
 export const defaultDirectionLayout = DirectionLayout.parse({})
