@@ -173,12 +173,20 @@ exceeds them, the cut style taking what it inherited. Physical indents and
 alignment are resolved to logical properties by each paragraph's direction.
 Paragraph shading uses
 the resolved swatch and tint, and expands its logical padding while reducing
-the matching margins so its offsets do not move the text. When one master
-applies another, the importer recursively places the matching recto or verso
-base master boxes beneath the applying master's boxes. It composes these regions
-during import because format parent-page inheritance merges regions by name: a
-same-named region replaces the base region, while regions with other names are
-kept. `basedOn` also inherits parent margins.
+the matching margins so its offsets do not move the text. Each master becomes a
+parent page whose `basedOn` is the master its own master page applies, else the
+spread's `BasedOn`, and none where master items are hidden. A base is emitted
+even when no body page applies it, and an unknown base, a cycle or a link past
+eight is dropped and reported. Parent pages merge regions by name, so a region
+holds the whole chain's boxes on the applying master's margins, base boxes
+beneath its own. It is omitted where the margins equal the base's and the base's
+region already draws the same boxes, and is empty where the base's region must
+not show. A body page with `ShowMasterItems="false"` takes a `<parent>-bare`
+page with the same margins and no regions. A parent page that states no margin
+of its own, as `idml-none` does, takes its base's margin through `basedOn`. One
+parent rule stands for several
+pages of a flowing chapter, so master and visibility are counted together, and a
+page whose visibility its chosen parent does not carry is reported.
 Single-column paragraphs in a multi-column frame carry `data-columns` within
 the bound `html` exports.
 
@@ -218,7 +226,9 @@ Chapters without a source page and claimed title-block headers are excluded, and
 verso-opening chapters are named in the import report. Single-sided imports leave
 it off.
 Applied master spreads become mirrored parent pages. Margin text frames become
-positioned head or foot boxes, Match Character Style variables become marks,
+positioned boxes in a head, foot, inside or outside region, where inside is the
+binding side; a corner frame goes to the head or foot, and a frame overlapping
+the text area is reported. Match Character Style variables become marks,
 and auto page-number characters become folios. When every applied master
 shares its margins, those become the book page margins; when they differ, the
 report names differences that change only the vertical margins, while a width
