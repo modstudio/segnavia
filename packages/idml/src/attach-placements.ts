@@ -1,4 +1,5 @@
 // Puts a spread's placements on the pages that hold them, in page coordinates.
+// A hidden item draws nothing, so none of its art reaches a page.
 import type { Element } from 'domhandler'
 import { contains, onLayer, pageArea, placementBounds, type SpreadPlacements } from './placements.ts'
 import type { ReportCollector } from './report.ts'
@@ -81,8 +82,13 @@ export function attachPlacements(placements: SpreadPlacements, pageElements: Ele
   const pageIndex = (center: Point | undefined) =>
     center ? pageAreas.findIndex((area) => area !== undefined && contains(area, center)) : -1
   placeFrames(placements.frames, pageIndex, areas, pages)
-  placeArt(placements.polygons, pageIndex, areas, pages)
+  const polygons = placements.polygons.filter((item) => !item.hidden)
+  placeArt(polygons, pageIndex, areas, pages)
   for (const link of placements.links) {
+    if (link.hidden) {
+      report.link(link.uri, link.location)
+      continue
+    }
     const index = pageIndex(link.center)
     const area = areas[index]
     const page = pages[index]
@@ -92,12 +98,12 @@ export function attachPlacements(placements: SpreadPlacements, pageElements: Ele
       report.add(report.unsupportedElements, 'link', link.location)
     }
   }
-  for (const item of placements.unmapped) {
+  for (const item of placements.unmapped.filter((candidate) => !candidate.hidden)) {
     const page = pages[pageIndex(item.center)]
     if (page) page.unmapped = [...(page.unmapped ?? []), { name: item.name, location: item.location }]
     else report.add(report.unsupportedElements, item.name, item.location)
   }
-  for (const item of placements.polygons) {
+  for (const item of polygons) {
     if (pageIndex(item.center) < 0) report.add(report.unsupportedElements, 'polygon art group', item.polygon.location)
   }
 }

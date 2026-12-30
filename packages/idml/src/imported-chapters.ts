@@ -27,7 +27,8 @@ interface ChapterContext {
   titleStyle: string | undefined
 }
 
-function identified(html: string, newId: () => string): string {
+/** The markup with an id on every block, as the document holds it. */
+export function identified(html: string, newId: () => string): string {
   const deferred = html.replace(DECLARED_ELSEWHERE, 'data-idml-$1=')
   const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
   const page = document.children[0]

@@ -1,12 +1,11 @@
-import { findActiveContent, sanitize } from '@segnavia/html'
 import type { PageUse } from './chapter-parents.ts'
-import { type ConditionMapper, conditionedHtml } from './conditions.ts'
+import type { ConditionMapper } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
+import { drawnArt, drawnLinks, layerHeld, type PlacedArtContext } from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
-import { artSvg } from './svg-path.ts'
 import type { IdmlAssetMap, IdmlBounds, IdmlFramePlacement, IdmlPage, IdmlStory, IdmlTextNode } from './types.ts'
 
 export interface MappedStory {
@@ -72,31 +71,10 @@ function selectedFlows(stories: IdmlStory[], first: Map<string, PageUse>, frameP
   return selected
 }
 
-function resolvedAsset(
-  uri: string,
-  asset: IdmlAssetMap | undefined,
-  cache: Map<string, string | undefined>,
-  report: ReportCollector,
-): string | undefined {
-  if (cache.has(uri)) return cache.get(uri)
-  const markup = asset?.(uri)
-  if (markup !== undefined) for (const finding of findActiveContent(markup)) report.strippedAsset(uri, finding)
-  const clean = markup === undefined ? undefined : sanitize(markup)
-  cache.set(uri, clean)
-  return clean
-}
-
 interface OpenerOptions {
   asset?: IdmlAssetMap | undefined
   planned?: OpenerPlan | undefined
   conditions?: ConditionMapper | undefined
-}
-
-// What a title block draws its linked art and its items' conditions from.
-interface BlockContent {
-  asset: IdmlAssetMap | undefined
-  cache: Map<string, string | undefined>
-  conditions: ConditionMapper | undefined
 }
 
 function titleBlock(
@@ -104,8 +82,7 @@ function titleBlock(
   use: PageUse,
   headers: PositionedHeader[],
   masters: MasterMapping,
-  report: ReportCollector,
-  { asset, cache, conditions }: BlockContent,
+  content: PlacedArtContext,
 ): string {
   const page = use.page
   const itemBounds = [
@@ -124,14 +101,10 @@ function titleBlock(
       blockOrigin: top,
       unit: 'pt',
     })
-  const children: string[] = []
-  const held = (html: string, layer: string | undefined) => conditionedHtml(html, conditions?.layer(layer) ?? [])
-  for (const art of page.art ?? []) children.push(held(artSvg(art, model.swatches ?? [], style(art.bounds), report), art.layer))
-  for (const header of headers) children.push(held(`<div style="${style(header.frame.bounds)}">${header.html}</div>`, header.frame.layer))
-  for (const link of page.links ?? []) {
-    const markup = resolvedAsset(link.uri, asset, cache, report) ?? ''
-    children.push(held(`<div style="${style(link.bounds)}">${markup}</div>`, link.layer))
-  }
+  const headerBoxes = headers.map((header) =>
+    layerHeld(`<div style="${style(header.frame.bounds)}">${header.html}</div>`, header.frame.layer, content.conditions),
+  )
+  const children = [...drawnArt(page, style, content), ...headerBoxes, ...drawnLinks(page, style, content)]
   return `<div class="idml-title-block" style="position:relative;inline-size:100%;block-size:${formatRoundedNumber(bottom - top)}pt">${children.join('')}</div>`
 }
 
@@ -216,7 +189,7 @@ export function mapOpeners(
     const use = first.get(flowId)
     if (!use || !flow) continue
     const headers = claimHeaders(page, flow, new Set(), framePages, byId).filter((header) => claimed.has(header.frame.story))
-    const block = titleBlock(model, use, headers, masters, report, { asset, cache, conditions })
+    const block = titleBlock(model, use, headers, masters, { swatches: model.swatches ?? [], report, asset, cache, conditions })
     if (block) consumedPages.add(page)
     blocks.set(flow.story.id, block)
     headerStories.set(

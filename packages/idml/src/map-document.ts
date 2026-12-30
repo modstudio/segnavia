@@ -2,7 +2,6 @@ import {
   Document,
   type DocumentInput,
   defaultNewId,
-  defaultPageNumbering,
   type LogicalMargin,
   MM_PER_PT,
   type ParentPage,
@@ -11,28 +10,28 @@ import {
 } from '@segnavia/format'
 import { findActiveContent } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
-import { chapterEntries, entryNodes, entryStories, type ImportedChapter } from './chapter-entries.ts'
+import { artPages } from './art-pages.ts'
+import { bookChildren } from './book-children.ts'
 import { chapterOpenings } from './chapter-openings.ts'
-import { documentPages, openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
+import { openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { orderedStories } from './chapter-stories.ts'
-import { conditionedHtml, documentConditions } from './conditions.ts'
+import { type ConditionMapper, conditionedHtml, documentConditions } from './conditions.ts'
 import type { IdmlConversion } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
 import { importedChapters } from './imported-chapters.ts'
 import { logicalMargin } from './margins.ts'
-import { mapMasters } from './masters.ts'
+import { type MasterMapping, mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
-import { mapOpeners } from './openers.ts'
+import { type MappedStory, mapOpeners, type OpenerPlan } from './openers.ts'
 import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
 import { ReportCollector } from './report.ts'
-import { sectionNumbering } from './section-numbering.ts'
 import { type StoryHtmlResult, storyHtml } from './stories.ts'
 import { LIST_CSS } from './story-workarounds.ts'
 import { StyleMapper } from './styles.ts'
 import { resolveSwatchColor } from './swatch-color.ts'
 import { TableStyleMapper } from './table-styles.ts'
-import type { IdmlAnchoredFrame, IdmlImportOptions } from './types.ts'
+import type { IdmlAnchoredFrame, IdmlAssetMap, IdmlImportOptions } from './types.ts'
 import { matchVariables } from './variables.ts'
 
 function bodyColumnGap(model: IdmlModel, stories: IdmlStory[], report: ReportCollector): number | undefined {
@@ -107,47 +106,6 @@ export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: 
 
 type StyleSheetParts = ReturnType<StyleMapper['sheet']>
 
-interface BookChildrenInput {
-  model: IdmlModel
-  chapters: ImportedChapter[]
-  storyPages: Map<string, PageUse[]>
-  language: string | undefined
-  report: ReportCollector
-  newId: () => string
-  conversion?: IdmlConversion | undefined
-}
-
-// The divisions and restarts the file's sections ask for, with the entries they fall on.
-function bookChildren({
-  model,
-  chapters,
-  storyPages,
-  language,
-  report,
-  newId,
-  conversion,
-}: BookChildrenInput): Pick<DocumentInput, 'numbering' | 'children'> {
-  const entries = chapterEntries(chapters, conversion)
-  const plan = sectionNumbering({
-    sections: model.sections ?? [],
-    pages: documentPages(model),
-    entries: entries.map((entry) =>
-      entryStories(entry).map((flow) => ({ ...flow, pages: (storyPages.get(flow.story) ?? []).map((use) => use.page.id) })),
-    ),
-    defaultSystem: defaultPageNumbering(language),
-  })
-  report.sectionNumbering.push(...plan.issues)
-  const nodes = entryNodes(entries, plan.restarts, newId)
-  const front = nodes.slice(0, plan.frontEntries)
-  return {
-    ...(plan.numbering ? { numbering: plan.numbering } : {}),
-    children: [
-      ...(front.length > 0 ? [{ type: 'division' as const, name: 'front' as const, children: front }] : []),
-      { type: 'division', name: 'body', children: nodes.slice(plan.frontEntries) },
-    ],
-  }
-}
-
 function bookPage(
   preferences: IdmlModel['preferences'],
   margin: LogicalMargin | undefined,
@@ -158,6 +116,28 @@ function bookPage(
     margin: margin ?? logicalMargin(preferences.margin, preferences.binding === 'right-to-left' ? 'left' : 'right'),
     ...(columnGap === undefined ? {} : { columnGap: columnGap * MM_PER_PT }),
   }
+}
+
+interface PlacedPagesInput {
+  model: IdmlModel
+  mapped: MappedStory[]
+  storyPages: Map<string, PageUse[]>
+  masters: MasterMapping
+  report: ReportCollector
+  conditions: ConditionMapper
+  newId: () => string
+  planned: OpenerPlan | undefined
+  asset: IdmlAssetMap | undefined
+}
+
+// Title blocks on the opening pages and designed pages where no story reaches; art on any other page is reported.
+function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, planned, asset }: PlacedPagesInput) {
+  const openers = mapOpeners(model, mapped, storyPages, masters, report, { asset, planned, conditions })
+  const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
+  const flows = emitted.map(({ story }) => story.id)
+  const own = artPages({ model, flows, storyPages, masters, report, conditions, asset, newId })
+  reportPlacements(model, new Set([...openers.consumedPages, ...own.consumed]), report)
+  return { openers, emitted, ownPages: own.pages }
 }
 
 export function modelToDocument(
@@ -225,20 +205,15 @@ export function modelToDocument(
   const renderMaster = (story: IdmlStory) => renderStory(story, 0, new Set([story.id]), true)
   const masters = mapMasters(model, matchedVariables, styles, report, { renderStory: renderMaster, conditions })
   const mapped = stories.map((story) => ({ story, mapped: renderStory(story) }))
-  const openers = mapOpeners(model, mapped, storyPages, masters, report, {
-    asset: options.asset,
-    planned: conversion?.openerPlan,
-    conditions,
-  })
-  reportPlacements(model, openers.consumedPages, report)
-  const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
+  const placed = { model, mapped, storyPages, masters, report, conditions, newId }
+  const { openers, emitted, ownPages } = placedPages({ ...placed, planned: conversion?.openerPlan, asset: options.asset })
   const rectoOpenings = rectoOpeningsFor(model, emitted, storyPages, report)
   const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle
   const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, titleStyle })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
-  refuseActiveDocumentHtml(chapters, masters.parents)
-  const book = bookChildren({ model, chapters, storyPages, language: bookLanguage, report, newId, conversion })
+  refuseActiveDocumentHtml([...chapters, ...ownPages], masters.parents)
+  const book = bookChildren({ model, chapters, artPages: ownPages, storyPages, language: bookLanguage, report, newId, conversion })
   return Document.parse(
     {
       type: 'document',

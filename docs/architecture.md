@@ -225,8 +225,8 @@ body takes the system of the section that begins it. Front matter is stated only
 where the body's first page falls between chapters and parts: where one runs
 across it, the document states no front-matter system and has no front division,
 and the earlier sections take the body's system and are reported. Where no
-chapter is on the front pages, the document states the front-matter system and
-has no front division. Where no such section exists, everything is body in the first
+chapter or page of its own is on the front pages, the document states the
+front-matter system and has no front division. Where no such section exists, everything is body in the first
 section's system. Every other restart is a restart on the chapter, inside a part
 or not, that starts on the section's first page; a division already starts at 1.
 A file with no section, or one that only continues the count, states no
@@ -256,8 +256,9 @@ furniture and anchored frames carry their own layer's condition. A condition the
 file applies but does not define leaves its text shown and is reported under
 `unknownConditions` with locations. The model cannot hide part of a flow, so a
 story with frames on both hidden and shown layers stays shown and is reported
-under `unmappedFeatures.hiddenLayerFrame`, and an item switched off by itself is
-kept, shown, and reported under `unmappedFeatures.hiddenItem`. The report's
+under `unmappedFeatures.hiddenLayerFrame`. An item switched off by itself is
+reported under `unmappedFeatures.hiddenItem`: its text is kept and shown, and
+its art is never drawn. The report's
 `layers` lists every layer with `visible`, `printable`, its count of page `items`
 and, for a hidden one, its `condition`. A file with no condition and no hidden
 layer declares no conditions, editions or default edition.
@@ -315,9 +316,20 @@ block instead of becoming its own chapter. Linked graphic frames keep their
 position and size; the synchronous `asset` seam may supply sanitized SVG for
 them, but the importer never reads or fetches the linked URI. Active host
 markup removed by sanitizing is reported by URI. An unresolved art fill uses
-`currentColor`, so reported artwork remains visible. Polygon groups, links and
-other placements outside a chapter's opener page, including master-spread
-placements, are reported rather than silently dropped.
+`currentColor`, so reported artwork remains visible. A body page that no story
+reaches becomes a designed section of one full-paper page, with no title, when
+it has art that shows as exported, or lies before the body starts, blank or not.
+The body starts where its numbering does, or, where the file marks no such
+place, on the first page a story reaches; a blank page after that is not added.
+The section opens on any side, takes the page's applied master as its parent,
+the bare one where master items are off, places the art where the file does, and
+counts in section numbering, so art and blank pages ahead of the body make a
+front division. It stands before the first chapter that starts after it, ahead
+of the parts where it leads them. An unfilled shape, an unsupported shape or a
+link the `asset` seam does not answer is reported and the page stays. A page
+inside a flowing chapter is not added. Polygon groups, links and other
+placements on any other page, including master-spread placements, are reported
+rather than silently dropped.
 The report names every unmapped element, style or override property, special
 character, language and spot color, with locations, and lists the fonts the
 styles reference. Its `styleNames` lists, for each named IDML style name, every

@@ -144,7 +144,7 @@ function restart(placed: PlacedSection, found: Divisions, system: NumberSystem, 
 }
 
 function placedSections(
-  input: SectionNumberingInput,
+  input: Pick<SectionNumberingInput, 'sections' | 'pages'>,
   ordinals: ReadonlyMap<string, number>,
 ): { placed: PlacedSection[]; issues: IdmlSectionNumberingIssue[] } {
   const placed: PlacedSection[] = []
@@ -157,6 +157,12 @@ function placedSections(
     else placed.push({ section, page, label })
   }
   return { placed: placed.sort((left, right) => left.page - right.page), issues }
+}
+
+/** The place of the page the body's numbering begins on, where the file marks one. */
+export function bodyStartPage(sections: readonly IdmlSection[], pages: SectionNumberingInput['pages']): number | undefined {
+  const ordinals = new Map(pages.map((page, index) => [page.id, index]))
+  return bodyBoundary(placedSections({ sections, pages }, ordinals).placed)?.page
 }
 
 function numbered(input: SectionNumberingInput, ordinals: ReadonlyMap<string, number>): NumberedInput {
