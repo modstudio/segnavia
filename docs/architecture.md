@@ -700,6 +700,14 @@ supplied, the check waits for a lowering that has it.
 
 The library supplies no appearance.
 
+Paragraph styles may set `keepLastWords` to an integer from 2 to 5. After language
+phrases and note calls are resolved, HTML lowering marks the last words with
+`data-segnavia-keep-last-words` and disables wrapping and hyphenation there.
+The composer treats the marked text as unbreakable. Inline markup and copied
+characters are preserved. A maqaf joins words for counting and note calls
+do not count. An explicit break restarts the count. A final segment with
+no more than the requested number of words needs no marker.
+
 The paragraph composer preserves inline ancestors across line breaks and
 keeps ids and labels on the first piece. Paragraphs with a label or an exclusion label
 on the paragraph or a descendant use native line breaking so generated

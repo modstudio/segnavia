@@ -32,7 +32,7 @@ export function measureUnbrokenLayout<T>(node: Node, measure: () => T): T {
 }
 
 export interface ParagraphToken {
-  kind: 'text' | 'space' | 'atomic' | 'forced'
+  kind: 'text' | 'space' | 'atomic' | 'forced' | 'kept'
   text: string
   width: number
   node?: Text | Element
@@ -105,6 +105,7 @@ export function appendTextTokens(
   styleFor: typeof getComputedStyle,
   writingMode: string,
   range: Range,
+  kept = false,
 ): void {
   // This and appendMeasuredTokens require measureUnbrokenLayout around the
   // measured subtree so native wrapping cannot distort Range rectangles.
@@ -120,7 +121,7 @@ export function appendTextTokens(
       if (!breakable) cache.set(key, width)
     }
     tokens.push({
-      kind: breakable ? 'space' : 'text',
+      kind: kept ? 'kept' : breakable ? 'space' : 'text',
       text: part.text,
       width: part.text === '\u200b' ? 0 : width,
       node,
@@ -137,10 +138,11 @@ export function appendMeasuredTokens(
   styleFor: typeof getComputedStyle,
   writingMode: string,
   range: Range,
+  kept = false,
 ): void {
   for (const node of parent.childNodes) {
     if (node.nodeType === 3) {
-      appendTextTokens(node as Text, tokens, cache, styleFor, writingMode, range)
+      appendTextTokens(node as Text, tokens, cache, styleFor, writingMode, range, kept)
       continue
     }
     if (node.nodeType !== 1) continue
@@ -149,7 +151,16 @@ export function appendMeasuredTokens(
     if (element.tagName === 'BR') tokens.push({ kind: 'forced', text: '', width: 0, node: element })
     else if (!element.textContent) {
       tokens.push({ kind: 'atomic', text: '', width: logicalExtent(element.getBoundingClientRect(), writingMode, 'inline'), node: element })
-    } else appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
+    } else
+      appendMeasuredTokens(
+        element,
+        tokens,
+        cache,
+        styleFor,
+        writingMode,
+        range,
+        kept || element.hasAttribute('data-segnavia-keep-last-words'),
+      )
   }
 }
 

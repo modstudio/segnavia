@@ -14,10 +14,10 @@ import {
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { keepLastWords } from './keep-last-words.ts'
 import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
-
 import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
@@ -279,13 +279,37 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
   return scopes
 }
 
+function wordKeeps(sheet: MergedStyleSheet): Map<string, number> {
+  const keeps = new Map<string, number>()
+  const entries = sheet.textStyles
+  for (const [name, entry] of Object.entries(entries)) {
+    const style = flattenTextStyle(entry.value, (parent) => entries[parent]?.value)
+    if (style.kind === 'paragraph' && style.keepLastWords !== undefined) keeps.set(textStyleClass(name), style.keepLastWords)
+  }
+  return keeps
+}
+
+function applyWordKeeps(nodes: Element[], keeps: Map<string, number>): boolean {
+  let changed = false
+  for (const node of nodes) {
+    if (!headingTextBlock(node)) continue
+    const count = node.attribs['class']
+      ?.split(/\s+/)
+      .map((name) => keeps.get(name))
+      .find((value) => value !== undefined)
+    if (count !== undefined && keepLastWords(node, count)) changed = true
+  }
+  return changed
+}
+
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
   const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
   const styles = merged?.ok ? languageStyles(merged.sheet) : new Map<string, LanguageEntries>()
   const boxes = merged?.ok ? textBoxes(merged.sheet) : undefined
   const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  if (!styles.size && !boxes?.size && !deliveries?.length) return html
+  const keeps = merged?.ok ? wordKeeps(merged.sheet) : undefined
+  if (!styles.size && !boxes?.size && !deliveries?.length && !keeps?.size) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
@@ -299,5 +323,6 @@ export function applyLanguageStyles(html: string, source: Source): string {
     changed = true
   }
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
+  if (keeps?.size && applyWordKeeps(nodes, keeps)) changed = true
   return changed ? serialize(document) : html
 }

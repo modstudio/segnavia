@@ -109,6 +109,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/svg.ts',
   'packages/html/src/book/dom.ts',
   'packages/html/src/directions.ts',
+  'packages/html/src/keep-last-words.ts',
   'packages/html/src/language-styles.ts',
   'packages/html/src/resolve-edition.ts',
   'packages/html/src/sanitize.ts',
