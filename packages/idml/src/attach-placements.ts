@@ -1,14 +1,12 @@
 // Puts a spread's placements on the pages that hold them, in page coordinates.
 import type { Element } from 'domhandler'
-import { contains, pageArea, placementBounds, type SpreadPlacements } from './placements.ts'
+import { contains, onLayer, pageArea, placementBounds, type SpreadPlacements } from './placements.ts'
 import type { ReportCollector } from './report.ts'
 import type { IdmlBounds, IdmlPage, IdmlPolygon } from './types.ts'
 
 type Point = [number, number]
 type FramePlacements = SpreadPlacements['frames']
 type PolygonPlacements = SpreadPlacements['polygons']
-
-const onLayer = (layer: string | undefined) => (layer === undefined ? {} : { layer })
 
 const relativeBounds = (value: IdmlBounds, area: IdmlBounds): IdmlBounds => ({
   left: value.left - area.left,

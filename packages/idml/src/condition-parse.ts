@@ -2,17 +2,13 @@
 import { type Element, isTag } from 'domhandler'
 import type { ParsedPart } from './parse-parts.ts'
 import type { IdmlCondition, IdmlConditional, IdmlConditionSet, IdmlLayer } from './types.ts'
-import { attribute, boolAttribute, localName, propertyElements, textContent } from './xml.ts'
+import { attribute, boolAttribute, localName, propertyElements } from './xml.ts'
 
-const listItems = (element: Element): Element[] =>
-  element.children.filter((child): child is Element => isTag(child) && localName(child.name) === 'ListItem')
-
-// Each entry of `SetConditions` is a pair: the condition, then whether the set shows it.
 function setConditions(element: Element): IdmlConditionSet['conditions'] {
   const list = propertyElements(element).find((child) => localName(child.name) === 'SetConditions')
-  return (list ? listItems(list) : []).flatMap((entry) => {
-    const [id, visible] = listItems(entry).map(textContent)
-    return id ? [{ id, visible: visible !== 'false' }] : []
+  return (list?.children.filter(isTag) ?? []).flatMap((pair) => {
+    const id = localName(pair.name) === 'VisibilityPair' ? attribute(pair, 'Condition') : undefined
+    return id ? [{ id, visible: boolAttribute(pair, 'Visibility', true) }] : []
   })
 }
 
@@ -21,7 +17,8 @@ function named<Value>(parts: ParsedPart[], kind: string, read: (element: Element
     part.all.flatMap((element) => {
       if (localName(element.name) !== kind) return []
       const id = attribute(element, 'Self')
-      return id ? [read(element, id, attribute(element, 'Name') ?? id)] : []
+      const name = attribute(element, 'Name')
+      return id ? [read(element, id, name?.trim() ? name : id)] : []
     }),
   )
 }

@@ -11,6 +11,7 @@ import {
   placementBounds as bounds,
   contains,
   type FramePlacement,
+  onLayer,
   pageArea,
   type SpreadPlacements,
   spreadPlacements,
@@ -115,7 +116,7 @@ function masterFrames(frames: FramePlacement[], pageElements: Element[], pages: 
     result[index]?.push({
       id: frame.id,
       story: frame.story,
-      ...(frame.layer === undefined ? {} : { layer: frame.layer }),
+      ...onLayer(frame.layer),
       bounds: {
         left: absolute.left - area.left,
         top: absolute.top - area.top,

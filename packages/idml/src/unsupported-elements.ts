@@ -5,7 +5,22 @@ import { localName } from './xml.ts'
 export const SHAPE_ELEMENTS = ['Polygon', 'Rectangle', 'Oval', 'GraphicLine'] as const
 export const GRAPHIC_ELEMENTS = ['Image', 'PDF', 'EPS', 'ImportedPage', 'SVG'] as const
 
+// Mapped elements whose contents are read with them.
+const RESOURCE_ELEMENTS = [
+  'ParagraphStyle',
+  'CharacterStyle',
+  'TableStyle',
+  'CellStyle',
+  'Color',
+  'Section',
+  'Layer',
+  'Condition',
+  'ConditionSet',
+]
+const READ_WHOLE = new Set([...RESOURCE_ELEMENTS, 'ObjectStyle'])
+
 const MAPPED_ELEMENTS = new Set([
+  ...RESOURCE_ELEMENTS,
   'Document',
   'DocumentPreference',
   'MarginPreference',
@@ -33,38 +48,16 @@ const MAPPED_ELEMENTS = new Set([
   'TableStyleGroup',
   'RootCellStyleGroup',
   'CellStyleGroup',
-  'ParagraphStyle',
-  'CharacterStyle',
-  'TableStyle',
-  'CellStyle',
   'AnchoredObjectSetting',
-  'Color',
   'TextVariable',
   'MatchCharacterStylePreference',
   'Properties',
-  'Section',
-  'Layer',
-  'Condition',
-  'ConditionSet',
 ])
 
 function insideMappedResource(element: Element): boolean {
   let parent = element.parent
   while (parent && 'name' in parent) {
-    const name = localName(parent.name)
-    if (
-      name === 'ParagraphStyle' ||
-      name === 'CharacterStyle' ||
-      name === 'ObjectStyle' ||
-      name === 'TableStyle' ||
-      name === 'CellStyle' ||
-      name === 'Color' ||
-      name === 'Section' ||
-      name === 'Layer' ||
-      name === 'Condition' ||
-      name === 'ConditionSet'
-    )
-      return true
+    if (READ_WHOLE.has(localName(parent.name))) return true
     parent = parent.parent
   }
   return false

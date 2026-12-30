@@ -108,10 +108,13 @@ export interface SpreadPlacements {
   items: IdmlPageItem[]
 }
 
+/** The layer field of anything placed, left out where the file names none. */
+export const onLayer = (layer: string | undefined): { layer?: string } => (layer === undefined ? {} : { layer })
+
 /** A page item's layer and visibility, which a group passes to what it holds. */
 export function itemState(attributes: Record<string, string>, inherited: Omit<IdmlPageItem, 'location'>): Omit<IdmlPageItem, 'location'> {
   const layer = attributes['ItemLayer'] ?? inherited.layer
-  return { ...(layer === undefined ? {} : { layer }), hidden: inherited.hidden || attributes['Visible'] === 'false' }
+  return { ...onLayer(layer), hidden: inherited.hidden || attributes['Visible'] === 'false' }
 }
 
 function centered(box: IdmlBounds): Point {
@@ -187,15 +190,13 @@ interface PageItem {
   layer: string | undefined
 }
 
-const held = (layer: string | undefined) => (layer === undefined ? {} : { layer })
-
 function collectShape(result: SpreadPlacements, { element, name, matrix, location, group, layer }: PageItem): void {
   const box = frameBounds(element, matrix)
   const uri = linkedUri(element)
-  if (uri) result.links.push({ ...(box ? { bounds: box, center: centered(box) } : {}), uri, location, ...held(layer) })
+  if (uri) result.links.push({ ...(box ? { bounds: box, center: centered(box) } : {}), uri, location, ...onLayer(layer) })
   else if (name === 'Polygon') {
     const polygon = polygonPlacement(element, matrix, location, group ?? attribute(element, 'Self') ?? location)
-    if (polygon) result.polygons.push({ ...polygon, ...held(layer) })
+    if (polygon) result.polygons.push({ ...polygon, ...onLayer(layer) })
     else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}) })
   } else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}) })
 }
@@ -203,7 +204,7 @@ function collectShape(result: SpreadPlacements, { element, name, matrix, locatio
 function collectTerminal(result: SpreadPlacements, item: PageItem): boolean {
   if (item.name === 'TextFrame') {
     const frame = framePlacement(item.element, item.matrix, item.location)
-    if (frame) result.frames.push({ ...frame, ...held(item.layer) })
+    if (frame) result.frames.push({ ...frame, ...onLayer(item.layer) })
     return true
   }
   if ((SHAPE_ELEMENTS as readonly string[]).includes(item.name)) {

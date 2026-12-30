@@ -203,7 +203,8 @@ function tableContent(cell: IdmlTextNode, context: ParagraphRenderContext): Elem
   for (const paragraph of cell.children.filter((child) => child.name === 'ParagraphStyleRange')) {
     let current: StoryToken[] = []
     const flush = (end?: StoryToken) => {
-      output.push(mappedParagraph(paragraph, { tokens: current, end }, context, undefined))
+      const range = (end ?? current.at(-1))?.range ?? paragraph
+      output.push(mappedParagraph(range, { tokens: current, end }, context, undefined))
       current = []
     }
     for (const token of storyTokens(paragraph, context.report)) {

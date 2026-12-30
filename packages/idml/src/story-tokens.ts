@@ -4,7 +4,8 @@ import type { IdmlTextNode } from './types.ts'
 
 const OMITTED = new Set(['Rectangle', 'Group', 'Polygon', 'Footnote', 'Note'])
 const WRAPPERS = new Set(['HyperlinkTextSource', 'XMLElement', 'Change'])
-const STRUCTURE = new Set(['Story', 'ParagraphStyleRange', 'CharacterStyleRange'])
+// `HiddenText` holds the paragraph ranges of text that conditions hide, which is read like any other.
+const STRUCTURE = new Set(['Story', 'ParagraphStyleRange', 'CharacterStyleRange', 'HiddenText'])
 
 export interface StoryToken {
   /** `omitted` marks content the import leaves out, so its paragraph is not taken for an empty one. */
@@ -14,6 +15,8 @@ export interface StoryToken {
   location: string
   variable?: string | undefined
   node?: IdmlTextNode
+  /** The innermost paragraph range around the token. */
+  range?: IdmlTextNode | undefined
 }
 
 export const showsNothing = (tokens: StoryToken[]): boolean => tokens.every((token) => token.kind === 'text' && !token.text)
@@ -52,19 +55,20 @@ function reportElement(node: IdmlTextNode, report: ReportCollector): { omitted: 
 
 export function storyTokens(root: IdmlTextNode, report: ReportCollector): StoryToken[] {
   const result: StoryToken[] = []
-  const walk = (node: IdmlTextNode, character?: IdmlTextNode) => {
+  const walk = (node: IdmlTextNode, character?: IdmlTextNode, range?: IdmlTextNode) => {
     if (node.name === 'Content') {
-      if (node.children.length === 0) result.push({ kind: 'text', text: node.text ?? '', character, location: node.location })
-      else for (const child of node.children) walk(child, character)
+      if (node.children.length === 0) result.push({ kind: 'text', text: node.text ?? '', character, location: node.location, range })
+      else for (const child of node.children) walk(child, character, range)
       return
     }
     const leaf = leafToken(node, character)
-    if (leaf) result.push(leaf)
+    if (leaf) result.push({ ...leaf, range })
     if (leaf || node.name === 'Properties') return
     const { omitted, descend } = reportElement(node, report)
     if (omitted) result.push({ kind: 'omitted', location: node.location })
     const nextCharacter = node.name === 'CharacterStyleRange' ? node : character
-    if (descend) for (const child of node.children) walk(child, nextCharacter)
+    const nextRange = node.name === 'ParagraphStyleRange' ? node : range
+    if (descend) for (const child of node.children) walk(child, nextCharacter, nextRange)
   }
   walk(root)
   return result

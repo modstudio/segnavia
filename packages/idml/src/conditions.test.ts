@@ -60,32 +60,52 @@ async function imported({ design, pages, stories, master }: Fixture) {
 
 const shown = (document: Document, edition?: string) => JSON.stringify(bookFromDocument(resolveEdition(document, edition)))
 
-const pair = (id: string, visible: boolean) => `<ListItem type="list"><ListItem type="object">Condition/${id}</ListItem>
-  <ListItem type="boolean">${String(visible)}</ListItem></ListItem>`
+const conditionSet = (name: string, pairs: [string, boolean][]) => {
+  const entries = pairs.map(([id, visible]) => `<VisibilityPair Condition="Condition/${id}" Visibility="${String(visible)}" />`).join('')
+  const list = `<Properties><SetConditions>${entries}</SetConditions></Properties>`
+  return `<ConditionSet Self="ConditionSet/${name}" Name="${name}">${list}</ConditionSet>`
+}
+
+const closed = (range: string) => range.replace('</CharacterStyleRange>', '<Br/></CharacterStyleRange>')
+
+// The file wraps the text its conditions hide in a paragraph range of its own, inside a run.
+const hiddenText = (...runs: string[]) =>
+  `<CharacterStyleRange><HiddenText><ParagraphStyleRange>${runs.join('')}</ParagraphStyleRange></HiddenText></CharacterStyleRange>`
 
 test('conditions, sets and conditional text become definitions, editions and markers', async () => {
-  const set = `<ConditionSet Self="ConditionSet/s" Name="Answers"><Properties><SetConditions type="list">
-    ${pair('Teacher notes', true)}${pair('Student', false)}</SetConditions></Properties></ConditionSet>`
+  const sets = [
+    conditionSet('Answers', [
+      ['Teacher%20notes', true],
+      ['Student', false],
+    ]),
+    conditionSet('Stale', [['Gone', true]]),
+    conditionSet('Empty', []),
+  ].join('')
   const { document, report } = await imported({
-    design: `${condition('Teacher notes', false)}${condition('Student', true)}${set}`,
+    design: `${condition('Teacher notes', false)}${condition('Student', true)}<Condition Self="Condition/c" Name="  "/>${sets}`,
     pages: [frame('f', 'u', 'l')],
     stories: [
       story(
         'u',
-        `${run('always ')}${run('teacher', 'Condition/Teacher notes')}${run('pupil', 'Condition/Student')}`,
-        run('whole', 'Condition/Teacher notes'),
+        `${run('always ')}${run('teacher', 'Condition/Teacher%20notes')}${run('pupil', 'Condition/Student')}`,
+        run('whole', 'Condition/Teacher%20notes'),
         run('stray', 'Condition/Missing'),
-        run('either', 'Condition/Teacher notes Condition/Student'),
+        run('either', 'Condition/Teacher%20notes Condition/Student'),
       ),
     ],
   })
 
-  expect(document.conditions).toMatchObject([{ name: 'Teacher-notes', label: 'Teacher notes' }, { name: 'Student' }])
+  expect(document.conditions).toMatchObject([
+    { name: 'Teacher-notes', label: 'Teacher notes' },
+    { name: 'Student' },
+    { name: 'Condition/c' },
+  ])
   expect(document.editions).toMatchObject([
-    { name: 'as-exported', conditions: ['Student'] },
+    { name: 'as-exported', conditions: ['Student', 'Condition/c'] },
     { name: 'Answers', conditions: ['Teacher-notes'] },
   ])
   expect(document.defaultEdition).toBe('as-exported')
+  expect(report.unmappedFeatures['conditionSet']).toEqual(['Empty', 'Stale'])
   const exported = shown(document)
   for (const kept of ['always', 'pupil', 'stray', 'either']) expect(exported).toContain(kept)
   expect(exported).not.toContain('teacher')
@@ -96,7 +116,7 @@ test('conditions, sets and conditional text become definitions, editions and mar
   expect(answers).not.toContain('pupil')
   // A wholly conditional paragraph leaves no empty block behind.
   expect(exported.match(/<p/g)).toHaveLength(3)
-  expect(Object.keys(report.unknownConditions)).toEqual(['Missing'])
+  expect(Object.keys(report.unknownConditions)).toEqual(['Gone', 'Missing'])
   expect(report.unknownConditions['Missing']?.join()).toContain('Story_u')
   expect(report.unsupportedOverrideProperties).toEqual({})
   expect(Object.keys(report.unsupportedElements)).toEqual(['Preferences'])
@@ -149,4 +169,57 @@ test('a file with no conditions and no hidden layer declares none', async () => 
   expect(document.defaultEdition).toBeUndefined()
   expect(JSON.stringify(document)).not.toContain('data-segnavia-condition')
   expect(Object.keys(report.unsupportedElements)).toEqual(['Preferences'])
+})
+
+test('text hidden by a condition is read from its wrapper and left out of the default edition', async () => {
+  const ranges = [
+    run('before '),
+    hiddenText(run('aside ', 'Condition/Web')),
+    closed(run('after')),
+    hiddenText(closed(run('appendix', 'Condition/Web'))),
+    run('last'),
+  ]
+  const { document, report } = await imported({
+    design: condition('Web', false),
+    pages: [frame('f', 'u', 'l')],
+    stories: [
+      { name: 'Stories/Story_u.xml', content: `<Story Self="u"><ParagraphStyleRange>${ranges.join('')}</ParagraphStyleRange></Story>` },
+    ],
+  })
+
+  const exported = shown(document)
+  for (const kept of ['before', 'after', 'last']) expect(exported).toContain(kept)
+  expect(exported).not.toContain('aside')
+  expect(exported).not.toContain('appendix')
+  expect(exported.match(/<p[ >]/g)).toHaveLength(2)
+  expect(JSON.stringify(document)).toContain('aside')
+  expect(JSON.stringify(document)).toContain('appendix')
+  expect(Object.keys(report.unsupportedElements)).toEqual(['Preferences'])
+})
+
+test('an anchored frame on a hidden layer is left out of the default edition', async () => {
+  const anchored = `<CharacterStyleRange><TextFrame Self="t" ParentStory="box" ItemLayer="h"><PathGeometry>
+    <PathPointType Anchor="0 0"/><PathPointType Anchor="100 20"/></PathGeometry></TextFrame></CharacterStyleRange>`
+  const { document } = await imported({
+    design: `${layer('l', 'Layer 1', true)}${layer('h', 'Draft', false)}`,
+    pages: [frame('f', 'u', 'l')],
+    stories: [story('u', `${run('body ')}${anchored}`), story('box', run('boxed'))],
+  })
+
+  expect(shown(document)).toContain('body')
+  expect(shown(document)).not.toContain('boxed')
+  expect(JSON.stringify(document)).toContain('boxed')
+})
+
+test('a hidden story leading a title block leaves the block shown', async () => {
+  const { document } = await imported({
+    design: `${layer('l', 'Layer 1', true)}${layer('h', 'Draft', false)}`,
+    pages: [frame('a', 'long', 'h', { top: 300, height: 400 }) + frame('b', 'head', 'l')],
+    stories: [story('long', run('a long draft that nobody sees')), story('head', run('title'))],
+  })
+
+  const exported = shown(document)
+  expect(exported).toContain('idml-title-block')
+  expect(exported).toContain('title')
+  expect(exported).not.toContain('nobody sees')
 })

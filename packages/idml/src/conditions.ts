@@ -28,6 +28,17 @@ function unique(wanted: string, taken: Set<string>): string {
   return name
 }
 
+// A reference may percent-encode the spaces of a name. A malformed escape is read as written.
+function decoded(reference: string): string {
+  try {
+    return decodeURIComponent(reference)
+  } catch {
+    return reference
+  }
+}
+
+const conditionName = (reference: string): string => reference.replace(/^Condition\//, '')
+
 interface Definition {
   name: string
   label: string
@@ -61,19 +72,16 @@ export class ConditionMapper {
    * is shown, so it takes none.
    */
   applied(value: string | undefined, location: string): string[] {
-    // References are separated by spaces, which a condition's own name may also hold.
-    const references = value?.trim() ? value.trim().split(/\s+(?=Condition\/)/) : []
-    const names: string[] = []
-    let unknown = false
-    for (const reference of references) {
-      const found = this.conditions.get(reference)
-      if (found) names.push(found.name)
-      else {
-        unknown = true
-        this.report.unknownCondition(reference.replace(/^Condition\//, ''), location)
-      }
-    }
-    return unknown ? [] : names
+    const found = (value?.split(/\s+/) ?? []).filter(Boolean).map((token) => this.condition(token, location))
+    return found.every((name) => name !== undefined) ? found : []
+  }
+
+  // The name a reference's condition takes, reporting a reference the file does not define.
+  private condition(reference: string, location: string): string | undefined {
+    const id = decoded(reference)
+    const found = this.conditions.get(id)
+    if (!found) this.report.unknownCondition(conditionName(id), location)
+    return found?.name
   }
 
   layer(id: string | undefined): string[] {
@@ -105,24 +113,32 @@ export class ConditionMapper {
   }
 
   definitions(): Pick<DocumentInput, 'conditions' | 'editions' | 'defaultEdition'> {
+    const sets = this.setEditions()
     const all = [...this.conditions.values(), ...this.hiddenLayers.values()]
     if (all.length === 0) return {}
-    const taken = new Set<string>([AS_EXPORTED])
-    const sets = this.source.conditionSets.map((set) => ({
-      type: 'edition' as const,
-      name: unique(set.name, taken),
-      conditions: set.conditions.flatMap(({ id, visible }) => {
-        const found = this.conditions.get(id)
-        if (!found) this.report.unknownCondition(id.replace(/^Condition\//, ''), set.id)
-        return found && visible ? [found.name] : []
-      }),
-    }))
     const shown = all.filter((condition) => condition.visible).map((condition) => condition.name)
     return {
       conditions: all.map(({ name, label }) => ({ type: 'condition' as const, name, ...(name === label ? {} : { label }) })),
       editions: [{ type: 'edition', name: AS_EXPORTED, conditions: shown }, ...sets],
       defaultEdition: AS_EXPORTED,
     }
+  }
+
+  // A set that names no condition of the file would be an edition that selects nothing.
+  private setEditions(): NonNullable<DocumentInput['editions']> {
+    const taken = new Set<string>([AS_EXPORTED])
+    return this.source.conditionSets.flatMap((set) => {
+      const entries = set.conditions.flatMap(({ id, visible }) => {
+        const name = this.condition(id, set.id)
+        return name === undefined ? [] : [{ name, visible }]
+      })
+      if (entries.length === 0) {
+        this.report.unmappedFeature('conditionSet', set.name)
+        return []
+      }
+      const conditions = entries.filter((entry) => entry.visible).map((entry) => entry.name)
+      return [{ type: 'edition' as const, name: unique(set.name, taken), conditions }]
+    })
   }
 }
 

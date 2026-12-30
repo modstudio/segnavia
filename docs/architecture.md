@@ -234,7 +234,11 @@ the file's visibility and holds every condition visible when it was exported,
 so no hidden layer's. A condition name holds no space, because a marker in HTML
 lists names between spaces: each run of spaces becomes a hyphen, a collision
 takes a numeric suffix, and the definition's `label` keeps the file's name.
-Conditional text carries its conditions on its run, and a paragraph whose
+A condition reference in the text is
+percent-decoded, and the text the file wraps as hidden is read and kept like any
+other. A condition set that names no condition of the file makes no edition and
+is reported under `unmappedFeatures.conditionSet`. Conditional text carries its
+conditions on its run, and a paragraph whose
 content and closing break are all conditional carries them itself, so it leaves
 no empty block; an empty conditional paragraph is kept. A chapter whose frames
 are all on hidden layers carries their conditions on its section, or on its text

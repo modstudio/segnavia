@@ -1,4 +1,5 @@
 // Turns each body story into the chapter it becomes.
+import { CONDITION_ATTRIBUTE } from '@segnavia/format'
 import { parseDocument } from '@segnavia/html'
 import type { ImportedChapter } from './chapter-entries.ts'
 import { chapterParents, documentPages, type PageUse } from './chapter-parents.ts'
@@ -9,8 +10,9 @@ import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
 
 // Variables and conditions are declared on the whole document, so a chapter's own parse must not read them.
-const DECLARED_ELSEWHERE = /\bdata-(variable|segnavia-condition)=/g
-const DEFERRED = /\bdata-idml-(variable|segnavia-condition)=/g
+const DECLARED = ['data-variable', CONDITION_ATTRIBUTE].map((name) => name.slice('data-'.length)).join('|')
+const DECLARED_ELSEWHERE = new RegExp(`\\bdata-(${DECLARED})=`, 'g')
+const DEFERRED = new RegExp(`\\bdata-idml-(${DECLARED})=`, 'g')
 
 interface ChapterContext {
   model: IdmlModel
