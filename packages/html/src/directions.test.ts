@@ -144,3 +144,15 @@ test('leaves marked directions where they are in a flow arrangement', () => {
   expect(nodes.map((node) => node.attribs['style']).filter(Boolean)).toEqual([])
   expect(nodes[0]?.attribs['class']).toBe('segnavia-style-detail')
 })
+
+test('a picture marker is centred on its line and takes a baseline shift either way', () => {
+  const style = (extra: { baselineShift?: { value: number; unit: 'pt' } }) => {
+    const marker = { src: 'data:image/png;base64,AA==', alt: 'A flag', height: { value: 6, unit: 'pt' }, ...extra }
+    const document = Document.parse({ ...input(item('do', 'Read')), directionTypes: [{ name: 'do', marker }] })
+    return rendered(document).find((node) => node.name === 'img')?.attribs['style']
+  }
+  expect(style({})).toContain('margin-block-start:max(0px,calc((1lh - 6pt) / 2))')
+  expect(style({})).not.toContain('position:relative')
+  expect(style({ baselineShift: { value: 2, unit: 'pt' } })).toContain('inset-block-end:2pt')
+  expect(style({ baselineShift: { value: -2, unit: 'pt' } })).toContain('inset-block-end:-2pt')
+})

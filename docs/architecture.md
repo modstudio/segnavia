@@ -2924,7 +2924,9 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    A marker can be text or a picture with `src`, a non-empty `alt` description
    and optional `height`, which must be above zero. The image follows the document's image policy and
    keeps its orientation, colors and aspect ratio. Its default height is one
-   line of the direction.
+   line of the direction, and a shorter picture is centred on that line. An
+   optional `baselineShift` moves the picture up, or down when negative,
+   without moving text or changing the line height.
    Blocks take their direction from their own direction, language or the Document.
 
    `directionLayout.arrangement` says whether the library arranges marked

@@ -7,6 +7,7 @@ import { refineLibraryNames } from './library-names.ts'
 import { Dimension, HexColor, TokenReference } from './style-sheet.ts'
 
 const PictureMarker = closedObject({
+  baselineShift: Dimension.optional(),
   src: z.string().trim().min(1),
   alt: z.string().trim().min(1),
   height: Dimension.refine(({ value }) => value > 0, {

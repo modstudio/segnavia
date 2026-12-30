@@ -22,10 +22,15 @@ function directionMarker(marker: NonNullable<Declaration['marker']>, source: Sou
   if (typeof marker === 'string') {
     return element('bdi', { ...attrs, dir: entryDirection(source.settings ?? {}, marker) }, [text(marker)])
   }
-  const { src, alt, height } = marker
+  const { src, alt, height, baselineShift } = marker
   const size = height ? `${String(height.value)}${height.unit}` : '1lh'
+  // A margin centres a short picture on its line; a relative offset moves it without moving the line.
+  const centre = `margin-block-start:max(0px,calc((1lh - ${size}) / 2))!important`
+  const lift = baselineShift ? `${String(baselineShift.value)}${baselineShift.unit}` : undefined
+  const shift = lift ? `;position:relative!important;inset-block-end:${lift}!important` : ''
   const effects = 'transform:none!important;filter:none!important'
-  const style = `display:inline!important;block-size:${size}!important;inline-size:auto!important;vertical-align:top!important;${effects}`
+  const box = `display:inline!important;block-size:${size}!important;inline-size:auto!important`
+  const style = `${box};vertical-align:top!important;${centre};${effects}${shift}`
   return element('bdi', attrs, [element('img', { src, alt, style }, [])])
 }
 
