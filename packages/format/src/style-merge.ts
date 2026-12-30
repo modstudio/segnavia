@@ -126,10 +126,28 @@ function validateBorder(sheet: MergedStyleSheet, path: string, border: TextStyle
   )
 }
 
+function validateBoxTokens(sheet: MergedStyleSheet, path: string, style: TextStyle) {
+  const sizes = { padding: style.padding, 'border.width': style.border?.width, 'border.radius': style.border?.radius }
+  for (const [field, size] of Object.entries(sizes)) {
+    const token = tokenReference(size)
+    if (token === undefined || (sheet.tokens.dimensions[token]?.value.value ?? 0) >= 0) continue
+    return refusal(
+      `${path}.${field}.token`,
+      `${JSON.stringify(token)} is negative and a box size cannot be`,
+      'use a token of zero or more, or a literal value',
+    )
+  }
+  return undefined
+}
+
+function validateTextBox(sheet: MergedStyleSheet, path: string, style: TextStyle) {
+  return validateTokens(sheet, path, style) ?? validateBorder(sheet, path, style.border) ?? validateBoxTokens(sheet, path, style)
+}
+
 function validateStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     const path = `textStyles.${name}`
-    const invalid = validateTokens(sheet, path, entry.value) ?? validateBorder(sheet, path, entry.value.border)
+    const invalid = validateTextBox(sheet, path, entry.value)
     if (invalid) return invalid
     if (!entry.value.languages) continue
     const flattened = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
