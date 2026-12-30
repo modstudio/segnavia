@@ -23,7 +23,7 @@ function directionMarker(marker: NonNullable<Declaration['marker']>, source: Sou
   const { src, alt, height } = marker
   const size = height ? `${String(height.value)}${height.unit}` : '1lh'
   const effects = 'transform:none!important;filter:none!important'
-  const style = `display:inline!important;block-size:${size}!important;inline-size:auto!important;${effects}`
+  const style = `display:inline!important;block-size:${size}!important;inline-size:auto!important;vertical-align:top!important;${effects}`
   return element('bdi', attrs, [element('img', { src, alt, style }, [])])
 }
 
