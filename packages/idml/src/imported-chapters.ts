@@ -5,7 +5,6 @@ import type { ImportedChapter } from './chapter-entries.ts'
 import { chapterParents, documentPages, type PageUse } from './chapter-parents.ts'
 import { chapterTitle } from './chapter-titles.ts'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
-import type { IdmlConversion } from './conversion.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
 import type { OpenerMapping } from './openers.ts'
@@ -25,7 +24,7 @@ interface ChapterContext {
   newId: () => string
   conditions: ConditionMapper
   openers: OpenerMapping
-  conversion?: IdmlConversion | undefined
+  titleStyle: string | undefined
 }
 
 function identified(html: string, newId: () => string): string {
@@ -37,9 +36,9 @@ function identified(html: string, newId: () => string): string {
 }
 
 export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlResult }[], context: ChapterContext): ImportedChapter[] {
-  const { model, storyPages, masters, report, newId, conditions, openers, conversion } = context
+  const { model, storyPages, masters, report, newId, conditions, openers, titleStyle } = context
   const { blocks } = openers
-  const titleOf = chapterTitle(model, conversion?.answers.chapterTitles?.paragraphStyle, openers.headers)
+  const titleOf = chapterTitle(model, titleStyle, openers.headers)
   const frames = documentPages(model).flatMap((page) => page.bodyFrames ?? [])
   return stories.map(({ story, mapped }) => {
     const parentRules = chapterParents(story.id, model, storyPages, masters, report)

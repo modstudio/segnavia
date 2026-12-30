@@ -1,3 +1,4 @@
+import { answerShapes } from './conversion-answers.ts'
 import type {
   IdmlAnswers,
   IdmlCandidate,
@@ -36,7 +37,7 @@ export function idmlPreview(
 }
 
 function partCount(candidate: IdmlCandidate): number {
-  return candidate.preview.parts.length
+  return candidate.preview?.parts.length ?? 0
 }
 
 function structuralPartCandidates(findings: IdmlFindings, storyFirstPages: StoryFirstPage[], stories: PartModelStories): IdmlCandidate[] {
@@ -89,8 +90,6 @@ function titleCandidates(
   ]
 }
 
-const accepts = { parts: 'pages', titles: 'titles', chapterTitles: 'paragraphStyle' } as const
-
 function partQuestions(
   findings: IdmlFindings,
   storyFirstPages: StoryFirstPage[],
@@ -109,7 +108,7 @@ function partQuestions(
           { label: 'Choose opener pages', preview: { parts: [], untitled: 0 } },
           { answer: { none: true }, label: 'Keep the book flat', preview: { parts: [], untitled: 0 } },
         ],
-        accepts: accepts.parts,
+        accepts: answerShapes.parts.accepts,
       },
     ]
   }
@@ -119,7 +118,7 @@ function partQuestions(
       id: 'titles',
       prompt: 'How should the imported parts be titled?',
       candidates: titleCandidates(findings, storyFirstPages, answers.parts, stories),
-      accepts: accepts.titles,
+      accepts: answerShapes.titles.accepts,
     },
   ]
 }
@@ -131,7 +130,6 @@ function chapterTitleQuestions(findings: IdmlFindings, answers: IdmlAnswers): Id
     .map((style) => ({
       answer: { paragraphStyle: style.name },
       label: `Paragraph style ${style.name} (on ${String(style.pages.length)} pages)`,
-      preview: { parts: [], untitled: 0 },
     }))
   if (candidates.length === 0) return []
   return [
@@ -139,7 +137,7 @@ function chapterTitleQuestions(findings: IdmlFindings, answers: IdmlAnswers): Id
       id: 'chapterTitles',
       prompt: 'Which paragraph style titles chapters?',
       candidates,
-      accepts: accepts.chapterTitles,
+      accepts: answerShapes.chapterTitles.accepts,
       optional: true,
     },
   ]

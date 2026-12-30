@@ -9,6 +9,7 @@ import {
   type RecordFacts,
   type RunText,
   type SectionNumbering,
+  sectionLabel,
   type TemplatedSection,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isText } from 'domhandler'
@@ -21,7 +22,7 @@ import { sourceAttributeIssues } from '../source-attributes.ts'
 import { type BookFlowPageGeometry, flowPageStyle } from './book-flow.ts'
 import { headingContent } from './book-heading-content.ts'
 import { encodedPartNumbers } from './book-part-values.ts'
-import { sectionHeading, sectionLabel } from './book-section-heading.ts'
+import { sectionHeading } from './book-section-heading.ts'
 import { element, linkChildren, plainHeadingText } from './dom.ts'
 import type { BookBuild, BookHeading, BookSectionInfo } from './types.ts'
 
@@ -177,10 +178,6 @@ export function collectHeadings(children: ChildNode[], sectionId: string, depth:
   })
 }
 
-function heldHeadings(children: ChildNode[], sectionId: string, depth: number): BookHeading[] {
-  return collectHeadings(children, sectionId, depth, 1)
-}
-
 export function designedSection(
   entry: DesignedSection,
   id: string,
@@ -205,7 +202,7 @@ export function designedSection(
   const firstRecto = entry.opens !== 'verso'
   const holders = entry.pages.map((page, offset) => {
     const document = parse(page.html)
-    headings.push(...heldHeadings(document.children, id, depth))
+    headings.push(...collectHeadings(document.children, id, depth, 1))
     return build === 'flow' && geometry
       ? flowPage(offset + 1, 'designed', document.children, geometry, offset % 2 === 0 ? firstRecto : !firstRecto)
       : element('div', { 'data-segnavia-designed-page': String(offset + 1), hidden: '' }, document.children)
@@ -343,7 +340,7 @@ export function templatedSection(
     const regionChildren = new Map<string, ChildNode[]>()
     const regions = Object.entries(page.regions).map(([region, html]) => {
       const document = parse(html)
-      headings.push(...heldHeadings(document.children, id, depth))
+      headings.push(...collectHeadings(document.children, id, depth, 1))
       regionChildren.set(region, document.children)
       return element('div', { 'data-region': region, hidden: '' }, document.children)
     })

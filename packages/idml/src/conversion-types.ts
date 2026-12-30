@@ -38,7 +38,8 @@ export interface IdmlPreview {
 export interface IdmlCandidate {
   answer?: IdmlAnswer
   label: string
-  preview: IdmlPreview
+  /** The parts the answer would produce; absent where the answer makes no parts. */
+  preview?: IdmlPreview
 }
 export interface IdmlQuestion {
   id: 'parts' | 'titles' | 'chapterTitles'

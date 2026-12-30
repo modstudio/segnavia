@@ -225,7 +225,7 @@ test('maps RTL master heads, chapter parents, variables, unmapped items, and no-
   } catch (error) {
     refusal = error instanceof Error ? error.message : String(error)
   }
-  expect(refusal).toContain('the flow 1 flow')
+  expect(refusal).toContain('the flow 1 uses parent pages')
   expect(refusal).toContain('idml-h-haggadah-recto')
   expect(refusal).toContain('idml-h-haggadah-verso')
   expect(refusal).toContain('different text widths')

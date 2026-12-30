@@ -3,6 +3,7 @@ import { sameBookPageGeometry } from './book-page-geometry.ts'
 import type { BookOpens } from './book-section.ts'
 import type { SectionNumbering } from './folio.ts'
 import type { ParentRules } from './parent-rules.ts'
+import { sectionLabel } from './text-run.ts'
 
 export interface SectionOpensFact {
   id: string
@@ -24,10 +25,6 @@ export interface SectionOpensIssue {
 }
 
 export const CONTINUE_OPENS_REMEDY = 'use another opens value to clear this refusal'
-
-function label(section: SectionOpensFact): string {
-  return section.title ?? section.id
-}
 
 function subject(section: SectionOpensFact): string {
   return section.subject ?? 'Section'
@@ -67,7 +64,7 @@ export function sectionOpensIssues(sections: readonly SectionOpensFact[]): Secti
     const before = previous.get(section.sequence)
     previous.set(section.sequence, section)
     if (section.opens !== 'continue') continue
-    const name = label(section)
+    const name = sectionLabel(section.title, section.id)
     const opensIssue = continuityIssue(section, before, name)
     if (opensIssue !== undefined) issues.push(opensIssue)
     if (section.numbering !== undefined) {

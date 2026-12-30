@@ -1,4 +1,4 @@
-import { type Book, plainText, type RunText, resolveDirection } from '@segnavia/format'
+import { type Book, hasText, plainText, type RunText, resolveDirection } from '@segnavia/format'
 import type { ChildNode } from 'domhandler'
 import { element } from './dom.ts'
 import type { CollectedNotes } from './notes.ts'
@@ -6,7 +6,7 @@ import { runTextNodes } from './run-nodes.ts'
 
 // An untitled chapter leaves its scope heading blank, which would print as an empty line.
 function titled(heading: RunText | undefined): RunText | undefined {
-  return plainText(heading)?.trim() ? heading : undefined
+  return hasText(heading) ? heading : undefined
 }
 
 export function noteRunNodes(book: Book, notes: CollectedNotes): ChildNode[] {

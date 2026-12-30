@@ -39,14 +39,16 @@ function validStyle(value: unknown): boolean {
   return record(value) && Object.keys(value).length === 1 && typeof value['paragraphStyle'] === 'string'
 }
 
-const answerShapes = {
+/** What answers each question: the value its candidates and free input take, and how that is checked. */
+export const answerShapes = {
   parts: {
+    accepts: 'pages',
     valid: validParts,
     accepted: '{ master: string }, { paragraphStyle: string }, { section: true }, { pages: non-empty string[] }, { none: true }',
   },
-  titles: { valid: validTitles, accepted: '{ paragraphStyle: string }, { firstParagraph: true }, { list: string[] }' },
-  chapterTitles: { valid: validStyle, accepted: '{ paragraphStyle: string }' },
-}
+  titles: { accepts: 'titles', valid: validTitles, accepted: '{ paragraphStyle: string }, { firstParagraph: true }, { list: string[] }' },
+  chapterTitles: { accepts: 'paragraphStyle', valid: validStyle, accepted: '{ paragraphStyle: string }' },
+} as const
 
 function validateAnswerShape(value: unknown): asserts value is IdmlAnswers {
   if (!record(value) || Object.keys(value).some((key) => !Object.hasOwn(answerShapes, key))) {
@@ -74,12 +76,7 @@ const markerValidators: Record<MarkerKind, (findings: IdmlFindings, marker: Idml
       )
   },
   paragraphStyle: (findings, marker) => {
-    const name = 'paragraphStyle' in marker ? marker.paragraphStyle : ''
-    if (!findings.paragraphStyles.some((style) => style.name === name))
-      throw refusal(
-        `the IDML has no paragraph style named ${JSON.stringify(name)}; it has ${list(findings.paragraphStyles.map((style) => style.name))}`,
-        'answer parts with a paragraph style the file holds',
-      )
+    requireParagraphStyle(findings, 'parts', 'paragraphStyle' in marker ? marker.paragraphStyle : '')
   },
   section: (findings) => {
     if (findings.sections.length === 0) throw refusal('the IDML has no sections', 'choose a parts marker the file holds')

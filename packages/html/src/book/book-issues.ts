@@ -1,8 +1,8 @@
+import { sectionLabel } from '@segnavia/format'
 import type { Element } from 'domhandler'
 import { elements } from '../sanitize.ts'
 import type { BuiltSection } from './book-held.ts'
 import { pageReferenceNodes, pageReferenceTarget } from './book-page-reference.ts'
-import { sectionLabel } from './book-section-heading.ts'
 import type { BookHeading, BookSectionInfo } from './types.ts'
 
 function sectionIds(section: BuiltSection): string[] {

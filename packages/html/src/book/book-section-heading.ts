@@ -1,4 +1,4 @@
-import { DEFAULT_HEADING_LISTING, plainText, type RunText } from '@segnavia/format'
+import { DEFAULT_HEADING_LISTING, hasText, type RunText } from '@segnavia/format'
 import type { BookHeading } from './types.ts'
 
 /** A section's own entry in the contents and outline: none where its label is blank. */
@@ -7,7 +7,7 @@ export function sectionHeading(
   id: string,
   number?: string,
 ): BookHeading[] {
-  if (!plainText(entry.contentsLabel ?? entry.title).trim()) return []
+  if (!hasText(entry.contentsLabel ?? entry.title)) return []
   return [
     {
       id,
@@ -21,10 +21,4 @@ export function sectionHeading(
       listed: DEFAULT_HEADING_LISTING,
     },
   ]
-}
-
-/** How a message names a section: by its title, or by its id where the title says nothing. */
-export function sectionLabel(title: string | undefined, id: string): string {
-  const label = title?.trim()
-  return label === undefined || label === '' ? id : label
 }

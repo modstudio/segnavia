@@ -2,6 +2,7 @@ import {
   type Book,
   type BookSectionEntry,
   DEFAULT_HEADING_LISTING,
+  hasText,
   isPart,
   plainText,
   type RunText,
@@ -85,7 +86,7 @@ function addPartOpening(
 
 function addPartHeading(sectionEntry: BookSectionEntry, build: DocumentBuild, id: string): void {
   const entry = sectionEntry.entry
-  if (!isPart(entry) || !entry.contents || entry.title === undefined) return
+  if (!isPart(entry) || !entry.contents || entry.title === undefined || !hasText(entry.contentsLabel ?? entry.title)) return
   const number = build.structureNumbers.get(id)?.text
   const heading = {
     level: 1,

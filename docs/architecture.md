@@ -212,10 +212,10 @@ lists the master frames that became a folio or a running-head template.
 
 A chapter has the title the file sets in the paragraph style the host names,
 never one made from the file's internal ids. It is the plain text of the first
-paragraph in that style, read from the headers its title block claims, from the
+paragraph in that style that carries text, read from the headers its title block claims, from the
 top, and then from its own flow; the paragraph stays where it is. Without an
-answer or such a paragraph the chapter's title is blank, and a section with a
-blank label has no contents or outline entry.
+answer or such a paragraph the chapter's title is blank, and a section or part
+with a blank label has no contents or outline entry.
 
 IDML sections become the book's numbering divisions. The body begins at the
 first section that restarts the count in a system of higher rank than the
@@ -265,8 +265,9 @@ layer declares no conditions, editions or default edition.
 IDML conversion is inspect-then-convert. `inspectIdml(bytes, answers?)` returns
 plain JSON findings for pages, applied masters, sections and paragraph-style
 page use, plus the still-open conversion questions. A question has an `id`, a
-plain-language prompt and candidate answers computed from the file; every
-candidate previews the parts, titles and chapter counts it produces. The host
+plain-language prompt and candidate answers computed from the file; a parts or
+titles candidate previews the parts, titles and chapter counts it produces, and
+a `chapterTitles` candidate, which changes no part, has no preview. The host
 may answer the `parts` question with a master, paragraph style, sections, an
 explicit opener-page list or `none`, then answer the dependent `titles`
 question with a paragraph style, each opener's first paragraph or a title list.

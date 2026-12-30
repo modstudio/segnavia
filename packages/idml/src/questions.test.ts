@@ -36,7 +36,7 @@ test('builds sorted parts candidates with exact previews and collapses duplicate
     'Choose opener pages',
     'Keep the book flat',
   ])
-  expect(question?.candidates[0]?.preview.parts.map((part) => part.openerPage)).toEqual(['1', '2'])
+  expect(question?.candidates[0]?.preview?.parts.map((part) => part.openerPage)).toEqual(['1', '2'])
 })
 
 test('asks titles only after a non-flat parts answer', () => {
@@ -48,7 +48,7 @@ test('asks titles only after a non-flat parts answer', () => {
     'First paragraph on each opener',
     'Host-supplied titles',
   ])
-  expect(question?.candidates[0]?.preview.untitled).toBe(0)
+  expect(question?.candidates[0]?.preview?.untitled).toBe(0)
 })
 
 test('reports untitled opener locations and distinguishes first-paragraph titles', () => {
