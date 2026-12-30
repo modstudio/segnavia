@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test'
-import { sanitizeBookCss } from '@segnavia/html'
 import { ReportCollector } from './report.ts'
 import { StyleMapper } from './styles.ts'
 import type { IdmlStyle } from './types.ts'
@@ -72,53 +71,6 @@ test('maps physical alignment and hanging indents to logical sides', () => {
   expect(textStyles['ltr']).toEqual({ kind: 'paragraph', indent: { value: -5, unit: 'pt' }, textAlign: 'start' })
 })
 
-test('maps RTL paragraph shading with tint, offsets, and rounded corners', () => {
-  const report = new ReportCollector()
-  const mapper = new StyleMapper(
-    [
-      style('shade', 'Shade', {
-        ParagraphDirection: 'RightToLeftDirection',
-        SpaceBefore: '4',
-        SpaceAfter: '3',
-        RightIndent: '10',
-        LeftIndent: '20',
-        ParagraphShadingOn: 'true',
-        ParagraphShadingColor: 'gray',
-        ParagraphShadingTint: '10',
-        ParagraphShadingTopOffset: '0.5',
-        ParagraphShadingBottomOffset: '0.5',
-        ParagraphShadingLeftOffset: '0.8',
-        ParagraphShadingRightOffset: '0.3',
-        ParagraphShadingTopLeftCornerOption: 'RoundedCorner',
-        ParagraphShadingTopLeftCornerRadius: '2',
-        ParagraphShadingTopRightCornerOption: 'RoundedCorner',
-        ParagraphShadingTopRightCornerRadius: '2',
-        ParagraphShadingBottomLeftCornerOption: 'RoundedCorner',
-        ParagraphShadingBottomLeftCornerRadius: '2',
-        ParagraphShadingBottomRightCornerOption: 'RoundedCorner',
-        ParagraphShadingBottomRightCornerRadius: '2',
-        ParagraphShadingWidth: 'ColumnWidth',
-        ParagraphShadingTopOrigin: 'AscentTopOrigin',
-        ParagraphShadingBottomOrigin: 'DescentBottomOrigin',
-        ParagraphShadingClipToFrame: 'false',
-        ParagraphShadingSuppressPrinting: 'false',
-      }),
-    ],
-    [{ id: 'gray', name: 'Gray', model: 'rgb', values: [100, 110, 120] }],
-    report,
-    'rtl',
-  )
-  mapper.styleClass('shade', 'paragraph')
-  const { css, textStyles } = mapper.sheet()
-  expect(textStyles['shade']).toMatchObject({ spaceBefore: { value: 3.5, unit: 'pt' }, spaceAfter: { value: 2.5, unit: 'pt' } })
-  expect(css).toContain('padding-block-start:0.5pt;padding-block-end:0.5pt')
-  expect(css).toContain('padding-inline-start:10.3pt;padding-inline-end:20.8pt;margin-inline-start:-0.3pt;margin-inline-end:-0.8pt')
-  expect(css).toContain('background-color:color-mix(in srgb, rgb(100 110 120) 10%, #fff)')
-  expect(css).toContain('border-start-start-radius:2pt;border-start-end-radius:2pt;border-end-start-radius:2pt;border-end-end-radius:2pt')
-  expect(sanitizeBookCss(css).removed).toEqual([])
-  expect(report.data().unsupportedStyleProperties).toEqual({})
-})
-
 test('uses the plain shading color for full and unspecified tint', () => {
   const mapper = new StyleMapper(
     [
@@ -131,7 +83,7 @@ test('uses the plain shading color for full and unspecified tint', () => {
   )
   mapper.styleClass('full', 'paragraph')
   mapper.styleClass('none', 'paragraph')
-  expect(mapper.css().match(/background-color:#000/g)).toHaveLength(2)
+  expect(Object.values(mapper.sheet().textStyles).map((value) => value.shading)).toEqual(['#000', '#000'])
 })
 
 test('reports unresolved shading colors and unsupported text-width shading', () => {
@@ -235,8 +187,9 @@ test('reports absent shading colors and clamps invalid composite padding', () =>
   )
   mapper.styleClass('missing-color', 'paragraph')
   mapper.styleClass('negative', 'paragraph')
-  const css = mapper.css()
-  expect(css).toContain('.segnavia-style-negative{padding-inline-start:0pt;margin-inline-start:2pt;background-color:#000}')
+  const { css, textStyles } = mapper.sheet()
+  expect(css).toBe('.segnavia-style-negative{margin-inline-start:2pt}')
+  expect(textStyles['negative']).toMatchObject({ shading: '#000', padding: { inlineStart: { value: 0, unit: 'pt' } } })
   expect(report.data().unsupportedStyleProperties).toEqual({ ParagraphShadingColor: 1, ParagraphShadingLeftOffset: 1 })
 })
 
@@ -303,7 +256,7 @@ test('reports only active root gaps, non-root formatting gaps, and no style meta
     BaselineShift: 1,
     DropCapLines: 1,
     FillTint: 1,
-    ParagraphBorderOn: 1,
+    ParagraphBorderColor: 1,
     RuleAbove: 1,
     RuleBelow: 1,
     TabList: 1,

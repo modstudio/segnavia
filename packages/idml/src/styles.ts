@@ -1,5 +1,6 @@
 import type { TextDirection, TextStyle } from '@segnavia/format'
 import { textStyleClass } from '@segnavia/html'
+import { type BoxOverride, boxOverride } from './box-overrides.ts'
 import { resolvedCompositionProperties } from './composition-style.ts'
 import { type FontMapper, faceDeclarations } from './fonts.ts'
 import { namedStyleFacts } from './named-styles.ts'
@@ -7,7 +8,7 @@ import { ReportCollector } from './report.ts'
 import { basedOnChain, findStyle } from './style-chain.ts'
 import { type FontDeclarations, idmlDeclarations } from './style-declarations.ts'
 import { isNamedStyle, repairInheritance } from './style-inheritance.ts'
-import { consumesStyleProperty, STYLE_PROPERTY_MAPPINGS, stylePropertyMapping } from './style-mappings.ts'
+import { consumesStyleProperty, stylePropertyMapping } from './style-mappings.ts'
 import { reportableStyleProperties } from './style-property-report.ts'
 import { styleSlugs } from './style-slug.ts'
 import { type SplitStyle, splitStyles } from './text-style-fields.ts'
@@ -69,29 +70,6 @@ function resolvedFontProperties(changed: Record<string, string>, resolved: Recor
   }
 }
 
-const PARAGRAPH_BOX_PROPERTIES = [
-  'SpaceBefore',
-  'SpaceAfter',
-  'LeftIndent',
-  'RightIndent',
-  ...Object.keys(STYLE_PROPERTY_MAPPINGS).filter((name) => name.startsWith('ParagraphShading')),
-]
-
-function paragraphBoxOverrideProperties(
-  changed: Record<string, string>,
-  resolved: Record<string, string>,
-  base: Record<string, string>,
-): Record<string, string> {
-  const touchesBox = Object.keys(changed).some((name) => PARAGRAPH_BOX_PROPERTIES.includes(name))
-  const hasShading = [base.ParagraphShadingOn, resolved.ParagraphShadingOn].some((value) => value?.trim().toLowerCase() === 'true')
-  if (!touchesBox || !hasShading) return changed
-  const output = { ...changed }
-  for (const name of PARAGRAPH_BOX_PROPERTIES) {
-    if (resolved[name] !== undefined) output[name] = resolved[name]
-  }
-  return output
-}
-
 export class StyleMapper {
   private readonly byId: Map<string, IdmlStyle>
   private readonly source: IdmlStyle[]
@@ -101,7 +79,10 @@ export class StyleMapper {
   private readonly used = new Set<string>()
   private readonly overrides = new Map<
     string,
-    { name: string; properties: Record<string, string>; direction: TextDirection; location: string; resetShading: boolean }
+    { name: string; properties: Record<string, string>; direction: TextDirection; location: string } & Omit<
+      BoxOverride,
+      'changed' | 'mayJoin'
+    >
   >()
   private readonly rawOverrides = new Map<string, { name: string; declarations: string }>()
   private nextOverride = 1
@@ -172,13 +153,12 @@ export class StyleMapper {
     location: string,
     styleDirection?: TextDirection,
   ): string | undefined {
-    let changed = Object.fromEntries(
+    const differing = Object.fromEntries(
       Object.entries(values).filter(([name, value]) => stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]),
     )
     const resolved = { ...base, ...values }
-    const resetShading =
-      base.ParagraphShadingOn?.trim().toLowerCase() === 'true' && values.ParagraphShadingOn?.trim().toLowerCase() === 'false'
-    changed = paragraphBoxOverrideProperties(changed, resolved, base)
+    const { changed, mayJoin, ...reset } = boxOverride(differing, values, base)
+    if (mayJoin) this.report.add(this.report.unsupportedOverrideProperties, 'MergeConsecutiveParaBorders', location)
     for (const name of reportableStyleProperties(changed, resolved)) {
       this.report.add(this.report.unsupportedOverrideProperties, name, location)
     }
@@ -193,11 +173,16 @@ export class StyleMapper {
       }
     }
     if (Object.keys(cssProperties).length === 0) return undefined
-    const key = JSON.stringify(Object.entries(cssProperties).sort(([a], [b]) => a.localeCompare(b))) + directionValue + resetShading
+    const key =
+      JSON.stringify(Object.entries(cssProperties).sort(([a], [b]) => a.localeCompare(b))) +
+      directionValue +
+      String(reset.resetShading) +
+      String(reset.resetBorder) +
+      String(reset.resetTextBox)
     const found = this.overrides.get(key)
     if (found) return found.name
     const name = `idml-o-${this.nextOverride++}`
-    this.overrides.set(key, { name, properties: cssProperties, direction: directionValue, location, resetShading })
+    this.overrides.set(key, { name, properties: cssProperties, direction: directionValue, location, ...reset })
     return name
   }
 
@@ -319,6 +304,8 @@ export class StyleMapper {
       unsupported: report.unsupportedStyleProperties,
       location: style.location,
       resetShading: false,
+      resetBorder: false,
+      resetTextBox: false,
     })
   }
 

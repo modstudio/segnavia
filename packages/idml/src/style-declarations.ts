@@ -18,6 +18,8 @@ interface DeclarationInput {
   unsupported: Map<string, number>
   location: string
   resetShading: boolean
+  resetBorder: boolean
+  resetTextBox: boolean
 }
 
 function hasCssMapping(names: Set<string>, css: string): boolean {
@@ -35,7 +37,7 @@ function textDeclarations(values: Record<string, string>, mapped: Set<string>, o
 }
 
 export function idmlDeclarations(input: DeclarationInput): string[] {
-  const { values, direction, swatches, report, unsupported, location, resetShading } = input
+  const { values, direction, swatches, report, unsupported, location, resetShading, resetBorder, resetTextBox } = input
   const output: string[] = []
   output.push(...input.fonts(values['AppliedFont'], values['FontStyle']))
   const mapped = new Set(Object.keys(values).filter(consumesStyleProperty))
@@ -51,7 +53,20 @@ export function idmlDeclarations(input: DeclarationInput): string[] {
   const tracking = Number(values['Tracking'])
   if (mapped.has('Tracking') && Number.isFinite(tracking)) output.push(`letter-spacing:${tracking / 1000}em`)
   pt('FirstLineIndent', 'text-indent')
-  output.push(...paragraphBoxDeclarations({ values, mapped, resetShading, direction, swatches, report, unsupported, location }))
+  output.push(
+    ...paragraphBoxDeclarations({
+      values,
+      mapped,
+      resetShading,
+      resetBorder,
+      resetTextBox,
+      direction,
+      swatches,
+      report,
+      unsupported,
+      location,
+    }),
+  )
   textDeclarations(values, mapped, output)
   output.push(...compositionStyleDeclarations({ values, mapped, report, unsupported, location }))
   if (mapped.has('Justification')) justification(input, output)

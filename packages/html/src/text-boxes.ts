@@ -1,10 +1,12 @@
-import { flattenTextStyle, languageDirection, type MergedStyleSheet, type TextStyle } from '@segnavia/format'
+import { flattenTextStyle, isPaddingSides, languageDirection, type MergedStyleSheet, PADDING_SIDES, type TextStyle } from '@segnavia/format'
 import { type Element, isComment, isTag, isText } from 'domhandler'
 import { headingTextBlock } from './book/dom.ts'
 import { textStyleClass } from './style-names.ts'
 
 export const joinedStart = 'data-segnavia-box-start'
 export const joinedEnd = 'data-segnavia-box-end'
+
+type Size = NonNullable<TextStyle['border']>['width'] | undefined
 
 interface Box {
   shading?: string | undefined
@@ -13,12 +15,19 @@ interface Box {
   boxWidth?: TextStyle['boxWidth']
 }
 
+const NO_PADDING = PADDING_SIDES.map(() => '0').join(' ')
+
+// One size and the same size named on every side make the same box.
+function paddingSizes(padding: NonNullable<TextStyle['padding']>, size: (value: Size) => string): string {
+  return PADDING_SIDES.map((side) => size(isPaddingSides(padding) ? padding[side] : padding)).join(' ')
+}
+
 function boxSettings(style: TextStyle, sheet: MergedStyleSheet): Box {
   const color = (value: TextStyle['color']) => {
     const hex = (typeof value === 'object' ? sheet.tokens.colors[value.token]?.value : value)?.toLowerCase()
     return hex?.length === 4 ? hex.replace(/[0-9a-f]/g, (digit) => digit.repeat(2)) : hex
   }
-  const size = (value: TextStyle['padding']) => {
+  const size = (value: Size) => {
     const dimension = value && 'token' in value ? sheet.tokens.dimensions[value.token]?.value : value
     return dimension?.value ? `${String(dimension.value)}${dimension.unit}` : '0'
   }
@@ -26,7 +35,7 @@ function boxSettings(style: TextStyle, sheet: MergedStyleSheet): Box {
   return {
     ...(shading && { shading: color(shading) }),
     ...(border && { border: JSON.stringify([color(border.color), size(border.width), size(border.radius)]) }),
-    ...(padding && { padding: size(padding) }),
+    ...(padding && { padding: paddingSizes(padding, size) }),
     ...(boxWidth && { boxWidth }),
   }
 }
@@ -65,7 +74,7 @@ function resolvedBox(node: Element, boxes: Map<string, BoxStyle>) {
   const { shading, border, padding, boxWidth } = box
   return {
     fitted: boxWidth === 'text',
-    key: shading || border || padding ? JSON.stringify([shading, border, padding ?? '0']) : undefined,
+    key: shading || border || padding ? JSON.stringify([shading, border, padding ?? NO_PADDING]) : undefined,
     names: styles.map(({ name }) => name).join(' '),
   }
 }

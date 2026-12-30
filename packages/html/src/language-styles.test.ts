@@ -248,3 +248,18 @@ test('joins only adjacent column blocks with equal resolved boxes', () => {
   const inline = html.replaceAll('p>', 'span>').replaceAll('<p ', '<span ')
   expect(applyLanguageStyles(inline, { style: sheet })).toBe(inline)
 })
+
+test('joins one padding size with the same size named on every side', () => {
+  const edge = { value: 2, unit: 'pt' }
+  const sheet = StyleSheet.parse({
+    textStyles: {
+      one: { kind: 'paragraph', padding: edge },
+      sides: { kind: 'paragraph', padding: { blockStart: edge, blockEnd: edge, inlineStart: edge, inlineEnd: edge } },
+      partial: { kind: 'paragraph', padding: { blockStart: edge } },
+    },
+  })
+  const html = ['one', 'sides', 'partial'].map((name) => `<p class="segnavia-style-${name}">Text</p>`).join('')
+  const result = applyLanguageStyles(html, { style: sheet })
+  expect(result.match(/data-segnavia-box-end/g)).toHaveLength(1)
+  expect(result).toContain('style-sides" data-segnavia-box-start="one"')
+})

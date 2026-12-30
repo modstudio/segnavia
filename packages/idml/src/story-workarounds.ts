@@ -1,6 +1,6 @@
 // Applies the block recognizers to a story and reports what each one found.
 import { type EmptyParagraphPlan, planEmptyParagraphs, type SpacedBlock } from './empty-paragraphs.ts'
-import { enabled } from './paragraph-box.ts'
+import { boxBottomOffset } from './paragraph-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { ParagraphBlock, StoryBlock } from './story-blocks.ts'
 import { rangeAttributes, type StoryToken, showsNothing } from './story-tokens.ts'
@@ -8,6 +8,7 @@ import type { StyleMapper } from './styles.ts'
 import { tabPatterns } from './tab-patterns.ts'
 import { type TypedNumberSystem, typedNumber, typedNumberRuns } from './typed-numbers.ts'
 import type { IdmlTextNode } from './types.ts'
+import { enabled } from './xml.ts'
 
 export const LIST_CLASS = 'idml-list'
 
@@ -78,10 +79,9 @@ function spaced(block: StoryBlock, styles: StyleMapper): SpacedBlock {
 const locationOf = (block: StoryBlock): string =>
   block.kind === 'table' ? block.location : (block.tokens[0]?.location ?? block.end?.location ?? block.range.location)
 
-// The margin a paragraph's space after renders as, which shading offsets reduce.
+// The margin a paragraph's space after renders as, which its box's offset reduces.
 function endMargin(values: Record<string, string>): number {
-  const offset = enabled(values['ParagraphShadingOn']) ? points(values['ParagraphShadingBottomOffset'], 0) : 0
-  return points(values['SpaceAfter'], 0) - offset
+  return points(values['SpaceAfter'], 0) - boxBottomOffset(values)
 }
 
 /**
