@@ -1,5 +1,28 @@
 # @segnavia/html
 
+## 0.71.0
+
+### Minor Changes
+
+- 563bfde: Direction types now accept picture markers with alternative text and an optional height. Set `ruleAbove` and `ruleBelow` in `directionLayout` to draw rules across side-by-side directions, including sets that continue across pages.
+- 065431e: Title imported IDML chapters from the paragraph style the host names, through a new optional `chapterTitles` question and answer, and never from story ids. A question marked `optional` never refuses an import. `IdmlCandidate.preview` is now optional. A section or part whose label is blank no longer has a contents or outline entry.
+- e63cdc9: Import instruction styles as directions. A new optional `directions` question and `IdmlDirectionsAnswer` name the paragraph and character styles whose text is a direction; each becomes a declared direction type with that text style. `directionLayout.arrangement` is new: `columns`, the default, arranges adjacent directions as before, and `flow` leaves each where it is in the text, with no columns, table or centering. The import sets `flow`. `@segnavia/html` exports `hasContent`, the test for whether a direction shows anything.
+- d9e6966: Import paragraph shading and borders as text-style `shading`, `border`, `padding` and `boxWidth`. Borders were not imported before. A text style's `padding` also takes a size per logical side, `blockStart`, `blockEnd`, `inlineStart` and `inlineEnd`; one size keeps working, and `@segnavia/format` exports `PADDING_SIDES`, `isPaddingSides` and `PaddingSides`. Shading colours are now hex with their tint mixed in. Adjacent imported boxes with the same settings join, and a border adds its own width to the box. What the settings cannot say stays CSS or is reported.
+- e0a45c4: Text styles now support shading, borders with rounded corners and padding.
+  Paragraph boxes can hug their text or span the column. Matching column boxes
+  join across consecutive blocks. Conditions can apply a text style to marked
+  inclusions and exceptions.
+
+### Patch Changes
+
+- Updated dependencies [563bfde]
+- Updated dependencies [065431e]
+- Updated dependencies [e63cdc9]
+- Updated dependencies [d9e6966]
+- Updated dependencies [e0a45c4]
+  - @segnavia/format@0.71.0
+  - @segnavia/layout@0.71.0
+
 ## 0.70.0
 
 ### Minor Changes

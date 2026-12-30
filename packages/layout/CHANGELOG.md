@@ -1,5 +1,20 @@
 # @segnavia/layout
 
+## 0.71.0
+
+### Minor Changes
+
+- 563bfde: Direction types now accept picture markers with alternative text and an optional height. Set `ruleAbove` and `ruleBelow` in `directionLayout` to draw rules across side-by-side directions, including sets that continue across pages.
+
+### Patch Changes
+
+- Updated dependencies [563bfde]
+- Updated dependencies [065431e]
+- Updated dependencies [e63cdc9]
+- Updated dependencies [d9e6966]
+- Updated dependencies [e0a45c4]
+  - @segnavia/format@0.71.0
+
 ## 0.70.0
 
 ### Patch Changes
