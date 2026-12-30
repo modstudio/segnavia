@@ -1,5 +1,6 @@
 import { findActiveContent, sanitize } from '@segnavia/html'
 import type { PageUse } from './chapter-parents.ts'
+import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
@@ -85,14 +86,26 @@ function resolvedAsset(
   return clean
 }
 
+interface OpenerOptions {
+  asset?: IdmlAssetMap | undefined
+  planned?: OpenerPlan | undefined
+  conditions?: ConditionMapper | undefined
+}
+
+// What a title block draws its linked art and its items' conditions from.
+interface BlockContent {
+  asset: IdmlAssetMap | undefined
+  cache: Map<string, string | undefined>
+  conditions: ConditionMapper | undefined
+}
+
 function titleBlock(
   model: IdmlModel,
   use: PageUse,
   headers: PositionedHeader[],
   masters: MasterMapping,
   report: ReportCollector,
-  asset: IdmlAssetMap | undefined,
-  cache: Map<string, string | undefined>,
+  { asset, cache, conditions }: BlockContent,
 ): string {
   const page = use.page
   const itemBounds = [
@@ -112,18 +125,20 @@ function titleBlock(
       unit: 'pt',
     })
   const children: string[] = []
-  for (const art of page.art ?? []) children.push(artSvg(art, model.swatches ?? [], style(art.bounds), report))
-  for (const header of headers) children.push(`<div style="${style(header.frame.bounds)}">${header.html}</div>`)
+  const held = (html: string, layer: string | undefined) => conditionedHtml(html, conditions?.layer(layer) ?? [])
+  for (const art of page.art ?? []) children.push(held(artSvg(art, model.swatches ?? [], style(art.bounds), report), art.layer))
+  for (const header of headers) children.push(held(`<div style="${style(header.frame.bounds)}">${header.html}</div>`, header.frame.layer))
   for (const link of page.links ?? []) {
     const markup = resolvedAsset(link.uri, asset, cache, report) ?? ''
-    children.push(`<div style="${style(link.bounds)}">${markup}</div>`)
+    children.push(held(`<div style="${style(link.bounds)}">${markup}</div>`, link.layer))
   }
   return `<div class="idml-title-block" style="position:relative;inline-size:100%;block-size:${formatRoundedNumber(bottom - top)}pt">${children.join('')}</div>`
 }
 
 export interface OpenerMapping {
   claimed: Set<string>
-  html: Map<string, string>
+  /** The title block leading each opening story, empty where its page has none. */
+  blocks: Map<string, string>
   consumedPages: Set<IdmlPage>
 }
 
@@ -177,8 +192,7 @@ export function mapOpeners(
   pages: Map<string, PageUse[]>,
   masters: MasterMapping,
   report: ReportCollector,
-  asset?: IdmlAssetMap,
-  planned?: OpenerPlan,
+  { asset, planned, conditions }: OpenerOptions = {},
 ): OpenerMapping {
   const first = new Map([...pages].flatMap(([story, uses]) => (uses[0] ? [[story, uses[0]] as const] : [])))
   const framePages = storyFramePages(model)
@@ -191,7 +205,7 @@ export function mapOpeners(
       pages,
     )
   const claimed = new Set(plan.claimed)
-  const html = new Map<string, string>()
+  const blocks = new Map<string, string>()
   const consumedPages = new Set<IdmlPage>()
   const cache = new Map<string, string | undefined>()
   for (const [page, flowId] of plan.flows) {
@@ -199,9 +213,9 @@ export function mapOpeners(
     const use = first.get(flowId)
     if (!use || !flow) continue
     const headers = claimHeaders(page, flow, new Set(), framePages, byId).filter((header) => claimed.has(header.frame.story))
-    const block = titleBlock(model, use, headers, masters, report, asset, cache)
+    const block = titleBlock(model, use, headers, masters, report, { asset, cache, conditions })
     if (block) consumedPages.add(page)
-    html.set(flow.story.id, `${block}${flow.mapped.html}`)
+    blocks.set(flow.story.id, block)
   }
-  return { claimed, html, consumedPages }
+  return { claimed, blocks, consumedPages }
 }

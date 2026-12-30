@@ -15,9 +15,8 @@ import { type ParentBuildContext, parentRegions } from './master-regions.ts'
 import type { IdmlModel } from './model.ts'
 import { PageVisibility } from './page-visibility.ts'
 import type { ReportCollector } from './report.ts'
-import type { StoryHtmlResult } from './stories.ts'
 import type { StyleMapper } from './styles.ts'
-import type { IdmlMasterSpread, IdmlPage, IdmlStory, IdmlTextVariable } from './types.ts'
+import type { IdmlMasterSpread, IdmlPage, IdmlTextVariable } from './types.ts'
 
 export { IDML_NONE_MASTER } from './master-chain.ts'
 
@@ -115,7 +114,7 @@ export function mapMasters(
   variables: IdmlTextVariable[],
   styles: StyleMapper,
   report: ReportCollector,
-  renderStory?: (story: IdmlStory) => StoryHtmlResult,
+  content: Pick<ParentBuildContext, 'renderStory' | 'conditions'> = {},
 ): MasterMapping {
   const rtl = model.preferences.binding === 'right-to-left'
   const applied = new Set(
@@ -146,7 +145,7 @@ export function mapMasters(
     stories: new Map(model.stories.map((story) => [story.id, story])),
     mappedStories,
     css,
-    renderStory,
+    ...content,
   }
   const parents = buildParents(masters, chains, context)
   const visibility = new PageVisibility(parents, report)

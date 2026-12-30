@@ -46,6 +46,16 @@ export interface IdmlSectionNumberingIssue {
   reason: IdmlSectionNumberingReason
 }
 
+export interface IdmlLayerReport {
+  name: string
+  visible: boolean
+  printable: boolean
+  /** The page items on the layer. */
+  items: number
+  /** The condition a hidden layer became. */
+  condition?: string
+}
+
 export interface IdmlReportData {
   unsupportedElements: Record<string, number>
   unsupportedStyleProperties: Record<string, number>
@@ -66,6 +76,9 @@ export interface IdmlReportData {
   styleInheritance: Record<string, string[]>
   workarounds: IdmlWorkaround[]
   sectionNumbering: IdmlSectionNumberingIssue[]
+  layers: IdmlLayerReport[]
+  /** Where each condition the file applies but does not define is applied. */
+  unknownConditions: Record<string, string[]>
 }
 
 const BUCKET_NAMES = {
@@ -78,7 +91,7 @@ const BUCKET_NAMES = {
 } as const
 
 type BucketKey = keyof typeof BUCKET_NAMES
-const KEYED_RECORD_NAMES = ['strippedAssetContent', 'versoOpenings'] as const
+const KEYED_RECORD_NAMES = ['strippedAssetContent', 'unknownConditions', 'versoOpenings'] as const
 type KeyedRecordName = (typeof KEYED_RECORD_NAMES)[number]
 
 export function fontUseKey(appliedFont: string, fontStyle: string | undefined): string {
@@ -97,6 +110,8 @@ export class ReportCollector {
   readonly links = new Map<string, IdmlLinkUse>()
   readonly strippedAssetContent = new Map<string, string[]>()
   readonly versoOpenings = new Map<string, string[]>()
+  readonly unknownConditions = new Map<string, string[]>()
+  readonly layers: IdmlLayerReport[] = []
   readonly mixedMasterChapters: IdmlMixedMasterChapter[]
   readonly sectionNumbering: IdmlSectionNumberingIssue[]
   readonly unmappedFeatures = new Map<string, string[]>()
@@ -152,6 +167,7 @@ export class ReportCollector {
       for (const location of font.locations) this.unmappedFont(font.appliedFont, font.fontStyle, location)
     }
     this.seedWorkarounds(seed?.workarounds ?? [])
+    this.layers.push(...(seed?.layers ?? []))
     for (const link of seed?.links ?? []) for (const location of link.locations) this.link(link.uri, location)
     for (const name of KEYED_RECORD_NAMES) {
       for (const [key, locations] of Object.entries(seed?.[name] ?? {})) {
@@ -197,6 +213,10 @@ export class ReportCollector {
 
   strippedAsset(uri: string, finding: string): void {
     this.recordKeyed(this.strippedAssetContent, uri, finding)
+  }
+
+  unknownCondition(name: string, location: string): void {
+    this.recordKeyed(this.unknownConditions, name, location)
   }
 
   versoOpening(story: string, page: string): void {
@@ -264,6 +284,7 @@ export class ReportCollector {
       links: [...this.links.values()],
       mixedMasterChapters: [...this.mixedMasterChapters],
       sectionNumbering: [...this.sectionNumbering],
+      layers: [...this.layers],
       unmappedFeatures: sortedNames(this.unmappedFeatures),
       styleNames: Object.fromEntries(
         [...this.styleNames].sort(([a], [b]) => a.localeCompare(b)).map(([name, styles]) => [name, [...styles]]),

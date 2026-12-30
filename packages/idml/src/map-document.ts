@@ -3,20 +3,22 @@ import {
   type DocumentInput,
   defaultNewId,
   defaultPageNumbering,
+  type LogicalMargin,
   MM_PER_PT,
   type ParentPage,
-  type ParentRules,
   persistedFontManifestWithReferences,
   type Document as SegnaviaDocument,
 } from '@segnavia/format'
-import { findActiveContent, parseDocument } from '@segnavia/html'
+import { findActiveContent } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
 import { chapterEntries, entryNodes, entryStories, type ImportedChapter } from './chapter-entries.ts'
 import { chapterOpenings } from './chapter-openings.ts'
-import { chapterParents, documentPages, openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
+import { documentPages, openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { orderedStories } from './chapter-stories.ts'
+import { conditionedHtml, documentConditions } from './conditions.ts'
 import type { IdmlConversion } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
+import { importedChapters } from './imported-chapters.ts'
 import { logicalMargin } from './margins.ts'
 import { mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
@@ -89,24 +91,6 @@ export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: 
 
 type StyleSheetParts = ReturnType<StyleMapper['sheet']>
 
-function importedChapter(
-  { story, mapped }: { story: IdmlStory; mapped: StoryHtmlResult },
-  parentRules: ParentRules | undefined,
-  openerHtml: ReadonlyMap<string, string>,
-  newId: () => string,
-): ImportedChapter {
-  const deferred = (openerHtml.get(story.id) ?? mapped.html).replace(/\bdata-variable=/g, 'data-idml-variable=')
-  const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
-  const page = document.children[0]
-  const identified = page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : deferred
-  return {
-    story: story.id,
-    title: story.id,
-    html: identified.replace(/\bdata-idml-variable=/g, 'data-variable='),
-    ...(parentRules ? { parentRules } : {}),
-  }
-}
-
 interface BookChildrenInput {
   model: IdmlModel
   chapters: ImportedChapter[]
@@ -148,6 +132,18 @@ function bookChildren({
   }
 }
 
+function bookPage(
+  preferences: IdmlModel['preferences'],
+  margin: LogicalMargin | undefined,
+  columnGap: number | undefined,
+): DocumentInput['page'] {
+  return {
+    paper: { width: preferences.pageWidth, height: preferences.pageHeight, unit: 'pt' },
+    margin: margin ?? logicalMargin(preferences.margin, preferences.binding === 'right-to-left' ? 'left' : 'right'),
+    ...(columnGap === undefined ? {} : { columnGap: columnGap * MM_PER_PT }),
+  }
+}
+
 export function modelToDocument(
   model: IdmlModel,
   report = new ReportCollector(model.report),
@@ -156,14 +152,14 @@ export function modelToDocument(
 ): SegnaviaDocument {
   const newId = options.newId ?? defaultNewId
   const preferences = model.preferences
-  const rightBinding = preferences.binding === 'right-to-left'
-  const bookDirection = rightBinding ? 'rtl' : 'ltr'
+  const bookDirection = preferences.binding === 'right-to-left' ? 'rtl' : 'ltr'
   const fonts = new FontMapper(model.fonts ?? [], options.font, report)
   const styles = new StyleMapper(model.styles ?? [], model.swatches ?? [], report, bookDirection, fonts)
   const tableStyles = new TableStyleMapper(model.styles ?? [], model.swatches ?? [], report, (css) => styles.cssOverrideClass(css))
   const matchedVariables = matchVariables(model.textVariables ?? [], report)
   const bookLanguage = styles.rootLanguage()
   const storyPages = storyPageUses(model)
+  const conditions = documentConditions(model, report)
   const anchoredStoryIds = new Set((model.anchoredFrames ?? []).map((frame) => frame.story))
   const anchoredOnly = new Set([...anchoredStoryIds].filter((story) => !storyPages.has(story)))
   const stories = orderedStories(model, anchoredOnly)
@@ -174,6 +170,7 @@ export function modelToDocument(
   const renderStory = (story: IdmlStory, depth = 0, ancestors = new Set([story.id]), master = false): StoryHtmlResult => {
     const result = storyHtml({ ...story, textVariables: matchedVariables, master }, styles, report, bookDirection, bookLanguage, {
       tableStyles,
+      conditions,
       inlineParagraphs: depth > 0,
       anchored: (location, direction): string | undefined => {
         const frame = frameByLocation.get(location)
@@ -202,16 +199,21 @@ export function modelToDocument(
           (color) => resolveSwatchColor(color, model.swatches ?? [], report, frame.location, 'fill'),
           direction,
         )
-        return `<span class="idml-anchored" style="${style}">${html}</span>`
+        return conditionedHtml(`<span class="idml-anchored" style="${style}">${html}</span>`, conditions.layer(frame.layer), 'span')
       },
     })
     for (const variable of result.variables) usedVariables.set(variable.name, variable)
     for (const template of result.headTemplates) usedHeadTemplates.set(template.name, template)
     return result
   }
-  const masters = mapMasters(model, matchedVariables, styles, report, (story) => renderStory(story, 0, new Set([story.id]), true))
+  const renderMaster = (story: IdmlStory) => renderStory(story, 0, new Set([story.id]), true)
+  const masters = mapMasters(model, matchedVariables, styles, report, { renderStory: renderMaster, conditions })
   const mapped = stories.map((story) => ({ story, mapped: renderStory(story) }))
-  const openers = mapOpeners(model, mapped, storyPages, masters, report, options.asset, conversion?.openerPlan)
+  const openers = mapOpeners(model, mapped, storyPages, masters, report, {
+    asset: options.asset,
+    planned: conversion?.openerPlan,
+    conditions,
+  })
   reportPlacements(model, openers.consumedPages, report)
   const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
   const openings = emitted.flatMap(({ story }) => {
@@ -220,13 +222,10 @@ export function modelToDocument(
   })
   const openingPolicy = chapterOpenings(openings, preferences.facingPages)
   for (const opening of openingPolicy.verso) report.versoOpening(opening.story, opening.page)
-  const chapters = emitted.map((entry) =>
-    importedChapter(entry, chapterParents(entry.story.id, model, storyPages, masters, report), openers.html, newId),
-  )
+  const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, blocks: openers.blocks })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)
-  const columnGap = bodyColumnGap(model, stories, report)
   const book = bookChildren({ model, chapters, storyPages, language: bookLanguage, report, newId, conversion })
   return Document.parse(
     {
@@ -234,13 +233,10 @@ export function modelToDocument(
       kind: 'book',
       title: model.id,
       mode: 'paginated',
-      page: {
-        paper: { width: preferences.pageWidth, height: preferences.pageHeight, unit: 'pt' },
-        margin: masters.bookMargin ?? logicalMargin(preferences.margin, rightBinding ? 'left' : 'right'),
-        ...(columnGap === undefined ? {} : { columnGap: columnGap * MM_PER_PT }),
-      },
+      page: bookPage(preferences, masters.bookMargin, bodyColumnGap(model, stories, report)),
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
       style: importedStyle(tableStyles.css(), styles.sheet(), extraCss(masters.css, mapped), fonts),
+      ...conditions.definitions(),
       rectoOpenings: openingPolicy.rectoOpenings,
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),

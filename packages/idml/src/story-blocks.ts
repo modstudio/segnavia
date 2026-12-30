@@ -17,6 +17,9 @@ export interface TableBlock {
   kind: 'table'
   node: IdmlTextNode
   location: string
+  /** The paragraph range and run the table sits in. */
+  range: IdmlTextNode
+  character?: IdmlTextNode | undefined
 }
 
 export type StoryBlock = ParagraphBlock | TableBlock
@@ -33,7 +36,9 @@ function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[]
   let holdsItem = false
   let wroteTable = false
   const flush = (end?: StoryToken) => {
-    output.push({ kind: 'paragraph', range, tokens: current, end, holdsItem })
+    // The paragraph takes the range that closes it, which hidden text nests inside another.
+    const own = (end ?? current.at(-1))?.range ?? range
+    output.push({ kind: 'paragraph', range: own, tokens: current, end, holdsItem })
     current = []
     holdsItem = false
   }
@@ -43,7 +48,7 @@ function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[]
     else if (token.kind === 'table' && token.node) {
       if (!showsNothing(current)) flush()
       current = []
-      output.push({ kind: 'table', node: token.node, location: token.location })
+      output.push({ kind: 'table', node: token.node, location: token.location, range: token.range ?? range, character: token.character })
       // The break that follows closes the table's own paragraph.
       holdsItem = true
       wroteTable = true

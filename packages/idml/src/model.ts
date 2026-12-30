@@ -1,15 +1,17 @@
 import { type Element, isTag } from 'domhandler'
 import { parseAnchoredFrames } from './anchored-frames.ts'
+import { attachPlacements } from './attach-placements.ts'
+import { parseConditional } from './condition-parse.ts'
 import { parseFonts } from './fonts.ts'
 import { FramePreferenceIndex } from './frame-preferences.ts'
 import { IDML_LIMITS, type IdmlLimits } from './limits.ts'
 import { readMargin } from './margins.ts'
 import { type ParsedPart, parseParts } from './parse-parts.ts'
 import {
-  attachPlacements,
   placementBounds as bounds,
   contains,
   type FramePlacement,
+  onLayer,
   pageArea,
   type SpreadPlacements,
   spreadPlacements,
@@ -21,12 +23,14 @@ import { parseStories } from './story-model.ts'
 import { parseStyles, parseSwatches } from './styles.ts'
 import type {
   IdmlAnchoredFrame,
+  IdmlConditional,
   IdmlDocumentPreferences,
   IdmlFont,
   IdmlFramePreference,
   IdmlMasterFrame,
   IdmlMasterSpread,
   IdmlPage,
+  IdmlPageItem,
   IdmlSection,
   IdmlSpread,
   IdmlStory,
@@ -56,6 +60,9 @@ export interface IdmlModel {
   swatches?: IdmlSwatch[]
   bodyFramePreferences?: IdmlFramePreference[]
   textVariables?: IdmlTextVariable[]
+  conditional?: IdmlConditional
+  /** Every page item on a body or master spread. */
+  items?: IdmlPageItem[]
   report?: IdmlReportData
 }
 
@@ -109,6 +116,7 @@ function masterFrames(frames: FramePlacement[], pageElements: Element[], pages: 
     result[index]?.push({
       id: frame.id,
       story: frame.story,
+      ...onLayer(frame.layer),
       bounds: {
         left: absolute.left - area.left,
         top: absolute.top - area.top,
@@ -176,9 +184,10 @@ function spreads(
   orderedNames: string[],
   report: ReportCollector,
   framePreferences: FramePreferenceIndex,
-): { values: (IdmlSpread | IdmlMasterSpread)[]; frameStories: Set<string> } {
+): { values: (IdmlSpread | IdmlMasterSpread)[]; frameStories: Set<string>; items: IdmlPageItem[] } {
   const result: (IdmlSpread | IdmlMasterSpread)[] = []
   const frameStories = new Set<string>()
+  const items: IdmlPageItem[] = []
   const byName = new Map(parts.map((part) => [part.name, part]))
   const named = new Set(orderedNames)
   const unlisted = parts.filter(
@@ -199,10 +208,11 @@ function spreads(
       const placements = spreadPlacements(element, name)
       for (const story of placeStories(placements.frames, pageElements, pages, report, framePreferences)) frameStories.add(story)
       attachPlacements(placements, pageElements, pages, report)
+      items.push(...placements.items)
       result.push(kind === 'MasterSpread' ? masterSpread(element, pageElements, pages, placements) : { id, pages })
     }
   }
-  return { values: result, frameStories }
+  return { values: result, frameStories, items }
 }
 
 function textVariables(designmap: ParsedPart): IdmlTextVariable[] {
@@ -230,6 +240,16 @@ function spreadSources(document: ParsedPart, kind: 'Spread' | 'MasterSpread'): s
     .filter((element) => localName(element.name) === kind)
     .map((element) => attribute(element, 'src'))
     .filter((source): source is string => source !== undefined)
+}
+
+// What divides the book, what an edition can switch off, and the items that sit on each layer.
+function layered(
+  designmap: ParsedPart,
+  parts: ParsedPart[],
+  body: IdmlPageItem[],
+  master: IdmlPageItem[],
+): Pick<IdmlModel, 'sections' | 'conditional' | 'items'> {
+  return { sections: parseSections(designmap), conditional: parseConditional(parts), items: [...body, ...master] }
 }
 
 export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS): IdmlModel {
@@ -266,7 +286,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
       margin: readMargin(margin),
     },
     spreads: spreadResult.values,
-    sections: parseSections(designmap),
+    ...layered(designmap, parts, spreadResult.items, masterResult.items),
     masterSpreads: masterResult.values as IdmlMasterSpread[],
     stories,
     anchoredFrames: parseAnchoredFrames(stories, styles),

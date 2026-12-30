@@ -35,12 +35,11 @@ function fontUrl(src: string, baseUrl: string | URL | undefined): URL {
   return url
 }
 
-async function responseBytes(response: Response, url: string, limit: number, abort: () => void): Promise<Uint8Array> {
+async function responseBytes(response: Response, limit: number, overflow: (size: number, atLeast: boolean) => Error): Promise<Uint8Array> {
   if (!response.body) {
     const bytes = new Uint8Array(await response.arrayBuffer())
     if (bytes.byteLength > limit) {
-      abort()
-      throw new LimitExceededError('fontSource.each', bytes.byteLength, limit, { where: url, setting: 'limits.each' })
+      throw overflow(bytes.byteLength, false)
     }
     return bytes
   }
@@ -53,8 +52,7 @@ async function responseBytes(response: Response, url: string, limit: number, abo
       if (done) break
       length += value.byteLength
       if (length > limit) {
-        abort()
-        throw new LimitExceededError('fontSource.each', length, limit, { where: url, setting: 'limits.each', atLeast: true })
+        throw overflow(length, true)
       }
       chunks.push(value)
     }
@@ -71,6 +69,29 @@ async function responseBytes(response: Response, url: string, limit: number, abo
   return bytes
 }
 
+export async function fetchBounded(
+  fetch: FontFetch,
+  url: URL,
+  init: RequestInit & { signal: AbortSignal },
+  {
+    limit,
+    statusError,
+    overflow,
+  }: {
+    limit: number
+    statusError: (status: number) => Error
+    overflow: (size: number, atLeast: boolean) => Error
+  },
+): Promise<Uint8Array> {
+  const controller = new AbortController()
+  const response = await fetch(url, { ...init, signal: AbortSignal.any([init.signal, controller.signal]) })
+  if (!response.ok) throw statusError(response.status)
+  return responseBytes(response, limit, (size, atLeast) => {
+    controller.abort()
+    return overflow(size, atLeast)
+  })
+}
+
 export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOptions = {}): FontSource {
   const fetchFont = options.fetch ?? globalThis.fetch
   return catalogFontSource(
@@ -78,16 +99,21 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
     async (src, { signal, limit }) => {
       const url = fontUrl(src, options.baseUrl)
       const displayedUrl = displayUrl(url)
-      const controller = new AbortController()
-      const response = await fetchFont(url, { signal: AbortSignal.any([signal, controller.signal]) })
-      if (!response.ok)
-        throw new Error(
-          `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a ` +
-            `successful response to clear this refusal.`,
-        )
-      return responseBytes(response, displayedUrl, limit, () => {
-        controller.abort()
-      })
+      return fetchBounded(
+        fetchFont,
+        url,
+        { signal },
+        {
+          limit,
+          statusError: (status) =>
+            new Error(
+              `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(status)}; make the font available with a ` +
+                `successful response to clear this refusal.`,
+            ),
+          overflow: (size, atLeast) =>
+            new LimitExceededError('fontSource.each', size, limit, { where: displayedUrl, setting: 'limits.each', atLeast }),
+        },
+      )
     },
     { limits: options.limits },
   )
