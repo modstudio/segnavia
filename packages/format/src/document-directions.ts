@@ -20,6 +20,8 @@ export const DIRECTION_COLUMN_MIN = 2
 export const DIRECTION_COLUMN_MAX = 6
 
 const DirectionLayout = closedObject({
+  // `flow` leaves each marked direction where it is in the text: no columns, table or centering.
+  arrangement: z.enum(['columns', 'flow']).default('columns'),
   columns: z.number().int().min(DIRECTION_COLUMN_MIN).max(DIRECTION_COLUMN_MAX).default(3),
   centerWhenSingle: z.boolean().default(true),
   unevenLimit: z.number().gt(1).optional(),

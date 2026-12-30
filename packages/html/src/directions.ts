@@ -9,7 +9,8 @@ type Source = Pick<Document, 'directionTypes' | 'directionLayout' | 'settings'>
 
 const embeddedContent = new Set(['img', 'svg', 'canvas', 'video', 'audio', 'iframe', 'object', 'embed', 'picture', 'math'])
 
-function hasContent(node: ChildNode): boolean {
+/** Whether a node shows text or art; a direction that shows neither is empty. */
+export function hasContent(node: ChildNode): boolean {
   if (isText(node)) return node.data.trim().length > 0
   if (!isTag(node) || ['script', 'style', 'template'].includes(node.name)) return false
   return embeddedContent.has(node.name) || node.children.some(hasContent)
@@ -113,7 +114,8 @@ function arrange(parent: ParentNode, declarations: Map<string, Declaration>, sou
   for (const node of parent.children) {
     if (isTag(node) && node.attribs['data-segnavia-direction-set'] === undefined) {
       arrange(node, declarations, source, columns)
-      if (directionBlock(node, declarations, source)) {
+      // A block is decorated either way, and collected into a set only where sets are arranged.
+      if (directionBlock(node, declarations, source) && source.layout.arrangement === 'columns') {
         items.push(node)
         continue
       }

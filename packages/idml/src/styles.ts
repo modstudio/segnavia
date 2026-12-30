@@ -1,6 +1,5 @@
 import type { TextDirection, TextStyle } from '@segnavia/format'
 import { textStyleClass } from '@segnavia/html'
-import { type Element, isTag } from 'domhandler'
 import { resolvedCompositionProperties } from './composition-style.ts'
 import { type FontMapper, faceDeclarations } from './fonts.ts'
 import { namedStyleFacts } from './named-styles.ts'
@@ -13,63 +12,11 @@ import { reportableStyleProperties } from './style-property-report.ts'
 import { styleSlugs } from './style-slug.ts'
 import { type SplitStyle, splitStyles } from './text-style-fields.ts'
 import type { IdmlStyle, IdmlSwatch } from './types.ts'
-import { idmlDirection, localName, propertyElements, textContent } from './xml.ts'
+import { idmlDirection } from './xml.ts'
 
 const PARAGRAPH_ROOT = '$ID/[No paragraph style]'
 const CHARACTER_ROOT = '$ID/[No character style]'
 const OBJECT_ROOT = '$ID/[None]'
-function properties(element: Element): Record<string, string> {
-  const result: Record<string, string> = { ...element.attribs }
-  for (const child of propertyElements(element)) {
-    const value = textContent(child)
-    if (value || child.children.some(isTag)) result[localName(child.name)] = value || '[entry]'
-  }
-  return result
-}
-export function parseStyles(roots: Element[], part: string): IdmlStyle[] {
-  const result: IdmlStyle[] = []
-  for (const element of roots) {
-    const tag = localName(element.name)
-    if (!isStyleTag(tag)) continue
-    const values = properties(element)
-    const id = values.Self
-    if (!id) continue
-    result.push({
-      id,
-      name: values.Name ?? id.split('/').at(-1) ?? id,
-      kind: STYLE_KINDS[tag],
-      ...(values.BasedOn ? { basedOn: values.BasedOn } : {}),
-      properties: Object.fromEntries(Object.entries(values).filter(([name]) => !['Self', 'Name', 'BasedOn'].includes(name))),
-      location: `${part}#${id}`,
-    })
-  }
-  return result
-}
-
-const STYLE_KINDS = {
-  ParagraphStyle: 'paragraph',
-  CharacterStyle: 'character',
-  ObjectStyle: 'object',
-  TableStyle: 'table',
-  CellStyle: 'cell',
-} as const satisfies Record<string, IdmlStyle['kind']>
-
-const isStyleTag = (tag: string): tag is keyof typeof STYLE_KINDS => Object.hasOwn(STYLE_KINDS, tag)
-
-export function parseSwatches(roots: Element[]): IdmlSwatch[] {
-  const result: IdmlSwatch[] = []
-  for (const element of roots.filter((candidate) => localName(candidate.name) === 'Color')) {
-    const id = element.attribs.Self
-    if (!id) continue
-    const name = element.attribs.Name ?? id
-    const space = element.attribs.Space
-    const values = (element.attribs.ColorValue ?? '').trim().split(/\s+/).map(Number).filter(Number.isFinite)
-    const model = element.attribs.Model === 'Spot' ? 'spot' : space === 'RGB' ? 'rgb' : space === 'CMYK' ? 'cmyk' : 'named'
-    result.push({ id, name, model, ...(values.length > 0 ? { values } : {}) })
-  }
-  return result
-}
-
 function rootName(kind: IdmlStyle['kind']): string {
   if (kind === 'paragraph') return PARAGRAPH_ROOT
   if (kind === 'character') return CHARACTER_ROOT
@@ -281,6 +228,11 @@ export class StyleMapper {
   rootLanguage(): string | undefined {
     const root = this.rootStyle('paragraph')
     return this.language(root?.properties.AppliedLanguage, root?.location ?? 'Resources/Styles.xml')
+  }
+
+  /** The text style a named style becomes. */
+  textStyleName(id: string): string | undefined {
+    return this.slugs.get(id)
   }
 
   css(): string {

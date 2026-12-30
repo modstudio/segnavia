@@ -5,6 +5,7 @@ import serialize from 'dom-serializer'
 import { Element, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import type { ConditionMapper } from './conditions.ts'
+import type { DirectionMarks } from './directions.ts'
 import { TITLE_MARK } from './opener-title.ts'
 import type { ReportCollector } from './report.ts'
 import { type ParagraphBlock, storyBlocks } from './story-blocks.ts'
@@ -42,6 +43,8 @@ export interface StoryHtmlOptions {
   inlineParagraphs?: boolean
   tableStyles?: TableStyleMapper
   conditions?: ConditionMapper
+  /** The styles whose paragraphs and runs are directions. */
+  directions?: DirectionMarks | undefined
   /** Whether a paragraph of this style is marked as one a title may be read from. */
   title?: ((style: string | undefined) => boolean) | undefined
 }
@@ -71,10 +74,10 @@ function paragraphChildren(
           marked = { variable, node: new Element('span', { 'data-variable': variable.name }, []) }
           children.push(marked.node)
         }
-        marked.node.children.push(...conditioned(contentNodes(token, styles, direction), conditionsOf(token)))
+        marked.node.children.push(...conditioned(contentNodes(token, styles, direction, options.directions), conditionsOf(token)))
       } else {
         marked = undefined
-        children.push(...conditioned(contentNodes(token, styles, direction), conditionsOf(token)))
+        children.push(...conditioned(contentNodes(token, styles, direction, options.directions), conditionsOf(token)))
       }
       continue
     }
@@ -118,6 +121,16 @@ function applyColumns(
   } else {
     report.addOnce(report.unsupportedElements, `TextColumnCount:${String(frame.columns)}`, frame.location ?? location)
   }
+}
+
+// Marks the paragraph where it is a direction, then gives an empty one its line.
+function closeParagraph(
+  attributes: Record<string, string>,
+  children: (Text | Element)[],
+  { styleId, direction, directions }: { styleId: string | undefined; direction: TextDirection; directions: DirectionMarks | undefined },
+): void {
+  Object.assign(attributes, directions?.attributes(styleId, 'paragraph', children, direction))
+  if (children.length === 0) children.push(new Element('br', {}, []))
 }
 
 function paragraphNode(
@@ -167,7 +180,7 @@ function paragraphNode(
 
   const content = { ...options, conditionsOf: shared.own }
   const children = paragraphChildren(paragraphTokens, styles, report, resolvedDirection, variables, master, content)
-  if (children.length === 0) children.push(new Element('br', {}, []))
+  closeParagraph(htmlAttributes, children, { styleId, direction: resolvedDirection, directions: options.directions })
   return new Element(
     options.inlineParagraphs ? 'span' : 'p',
     options.inlineParagraphs ? { ...htmlAttributes, style: 'display:block' } : htmlAttributes,

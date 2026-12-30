@@ -8,12 +8,14 @@ import type {
   IdmlQuestion,
   IdmlTitleAnswer,
 } from './conversion-types.ts'
+import type { DirectionStyle } from './directions.ts'
 import { type PartModelStories, partModel, partRuns, type StoryFirstPage } from './part-runs.ts'
 
 export type {
   IdmlAnswer,
   IdmlAnswers,
   IdmlCandidate,
+  IdmlDirectionsAnswer,
   IdmlInspection,
   IdmlOpenerAnswer,
   IdmlPreview,
@@ -152,6 +154,22 @@ export function openerQuestions(pages: readonly string[], answers: IdmlAnswers):
       prompt: 'On which pages does the art open a chapter, over its heading?',
       candidates: pages.map((page) => ({ answer: { pages: [page] }, label: `Page ${page}` })),
       accepts: answerShapes.openers.accepts,
+      optional: true,
+    },
+  ]
+}
+
+export function directionQuestions(styles: readonly DirectionStyle[], answers: IdmlAnswers): IdmlQuestion[] {
+  if (answers.directions || styles.length === 0) return []
+  return [
+    {
+      id: 'directions',
+      prompt: 'Which styles mark directions?',
+      candidates: styles.map(({ name, kinds }) => ({
+        answer: { styles: [name] },
+        label: `${kinds.map((kind) => (kind === 'paragraph' ? 'Paragraph' : 'Character')).join(' and ')} style ${name}`,
+      })),
+      accepts: answerShapes.directions.accepts,
       optional: true,
     },
   ]

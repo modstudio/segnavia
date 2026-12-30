@@ -35,10 +35,13 @@ function validTitles(value: unknown): boolean {
   return Array.isArray(value.list) && value.list.every((title) => typeof title === 'string')
 }
 
-function validPages(value: unknown): boolean {
-  if (!record(value) || Object.keys(value).length !== 1) return false
-  const pages = value['pages']
-  return Array.isArray(pages) && pages.length > 0 && pages.every((page) => typeof page === 'string')
+// One named list of at least one string.
+function validNames(key: 'pages' | 'styles'): (value: unknown) => boolean {
+  return (value) => {
+    if (!record(value) || Object.keys(value).length !== 1) return false
+    const names = value[key]
+    return Array.isArray(names) && names.length > 0 && names.every((name) => typeof name === 'string')
+  }
 }
 
 function validStyle(value: unknown): boolean {
@@ -54,8 +57,9 @@ export const answerShapes = {
   },
   titles: { accepts: 'titles', valid: validTitles, accepted: '{ paragraphStyle: string }, { firstParagraph: true }, { list: string[] }' },
   chapterTitles: { accepts: 'paragraphStyle', valid: validStyle, accepted: '{ paragraphStyle: string }' },
-  openers: { accepts: 'pages', valid: validPages, accepted: '{ pages: non-empty string[] }' },
-} as const
+  openers: { accepts: 'pages', valid: validNames('pages'), accepted: '{ pages: non-empty string[] }' },
+  directions: { accepts: 'styles', valid: validNames('styles'), accepted: '{ styles: non-empty string[] }' },
+} as const satisfies Record<keyof IdmlAnswers, { accepts: string; valid: (value: unknown) => boolean; accepted: string }>
 
 function validateAnswerShape(value: unknown): asserts value is IdmlAnswers {
   if (!record(value) || Object.keys(value).some((key) => !Object.hasOwn(answerShapes, key))) {
@@ -126,9 +130,25 @@ function requireOpenerPages(candidates: readonly string[], pages: readonly strin
   )
 }
 
-export function readAnswers(findings: IdmlFindings, value: unknown, openerPages: readonly string[] = []): IdmlAnswers {
+function requireDirectionStyles(candidates: readonly string[], styles: readonly string[]): void {
+  const unknown = styles.filter((style) => !candidates.includes(style))
+  if (unknown.length === 0) return
+  throw refusal(
+    `the directions answer names styles ${list(unknown)} that no text uses; the styles in use are ${list([...candidates])}`,
+    'answer directions with paragraph or character styles the file uses',
+  )
+}
+
+/** The names the file offers the questions whose candidates the findings do not hold. */
+export interface AnswerCandidates {
+  openerPages: readonly string[]
+  directionStyles: readonly string[]
+}
+
+export function readAnswers(findings: IdmlFindings, value: unknown, candidates: AnswerCandidates): IdmlAnswers {
   validateAnswerShape(value)
   validateAnswers(findings, value)
-  if (value.openers) requireOpenerPages(openerPages, value.openers.pages)
+  if (value.openers) requireOpenerPages(candidates.openerPages, value.openers.pages)
+  if (value.directions) requireDirectionStyles(candidates.directionStyles, value.directions.styles)
   return value
 }
