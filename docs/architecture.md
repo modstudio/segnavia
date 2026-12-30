@@ -575,7 +575,8 @@ A condition may name a text style in `style`. For each retained element the
 resolver appends the classes for marked inclusions and exceptions in condition
 declaration order. Document lowering checks these references against the
 merged brand and document text styles, even when the current edition leaves
-a condition off.
+a condition off. When the document names a brand and no brand sheet is
+supplied, the check waits for a lowering that has it.
 
 ```css
 [data-segnavia-label]::before {
@@ -2898,8 +2899,8 @@ styles become classes.
 
 Paragraph and character styles inherit `shading`, `border` and `padding`
 through `basedOn`. Shading and border color take any text color. Border
-width, optional corner radius and uniform padding take dimensions. Both
-colors and dimensions accept tokens. A paragraph's `boxWidth` defaults to
+width, optional corner radius and uniform padding take dimensions of zero
+or more. Both colors and dimensions accept tokens. A paragraph's `boxWidth` defaults to
 `column`. With `text` the block fits its content up to the column width.
 Logical margins place it according to its alignment and direction. Inline
 passages keep their inline layout.
