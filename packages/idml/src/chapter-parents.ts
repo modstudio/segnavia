@@ -39,24 +39,31 @@ export function openingPage(story: string, model: IdmlModel, pages: Map<string, 
   return first ? { page: first.page, role: roleFor(first.page, rtl, first.ordinal) } : undefined
 }
 
+/** The parent a page takes on the given face, noting whether it carries the page's master visibility. */
+export function pageParent(page: IdmlPage, role: PageRole, mapping: MasterMapping): string {
+  const parent = mapping.parentFor(page.appliedMaster, role, page.id, page.showMasterItems === false)
+  mapping.visibility.judge(page, parent)
+  return parent
+}
+
 // One parent rule stands for several pages, so master and visibility are chosen together.
 function commonParent(
   uses: PageUse[],
   role: PageRole,
   mapping: MasterMapping,
 ): { parent: string; chosen: string; masters: string[] } | undefined {
-  const counts = new Map<string, { master: string; hidden: boolean; location: string; count: number }>()
+  const counts = new Map<string, { master: string; page: IdmlPage; count: number }>()
   for (const { page } of uses) {
     const master = page.appliedMaster ?? IDML_NONE_MASTER
     const hidden = page.showMasterItems === false
     const key = JSON.stringify([master, hidden])
-    const entry = counts.get(key) ?? { master, hidden, location: page.id, count: 0 }
+    const entry = counts.get(key) ?? { master, page, count: 0 }
     entry.count += 1
     counts.set(key, entry)
   }
   const top = [...counts.values()].sort((a, b) => b.count - a.count)[0]
   if (!top) return undefined
-  const parent = mapping.parentFor(top.master, role, top.location, top.hidden)
+  const parent = pageParent(top.page, role, mapping)
   return { parent, chosen: top.master, masters: [...new Set([...counts.values()].map((entry) => entry.master))] }
 }
 
@@ -72,9 +79,7 @@ export function chapterParents(
   const first = uses?.[0]
   if (!first) return undefined
   const firstRole = roleFor(first.page, rtl, first.ordinal)
-  const hidden = first.page.showMasterItems === false
-  const opener = mapping.parentFor(first.page.appliedMaster, firstRole, first.page.id, hidden)
-  mapping.visibility.judge(first.page, opener)
+  const opener = pageParent(first.page, firstRole, mapping)
   // A reflowed page can take a face no InDesign page of the story had, so that face starts from the first page's master.
   const unpaged = (role: PageRole) => mapping.parentFor(first.page.appliedMaster, role, first.page.id, false)
   const selected: Record<PageRole, string> = { recto: unpaged('recto'), verso: unpaged('verso') }

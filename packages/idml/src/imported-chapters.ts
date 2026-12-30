@@ -27,7 +27,8 @@ interface ChapterContext {
   titleStyle: string | undefined
 }
 
-function identified(html: string, newId: () => string): string {
+/** The markup with an id on every block, as the document holds it. */
+export function identified(html: string, newId: () => string): string {
   const deferred = html.replace(DECLARED_ELSEWHERE, 'data-idml-$1=')
   const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
   const page = document.children[0]
@@ -48,6 +49,7 @@ export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlR
     // A title block holds items of other layers, so beside one only the story's own text is conditional.
     const html = block ? `${block}${conditionedHtml(mapped.html, hidden)}` : mapped.html
     return {
+      kind: 'chapter',
       story: story.id,
       title: titleOf(story),
       html: identified(html, newId),

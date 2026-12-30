@@ -85,14 +85,19 @@ export interface IdmlLinkPlacement {
   location: string
 }
 export interface IdmlUnmappedPlacement {
+  layer?: string
   name: string
   location: string
 }
 
-export interface IdmlPageItem {
+export interface ItemState {
   /** The `Self` of the layer the item is on. */
   layer?: string
   /** The item, or a group around it, is switched off. */
+  hidden?: boolean
+}
+
+export interface IdmlPageItem extends ItemState {
   hidden: boolean
   location: string
 }

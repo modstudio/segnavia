@@ -92,11 +92,11 @@ test('the sections before the arabic restart are front matter and a later restar
   expect(Object.keys(result.report.unsupportedElements)).toEqual(['Preferences'])
 })
 
-test('a title page without a story keeps the front-matter system and states no front division', async () => {
+test('a blank title page before the body is kept as front matter in its own system', async () => {
   const result = await book(['', 'a'], [roman, arabic(2)])
 
   expect(result.numbering).toEqual({ frontMatter: 'roman-upper', body: 'arabic' })
-  expect(result.front).toEqual([])
+  expect(result.front).toEqual([{ text: '', restart: undefined }])
   expect(result.body).toEqual([{ text: 'a', restart: undefined }])
   expect(result.report.sectionNumbering).toEqual([])
 })
