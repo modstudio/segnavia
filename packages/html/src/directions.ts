@@ -2,6 +2,7 @@ import { type Document, defaultDirectionLayout, entryDirection, languageDirectio
 import { type ChildNode, type Element, isComment, isTag, isText, type ParentNode } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { parse, serialize } from './sanitize.ts'
+import { tokenVariable } from './style-compile.ts'
 import { textStyleClass } from './style-names.ts'
 
 type Declaration = NonNullable<Document['directionTypes']>[number]
@@ -52,7 +53,7 @@ type Layout = NonNullable<Source['directionLayout']>
 function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
   if (!rule) return ''
   const { color, width, offset } = rule
-  const paint = typeof color === 'string' ? color : `var(--segnavia-color-${color.token})`
+  const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)
   const gap = offset ? `${String(offset.value)}${offset.unit}` : '0'
   return `border-block-${edge}:${String(width.value)}${width.unit} solid ${paint}!important;padding-block-${edge}:${gap}!important;`
 }

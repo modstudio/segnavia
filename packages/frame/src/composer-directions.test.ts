@@ -47,7 +47,10 @@ function sizingFixture() {
   const table = {
     ownerDocument: { createElement: () => new Block() },
     querySelectorAll: () => stacks,
-    getAttribute: (name: string) => (name === 'data-segnavia-uneven-limit' ? '2' : '3'),
+    getAttribute: (name: string) => {
+      if (name === 'data-segnavia-direction-rules') return 'ruled'
+      return name === 'data-segnavia-uneven-limit' ? '2' : '3'
+    },
     replaceWith: (block: Block) => {
       flow.children = [block]
     },
@@ -76,6 +79,7 @@ test('sizing balances uneven stacks after fonts settle and retains every item in
   size(true)
   const [balanced] = flow.children
   expect(balanced?.getAttribute('data-columns')).toBe('3')
+  expect(balanced?.getAttribute('data-segnavia-direction-rules')).toBe('ruled')
   expect(balanced).toMatchObject({
     style: { columnCount: '1', inlineSize: '100px' },
     children: ['do one', 'do two', 'thought'],

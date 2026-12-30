@@ -32,3 +32,15 @@ test('refuses a negative direction rule size', () => {
   expect(Document.safeParse(rule(-1, 0)).success).toBe(false)
   expect(Document.safeParse(rule(1, -1)).success).toBe(false)
 })
+
+test('refuses a picture marker height of zero or less', () => {
+  const marked = (value: number) => ({
+    type: 'document',
+    kind: 'page',
+    directionTypes: [{ name: 'one', marker: { src: 'data:image/png;base64,AA==', alt: 'mark', height: { value, unit: 'pt' } } }],
+    children: [{ type: 'page', body: { html: '<p>Body</p>' } }],
+  })
+  expect(Document.safeParse(marked(8)).success).toBe(true)
+  expect(Document.safeParse(marked(0)).success).toBe(false)
+  expect(Document.safeParse(marked(-1)).success).toBe(false)
+})

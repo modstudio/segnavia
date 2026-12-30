@@ -9,7 +9,9 @@ import { Dimension, HexColor, TokenReference } from './style-sheet.ts'
 const PictureMarker = closedObject({
   src: z.string().trim().min(1),
   alt: z.string().trim().min(1),
-  height: Dimension.optional(),
+  height: Dimension.refine(({ value }) => value > 0, {
+    error: 'a marker height must be above zero; use a positive value or leave it out to clear this refusal',
+  }).optional(),
 })
 
 const RuleSize = Dimension.refine(({ value }) => value >= 0, {
