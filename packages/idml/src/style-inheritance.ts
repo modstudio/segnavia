@@ -1,15 +1,8 @@
 // A style sheet refuses an unknown parent, a cycle and a chain deeper than its
 // limit, so faulty IDML inheritance is repaired here and named for the report.
+import { MAX_BASED_ON_LINKS } from '@segnavia/format'
+import { ancestors, basedOnChain, findStyle } from './style-chain.ts'
 import type { IdmlStyle } from './types.ts'
-
-const MAX_BASED_ON_LINKS = 8
-
-export function findStyle(styles: readonly IdmlStyle[], id: string | undefined, kind: IdmlStyle['kind']): IdmlStyle | undefined {
-  if (!id) return undefined
-  const exact = styles.find((style) => style.id === id)
-  if (exact?.kind === kind) return exact
-  return styles.find((style) => style.kind === kind && (style.name === id || style.id.endsWith(`/${id}`)))
-}
 
 function isBuiltInReference(value: string): boolean {
   return value.includes('$ID/')
@@ -41,23 +34,11 @@ function withoutParent(style: IdmlStyle): IdmlStyle {
 }
 
 function namedAncestor(styles: readonly IdmlStyle[], style: IdmlStyle): IdmlStyle | undefined {
-  const seen = new Set([style])
-  let current = findStyle(styles, style.basedOn, style.kind)
-  while (current && !isNamedStyle(current) && !seen.has(current)) {
-    seen.add(current)
-    current = findStyle(styles, current.basedOn, style.kind)
-  }
-  return current && isNamedStyle(current) ? current : undefined
+  return ancestors(styles, style).find(isNamedStyle)
 }
 
 function inheritedProperties(styles: readonly IdmlStyle[], style: IdmlStyle): Record<string, string> {
-  const chain: IdmlStyle[] = []
-  let current: IdmlStyle | undefined = style
-  while (current && !chain.includes(current)) {
-    chain.unshift(current)
-    current = findStyle(styles, current.basedOn, style.kind)
-  }
-  return chain.reduce<Record<string, string>>((values, entry) => Object.assign(values, entry.properties), {})
+  return basedOnChain(styles, style).reduce<Record<string, string>>((values, entry) => Object.assign(values, entry.properties), {})
 }
 
 class Repair {

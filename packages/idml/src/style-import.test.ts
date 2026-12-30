@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Document } from '@segnavia/format'
 import { importIdml } from './import.ts'
+import { ReportCollector } from './report.ts'
 import { testZip } from './zip.test-helper.ts'
 
 const paragraphStyle = (name: string, basedOn?: string, attributes = 'PointSize="10"'): string =>
@@ -43,7 +44,7 @@ test('imports named styles as linked text styles that runs and paragraphs carry'
     ],
     range('Child', 'Mark', 'text'),
   )
-  expect(report.styleNames).toEqual({ 'Group:Name / 12': 'group-name-12-2', 'Group:Name 12': 'group-name-12', Child: 'child' })
+  expect(report.styleNames).toEqual({ 'Group:Name / 12': ['group-name-12-2'], 'Group:Name 12': ['group-name-12'], Child: ['child'] })
   expect(document.style?.textStyles).toEqual({
     'group-name-12': { kind: 'character', fontSize: { value: 8, unit: 'pt' } },
     'group-name-12-2': { kind: 'paragraph', fontSize: { value: 10, unit: 'pt' } },
@@ -89,4 +90,13 @@ test('repairs faulty inheritance, reports it and still imports a parsing documen
   expect(document.style?.textStyles?.['back']?.basedOn).toBeUndefined()
   expect(document.style?.textStyles?.['link-9']).toEqual({ kind: 'paragraph', fontSize: { value: 19, unit: 'pt' } })
   expect(document.style?.textStyles?.['link-8']?.basedOn).toBe('link-7')
+})
+
+test('lists every text style a shared IDML name became, in file order', async () => {
+  const { report } = await imported(
+    ['<CharacterStyle Self="CharacterStyle/Shared" Name="Shared"/>', paragraphStyle('Shared')],
+    range('Shared', 'Shared', 'text'),
+  )
+  expect(report.styleNames).toEqual({ Shared: ['shared', 'shared-2'] })
+  expect(new ReportCollector(report).data().styleNames).toEqual(report.styleNames)
 })

@@ -263,6 +263,7 @@ export {
 } from './slots.ts'
 export { refuseDeclaredSoundsForPrint, refuseSoundsForPrint, SoundPrintRefusedError } from './sound-print-refusal.ts'
 export { baseLayerCss, type CompileStyleSheetOptions, type CompileStyleSheetResult, compileStyleSheet } from './style-compile.ts'
+export { textStyleClass } from './style-names.ts'
 export { parseUnicodeRange, UNICODE_RANGE_CLEARANCE, type UnicodeRangeParse } from './unicode-range.ts'
 
 // How a page runs, decided only by what it holds: plain, filled from data,

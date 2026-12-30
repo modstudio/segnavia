@@ -1,11 +1,13 @@
 import type { TextDirection, TextStyle } from '@segnavia/format'
+import { textStyleClass } from '@segnavia/html'
 import { type Element, isTag } from 'domhandler'
 import { resolvedCompositionProperties } from './composition-style.ts'
 import { type FontMapper, faceDeclarations } from './fonts.ts'
 import { namedStyleFacts } from './named-styles.ts'
 import { ReportCollector } from './report.ts'
+import { basedOnChain, findStyle } from './style-chain.ts'
 import { type FontDeclarations, idmlDeclarations } from './style-declarations.ts'
-import { findStyle, isNamedStyle, repairInheritance } from './style-inheritance.ts'
+import { isNamedStyle, repairInheritance } from './style-inheritance.ts'
 import { consumesStyleProperty, STYLE_PROPERTY_MAPPINGS, stylePropertyMapping } from './style-mappings.ts'
 import { reportableStyleProperties } from './style-property-report.ts'
 import { styleSlugs } from './style-slug.ts'
@@ -90,14 +92,8 @@ function rootStyle(styles: IdmlStyle[], kind: IdmlStyle['kind']): IdmlStyle | un
 
 export function styleChain(styles: IdmlStyle[], id: string | undefined, kind: IdmlStyle['kind']): IdmlStyle[] {
   const root = rootStyle(styles, kind)
-  const chain: IdmlStyle[] = []
-  const seen = new Set<string>()
-  let current = findStyle(styles, id, kind)
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id)
-    chain.unshift(current)
-    current = findStyle(styles, current.basedOn, kind)
-  }
+  const style = findStyle(styles, id, kind)
+  const chain = style ? basedOnChain(styles, style) : []
   if (root && !chain.includes(root)) chain.unshift(root)
   return chain
 }
@@ -193,7 +189,7 @@ export class StyleMapper {
     this.slugs = styleSlugs(named)
     for (const style of named) {
       const name = this.slugs.get(style.id) ?? ''
-      this.classes.set(style.id, `segnavia-style-${name}`)
+      this.classes.set(style.id, textStyleClass(name))
       report.styleName(style.name, name)
     }
     this.builtInClasses(repaired.styles.filter((style) => !isNamedStyle(style)))
@@ -394,6 +390,8 @@ export class StyleMapper {
     return rootStyle([...this.byId.values()], kind)
   }
 
+  // Reports walk the styles as the file declares them, not the repaired ones: a cut chain copies its
+  // ancestors' properties into one style, which would move their report entries and counts to it.
   private reportUnmappedStyleProperties(style: IdmlStyle): void {
     const root = rootStyle(this.source, style.kind)
     const resolved: Record<string, string> = {}

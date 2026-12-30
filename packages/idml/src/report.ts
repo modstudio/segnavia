@@ -31,7 +31,8 @@ export interface IdmlReportData {
   versoOpenings: Record<string, string[]>
   mixedMasterChapters: IdmlMixedMasterChapter[]
   unmappedFeatures: Record<string, string[]>
-  styleNames: Record<string, string>
+  /** Every text style name each IDML style name became, in file order. */
+  styleNames: Record<string, string[]>
   styleInheritance: Record<string, string[]>
 }
 
@@ -66,7 +67,7 @@ export class ReportCollector {
   readonly versoOpenings = new Map<string, string[]>()
   readonly mixedMasterChapters: IdmlMixedMasterChapter[]
   readonly unmappedFeatures = new Map<string, string[]>()
-  readonly styleNames = new Map<string, string>()
+  readonly styleNames = new Map<string, string[]>()
   readonly styleInheritance = new Map<string, string[]>()
   private readonly buckets = Object.fromEntries(Object.keys(BUCKET_NAMES).map((name) => [name, new Map<string, number>()])) as Record<
     BucketKey,
@@ -101,7 +102,9 @@ export class ReportCollector {
     for (const [feature, values] of Object.entries(seed?.unmappedFeatures ?? {})) {
       for (const value of values) this.unmappedFeature(feature, value)
     }
-    for (const [name, value] of Object.entries(seed?.styleNames ?? {})) this.styleName(name, value)
+    for (const [name, textStyles] of Object.entries(seed?.styleNames ?? {})) {
+      for (const textStyle of textStyles) this.styleName(name, textStyle)
+    }
     for (const [fault, names] of Object.entries(seed?.styleInheritance ?? {})) {
       for (const name of names) this.styleFault(fault, name)
     }
@@ -166,9 +169,9 @@ export class ReportCollector {
     this.recordName(this.styleInheritance, fault, name)
   }
 
-  // A paragraph and a character style may share a name; the first one keeps the entry.
+  // A paragraph and a character style may share a name, so each name holds a list.
   styleName(name: string, textStyle: string): void {
-    if (!this.styleNames.has(name)) this.styleNames.set(name, textStyle)
+    this.recordName(this.styleNames, name, textStyle)
   }
 
   private recordName(target: Map<string, string[]>, key: string, name: string): void {
@@ -211,7 +214,9 @@ export class ReportCollector {
       links: [...this.links.values()],
       mixedMasterChapters: [...this.mixedMasterChapters],
       unmappedFeatures: sortedNames(this.unmappedFeatures),
-      styleNames: Object.fromEntries([...this.styleNames].sort(([a], [b]) => a.localeCompare(b))),
+      styleNames: Object.fromEntries(
+        [...this.styleNames].sort(([a], [b]) => a.localeCompare(b)).map(([name, styles]) => [name, [...styles]]),
+      ),
       styleInheritance: sortedNames(this.styleInheritance),
     }
   }

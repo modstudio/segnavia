@@ -234,9 +234,9 @@ other placements outside a chapter's opener page, including master-spread
 placements, are reported rather than silently dropped.
 The report names every unmapped element, style or override property, special
 character, language and spot color, with locations, and lists the fonts the
-styles reference. Its `styleNames` maps each named IDML style to its text style
-name; where a paragraph and a character style share an IDML name, it maps the
-one first in the file. Its `styleInheritance` names, under `unknownParent`,
+styles reference. Its `styleNames` lists, for each named IDML style name, every
+text style name it became, in file order, so a paragraph and a character style
+sharing a name both appear. Its `styleInheritance` names, under `unknownParent`,
 `cycle` or `depth`, the styles whose inheritance was repaired. Its
 `unmappedFeatures` lists, by feature (`composer`,
 `alternateLayout` or `objectStyle`), the names of IDML features for which the
