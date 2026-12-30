@@ -81,11 +81,11 @@ function cssUrl(endpoint: string | URL, entry: z.output<typeof Family>): URL {
   const weights = entry.weights
     .map(bounds)
     .sort((a, b) => a[0] - b[0])
-    .map(([min, max]) => (min === max ? String(min) : `${min}..${max}`))
+    .map(([min, max]) => (min === max ? String(min) : `${String(min)}..${String(max)}`))
   const axes = [...new Set(entry.styles)]
     .sort()
     .reverse()
-    .flatMap((style) => weights.map((weight) => `${style === 'italic' ? 1 : 0},${weight}`))
+    .flatMap((style) => weights.map((weight) => `${style === 'italic' ? '1' : '0'},${weight}`))
   url.searchParams.set('family', `${entry.family}:ital,wght@${axes.join(';')}`)
   url.searchParams.set('display', 'swap')
   return url
@@ -97,7 +97,8 @@ async function stylesheet(url: URL, fetchCss: FontFetch, signal: AbortSignal) {
     signal: AbortSignal.any([signal, controller.signal]),
     headers: { 'User-Agent': GOOGLE_FONTS_USER_AGENT },
   })
-  if (!response.ok) throw new Error(`Google Fonts stylesheet returned status ${response.status}. Check the family and css endpoint.`)
+  if (!response.ok)
+    throw new Error(`Google Fonts stylesheet returned status ${String(response.status)}. Check the family and css endpoint.`)
   const bytes = await responseBytes(response, CSS_LIMIT, () => {
     controller.abort()
     return stylesheetLimit()
@@ -117,7 +118,13 @@ function familySource(name: string, entry: z.output<typeof Family>, options: Goo
         if (faces.some((face) => face.family !== entry.family))
           throw new Error(`Google Fonts returned a different family for ${name}. Check the stylesheet.`)
         source ??= urlFontSource(
-          { [name]: { family: entry.family, generic: entry.generic, faces: faces.map(({ family, ...face }) => face) } },
+          {
+            [name]: {
+              family: entry.family,
+              generic: entry.generic,
+              faces: faces.map(({ src, format, style, weight, unicodeRange }) => ({ src, format, style, weight, unicodeRange })),
+            },
+          },
           {
             limits: options.limits,
             fetch: (input, init) => fetchFont(input, { ...init, redirect: 'error' }),
@@ -133,7 +140,9 @@ export function googleFontSource(options: GoogleFontSourceOptions): FontSource {
   const result = Families.safeParse(options.families)
   if (!result.success) {
     const issue = result.error.issues[0]
-    throw new Error(`Google Fonts families.${renderIssuePath(issue?.path ?? [])}: ${issue?.message}. Correct the family configuration.`)
+    throw new Error(
+      `Google Fonts families.${renderIssuePath(issue?.path ?? [])}: ${issue?.message ?? 'invalid configuration'}. Correct the family configuration.`,
+    )
   }
   return fontSources(...Object.entries(result.data).map(([name, entry]) => familySource(name, entry, options)))
 }

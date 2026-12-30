@@ -12,13 +12,6 @@ export {
 export * from './board-exports.ts'
 export * from './book-exports.ts'
 export { type BrandSource, resolveBrand } from './brand.ts'
-export {
-  type CatalogFontLoad,
-  type CatalogFontLoadOptions,
-  catalogFontSource,
-  type FontSourceLimits,
-  fontSources,
-} from './catalog-font-source.ts'
 export { closedObject, renderIssuePath } from './closed-object.ts'
 export { boundComposeProgress, COMPOSE_PROGRESS_PAGES_LIMIT, type ComposeProgress } from './compose-progress.ts'
 export {
@@ -135,6 +128,7 @@ export * from './font-coverage.ts'
 export { type ResolvedFontFace, resolveFontFace } from './font-face.ts'
 export { FontFaceRefusedError } from './font-refusal.ts'
 export { COLLECTION_TAG, classifyFont } from './font-signature.ts'
+export * from './font-source-exports.ts'
 export {
   APP_FONT_NAME,
   APP_FONT_NAME_MESSAGE,
@@ -170,7 +164,6 @@ export {
   persistedFontManifestWithReferences,
   rangeSample,
 } from './fonts.ts'
-export { GOOGLE_FONTS_USER_AGENT, type GoogleFontSourceOptions, googleFontSource, parseFontFaceCss } from './google-fonts.ts'
 export { HeadTemplate, HeadTemplatePart, LIBRARY_HEAD_TEMPLATES } from './head-template.ts'
 export { jsonSchemas } from './json-schemas.ts'
 export { Lexicon, lexiconVersion, PronunciationEntry } from './lexicon.ts'
@@ -281,7 +274,6 @@ export { carryMoment, dayWithHostMoment } from './supplied-moment.ts'
 export { plainText, RunText, TextRun } from './text-run.ts'
 export { MAX_SLIDE_TIMING_MS } from './timing.ts'
 export * from './transition.ts'
-export { type FontFetch, type UrlFontSourceOptions, urlFontSource } from './url-font-source.ts'
 export {
   type ContentTextVariable,
   isContentTextVariable,
