@@ -24,6 +24,13 @@ describe('changed lines', () => {
     expect(read([addition, removal].join('\n'))).toEqual({ added: { 'second.ts': [2] }, modified: {} })
   })
 
+  test('keeps a replacement line modified and leaves the removal to the real move', () => {
+    const removal = file('other.ts', '@@ -1 +0,0 @@', '-shared')
+    const replacement = file('source.ts', '@@ -1 +1 @@', '-local', '+shared')
+    const move = file('moved.ts', '@@ -0,0 +1 @@', '+shared')
+    expect(read([removal, replacement, move].join('\n'))).toEqual({ added: {}, modified: { 'source.ts': [1] } })
+  })
+
   test('reads content that looks like a header as content', () => {
     const diff = file('source.ts', '@@ -1 +1,2 @@', '--- a', '+++ b', '+@@ -1 +1 @@', '\\ No newline at end of file')
     expect(read(diff)).toEqual({ added: {}, modified: { 'source.ts': [1, 2] } })

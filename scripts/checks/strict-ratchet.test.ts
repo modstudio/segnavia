@@ -100,3 +100,26 @@ test('a finding on an added line of a renamed file fails the check', async () =>
   expect(result.passed).toBe(false)
   expect(result.output).toContain('new name.ts:5: no-any')
 })
+
+test('a branch check refuses a finding on a line added since the merge base', async () => {
+  const cwd = repository()
+  writeFileSync(path.join(cwd, 'new name.ts'), 'const a: any = 1\nconst b = 2\n')
+  git(cwd, ['add', '-A'])
+  git(cwd, ['commit', '-qm', 'finding'])
+  git(cwd, ['update-ref', 'refs/remotes/origin/main', 'HEAD'])
+  // The old finding leaves and an identical rule returns on an inserted line, committed on the branch.
+  writeFileSync(path.join(cwd, 'new name.ts'), 'const a = 1\nconst b = 2\nconst c: any = 3\n')
+  git(cwd, ['commit', '-qam', 'branch'])
+  writeFileSync(path.join(cwd, 'new name.ts'), 'const a = 1\nconst b = 2\nconst c: any = 3\nconst d = 4\n')
+  const { error } = console
+  const output: unknown[] = []
+  console.error = (...args: unknown[]) => {
+    output.push(...args)
+  }
+  try {
+    expect(await checkStrictRatchet(cwd, false, findAny)).toBe(false)
+    expect(output.join('\n')).toContain('new name.ts:3: no-any')
+  } finally {
+    console.error = error
+  }
+})

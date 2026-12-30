@@ -1,7 +1,9 @@
-/** The head-side line numbers a change wrote, by path. A moved line is in neither set. */
+/** The head-side line numbers a change wrote, by path. A moved line is not added. */
+export type LineNumbers = ReadonlyMap<string, ReadonlySet<number>>
+
 export interface ChangedLines {
-  added: ReadonlyMap<string, ReadonlySet<number>>
-  modified: ReadonlyMap<string, ReadonlySet<number>>
+  added: LineNumbers
+  modified: LineNumbers
 }
 
 interface NewLine {
@@ -94,8 +96,9 @@ export function parseChangedLines(diff: string): ChangedLines {
   for (const { kind, path, line, text } of written) {
     const key = withoutWhitespace(text)
     const count = movable.get(key) ?? 0
-    // A line removed elsewhere in the change and written here has moved; each removal pays for one.
-    if (count > 0) {
+    // A line removed elsewhere and inserted here has moved; each removal pays for one. A replacement
+    // line is already held to the base budget, so it takes no removal from a real move.
+    if (kind === 'added' && count > 0) {
       movable.set(key, count - 1)
       continue
     }

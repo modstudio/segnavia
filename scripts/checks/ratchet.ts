@@ -1,4 +1,4 @@
-import type { ChangedLines } from './diff-lines.ts'
+import type { ChangedLines, LineNumbers } from './diff-lines.ts'
 
 export interface StrictFinding {
   path: string
@@ -152,7 +152,7 @@ function consumeRewordedUntouchedFinding(finding: StrictFinding, disappeared: St
   return true
 }
 
-function onLine(lines: ChangedLines['added'], finding: StrictFinding): boolean {
+function onLine(lines: LineNumbers, finding: StrictFinding): boolean {
   return !finding.fileLevel && lines.get(finding.path)?.has(finding.line) === true
 }
 
