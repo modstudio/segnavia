@@ -140,6 +140,13 @@ function cssAssetReferences(source: string): CssAssetReference[] {
   return new CssAssetScanner(source, tokens, followingSemicolons(tokens)).scan()
 }
 
+/** The addresses the CSS fetches as images, for text that is removed whole. */
+export function cssImageAddresses(source: string): string[] {
+  return cssAssetReferences(source)
+    .filter((reference) => reference.kind === 'image')
+    .map((reference) => reference.url)
+}
+
 function applyCssEdits(source: string, edits: CssEdit[]): string {
   let result = source
   for (const edit of edits.sort((left, right) => right.start - left.start))

@@ -1,5 +1,6 @@
 // Draws a page's art and linked files where the file places them.
-import { findActiveContent, sanitize } from '@segnavia/html'
+import { assetRefusalText } from '@segnavia/format'
+import { findActiveContent, type SanitizeOptions, sanitizeNamingImages } from '@segnavia/html'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { ReportCollector } from './report.ts'
 import { artSvg } from './svg-path.ts'
@@ -10,16 +11,29 @@ import type { IdmlAssetMap, IdmlBounds, IdmlLinkPlacement, IdmlPage, IdmlSwatch,
 export type AssetResolver = (uri: string) => string | undefined
 
 /** One per import, so the host is asked once for each distinct URI. */
-export function assetResolver(asset: IdmlAssetMap | undefined, report: ReportCollector): AssetResolver {
+export function assetResolver(asset: IdmlAssetMap | undefined, report: ReportCollector, options: SanitizeOptions = {}): AssetResolver {
   const cache = new Map<string, string | undefined>()
   return (uri) => {
     if (cache.has(uri)) return cache.get(uri)
     const markup = asset?.(uri)
-    if (markup !== undefined) for (const finding of findActiveContent(markup)) report.strippedAsset(uri, finding)
-    const clean = markup === undefined ? undefined : sanitize(markup)
+    const clean = markup === undefined ? undefined : reportedClean(uri, markup, report, options)
     cache.set(uri, clean)
     return clean
   }
+}
+
+// The clean markup, with everything taken out of it recorded under the linked URI.
+function reportedClean(uri: string, markup: string, report: ReportCollector, options: SanitizeOptions): string {
+  const { html, imageRefusals } = sanitizeNamingImages(markup, options)
+  const findings = findActiveContent(markup, options)
+  for (const finding of findings) report.strippedAsset(uri, finding)
+  for (const refusal of imageRefusals) {
+    const text = assetRefusalText(refusal)
+    if (findings.some((finding) => finding.includes(text))) continue
+    // Not every message quotes its address, so it leads where it is missing.
+    report.strippedAsset(uri, text.includes(refusal.url) ? text : `${refusal.url}: ${text}`)
+  }
+  return html
 }
 
 export interface PlacedArtContext {

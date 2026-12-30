@@ -115,20 +115,6 @@ export function elements(nodes: ChildNode[]): Element[] {
   return found
 }
 
-export function attributeValues(html: string, attribute: string): string[] {
-  const name = attribute.toLowerCase()
-  return elements(parse(html).children).flatMap((element) => (element.attribs[name] === undefined ? [] : [element.attribs[name]]))
-}
-
-export interface HtmlElementAttributes {
-  readonly name: string
-  readonly attributes: Readonly<Record<string, string>>
-}
-
-export function htmlElementAttributes(html: string): HtmlElementAttributes[] {
-  return elements(parse(html).children).map((element) => ({ name: element.name.toLowerCase(), attributes: element.attribs }))
-}
-
 function insideSvg(element: Element): boolean {
   for (let parent = element.parent; parent; parent = parent.parent) {
     if (isTag(parent) && parent.name.toLowerCase() === 'svg') return true
@@ -136,7 +122,7 @@ function insideSvg(element: Element): boolean {
   return false
 }
 
-function insidePicture(element: Element): boolean {
+export function insidePicture(element: Element): boolean {
   for (let parent = element.parent; parent; parent = parent.parent) {
     if (isTag(parent) && parent.name.toLowerCase() === 'picture') return true
   }
@@ -152,7 +138,7 @@ export function safeImageSource(value: string): boolean {
   return DATA_IMAGE.test(normalizeUrl(value))
 }
 
-function srcsetCandidates(value: string): string[] | undefined {
+export function srcsetCandidates(value: string): string[] | undefined {
   const candidates: string[] = []
   SRCSET_CANDIDATE.lastIndex = 0
   while (SRCSET_CANDIDATE.lastIndex < value.length) {
@@ -224,7 +210,12 @@ function svgImageFetch(tag: string, attribute: string, value: string): 'allowed'
   return hrefAllowed(tag, value, undefined) ? 'allowed' : 'image'
 }
 
-function assetAttribute(element: Element, attribute: string, value: string, options: SanitizeOptions): AssetRefusal | '' | undefined {
+export function assetAttribute(
+  element: Element,
+  attribute: string,
+  value: string,
+  options: SanitizeOptions,
+): AssetRefusal | '' | undefined {
   const tag = element.name.toLowerCase()
   const svgImage = svgImageFetch(tag, attribute, value)
   if (svgImage === 'allowed') return ''
@@ -260,7 +251,7 @@ export function refusedAttribute(
     : undefined
 }
 
-function refusedSet(options: SanitizeOptions): Set<string> {
+export function refusedSet(options: SanitizeOptions): Set<string> {
   const defaults = options.keepScripts
     ? Object.entries(REFUSED)
         .filter(([, rule]) => rule === 'always')
@@ -357,7 +348,7 @@ function cleanAttributes(element: Element, links: ResolvedLinkPolicy, options: S
   }
 }
 
-function sanitizeLinkPolicy(options: SanitizeOptions): ResolvedLinkPolicy {
+export function sanitizeLinkPolicy(options: SanitizeOptions): ResolvedLinkPolicy {
   if (options.links !== undefined) return resolveLinkPolicy(options.links)
   if (options.converterPolicy !== undefined) return linkPolicyFromConverter(options.converterPolicy.urls)
   return defaultLinkPolicy(originSet(options.linkOrigins), true)

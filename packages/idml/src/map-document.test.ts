@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { bookDocument } from '@segnavia/html'
 import { chapterTexts, saying } from './chapter-text.test-helper.ts'
-import { modelToDocument, refuseActiveDocumentHtml } from './map-document.ts'
+import { modelToDocument } from './map-document.ts'
 import type { IdmlModel } from './model.ts'
 import { ReportCollector } from './report.ts'
 import type { IdmlTextNode } from './types.ts'
@@ -397,13 +397,4 @@ test('reports extra master pages and unknown applied masters by location', () =>
   loweredModel(model, report)
   expect(report.data().locations['element:master page']).toEqual(['Three#middle'])
   expect(report.data().locations['element:master TextFrame']).toContain('Three#middle-frame')
-})
-
-test('refuses active content found only in a master head', () => {
-  expect(() =>
-    refuseActiveDocumentHtml(
-      [{ html: '<p>safe</p>' }],
-      [{ name: 'unsafe', regions: { head: { edge: 'blockStart', html: '<script>unsafe</script>' } } }],
-    ),
-  ).toThrow('the imported document contains active content')
 })

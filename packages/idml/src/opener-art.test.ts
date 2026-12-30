@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { bookDocument } from '@segnavia/html'
 import { importIdml, inspectIdml } from './import.ts'
-import type { IdmlAnswers, IdmlAssetMap } from './types.ts'
+import type { IdmlAnswers, IdmlAssetMap, IdmlImportOptions } from './types.ts'
 import { testZip } from './zip.test-helper.ts'
 
 const corners = (left: number, top: number, right: number, bottom: number) =>
@@ -54,8 +54,9 @@ async function fixture(art: string, header = paragraph('Heading', 'The title') +
 
 const ANSWERS: IdmlAnswers = { chapterTitles: { paragraphStyle: 'Heading' }, openers: { pages: ['1'] } }
 
-async function imported(bytes: Uint8Array, answers: IdmlAnswers = ANSWERS, asset?: IdmlAssetMap) {
-  const result = await importIdml(bytes, { answers: { parts: { none: true }, ...answers }, ...(asset ? { asset } : {}) })
+async function imported(bytes: Uint8Array, answers: IdmlAnswers = ANSWERS, asset?: IdmlAssetMap, origins?: IdmlImportOptions['origins']) {
+  const options = { answers: { parts: { none: true as const }, ...answers }, ...(asset ? { asset } : {}), ...(origins ? { origins } : {}) }
+  const result = await importIdml(bytes, options)
   const [chapter] = bookFromDocument(result.document).body
   if (!(chapter && 'html' in chapter)) throw new Error('no flowing chapter')
   const opener = 'opener' in chapter ? chapter.opener : undefined
@@ -105,6 +106,35 @@ describe('chapter opener art', () => {
 
     expect(result.opener).toBeUndefined()
     expect(result.report.unsupportedElements['opener:missing asset']).toBe(1)
+  })
+
+  test('keeps an image under an approved origin, as an opener and in a title block', async () => {
+    const asset = () => '<img src="https://host.example/a.png" alt="">'
+    const origins = [{ origin: 'https://host.example', kinds: ['image' as const] }]
+    const opened = await imported(await fixture(link), ANSWERS, asset, origins)
+    const blocked = await imported(await fixture(link), {}, asset, origins.values())
+
+    expect(opened.opener?.artwork).toEqual({ src: 'https://host.example/a.png' })
+    expect(blocked.html).toContain('<img src="https://host.example/a.png" alt>')
+    expect(opened.report.strippedAssetContent).toEqual({})
+  })
+
+  test('names a dropped image address under the linked URI', async () => {
+    const origins = [{ origin: 'https://host.example', kinds: ['image' as const] }]
+    for (const address of ['https://other.example/a.png', 'art/a.png', 'app://art/a.png']) {
+      const result = await imported(await fixture(link), ANSWERS, () => `<img src="${address}">`, origins)
+
+      expect(result.report.strippedAssetContent['file:art.png']).toEqual([expect.stringContaining(address)])
+    }
+  })
+
+  test('names every dropped address of one linked URI', async () => {
+    const addresses = Array.from({ length: 7 }, (_, index) => `art/${String(index)}.png`)
+    const asset = () => `<div>${addresses.map((address) => `<img src="${address}">`).join('')}</div>`
+    const result = await imported(await fixture(link), ANSWERS, asset)
+
+    const named = result.report.strippedAssetContent['file:art.png']
+    for (const address of addresses) expect(named?.join('\n')).toContain(address)
   })
 
   test('reports an address that cannot share an image with other art under its own cause', async () => {
