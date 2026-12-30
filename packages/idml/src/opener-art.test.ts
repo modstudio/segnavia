@@ -128,6 +128,15 @@ describe('chapter opener art', () => {
     }
   })
 
+  test('names every dropped address of one linked URI', async () => {
+    const addresses = Array.from({ length: 7 }, (_, index) => `art/${String(index)}.png`)
+    const asset = () => `<div>${addresses.map((address) => `<img src="${address}">`).join('')}</div>`
+    const result = await imported(await fixture(link), ANSWERS, asset)
+
+    const named = result.report.strippedAssetContent['file:art.png']
+    for (const address of addresses) expect(named).toContain(`dropped image address ${address}`)
+  })
+
   test('reports an address that cannot share an image with other art under its own cause', async () => {
     const result = await imported(await fixture(polygon(10) + link), ANSWERS, () => '<img src="https://images.unsplash.com/a.png" alt="">')
 

@@ -211,8 +211,9 @@ export class ReportCollector {
     this.links.set(uri, found)
   }
 
+  // Every entry is kept, because each names something the document no longer has.
   strippedAsset(uri: string, finding: string): void {
-    this.recordKeyed(this.strippedAssetContent, uri, finding)
+    this.recordName(this.strippedAssetContent, uri, finding)
   }
 
   unknownCondition(name: string, location: string): void {
