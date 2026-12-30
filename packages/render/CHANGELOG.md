@@ -1,5 +1,33 @@
 # @segnavia/render
 
+## 0.69.12
+
+### Patch Changes
+
+- The cover and image drawing versions rise to 86, so hosts that cache drawings by
+  version redraw them once.
+- 40512dd: Declare `deliveries` with a name and a `labels` map by language. Mark a block
+  or span with `data-segnavia-delivery` to print its label in its own direction
+  on screen and in print. Document parsing refuses undeclared deliveries.
+- e21d52d: A paragraph text style can name a font and settings for each language with
+  `languages`. Phrases in another script are wrapped with their own `lang` and
+  `dir`, so each takes its font and a closing mark stays at the sentence's end.
+  `surroundingMarks` decides whether quotes and brackets around a phrase go with
+  it.
+- d645b68: Flowing book sections can use `opener` to show artwork over a real heading.
+  The section title feeds contents and running heads. A head template can
+  use the section’s `kavana`. With print preflight enabled, missing artwork
+  is an error by default. Set `opener-artwork` to `off` for text openers.
+- Updated dependencies [40512dd]
+- Updated dependencies [a253ba1]
+- Updated dependencies [80c496a]
+- Updated dependencies [e21d52d]
+- Updated dependencies [d645b68]
+  - @segnavia/format@0.69.12
+  - @segnavia/html@0.69.12
+  - @segnavia/frame@0.69.12
+  - @segnavia/layout@0.69.12
+
 ## 0.69.11
 
 ### Patch Changes
@@ -13,6 +41,7 @@
 
   The cover and image drawing versions rise to 81, so hosts that cache drawings by
   version redraw them once.
+
 - Updated dependencies [10a92d3]
   - @segnavia/format@0.69.11
   - @segnavia/html@0.69.11
