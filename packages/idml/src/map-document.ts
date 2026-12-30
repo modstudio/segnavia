@@ -13,7 +13,7 @@ import { findActiveContent, parseDocument } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
 import { chapterEntries, entryNodes, entryStories, type ImportedChapter } from './chapter-entries.ts'
 import { chapterOpenings } from './chapter-openings.ts'
-import { chapterParents, openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
+import { chapterParents, documentPages, openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { orderedStories } from './chapter-stories.ts'
 import type { IdmlConversion } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
@@ -130,9 +130,9 @@ function bookChildren({
   const entries = chapterEntries(chapters, conversion)
   const plan = sectionNumbering({
     sections: model.sections ?? [],
-    pageIds: model.spreads.flatMap((spread) => spread.pages.map((page) => page.id)),
+    pages: documentPages(model),
     entries: entries.map((entry) =>
-      entryStories(entry).map((flow) => ({ ...flow, pages: (storyPages.get(flow.story) ?? []).map((use) => use.ordinal) })),
+      entryStories(entry).map((flow) => ({ ...flow, pages: (storyPages.get(flow.story) ?? []).map((use) => use.page.id) })),
     ),
     defaultSystem: defaultPageNumbering(language),
   })

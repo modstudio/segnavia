@@ -1,9 +1,9 @@
 // Paragraphs that start with a number typed by hand, read as the list they stand for.
 
-export type NumberSystem = 'decimal' | 'hebrew'
+export type TypedNumberSystem = 'decimal' | 'hebrew'
 
 export interface TypedNumber {
-  system: NumberSystem
+  system: TypedNumberSystem
   value: number
   /** The characters the number and the space or tab after it take. */
   length: number
@@ -11,7 +11,7 @@ export interface TypedNumber {
 
 export interface TypedNumberRun {
   indexes: number[]
-  system: NumberSystem
+  system: TypedNumberSystem
   /** Whether the numbers count from one without a gap, over two paragraphs or more. */
   list: boolean
 }

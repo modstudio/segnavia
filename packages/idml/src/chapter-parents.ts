@@ -20,14 +20,15 @@ export function roleFor(page: IdmlPage, rtl: boolean, ordinal?: number): PageRol
   return page.side === (rtl ? 'left' : 'right') ? 'recto' : 'verso'
 }
 
+/** The body pages in reading order; a page's ordinal is its place here. */
+export function documentPages(model: IdmlModel): IdmlPage[] {
+  return model.spreads.flatMap((spread) => spread.pages)
+}
+
 export function storyPageUses(model: IdmlModel): Map<string, PageUse[]> {
   const result = new Map<string, PageUse[]>()
-  let ordinal = 0
-  for (const spread of model.spreads) {
-    for (const page of spread.pages) {
-      for (const story of page.stories) result.set(story, [...(result.get(story) ?? []), { page, ordinal }])
-      ordinal += 1
-    }
+  for (const [ordinal, page] of documentPages(model).entries()) {
+    for (const story of page.stories) result.set(story, [...(result.get(story) ?? []), { page, ordinal }])
   }
   return result
 }

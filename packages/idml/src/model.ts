@@ -36,7 +36,7 @@ import type {
 } from './types.ts'
 import { reportUnmappedFeatures } from './unmapped-features.ts'
 import { collectUnsupportedElements, GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
-import { attribute, elements, localName, numberAttribute } from './xml.ts'
+import { attribute, boolAttribute, elements, localName, numberAttribute } from './xml.ts'
 import type { ZipEntry } from './zip.ts'
 
 export type { IdmlDocumentPreferences, IdmlMasterPage, IdmlMasterSpread, IdmlPage, IdmlSection, IdmlSpread, IdmlStory } from './types.ts'
@@ -57,14 +57,6 @@ export interface IdmlModel {
   bodyFramePreferences?: IdmlFramePreference[]
   textVariables?: IdmlTextVariable[]
   report?: IdmlReportData
-}
-
-function boolAttribute(element: Element, name: string, fallback: boolean): boolean {
-  const raw = attribute(element, name)
-  if (raw === undefined) return fallback
-  if (raw === 'true') return true
-  if (raw === 'false') return false
-  throw refusal(`IDML ${name} must be true or false`, `set ${name} to true or false`)
 }
 
 function page(element: Element): IdmlPage {

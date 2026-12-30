@@ -13,23 +13,15 @@ import { reportableStyleProperties } from './style-property-report.ts'
 import { styleSlugs } from './style-slug.ts'
 import { type SplitStyle, splitStyles } from './text-style-fields.ts'
 import type { IdmlStyle, IdmlSwatch } from './types.ts'
-import { idmlDirection, localName } from './xml.ts'
+import { idmlDirection, localName, propertyElements, textContent } from './xml.ts'
 
 const PARAGRAPH_ROOT = '$ID/[No paragraph style]'
 const CHARACTER_ROOT = '$ID/[No character style]'
 const OBJECT_ROOT = '$ID/[None]'
-function text(element: Element): string {
-  return element.children
-    .map((child) => ('data' in child ? child.data : isTag(child) ? text(child) : ''))
-    .join('')
-    .trim()
-}
 function properties(element: Element): Record<string, string> {
   const result: Record<string, string> = { ...element.attribs }
-  const holder = element.children.find((child): child is Element => isTag(child) && localName(child.name) === 'Properties')
-  for (const child of holder?.children ?? []) {
-    if (!isTag(child)) continue
-    const value = text(child)
+  for (const child of propertyElements(element)) {
+    const value = textContent(child)
     if (value || child.children.some(isTag)) result[localName(child.name)] = value || '[entry]'
   }
   return result

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { importIdml } from './import.ts'
+import type { IdmlAnswers } from './types.ts'
 import { testZip } from './zip.test-helper.ts'
 
 interface FixtureSection {
@@ -18,7 +19,7 @@ function storyPart(story: string): string {
 }
 
 // One page per entry, each naming the story it shows, or none.
-async function imported(pages: string[], sections: FixtureSection[]) {
+async function imported(pages: string[], sections: FixtureSection[], answers: IdmlAnswers = { parts: { none: true } }) {
   const stories = [...new Set(pages.filter(Boolean))]
   const sectionXml = sections.map(({ at, style, restart, prefix }) => {
     const numbering = restart === undefined ? 'ContinueNumbering="true"' : `ContinueNumbering="false" PageNumberStart="${String(restart)}"`
@@ -49,12 +50,12 @@ async function imported(pages: string[], sections: FixtureSection[]) {
         content: storyPart(story),
       })),
     ]),
-    { answers: { parts: { none: true } } },
+    { answers },
   )
 }
 
-async function book(pages: string[], sections: FixtureSection[]) {
-  const { document, report } = await imported(pages, sections)
+async function book(pages: string[], sections: FixtureSection[], answers?: IdmlAnswers) {
+  const { document, report } = await imported(pages, sections, answers)
   const lowered = bookFromDocument(document)
   const entries = (items: NonNullable<typeof lowered.body>) =>
     items.map((item) => ({
@@ -112,7 +113,7 @@ test("a section in another system inside the body takes the body's system and is
 
   expect(result.numbering).toEqual({ frontMatter: 'roman-upper', body: 'arabic' })
   expect(result.body.map((entry) => entry.title)).toEqual(['b', 'c'])
-  expect(result.report.sectionNumbering).toEqual([{ section: 'c3', page: 'p3', reason: 'style' }])
+  expect(result.report.sectionNumbering).toEqual([{ section: 'c3', page: '3', reason: 'style' }])
 })
 
 test('a prefix, a refused start and an unsupported style are reported with their pages', async () => {
@@ -127,9 +128,9 @@ test('a prefix, a refused start and an unsupported style are reported with their
 
   expect(result.body.map((entry) => entry.restart)).toEqual([undefined, undefined, undefined])
   expect(result.report.sectionNumbering).toEqual([
-    { section: 'c1', page: 'p1', reason: 'prefix' },
-    { section: 'c2', page: 'p2', reason: 'restart' },
-    { section: 'c3', page: 'p3', reason: 'style' },
+    { section: 'c1', page: '1', reason: 'prefix' },
+    { section: 'c2', page: '2', reason: 'restart' },
+    { section: 'c3', page: '3', reason: 'style' },
   ])
 })
 
@@ -143,7 +144,7 @@ test('a restart inside a chapter is reported and not moved to another chapter', 
   )
 
   expect(result.body.map((entry) => entry.restart)).toEqual([undefined, undefined])
-  expect(result.report.sectionNumbering).toEqual([{ section: 'c2', page: 'p2', reason: 'insideChapter' }])
+  expect(result.report.sectionNumbering).toEqual([{ section: 'c2', page: '2', reason: 'insideChapter' }])
 })
 
 test('a chapter running over the start of the body leaves no front matter', async () => {
@@ -152,8 +153,8 @@ test('a chapter running over the start of the body leaves no front matter', asyn
   expect(result.numbering).toEqual({ body: 'arabic' })
   expect(result.front).toEqual([])
   expect(result.report.sectionNumbering).toEqual([
-    { section: 'c1', page: 'p1', reason: 'style' },
-    { section: 'c2', page: 'p2', reason: 'insideChapter' },
+    { section: 'c1', page: '1', reason: 'style' },
+    { section: 'c2', page: '2', reason: 'insideChapter' },
   ])
 })
 
@@ -164,4 +165,44 @@ test('a file with no section, or one that continues the count, states no numberi
     expect(result.front).toEqual([])
     expect(result.report.sectionNumbering).toEqual([])
   }
+})
+
+test('a chapter running across the body start states no front matter for the chapters before it', async () => {
+  const result = await book(['a', 'b', 'b', 'c'], [roman, arabic(3)])
+
+  expect(result.numbering).toEqual({ body: 'arabic' })
+  expect(result.front).toEqual([])
+  expect(result.body.map((entry) => entry.title)).toEqual(['a', 'b', 'c'])
+  expect(result.report.sectionNumbering).toEqual([
+    { section: 'c1', page: '1', reason: 'style' },
+    { section: 'c3', page: '3', reason: 'insideChapter' },
+  ])
+})
+
+test("a restart on a part opener's page is reported and not moved into the part", async () => {
+  const result = await imported(['a', 'b', 'c'], [{ at: 1, style: 'Arabic' }, arabic(2, 5)], {
+    parts: { pages: ['2'] },
+    titles: { firstParagraph: true },
+  })
+
+  expect(result.report.sectionNumbering).toEqual([{ section: 'c2', page: '2', reason: 'partOpener' }])
+})
+
+test('a restart on a page where no chapter starts is reported', async () => {
+  const result = await book(['a', '', 'b'], [{ at: 1, style: 'Arabic' }, arabic(2, 5)])
+
+  expect(result.body.map((entry) => entry.restart)).toEqual([undefined, undefined])
+  expect(result.report.sectionNumbering).toEqual([{ section: 'c2', page: '2', reason: 'noChapterStart' }])
+})
+
+test('a section whose start page is not in the file is reported', async () => {
+  const result = await book(['a'], [arabic(9)])
+
+  expect(result.report.sectionNumbering).toEqual([{ section: 'c9', page: 'p9', reason: 'unknownPage' }])
+})
+
+test('a start that is not a number is reported as a refused restart', async () => {
+  const result = await book(['a'], [arabic(1, Number.NaN)])
+
+  expect(result.report.sectionNumbering).toEqual([{ section: 'c1', page: '1', reason: 'restart' }])
 })

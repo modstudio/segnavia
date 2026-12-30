@@ -6,13 +6,13 @@ import type { ParagraphBlock, StoryBlock } from './story-blocks.ts'
 import { rangeAttributes, type StoryToken, showsNothing } from './story-tokens.ts'
 import type { StyleMapper } from './styles.ts'
 import { tabPatterns } from './tab-patterns.ts'
-import { type NumberSystem, typedNumber, typedNumberRuns } from './typed-numbers.ts'
+import { type TypedNumberSystem, typedNumber, typedNumberRuns } from './typed-numbers.ts'
 import type { IdmlTextNode } from './types.ts'
 
 export const LIST_CLASS = 'idml-list'
 
 // The marker repeats the typed form: the number and a space, with no period.
-const marker = (system: NumberSystem, counter: string) => `.${LIST_CLASS}-${system}>li::marker{content:${counter} " "}`
+const marker = (system: TypedNumberSystem, counter: string) => `.${LIST_CLASS}-${system}>li::marker{content:${counter} " "}`
 
 export const LIST_CSS = [
   `.${LIST_CLASS}{margin:0;padding:0;list-style-position:inside}`,
@@ -22,7 +22,7 @@ export const LIST_CSS = [
 
 export interface PlannedList {
   kind: 'list'
-  system: NumberSystem
+  system: TypedNumberSystem
   items: ParagraphBlock[]
 }
 export type PlannedBlock = StoryBlock | PlannedList
