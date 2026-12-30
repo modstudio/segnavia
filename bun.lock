@@ -12,6 +12,7 @@
         "@segnavia/html": "workspace:*",
         "@segnavia/html-editor": "workspace:*",
         "@segnavia/idml": "workspace:*",
+        "@segnavia/layout": "workspace:*",
         "@segnavia/markdown-editor": "workspace:*",
         "@segnavia/react": "workspace:*",
         "@segnavia/render": "workspace:*",

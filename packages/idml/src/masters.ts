@@ -6,9 +6,9 @@ import {
   MasterChains,
   type MasterNode,
   masterPage,
+  masterPageSide,
   masterRoles,
   type PageRole,
-  pageSideForRole,
   parentName,
 } from './master-chain.ts'
 import { type ParentBuildContext, parentRegions } from './master-regions.ts'
@@ -17,7 +17,7 @@ import { PageVisibility } from './page-visibility.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
 import type { StyleMapper } from './styles.ts'
-import type { IdmlMasterPage, IdmlMasterSpread, IdmlPage, IdmlStory, IdmlTextVariable } from './types.ts'
+import type { IdmlMasterSpread, IdmlPage, IdmlStory, IdmlTextVariable } from './types.ts'
 
 export { IDML_NONE_MASTER } from './master-chain.ts'
 
@@ -31,17 +31,12 @@ export interface MasterMapping {
   marginFor(page: IdmlPage, ordinal?: number): PhysicalMargin
 }
 
-function pageSide(page: IdmlMasterPage, role: PageRole, rtl: boolean): 'left' | 'right' {
-  if (page.side === 'left' || page.side === 'right') return page.side
-  return pageSideForRole(role, rtl)
-}
-
 function buildParent(node: MasterNode, chains: MasterChains, context: ParentBuildContext): ParentPage {
   const base = chains.baseOf(node)
   return {
     name: node.name,
     ...(base ? { basedOn: base.name } : {}),
-    margin: logicalMargin(node.page.margin, pageSide(node.page, node.role, context.rtl)),
+    margin: logicalMargin(node.page.margin, masterPageSide(node.page, node.role, context.rtl)),
     regions: parentRegions(node, chains, context),
   }
 }

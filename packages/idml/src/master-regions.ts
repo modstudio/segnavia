@@ -5,7 +5,7 @@ import type { ParentPage } from '@segnavia/format'
 import serialize from 'dom-serializer'
 import { Element } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
-import { type MasterChains, type MasterNode, pageSideForRole } from './master-chain.ts'
+import { type MasterChains, type MasterNode, masterPageSide } from './master-chain.ts'
 import { MASTER_REGIONS, type MasterRegion, type MasterSheet } from './master-frames.ts'
 import type { IdmlModel } from './model.ts'
 import { positionedBoxStyle } from './positioned-box.ts'
@@ -36,7 +36,7 @@ type Composition = Map<MasterRegion['name'], PlacedFrame[]>
 
 function sheetFor(node: MasterNode, context: ParentBuildContext): MasterSheet {
   const { page, role } = node
-  const side = page.side === 'left' || page.side === 'right' ? page.side : pageSideForRole(role, context.rtl)
+  const side = masterPageSide(page, role, context.rtl)
   const { pageWidth: width, pageHeight: height } = context.model.preferences
   return { width, height, margin: page.margin, side }
 }

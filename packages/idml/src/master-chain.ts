@@ -31,6 +31,12 @@ export function pageSideForRole(role: PageRole, rtl: boolean): 'left' | 'right' 
   return role === 'recto' ? (rtl ? 'left' : 'right') : rtl ? 'right' : 'left'
 }
 
+/** The physical side a master page is built on: its own, else the one its role faces. */
+export function masterPageSide(page: IdmlMasterPage, role: PageRole, rtl: boolean): 'left' | 'right' {
+  if (page.side === 'left' || page.side === 'right') return page.side
+  return pageSideForRole(role, rtl)
+}
+
 export function masterPage(master: IdmlMasterSpread, role: PageRole, rtl: boolean): IdmlMasterPage | undefined {
   if (master.pages.length === 1) return master.pages[0]
   const side = pageSideForRole(role, rtl)

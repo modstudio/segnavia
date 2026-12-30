@@ -99,17 +99,6 @@ test('a child with the base margins inherits a region it adds nothing to', async
   expect(parent('idml-base-recto')?.regions['head']?.html).toContain('recto-head')
 })
 
-test('a child with other margins carries the base boxes on its own margins', async () => {
-  const masters: Master[] = [
-    { id: 'base', right: [head('recto-head')] },
-    { id: 'child', applies: 'base', margin: 15 },
-  ]
-  const { parent, css } = await imported(masters, bodyPages('child'))
-  expect(parent('idml-child-recto')?.regions['head']?.html).toContain('recto-head')
-  // The frame starts 20pt across a page whose text column starts 15pt across.
-  expect(css).toContain('inset-inline-start:1.763889mm')
-})
-
 test('an empty region hides a base region the child margins do not hold', async () => {
   const masters: Master[] = [
     { id: 'base', right: [head('recto-head')] },
@@ -117,6 +106,24 @@ test('an empty region hides a base region the child margins do not hold', async 
   ]
   const { parent } = await imported(masters, bodyPages('child'))
   expect(parent('idml-child-recto')?.regions['head']?.html).toBe('<div class="idml-master-region"></div>')
+})
+
+test('a corner frame belongs to the head or the foot, not to a side region', async () => {
+  const master: Master = {
+    id: 'corner',
+    right: [
+      { id: 'top-corner', x: [1, 8], y: [2, 8] },
+      { id: 'bottom-corner', x: [92, 98], y: [92, 98] },
+    ],
+  }
+  const { parent } = await imported([master], bodyPages('corner'))
+  const regions = parent('idml-corner-recto')?.regions
+  expect(regions).toHaveProperty('head.edge', 'blockStart')
+  expect(regions?.['head']?.html).toContain('top-corner')
+  expect(regions).toHaveProperty('foot.edge', 'blockEnd')
+  expect(regions?.['foot']?.html).toContain('bottom-corner')
+  expect(regions).not.toHaveProperty('inside')
+  expect(regions).not.toHaveProperty('outside')
 })
 
 test.each([

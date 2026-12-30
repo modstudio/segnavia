@@ -182,7 +182,9 @@ holds the whole chain's boxes on the applying master's margins, base boxes
 beneath its own. It is omitted where the margins equal the base's and the base's
 region already draws the same boxes, and is empty where the base's region must
 not show. A body page with `ShowMasterItems="false"` takes a `<parent>-bare`
-page with the same margins and no regions. One parent rule stands for several
+page with the same margins and no regions. A parent page that states no margin
+of its own, as `idml-none` does, takes its base's margin through `basedOn`. One
+parent rule stands for several
 pages of a flowing chapter, so master and visibility are counted together, and a
 page whose visibility its chosen parent does not carry is reported.
 Single-column paragraphs in a multi-column frame carry `data-columns` within
