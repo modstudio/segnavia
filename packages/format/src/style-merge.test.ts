@@ -89,3 +89,16 @@ describe('mergeStyleSheets', () => {
     )
   })
 })
+
+test('checks each nested border token in its own group', () => {
+  const border = { color: '#123', width: { value: 1, unit: 'pt' } }
+  for (const key of ['color', 'width', 'radius']) {
+    const message = refusal(
+      {},
+      {
+        textStyles: { mark: { kind: 'character', border: { ...border, [key]: { token: 'missing' } } } },
+      },
+    )
+    expect(message).toContain(`textStyles.mark.border.${key}.token`)
+  }
+})

@@ -13,11 +13,14 @@ import {
   type TextStyle,
   type TextStyleTokenGroup,
 } from '@segnavia/format'
+import { textBlockSelector } from './book/dom.ts'
 import { sanitizeBookCss } from './book-css.ts'
 import { quoteFamily } from './css-family.ts'
 import { cssTokens } from './css-tokens.ts'
 import { type CssPreflightFinding, cssCustomPropertyDefinitions } from './sanitize-css.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
+
+import { joinedEnd, joinedStart } from './text-boxes.ts'
 
 const LAYER_ORDER = '@layer segnavia.base, segnavia.brand, segnavia.document, segnavia.author;'
 const DEFAULT_BASE_CSS = ''
@@ -77,6 +80,26 @@ function styleValue(property: keyof typeof TEXT_STYLE_PROPERTIES, value: unknown
   return String(value)
 }
 
+function borderCss(border: NonNullable<TextStyle['border']>): string {
+  const width = styleValue('padding', border.width) ?? '0'
+  const color = styleValue('color', border.color) ?? 'currentColor'
+  const declarations = [`border:${width} solid ${color}`]
+  if (border.radius) {
+    const radius = styleValue('padding', border.radius) ?? '0'
+    for (const corner of ['start-start', 'start-end', 'end-start', 'end-end']) {
+      declarations.push(`border-${corner}-radius:${radius}`)
+    }
+  }
+  return declarations.join(';')
+}
+
+function widthCss(style: Partial<TextStyle>): string {
+  if (style.boxWidth === 'column') return 'inline-size:auto'
+  const start = style.textAlign === 'center' || style.textAlign === 'end' ? 'auto' : '0'
+  const end = style.textAlign === 'end' ? '0' : 'auto'
+  return `inline-size:fit-content;max-inline-size:100%;box-sizing:border-box;margin-inline-start:${start};margin-inline-end:${end}`
+}
+
 function declarationsFor(style: Partial<TextStyle>): string {
   const declarations: string[] = []
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES) as [
@@ -85,10 +108,30 @@ function declarationsFor(style: Partial<TextStyle>): string {
   ][]) {
     const value = style[property as keyof TextStyle]
     if (value === undefined) continue
+    if (property === 'border' && style.border) {
+      declarations.push(borderCss(style.border))
+      continue
+    }
+    if (property === 'boxWidth') continue
     const compiled = styleValue(property, value)
     if (compiled !== undefined) declarations.push(`${fact.cssProperty}:${compiled}`)
   }
   return declarations.join(';')
+}
+
+function joinedCss(name: string, style: TextStyle): string {
+  if (style.boxWidth === 'text' || (!style.shading && !style.border && !style.padding)) return ''
+  const selector = `.${textStyleClass(name)}`
+  const padding = styleValue('padding', style.padding ?? '0px') ?? '0px'
+  const before = styleValue('spaceBefore', style.spaceBefore ?? 'var(--segnavia-box-gap,0px)') ?? '0px'
+  const after = styleValue('spaceAfter', style.spaceAfter ?? 'var(--segnavia-box-gap,0px)') ?? '0px'
+  return (
+    `[${joinedStart}="${name}"]{--segnavia-box-after:${after}}` +
+    `${selector}[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;margin-block-end:0}` +
+    `${selector}[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;` +
+    `margin-block-start:0;padding-block-start:calc(${padding} + max(${before},var(--segnavia-box-after)))}` +
+    `:where(p)[${joinedStart}]{--segnavia-box-gap:1em}`
+  )
 }
 
 function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
@@ -97,6 +140,8 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
     rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
+    if (style.boxWidth) rules.push(`.${textStyleClass(name)}${textBlockSelector}{${widthCss(style)}}`)
+    rules.push(joinedCss(name, style))
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)
       const size = String(language.sizeAdjust ?? 100)

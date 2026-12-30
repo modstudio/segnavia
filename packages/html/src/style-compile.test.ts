@@ -197,3 +197,29 @@ describe('compileStyleSheet', () => {
     })
   })
 })
+
+test('lowers inherited boxes and both widths with logical alignment', () => {
+  const css = compiled(
+    {},
+    {
+      tokens: { colors: { ink: '#555' }, dimensions: { edge: { value: 2, unit: 'pt' } } },
+      textStyles: {
+        base: {
+          kind: 'paragraph',
+          boxWidth: 'column',
+          shading: { token: 'ink' },
+          border: { color: '#123', width: { token: 'edge' }, radius: { value: 4, unit: 'px' } },
+        },
+        short: { kind: 'paragraph', basedOn: 'base', boxWidth: 'text', textAlign: 'end' },
+        mark: { kind: 'character', padding: { value: 1, unit: 'em' }, shading: '#ddd' },
+      },
+    },
+  ).join('')
+  expect(css).toContain('background-color:var(--segnavia-color-ink);border:var(--segnavia-size-edge) solid #123')
+  expect(css).toContain('border-end-end-radius:4px')
+  expect(css).toContain('{inline-size:auto}')
+  expect(css).toContain('inline-size:fit-content;max-inline-size:100%;box-sizing:border-box;margin-inline-start:auto;margin-inline-end:0')
+  expect(css).toContain('.segnavia-style-mark{background-color:#ddd;padding:1em}')
+  expect(css).toContain('border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0')
+  expect(css).toContain('border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0')
+})

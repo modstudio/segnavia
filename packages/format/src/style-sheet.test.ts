@@ -110,3 +110,16 @@ describe('StyleSheet', () => {
     expect(duplicate).toContain('duplicates face 0')
   })
 })
+
+test('refuses invalid box settings and character box widths', () => {
+  for (const fields of [
+    { shading: 'gray' },
+    { padding: 4 },
+    { boxWidth: 'page' },
+    { border: { color: '#ddd' } },
+    { border: { color: '#ddd', width: { value: 1, unit: 'pt' }, extra: true } },
+  ]) {
+    refusal({ textStyles: { body: { kind: 'paragraph', ...fields } } })
+  }
+  expect(refusal({ textStyles: { mark: { kind: 'character', boxWidth: 'column' } } })).toContain('boxWidth')
+})

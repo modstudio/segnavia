@@ -220,3 +220,24 @@ test('a character style on a block resolves direction and isolates phrases', () 
       '<span lang="he" dir="rtl" data-segnavia-language="inner:he">שלום</span></div>',
   )
 })
+
+test('joins only adjacent column blocks with equal resolved boxes', () => {
+  const sheet = StyleSheet.parse({
+    tokens: { colors: { gray: '#ddd' } },
+    textStyles: {
+      base: { kind: 'paragraph', shading: { token: 'gray' } },
+      same: { kind: 'paragraph', basedOn: 'base', boxWidth: 'column', color: '#000' },
+      different: { kind: 'paragraph', shading: '#eee' },
+      short: { kind: 'paragraph', basedOn: 'base', boxWidth: 'text' },
+    },
+  })
+  const html = ['base', 'same', 'different', 'short', 'short', 'base']
+    .map((name) => `<p class="segnavia-style-${name}">Text</p>`)
+    .join('\n')
+  const result = applyLanguageStyles(html, { style: sheet })
+  expect(result).toBe(
+    html.replace('style-base"', 'style-base" data-segnavia-box-end').replace('style-same"', 'style-same" data-segnavia-box-start="base"'),
+  )
+  const inline = html.replaceAll('p>', 'span>').replaceAll('<p ', '<span ')
+  expect(applyLanguageStyles(inline, { style: sheet })).toBe(inline)
+})

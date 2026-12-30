@@ -571,6 +571,12 @@ these rules. The generated text takes its direction from its first strong
 letter. The combined rule isolates each label with Unicode first-strong
 isolates.
 
+A condition may name a text style in `style`. For each retained element the
+resolver appends the classes for marked inclusions and exceptions in condition
+declaration order. Document lowering checks these references against the
+merged brand and document text styles, even when the current edition leaves
+a condition off.
+
 ```css
 [data-segnavia-label]::before {
   content: attr(data-segnavia-label);
@@ -2885,6 +2891,22 @@ Latin and Hebrew samples. The compiler produces one sheet in cascade-layer order
 `segnavia.base`, `segnavia.brand`, `segnavia.document`, then
 `segnavia.author`. Tokens become `--segnavia-*` custom properties and named
 styles become classes.
+
+Paragraph and character styles inherit `shading`, `border` and `padding`
+through `basedOn`. Shading and border color take any text color. Border
+width, optional corner radius and uniform padding take dimensions. Both
+colors and dimensions accept tokens. A paragraph's `boxWidth` defaults to
+`column`. With `text` the block fits its content up to the column width.
+Logical margins place it according to its alignment and direction. Inline
+passages keep their inline layout.
+
+Adjacent sibling blocks with matching resolved column boxes share their
+outline. HTML preparation marks the adjoining edges before the composer
+copies the blocks. CSS removes those edges and their corner radii and
+includes paragraph spacing in the shaded area. The page and column windows
+clip the galley at a break, leaving the outline open on both sides.
+Author CSS can target the same style classes in the author layer.
+
 Paragraph text styles may set `composer` (`paragraph` by default or
 `single-line`), `wordSpacing` (minimum, desired and maximum percentages,
 defaulting to 80/100/133; each value is from 0 to 1000 percent with at most two

@@ -7,6 +7,7 @@ import { documentBookProjection } from './document-book-items.ts'
 import { printedSectionEntries } from './document-printed-lowering.ts'
 import { hasOpenerKavana, openerVariable, retainsOpenerVariable } from './opener-variable.ts'
 import { Page, type Page as PageValue } from './page.ts'
+import { mergeStyleSheets } from './style-merge.ts'
 import type { Brand } from './style-sheet.ts'
 
 type ParsedNode = DocumentValue['children'][number]
@@ -18,6 +19,19 @@ const PAGE_AND_DECK_SETTINGS = ['scripts', 'dir', 'lang'] as const satisfies rea
 function requireKind(document: DocumentShapeValue, kind: DocumentShapeValue['kind']): void {
   if (document.kind !== kind) {
     throw new Error(`document kind ${document.kind} is not accepted here; use kind ${kind} to clear this refusal`)
+  }
+}
+
+function validateConditionStyles(document: DocumentShapeValue, brand?: Brand): void {
+  if (!document.conditions.some(({ style }) => style !== undefined)) return
+  const merged = mergeStyleSheets(brand, document.style ?? {})
+  if (!merged.ok) throw new Error(merged.refusal)
+  for (const { name, style } of document.conditions) {
+    if (style === undefined || Object.hasOwn(merged.sheet.textStyles, style)) continue
+    throw new Error(
+      `Condition ${JSON.stringify(name)} names unknown text style ${JSON.stringify(style)}; ` +
+        'declare it in textStyles or remove the condition style to clear this refusal.',
+    )
   }
 }
 
@@ -126,6 +140,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
 }
 
 export function bookLoweringFromDocument(document: DocumentShapeValue, brand?: Brand): ReturnType<typeof lowerBookDocument> {
+  validateConditionStyles(document, brand)
   return lowerBookDocument(document, brand)
 }
 
@@ -140,6 +155,7 @@ export function bookFromDocument(document: DocumentValue, brand?: Brand): BookVa
 export { type PrintedSectionEntry, printedSectionEntries } from './document-printed-lowering.ts'
 
 function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
+  validateConditionStyles(document, brand)
   const printed = document.kind === 'printed'
   const singlePrintedPage =
     printed && document.children.length === 1 && document.children[0]?.type === 'page' ? document.children[0] : undefined
@@ -214,6 +230,7 @@ export function pageOrPrintedFromDocument(document: DocumentValue, brand?: Brand
 
 export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckValue {
   requireKind(document, 'deck')
+  validateConditionStyles(document, brand)
   const slides = document.children
     .filter((node): node is Extract<ParsedNode, { type: 'slide' }> => node.type === 'slide')
     .map((slide) => withoutFields(slide, ['type']))
