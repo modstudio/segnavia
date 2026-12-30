@@ -73,9 +73,15 @@ export async function fetchBounded(
   fetch: FontFetch,
   url: URL,
   init: RequestInit & { signal: AbortSignal },
-  limit: number,
-  statusError: (status: number) => Error,
-  overflow: (size: number, atLeast: boolean) => Error,
+  {
+    limit,
+    statusError,
+    overflow,
+  }: {
+    limit: number
+    statusError: (status: number) => Error
+    overflow: (size: number, atLeast: boolean) => Error
+  },
 ): Promise<Uint8Array> {
   const controller = new AbortController()
   const response = await fetch(url, { ...init, signal: AbortSignal.any([init.signal, controller.signal]) })
@@ -97,13 +103,16 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
         fetchFont,
         url,
         { signal },
-        limit,
-        (status) =>
-          new Error(
-            `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(status)}; make the font available with a ` +
-              `successful response to clear this refusal.`,
-          ),
-        (size, atLeast) => new LimitExceededError('fontSource.each', size, limit, { where: displayedUrl, setting: 'limits.each', atLeast }),
+        {
+          limit,
+          statusError: (status) =>
+            new Error(
+              `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(status)}; make the font available with a ` +
+                `successful response to clear this refusal.`,
+            ),
+          overflow: (size, atLeast) =>
+            new LimitExceededError('fontSource.each', size, limit, { where: displayedUrl, setting: 'limits.each', atLeast }),
+        },
       )
     },
     { limits: options.limits },

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { type FontSourceLimits, fontSources } from './catalog-font-source.ts'
 import { closedObject, renderIssuePath } from './closed-object.ts'
 import type { CatalogFontFace } from './font-catalog.ts'
-import { AppFontName, fontWeightRange, FONT_GENERICS, FontDeclarationWeight, type FontSource, type FontWeight } from './fonts.ts'
+import { AppFontName, FONT_GENERICS, FontDeclarationWeight, type FontSource, type FontWeight, fontWeightRange } from './fonts.ts'
 import { type FontFetch, fetchBounded, urlFontSource } from './url-font-source.ts'
 
 // Request modern Chromium's variable WOFF2 response from the css2 endpoint.
@@ -99,9 +99,11 @@ async function stylesheet(url: URL, fetchCss: FontFetch, signal: AbortSignal) {
     fetchCss,
     url,
     { signal, headers: { 'User-Agent': GOOGLE_FONTS_USER_AGENT } },
-    CSS_LIMIT,
-    (status) => new Error(`Google Fonts stylesheet returned status ${String(status)}. Check the family and css endpoint.`),
-    stylesheetLimit,
+    {
+      limit: CSS_LIMIT,
+      statusError: (status) => new Error(`Google Fonts stylesheet returned status ${String(status)}. Check the family and css endpoint.`),
+      overflow: stylesheetLimit,
+    },
   )
   return parseFontFaceCss(new TextDecoder().decode(bytes))
 }
