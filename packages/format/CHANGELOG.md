@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.74.0
+
+### Minor Changes
+
+- 4834d61: A picture direction marker shorter than its line is centred on it, and takes an optional `baselineShift`: positive moves it up, negative down.
+
 ## 0.73.0
 
 ### Minor Changes

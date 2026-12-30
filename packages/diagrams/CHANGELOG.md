@@ -1,5 +1,13 @@
 # @segnavia/diagrams
 
+## 0.74.0
+
+### Patch Changes
+
+- Updated dependencies [4834d61]
+  - @segnavia/format@0.74.0
+  - @segnavia/frame@0.74.0
+
 ## 0.73.0
 
 ### Patch Changes

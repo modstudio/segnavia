@@ -1,5 +1,17 @@
 # @segnavia/html
 
+## 0.74.0
+
+### Minor Changes
+
+- 4834d61: A picture direction marker shorter than its line is centred on it, and takes an optional `baselineShift`: positive moves it up, negative down.
+
+### Patch Changes
+
+- Updated dependencies [4834d61]
+  - @segnavia/format@0.74.0
+  - @segnavia/layout@0.74.0
+
 ## 0.73.0
 
 ### Minor Changes
