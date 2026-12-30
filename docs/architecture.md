@@ -2847,7 +2847,7 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    order. Each has a name and optional editor label, marker and text style.
    The marker is an isolated first child with `data-segnavia-direction-marker`.
    A marker can be text or a picture with `src`, a non-empty `alt` description
-   and optional `height`. The image follows the document's image policy and
+   and optional `height`, which must be above zero. The image follows the document's image policy and
    keeps its orientation, colors and aspect ratio. Its default height is one
    line of the direction.
    Blocks take their direction from their own direction, language or the Document.
@@ -2865,7 +2865,8 @@ attributes leaves ordinary HTML. The render derives its markup each time.
 
    The document's `directionLayout.ruleAbove` and `ruleBelow` each take a
    `color` (hex or color token), a dimension for `width` and an optional
-   dimension for the gap from the text (`offset`). Each rule spans the full
+   dimension for the gap from the text (`offset`); neither may be negative.
+   Each rule spans the full
    table or balanced set. Singles and authored column groups omit the rules.
    The table applies its rules after the inline reset. Its single row must
    fit on one page or pagination refuses it. Balanced sets can span pages.
