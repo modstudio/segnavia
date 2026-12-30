@@ -2,6 +2,7 @@ import type { PageUse } from './chapter-parents.ts'
 import type { ConditionMapper } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
+import { keptWhole, type OpenedChapter, type OpenerRequest, openedChapter } from './opener-section.ts'
 import { type AssetResolver, drawnArt, drawnLinks, layerHeld, type PlacedArtContext } from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
@@ -75,7 +76,10 @@ interface OpenerOptions {
   resolve?: AssetResolver | undefined
   planned?: OpenerPlan | undefined
   conditions?: ConditionMapper | undefined
+  requested?: OpenerRequest | undefined
 }
+
+const NOTHING_REQUESTED: OpenerRequest = { pages: new Set(), titleStyle: undefined, partOpeners: new Set() }
 
 function titleBlock(
   model: IdmlModel,
@@ -110,8 +114,10 @@ function titleBlock(
 
 export interface OpenerMapping {
   claimed: Set<string>
-  /** The title block leading each opening story, empty where its page has none. */
+  /** What leads each opening story: its page's title block, or the header text beside an opener. Empty where neither. */
   blocks: Map<string, string>
+  /** The stories whose page art is their section's opener. */
+  opened: Map<string, OpenedChapter>
   /** The header stories each opening story's title block holds, from the top of the page. */
   headers: Map<string, string[]>
   consumedPages: Set<IdmlPage>
@@ -167,11 +173,12 @@ export function mapOpeners(
   pages: Map<string, PageUse[]>,
   masters: MasterMapping,
   report: ReportCollector,
-  { resolve = () => undefined, planned, conditions }: OpenerOptions = {},
+  { resolve = () => undefined, planned, conditions, requested = NOTHING_REQUESTED }: OpenerOptions = {},
 ): OpenerMapping {
   const first = new Map([...pages].flatMap(([story, uses]) => (uses[0] ? [[story, uses[0]] as const] : [])))
   const framePages = storyFramePages(model)
-  const byId = new Map(stories.map((entry) => [entry.story.id, entry]))
+  const marked = new Map(stories.map((entry) => [entry.story.id, entry]))
+  const byId = new Map(stories.map((entry) => [entry.story.id, keptWhole(entry)]))
   const plan =
     planned ??
     planOpeners(
@@ -183,18 +190,26 @@ export function mapOpeners(
   const blocks = new Map<string, string>()
   const headerStories = new Map<string, string[]>()
   const consumedPages = new Set<IdmlPage>()
+  const opened = new Map<string, OpenedChapter>()
   for (const [page, flowId] of plan.flows) {
     const flow = byId.get(flowId)
     const use = first.get(flowId)
     if (!use || !flow) continue
-    const headers = claimHeaders(page, flow, new Set(), framePages, byId).filter((header) => claimed.has(header.frame.story))
-    const block = titleBlock(model, use, headers, masters, { swatches: model.swatches ?? [], report, resolve, conditions })
-    if (block) consumedPages.add(page)
+    const fromTop = (headers: PositionedHeader[]) => [...headers].sort((left, right) => left.frame.bounds.top - right.frame.bounds.top)
+    const claimedOn = (entries: Map<string, MappedStory>) =>
+      claimHeaders(page, flow, new Set(), framePages, entries).filter((header) => claimed.has(header.frame.story))
+    const content = { swatches: model.swatches ?? [], report, resolve, conditions }
+    const opening = { page, flow: marked.get(flowId) ?? flow, headers: fromTop(claimedOn(marked)) }
+    const chapter = openedChapter(model, opening, requested, content)
+    const headers = claimedOn(byId)
+    const block = chapter ? chapter.lead : titleBlock(model, use, headers, masters, content)
+    if (chapter) opened.set(flow.story.id, chapter)
+    if (block || chapter) consumedPages.add(page)
     blocks.set(flow.story.id, block)
     headerStories.set(
       flow.story.id,
-      [...headers].sort((left, right) => left.frame.bounds.top - right.frame.bounds.top).map((header) => header.frame.story),
+      fromTop(headers).map((header) => header.frame.story),
     )
   }
-  return { claimed, blocks, headers: headerStories, consumedPages }
+  return { claimed, blocks, opened, headers: headerStories, consumedPages }
 }

@@ -143,6 +143,19 @@ function chapterTitleQuestions(findings: IdmlFindings, answers: IdmlAnswers): Id
   ]
 }
 
+export function openerQuestions(pages: readonly string[], answers: IdmlAnswers): IdmlQuestion[] {
+  if (answers.openers || pages.length === 0) return []
+  return [
+    {
+      id: 'openers',
+      prompt: 'On which pages does the art open a chapter, over its heading?',
+      candidates: pages.map((page) => ({ answer: { pages: [page] }, label: `Page ${page}` })),
+      accepts: answerShapes.openers.accepts,
+      optional: true,
+    },
+  ]
+}
+
 export function idmlQuestions(
   findings: IdmlFindings,
   storyFirstPages: StoryFirstPage[],

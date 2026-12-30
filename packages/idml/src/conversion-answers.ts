@@ -35,6 +35,12 @@ function validTitles(value: unknown): boolean {
   return Array.isArray(value.list) && value.list.every((title) => typeof title === 'string')
 }
 
+function validPages(value: unknown): boolean {
+  if (!record(value) || Object.keys(value).length !== 1) return false
+  const pages = value['pages']
+  return Array.isArray(pages) && pages.length > 0 && pages.every((page) => typeof page === 'string')
+}
+
 function validStyle(value: unknown): boolean {
   return record(value) && Object.keys(value).length === 1 && typeof value['paragraphStyle'] === 'string'
 }
@@ -48,6 +54,7 @@ export const answerShapes = {
   },
   titles: { accepts: 'titles', valid: validTitles, accepted: '{ paragraphStyle: string }, { firstParagraph: true }, { list: string[] }' },
   chapterTitles: { accepts: 'paragraphStyle', valid: validStyle, accepted: '{ paragraphStyle: string }' },
+  openers: { accepts: 'pages', valid: validPages, accepted: '{ pages: non-empty string[] }' },
 } as const
 
 function validateAnswerShape(value: unknown): asserts value is IdmlAnswers {
@@ -110,8 +117,18 @@ function requireParagraphStyle(findings: IdmlFindings, kind: AnswerKind, name: s
   )
 }
 
-export function readAnswers(findings: IdmlFindings, value: unknown): IdmlAnswers {
+function requireOpenerPages(candidates: readonly string[], pages: readonly string[]): void {
+  const unknown = pages.filter((page) => !candidates.includes(page))
+  if (unknown.length === 0) return
+  throw refusal(
+    `the openers answer names pages ${list(unknown)} where no chapter opens with art; such pages are ${list([...candidates])}`,
+    'answer openers with pages where a chapter opens with art',
+  )
+}
+
+export function readAnswers(findings: IdmlFindings, value: unknown, openerPages: readonly string[] = []): IdmlAnswers {
   validateAnswerShape(value)
   validateAnswers(findings, value)
+  if (value.openers) requireOpenerPages(openerPages, value.openers.pages)
   return value
 }

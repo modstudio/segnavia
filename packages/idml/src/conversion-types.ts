@@ -29,6 +29,8 @@ export interface IdmlAnswers {
   parts?: IdmlPartMarker
   titles?: IdmlTitleAnswer
   chapterTitles?: IdmlStyleAnswer
+  /** The names of the pages whose art becomes their chapter's opener. */
+  openers?: { pages: string[] }
 }
 export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer | IdmlStyleAnswer
 export interface IdmlPreview {
@@ -42,7 +44,7 @@ export interface IdmlCandidate {
   preview?: IdmlPreview
 }
 export interface IdmlQuestion {
-  id: 'parts' | 'titles' | 'chapterTitles'
+  id: 'parts' | 'titles' | 'chapterTitles' | 'openers'
   prompt: string
   candidates: IdmlCandidate[]
   accepts: 'pages' | 'titles' | 'paragraphStyle'

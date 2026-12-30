@@ -7,6 +7,7 @@ import { chapterTitle } from './chapter-titles.ts'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
+import { unmarked } from './opener-title.ts'
 import type { OpenerMapping } from './openers.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
@@ -44,17 +45,22 @@ export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlR
   return stories.map(({ story, mapped }) => {
     const parentRules = chapterParents(story.id, model, storyPages, masters, report)
     const block = blocks.get(story.id) ?? ''
+    const chapter = openers.opened.get(story.id)
+    const led = Boolean(block) || chapter !== undefined
+    const text = chapter?.text ?? unmarked(mapped.html)
     const held = frames.filter((frame) => frame.story === story.id)
     const hidden = conditions.story(story.id, held)
-    // A title block holds items of other layers, so beside one only the story's own text is conditional.
-    const html = block ? `${block}${conditionedHtml(mapped.html, hidden)}` : mapped.html
+    // A title block or opener holds items of other layers, so beside one only the story's own text is conditional.
+    const html = led ? `${block}${conditionedHtml(text, hidden)}` : text
     return {
       kind: 'chapter',
       story: story.id,
       title: titleOf(story),
-      html: identified(html, newId),
+      // A flow holds a block even where its title was all the story said.
+      html: identified(html || '<p><br></p>', newId),
+      ...(chapter ? { opener: chapter.opener } : {}),
       ...(parentRules ? { parentRules } : {}),
-      ...(!block && hidden.length > 0 ? { conditions: hidden } : {}),
+      ...(!led && hidden.length > 0 ? { conditions: hidden } : {}),
     }
   })
 }

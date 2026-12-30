@@ -1,6 +1,12 @@
 import type { IdmlModel, IdmlStory } from './model.ts'
 
-export function orderedStories(model: IdmlModel, anchoredOnly = new Set<string>()): IdmlStory[] {
+/** The stories that can reach the body, in reading order: not the masters', nor one only an anchored frame holds. */
+export function bodyStories(model: IdmlModel, storyPages: { has(story: string): boolean }): IdmlStory[] {
+  const anchored = (model.anchoredFrames ?? []).map((frame) => frame.story)
+  return orderedStories(model, new Set(anchored.filter((story) => !storyPages.has(story))))
+}
+
+function orderedStories(model: IdmlModel, anchoredOnly: Set<string>): IdmlStory[] {
   const order = new Map<string, number>()
   for (const spread of model.spreads) {
     for (const page of spread.pages) {

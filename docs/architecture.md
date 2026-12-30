@@ -217,6 +217,21 @@ top, and then from its own flow; the paragraph stays where it is. Without an
 answer or such a paragraph the chapter's title is blank, and a section or part
 with a blank label has no contents or outline entry.
 
+Art on a chapter's opening page becomes its section's opener for the pages the
+host names, over the heading the section title prints. The artwork is the page's
+art and linked files on shown layers, in page coordinates, and its height is
+that of the box around them. A lone linked file keeps the `src` of the `img` the
+`asset` seam returns, or becomes a `data:` URL of its `svg`; several items are
+one `data:` SVG, which holds a linked file only as data, since an image loads
+nothing of its own. Art whose colour the file does not resolve is black there,
+because an image inherits none. The paragraph the title was read from leaves the
+claimed header or the flow, and the rest of the header text leads the chapter's
+own, from the top. Where the chapter has no title, or a linked file gives no
+such address after sanitizing, or a part opens with the story, the page keeps
+its title block and the report counts it under `opener:untitled`,
+`opener:missing asset` or `opener:part opener`; art left out for its hidden layer
+is counted under `opener:art on a hidden layer`.
+
 IDML sections become the book's numbering divisions. The body begins at the
 first section that restarts the count in a system of higher rank than the
 first section's: roman ranks below arabic, and arabic below Hebrew. The
@@ -282,7 +297,9 @@ refuses import until the host passes the answer through
 candidate labels. Invalid answers name the facts the file actually holds.
 A question marked `optional` never refuses an import: left open, the file is
 mapped without it. `chapterTitles`, which names the paragraph style that titles
-chapters, is one.
+chapters, is one, and `openers`, which names by page the chapters that open with
+their art, is another; its candidates are the pages where a chapter opens with
+art, one each, and an answer naming any other page is refused.
 
 Tables become native `table`, `colgroup`, row-region and `td` elements. Their
 named cell anchors determine the grid, so source order cannot change placement;

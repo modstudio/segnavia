@@ -26,14 +26,23 @@ function pathData(path: IdmlArtPlacement['polygons'][number]['paths'][number], o
   return output.join('')
 }
 
+/** The group's paths measured from `origin`, filled with `ink` where the file's colour cannot be resolved. */
+export function artPaths(
+  art: IdmlArtPlacement,
+  { swatches, report }: { swatches: IdmlSwatch[]; report: ReportCollector },
+  origin: IdmlPoint,
+  ink = 'currentColor',
+): string[] {
+  return art.polygons.flatMap((polygon) => {
+    if (polygon.stroke) report.add(report.unsupportedStyleProperties, `StrokeColor:${polygon.stroke.color}`, polygon.location)
+    const fill = resolveSwatchColor(polygon.fill, swatches, report, polygon.location, 'fill') ?? ink
+    return polygon.paths.map((path) => `<path d="${escapeAttribute(pathData(path, origin))}" fill="${escapeAttribute(fill)}"/>`)
+  })
+}
+
 export function artSvg(art: IdmlArtPlacement, swatches: IdmlSwatch[], positionStyle: string, report: ReportCollector): string {
   const width = art.bounds.right - art.bounds.left
   const height = art.bounds.bottom - art.bounds.top
-  const origin: IdmlPoint = [art.bounds.left, art.bounds.top]
-  const paths = art.polygons.flatMap((polygon) => {
-    if (polygon.stroke) report.add(report.unsupportedStyleProperties, `StrokeColor:${polygon.stroke.color}`, polygon.location)
-    const fill = resolveSwatchColor(polygon.fill, swatches, report, polygon.location, 'fill') ?? 'currentColor'
-    return polygon.paths.map((path) => `<path d="${escapeAttribute(pathData(path, origin))}" fill="${escapeAttribute(fill)}"/>`)
-  })
+  const paths = artPaths(art, { swatches, report }, [art.bounds.left, art.bounds.top])
   return `<svg style="${escapeAttribute(positionStyle)}" viewBox="0 0 ${formatRoundedNumber(width)} ${formatRoundedNumber(height)}" width="${formatRoundedNumber(width)}pt" height="${formatRoundedNumber(height)}pt" xmlns="http://www.w3.org/2000/svg">${paths.join('')}</svg>`
 }
