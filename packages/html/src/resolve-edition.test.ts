@@ -272,3 +272,14 @@ test('removes hidden headings from outlines and contents and hidden notes from n
   expect(built).toContain('id="segnavia-fn-1-1"')
   expect(built).not.toContain('segnavia-fn-1-2')
 })
+
+test('keeps the kavana declaration when an edition omits its only value', () => {
+  const document = Document.parse({
+    ...input,
+    headTemplates: [{ type: 'headTemplate', name: 'head', parts: [{ variable: 'kavana' }] }],
+    children: [input.children[0], { ...input.children[2], opener: { kavana: 'Intention' } }],
+  })
+  const book = bookFromDocument(resolveEdition(document, 'student'))
+  expect(book.body).toHaveLength(1)
+  expect(book.variables).toContainEqual({ name: 'kavana', kind: 'text', from: 'kavana', pick: 'first' })
+})

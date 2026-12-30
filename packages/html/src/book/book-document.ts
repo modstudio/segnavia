@@ -101,7 +101,7 @@ function appendDesigned(
     build.structureNumbers.get(sectionEntry.id)?.text,
   )
   build.sections.push(held.built)
-  decorateSection(sectionEntry, build)
+  decorateSection(sectionEntry, build, book)
   build.issues.push(...reservedIdIssues(held.built), ...columnIssues(held.built), ...designedSectionAttributeIssues(entry, id))
   appendHeldHeadings(entry, held.headings, sectionEntry.depth, build.headings)
   const context = noteSectionContext(sectionEntry, held.built.info.id, 0, entry.title, build.partTargets)
@@ -128,7 +128,7 @@ function appendTemplated(
     build.structureNumbers.get(sectionEntry.id)?.text,
   )
   build.sections.push(held.built)
-  decorateSection(sectionEntry, build)
+  decorateSection(sectionEntry, build, book)
   build.issues.push(...reservedIdIssues(held.built), ...columnIssues(held.built), ...templatedSectionIssues(entry, id, build.templates))
   appendHeldHeadings(entry, held.headings, sectionEntry.depth, build.headings)
   const context = noteSectionContext(sectionEntry, held.built.info.id, 0, entry.title, build.partTargets)
@@ -195,7 +195,7 @@ function addFrontMatter(book: Book, build: DocumentBuild): BuiltSection | undefi
     if (isBookContents(entry)) {
       contents = contentsSection({ ...entry, parentRules: entry.parentRules ?? book.parentRules }, build.build)
       build.sections.push(contents)
-      decorateSection(sectionEntry, build)
+      decorateSection(sectionEntry, build, book)
       continue
     }
     if (isDesignedSection(entry)) {
@@ -211,7 +211,7 @@ function addFrontMatter(book: Book, build: DocumentBuild): BuiltSection | undefi
     if (!('html' in entry)) continue
     const section = authoredSection({ ...entry, parentRules: entry.parentRules ?? book.parentRules }, sectionEntry.id, build.build)
     build.sections.push(section)
-    decorateSection(sectionEntry, build)
+    decorateSection(sectionEntry, build, book)
     build.issues.push(...reservedIdIssues(section), ...columnIssues(section), ...authoredSectionAttributeIssues(entry, sectionEntry.id))
     if ('contents' in entry && entry.contents && entry.title !== undefined) {
       build.headings.push(
@@ -272,7 +272,7 @@ function addChapters(book: Book, build: DocumentBuild, division: 'body' | 'end' 
       build.build,
     )
     build.sections.push(section)
-    decorateSection(sectionEntry, build)
+    decorateSection(sectionEntry, build, book)
     build.issues.push(...reservedIdIssues(section), ...columnIssues(section), ...authoredSectionAttributeIssues(entry, sectionEntry.id))
     appendChapterHeadings(
       entry,

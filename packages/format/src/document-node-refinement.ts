@@ -5,6 +5,7 @@ import type { DocumentNode } from './document-nodes.ts'
 import { type DocumentKind, matchesChildForms, profileRefusal } from './document-profile.ts'
 import { renamedParentRulesFieldIssue } from './parent-rules.ts'
 import { refineRecords } from './record-refinement.ts'
+import { plainText } from './text-run.ts'
 
 type Path = (string | number)[]
 
@@ -33,6 +34,7 @@ function refinePage({ node, path, kind, profile, ctx }: PageRefinement): void {
 }
 
 export const PROFILED_SECTION_FIELDS = [
+  'opener',
   'title',
   'contentsLabel',
   'subtitle',
@@ -49,6 +51,22 @@ export const PROFILED_SECTION_FIELDS = [
 export const UNRESTRICTED_SECTION_FIELDS = ['dir', 'lang'] as const
 
 function refineSection(node: Extract<DocumentNode, { type: 'section' }>, path: Path, profile: DocumentProfile, ctx: z.RefinementCtx): void {
+  if (node.opener) {
+    if (!plainText(node.title)?.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, 'title'],
+        message: 'an opener needs a section title; provide a non-blank section.title or remove opener to clear this refusal',
+      })
+    }
+    if (node.children[0]?.type !== 'flow' || !includes(profile.sectionFields, 'opener')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [...path, 'opener'],
+        message: 'an opener needs a flowing book section; use a book section with one flow child or remove opener to clear this refusal',
+      })
+    }
+  }
   if (node.parents !== undefined) {
     ctx.addIssue({ code: 'custom', ...renamedParentRulesFieldIssue('section field parents', [...path, 'parents']) })
   }

@@ -91,6 +91,16 @@ export function marginVariablePagesFor(
   }))
 }
 
+function sectionFacts(section: BookSectionInfo | undefined) {
+  return {
+    sectionTitle: section?.title,
+    kavana: section?.kavana,
+    chapterNumber: section?.number,
+    partTitles: section?.parts,
+    partNumbers: section?.partNumbers,
+  }
+}
+
 export function marginFactsFor(
   sections: BookSectionInfo[],
   destinations: Map<string, BookDestination>,
@@ -135,10 +145,7 @@ export function marginFactsFor(
         recordCount: owner?.section.record?.count,
         recordFolio: numbers.recordFolios[documentIndex] ?? undefined,
         recordTotal: owner ? numbers.recordTotals[owner.section.id] : undefined,
-        sectionTitle: owner?.section.title,
-        chapterNumber: owner?.section.number,
-        partTitles: owner?.section.parts,
-        partNumbers: owner?.section.partNumbers,
+        ...sectionFacts(owner?.section),
         document: documentFacts,
       })
       if (value) resolved[variable.name] = value

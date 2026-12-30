@@ -45,6 +45,7 @@ export {
   TemplatedPage,
   TemplatedSection,
 } from './book.ts'
+export { missingOpenerArtworkIds } from './book-section.ts'
 export {
   type BookVariableNumberPage,
   type BookVariablePageNumbers,

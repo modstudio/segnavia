@@ -91,3 +91,18 @@ test('leaves chapter-number empty while resolving part-number on a part opening'
     { name: 'part', value: 'II', line: 0, scope: 'flow' },
   ])
 })
+
+function kavanaAttribute(value: string | null) {
+  return (name: string) => (name === 'data-segnavia-kavana' ? value : null)
+}
+
+test('kavana clears at the next section boundary', () => {
+  const nodes = ['Intention', null].map((value, top) => ({
+    getAttribute: kavanaAttribute(value),
+    getBoundingClientRect: () => ({ top }),
+  }))
+  expect(sectionTitleValues([{ name: 'kavana', kind: 'text', from: 'kavana', pick: 'first' }], nodes, [], 0, (top) => top)).toEqual([
+    { name: 'kavana', value: 'Intention', line: 0, scope: 'flow' },
+    { name: 'kavana', value: '', line: 1, scope: 'flow' },
+  ])
+})

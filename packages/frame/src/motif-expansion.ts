@@ -31,7 +31,7 @@ import {
   resolvePlacements,
 } from '@segnavia/html'
 import type { AssetPlacementsOptions } from './board-policy.ts'
-import { resolveBookEntries } from './book-entry-resolution.ts'
+import { openerArtworkEntries, resolveBookEntries } from './book-entry-resolution.ts'
 import type { BrandsOptions } from './brands.ts'
 import { frameBrandLogo } from './frame-style-sheets.ts'
 import {
@@ -330,7 +330,7 @@ export async function expandFrameBookValue(
   day?: AsOfDay,
   profile?: PreflightProfile,
 ): Promise<ExpandedBook<Book>> {
-  const preflight = profile ? { profile, entries: [] as PreflightEntry[] } : undefined
+  const preflight = profile ? { profile, entries: openerArtworkEntries(book, profile) } : undefined
   const placementOptions = placements ? { ...placements, report: placementReportWithPreflight(placements.report, preflight) } : placements
   const entriesResolved = await resolveBookEntries(book, placementOptions, purpose, signal, day)
   const shape = bookShape(entriesResolved)
@@ -362,7 +362,7 @@ export async function expandFrameBookView(
   day?: AsOfDay,
   profile?: PreflightProfile,
 ): Promise<ExpandedBook<BookView>> {
-  const preflight = profile ? { profile, entries: [] as PreflightEntry[] } : undefined
+  const preflight = profile ? { profile, entries: openerArtworkEntries(view, profile) } : undefined
   const shape = viewShape(expandBookViewLogoMotifs(view))
   const expanded = motifs ? await expandBookShape(shape, motifs, signal, day) : { book: shape.book, fonts: [] }
   return resolveBookShape({ ...expanded, preflight: preflight?.entries ?? [] }, placements, 'screen', signal, pageWidths, day, preflight)

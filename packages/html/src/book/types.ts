@@ -17,6 +17,7 @@ export interface BookSectionInfo {
   id: string
   kind: 'front' | 'contents' | 'part' | 'chapter' | 'endnotes' | 'designed' | 'templated'
   division: 'front' | 'body' | 'end'
+  kavana?: string
   title?: string
   number?: string
   opens?: BookOpens

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { BookOpens } from './book-opens.ts'
 import { closedObject, defined } from './closed-object.ts'
+import { ABSOLUTE_PX, lengthPx } from './css-length.ts'
 import { Direction } from './direction.ts'
 import { NumberingRestart, SectionNumbering } from './folio.ts'
 import { NumberSystem } from './numbering.ts'
@@ -98,7 +99,23 @@ export const TemplatedSection = closedObject({
 })
 export type TemplatedSection = z.infer<typeof TemplatedSection>
 
+const optionalText = z
+  .string()
+  .transform((value) => (value.trim() ? value : undefined))
+  .optional()
+export const SectionOpener = closedObject({
+  artwork: closedObject({ src: z.string() }).optional(),
+  kavana: optionalText,
+  description: optionalText,
+  height: z
+    .string()
+    .trim()
+    .refine((value) => lengthPx(value, ABSOLUTE_PX) !== undefined, 'use a positive absolute CSS length such as 40mm for opener.height')
+    .optional(),
+})
+
 export const BookSection = closedObject({
+  opener: SectionOpener.optional(),
   html: z.string(),
   ...sectionFields,
 })
@@ -174,6 +191,10 @@ export interface BookDivisions {
 }
 
 /** The canonical reading order for every feature that consumes a book. */
+export function missingOpenerArtworkIds(book: BookDivisions): string[] {
+  return bookSections(book).flatMap(({ entry, id }) => ('opener' in entry && entry.opener && !entry.opener.artwork?.src.trim() ? [id] : []))
+}
+
 export function bookSections(book: BookDivisions): BookSectionEntry[] {
   const sections: BookSectionEntry[] = []
   const walk = (

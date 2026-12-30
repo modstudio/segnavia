@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { BookOpens, BookTemplate, ContentsLabel, StructureNumber, Subtitle } from './book-section.ts'
+import { BookOpens, BookTemplate, ContentsLabel, SectionOpener, StructureNumber, Subtitle } from './book-section.ts'
 import { closedObject } from './closed-object.ts'
 import { Direction } from './direction.ts'
 import { NodeConditions, NodeId } from './document-nodes-common.ts'
@@ -25,6 +25,7 @@ import {
 export const HeadTemplateNode = HeadTemplate.extend({ type: z.literal('headTemplate'), id: z.string().optional() })
 
 export const SectionFields = {
+  opener: SectionOpener.optional(),
   ...NodeConditions,
   title: runTextField('title', { emptyString: 'allowed' }).optional(),
   contentsLabel: ContentsLabel.optional(),

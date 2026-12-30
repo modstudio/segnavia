@@ -10,6 +10,7 @@ import { LIBRARY_HEAD_TEMPLATES } from './head-template.ts'
 import { withLibraryEntries } from './library-names.ts'
 import { metadataExtraKeyAllowed } from './metadata-extra-key.ts'
 import { headTemplatePlacements, RECORD_CONTEXT } from './motif.ts'
+import { hasOpenerKavana, openerVariable } from './opener-variable.ts'
 import { AS_OF_SLOT_KEYS } from './slots.ts'
 import { LIBRARY_VARIABLES, type Variable } from './variable.ts'
 import { STANDARD_META_FIELD_READERS } from './variable-document-facts.ts'
@@ -237,10 +238,30 @@ function refineHeadTemplates(
   return heads
 }
 
+function sectionDeclarations(document: DocumentVariableSource, declared: Set<string>, ctx: z.RefinementCtx): Set<string> {
+  const parts = new Set(document.partNames ?? [])
+  const opener = { hasKavana: false }
+  if (document.children)
+    walkDocumentNodes(document.children, (node) => {
+      if (node.type === 'part') parts.add(node.name)
+      if (node.type === 'section' && hasOpenerKavana(node)) opener.hasKavana = true
+    })
+  if (opener.hasKavana) {
+    const index = document.variables.findIndex((variable) => variable.name === openerVariable.name)
+    if (index >= 0)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['variables', index, 'name'],
+        message: 'opener.kavana supplies the kavana variable; rename or remove the declared variable to clear this refusal',
+      })
+    declared.add(openerVariable.name)
+  }
+  return parts
+}
+
 export function refineDocumentVariables(document: DocumentVariableSource, ctx: z.RefinementCtx): void {
   const declared = new Set(withLibraryEntries(LIBRARY_VARIABLES, document.variables).map((variable) => variable.name))
-  const parts = new Set(document.partNames ?? [])
-  if (document.children) walkDocumentNodes(document.children, (node) => node.type === 'part' && parts.add(node.name))
+  const parts = sectionDeclarations(document, declared, ctx)
   const readsDocumentFacts = document.variables.some((variable) => variable.kind === 'meta')
   if (readsDocumentFacts && !intlAcceptsLanguage(document.lang))
     ctx.addIssue({

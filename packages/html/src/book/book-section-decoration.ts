@@ -1,11 +1,63 @@
-import type { BookSectionEntry } from '@segnavia/format'
+import { type Book, type BookSection, type BookSectionEntry, languageDirection, plainText, resolveDirection } from '@segnavia/format'
 import type { DocumentBuild } from './book-document.ts'
+import type { BuiltSection } from './book-held.ts'
 import { attachPendingPartHeadings, partNames } from './book-part-build.ts'
 import { encodedPartNumbers } from './book-part-values.ts'
+import { element, text } from './dom.ts'
+import { runTextNodes } from './run-nodes.ts'
 
-export function decorateSection(sectionEntry: BookSectionEntry, build: DocumentBuild): void {
+function addOpener(
+  section: BuiltSection,
+  entry: Pick<BookSection, 'opener' | 'title' | 'dir' | 'lang'>,
+  book: Pick<Book, 'dir' | 'lang'>,
+): void {
+  const { opener, title } = entry
+  if (!opener || title === undefined) return
+  const direction = entry.dir ?? languageDirection(entry.lang) ?? book.dir
+  const dir = (value: string) => resolveDirection(direction, entry.lang ?? book.lang, value)
+  const heading = element('h1', { dir: dir(plainText(title)) }, runTextNodes(title))
+  const words = [heading]
+  if (opener.kavana) {
+    words.push(element('p', { class: 'segnavia-kavana', dir: dir(opener.kavana) }, [text(opener.kavana)]))
+    section.info.kavana = opener.kavana
+    section.node.attribs['data-segnavia-kavana'] = opener.kavana
+  }
+  const src = opener.artwork?.src.trim()
+  if (src) {
+    // Both grid items occupy the same cell. The later layer covers the entire in-flow copy.
+    const image = element('img', {
+      src,
+      alt: '',
+      style:
+        'display:block;inline-size:100%;min-inline-size:0;' +
+        (opener.height ? `block-size:${opener.height};object-fit:contain;` : 'block-size:auto;'),
+    })
+    const artwork = element('div', { style: 'grid-area:1/1;min-inline-size:0;background:Canvas;display:grid;align-items:center' }, [image])
+    const copy = element('div', { style: 'grid-area:1/1;min-inline-size:0;align-self:center' }, words)
+    section.node.children.unshift(
+      element(
+        'div',
+        {
+          class: 'segnavia-opener',
+          style: 'display:grid;grid-template-columns:minmax(0,1fr);break-inside:avoid;break-after:avoid',
+        },
+        [copy, artwork],
+      ),
+    )
+  } else {
+    section.node.children.unshift(...words)
+  }
+  if (opener.description) {
+    const description = element('p', { class: 'segnavia-opener-description', dir: dir(opener.description) }, [text(opener.description)])
+    section.node.children.splice(src ? 1 : words.length, 0, description)
+  }
+}
+
+export function decorateSection(sectionEntry: BookSectionEntry, build: DocumentBuild, book: Book): void {
   const section = build.sections.at(-1)
   if (!section) return
+  const { entry } = sectionEntry
+  if ('opener' in entry) addOpener(section, entry, book)
   const number = build.structureNumbers.get(sectionEntry.id)?.text
   if (number !== undefined) {
     section.node.attribs['data-segnavia-section-number'] = number

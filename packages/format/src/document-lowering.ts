@@ -1,10 +1,11 @@
 import { Board, type Board as BoardValue } from './board.ts'
-import { Book, type Book as BookValue } from './book.ts'
+import { Book, type Book as BookValue, bookSections } from './book.ts'
 import { defined, withoutFields } from './closed-object.ts'
 import { Deck, type Deck as DeckValue } from './deck.ts'
 import { Document, type DocumentInput, type DocumentShapeValue, type Document as DocumentValue } from './document.ts'
 import { documentBookProjection } from './document-book-items.ts'
 import { printedSectionEntries } from './document-printed-lowering.ts'
+import { hasOpenerKavana, openerVariable, retainsOpenerVariable } from './opener-variable.ts'
 import { Page, type Page as PageValue } from './page.ts'
 import type { Brand } from './style-sheet.ts'
 
@@ -77,6 +78,9 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
   requireKind(document, 'book')
   const projection = documentBookProjection(document)
   const divisions = projection.divisions
+  const variables = document.variables.map(variable)
+  const hasKavana =
+    retainsOpenerVariable(document) || bookSections(divisions).some(({ entry }) => 'opener' in entry && hasOpenerKavana(entry))
   const simpleBody = divisions.body.every((entry) => !('name' in entry) && (!('kind' in entry) || entry.kind !== 'contents'))
   const loweredDivisions = {
     frontMatter: divisions.frontMatter,
@@ -104,7 +108,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     parentPages: document.parentPages.map(parentPage),
     parentRules: document.parentRules,
     templates: document.templates.map(template),
-    variables: document.variables.map(variable),
+    variables: hasKavana ? [...variables, openerVariable] : variables,
     headTemplates: document.headTemplates.map(headTemplate),
     notes: document.noteSeries.map(noteSeries),
     numbering: typeof document.numbering === 'object' ? document.numbering : undefined,

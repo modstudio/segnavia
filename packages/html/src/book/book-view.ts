@@ -1,4 +1,4 @@
-import { type Book, type BookView, type OutlineSource, resolveBookPagination } from '@segnavia/format'
+import { type Book, type BookView, missingOpenerArtworkIds, type OutlineSource, resolveBookPagination } from '@segnavia/format'
 import { bookOutlineSource } from '../document-outline.ts'
 import { bookDocument } from './book-document.ts'
 
@@ -16,6 +16,10 @@ export function bookViewFromHtml(book: Book, html: string, outline?: OutlineSour
     ...(book.asOf === undefined ? {} : { asOf: book.asOf }),
   }
   const pagination = resolveBookPagination(book)
+  if (pagination) {
+    const missing = missingOpenerArtworkIds(book)
+    if (missing.length) view.missingOpenerArtwork = missing
+  }
   return pagination ? { ...view, pagination: { ...pagination, ...(outline === undefined ? {} : { outline }) } } : view
 }
 

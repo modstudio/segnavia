@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test'
-import { isPart, Page } from '@segnavia/format'
-import { bookDocument, parseBookFixture, resolvePageHtml } from '@segnavia/html'
+import { isPart, Page, resolvePreflightProfile } from '@segnavia/format'
+import { bookDocument, bookView, parseBookFixture, resolvePageHtml } from '@segnavia/html'
+import { prepareBookViewWithoutSources } from './book-motifs.ts'
 import {
   bookMotifRefusal,
   expandFrameBookValue as expandFrameBook,
   expandFrameBook as expandFrameBookDocument,
+  expandFrameBookView,
   framePageMotifRefusal,
 } from './motif-expansion.ts'
 
@@ -264,4 +266,40 @@ test('expands a book from its selected document edition', async () => {
   const teacher = await expandFrameBookDocument(input, undefined, signal, undefined, 'screen', undefined, undefined, undefined, 'teacher')
   expect(JSON.stringify(student.book)).not.toContain('Answer')
   expect(JSON.stringify(teacher.book)).toContain('Answer')
+})
+
+test('opener artwork preflight flags absent and empty sources only when enabled', async () => {
+  const book = parseBookFixture({
+    title: 'Book',
+    mode: 'continuous',
+    chapters: [{}, { artwork: { src: ' ' } }, { artwork: { src: 'art.png' } }].map((opener, index) => ({
+      title: String(index),
+      html: '<p>Text</p>',
+      opener,
+    })),
+  })
+  const expand = (profile?: ReturnType<typeof resolvePreflightProfile>) =>
+    expandFrameBook(book, undefined, signal, undefined, 'print', undefined, undefined, profile)
+  const profile = resolvePreflightProfile()
+  expect(profile['opener-artwork']).toBe('error')
+  expect((await expand(profile)).preflight?.map((entry) => entry.check)).toEqual(['opener-artwork', 'opener-artwork'])
+  expect((await expand(resolvePreflightProfile({ 'opener-artwork': 'off' }))).preflight).toEqual([])
+  expect((await expand()).preflight).toEqual([])
+})
+
+test('paginated views report missing opener artwork once with or without sources', async () => {
+  const view = bookView(
+    parseBookFixture({
+      title: 'Book',
+      mode: 'paginated',
+      page: { paper: 'a5', margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 } },
+      chapters: [{ title: 'One', html: '<p>Text</p>', opener: {} }],
+    }),
+  )
+  const profile = resolvePreflightProfile({ 'opener-artwork': 'warning' })
+  const entries = prepareBookViewWithoutSources(view, profile).preflight
+  expect(entries).toHaveLength(1)
+  expect(entries[0]).toMatchObject({ check: 'opener-artwork', subject: 'section-1' })
+  expect((await expandFrameBookView(view, undefined, signal, undefined, undefined, undefined, profile)).preflight).toEqual(entries)
+  expect(prepareBookViewWithoutSources(view, resolvePreflightProfile({ 'opener-artwork': 'off' })).preflight).toEqual([])
 })
