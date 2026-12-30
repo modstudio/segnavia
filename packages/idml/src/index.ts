@@ -39,6 +39,7 @@ export type {
   IdmlFontMap,
   IdmlImportOptions,
   IdmlInspection,
+  IdmlOpenerAnswer,
   IdmlPageUse,
   IdmlPartMarker,
   IdmlPreview,

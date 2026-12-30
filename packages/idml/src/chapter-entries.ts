@@ -2,12 +2,14 @@
 import type { DocumentInput, ParentRules } from '@segnavia/format'
 import { conditionedHtml } from './conditions.ts'
 import type { IdmlConversion } from './conversion.ts'
+import type { SectionOpener } from './opener-art.ts'
 
 export interface ImportedChapter {
   kind: 'chapter'
   story: string
   title: string
   html: string
+  opener?: SectionOpener
   parentRules?: ParentRules
   /** The conditions the whole chapter is shown under. */
   conditions?: string[]
@@ -102,6 +104,7 @@ function sectionNode(section: ImportedSection, restarts: ReadonlyMap<string, num
     type: 'section',
     id: newId(),
     title: section.title,
+    ...(section.opener ? { opener: section.opener } : {}),
     ...(section.conditions ? { conditions: section.conditions } : {}),
     ...(section.parentRules ? { parentRules: section.parentRules } : {}),
     ...numbering,

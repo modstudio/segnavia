@@ -2,6 +2,8 @@ import type { PageUse } from './chapter-parents.ts'
 import type { ConditionMapper } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
+import type { SectionOpener } from './opener-art.ts'
+import { NO_OPENERS, type OpenerRequest, openedChapter } from './opener-section.ts'
 import { type AssetResolver, drawnArt, drawnLinks, layerHeld, type PlacedArtContext } from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
@@ -11,11 +13,14 @@ import type { IdmlBounds, IdmlFramePlacement, IdmlPage, IdmlStory, IdmlTextNode 
 export interface MappedStory {
   story: IdmlStory
   mapped: StoryHtmlResult
+  /** The markup with its title paragraphs marked, which only an opener reads. */
+  marked: string
 }
 
 interface PositionedHeader {
   frame: IdmlFramePlacement
   html: string
+  marked: string
 }
 
 function storyFramePages(model: IdmlModel): Map<string, Set<string>> {
@@ -75,6 +80,7 @@ interface OpenerOptions {
   resolve?: AssetResolver | undefined
   planned?: OpenerPlan | undefined
   conditions?: ConditionMapper | undefined
+  requested?: OpenerRequest | undefined
 }
 
 function titleBlock(
@@ -108,10 +114,18 @@ function titleBlock(
   return `<div class="idml-title-block" style="position:relative;inline-size:100%;block-size:${formatRoundedNumber(bottom - top)}pt">${children.join('')}</div>`
 }
 
+export interface ChapterLead {
+  /** The page's title block, or the header text beside an opener. */
+  html: string
+  /** The chapter's own text, which follows. */
+  text: string
+  opener?: SectionOpener
+}
+
 export interface OpenerMapping {
   claimed: Set<string>
-  /** The title block leading each opening story, empty where its page has none. */
-  blocks: Map<string, string>
+  /** What leads each opening story; a story nothing leads has none. */
+  leads: Map<string, ChapterLead>
   /** The header stories each opening story's title block holds, from the top of the page. */
   headers: Map<string, string[]>
   consumedPages: Set<IdmlPage>
@@ -156,7 +170,7 @@ function claimHeaders(
     if (!header || textLength(header.story.root) > flowLength || headers.some((candidate) => candidate.frame.story === frame.story))
       continue
     claimed.add(header.story.id)
-    headers.push({ frame, html: header.mapped.html })
+    headers.push({ frame, html: header.mapped.html, marked: header.marked })
   }
   return headers
 }
@@ -167,7 +181,7 @@ export function mapOpeners(
   pages: Map<string, PageUse[]>,
   masters: MasterMapping,
   report: ReportCollector,
-  { resolve = () => undefined, planned, conditions }: OpenerOptions = {},
+  { resolve = () => undefined, planned, conditions, requested = NO_OPENERS }: OpenerOptions = {},
 ): OpenerMapping {
   const first = new Map([...pages].flatMap(([story, uses]) => (uses[0] ? [[story, uses[0]] as const] : [])))
   const framePages = storyFramePages(model)
@@ -180,21 +194,26 @@ export function mapOpeners(
       pages,
     )
   const claimed = new Set(plan.claimed)
-  const blocks = new Map<string, string>()
+  const leads = new Map<string, ChapterLead>()
   const headerStories = new Map<string, string[]>()
   const consumedPages = new Set<IdmlPage>()
   for (const [page, flowId] of plan.flows) {
     const flow = byId.get(flowId)
     const use = first.get(flowId)
     if (!use || !flow) continue
+    const fromTop = (headers: PositionedHeader[]) => [...headers].sort((left, right) => left.frame.bounds.top - right.frame.bounds.top)
     const headers = claimHeaders(page, flow, new Set(), framePages, byId).filter((header) => claimed.has(header.frame.story))
-    const block = titleBlock(model, use, headers, masters, { swatches: model.swatches ?? [], report, resolve, conditions })
-    if (block) consumedPages.add(page)
-    blocks.set(flow.story.id, block)
+    const content = { swatches: model.swatches ?? [], report, resolve, conditions }
+    const chapter = openedChapter(model, { page, flow, headers: fromTop(headers) }, requested, content)
+    const html = chapter ? chapter.lead : titleBlock(model, use, headers, masters, content)
+    if (html || chapter) {
+      consumedPages.add(page)
+      leads.set(flow.story.id, { html, text: chapter?.text ?? flow.mapped.html, ...(chapter ? { opener: chapter.opener } : {}) })
+    }
     headerStories.set(
       flow.story.id,
-      [...headers].sort((left, right) => left.frame.bounds.top - right.frame.bounds.top).map((header) => header.frame.story),
+      fromTop(headers).map((header) => header.frame.story),
     )
   }
-  return { claimed, blocks, headers: headerStories, consumedPages }
+  return { claimed, leads, headers: headerStories, consumedPages }
 }

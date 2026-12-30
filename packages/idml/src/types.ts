@@ -8,6 +8,7 @@ export type {
   IdmlFindingPage,
   IdmlFindings,
   IdmlInspection,
+  IdmlOpenerAnswer,
   IdmlPageUse,
   IdmlPartMarker,
   IdmlPreview,

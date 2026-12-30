@@ -14,15 +14,16 @@ import { artPages } from './art-pages.ts'
 import { bookChildren } from './book-children.ts'
 import { chapterOpenings } from './chapter-openings.ts'
 import { openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
-import { orderedStories } from './chapter-stories.ts'
+import { bodyStories } from './chapter-stories.ts'
 import { type ConditionMapper, conditionedHtml, documentConditions } from './conditions.ts'
-import type { IdmlConversion } from './conversion.ts'
+import { type IdmlConversion, openerRequest } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
 import { importedChapters } from './imported-chapters.ts'
 import { logicalMargin } from './margins.ts'
 import { type MasterMapping, mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
-import { type MappedStory, mapOpeners, type OpenerPlan } from './openers.ts'
+import { bothForms, titleMarks } from './opener-title.ts'
+import { type MappedStory, mapOpeners } from './openers.ts'
 import { assetResolver } from './placed-art.ts'
 import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
@@ -127,14 +128,19 @@ interface PlacedPagesInput {
   report: ReportCollector
   conditions: ConditionMapper
   newId: () => string
-  planned: OpenerPlan | undefined
+  conversion: IdmlConversion | undefined
   asset: IdmlAssetMap | undefined
 }
 
 // Title blocks on the opening pages and designed pages where no story reaches; art on any other page is reported.
-function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, planned, asset }: PlacedPagesInput) {
+function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, conversion, asset }: PlacedPagesInput) {
   const resolve = assetResolver(asset, report)
-  const openers = mapOpeners(model, mapped, storyPages, masters, report, { resolve, planned, conditions })
+  const openers = mapOpeners(model, mapped, storyPages, masters, report, {
+    resolve,
+    conditions,
+    planned: conversion?.openerPlan,
+    requested: openerRequest(conversion),
+  })
   const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
   const flows = emitted.map(({ story }) => story.id)
   const own = artPages({ model, flows, storyPages, masters, report, conditions, resolve, newId })
@@ -158,18 +164,18 @@ export function modelToDocument(
   const bookLanguage = styles.rootLanguage()
   const storyPages = storyPageUses(model)
   const conditions = documentConditions(model, report)
-  const anchoredStoryIds = new Set((model.anchoredFrames ?? []).map((frame) => frame.story))
-  const anchoredOnly = new Set([...anchoredStoryIds].filter((story) => !storyPages.has(story)))
-  const stories = orderedStories(model, anchoredOnly)
+  const stories = bodyStories(model, storyPages)
   const storyById = new Map(model.stories.map((story) => [story.id, story]))
   const frameByLocation = new Map((model.anchoredFrames ?? []).map((frame) => [frame.location, frame]))
   const usedVariables = new Map<string, StoryHtmlResult['variables'][number]>()
   const usedHeadTemplates = new Map<string, StoryHtmlResult['headTemplates'][number]>()
+  const marks = titleMarks(model, conversion?.openerPlan, openerRequest(conversion))
   const renderStory = (story: IdmlStory, depth = 0, ancestors = new Set([story.id]), master = false): StoryHtmlResult => {
     const result = storyHtml({ ...story, textVariables: matchedVariables, master }, styles, report, bookDirection, bookLanguage, {
       tableStyles,
       conditions,
       inlineParagraphs: depth > 0,
+      title: marks(story.id),
       anchored: (location, direction): string | undefined => {
         const frame = frameByLocation.get(location)
         if (!frame) {
@@ -206,9 +212,9 @@ export function modelToDocument(
   }
   const renderMaster = (story: IdmlStory) => renderStory(story, 0, new Set([story.id]), true)
   const masters = mapMasters(model, matchedVariables, styles, report, { renderStory: renderMaster, conditions })
-  const mapped = stories.map((story) => ({ story, mapped: renderStory(story) }))
+  const mapped = stories.map((story) => ({ story, ...bothForms(renderStory(story)) }))
   const placed = { model, mapped, storyPages, masters, report, conditions, newId }
-  const { openers, emitted, ownPages } = placedPages({ ...placed, planned: conversion?.openerPlan, asset: options.asset })
+  const { openers, emitted, ownPages } = placedPages({ ...placed, conversion, asset: options.asset })
   const rectoOpenings = rectoOpeningsFor(model, emitted, storyPages, report)
   const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle
   const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, titleStyle })

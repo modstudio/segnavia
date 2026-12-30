@@ -5,6 +5,7 @@ import serialize from 'dom-serializer'
 import { Element, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import type { ConditionMapper } from './conditions.ts'
+import { TITLE_MARK } from './opener-title.ts'
 import type { ReportCollector } from './report.ts'
 import { type ParagraphBlock, storyBlocks } from './story-blocks.ts'
 import { conditioned, paragraphConditions, type TokenConditions, tokenConditions } from './story-conditions.ts'
@@ -41,6 +42,8 @@ export interface StoryHtmlOptions {
   inlineParagraphs?: boolean
   tableStyles?: TableStyleMapper
   conditions?: ConditionMapper
+  /** Whether a paragraph of this style is marked as one a title may be read from. */
+  title?: ((style: string | undefined) => boolean) | undefined
 }
 
 function classes(...values: (string | undefined)[]): string | undefined {
@@ -98,6 +101,10 @@ interface ParagraphContent {
   end?: StoryToken | undefined
 }
 
+function titleMark({ title }: StoryHtmlOptions, style: string | undefined): Record<string, string> {
+  return title?.(style) ? { [TITLE_MARK]: '' } : {}
+}
+
 // A paragraph in a frame of several columns states how many, unless it spans them.
 function applyColumns(
   attributes: Record<string, string>,
@@ -139,7 +146,7 @@ function paragraphNode(
   const languageName = attributes.AppliedLanguage ?? flattened.AppliedLanguage
   const language = styles.language(languageName, paragraph.location)
   const shared = paragraphConditions(paragraphTokens, end, tokenConditions(paragraph, options.conditions))
-  const htmlAttributes: Record<string, string> = { ...shared.attributes }
+  const htmlAttributes: Record<string, string> = { ...shared.attributes, ...titleMark(options, styleId) }
   const paragraphClass = styles.styleClass(styleId, 'paragraph')
   const overrideClass = styles.overrideClass(
     attributes,

@@ -1,13 +1,17 @@
-import { openingPage, storyPageUses } from './chapter-parents.ts'
-import { orderedStories } from './chapter-stories.ts'
+import { documentPages, openingPage, storyPageUses } from './chapter-parents.ts'
+import { bodyStories } from './chapter-stories.ts'
+import { ConditionMapper } from './conditions.ts'
 import { readAnswers } from './conversion-answers.ts'
 import type { IdmlAnswers, IdmlFindings, IdmlInspection, IdmlPartMarker } from './conversion-types.ts'
 import { idmlFindings } from './findings.ts'
 import type { IdmlModel } from './model.ts'
+import { hasOpenerArt } from './opener-art.ts'
+import { NO_OPENERS, type OpenerRequest } from './opener-section.ts'
 import { type OpenerPlan, planOpeners } from './openers.ts'
 import { type PartModelStories, partModel, type ResolvedPartModel, type StoryFirstPage } from './part-runs.ts'
-import { idmlQuestions } from './questions.ts'
+import { idmlQuestions, openerQuestions } from './questions.ts'
 import { refusal } from './refusal.ts'
+import { ReportCollector } from './report.ts'
 
 export interface IdmlConversion {
   findings: IdmlFindings
@@ -23,6 +27,25 @@ interface ConversionFacts {
   storyFirstPages: StoryFirstPage[]
   storyModel: PartModelStories
   openerPlan: OpenerPlan
+  /** The pages where a chapter opens with art. */
+  openerPages: string[]
+}
+
+/** What the conversion asks of the opening pages. */
+export function openerRequest(conversion: IdmlConversion | undefined): OpenerRequest {
+  if (!conversion) return NO_OPENERS
+  return {
+    pages: new Set(conversion.answers.openers?.pages),
+    titleStyle: conversion.answers.chapterTitles?.paragraphStyle,
+    partOpeners: new Set(conversion.parts.parts.flatMap((part) => part.openerStories)),
+  }
+}
+
+// Only the layers are read, so nothing is reported.
+function openerArtPages(model: IdmlModel, plan: OpenerPlan): string[] {
+  const conditions = new ConditionMapper(model.conditional, new ReportCollector())
+  const pages = documentPages(model)
+  return [...new Set(pages.filter((page) => plan.flows.has(page) && hasOpenerArt(page, conditions)).map((page) => page.name))]
 }
 
 function storyStarts(model: IdmlModel): StoryFirstPage[] {
@@ -46,26 +69,26 @@ function storyStarts(model: IdmlModel): StoryFirstPage[] {
 function conversionFacts(model: IdmlModel): ConversionFacts {
   const findings = idmlFindings(model)
   const uses = storyPageUses(model)
-  const anchoredIds = new Set((model.anchoredFrames ?? []).map((frame) => frame.story))
-  const anchoredOnly = new Set([...anchoredIds].filter((story) => !uses.has(story)))
-  const stories = orderedStories(model, anchoredOnly)
+  const stories = bodyStories(model, uses)
   const openerPlan = planOpeners(model, stories, uses)
   return {
     findings,
     storyFirstPages: storyStarts(model),
     storyModel: { universe: stories.map((story) => story.id), claimed: openerPlan.claimed },
     openerPlan,
+    openerPages: openerArtPages(model, openerPlan),
   }
 }
 
 export function inspectModel(model: IdmlModel, value: unknown = {}): IdmlInspection {
   const facts = conversionFacts(model)
-  const answers = readAnswers(facts.findings, value)
+  const answers = readAnswers(facts.findings, value, facts.openerPages)
   if (answers.parts && answers.titles && 'list' in answers.titles) {
     const resolved = partModel(facts.findings, facts.storyFirstPages, answers.parts, answers.titles, facts.storyModel)
     validateTitleCount(resolved, answers.titles.list.length)
   }
-  return { findings: facts.findings, questions: idmlQuestions(facts.findings, facts.storyFirstPages, answers, facts.storyModel) }
+  const questions = idmlQuestions(facts.findings, facts.storyFirstPages, answers, facts.storyModel)
+  return { findings: facts.findings, questions: [...questions, ...openerQuestions(facts.openerPages, answers)] }
 }
 
 function validateTitleCount(parts: ResolvedPartModel, supplied: number): void {
@@ -79,7 +102,7 @@ function validateTitleCount(parts: ResolvedPartModel, supplied: number): void {
 
 export function conversionFor(model: IdmlModel, value: unknown = {}): IdmlConversion {
   const facts = conversionFacts(model)
-  const answers = readAnswers(facts.findings, value)
+  const answers = readAnswers(facts.findings, value, facts.openerPages)
   const resolved = answers.parts
     ? partModel(facts.findings, facts.storyFirstPages, answers.parts, answers.titles, facts.storyModel)
     : undefined
