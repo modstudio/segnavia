@@ -12,6 +12,7 @@ export type {
   IdmlPartMarker,
   IdmlPreview,
   IdmlQuestion,
+  IdmlStyleAnswer,
   IdmlTitleAnswer,
 } from './conversion-types.ts'
 

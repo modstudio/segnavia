@@ -43,5 +43,6 @@ export type {
   IdmlPartMarker,
   IdmlPreview,
   IdmlQuestion,
+  IdmlStyleAnswer,
   IdmlTitleAnswer,
 } from './types.ts'

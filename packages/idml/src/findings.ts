@@ -1,21 +1,8 @@
 import type { IdmlFindingPage, IdmlFindings } from './conversion-types.ts'
 import type { IdmlModel } from './model.ts'
-import type { IdmlTextNode } from './types.ts'
+import { paragraphStyleNamer, styledRanges } from './paragraph-text.ts'
 
 export type { IdmlFindingPage, IdmlFindings, IdmlPageUse } from './conversion-types.ts'
-
-function paragraphText(node: IdmlTextNode): string {
-  return [node.text ?? '', ...node.children.map(paragraphText)].join('').trim()
-}
-
-function paragraphs(node: IdmlTextNode | undefined): { style: string; text: string }[] {
-  if (!node) return []
-  const own =
-    node.name === 'ParagraphStyleRange'
-      ? [{ style: node.attributes.AppliedParagraphStyle ?? '$ID/[No paragraph style]', text: paragraphText(node) }]
-      : []
-  return [...own, ...node.children.flatMap(paragraphs)]
-}
 
 export function idmlFindings(model: IdmlModel): IdmlFindings {
   const masterNames = new Map(model.masterSpreads.map((master) => [master.id, master.name]))
@@ -43,25 +30,26 @@ export function idmlFindings(model: IdmlModel): IdmlFindings {
     startPage: pages[section.index]?.name ?? section.pageStart,
     pages: pages.slice(section.index, orderedSections[index + 1]?.index).map((page) => page.name),
   }))
-  const styleNames = new Map((model.styles ?? []).filter((style) => style.kind === 'paragraph').map((style) => [style.id, style.name]))
-  const storyParagraphs = new Map(model.stories.map((story) => [story.id, paragraphs(story.root)]))
+  const styleName = paragraphStyleNamer(model)
+  const storyRanges = new Map(model.stories.map((story) => [story.id, styledRanges(story.root)]))
   for (const page of pages)
     page.paragraphs = page.stories
-      .flatMap((story) => storyParagraphs.get(story) ?? [])
-      .map((paragraph) => ({ ...paragraph, style: styleNames.get(paragraph.style) ?? paragraph.style }))
+      .flatMap((story) => storyRanges.get(story) ?? [])
+      .flatMap((range) => range.paragraphs.map((text) => ({ style: styleName(range.style), text })))
   const styleUses = new Map<string, Map<string, { count: number; texts: string[] }>>()
   for (const page of pages) {
-    for (const paragraph of page.stories.flatMap((story) => storyParagraphs.get(story) ?? [])) {
-      const pageUses = styleUses.get(paragraph.style) ?? new Map()
+    for (const range of page.stories.flatMap((story) => storyRanges.get(story) ?? [])) {
+      const pageUses = styleUses.get(range.style) ?? new Map()
       const use = pageUses.get(page.name) ?? { count: 0, texts: [] }
       use.count += 1
-      if (paragraph.text) use.texts.push(paragraph.text)
+      const text = range.paragraphs.filter(Boolean).join(' ')
+      if (text) use.texts.push(text)
       pageUses.set(page.name, use)
-      styleUses.set(paragraph.style, pageUses)
+      styleUses.set(range.style, pageUses)
     }
   }
   const paragraphStyles = [...styleUses].map(([id, pageUses]) => ({
-    name: styleNames.get(id) ?? id,
+    name: styleName(id),
     pages: [...pageUses].map(([page, use]) => ({ page, ...use })),
   }))
   return { pages, masters, sections, paragraphStyles }

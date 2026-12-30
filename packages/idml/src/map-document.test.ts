@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { bookDocument } from '@segnavia/html'
+import { chapterTexts, saying } from './chapter-text.test-helper.ts'
 import { modelToDocument, refuseActiveDocumentHtml } from './map-document.ts'
 import type { IdmlModel } from './model.ts'
 import { ReportCollector } from './report.ts'
@@ -29,8 +30,8 @@ test('maps document setup and orders placeholder chapters by first page', () => 
     spreads: [{ id: 'spread', pages: [{ id: 'page', name: 'page', stories: ['later', 'earlier'] }] }],
     masterSpreads: [],
     stories: [
-      { id: 'earlier', part: 'Stories/earlier.xml', frame: { columns: 2, gutter: 12, location: 'earlier-frame' } },
-      { id: 'later', part: 'Stories/later.xml', frame: { columns: 2, gutter: 12, location: 'later-frame' } },
+      { id: 'earlier', part: 'Stories/earlier.xml', root: saying('earlier'), frame: { columns: 2, gutter: 12, location: 'earlier-frame' } },
+      { id: 'later', part: 'Stories/later.xml', root: saying('later'), frame: { columns: 2, gutter: 12, location: 'later-frame' } },
       { id: 'master', part: 'Stories/master.xml' },
     ],
     masterStoryIds: ['master'],
@@ -51,8 +52,8 @@ test('maps document setup and orders placeholder chapters by first page', () => 
     type: 'division',
     name: 'body',
     children: [
-      { type: 'section', title: 'later', children: [{ type: 'flow' }] },
-      { type: 'section', title: 'earlier', children: [{ type: 'flow' }] },
+      { type: 'section', title: '', children: [{ type: 'flow' }] },
+      { type: 'section', title: '', children: [{ type: 'flow' }] },
     ],
   })
   expect(book).toMatchObject({
@@ -67,8 +68,7 @@ test('maps document setup and orders placeholder chapters by first page', () => 
   expect(book.page?.columnGap).toBeCloseTo(12 * (25.4 / 72))
   expect(report.data().unsupportedElements['differing body frame gutters']).toBe(2)
   expect(report.data().locations['element:differing body frame gutters']).toEqual(['frame-10-a', 'frame-14'])
-  expect(book.body.map((chapter) => chapter.title)).toEqual(['later', 'earlier'])
-  expect(book.body[0]).toMatchObject({ html: expect.stringMatching(/^<p data-segnavia-id="[^"]+"><br><\/p>$/) })
+  expect(chapterTexts(book.body)).toEqual(['later', 'earlier'])
 })
 
 test('maps left binding, asymmetric margins, and non-facing pages', () => {
@@ -225,7 +225,7 @@ test('maps RTL master heads, chapter parents, variables, unmapped items, and no-
   } catch (error) {
     refusal = error instanceof Error ? error.message : String(error)
   }
-  expect(refusal).toContain('the body flow')
+  expect(refusal).toContain('the flow 1 uses parent pages')
   expect(refusal).toContain('idml-h-haggadah-recto')
   expect(refusal).toContain('idml-h-haggadah-verso')
   expect(refusal).toContain('different text widths')

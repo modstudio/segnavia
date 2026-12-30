@@ -22,11 +22,15 @@ export interface IdmlFindings {
 
 export type IdmlPartMarker = { master: string } | { paragraphStyle: string } | { section: true } | { pages: string[] } | { none: true }
 export type IdmlTitleAnswer = { paragraphStyle: string } | { firstParagraph: true } | { list: string[] }
+export interface IdmlStyleAnswer {
+  paragraphStyle: string
+}
 export interface IdmlAnswers {
   parts?: IdmlPartMarker
   titles?: IdmlTitleAnswer
+  chapterTitles?: IdmlStyleAnswer
 }
-export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer
+export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer | IdmlStyleAnswer
 export interface IdmlPreview {
   parts: { openerPage: string; title?: string; chapters: number }[]
   untitled: number
@@ -34,13 +38,16 @@ export interface IdmlPreview {
 export interface IdmlCandidate {
   answer?: IdmlAnswer
   label: string
-  preview: IdmlPreview
+  /** The parts the answer would produce; absent where the answer makes no parts. */
+  preview?: IdmlPreview
 }
 export interface IdmlQuestion {
-  id: 'parts' | 'titles'
+  id: 'parts' | 'titles' | 'chapterTitles'
   prompt: string
   candidates: IdmlCandidate[]
-  accepts: 'pages' | 'titles'
+  accepts: 'pages' | 'titles' | 'paragraphStyle'
+  /** An optional question left open never refuses an import; the file is mapped without it. */
+  optional?: boolean
 }
 export interface IdmlInspection {
   findings: IdmlFindings

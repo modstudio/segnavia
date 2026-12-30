@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
+import { chapterTexts } from './chapter-text.test-helper.ts'
 import { importIdml } from './import.ts'
 import type { IdmlAnswers } from './types.ts'
 import { testZip } from './zip.test-helper.ts'
@@ -54,13 +55,18 @@ async function imported(pages: string[], sections: FixtureSection[], answers: Id
   )
 }
 
+function restartOf(item: object | undefined): unknown {
+  const numbering = item && 'numbering' in item ? item.numbering : undefined
+  return typeof numbering === 'object' && numbering && 'restart' in numbering ? numbering.restart : undefined
+}
+
 async function book(pages: string[], sections: FixtureSection[], answers?: IdmlAnswers) {
   const { document, report } = await imported(pages, sections, answers)
   const lowered = bookFromDocument(document)
   const entries = (items: NonNullable<typeof lowered.body>) =>
-    items.map((item) => ({
-      title: item.title,
-      restart: 'numbering' in item && item.numbering && 'restart' in item.numbering ? item.numbering.restart : undefined,
+    chapterTexts(items).map((text, index) => ({
+      text,
+      restart: restartOf(items[index]),
     }))
   return {
     numbering: document.numbering,
@@ -77,10 +83,10 @@ test('the sections before the arabic restart are front matter and a later restar
   const result = await book(['a', 'a', 'b', 'c'], [roman, arabic(3), arabic(4, 5)])
 
   expect(result.numbering).toEqual({ frontMatter: 'roman-upper', body: 'arabic' })
-  expect(result.front).toEqual([{ title: 'a', restart: undefined }])
+  expect(result.front).toEqual([{ text: 'a', restart: undefined }])
   expect(result.body).toEqual([
-    { title: 'b', restart: undefined },
-    { title: 'c', restart: 5 },
+    { text: 'b', restart: undefined },
+    { text: 'c', restart: 5 },
   ])
   expect(result.report.sectionNumbering).toEqual([])
   expect(Object.keys(result.report.unsupportedElements)).toEqual(['Preferences'])
@@ -91,7 +97,7 @@ test('a title page without a story keeps the front-matter system and states no f
 
   expect(result.numbering).toEqual({ frontMatter: 'roman-upper', body: 'arabic' })
   expect(result.front).toEqual([])
-  expect(result.body).toEqual([{ title: 'a', restart: undefined }])
+  expect(result.body).toEqual([{ text: 'a', restart: undefined }])
   expect(result.report.sectionNumbering).toEqual([])
 })
 
@@ -105,14 +111,14 @@ test('arabic front matter precedes a Hebrew body, and a body start other than 1 
   )
 
   expect(result.numbering).toEqual({ frontMatter: 'arabic', body: 'hebrew' })
-  expect(result.body).toEqual([{ title: 'b', restart: 3 }])
+  expect(result.body).toEqual([{ text: 'b', restart: 3 }])
 })
 
 test("a section in another system inside the body takes the body's system and is reported", async () => {
   const result = await book(['a', 'b', 'c'], [roman, arabic(2), { at: 3, style: 'LowerRoman' }])
 
   expect(result.numbering).toEqual({ frontMatter: 'roman-upper', body: 'arabic' })
-  expect(result.body.map((entry) => entry.title)).toEqual(['b', 'c'])
+  expect(result.body.map((entry) => entry.text)).toEqual(['b', 'c'])
   expect(result.report.sectionNumbering).toEqual([{ section: 'c3', page: '3', reason: 'style' }])
 })
 
@@ -172,7 +178,7 @@ test('a chapter running across the body start states no front matter for the cha
 
   expect(result.numbering).toEqual({ body: 'arabic' })
   expect(result.front).toEqual([])
-  expect(result.body.map((entry) => entry.title)).toEqual(['a', 'b', 'c'])
+  expect(result.body.map((entry) => entry.text)).toEqual(['a', 'b', 'c'])
   expect(result.report.sectionNumbering).toEqual([
     { section: 'c1', page: '1', reason: 'style' },
     { section: 'c3', page: '3', reason: 'insideChapter' },

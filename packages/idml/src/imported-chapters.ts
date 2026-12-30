@@ -3,9 +3,11 @@ import { CONDITION_ATTRIBUTE } from '@segnavia/format'
 import { parseDocument } from '@segnavia/html'
 import type { ImportedChapter } from './chapter-entries.ts'
 import { chapterParents, documentPages, type PageUse } from './chapter-parents.ts'
+import { chapterTitle } from './chapter-titles.ts'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
+import type { OpenerMapping } from './openers.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
 
@@ -21,7 +23,8 @@ interface ChapterContext {
   report: ReportCollector
   newId: () => string
   conditions: ConditionMapper
-  blocks: ReadonlyMap<string, string>
+  openers: OpenerMapping
+  titleStyle: string | undefined
 }
 
 function identified(html: string, newId: () => string): string {
@@ -33,7 +36,9 @@ function identified(html: string, newId: () => string): string {
 }
 
 export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlResult }[], context: ChapterContext): ImportedChapter[] {
-  const { model, storyPages, masters, report, newId, conditions, blocks } = context
+  const { model, storyPages, masters, report, newId, conditions, openers, titleStyle } = context
+  const { blocks } = openers
+  const titleOf = chapterTitle(model, titleStyle, openers.headers)
   const frames = documentPages(model).flatMap((page) => page.bodyFrames ?? [])
   return stories.map(({ story, mapped }) => {
     const parentRules = chapterParents(story.id, model, storyPages, masters, report)
@@ -44,7 +49,7 @@ export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlR
     const html = block ? `${block}${conditionedHtml(mapped.html, hidden)}` : mapped.html
     return {
       story: story.id,
-      title: story.id,
+      title: titleOf(story),
       html: identified(html, newId),
       ...(parentRules ? { parentRules } : {}),
       ...(!block && hidden.length > 0 ? { conditions: hidden } : {}),

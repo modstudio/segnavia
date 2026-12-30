@@ -43,6 +43,17 @@ describe('heading-numbered note series', () => {
     expect(scopeHeadings(result.html)).toEqual(['One', 'Two', 'One', 'Two'])
   })
 
+  test('prints no scope line for a chapter whose title is blank', () => {
+    const notes = [{ name: 'sources', placement: 'book', numbering: 'chapter', marker: 'arabic', title: 'Sources' }]
+    const body = [
+      chapter('', '<p>A<span data-note="sources">one</span></p>'),
+      chapter('Two', '<p>B<span data-note="sources">two</span></p>'),
+    ]
+    const result = bookDocument(parseBookFixture(input({ notes, body })))
+
+    expect(scopeHeadings(result.html)).toEqual(['Two'])
+  })
+
   test('restarts and heads book-placed runs at authored headings independently of contents settings', () => {
     const result = bookDocument(
       parseBookFixture(

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
+import { chapterTexts } from './chapter-text.test-helper.ts'
 import { modelToDocument } from './map-document.ts'
 import type { IdmlModel } from './model.ts'
 import { ReportCollector } from './report.ts'
@@ -14,7 +15,14 @@ const story = (id: string, text = id): IdmlStory => ({
     name: 'Story',
     attributes: {},
     location: `Stories/${id}.xml`,
-    children: [{ name: 'Content', attributes: {}, location: `Stories/${id}.xml#content`, children: [], text }],
+    children: [
+      {
+        name: 'ParagraphStyleRange',
+        attributes: {},
+        location: `Stories/${id}.xml#range`,
+        children: [{ name: 'Content', attributes: {}, location: `Stories/${id}.xml#content`, children: [], text }],
+      },
+    ],
   },
 })
 
@@ -87,7 +95,7 @@ test('ignores a verso-opening story claimed into a title block', () => {
   const report = new ReportCollector()
   const book = loweredModel(model(pages, [header, body]), report)
 
-  expect(book.body.map((chapter) => chapter.title)).toEqual(['body'])
+  expect<unknown[]>(chapterTexts(book.body)).toEqual([expect.stringContaining('A much longer body story')])
   expect(book.rectoOpenings).toBe(true)
   expect(report.data().versoOpenings).toEqual({})
 })
@@ -117,7 +125,7 @@ test('ignores a page-less chapter when located chapters open on rectos', () => {
     report,
   )
 
-  expect(book.body.map((chapter) => chapter.title)).toEqual(['located', 'page-less'])
+  expect(chapterTexts(book.body)).toEqual(['located', 'page-less'])
   expect(book.rectoOpenings).toBe(true)
   expect(report.data().versoOpenings).toEqual({})
 })

@@ -1,5 +1,7 @@
 import type { IdmlFindings, IdmlPartMarker, IdmlTitleAnswer } from './conversion-types.ts'
 
+import { firstInStyle } from './paragraph-text.ts'
+
 export type { IdmlPartMarker } from './conversion-types.ts'
 
 export interface StoryFirstPage {
@@ -52,7 +54,7 @@ function titleFor(findings: IdmlFindings, pageName: string, answer: IdmlTitleAns
   const page = findings.pages.find((candidate) => candidate.name === pageName)
   if (!page || !answer) return undefined
   if ('list' in answer) return answer.list[partIndex]
-  if ('paragraphStyle' in answer) return page.paragraphs.find((paragraph) => paragraph.style === answer.paragraphStyle)?.text
+  if ('paragraphStyle' in answer) return firstInStyle(page.paragraphs, answer.paragraphStyle)
   return page.paragraphs.find((paragraph) => paragraph.text)?.text
 }
 

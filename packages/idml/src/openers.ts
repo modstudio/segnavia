@@ -139,6 +139,8 @@ export interface OpenerMapping {
   claimed: Set<string>
   /** The title block leading each opening story, empty where its page has none. */
   blocks: Map<string, string>
+  /** The header stories each opening story's title block holds, from the top of the page. */
+  headers: Map<string, string[]>
   consumedPages: Set<IdmlPage>
 }
 
@@ -206,6 +208,7 @@ export function mapOpeners(
     )
   const claimed = new Set(plan.claimed)
   const blocks = new Map<string, string>()
+  const headerStories = new Map<string, string[]>()
   const consumedPages = new Set<IdmlPage>()
   const cache = new Map<string, string | undefined>()
   for (const [page, flowId] of plan.flows) {
@@ -216,6 +219,10 @@ export function mapOpeners(
     const block = titleBlock(model, use, headers, masters, report, { asset, cache, conditions })
     if (block) consumedPages.add(page)
     blocks.set(flow.story.id, block)
+    headerStories.set(
+      flow.story.id,
+      [...headers].sort((left, right) => left.frame.bounds.top - right.frame.bounds.top).map((header) => header.frame.story),
+    )
   }
-  return { claimed, blocks, consumedPages }
+  return { claimed, blocks, headers: headerStories, consumedPages }
 }

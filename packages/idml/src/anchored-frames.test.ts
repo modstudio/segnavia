@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { findActiveContent } from '@segnavia/html'
+import { chapterTexts } from './chapter-text.test-helper.ts'
 import { importIdml } from './import.ts'
 import { testZip } from './zip.test-helper.ts'
 
@@ -54,9 +55,9 @@ async function imported(
   )
 }
 
-function chapterHtml(result: Awaited<ReturnType<typeof imported>>, title = 'host'): string {
-  const chapter = bookFromDocument(result.document).body.find((candidate) => candidate.title === title)
-  if (!chapter || !('html' in chapter) || chapter.html === undefined) throw new Error(`Expected chapter ${title}.`)
+function chapterHtml(result: Awaited<ReturnType<typeof imported>>, index = 0): string {
+  const chapter = bookFromDocument(result.document).body[index]
+  if (!chapter || !('html' in chapter) || chapter.html === undefined) throw new Error(`Expected chapter ${String(index)}.`)
   return chapter.html
 }
 
@@ -66,7 +67,7 @@ test('renders an inline anchored story inside its host paragraph and not as a ch
     story('label', '<Content>inside</Content>'),
   ])
   const html = chapterHtml(result)
-  expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['host'])
+  expect(bookFromDocument(result.document).body).toHaveLength(1)
   expect(html).toContain('before<span class="idml-anchored" style="display:inline-block;inline-size:82.46pt;vertical-align:baseline">')
   expect(html).toContain('<span style="display:block">inside</span></span>after')
   expect(html).not.toContain('<p>inside</p>')
@@ -78,7 +79,7 @@ test('reports an AboveLine anchor and does not emit its story', async () => {
     story('host', `before${frame('aside', 'AnchoredPosition="AboveLine"')}after`),
     story('aside', '<Content>hidden</Content>'),
   ])
-  expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['host'])
+  expect(bookFromDocument(result.document).body).toHaveLength(1)
   expect(chapterHtml(result)).not.toContain('hidden')
   expect(result.report.unsupportedElements['TextFrame anchored:AboveLine']).toBe(1)
   expect(result.report.locations['element:TextFrame anchored:AboveLine']?.[0]).toContain('Stories/Story_host.xml')
@@ -86,8 +87,8 @@ test('reports an AboveLine anchor and does not emit its story', async () => {
 
 test('keeps a page-placed anchored story as a chapter and reports the anchoring', async () => {
   const result = await imported([story('host', frame('placed')), story('placed', '<Content>chapter</Content>')], ['host', 'placed'])
-  expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['host', 'placed'])
-  expect(chapterHtml(result, 'host')).not.toContain('chapter')
+  expect(chapterTexts(bookFromDocument(result.document).body)).toEqual(['', 'chapter'])
+  expect(chapterHtml(result)).not.toContain('chapter')
   expect(result.report.unsupportedElements['TextFrame anchored:InlinePosition']).toBe(1)
 })
 

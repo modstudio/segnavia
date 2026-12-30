@@ -1,5 +1,6 @@
 import type { SectionNumbering } from './folio.ts'
 import type { NumberSystem } from './numbering.ts'
+import { sectionLabel } from './text-run.ts'
 
 export interface SectionNumberingFact {
   id: string
@@ -20,10 +21,6 @@ export interface SectionNumberingIssue {
   message: string
 }
 
-function sectionLabel(section: SectionNumberingFact): string {
-  return section.title ?? section.id
-}
-
 function systemMaximum(system: NumberSystem): number | undefined {
   if (system === 'hebrew') return 9999
   if (system === 'roman-lower' || system === 'roman-upper') return 3999
@@ -32,7 +29,7 @@ function systemMaximum(system: NumberSystem): number | undefined {
 
 export function sectionNumberingIssues(input: SectionNumberingPolicyInput): SectionNumberingIssue[] {
   return input.sections.flatMap((section) => {
-    const label = sectionLabel(section)
+    const label = sectionLabel(section.title, section.id)
     if (input.mode === 'continuous') {
       return [
         {

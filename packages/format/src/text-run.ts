@@ -34,3 +34,13 @@ export function plainText(value: RunText | undefined): string | undefined
 export function plainText(value: RunText | undefined): string | undefined {
   return typeof value === 'string' || value === undefined ? value : value.map((run) => run.text).join('')
 }
+
+/** Whether there is anything to read: blank text counts as none. */
+export function hasText(value: RunText | undefined): boolean {
+  return (plainText(value)?.trim().length ?? 0) > 0
+}
+
+/** How a section is named to a reader: by its title, or by its id where the title says nothing. */
+export function sectionLabel(title: RunText | undefined, id: string): string {
+  return title !== undefined && hasText(title) ? plainText(title) : id
+}

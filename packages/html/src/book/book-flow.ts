@@ -15,6 +15,7 @@ import { fragmentationCss } from '../fragmentation.ts'
 import { elements } from '../sanitize.ts'
 import { baseLayerCss } from '../style-compile.ts'
 import type { BuiltSection } from './book-held.ts'
+import { sectionName } from './book-issues.ts'
 import type { BookBuild } from './types.ts'
 
 export const BOOK_FLOW_COLUMN_MIN_PX = 240
@@ -84,7 +85,7 @@ function columnRange(node: Element) {
 }
 
 export function columnIssues(section: BuiltSection): string[] {
-  const where = `${section.info.title ?? section.info.id} (${section.info.id})`
+  const where = sectionName(section.info)
   return elements(section.node.children).flatMap((node) => {
     const value = node.attribs['data-columns']
     if (value === undefined) return []

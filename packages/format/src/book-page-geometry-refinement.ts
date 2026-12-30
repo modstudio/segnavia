@@ -6,7 +6,7 @@ import { pageGeometryIssues } from './document-page-geometry-policy.ts'
 import { sheetMm } from './paper.ts'
 import { effectiveParentRules, FLOWING_PARENT_RULES, type ParentRules, textHoldingParentRules } from './parent-rules.ts'
 import { bookParentPages, textArea } from './printed-pages.ts'
-import { plainText } from './text-run.ts'
+import { sectionLabel } from './text-run.ts'
 
 type BookGeometryRefinement = BookDivisions &
   Parameters<typeof resolveBookPageGeometry>[0] & {
@@ -18,7 +18,7 @@ export function refineNamedPageGeometries(book: BookGeometryRefinement, ctx: z.R
   const declaredNames = Object.keys(book.style?.pageGeometries ?? {})
   const facts = bookSections(book).flatMap((section) => {
     if (!('pageGeometry' in section.entry) || section.entry.pageGeometry === undefined) return []
-    const title = plainText(section.entry.title) ?? section.id
+    const title = sectionLabel(section.entry.title, section.id)
     return [
       { label: `${title} (${section.id})`, path: section.path, pageGeometry: section.entry.pageGeometry, declaredNames, mode: book.mode },
     ]
@@ -46,7 +46,9 @@ function refineFlowingParentPageGeometry(
         const parent = byName.get(name)
         return parent ? [{ name, width: textArea(parent, sectionTrim).width }] : []
       })
-      const label = flow.title === undefined ? `flow ${String(index + 1)}` : plainText(flow.title)
+      const number = `flow ${String(index + 1)}`
+      const label = sectionLabel(flow.title, number)
+      const subject = label === number ? number : `${label} flow`
       const fitFacts = names.flatMap((name) => {
         const parent = byName.get(name)
         return parent ? [{ section: label, parent: name, path, paper: sectionTrim, textArea: textArea(parent, sectionTrim) }] : []
@@ -57,7 +59,7 @@ function refineFlowingParentPageGeometry(
       const different = widths.find((candidate) => candidate.width !== first?.width)
       if (!first || !different) return
       const message =
-        `the ${label} flow uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (` +
+        `the ${subject} uses parent pages "${first.name}" (${String(first.width)}mm) and "${different.name}" (` +
         `${String(different.width)}mm) with different text widths; make the widths equal or split the flow into sections to clear ` +
         `this refusal`
       ctx.addIssue({ code: 'custom', path, message })

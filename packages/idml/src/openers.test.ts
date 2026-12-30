@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
+import { chapterTexts } from './chapter-text.test-helper.ts'
 import { importIdml } from './import.ts'
 import { testZip } from './zip.test-helper.ts'
 
@@ -36,7 +37,7 @@ describe('opener selection and placement reporting', () => {
   for (const headerFirst of [true, false]) {
     test(`selects the larger single-column body before claiming its header when the header is ${headerFirst ? 'first' : 'last'}`, async () => {
       const result = await importIdml(await headerFixture(headerFirst))
-      expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['body'])
+      expect(bookFromDocument(result.document).body).toHaveLength(1)
       const chapter = bookFromDocument(result.document).body[0]
       const html = chapter && 'html' in chapter ? (chapter.html ?? '') : ''
       expect(html.startsWith('<div class="idml-title-block"')).toBe(true)
@@ -47,7 +48,7 @@ describe('opener selection and placement reporting', () => {
 
   test('does not claim a one-page story that is longer than the selected flow', async () => {
     const result = await importIdml(await headerFixture(true, 'A header candidate longer than body', 'Body'))
-    expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['header', 'body'])
+    expect(chapterTexts(bookFromDocument(result.document).body)).toEqual(['A header candidate longer than body', 'Body'])
   })
 
   test('reports continuation-page and master placements instead of rendering them', async () => {

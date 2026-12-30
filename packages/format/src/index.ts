@@ -265,7 +265,7 @@ export {
 } from './style-merge.ts'
 export * from './style-sheet-exports.ts'
 export { carryMoment, dayWithHostMoment } from './supplied-moment.ts'
-export { plainText, RunText, TextRun } from './text-run.ts'
+export { hasText, plainText, RunText, sectionLabel, TextRun } from './text-run.ts'
 export { MAX_SLIDE_TIMING_MS } from './timing.ts'
 export * from './transition.ts'
 export {

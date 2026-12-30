@@ -64,6 +64,22 @@ function anchoredFrameIssue(
   return undefined
 }
 
+// Whether chapters open on rectos, reporting each that the file opens on a verso.
+function rectoOpeningsFor(
+  model: IdmlModel,
+  emitted: { story: IdmlStory }[],
+  storyPages: Map<string, PageUse[]>,
+  report: ReportCollector,
+): boolean {
+  const openings = emitted.flatMap(({ story }) => {
+    const opening = openingPage(story.id, model, storyPages)
+    return opening ? [{ story: story.id, page: opening.page.id, role: opening.role }] : []
+  })
+  const policy = chapterOpenings(openings, model.preferences.facingPages)
+  for (const opening of policy.verso) report.versoOpening(opening.story, opening.page)
+  return policy.rectoOpenings
+}
+
 // Fonts are read last because writing the style sheet resolves them.
 function importedStyle(tableCss: string, sheet: StyleSheetParts, extraCss: string, mapper: FontMapper): DocumentInput['style'] {
   const css = `${tableCss}${sheet.css}${extraCss}`
@@ -216,13 +232,9 @@ export function modelToDocument(
   })
   reportPlacements(model, openers.consumedPages, report)
   const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
-  const openings = emitted.flatMap(({ story }) => {
-    const opening = openingPage(story.id, model, storyPages)
-    return opening ? [{ story: story.id, page: opening.page.id, role: opening.role }] : []
-  })
-  const openingPolicy = chapterOpenings(openings, preferences.facingPages)
-  for (const opening of openingPolicy.verso) report.versoOpening(opening.story, opening.page)
-  const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, blocks: openers.blocks })
+  const rectoOpenings = rectoOpeningsFor(model, emitted, storyPages, report)
+  const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle
+  const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, titleStyle })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)
@@ -237,7 +249,7 @@ export function modelToDocument(
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
       style: importedStyle(tableStyles.css(), styles.sheet(), extraCss(masters.css, mapped), fonts),
       ...conditions.definitions(),
-      rectoOpenings: openingPolicy.rectoOpenings,
+      rectoOpenings,
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),
       headTemplates: [...usedHeadTemplates.values()].map((template) => ({ type: 'headTemplate' as const, ...template })),
