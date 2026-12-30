@@ -30,7 +30,7 @@ test('a bracket inside a Hebrew phrase brings its mate and intervening punctuati
     ['שלום', '). And'],
     ['שלום (ענן', '2). And'],
     ['שלום (ענן', ']). And'],
-  ]) {
+  ] as const) {
     expect(applyLanguageStyles(`${paragraph}>${phrase}${rest}</p>`, { brand })).toBe(
       `${paragraph} dir="ltr">${hebrew}${phrase}</span>${rest}</p>`,
     )
