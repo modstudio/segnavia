@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { DocumentInput } from '@segnavia/format'
+import { Document, type DocumentInput } from '@segnavia/format'
 import { resolveRenderBook } from './brand.ts'
 import type { ParsedPageRenderOptions } from './options.ts'
 import { prepareRenderedPage } from './page-document.ts'
@@ -30,6 +30,27 @@ const worksheetPage: DocumentInput = {
   ...editions,
   children: [{ type: 'page', body: { html: worksheetHtml } }],
 }
+
+test('book rule colors resolve after the named brand is loaded', async () => {
+  const input: DocumentInput = {
+    ...editionWorksheet,
+    brand: 'house',
+    directionLayout: {
+      ruleAbove: { color: { token: 'ink' }, width: { value: 3, unit: 'pt' } },
+    },
+  }
+  expect(Document.parse(input).brand).toBe('house')
+  const signal = new AbortController().signal
+  const source = { brand: async () => ({ tokens: { colors: { ink: '#123456' } } }) }
+  expect((await resolveRenderBook(input, undefined, source, signal)).brandName).toBe('house')
+  let refusal: unknown
+  try {
+    await resolveRenderBook(input, undefined, { brand: async () => ({}) }, signal)
+  } catch (error) {
+    refusal = error
+  }
+  expect(String(refusal)).toContain('directionLayout.ruleAbove.color.token could not be resolved: "ink" is unknown in tokens.colors')
+})
 
 test('render preparation applies student and teacher editions to books and pages', async () => {
   const signal = new AbortController().signal

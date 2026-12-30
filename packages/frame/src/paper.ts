@@ -30,7 +30,7 @@ import { framePageMotifRefusal, type MotifsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { parsePageWidths, samePageWidths } from './page-widths.ts'
 import { preparePaperDays } from './paper-day.ts'
-import { resolvePaperDocuments, resolvePaperPageValues } from './paper-document-load.ts'
+import { lowerPaperDocuments, resolvePaperDocuments, resolvePaperPageValues } from './paper-document-load.ts'
 import { fitPaper } from './paper-fit.ts'
 import { definePaperFrameServing, writePrintablePaper } from './paper-frame-serving.ts'
 import { clampPaper } from './paper-geometry.ts'
@@ -320,8 +320,8 @@ export class SegnaviaPaper extends HTMLElement {
       void Promise.all(documents.map((document) => resolveBrand(document, this.brandOptions?.source, controller.signal)))
         .then((brands) => {
           if (!current() || brandGeneration !== this.brandGeneration || documents !== this.brandDocuments) return
+          this.pages = lowerPaperDocuments(documents, brands)
           this.resolvedBrandGeneration = brandGeneration
-          this.pages = pages.map((page, index) => ({ ...page, brand: brands[index] }))
           this.paint()
         })
         .catch((error) => report(error, false))

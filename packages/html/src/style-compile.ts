@@ -45,6 +45,10 @@ const TOKEN_PREFIX: Record<TextStyleTokenGroup, string> = {
   fontFamilies: 'family',
 }
 
+export function tokenVariable(group: TextStyleTokenGroup, name: string): string {
+  return `var(--segnavia-${TOKEN_PREFIX[group]}-${name})`
+}
+
 function dimension(value: Dimension): string {
   return `${value.value}${value.unit}`
 }
@@ -76,7 +80,7 @@ function styleValue(property: keyof typeof TEXT_STYLE_PROPERTIES, value: unknown
     const fact = TEXT_STYLE_PROPERTIES[property]
     if (!('tokenGroup' in fact)) return undefined
     const group: TextStyleTokenGroup = fact.tokenGroup
-    return `var(--segnavia-${TOKEN_PREFIX[group]}-${String(value.token)})`
+    return tokenVariable(group, String(value.token))
   }
   if (property === 'fontFamily') return familyStack(value as string[])
   if (typeof value === 'object' && value !== null && 'value' in value && 'unit' in value) return dimension(value as Dimension)

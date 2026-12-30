@@ -7,7 +7,7 @@ import { documentBookProjection } from './document-book-items.ts'
 import { printedSectionEntries } from './document-printed-lowering.ts'
 import { hasOpenerKavana, openerVariable, retainsOpenerVariable } from './opener-variable.ts'
 import { Page, type Page as PageValue } from './page.ts'
-import { mergeStyleSheets } from './style-merge.ts'
+import { mergeStyleSheets, validateDirectionRuleColors } from './style-merge.ts'
 import type { Brand } from './style-sheet.ts'
 
 type ParsedNode = DocumentValue['children'][number]
@@ -34,6 +34,13 @@ function validateConditionStyles(document: DocumentShapeValue, brand?: Brand): v
         'declare it in textStyles or remove the condition style to clear this refusal.',
     )
   }
+}
+
+function documentStyle(document: DocumentShapeValue, brand: Brand | undefined) {
+  if (document.brand === undefined || brand !== undefined) {
+    validateDirectionRuleColors(brand, document.style, document.directionLayout)
+  }
+  return document.style
 }
 
 function settings(document: DocumentShapeValue) {
@@ -116,7 +123,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     asOf: document.asOf,
     print: document.print,
     ...settings(document),
-    style: document.style,
+    style: documentStyle(document, brand),
     deliveries: document.deliveries,
     ...data(document),
     ...loweredDivisions,
@@ -192,7 +199,7 @@ function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
     imposition: document.imposition,
     limits: document.limits,
     ...pageAndDeckSettings(document),
-    style: document.style,
+    style: documentStyle(document, brand),
     deliveries: document.deliveries,
     ...data(document),
     printedPages,
@@ -251,7 +258,7 @@ export function deckFromDocument(document: DocumentValue, brand?: Brand): DeckVa
       asOf: document.asOf,
       print: document.print,
       ...pageAndDeckSettings(document),
-      style: document.style,
+      style: documentStyle(document, brand),
       deliveries: document.deliveries,
       ...data(document),
       slides,

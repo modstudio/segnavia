@@ -2,6 +2,7 @@ import { type Document, defaultDirectionLayout, entryDirection, languageDirectio
 import { type ChildNode, type Element, isComment, isTag, isText, type ParentNode } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { parse, serialize } from './sanitize.ts'
+import { tokenVariable } from './style-compile.ts'
 import { textStyleClass } from './style-names.ts'
 
 type Declaration = NonNullable<Document['directionTypes']>[number]
@@ -16,6 +17,18 @@ export function hasContent(node: ChildNode): boolean {
   return embeddedContent.has(node.name) || node.children.some(hasContent)
 }
 
+function directionMarker(marker: NonNullable<Declaration['marker']>, source: Source): Element {
+  const attrs = { 'data-segnavia-direction-marker': '' }
+  if (typeof marker === 'string') {
+    return element('bdi', { ...attrs, dir: entryDirection(source.settings ?? {}, marker) }, [text(marker)])
+  }
+  const { src, alt, height } = marker
+  const size = height ? `${String(height.value)}${height.unit}` : '1lh'
+  const effects = 'transform:none!important;filter:none!important'
+  const style = `display:inline!important;block-size:${size}!important;inline-size:auto!important;vertical-align:top!important;${effects}`
+  return element('bdi', attrs, [element('img', { src, alt, style }, [])])
+}
+
 function decorate(node: Element, declaration: Declaration, source: Source): void {
   const attrs = node.attribs
   if (node.name !== 'span' && attrs['dir'] !== 'rtl' && attrs['dir'] !== 'ltr') {
@@ -24,31 +37,27 @@ function decorate(node: Element, declaration: Declaration, source: Source): void
   if (declaration.style) attrs['class'] = [attrs['class'], textStyleClass(declaration.style)].filter(Boolean).join(' ')
   if (!node.children.some(hasContent)) attrs['data-segnavia-empty-direction'] = ''
   const marker = declaration.marker
-  if (marker) {
-    node.children.unshift(
-      element(
-        'bdi',
-        {
-          'data-segnavia-direction-marker': '',
-          dir: entryDirection(source.settings ?? {}, marker),
-        },
-        [text(marker)],
-      ),
-      text(' '),
-    )
-  }
+  if (marker) node.children.unshift(directionMarker(marker, source), text(' '))
 }
 
 const reset =
   'all:revert!important;font:inherit!important;color:inherit!important;text-align:inherit!important;direction:inherit!important;' +
   'border:0!important;padding:0!important;margin:0!important;background:none!important;'
-const cellStyle = reset + 'display:table-cell!important;vertical-align:top!important'
+const cellStyle = `${reset}display:table-cell!important;vertical-align:top!important`
 
 function keepWhole(item: Element): void {
-  item.attribs['style'] = (item.attribs['style'] ?? '') + ';break-inside:avoid'
+  item.attribs['style'] = `${item.attribs['style'] ?? ''};break-inside:avoid`
 }
 
 type Layout = NonNullable<Source['directionLayout']>
+
+function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
+  if (!rule) return ''
+  const { color, width, offset } = rule
+  const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)
+  const gap = offset ? `${String(offset.value)}${offset.unit}` : '0'
+  return `border-block-${edge}:${String(width.value)}${width.unit} solid ${paint}!important;padding-block-${edge}:${gap}!important;`
+}
 
 function planSet(names: string[], types: string[], layout: Layout) {
   if (types.length === 1) return { mode: layout.centerWhenSingle ? 'center' : 'single' } as const
@@ -66,22 +75,27 @@ function setLayout(items: Element[], declarations: Map<string, Declaration>, lay
   )
   if (!plan.groups) {
     const item = items[0]
-    if (item && plan.mode === 'center') item.attribs['style'] = (item.attribs['style'] ?? '') + ';text-align:center'
+    if (item && plan.mode === 'center') item.attribs['style'] = `${item.attribs['style'] ?? ''};text-align:center`
     return items
   }
   const present = plan.groups.map((group) => group.flatMap((index) => items.slice(index, index + 1)))
   const count = String(plan.columns)
+  const rules = ruleStyle('start', layout.ruleAbove) + ruleStyle('end', layout.ruleBelow)
+  const set = { 'data-segnavia-direction-set': '', ...(rules ? { 'data-segnavia-direction-rules': rules } : {}) }
   if (plan.mode === 'balance') {
     items.forEach(keepWhole)
-    return [element('div', { 'data-segnavia-direction-set': '', 'data-columns': count }, present.flat())]
+    return [element('div', { ...set, 'data-columns': count, ...(rules ? { style: rules } : {}) }, present.flat())]
   }
   const cells = present.map((group) => element('td', { style: cellStyle }, [element('div', {}, group)]))
-  const row = element('tr', { style: reset + 'display:table-row!important' }, cells)
-  const body = element('tbody', { style: reset + 'display:table-row-group!important' }, [row])
+  const row = element('tr', { style: `${reset}display:table-row!important` }, cells)
+  const body = element('tbody', { style: `${reset}display:table-row-group!important` }, [row])
   const attrs: Record<string, string> = {
     role: 'presentation',
-    'data-segnavia-direction-set': '',
-    style: reset + 'display:table!important;table-layout:fixed!important;inline-size:100%!important;border-spacing:0!important',
+    ...set,
+    style:
+      reset +
+      'display:table!important;table-layout:fixed!important;inline-size:100%!important;border-spacing:0!important' +
+      (rules ? `;${rules}` : ''),
   }
   if (layout.unevenLimit !== undefined) {
     attrs['data-segnavia-uneven-limit'] = String(layout.unevenLimit)

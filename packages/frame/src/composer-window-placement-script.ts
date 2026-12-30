@@ -11,6 +11,11 @@ var trimStyle=function(element,pseudo){return getComputedStyle(element,pseudo);}
 var assembleWindowBlock=function(source,win,index,origin,trimIndex,trim,marginBlockStart){
   var held=trim?trimWindowClone(source,win,trimIndex,{styleFor:trimStyle,cloneElement:cloneSource}):cloneSource(source,true);
   pruneAuthorColumnClone(cFacts,source,held,win);
+  if(win.columns>1){
+    var sets=held.querySelectorAll('[data-segnavia-direction-rules][data-columns]');
+    if(held.matches('[data-segnavia-direction-rules][data-columns]'))sets=[held,...sets];
+    for(var set of sets)set.style.setProperty('border-block-color','transparent','important');
+  }
   var childStyle=getComputedStyle(source);
   if(forcedPageBreak(childStyle.breakBefore))held.style.breakBefore='auto';
   if(forcedPageBreak(childStyle.breakAfter))held.style.breakAfter='auto';
@@ -101,6 +106,7 @@ var validateTrimmedWindows=function(){
       var source=flow.children[blockIndex];
       if(!current||!source)continue;
       var win={start:Number(view.getAttribute('data-start')),end:Number(view.getAttribute('data-end'))};
+      win.columns=Number(view.getAttribute('data-columns'));
       var held=assembleWindowBlock(
         source,win,blockIndex,originTop(flow),undefined,false,current.style.marginBlockStart
       );

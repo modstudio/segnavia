@@ -44,12 +44,16 @@ const PaginateBlockBase = z.object({
   breakBefore: z.boolean().optional(),
   breakAfter: z.boolean().optional(),
   columns: z.number().optional(),
+  sharedColumnStart: z.number().nonnegative().optional(),
+  sharedColumnEnd: z.number().nonnegative().optional(),
   columnRuns: z
     .array(
       z.object({
         start: z.number().int().nonnegative(),
         end: z.number().int().positive(),
         columns: z.number().int().min(1).max(12),
+        sharedColumnStart: z.number().nonnegative().optional(),
+        sharedColumnEnd: z.number().nonnegative().optional(),
       }),
     )
     .optional(),

@@ -20,10 +20,24 @@ function breakAllowed(placed: PaginateUnit[], index: number, availableHeight: nu
   return keeps.every((keep) => availableHeight !== undefined && measuredRunHeight(previous.block, keep.start, keep.end) > availableHeight)
 }
 
+// A run's opening and closing space belongs to the row, outside the height
+// of any one column. The original extents still delimit the galley windows.
+export function columnContentExtent(unit: PaginateUnit): { start: number; end: number } {
+  const extent = lineExtent(unit)
+  const run = unit.block.columnRuns?.find((range) => range.start <= unit.index && unit.index < range.end)
+  const edges = run ?? unit.block
+  const first = unit.index === (run?.start ?? 0)
+  const last = unit.index === (run?.end ?? unit.block.lines.length) - 1
+  return {
+    start: extent.start + (first ? (edges.sharedColumnStart ?? 0) : 0),
+    end: extent.end - (last ? (edges.sharedColumnEnd ?? 0) : 0),
+  }
+}
+
 function segmentHeight(placed: PaginateUnit[], from: number, to: number): number {
   const first = placed[from]
   const last = placed[to - 1]
-  return first && last ? lineExtent(last).end - lineExtent(first).start : 0
+  return first && last ? columnContentExtent(last).end - columnContentExtent(first).start : 0
 }
 
 export interface Partition {
@@ -81,4 +95,11 @@ export function balanceColumns(placed: PaginateUnit[], columns: number, availabl
   return partition(0, parts).ranges
 }
 
-export const BALANCE_COLUMN_FUNCTIONS = [measuredRunHeight, breakAllowed, segmentHeight, betterPartition, balanceColumns]
+export const BALANCE_COLUMN_FUNCTIONS = [
+  measuredRunHeight,
+  breakAllowed,
+  columnContentExtent,
+  segmentHeight,
+  betterPartition,
+  balanceColumns,
+]

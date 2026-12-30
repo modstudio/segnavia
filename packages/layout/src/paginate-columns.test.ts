@@ -93,3 +93,20 @@ test('closing decoration moves a last line that no longer fits to the next page'
   const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [decorated])] })).pages
   expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 25, 0)], [win('c1', 25, 58, -15)]])
 })
+
+test('ruled columns share the opening and closing space only on the fragments that carry it', () => {
+  const directionSet = block('text', 'div', 1, 1, 8, 12, {
+    columns: 2,
+    sharedColumnStart: 12,
+    sharedColumnEnd: 12,
+  })
+  directionSet.lines[0] = { top: 12, bottom: 22, decorationTop: 0 }
+  directionSet.lines[7] = { top: 82, bottom: 92, decorationBottom: 104 }
+  const pages = (textHeight: number) =>
+    paginateBook(input({ geometry: { textHeight, notesGap: 10 }, flows: [flow('c1', 'chapter', [directionSet])] })).pages
+  expect(pages(64).map((page) => page.windows)).toEqual([[win('c1', 0, 52, 0, 0, 2), win('c1', 52, 104, 12, 1, 2)]])
+  expect(pages(32).map((page) => page.windows)).toEqual([
+    [win('c1', 0, 32, 0, 0, 2), win('c1', 32, 52, 12, 1, 2)],
+    [win('c1', 52, 72, 0, 0, 2), win('c1', 72, 104, 0, 1, 2)],
+  ])
+})
