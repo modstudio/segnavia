@@ -1,6 +1,7 @@
 // Draws a page's art and linked files where the file places them.
-import { findActiveContent, sanitize } from '@segnavia/html'
+import { findActiveContent, type SanitizeOptions, sanitize } from '@segnavia/html'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
+import { droppedImageAddresses } from './dropped-images.ts'
 import type { ReportCollector } from './report.ts'
 import { artSvg } from './svg-path.ts'
 import { paintsNothing } from './swatch-color.ts'
@@ -10,16 +11,23 @@ import type { IdmlAssetMap, IdmlBounds, IdmlLinkPlacement, IdmlPage, IdmlSwatch,
 export type AssetResolver = (uri: string) => string | undefined
 
 /** One per import, so the host is asked once for each distinct URI. */
-export function assetResolver(asset: IdmlAssetMap | undefined, report: ReportCollector): AssetResolver {
+export function assetResolver(asset: IdmlAssetMap | undefined, report: ReportCollector, options: SanitizeOptions = {}): AssetResolver {
   const cache = new Map<string, string | undefined>()
   return (uri) => {
     if (cache.has(uri)) return cache.get(uri)
     const markup = asset?.(uri)
-    if (markup !== undefined) for (const finding of findActiveContent(markup)) report.strippedAsset(uri, finding)
-    const clean = markup === undefined ? undefined : sanitize(markup)
+    const clean = markup === undefined ? undefined : reportedClean(uri, markup, report, options)
     cache.set(uri, clean)
     return clean
   }
+}
+
+// The clean markup, with everything taken out of it recorded under the linked URI.
+function reportedClean(uri: string, markup: string, report: ReportCollector, options: SanitizeOptions): string {
+  const clean = sanitize(markup, options)
+  for (const finding of findActiveContent(markup, options)) report.strippedAsset(uri, finding)
+  for (const address of droppedImageAddresses(markup, clean, options)) report.strippedAsset(uri, `dropped image address ${address}`)
+  return clean
 }
 
 export interface PlacedArtContext {

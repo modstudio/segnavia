@@ -1,4 +1,5 @@
 import type { FontReferenceInput, PhysicalMargin, TextDirection } from '@segnavia/format'
+import type { SanitizeOptions } from '@segnavia/html'
 import type { IdmlAnswers } from './conversion-types.ts'
 
 export type {
@@ -46,6 +47,8 @@ export type IdmlAssetMap = (uri: string) => string | undefined
 export interface IdmlImportOptions {
   font?: IdmlFontMap
   asset?: IdmlAssetMap
+  /** https origins asset markup may use, as `sanitize` takes them. */
+  origins?: SanitizeOptions['origins']
   answers?: IdmlAnswers
   newId?: () => string
 }

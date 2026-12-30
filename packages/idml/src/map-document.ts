@@ -9,7 +9,7 @@ import {
   type Document as SegnaviaDocument,
   type TextDirection,
 } from '@segnavia/format'
-import { findActiveContent } from '@segnavia/html'
+import { findActiveContent, type SanitizeOptions } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
 import { artPages } from './art-pages.ts'
 import { bookChildren } from './book-children.ts'
@@ -100,12 +100,12 @@ function extraCss(masterCss: string, mapped: { mapped: StoryHtmlResult }[]): str
   return mapped.some((entry) => entry.mapped.list) ? `${masterCss}${LIST_CSS}` : masterCss
 }
 
-export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: ParentPage[]): void {
+export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: ParentPage[], options: SanitizeOptions = {}): void {
   const html = [
     ...chapters.map((chapter) => chapter.html),
     ...parents.flatMap((parent) => Object.values(parent.regions).map((region) => region.html)),
   ].join('')
-  const active = findActiveContent(html)
+  const active = findActiveContent(html, options)
   if (active.length > 0) throw refusal(`the imported document contains active content (${active.join(', ')})`, 'remove that active content')
 }
 
@@ -133,13 +133,26 @@ interface PlacedPagesInput {
   newId: () => string
   conversion: IdmlConversion | undefined
   asset: IdmlAssetMap | undefined
+  assetPolicy: SanitizeOptions
   styles: StyleMapper
   bookDirection: TextDirection
 }
 
 // Title blocks on the opening pages and designed pages where no story reaches; art on any other page is reported.
-function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, conversion, asset, ...text }: PlacedPagesInput) {
-  const resolve = assetResolver(asset, report)
+function placedPages({
+  model,
+  mapped,
+  storyPages,
+  masters,
+  report,
+  conditions,
+  newId,
+  conversion,
+  asset,
+  assetPolicy,
+  ...text
+}: PlacedPagesInput) {
+  const resolve = assetResolver(asset, report, assetPolicy)
   const planned =
     conversion?.openerPlan ??
     planOpeners(
@@ -181,7 +194,6 @@ export function modelToDocument(
   conversion?: IdmlConversion,
 ): SegnaviaDocument {
   const newId = options.newId ?? defaultNewId
-  const preferences = model.preferences
   const { bookDirection, fonts, styles, tableStyles, directions } = styleMappers(model, report, options, conversion)
   const matchedVariables = matchVariables(model.textVariables ?? [], report)
   const bookLanguage = styles.rootLanguage()
@@ -238,13 +250,15 @@ export function modelToDocument(
   const masters = mapMasters(model, matchedVariables, styles, report, { renderStory: renderMaster, conditions })
   const mapped = stories.map((story) => ({ story, ...bothForms(renderStory(story)) }))
   const placed = { model, mapped, storyPages, masters, report, conditions, newId, styles, bookDirection }
-  const { openers, emitted, ownPages } = placedPages({ ...placed, conversion, asset: options.asset })
+  // Read once: asset markup and the finished document are judged against the same origins.
+  const assetPolicy: SanitizeOptions = options.origins ? { origins: [...options.origins] } : {}
+  const { openers, emitted, ownPages } = placedPages({ ...placed, conversion, asset: options.asset, assetPolicy })
   const rectoOpenings = rectoOpeningsFor(model, emitted, storyPages, report)
   const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle
   const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, titleStyle })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
   if (chapters.length === 0 && ownPages.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
-  refuseActiveDocumentHtml([...chapters, ...ownPages], masters.parents)
+  refuseActiveDocumentHtml([...chapters, ...ownPages], masters.parents, assetPolicy)
   const book = bookChildren({ model, chapters, artPages: ownPages, storyPages, language: bookLanguage, report, newId, conversion })
   return Document.parse(
     {
@@ -252,7 +266,7 @@ export function modelToDocument(
       kind: 'book',
       title: model.id,
       mode: 'paginated',
-      page: bookPage(preferences, masters.bookMargin, bodyColumnGap(model, stories, report)),
+      page: bookPage(model.preferences, masters.bookMargin, bodyColumnGap(model, stories, report)),
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
       style: importedStyle(tableStyles.css(), styles.sheet(), extraCss(masters.css, mapped), fonts),
       ...conditions.definitions(),
