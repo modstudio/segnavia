@@ -25,7 +25,7 @@ import { logicalMargin } from './margins.ts'
 import { type MasterMapping, mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
 import { bothForms, titleMarks } from './opener-title.ts'
-import { type MappedStory, mapOpeners } from './openers.ts'
+import { type MappedStory, mapOpeners, planOpeners } from './openers.ts'
 import { assetResolver } from './placed-art.ts'
 import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
@@ -35,6 +35,7 @@ import { LIST_CSS } from './story-workarounds.ts'
 import { StyleMapper } from './styles.ts'
 import { resolveSwatchColor } from './swatch-color.ts'
 import { TableStyleMapper } from './table-styles.ts'
+import { textPathDrawings } from './text-path.ts'
 import type { IdmlAnchoredFrame, IdmlAssetMap, IdmlImportOptions } from './types.ts'
 import { matchVariables } from './variables.ts'
 
@@ -132,20 +133,32 @@ interface PlacedPagesInput {
   newId: () => string
   conversion: IdmlConversion | undefined
   asset: IdmlAssetMap | undefined
+  styles: StyleMapper
+  bookDirection: TextDirection
 }
 
 // Title blocks on the opening pages and designed pages where no story reaches; art on any other page is reported.
-function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, conversion, asset }: PlacedPagesInput) {
+function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, conversion, asset, ...text }: PlacedPagesInput) {
   const resolve = assetResolver(asset, report)
-  const openers = mapOpeners(model, mapped, storyPages, masters, report, {
+  const planned =
+    conversion?.openerPlan ??
+    planOpeners(
+      model,
+      mapped.map(({ story }) => story),
+      storyPages,
+    )
+  const paths = textPathDrawings({ model, mapped, storyPages, planned, report, ...text })
+  const flowing = mapped.filter(({ story }) => !paths.stories.has(story.id))
+  const openers = mapOpeners(model, flowing, storyPages, masters, report, {
     resolve,
     conditions,
-    planned: conversion?.openerPlan,
+    planned,
     requested: openerRequest(conversion),
+    paths: paths.drawings,
   })
-  const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
+  const emitted = flowing.filter(({ story }) => !openers.claimed.has(story.id))
   const flows = emitted.map(({ story }) => story.id)
-  const own = artPages({ model, flows, storyPages, masters, report, conditions, resolve, newId })
+  const own = artPages({ model, flows, storyPages, masters, report, conditions, resolve, newId, paths: paths.drawings })
   reportPlacements(model, new Set([...openers.consumedPages, ...own.consumed]), report)
   return { openers, emitted, ownPages: own.pages }
 }
@@ -224,7 +237,7 @@ export function modelToDocument(
   const renderMaster = (story: IdmlStory) => renderStory(story, 0, new Set([story.id]), true)
   const masters = mapMasters(model, matchedVariables, styles, report, { renderStory: renderMaster, conditions })
   const mapped = stories.map((story) => ({ story, ...bothForms(renderStory(story)) }))
-  const placed = { model, mapped, storyPages, masters, report, conditions, newId }
+  const placed = { model, mapped, storyPages, masters, report, conditions, newId, styles, bookDirection }
   const { openers, emitted, ownPages } = placedPages({ ...placed, conversion, asset: options.asset })
   const rectoOpenings = rectoOpeningsFor(model, emitted, storyPages, report)
   const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle

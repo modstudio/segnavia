@@ -92,6 +92,21 @@ export interface IdmlUnmappedPlacement {
   location: string
 }
 
+/** Type on a path: the story a page item's outline carries. */
+export interface IdmlTextPath extends ItemState {
+  id: string
+  story: string
+  /** The `TextPath` element's own attributes. */
+  settings: Record<string, string>
+  /** The host item's outline and its bounds, where it has one. */
+  paths: IdmlPolygon['paths']
+  bounds?: IdmlBounds
+  strokeWeight: number
+  /** What the item's transform does to text set on it. */
+  transform: 'rigid' | 'mirrored' | 'scaled'
+  location: string
+}
+
 export interface ItemState {
   /** The `Self` of the layer the item is on. */
   layer?: string
@@ -197,6 +212,7 @@ export interface IdmlPage {
   art?: IdmlArtPlacement[]
   links?: IdmlLinkPlacement[]
   unmapped?: IdmlUnmappedPlacement[]
+  textPaths?: IdmlTextPath[]
 }
 export interface IdmlSection {
   id: string

@@ -255,6 +255,31 @@ one image with other items, and `opener:art with no area`. Art on a hidden layer
 of an asked-for page is never part of an opener and is counted under
 `opener:art on a hidden layer`, whatever becomes of the page.
 
+IDML type on a path is path text on the page where its path sits: the host
+item's outline as a `<path>` with the story as one `<text><textPath>` line, as
+under **Type on a path**, on a designed art page or in the title block of the
+chapter that opens there (ahead of the text where the page also opens with art).
+The story leaves the flow. A host item with no fill or stroke draws nothing
+else. `StartBracket` and `EndBracket` are lengths in points along the path from
+its first anchor; on a closed path the text runs forward from the start bracket,
+a whole turn where the brackets meet, so the outline is drawn twice over for the
+text to run on past the first anchor. `Justification` places the line at the
+start bracket, the end bracket or midway, as sides of the line as seen, in either
+direction. `TextAlignment` picks the `dominant-baseline`. The path's id comes from
+the IDML `TextPath`, so it is unique in the document.
+
+A path that cannot be drawn is reported as `TextPath:<cause>` and its story
+keeps flowing as text: `page of flowing text`, `off page`, `threaded` (the story
+also runs through a frame or another path), `hidden`, `no path`, `compound path`,
+`mirrored item`, `scaled item`, `brackets`, `PathEffect:<value>` other than
+rainbow, `FlipPathEffect:Flipped`, `PathAlignment:<value>` other than centre on
+a stroked item, `TextAlignment:<value>`, `multiple paragraphs` (a forced line
+break also leaves no single line, as `unsupported content`, like a table, list or
+anchored object). A nonzero `PathSpacing` and a justification a path has no side
+for are reported and the path is drawn without them. A path on a master page is
+reported as `TextPath:master page`; like a master frame's text, its story never
+flows as a chapter.
+
 IDML sections become the book's numbering divisions. The body begins at the
 first section that restarts the count in a system of higher rank than the
 first section's: roman ranks below arabic, and arabic below Hebrew. The

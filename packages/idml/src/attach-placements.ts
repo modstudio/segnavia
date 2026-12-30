@@ -77,12 +77,34 @@ function placeArt(
   }
 }
 
+interface SpreadPages {
+  pageIndex: (center?: Point) => number
+  areas: (IdmlBounds | undefined)[]
+  pages: IdmlPage[]
+}
+
+function placeTextPaths(paths: SpreadPlacements['textPaths'], { pageIndex, areas, pages }: SpreadPages, report: ReportCollector): void {
+  for (const path of paths) {
+    const { bounds } = path
+    const index = pageIndex(bounds && [(bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2])
+    const area = areas[index]
+    const page = pages[index]
+    if (!bounds || !area || !page) {
+      report.add(report.unsupportedElements, 'TextPath:off page', path.location)
+      continue
+    }
+    const relative = { ...path, paths: relativePolygon({ paths: path.paths, fill: '', location: path.location }, area).paths }
+    page.textPaths = [...(page.textPaths ?? []), { ...relative, bounds: relativeBounds(bounds, area) }]
+  }
+}
+
 export function attachPlacements(placements: SpreadPlacements, pageElements: Element[], pages: IdmlPage[], report: ReportCollector): void {
   const pageAreas = pageElements.map(pageArea)
   const areas = pageAreas.map((points) => (points ? placementBounds(points) : undefined))
   const pageIndex = (center: Point | undefined) =>
     center ? pageAreas.findIndex((area) => area !== undefined && contains(area, center)) : -1
   placeFrames(placements.frames, pageIndex, areas, pages)
+  placeTextPaths(placements.textPaths, { pageIndex, areas, pages }, report)
   const polygons = placements.polygons.filter(isSwitchedOn)
   placeArt(polygons, pageIndex, areas, pages)
   for (const link of placements.links) {

@@ -1,10 +1,11 @@
 import { type AnyNode, type Element, isTag } from 'domhandler'
 import { framePreference } from './frame-preferences.ts'
-import type { IdmlBounds, IdmlFramePreference, IdmlPageItem, IdmlPolygon, IdmlUnmappedPlacement, ItemState } from './types.ts'
+import { carriesOnlyText, type ItemTransform, textPathsOf } from './text-path-placement.ts'
+import type { IdmlBounds, IdmlFramePreference, IdmlPageItem, IdmlPolygon, IdmlTextPath, IdmlUnmappedPlacement, ItemState } from './types.ts'
 import { GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName } from './xml.ts'
 
-type Transform = [number, number, number, number, number, number]
+type Transform = ItemTransform
 type Point = [number, number]
 const IDENTITY: Transform = [1, 0, 0, 1, 0, 0]
 
@@ -103,6 +104,7 @@ export interface SpreadPlacements {
   links: LinkPlacement[]
   unmapped: UnmappedPlacement[]
   items: IdmlPageItem[]
+  textPaths: IdmlTextPath[]
 }
 
 /** The layer field of anything placed, left out where the file names none. */
@@ -136,8 +138,8 @@ function pointAttribute(element: Element, name: string, fallback?: Point): Point
   return pointValue(attribute(element, name), fallback)
 }
 
-function polygonPlacement(element: Element, matrix: Transform, location: string, group: string): PolygonPlacement | undefined {
-  const paths = elements(element, 'GeometryPathType').flatMap((path) => {
+function geometryPaths(element: Element, matrix: Transform): IdmlPolygon['paths'] {
+  return elements(element, 'GeometryPathType').flatMap((path) => {
     const points = elements(path, 'PathPointType').flatMap((candidate) => {
       const anchor = pointAttribute(candidate, 'Anchor')
       return anchor
@@ -152,7 +154,14 @@ function polygonPlacement(element: Element, matrix: Transform, location: string,
     })
     return points.length > 0 ? [{ open: attribute(path, 'PathOpen') === 'true', points }] : []
   })
-  const box = placementBounds(paths.flatMap((path) => path.points.flatMap((point) => [point.anchor, point.left, point.right])))
+}
+
+const pathBounds = (paths: IdmlPolygon['paths']): IdmlBounds | undefined =>
+  placementBounds(paths.flatMap((path) => path.points.flatMap((point) => [point.anchor, point.left, point.right])))
+
+function polygonPlacement(element: Element, matrix: Transform, location: string, group: string): PolygonPlacement | undefined {
+  const paths = geometryPaths(element, matrix)
+  const box = pathBounds(paths)
   if (!box) return undefined
   const weight = Number(attribute(element, 'StrokeWeight'))
   const color = attribute(element, 'StrokeColor')
@@ -199,14 +208,23 @@ function collectShape(result: SpreadPlacements, item: PageItem): void {
   } else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}), ...state })
 }
 
+function collectTextPaths(result: SpreadPlacements, { element, matrix, location, state }: PageItem): void {
+  const found = textPathsOf(element, matrix, location)
+  if (found.length === 0) return
+  const paths = geometryPaths(element, matrix)
+  const bounds = pathBounds(paths)
+  for (const path of found) result.textPaths.push({ ...path, paths, ...(bounds ? { bounds } : {}), ...state })
+}
+
 function collectTerminal(result: SpreadPlacements, item: PageItem): boolean {
+  if (item.name === 'TextFrame' || SHAPE_ELEMENTS.some((shape) => shape === item.name)) collectTextPaths(result, item)
   if (item.name === 'TextFrame') {
     const frame = framePlacement(item.element, item.matrix, item.location)
     if (frame) result.frames.push({ ...frame, ...item.state })
     return true
   }
   if ((SHAPE_ELEMENTS as readonly string[]).includes(item.name)) {
-    collectShape(result, item)
+    if (!carriesOnlyText(item.element)) collectShape(result, item)
     return true
   }
   return false
@@ -220,7 +238,7 @@ interface Walk {
 }
 
 export function spreadPlacements(spread: Element, location: string): SpreadPlacements {
-  const result: SpreadPlacements = { frames: [], polygons: [], links: [], unmapped: [], items: [] }
+  const result: SpreadPlacements = { frames: [], polygons: [], links: [], unmapped: [], items: [], textPaths: [] }
   let sequence = 0
   const outer: Omit<IdmlPageItem, 'location'> = { hidden: false }
   const pending = [...spread.children].reverse().map((node): Walk => ({ node, matrix: IDENTITY, group: undefined, state: outer }))

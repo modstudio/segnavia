@@ -29,6 +29,7 @@ const MAPPED_ELEMENTS = new Set([
   'Page',
   'Story',
   'TextFrame',
+  'TextPath',
   'Group',
   ...SHAPE_ELEMENTS,
   ...GRAPHIC_ELEMENTS,
