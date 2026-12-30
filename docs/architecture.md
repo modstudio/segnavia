@@ -1551,6 +1551,10 @@ direction:
 - **Blocks in a frame** keep their own valid `dir`; otherwise ordinary blocks take the
   direction of their first strong letter (`BLOCK_DIRECTION_CSS`), under the
   page's `dir`.
+- **Fitted text boxes** keep their own `dir`. Otherwise the block's `lang`
+  determines direction when possible. With neither, the first strong letter
+  determines direction. HTML preparation writes the language direction or
+  `dir="auto"` on the block.
 - **Multilingual paragraphs** take direction from the block's `dir`, then its
   `lang`, then the document's declared direction or language, falling back to
   left to right. A paragraph or character style opts in with `languages`, a map of language
@@ -2902,8 +2906,10 @@ passages keep their inline layout.
 
 Adjacent sibling blocks with matching resolved column boxes share their
 outline. HTML preparation marks the adjoining edges before the composer
-copies the blocks. CSS removes those edges and their corner radii and
-includes paragraph spacing in the shaded area. The page and column windows
+copies the blocks. CSS removes those edges and their corner radii. The
+browser lays out the original margins, including author CSS. The frame
+measures and paints the gap between blocks. Script-free slide thumbnails
+preserve the spacing and leave the gap unpainted. The page and column windows
 clip the galley at a break, leaving the outline open on both sides.
 Author CSS can target the same style classes in the author layer.
 

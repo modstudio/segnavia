@@ -119,41 +119,24 @@ function declarationsFor(style: Partial<TextStyle>): string {
   return declarations.join(';')
 }
 
-function joinedCss(name: string, style: TextStyle): string {
-  const selector = `.${textStyleClass(name)}`
-  const before = style.spaceBefore && styleValue('spaceBefore', style.spaceBefore)
-  const after = style.spaceAfter && styleValue('spaceAfter', style.spaceAfter)
-  const padding = style.padding && styleValue('padding', style.padding)
-  const rules: string[] = []
-  if (after) rules.push(`[${joinedStart}~="${name}"]{--segnavia-box-after:${after}}`)
-  if (before) rules.push(`${selector}[${joinedStart}]{--segnavia-box-before:${before}}`)
-  if (padding) rules.push(`${selector}[${joinedStart}]{--segnavia-box-padding:${padding}}`)
-  if (style.shading || style.border || style.padding) {
-    rules.push(
-      `${selector}[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;margin-block-end:0}`,
-      `${selector}[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;` +
-        'margin-block-start:0;padding-block-start:calc(var(--segnavia-box-padding,0px) + ' +
-        'max(var(--segnavia-box-before,var(--segnavia-box-gap)),var(--segnavia-box-after,var(--segnavia-box-gap))))}',
-    )
-  }
-  return rules.join('')
-}
-
-const joinedDefaults =
-  `:where([${joinedStart}]){--segnavia-box-before:initial;--segnavia-box-after:initial;` +
-  '--segnavia-box-padding:initial;--segnavia-box-gap:0px}' +
-  `:where(p[${joinedStart}]){--segnavia-box-gap:1em}`
+const joinedEdges =
+  `[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0}` +
+  `[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0}` +
+  `:where([${joinedEnd}]){position:relative;--segnavia-box-content:none}` +
+  `[${joinedEnd}]::after{content:var(--segnavia-box-content,none);position:absolute;pointer-events:none;box-sizing:border-box;` +
+  'inset-block-start:100%;inset-inline-start:calc(-1 * var(--segnavia-box-start-width));' +
+  'inset-inline-end:calc(-1 * var(--segnavia-box-end-width));block-size:var(--segnavia-box-gap);' +
+  'background-color:inherit;border-inline:inherit}'
 
 function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
   const entries = Object.entries(sheet.textStyles)
   const boxes = entries.some(([, { value }]) => value.shading ?? value.border ?? value.padding)
-  const rules: string[] = boxes && origin === 'brand' ? [joinedDefaults] : []
+  const rules: string[] = boxes && origin === 'brand' ? [joinedEdges] : []
   for (const [name, entry] of entries) {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
     rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
     if (style.boxWidth) rules.push(`.${textStyleClass(name)}${textBlockSelector}{${widthCss(style)}}`)
-    if (boxes) rules.push(joinedCss(name, style))
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)
       const size = String(language.sizeAdjust ?? 100)

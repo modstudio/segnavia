@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { StyleSheet } from '@segnavia/format'
+import { textBlockSelector } from './book/dom.ts'
 import { readCompositionStyle } from './composition-style.ts'
 import { baseLayerCss, compileStyleSheet } from './style-compile.ts'
 
@@ -215,10 +216,19 @@ test('lowers inherited boxes and both widths with logical alignment', () => {
       },
     },
   ).join('')
-  expect(css).toContain('background-color:var(--segnavia-color-ink);border:var(--segnavia-size-edge) solid #123')
-  expect(css).toContain('border-end-end-radius:4px')
-  expect(css).toContain('{inline-size:auto}')
-  expect(css).toContain('inline-size:fit-content;max-inline-size:100%;box-sizing:border-box;margin-inline-start:auto;margin-inline-end:0')
+  for (const name of ['base', 'short']) {
+    const paint = css.split(`.segnavia-style-${name}{`)[1]?.split('}')[0]
+    expect(paint).toContain('background-color:var(--segnavia-color-ink);border:var(--segnavia-size-edge) solid #123')
+    expect(paint).toContain('border-end-end-radius:4px')
+    expect(paint).not.toContain('inline-size:')
+  }
+  expect(css).toContain(`.segnavia-style-base${textBlockSelector}{inline-size:auto}`)
+  expect(css).toContain(
+    `.segnavia-style-short${textBlockSelector}{inline-size:fit-content;max-inline-size:100%;box-sizing:border-box;` +
+      'margin-inline-start:auto;margin-inline-end:0}',
+  )
+  expect(css).not.toContain('margin-block-start:0')
+  expect(css).not.toContain('margin-block-end:0')
   expect(css).toContain('.segnavia-style-mark{background-color:#ddd;padding:1em}')
   expect(css).toContain('border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0')
   expect(css).toContain('border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0')

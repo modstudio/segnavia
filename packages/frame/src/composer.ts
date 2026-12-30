@@ -355,10 +355,10 @@ ${composerLineLabelConvergenceScript(lineNotes)}
 fitResults=fitSourceElements();
 fillSourceRegions();
 prepareConfiguredPageList();
-// Measured properties run after source-shaping stages and before pagination.
 propertyResults=measureSourceProperties();
 composeParagraphs(document,document,getComputedStyle,composedParagraphs,readCompositionStyle,planParagraphLinesWith,breakLines,hyphenationPoints,contentInlineSize,paragraphCompositionAttributes,measuringRange,composedHjViolations);
 var selectedLayout=document.querySelector('[${LAYOUT_ATTRIBUTE}]');if(selectedLayout&&!window.segnaviaLayout){fail('Layout provider '+JSON.stringify((selectedLayout.getAttribute('${LAYOUT_ATTRIBUTE}')||'').trim().split(/\\s+/)[0]||'selected')+' was selected, but its runtime was not installed; inject the registered provider runtime to clear this refusal');return;}if(window.segnaviaLayout)await window.segnaviaLayout.run('galley');
+if(window.segnaviaPaintJoinedBoxes)window.segnaviaPaintJoinedBoxes();
 var input=measureInput();
 var plan;
 var saved;

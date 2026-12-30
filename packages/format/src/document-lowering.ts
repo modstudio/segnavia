@@ -23,6 +23,7 @@ function requireKind(document: DocumentShapeValue, kind: DocumentShapeValue['kin
 }
 
 function validateConditionStyles(document: DocumentShapeValue, brand?: Brand): void {
+  if (document.brand !== undefined && brand === undefined) return
   if (!document.conditions.some(({ style }) => style !== undefined)) return
   const merged = mergeStyleSheets(brand, document.style ?? {})
   if (!merged.ok) throw new Error(merged.refusal)
