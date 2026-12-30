@@ -61,6 +61,8 @@ const BOX_SETTINGS = ['ParagraphShadingOn', 'ParagraphBorderOn', 'RuleAbove', 'R
 
 function doesMore(block: ParagraphBlock, values: Record<string, string>): boolean {
   const breaks = [values['StartParagraph'], rangeAttributes(block.end?.character)['ParagraphBreakType']]
+  // A conditional paragraph's space goes with it when an edition leaves it out.
+  if (values['AppliedConditions']) return true
   return breaks.some((value) => value !== undefined && value !== 'Anywhere') || BOX_SETTINGS.some((name) => enabled(values[name]))
 }
 

@@ -1,12 +1,15 @@
 import type { HeadTemplate, TextDirection, TextVariable } from '@segnavia/format'
-import { headTemplatePlacement, resolveDirection } from '@segnavia/format'
+import { resolveDirection } from '@segnavia/format'
 import { BOOK_COLUMN_MAX, BOOK_COLUMN_MIN } from '@segnavia/html'
 import serialize from 'dom-serializer'
 import { Element, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
+import type { ConditionMapper } from './conditions.ts'
 import type { ReportCollector } from './report.ts'
 import { type ParagraphBlock, storyBlocks } from './story-blocks.ts'
+import { conditioned, paragraphConditions, type TokenConditions, tokenConditions } from './story-conditions.ts'
 import { storyFacts } from './story-facts.ts'
+import { contentNodes, furnitureNode, matchedVariable } from './story-inline.ts'
 import { rangeAttributes, type StoryToken, storyTokens } from './story-tokens.ts'
 import { LIST_CLASS, type PlannedBlock, recognizeWorkarounds } from './story-workarounds.ts'
 import type { StyleMapper } from './styles.ts'
@@ -37,81 +40,12 @@ export interface StoryHtmlOptions {
   anchored?: (location: string, direction: TextDirection) => string | undefined
   inlineParagraphs?: boolean
   tableStyles?: TableStyleMapper
+  conditions?: ConditionMapper
 }
 
 function classes(...values: (string | undefined)[]): string | undefined {
   const joined = values.filter(Boolean).join(' ')
   return joined || undefined
-}
-
-function contentNodes(token: StoryToken, styles: StyleMapper, direction: TextDirection): (Text | Element)[] {
-  const character = token.character
-  const characterAttributes = rangeAttributes(character)
-  const characterStyle = characterAttributes.AppliedCharacterStyle
-  const characterBase = styles.flattened(characterStyle, 'character')
-  const styleClass = styles.styleClass(characterStyle, 'character')
-  const localClass = styles.overrideClass(characterAttributes, characterBase, direction, character?.location ?? token.location)
-  const nodes = textNodes(token.text ?? '')
-  const classValue = classes(styleClass, localClass)
-  return classValue ? [new Element('span', { class: classValue }, nodes)] : nodes
-}
-
-function matchedVariable(character: IdmlTextNode | undefined, variables: IdmlTextVariable[]): IdmlTextVariable | undefined {
-  const style = character ? rangeAttributes(character).AppliedCharacterStyle : undefined
-  return variables.find((variable) => variable.appliedCharacterStyle === style)
-}
-
-function furnitureClass(token: StoryToken, styles: StyleMapper, direction: TextDirection): string | undefined {
-  const characterAttributes = rangeAttributes(token.character)
-  const characterStyle = characterAttributes.AppliedCharacterStyle
-  return classes(
-    styles.styleClass(characterStyle, 'character'),
-    styles.overrideClass(
-      characterAttributes,
-      styles.flattened(characterStyle, 'character'),
-      direction,
-      token.character?.location ?? token.location,
-    ),
-  )
-}
-
-function markNode(variable: IdmlTextVariable, className: string | undefined): Element | undefined {
-  const pick = variable.searchStrategy === 'LastOnPage' ? 'last' : 'first'
-  return new Element(
-    'span',
-    {
-      ...headTemplatePlacement(`idml:${variable.name}:${pick}`),
-      ...(className ? { class: className } : {}),
-    },
-    [],
-  )
-}
-
-function furnitureNode(
-  token: StoryToken,
-  variables: IdmlTextVariable[],
-  master: boolean,
-  styles: StyleMapper,
-  direction: TextDirection,
-  report: ReportCollector,
-): Element | undefined {
-  const className = furnitureClass(token, styles, direction)
-  if (token.kind === 'processing-instruction') {
-    if (master && /\bACE\s+18\b/.test(token.text ?? '')) {
-      return new Element('span', { ...headTemplatePlacement('segnavia:folio'), ...(className ? { class: className } : {}) }, [])
-    }
-    report.add(report.unsupportedSpecialCharacters, token.text ?? 'processing instruction', token.location)
-    return undefined
-  }
-  if (token.kind !== 'variable') return undefined
-  const variable = variables.find((candidate) => candidate.id === token.variable)
-  if (master && variable) return markNode(variable, className)
-  report.add(
-    report.unsupportedElements,
-    variable ? `TextVariable:${variable.name}` : `TextVariableInstance:${token.variable ?? 'unknown'}`,
-    token.location,
-  )
-  return undefined
 }
 
 function paragraphChildren(
@@ -121,8 +55,9 @@ function paragraphChildren(
   direction: TextDirection,
   variables: IdmlTextVariable[],
   master: boolean,
-  options: StoryHtmlOptions,
+  options: StoryHtmlOptions & { conditionsOf: TokenConditions },
 ): (Text | Element)[] {
+  const { conditionsOf } = options
   const children: (Text | Element)[] = []
   let marked: { variable: IdmlTextVariable; node: Element } | undefined
   for (const token of paragraphTokens) {
@@ -133,44 +68,54 @@ function paragraphChildren(
           marked = { variable, node: new Element('span', { 'data-variable': variable.name }, []) }
           children.push(marked.node)
         }
-        marked.node.children.push(...contentNodes(token, styles, direction))
+        marked.node.children.push(...conditioned(contentNodes(token, styles, direction), conditionsOf(token)))
       } else {
         marked = undefined
-        children.push(...contentNodes(token, styles, direction))
+        children.push(...conditioned(contentNodes(token, styles, direction), conditionsOf(token)))
       }
       continue
     }
     marked = undefined
     if (token.kind === 'anchored') {
       const html = options.anchored?.(token.location, direction)
-      if (html)
-        children.push(
-          ...parseDocument(html, { xmlMode: false }).children.filter(
-            (child): child is Text | Element => child instanceof Text || child instanceof Element,
-          ),
+      if (html) {
+        const parsed = parseDocument(html, { xmlMode: false }).children.filter(
+          (child): child is Text | Element => child instanceof Text || child instanceof Element,
         )
-      else if (!options.anchored) report.add(report.unsupportedElements, 'TextFrame', token.location)
+        children.push(...conditioned(parsed, conditionsOf(token)))
+      } else if (!options.anchored) report.add(report.unsupportedElements, 'TextFrame', token.location)
       continue
     }
     const furniture = furnitureNode(token, variables, master, styles, direction, report)
-    if (furniture) children.push(furniture)
+    if (furniture) children.push(...conditioned([furniture], conditionsOf(token)))
   }
   return children
 }
 
-function textNodes(value: string): (Text | Element)[] {
-  const pieces = value.split('\u2028')
-  const result: (Text | Element)[] = []
-  for (const [index, piece] of pieces.entries()) {
-    if (piece) result.push(new Text(piece))
-    if (index < pieces.length - 1) result.push(new Element('br', {}, []))
+/** A paragraph's tokens and the break that closes it, where the range states one. */
+interface ParagraphContent {
+  tokens: StoryToken[]
+  end?: StoryToken | undefined
+}
+
+// A paragraph in a frame of several columns states how many, unless it spans them.
+function applyColumns(
+  attributes: Record<string, string>,
+  { span = 'SingleColumn', frame, location }: { span: string | undefined; frame: IdmlFramePreference | undefined; location: string },
+  report: ReportCollector,
+): void {
+  if (span === 'SplitColumns') report.add(report.unsupportedStyleProperties, 'SpanColumnType:SplitColumns', location)
+  if (!frame || frame.columns < 2 || span !== 'SingleColumn') return
+  if (Number.isInteger(frame.columns) && frame.columns >= BOOK_COLUMN_MIN && frame.columns <= BOOK_COLUMN_MAX) {
+    attributes['data-columns'] = String(frame.columns)
+  } else {
+    report.addOnce(report.unsupportedElements, `TextColumnCount:${String(frame.columns)}`, frame.location ?? location)
   }
-  return result
 }
 
 function paragraphNode(
   paragraph: IdmlTextNode,
-  paragraphTokens: StoryToken[],
+  { tokens: paragraphTokens, end }: ParagraphContent,
   styles: StyleMapper,
   report: ReportCollector,
   bookDirection: TextDirection,
@@ -193,6 +138,8 @@ function paragraphNode(
     overriddenDirection ?? styles.paragraphDirection(flattened) ?? storyDirection ?? resolveDirection(undefined, undefined, rawText)
   const languageName = attributes.AppliedLanguage ?? flattened.AppliedLanguage
   const language = styles.language(languageName, paragraph.location)
+  const shared = paragraphConditions(paragraphTokens, end, tokenConditions(paragraph, options.conditions))
+  const htmlAttributes: Record<string, string> = { ...shared.attributes }
   const paragraphClass = styles.styleClass(styleId, 'paragraph')
   const overrideClass = styles.overrideClass(
     attributes,
@@ -201,22 +148,18 @@ function paragraphNode(
     paragraph.location,
     styles.paragraphStyleDirection(flattened),
   )
-  const htmlAttributes: Record<string, string> = {}
   const className = classes(paragraphClass, overrideClass)
   if (className) htmlAttributes.class = className
   if (resolvedDirection !== bookDirection) htmlAttributes.dir = resolvedDirection
   if (language && language !== bookLanguage) htmlAttributes.lang = language
-  const span = attributes.SpanColumnType ?? flattened.SpanColumnType ?? 'SingleColumn'
-  if (frame && frame.columns >= 2 && span === 'SingleColumn') {
-    if (Number.isInteger(frame.columns) && frame.columns >= BOOK_COLUMN_MIN && frame.columns <= BOOK_COLUMN_MAX) {
-      htmlAttributes['data-columns'] = String(frame.columns)
-    } else {
-      report.addOnce(report.unsupportedElements, `TextColumnCount:${frame.columns}`, frame.location ?? paragraph.location)
-    }
-  }
-  if (span === 'SplitColumns') report.add(report.unsupportedStyleProperties, 'SpanColumnType:SplitColumns', paragraph.location)
+  applyColumns(
+    htmlAttributes,
+    { span: attributes['SpanColumnType'] ?? flattened['SpanColumnType'], frame, location: paragraph.location },
+    report,
+  )
 
-  const children = paragraphChildren(paragraphTokens, styles, report, resolvedDirection, variables, master, options)
+  const content = { ...options, conditionsOf: shared.own }
+  const children = paragraphChildren(paragraphTokens, styles, report, resolvedDirection, variables, master, content)
   if (children.length === 0) children.push(new Element('br', {}, []))
   return new Element(
     options.inlineParagraphs ? 'span' : 'p',
@@ -236,13 +179,13 @@ interface ParagraphRenderContext {
 
 function mappedParagraph(
   paragraph: IdmlTextNode,
-  paragraphTokens: StoryToken[],
+  content: ParagraphContent,
   context: ParagraphRenderContext,
   frame = context.story.frame,
 ): Element {
   return paragraphNode(
     paragraph,
-    paragraphTokens,
+    content,
     context.styles,
     context.report,
     context.bookDirection,
@@ -259,13 +202,14 @@ function tableContent(cell: IdmlTextNode, context: ParagraphRenderContext): Elem
   const output: Element[] = []
   for (const paragraph of cell.children.filter((child) => child.name === 'ParagraphStyleRange')) {
     let current: StoryToken[] = []
-    const flush = () => {
-      output.push(mappedParagraph(paragraph, current, context, undefined))
+    const flush = (end?: StoryToken) => {
+      const range = (end ?? current.at(-1))?.range ?? paragraph
+      output.push(mappedParagraph(range, { tokens: current, end }, context, undefined))
       current = []
     }
     for (const token of storyTokens(paragraph, context.report)) {
       if (token.kind === 'omitted') continue
-      if (token.kind === 'paragraph') flush()
+      if (token.kind === 'paragraph') flush(token)
       else if (token.kind === 'table') context.report.add(context.report.unsupportedElements, 'Table', token.location)
       else current.push(token)
     }
@@ -281,11 +225,14 @@ function renderTable(node: IdmlTextNode, location: string, context: ParagraphRen
 }
 
 function renderItem(item: ParagraphBlock, context: ParagraphRenderContext): Element {
-  return mappedParagraph(item.range, item.tokens, context)
+  return mappedParagraph(item.range, item, context)
 }
 
 function renderBlock(block: PlannedBlock, context: ParagraphRenderContext): Element[] {
-  if (block.kind === 'table') return renderTable(block.node, block.location, context)
+  if (block.kind === 'table') {
+    const applied = tokenConditions(block.range, context.options.conditions)(block)
+    return renderTable(block.node, block.location, context).flatMap((table) => conditioned([table], applied))
+  }
   if (block.kind === 'paragraph') return [renderItem(block, context)]
   const items = block.items.map((item) => {
     const paragraph = renderItem(item, context)

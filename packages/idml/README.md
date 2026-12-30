@@ -10,6 +10,8 @@ Body stories are read for what a file built by hand stands for. An empty paragra
 
 IDML sections become the front matter and body divisions, each in one number system, with a restart on the chapter that starts a restarting section. The report's `sectionNumbering` lists, with its page, each section whose style, prefix or start did not carry over.
 
+Conditions become conditions, condition sets become editions, and each hidden layer becomes a `layer:<name>` condition. The default edition, `as-exported`, shows what the file showed; `resolveEdition` from `@segnavia/html` applies it. Spaces in a condition name become hyphens, and its `label` keeps the file's name. The report lists every layer under `layers`, undefined conditions under `unknownConditions`, a condition set that names none of the file's conditions under `unmappedFeatures.conditionSet`, and what the document cannot hide under `unmappedFeatures.hiddenLayerFrame` and `unmappedFeatures.hiddenItem`.
+
 See the [architecture guide](../../docs/architecture.md) for the full design.
 
 ## Entry points

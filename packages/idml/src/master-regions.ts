@@ -5,6 +5,7 @@ import type { ParentPage } from '@segnavia/format'
 import serialize from 'dom-serializer'
 import { Element } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
+import { type ConditionMapper, conditionAttributes } from './conditions.ts'
 import { type MasterChains, type MasterNode, masterPageSide } from './master-chain.ts'
 import { MASTER_REGIONS, type MasterRegion, type MasterSheet } from './master-frames.ts'
 import type { IdmlModel } from './model.ts'
@@ -23,7 +24,8 @@ export interface ParentBuildContext {
   stories: Map<string, IdmlStory>
   mappedStories: Set<string>
   css: string[]
-  renderStory?: (story: IdmlStory) => StoryHtmlResult
+  conditions?: ConditionMapper | undefined
+  renderStory?: ((story: IdmlStory) => StoryHtmlResult) | undefined
 }
 
 interface PlacedFrame {
@@ -96,7 +98,8 @@ function frameBox({ master, frame, declarations }: PlacedFrame, context: ParentB
   reportFurniture(mapped, `${master.name}#${frame.id}`, context.report)
   context.css.push(`:where(.${className}){${declarations}}`)
   context.mappedStories.add(frame.story)
-  return new Element('div', { class: className }, parseDocument(mapped.html, { xmlMode: false }).children)
+  const held = conditionAttributes(context.conditions?.layer(frame.layer) ?? [])
+  return new Element('div', { class: className, ...held }, parseDocument(mapped.html, { xmlMode: false }).children)
 }
 
 function regionHtml(frames: PlacedFrame[], context: ParentBuildContext): string {

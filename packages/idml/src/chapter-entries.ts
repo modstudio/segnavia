@@ -1,5 +1,6 @@
 // The book's top-level entries, chapters and parts, in reading order.
 import type { DocumentInput, ParentRules } from '@segnavia/format'
+import { conditionedHtml } from './conditions.ts'
 import type { IdmlConversion } from './conversion.ts'
 
 export interface ImportedChapter {
@@ -7,6 +8,8 @@ export interface ImportedChapter {
   title: string
   html: string
   parentRules?: ParentRules
+  /** The conditions the whole chapter is shown under. */
+  conditions?: string[]
 }
 
 export type ChapterEntry =
@@ -50,6 +53,7 @@ function chapterSection(chapter: ImportedChapter, restarts: ReadonlyMap<string, 
     type: 'section',
     id: newId(),
     title: chapter.title,
+    ...(chapter.conditions ? { conditions: chapter.conditions } : {}),
     ...(chapter.parentRules ? { parentRules: chapter.parentRules } : {}),
     ...(restart === undefined ? {} : { numbering: { restart } }),
     children: [{ type: 'flow', html: chapter.html }],
@@ -67,7 +71,7 @@ export function entryNodes(entries: ChapterEntry[], restarts: ReadonlyMap<string
       name,
       contents: true,
       ...(title ? { title } : {}),
-      ...(openers.length > 0 ? { html: openers.map((chapter) => chapter.html).join('') } : {}),
+      ...(openers.length > 0 ? { html: openers.map((chapter) => conditionedHtml(chapter.html, chapter.conditions ?? [])).join('') } : {}),
       ...(openers[0]?.parentRules ? { parentRules: openers[0].parentRules } : {}),
       children,
     }

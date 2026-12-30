@@ -66,16 +66,19 @@ export interface IdmlPolygon {
   location: string
 }
 export interface IdmlArtPlacement {
+  layer?: string
   bounds: IdmlBounds
   polygons: IdmlPolygon[]
   location: string
 }
 export interface IdmlFramePlacement {
+  layer?: string
   bounds: IdmlBounds
   story: string
   location: string
 }
 export interface IdmlLinkPlacement {
+  layer?: string
   bounds: IdmlBounds
   uri: string
   location: string
@@ -83,6 +86,39 @@ export interface IdmlLinkPlacement {
 export interface IdmlUnmappedPlacement {
   name: string
   location: string
+}
+
+export interface IdmlPageItem {
+  /** The `Self` of the layer the item is on. */
+  layer?: string
+  /** The item, or a group around it, is switched off. */
+  hidden: boolean
+  location: string
+}
+
+export interface IdmlCondition {
+  id: string
+  name: string
+  visible: boolean
+}
+
+export interface IdmlConditionSet {
+  id: string
+  name: string
+  conditions: { id: string; visible: boolean }[]
+}
+
+export interface IdmlLayer {
+  id: string
+  name: string
+  visible: boolean
+  printable: boolean
+}
+
+export interface IdmlConditional {
+  conditions: IdmlCondition[]
+  conditionSets: IdmlConditionSet[]
+  layers: IdmlLayer[]
 }
 
 export interface IdmlSwatch {
@@ -107,18 +143,20 @@ export interface IdmlStory {
 }
 
 export interface IdmlAnchoredFrame {
+  layer?: string
+  hidden?: boolean
   story: string
   location: string
-  width?: number
+  width?: number | undefined
   position: string
   anchorYoffset?: number
   fill?: string
   stroke?: { color: string; weight: number }
   corners?: {
-    topLeft?: number
-    topRight?: number
-    bottomLeft?: number
-    bottomRight?: number
+    topLeft?: number | undefined
+    topRight?: number | undefined
+    bottomLeft?: number | undefined
+    bottomRight?: number | undefined
   }
 }
 
@@ -168,6 +206,7 @@ export interface IdmlSpread {
   pages: IdmlPage[]
 }
 export interface IdmlMasterFrame {
+  layer?: string
   id: string
   story: string
   bounds: { left: number; top: number; width: number; height: number }
