@@ -35,12 +35,15 @@ function fontUrl(src: string, baseUrl: string | URL | undefined): URL {
   return url
 }
 
-async function responseBytes(response: Response, url: string, limit: number, abort: () => void): Promise<Uint8Array> {
+export async function responseBytes(
+  response: Response,
+  limit: number,
+  overflow: (size: number, atLeast: boolean) => Error,
+): Promise<Uint8Array> {
   if (!response.body) {
     const bytes = new Uint8Array(await response.arrayBuffer())
     if (bytes.byteLength > limit) {
-      abort()
-      throw new LimitExceededError('fontSource.each', bytes.byteLength, limit, { where: url, setting: 'limits.each' })
+      throw overflow(bytes.byteLength, false)
     }
     return bytes
   }
@@ -53,8 +56,7 @@ async function responseBytes(response: Response, url: string, limit: number, abo
       if (done) break
       length += value.byteLength
       if (length > limit) {
-        abort()
-        throw new LimitExceededError('fontSource.each', length, limit, { where: url, setting: 'limits.each', atLeast: true })
+        throw overflow(length, true)
       }
       chunks.push(value)
     }
@@ -85,8 +87,9 @@ export function urlFontSource(catalog: FontCatalog, options: UrlFontSourceOption
           `The font URL ${JSON.stringify(displayedUrl)} answered with status ${String(response.status)}; make the font available with a ` +
             `successful response to clear this refusal.`,
         )
-      return responseBytes(response, displayedUrl, limit, () => {
+      return responseBytes(response, limit, (size, atLeast) => {
         controller.abort()
+        return new LimitExceededError('fontSource.each', size, limit, { where: displayedUrl, setting: 'limits.each', atLeast })
       })
     },
     { limits: options.limits },

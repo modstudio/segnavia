@@ -170,6 +170,7 @@ export {
   persistedFontManifestWithReferences,
   rangeSample,
 } from './fonts.ts'
+export { GOOGLE_FONTS_USER_AGENT, type GoogleFontSourceOptions, googleFontSource, parseFontFaceCss } from './google-fonts.ts'
 export { HeadTemplate, HeadTemplatePart, LIBRARY_HEAD_TEMPLATES } from './head-template.ts'
 export { jsonSchemas } from './json-schemas.ts'
 export { Lexicon, lexiconVersion, PronunciationEntry } from './lexicon.ts'
