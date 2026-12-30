@@ -11,6 +11,7 @@ import {
   type StyleSheet,
   TEXT_STYLE_PROPERTIES,
   type TextStyle,
+  type TextStyleTokenGroup,
 } from './style-sheet.ts'
 
 export type StyleOrigin = 'brand' | 'document'
@@ -97,25 +98,56 @@ function tokenReference(value: unknown): string | undefined {
   return typeof value.token === 'string' ? value.token : undefined
 }
 
+function validateToken(sheet: MergedStyleSheet, path: string, value: unknown, group: TextStyleTokenGroup) {
+  const token = tokenReference(value)
+  if (token === undefined || sheet.tokens[group][token] !== undefined) return undefined
+  return refusal(
+    `${path}.token`,
+    `${JSON.stringify(token)} is unknown in tokens.${group}`,
+    `add tokens.${group}.${token} or use a literal value`,
+  )
+}
+
 function validateTokens(sheet: MergedStyleSheet, path: string, values: object): MergeStyleSheetsResult | undefined {
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
-    const value: unknown = Object.entries(values).find(([field]) => field === property)?.[1]
-    const token = tokenReference(value)
-    const tokenGroup = 'tokenGroup' in fact ? fact.tokenGroup : undefined
-    if (token === undefined || tokenGroup === undefined || sheet.tokens[tokenGroup][token] !== undefined) continue
+    if (!('tokenGroup' in fact)) continue
+    const invalid = validateToken(sheet, `${path}.${property}`, Reflect.get(values, property), fact.tokenGroup)
+    if (invalid) return invalid
+  }
+  return undefined
+}
+
+function validateBorder(sheet: MergedStyleSheet, path: string, border: TextStyle['border']) {
+  if (!border) return undefined
+  return (
+    validateToken(sheet, `${path}.border.color`, border.color, 'colors') ??
+    validateToken(sheet, `${path}.border.width`, border.width, 'dimensions') ??
+    validateToken(sheet, `${path}.border.radius`, border.radius, 'dimensions')
+  )
+}
+
+function validateBoxTokens(sheet: MergedStyleSheet, path: string, style: TextStyle) {
+  const sizes = { padding: style.padding, 'border.width': style.border?.width, 'border.radius': style.border?.radius }
+  for (const [field, size] of Object.entries(sizes)) {
+    const token = tokenReference(size)
+    if (token === undefined || (sheet.tokens.dimensions[token]?.value.value ?? 0) >= 0) continue
     return refusal(
-      `${path}.${property}.token`,
-      `${JSON.stringify(token)} is unknown in tokens.${tokenGroup}`,
-      `add tokens.${tokenGroup}.${token} or use a literal value`,
+      `${path}.${field}.token`,
+      `${JSON.stringify(token)} is negative and a box size cannot be`,
+      'use a token of zero or more, or a literal value',
     )
   }
   return undefined
 }
 
+function validateTextBox(sheet: MergedStyleSheet, path: string, style: TextStyle) {
+  return validateTokens(sheet, path, style) ?? validateBorder(sheet, path, style.border) ?? validateBoxTokens(sheet, path, style)
+}
+
 function validateStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     const path = `textStyles.${name}`
-    const invalid = validateTokens(sheet, path, entry.value)
+    const invalid = validateTextBox(sheet, path, entry.value)
     if (invalid) return invalid
     if (!entry.value.languages) continue
     const flattened = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)

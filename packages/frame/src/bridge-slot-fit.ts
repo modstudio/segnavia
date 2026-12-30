@@ -4,10 +4,28 @@ import { embeddedSlotSubjectFunctions } from './bridge-slot-subject.ts'
 import { INK_CENTER_SELECTOR, INK_CENTERED_ATTRIBUTE } from './document-slot-fit.ts'
 import { embeddedSlotLineFunctions, GALLEY_SOURCE_SELECTOR } from './slot-lines.ts'
 
+const joinedBoxPaint = `var paintJoinedBoxes=function(){
+var ends=document.querySelectorAll('[data-segnavia-box-end]');
+for(var i=0;i<ends.length;i++){
+var end=ends[i],next=end.nextElementSibling;
+if(!next||!next.hasAttribute('data-segnavia-box-start'))continue;
+var rect=end.getBoundingClientRect();
+var gap=next.getBoundingClientRect().top-rect.bottom;
+if(end.closest('[data-segnavia-pages]')&&end.style.getPropertyValue('--segnavia-box-gap'))continue;
+var style=getComputedStyle(end);
+end.style.setProperty('--segnavia-box-content',gap>0?'""':'none');
+end.style.setProperty('--segnavia-box-gap',Math.max(0,gap)+'px');
+end.style.setProperty('--segnavia-box-start-width',style.borderInlineStartWidth);
+end.style.setProperty('--segnavia-box-end-width',style.borderInlineEndWidth);
+}
+};
+window.segnaviaPaintJoinedBoxes=paintJoinedBoxes;`
+
 export function slotFitBridgeScript(message: string): string {
   return `${embeddedSlotSubjectFunctions()}
 ${embeddedPathInkFunctions()}
 ${embeddedSlotLineFunctions()}
+${joinedBoxPaint}
 var slotFitTries=0;
 var slotFitElements=[],slotFitSlots=Object.create(null),slotFitLines=[],slotFitPosted=false;
 var slotFit=function(done,postResult){var marked=document.querySelectorAll('[data-slot-overflow]'),inked=document.querySelectorAll('${INK_CENTER_SELECTOR}');if(!marked.length&&!inked.length){if(done)done(slotFitSlots);return;}

@@ -3,6 +3,8 @@ import { type ChildNode, isTag } from 'domhandler'
 import { layoutDirections } from './directions.ts'
 import { parse, serialize } from './sanitize.ts'
 
+import { textStyleClass } from './style-names.ts'
+
 const markAttributes = MARK_KINDS.flatMap(({ mark, label }) => [mark, label])
 const authoredMarks = new RegExp(`(?:${markAttributes.join('|')})\\b`, 'i')
 
@@ -27,6 +29,12 @@ function elementDecision(attributes: Readonly<Record<string, string>>, selection
     const labels = matches.flatMap((condition) => condition[field] ?? [])
     if (labels.length > 0) marks[label] = labels.join(', ')
   }
+  const classes = selection.conditions.flatMap(({ name, style }) =>
+    style !== undefined && selection.state.get(name) === 'marked' && (names.includes(name) || excluded.includes(name))
+      ? [textStyleClass(style)]
+      : [],
+  )
+  if (classes.length) marks['class'] = [attributes['class'], ...classes].filter(Boolean).join(' ')
   return marks
 }
 

@@ -51,6 +51,8 @@ const HEADING_TEXT_BLOCK_ELEMENTS = new Set([
   'video',
 ])
 
+export const textBlockSelector = `:where(${[...HEADING_TEXT_BLOCK_ELEMENTS].join(',')})`
+
 const HEADING_TEXT_HIDDEN_ELEMENTS = new Set(['script', 'style', 'template'])
 
 export function hiddenHeadingNode(node: ChildNode): boolean {

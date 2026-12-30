@@ -5,7 +5,7 @@ function startSlotFitBridge(
   elements: unknown[],
   frames?: (() => void)[],
   rootRects: () => unknown[] = () => [{}],
-  options: Parameters<typeof bridgeForHost>[0] = { reportHeight: false },
+  { options = { reportHeight: false }, boxEnds = [] }: { options?: Parameters<typeof bridgeForHost>[0]; boxEnds?: unknown[] } = {},
 ) {
   const messages: unknown[] = []
   let ready = () => {}
@@ -20,7 +20,11 @@ function startSlotFitBridge(
     documentElement: { getBoundingClientRect: () => ({ height: 0 }), getClientRects: rootRects },
     getAnimations: () => [],
     querySelector: () => null,
-    querySelectorAll: (selector: string) => (selector === '[data-slot-overflow]' ? elements : []),
+    querySelectorAll: (selector: string) =>
+      new Map([
+        ['[data-slot-overflow]', elements],
+        ['[data-segnavia-box-end]', boxEnds],
+      ]).get(selector) ?? [],
   }
   const parent = {
     postMessage: (message: { type?: string }) => {
@@ -40,6 +44,7 @@ function startSlotFitBridge(
     'MutationObserver',
     'setTimeout',
     'clearTimeout',
+    'getComputedStyle',
     bridgeForHost(options),
   )(
     document,
@@ -48,6 +53,7 @@ function startSlotFitBridge(
     undefined,
     () => 1,
     () => {},
+    () => ({ borderInlineStartWidth: '1px', borderInlineEndWidth: '2px' }),
   )
   return { messages, settled, window }
 }
@@ -211,7 +217,7 @@ describe('slot fit bridge', () => {
       getAttribute: () => 'name:refuse',
       style: {},
     }
-    const run = startSlotFitBridge([element], frames, () => [{}], { reportHeight: false, bridgeForHost: true })
+    const run = startSlotFitBridge([element], frames, () => [{}], { options: { reportHeight: false, bridgeForHost: true } })
     for (let turn = 0; turn < 4 && frames.length < 2; turn++) await Promise.resolve()
     for (let turn = 0; turn < 100 && !run.messages.some((message) => (message as { type?: string }).type === MESSAGE.ready); turn++)
       frames.shift()?.()
@@ -221,5 +227,26 @@ describe('slot fit bridge', () => {
     const slotFit = run.window.segnaviaSlotFit as (done: (slots: Record<string, string>) => void) => void
     const remeasured = await new Promise<Record<string, string>>((resolve) => slotFit(resolve))
     expect(remeasured).toEqual({ name: 'overflowed' })
+  })
+})
+
+test('paints the measured gap between two joined blocks', async () => {
+  const properties = new Map<string, string>()
+  const next = { hasAttribute: () => true, getBoundingClientRect: () => ({ top: 52 }) }
+  const end = {
+    nextElementSibling: next,
+    closest: () => null,
+    getBoundingClientRect: () => ({ bottom: 40 }),
+    style: {
+      getPropertyValue: () => '',
+      setProperty: (name: string, value: string) => properties.set(name, value),
+    },
+  }
+  await startSlotFitBridge([], undefined, undefined, { boxEnds: [end] }).settled
+  expect(Object.fromEntries(properties)).toEqual({
+    '--segnavia-box-content': '""',
+    '--segnavia-box-gap': '12px',
+    '--segnavia-box-start-width': '1px',
+    '--segnavia-box-end-width': '2px',
   })
 })

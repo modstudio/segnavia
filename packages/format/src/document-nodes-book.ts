@@ -94,6 +94,7 @@ export const ConditionNode = NodeId.extend({
   name: z.string(),
   label: z.string().optional(),
   exceptLabel: z.string().optional(),
+  style: z.string().optional(),
 })
 export const EditionNode = NodeId.extend({
   type: z.literal('edition'),

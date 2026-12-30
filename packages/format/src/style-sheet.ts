@@ -54,6 +54,10 @@ export type TextStyleKind = 'paragraph' | 'character'
 export type TextStyleTokenGroup = 'colors' | 'dimensions' | 'fontFamilies'
 
 const DimensionValue = z.union([TokenReference, Dimension])
+// CSS drops a whole declaration that holds a negative size, so a box size is refused instead.
+const BoxSize = DimensionValue.refine((size) => !('value' in size) || size.value >= 0, {
+  error: 'box sizes cannot be negative; use zero or a positive value to clear this refusal',
+})
 const WordSpacingPercentage = z.number().refine((value) => validWordSpacing({ minimum: value, desired: value, maximum: value }), {
   error:
     'word spacing percentages must be from 0 to 1000 with no more than two decimal places; ' +
@@ -102,6 +106,14 @@ const TextProperties = {
   fontWeight: z.number().int().min(100).max(900).multipleOf(100).optional(),
   fontStyle: z.enum(['normal', 'italic']).optional(),
   color: z.union([TokenReference, HexColor]).optional(),
+  shading: z.union([TokenReference, HexColor]).optional(),
+  border: closedObject({
+    color: z.union([TokenReference, HexColor]),
+    width: BoxSize,
+    radius: BoxSize.optional(),
+  }).optional(),
+  padding: BoxSize.optional(),
+  boxWidth: z.enum(['column', 'text']).optional(),
   letterSpacing: DimensionValue.optional(),
   textAlign: z.enum(['start', 'end', 'center', 'justify']).optional(),
   spaceBefore: DimensionValue.optional(),
@@ -184,6 +196,10 @@ export const TEXT_STYLE_PROPERTIES = {
   fontWeight: { kinds: ['paragraph', 'character'], cssProperty: 'font-weight' },
   fontStyle: { kinds: ['paragraph', 'character'], cssProperty: 'font-style' },
   color: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'color' },
+  shading: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'background-color' },
+  border: { kinds: ['paragraph', 'character'], cssProperty: 'border' },
+  padding: { kinds: ['paragraph', 'character'], tokenGroup: 'dimensions', cssProperty: 'padding' },
+  boxWidth: { kinds: ['paragraph'], cssProperty: 'inline-size' },
   letterSpacing: { kinds: ['paragraph', 'character'], tokenGroup: 'dimensions', cssProperty: 'letter-spacing' },
   textAlign: { kinds: ['paragraph'], cssProperty: 'text-align' },
   spaceBefore: { kinds: ['paragraph'], tokenGroup: 'dimensions', cssProperty: 'margin-block-start' },

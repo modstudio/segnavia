@@ -607,6 +607,13 @@ these rules. The generated text takes its direction from its first strong
 letter. The combined rule isolates each label with Unicode first-strong
 isolates.
 
+A condition may name a text style in `style`. For each retained element the
+resolver appends the classes for marked inclusions and exceptions in condition
+declaration order. Document lowering checks these references against the
+merged brand and document text styles, even when the current edition leaves
+a condition off. When the document names a brand and no brand sheet is
+supplied, the check waits for a lowering that has it.
+
 ```css
 [data-segnavia-label]::before {
   content: attr(data-segnavia-label);
@@ -1581,6 +1588,10 @@ direction:
 - **Blocks in a frame** keep their own valid `dir`; otherwise ordinary blocks take the
   direction of their first strong letter (`BLOCK_DIRECTION_CSS`), under the
   page's `dir`.
+- **Fitted text boxes** keep their own `dir`. Otherwise the block's `lang`
+  determines direction when possible. With neither, the first strong letter
+  determines direction. HTML preparation writes the language direction or
+  `dir="auto"` on the block.
 - **Multilingual paragraphs** take direction from the block's `dir`, then its
   `lang`, then the document's declared direction or language, falling back to
   left to right. A paragraph or character style opts in with `languages`, a map of language
@@ -1895,8 +1906,8 @@ content digest, `IMAGE_DRAWING_VERSION`, and the browser build it chose through
 fonts. The drawing version covers the frame document, layout script, render
 image path and Chromium settings; the browser build remains a host fact.
 Document lowering in `format` and page markup in `html` sit outside the
-fingerprint apart from the sanitizer, so a change there that alters pictures
-raises both versions by hand. `COVER_DRAWING_VERSION`
+fingerprint except the `html` modules that `drawing-input-paths.ts` lists, so
+a change to the rest that alters pictures raises both versions by hand. `COVER_DRAWING_VERSION`
 uses the same drawing-input boundary. `drawing-input-paths.ts` declares the
 drawing and non-drawing sides of that boundary. `drawing-inputs.json`
 fingerprints the drawing side, the pinned `playwright-core` version and the
@@ -2921,6 +2932,24 @@ Latin and Hebrew samples. The compiler produces one sheet in cascade-layer order
 `segnavia.base`, `segnavia.brand`, `segnavia.document`, then
 `segnavia.author`. Tokens become `--segnavia-*` custom properties and named
 styles become classes.
+
+Paragraph and character styles inherit `shading`, `border` and `padding`
+through `basedOn`. Shading and border color take any text color. Border
+width, optional corner radius and uniform padding take dimensions of zero
+or more. Both colors and dimensions accept tokens. A paragraph's `boxWidth` defaults to
+`column`. With `text` the block fits its content up to the column width.
+Logical margins place it according to its alignment and direction. Inline
+passages keep their inline layout.
+
+Adjacent sibling blocks with matching resolved column boxes share their
+outline. HTML preparation marks the adjoining edges before the composer
+copies the blocks. CSS removes those edges and their corner radii. The
+browser lays out the original margins, including author CSS. The frame
+measures and paints the gap between blocks. Script-free slide thumbnails
+preserve the spacing and leave the gap unpainted. The page and column windows
+clip the galley at a break, leaving the outline open on both sides.
+Author CSS can target the same style classes in the author layer.
+
 Paragraph text styles may set `composer` (`paragraph` by default or
 `single-line`), `wordSpacing` (minimum, desired and maximum percentages,
 defaulting to 80/100/133; each value is from 0 to 1000 percent with at most two

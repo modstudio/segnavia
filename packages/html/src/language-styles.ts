@@ -4,6 +4,7 @@ import {
   type Direction,
   type Document,
   flattenTextStyle,
+  type MergedStyleSheet,
   mergeStyleSheets,
   resolveDirection,
   type StyleSheet,
@@ -16,6 +17,8 @@ import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
+
+import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
   deliveries?: Document['deliveries']
@@ -200,11 +203,9 @@ function segment(scope: Element, style: LanguageEntries, entries: Language[], sc
   linkChildren(scope)
 }
 
-function languageStyles(source: Source): Map<string, LanguageEntries> {
+function languageStyles(sheet: MergedStyleSheet): Map<string, LanguageEntries> {
   const result = new Map<string, LanguageEntries>()
-  const merged = mergeStyleSheets(source.brand, source.style ?? {})
-  if (!merged.ok) return result
-  const styles = merged.sheet.textStyles
+  const styles = sheet.textStyles
   for (const [name, entry] of Object.entries(styles)) {
     const style: TextStyle = flattenTextStyle(entry.value, (parent) => styles[parent]?.value)
     if (!style.languages) continue
@@ -280,16 +281,18 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
 
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  const styles = html.includes(textStyleClass('')) ? languageStyles(source) : new Map<string, LanguageEntries>()
+  const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
+  const styles = merged?.ok ? languageStyles(merged.sheet) : new Map<string, LanguageEntries>()
+  const boxes = merged?.ok ? textBoxes(merged.sheet) : undefined
   const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  if (!styles.size && !deliveries?.length) return html
+  if (!styles.size && !boxes?.size && !deliveries?.length) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
   const documentLang = source.lang ?? root?.attribs['lang']
   const rootDir = root?.attribs['dir']?.toLowerCase()
   const direction = rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
-  let changed = false
+  let changed = boxes !== undefined && boxes.size > 0 && joinTextBoxes(nodes, boxes)
   const scopes = findScopes(nodes, styles)
   for (const [node, scope] of scopes) {
     applyLanguageStyle(node, scope, { direction, documentLang }, scopes)

@@ -89,3 +89,28 @@ describe('mergeStyleSheets', () => {
     )
   })
 })
+
+test('checks each nested border token in its own group', () => {
+  const border = { color: '#123', width: { value: 1, unit: 'pt' } }
+  for (const key of ['color', 'width', 'radius']) {
+    const message = refusal(
+      {},
+      {
+        textStyles: { mark: { kind: 'character', border: { ...border, [key]: { token: 'missing' } } } },
+      },
+    )
+    expect(message).toContain(`textStyles.mark.border.${key}.token`)
+  }
+})
+
+test('refuses a negative box size given literally or through a token', () => {
+  const literal = { textStyles: { held: { kind: 'paragraph', padding: { value: -1, unit: 'pt' } } } }
+  expect(StyleSheet.safeParse(literal).success).toBe(false)
+  const sheet = StyleSheet.parse({
+    tokens: { dimensions: { under: { value: -1, unit: 'pt' } } },
+    textStyles: { held: { kind: 'paragraph', border: { color: '#111', width: { token: 'under' } } } },
+  })
+  const merged = mergeStyleSheets(undefined, sheet)
+  expect(merged.ok).toBe(false)
+  expect(JSON.stringify(merged)).toContain('border.width.token')
+})

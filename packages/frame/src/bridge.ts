@@ -156,9 +156,9 @@ export function frameSandbox(scripts: Scripts | undefined, forms?: FormsOption):
 function bridgeScript(options: FrameOptions): string {
   const surfacePreflight = surfacePreflightOption(options.preflight)
   const layoutReady = layoutReadyBridgeScript(options)
-  const readyCallback = options.readyCallback
-    ? `var callback=window[${scriptJson(options.readyCallback)}];if(typeof callback==='function')callback();`
-    : ''
+  const readyCallback =
+    'paintJoinedBoxes();' +
+    (options.readyCallback ? `var callback=window[${scriptJson(options.readyCallback)}];if(typeof callback==='function')callback();` : '')
   const keys = options.relayKeys === false ? '[]' : scriptJson(RELAYED_KEYS)
   const selection =
     options.scripts === 'refuse'

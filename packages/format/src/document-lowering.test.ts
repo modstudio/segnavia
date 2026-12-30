@@ -258,3 +258,36 @@ describe('Document lowering', () => {
     })
   })
 })
+
+test('checks condition styles against the resolved brand and document', () => {
+  const document = Document.parse({
+    type: 'document',
+    kind: 'page',
+    conditions: [{ type: 'condition', name: 'teacher', style: 'mark' }],
+    editions: [{ type: 'edition', name: 'marked', conditions: [], marked: ['teacher'] }],
+    defaultEdition: 'marked',
+    children: [{ type: 'page', body: { html: '<p>Text</p>' } }],
+  })
+  expect(() => pageFromDocument(document)).toThrow(/teacher.*mark.*declare/)
+  expect(pageFromDocument(document, { textStyles: { mark: { kind: 'character' } } }).brand).toMatchObject({
+    textStyles: { mark: { kind: 'character' } },
+  })
+})
+
+test('defers a branded book’s condition style until the brand is available', () => {
+  const document = Document.parse({
+    type: 'document',
+    kind: 'book',
+    title: 'Book',
+    mode: 'continuous',
+    brand: 'house',
+    conditions: [{ type: 'condition', name: 'teacher', style: 'mark' }],
+    editions: [{ type: 'edition', name: 'marked', conditions: [], marked: ['teacher'] }],
+    defaultEdition: 'marked',
+    children: [{ type: 'section', id: 'one', title: 'One', children: [{ type: 'flow', html: '<p>One</p>' }] }],
+  })
+  expect(bookFromDocument(document).brandName).toBe('house')
+  expect(() => bookFromDocument(document, {})).toThrow(/teacher.*mark.*declare/)
+  const brand = { textStyles: { mark: { kind: 'character' as const } } }
+  expect(bookFromDocument(document, brand).brand).toMatchObject(brand)
+})
