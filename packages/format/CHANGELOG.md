@@ -1,5 +1,31 @@
 # @segnavia/format
 
+## 0.69.12
+
+### Patch Changes
+
+- 40512dd: Declare `deliveries` with a name and a `labels` map by language. Mark a block
+  or span with `data-segnavia-delivery` to print its label in its own direction
+  on screen and in print. Document parsing refuses undeclared deliveries.
+- a253ba1: Declare direction types and their layout on a Document. Adjacent directions
+  can share columns by type, balance by height or stack under a wrapping
+  `data-columns="1"`. Preflight flags empty directions in the selected edition.
+- 80c496a: An edition can keep a conditional passage and mark it, with `marked`: the
+  passage carries `data-segnavia-marked`, and a condition's optional `label` is
+  stamped as `data-segnavia-label` for the host's style to show.
+  `data-segnavia-condition-except` leaves a passage out when a condition is on.
+  A composed justified paragraph also keeps italics and other inline formatting
+  on every line.
+- e21d52d: A paragraph text style can name a font and settings for each language with
+  `languages`. Phrases in another script are wrapped with their own `lang` and
+  `dir`, so each takes its font and a closing mark stays at the sentence's end.
+  `surroundingMarks` decides whether quotes and brackets around a phrase go with
+  it.
+- d645b68: Flowing book sections can use `opener` to show artwork over a real heading.
+  The section title feeds contents and running heads. A head template can
+  use the section’s `kavana`. With print preflight enabled, missing artwork
+  is an error by default. Set `opener-artwork` to `off` for text openers.
+
 ## 0.69.11
 
 ### Patch Changes

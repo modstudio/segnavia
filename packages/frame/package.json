@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/frame",
   "description": "Headless and styled browser elements for viewing and authoring Segnavia documents.",
-  "version": "0.69.11",
+  "version": "0.69.12",
   "type": "module",
   "license": "MIT",
   "repository": {
