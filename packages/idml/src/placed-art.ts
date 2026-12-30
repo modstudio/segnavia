@@ -3,6 +3,7 @@ import { findActiveContent, sanitize } from '@segnavia/html'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { ReportCollector } from './report.ts'
 import { artSvg } from './svg-path.ts'
+import { paintsNothing } from './swatch-color.ts'
 import type { IdmlAssetMap, IdmlBounds, IdmlLinkPlacement, IdmlPage, IdmlSwatch, ItemState } from './types.ts'
 
 /** Markup for a linked URI, sanitized, or nothing where the host has none. */
@@ -26,6 +27,20 @@ export interface PlacedArtContext {
   report: ReportCollector
   resolve: AssetResolver
   conditions: ConditionMapper | undefined
+  paths?: PathDrawings | undefined
+}
+
+/** One type on a path, ready to be set in a box of its page. */
+export interface PathDrawing {
+  bounds: IdmlBounds
+  layer?: string
+  markup(style: string): string
+}
+
+export type PathDrawings = ReadonlyMap<IdmlPage, PathDrawing[]>
+
+export function drawnPaths(drawings: readonly PathDrawing[], style: BoxStyle, context: PlacedArtContext): string[] {
+  return drawings.map((drawing) => layerHeld(drawing.markup(style(drawing.bounds)), drawing.layer, context.conditions))
 }
 
 /** Where a box of the page is drawn, as an inline style. */
@@ -50,16 +65,15 @@ export function layerHeld(html: string, layer: string | undefined, conditions: C
  * Whether the page has art that shows as exported: anything placed on a shown layer,
  * drawable or not. Switched-off items never reach a page.
  */
-export function showsArt(page: IdmlPage, conditions: ConditionMapper | undefined): boolean {
-  const placed = [...(page.art ?? []), ...(page.links ?? []), ...(page.unmapped ?? [])]
+export function showsArt(page: IdmlPage, conditions: ConditionMapper | undefined, paths?: PathDrawings): boolean {
+  const placed = [...(page.art ?? []), ...(page.links ?? []), ...(page.unmapped ?? []), ...(paths?.get(page) ?? [])]
   return placed.some(shownOn(conditions))
 }
 
 // An unfilled shape keeps its outline only in the file, so nothing of it is drawn.
 export function reportUnfilled(page: IdmlPage, report: ReportCollector): void {
   for (const polygon of (page.art ?? []).flatMap((art) => art.polygons)) {
-    if (polygon.fill === 'None' || polygon.fill.endsWith('/None'))
-      report.add(report.unsupportedElements, 'unfilled Polygon', polygon.location)
+    if (paintsNothing(polygon.fill)) report.add(report.unsupportedElements, 'unfilled Polygon', polygon.location)
   }
 }
 

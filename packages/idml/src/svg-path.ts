@@ -10,7 +10,7 @@ function point(value: IdmlPoint, origin: IdmlPoint): string {
   return `${formatRoundedNumber(value[0] - origin[0])} ${formatRoundedNumber(value[1] - origin[1])}`
 }
 
-function pathData(path: IdmlArtPlacement['polygons'][number]['paths'][number], origin: IdmlPoint): string {
+export function pathData(path: IdmlArtPlacement['polygons'][number]['paths'][number], origin: IdmlPoint): string {
   const first = path.points[0]
   if (!first) return ''
   const output = [`M${point(first.anchor, origin)}`]

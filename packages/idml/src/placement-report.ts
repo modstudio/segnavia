@@ -13,5 +13,10 @@ function reportPage(page: IdmlPage, consumed: boolean, report: ReportCollector):
 
 export function reportPlacements(model: IdmlModel, consumedPages: Set<IdmlPage>, report: ReportCollector): void {
   for (const spread of model.spreads) for (const page of spread.pages) reportPage(page, consumedPages.has(page), report)
-  for (const master of model.masterSpreads) for (const page of master.pages) reportPage(page, false, report)
+  for (const master of model.masterSpreads) {
+    for (const page of master.pages) {
+      reportPage(page, false, report)
+      for (const path of page.textPaths ?? []) report.add(report.unsupportedElements, 'TextPath:master page', path.location)
+    }
+  }
 }
