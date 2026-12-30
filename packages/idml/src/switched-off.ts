@@ -3,41 +3,43 @@
 // item holds.
 import { parseAnchoredFrames } from './anchored-frames.ts'
 import { isSwitchedOn } from './placed-art.ts'
-import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, IdmlTextPath, ItemState } from './types.ts'
+import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, ItemState } from './types.ts'
 
-type Holder = ItemState & { story: string }
+export type Holder = ItemState & { story: string }
 
-interface SpreadHolders {
-  /** The stories in a shown frame. */
-  frameStories: Set<string>
-  textPaths: IdmlTextPath[]
-  /** Every frame and path, switched off or not. */
-  holders: Holder[]
+/** Every frame and path of some spreads that holds a story, switched off or not. */
+export interface SpreadHolders {
+  frames: Holder[]
+  textPaths: Holder[]
 }
 
 interface HeldStories {
   stories: IdmlStory[]
   anchoredFrames: IdmlAnchoredFrame[]
   masterStoryIds: string[]
+  switchedOffStories: string[]
 }
 
-function switchedOffStories(holders: readonly Holder[]): Set<string> {
-  const shown = new Set(holders.filter(isSwitchedOn).map((holder) => holder.story))
-  return new Set(holders.flatMap(({ story }) => (shown.has(story) ? [] : [story])))
+/** The stories a switched-on item holds. */
+function shownStories(holders: readonly Holder[]): Set<string> {
+  return new Set(holders.filter(isSwitchedOn).map((holder) => holder.story))
 }
 
 // A master's path text is page furniture like its frames' text, so it never flows as a chapter.
-function masterOnlyStories(master: SpreadHolders, body: Set<string>): string[] {
-  const held = new Set([...master.frameStories, ...master.textPaths.filter(isSwitchedOn).map((path) => path.story)])
-  return [...held].filter((story) => !body.has(story))
+function masterOnlyStories(master: SpreadHolders, body: SpreadHolders): string[] {
+  const inBodyFrames = shownStories(body.frames)
+  return [...shownStories([...master.frames, ...master.textPaths])].filter((story) => !inBodyFrames.has(story))
 }
 
 export function heldStories(stories: IdmlStory[], styles: IdmlStyle[], body: SpreadHolders, master: SpreadHolders): HeldStories {
   const anchoredFrames = parseAnchoredFrames(stories, styles)
-  const off = switchedOffStories([...body.holders, ...master.holders, ...anchoredFrames])
+  const holders = [...body.frames, ...body.textPaths, ...master.frames, ...master.textPaths, ...anchoredFrames]
+  const shown = shownStories(holders)
+  const off = new Set(holders.flatMap(({ story }) => (shown.has(story) ? [] : [story])))
   return {
     stories: stories.filter((story) => !off.has(story.id)),
     anchoredFrames,
-    masterStoryIds: masterOnlyStories(master, body.frameStories).filter((story) => !off.has(story)),
+    masterStoryIds: masterOnlyStories(master, body),
+    switchedOffStories: stories.filter((story) => off.has(story.id)).map((story) => story.id),
   }
 }

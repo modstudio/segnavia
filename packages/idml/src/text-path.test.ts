@@ -224,6 +224,13 @@ describe('type on a path', () => {
 
     expect(held.html).toContain('body text')
     expect(held.html).not.toContain('<textPath')
+
+    const items = frame(0, 'body') + oval(1, 'ring') + off(2, 'ring')
+    const both = await imported({ items, stories, pages: 3 })
+
+    expect(both.html).toContain('<textPath')
+    expect(both.html).toContain('ring text')
+    expect(reported(both.report)).toEqual(['TextPath:hidden'])
   })
 
   test('never flows a master page path as a chapter', async () => {

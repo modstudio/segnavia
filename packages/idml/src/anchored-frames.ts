@@ -4,7 +4,7 @@ import { formatRoundedNumber, logicalCornerRadii } from './positioned-box.ts'
 import { flattenedStyle } from './styles.ts'
 import { paintsNothing } from './swatch-color.ts'
 import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, IdmlTextNode, ItemState } from './types.ts'
-import { SHAPE_ELEMENTS } from './unsupported-elements.ts'
+import { PAGE_ITEM_ELEMENTS } from './unsupported-elements.ts'
 
 function descendants(node: IdmlTextNode): IdmlTextNode[] {
   return node.children.flatMap((child) => [child, ...descendants(child)])
@@ -27,12 +27,9 @@ interface AnchoredNode {
   state: ItemState & { hidden: boolean }
 }
 
-const PAGE_ITEMS: ReadonlySet<string> = new Set(['Group', 'TextFrame', ...SHAPE_ELEMENTS])
-
-// A group or shape passes its layer and visibility to the frames inside it, as on a spread.
 function anchoredNodes(parent: IdmlTextNode, inherited: AnchoredNode['state']): AnchoredNode[] {
   return parent.children.flatMap((node) => {
-    const state = PAGE_ITEMS.has(node.name) ? itemState(node.attributes, inherited) : inherited
+    const state = PAGE_ITEM_ELEMENTS.has(node.name) ? itemState(node.attributes, inherited) : inherited
     return [...(node.name === 'TextFrame' ? [{ node, state }] : []), ...anchoredNodes(node, state)]
   })
 }

@@ -53,6 +53,13 @@ function bodyColumnGap(model: IdmlModel, stories: IdmlStory[], report: ReportCol
   return selected
 }
 
+// A file emptied by what it switched off has stories, so it is not said to have none.
+function nothingToImport({ switchedOffStories }: IdmlModel): Error {
+  return switchedOffStories?.length
+    ? refusal('every story the IDML would import is switched off', 'switch on a page item that holds a story')
+    : refusal('the IDML has no stories', 'add at least one Story')
+}
+
 // Whether chapters open on rectos, reporting each that the file opens on a verso.
 function rectoOpeningsFor(
   model: IdmlModel,
@@ -202,7 +209,7 @@ export function modelToDocument(
   const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle
   const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, titleStyle })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
-  if (chapters.length === 0 && ownPages.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
+  if (chapters.length === 0 && ownPages.length === 0) throw nothingToImport(model)
   refuseActiveDocumentHtml([...chapters, ...ownPages], masters.parents)
   const book = bookChildren({ model, chapters, artPages: ownPages, storyPages, language: bookLanguage, report, newId, conversion })
   return Document.parse(

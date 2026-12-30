@@ -12,7 +12,7 @@ import type {
   IdmlUnmappedPlacement,
   ItemState,
 } from './types.ts'
-import { GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
+import { GRAPHIC_ELEMENTS, PAGE_ITEM_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName } from './xml.ts'
 
 type Point = [number, number]
@@ -255,8 +255,7 @@ export function spreadPlacements(spread: Element, location: string): SpreadPlace
     if (!current || !isTag(current.node)) continue
     const name = localName(current.node.name)
     if (name === 'Page' || name === 'Spread' || name === 'MasterSpread') continue
-    const matrix =
-      name === 'Group' || name === 'TextFrame' || isShape(name) ? compose(current.matrix, transform(current.node)) : current.matrix
+    const matrix = PAGE_ITEM_ELEMENTS.has(name) ? compose(current.matrix, transform(current.node)) : current.matrix
     const itemLocation = `${location}#${name}[${++sequence}]`
     const group = name === 'Group' ? (current.group ?? attribute(current.node, 'Self') ?? itemLocation) : current.group
     const state = itemState(current.node.attribs, current.state)

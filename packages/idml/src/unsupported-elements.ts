@@ -4,6 +4,8 @@ import { localName } from './xml.ts'
 
 export const SHAPE_ELEMENTS = ['Polygon', 'Rectangle', 'Oval', 'GraphicLine'] as const
 export const GRAPHIC_ELEMENTS = ['Image', 'PDF', 'EPS', 'ImportedPage', 'SVG'] as const
+/** The page items, whose layer and visibility a group or shape passes to what it holds. */
+export const PAGE_ITEM_ELEMENTS: ReadonlySet<string> = new Set(['Group', 'TextFrame', ...SHAPE_ELEMENTS])
 
 // Mapped elements whose contents are read with them.
 const RESOURCE_ELEMENTS = [

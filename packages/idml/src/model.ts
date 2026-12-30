@@ -11,6 +11,7 @@ import {
   placementBounds as bounds,
   contains,
   type FramePlacement,
+  itemState,
   onLayer,
   pageArea,
   type SpreadPlacements,
@@ -21,7 +22,7 @@ import { type IdmlReportData, ReportCollector } from './report.ts'
 import { parseSections } from './section-parse.ts'
 import { parseStories } from './story-model.ts'
 import { parseStyles, parseSwatches } from './style-parse.ts'
-import { heldStories } from './switched-off.ts'
+import { heldStories, type SpreadHolders } from './switched-off.ts'
 import type {
   IdmlAnchoredFrame,
   IdmlConditional,
@@ -37,9 +38,7 @@ import type {
   IdmlStory,
   IdmlStyle,
   IdmlSwatch,
-  IdmlTextPath,
   IdmlTextVariable,
-  ItemState,
 } from './types.ts'
 import { reportUnmappedFeatures } from './unmapped-features.ts'
 import { collectUnsupportedElements, GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
@@ -57,6 +56,8 @@ export interface IdmlModel {
   stories: IdmlStory[]
   anchoredFrames?: IdmlAnchoredFrame[]
   masterStoryIds: string[]
+  /** The stories left out because only switched-off items held them. */
+  switchedOffStories?: string[]
   partsRead: string[]
   styles?: IdmlStyle[]
   fonts?: IdmlFont[]
@@ -143,7 +144,7 @@ function masterSpread(element: Element, pageElements: Element[], pages: IdmlPage
     if (type === 'Page' || type === 'Properties' || type === 'Group' || type === 'Link') return []
     if ((SHAPE_ELEMENTS as readonly string[]).includes(type) || (GRAPHIC_ELEMENTS as readonly string[]).includes(type)) return []
     const id = attribute(child, 'Self') ?? type
-    if (type === 'TextFrame' && (frameIds.has(id) || attribute(child, 'Visible') === 'false')) return []
+    if (type === 'TextFrame' && (frameIds.has(id) || !isSwitchedOn(itemState(child.attribs, { hidden: false })))) return []
     return [{ type, id }]
   })
   const basedOn = attribute(element, 'BasedOn')
@@ -167,11 +168,9 @@ function placeStories(
   pages: IdmlPage[],
   report: ReportCollector,
   framePreferences: FramePreferenceIndex,
-): Set<string> {
+): void {
   const areas = pageElements.map(pageArea)
-  const frameStories = new Set<string>()
   for (const frame of frames) {
-    frameStories.add(frame.story)
     framePreferences.add(frame.story, frame.preference)
     const center = frame.center
     const pageIndex = center ? areas.findIndex((area) => area !== undefined && contains(area, center)) : -1
@@ -179,7 +178,6 @@ function placeStories(
     if (target && !target.stories.includes(frame.story)) target.stories.push(frame.story)
     else if (pageIndex < 0) report.add(report.unsupportedElements, 'TextFrame off page', frame.story)
   }
-  return frameStories
 }
 
 function spreads(
@@ -188,11 +186,10 @@ function spreads(
   orderedNames: string[],
   report: ReportCollector,
   framePreferences: FramePreferenceIndex,
-) {
+): SpreadHolders & { values: (IdmlSpread | IdmlMasterSpread)[]; items: IdmlPageItem[] } {
   const result: (IdmlSpread | IdmlMasterSpread)[] = []
-  const frameStories = new Set<string>()
-  const textPaths: IdmlTextPath[] = []
-  const holders: (ItemState & { story: string })[] = []
+  const frames: SpreadHolders['frames'] = []
+  const textPaths: SpreadHolders['textPaths'] = []
   const items: IdmlPageItem[] = []
   const byName = new Map(parts.map((part) => [part.name, part]))
   const named = new Set(orderedNames)
@@ -212,16 +209,16 @@ function spreads(
       const pages = pageElements.map(page)
       assignSides(pageElements, pages)
       const found = spreadPlacements(element, name)
-      holders.push(...found.frames, ...found.textPaths)
+      frames.push(...found.frames)
       const placements = { ...found, frames: found.frames.filter(isSwitchedOn) }
-      for (const story of placeStories(placements.frames, pageElements, pages, report, framePreferences)) frameStories.add(story)
+      placeStories(placements.frames, pageElements, pages, report, framePreferences)
       attachPlacements(placements, pageElements, pages, report)
       textPaths.push(...placements.textPaths)
       items.push(...placements.items)
       result.push(kind === 'MasterSpread' ? masterSpread(element, pageElements, pages, placements) : { id, pages })
     }
   }
-  return { values: result, frameStories, textPaths, items, holders }
+  return { values: result, frames, textPaths, items }
 }
 
 function textVariables(designmap: ParsedPart): IdmlTextVariable[] {

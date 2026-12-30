@@ -270,14 +270,16 @@ the IDML `TextPath`, so it is unique in the document.
 
 A path that cannot be drawn is reported as `TextPath:<cause>` and its story
 keeps flowing as text: `page of flowing text`, `off page`, `threaded` (the story
-also runs through a frame or another path), `hidden`, `hidden layer` (a page no
+also runs through a frame or another path), `hidden layer` (a page no
 story reaches, after the body starts, that shows nothing else is not kept), `no path`, `compound path`,
 `mirrored item`, `scaled item`, `brackets`, `PathEffect:<value>` other than
 rainbow, `PathAlignment:<value>` other than centre on a stroked item,
 `TextAlignment:<value>`, `multiple paragraphs`, and `unsupported content` (a
 table, list, anchored object or forced line break, none of which one line can
 hold). `missing story` names a path whose story the file does not hold, so
-nothing flows for it.
+nothing flows for it. A path on a switched-off item (`Visible="false"`) is
+reported as `TextPath:hidden`, and its story is left out of the document unless
+a shown frame or path also holds it.
 
 A flipped path is drawn the other way, from the same first anchor, with the
 bracket range measured from the other end. A nonzero `PathSpacing` and a
@@ -332,8 +334,10 @@ under `unmappedFeatures.hiddenLayerFrame`. An item switched off by itself
 (`Visible="false"`, its own or a group's) is reported under
 `unmappedFeatures.hiddenItem` and contributes no text and no art, whether it
 sits on a page, on a master or anchored in a story. A story only such items hold
-is left out of the document; one a shown frame also holds stays. A path on such
-an item is also listed as `TextPath:hidden`. The report's `layers` lists every
+is left out of the document; one a shown frame or path also holds stays. A path
+on such an item on a page is also listed as `TextPath:hidden`; on a master page
+it is listed as `TextPath:master page`, like any master path. A file left with
+nothing to import this way is refused as switched off. The report's `layers` lists every
 layer with `visible`, `printable`, its count of page `items` and, for a hidden or
 non-printing one, its `condition`. A file with no condition and no such layer
 declares no conditions, editions or default edition.

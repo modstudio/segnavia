@@ -286,3 +286,18 @@ test('a switched-off item contributes no text, on a page, on a master or anchore
   expect(report.unmappedFeatures['hiddenItem']).toHaveLength(6)
   expect(Object.keys(report.unsupportedElements).sort()).toEqual(['Group', 'Preferences'])
 })
+
+test('a file whose every story is switched off is refused for that, not for having none', async () => {
+  const off = imported({
+    design: layer('l', 'Layer 1', true),
+    pages: [frame('f', 'u', 'l', { extra: 'Visible="false"' })],
+    stories: [story('u', run('text'))],
+  })
+
+  const refused = await off.then(
+    () => '',
+    (error: unknown) => String(error),
+  )
+
+  expect(refused).toContain('switched off; switch on a page item')
+})
