@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { type FontSourceLimits, fontSources } from './catalog-font-source.ts'
 import { closedObject, renderIssuePath } from './closed-object.ts'
 import type { CatalogFontFace } from './font-catalog.ts'
-import { APP_FONT_NAME, FONT_GENERICS, FontDeclarationWeight, type FontSource, type FontWeight } from './fonts.ts'
-import { type FontFetch, responseBytes, urlFontSource } from './url-font-source.ts'
+import { AppFontName, fontWeightRange, FONT_GENERICS, FontDeclarationWeight, type FontSource, type FontWeight } from './fonts.ts'
+import { type FontFetch, fetchBounded, urlFontSource } from './url-font-source.ts'
 
 // Request modern Chromium's variable WOFF2 response from the css2 endpoint.
 export const GOOGLE_FONTS_USER_AGENT =
@@ -27,7 +27,7 @@ function face(block: string): CatalogFontFace & { family: string } {
   const weight = FontDeclarationWeight.parse(parts.length === 1 ? parts[0] : parts)
   const src = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/i.exec(fields.get('src') ?? '')
   const url = src?.[1] ?? src?.[2] ?? src?.[3]
-  if (!url?.startsWith('https://fonts.gstatic.com/') || new URL(url).origin !== 'https://fonts.gstatic.com')
+  if (!url?.startsWith('https://fonts.gstatic.com/'))
     throw new Error('Google Fonts src must use https://fonts.gstatic.com/. Check the stylesheet.')
   if (!family || (style !== 'normal' && style !== 'italic')) throw new Error('Invalid Google Fonts family or style. Check the stylesheet.')
   return { family, style, weight, src: url, format: 'woff2', unicodeRange: fields.get('unicode-range') }
@@ -43,8 +43,13 @@ export function parseFontFaceCss(css: string): (CatalogFontFace & { family: stri
   return faces
 }
 
-function bounds(weight: FontWeight): [number, number] {
-  return typeof weight === 'number' ? [weight, weight] : weight
+function orderedWeightRanges(weights: FontWeight[]) {
+  return weights
+    .flatMap((weight) => {
+      const range = fontWeightRange(weight)
+      return range ? [range] : []
+    })
+    .sort((a, b) => a[0] - b[0])
 }
 
 const Family = closedObject({
@@ -58,16 +63,17 @@ const Family = closedObject({
     .min(1)
     .default([400])
     .refine((weights) => {
-      const sorted = weights.map(bounds).sort((a, b) => a[0] - b[0])
+      const sorted = orderedWeightRanges(weights)
       return sorted.every(([min], index) => index === 0 || min > (sorted[index - 1]?.[1] ?? 0))
     }, 'use distinct weights and non-touching ranges'),
   styles: z
     .array(z.enum(['normal', 'italic']))
     .min(1)
-    .default(['normal']),
+    .default(['normal'])
+    .refine((styles) => new Set(styles).size === styles.length, 'use distinct styles'),
   generic: z.enum(FONT_GENERICS).optional(),
 })
-const Families = z.record(z.string().regex(APP_FONT_NAME), Family)
+const Families = z.record(AppFontName, Family)
 
 export interface GoogleFontSourceOptions {
   families: z.input<typeof Families>
@@ -78,11 +84,8 @@ export interface GoogleFontSourceOptions {
 
 function cssUrl(endpoint: string | URL, entry: z.output<typeof Family>): URL {
   const url = new URL(endpoint)
-  const weights = entry.weights
-    .map(bounds)
-    .sort((a, b) => a[0] - b[0])
-    .map(([min, max]) => (min === max ? String(min) : `${String(min)}..${String(max)}`))
-  const axes = [...new Set(entry.styles)]
+  const weights = orderedWeightRanges(entry.weights).map(([min, max]) => (min === max ? String(min) : `${String(min)}..${String(max)}`))
+  const axes = [...entry.styles]
     .sort()
     .reverse()
     .flatMap((style) => weights.map((weight) => `${style === 'italic' ? '1' : '0'},${weight}`))
@@ -92,17 +95,14 @@ function cssUrl(endpoint: string | URL, entry: z.output<typeof Family>): URL {
 }
 
 async function stylesheet(url: URL, fetchCss: FontFetch, signal: AbortSignal) {
-  const controller = new AbortController()
-  const response = await fetchCss(url, {
-    signal: AbortSignal.any([signal, controller.signal]),
-    headers: { 'User-Agent': GOOGLE_FONTS_USER_AGENT },
-  })
-  if (!response.ok)
-    throw new Error(`Google Fonts stylesheet returned status ${String(response.status)}. Check the family and css endpoint.`)
-  const bytes = await responseBytes(response, CSS_LIMIT, () => {
-    controller.abort()
-    return stylesheetLimit()
-  })
+  const bytes = await fetchBounded(
+    fetchCss,
+    url,
+    { signal, headers: { 'User-Agent': GOOGLE_FONTS_USER_AGENT } },
+    CSS_LIMIT,
+    (status) => new Error(`Google Fonts stylesheet returned status ${String(status)}. Check the family and css endpoint.`),
+    stylesheetLimit,
+  )
   return parseFontFaceCss(new TextDecoder().decode(bytes))
 }
 

@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test'
 import { fontSources } from './catalog-font-source.ts'
-import { FontManifest } from './fonts.ts'
 import { googleFontSource, parseFontFaceCss } from './google-fonts.ts'
 
 const css = await Bun.file(new URL('./heebo.css.txt', import.meta.url)).text()
@@ -37,14 +36,13 @@ test('refuses foreign URLs and one over either stylesheet cap', () => {
   expect(() => parseFontFaceCss(`${padded} `)).toThrow(/256 KiB/)
 })
 
-test('a manifest app font receives all subsets from the host once', async () => {
-  const manifest = FontManifest.parse({ body: { faces: [{ weight: [100, 900] }] } })
+test('an app font receives all subsets from the host once', async () => {
   const calls: string[] = []
   const agents: (string | null)[] = []
   const responses = [css, ...ranges.map(() => 'wOF2')]
   const source = fontSources(
     googleFontSource({
-      families: { body: { family: 'Heebo', weights: [[100, 900]] } },
+      families: { body: { family: 'Heebo', weights: [[100, 900]], generic: 'serif' } },
       async fetch(input, init) {
         calls.push(address(input))
         agents.push(new Headers(init?.headers).get('User-Agent'))
@@ -53,10 +51,10 @@ test('a manifest app font receives all subsets from the host once', async () => 
     }),
   )
   expect(await source.font('missing', { signal })).toBeUndefined()
-  const name = Object.keys(manifest).join('')
-  const font = await source.font(name, { signal })
+  const font = await source.font('body', { signal })
+  expect(font?.generic).toBe('serif')
   expect(font?.faces.map((face) => face.unicodeRange)).toEqual(ranges)
-  expect(await source.font(name, { signal })).toBe(font)
+  expect(await source.font('body', { signal })).toBe(font)
   expect(new URL(calls.slice(0, 1).join('')).searchParams.get('family')).toBe('Heebo:ital,wght@0,100..900')
   expect(agents[0]).toBe('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36')
   expect(calls.slice(1)).toEqual(parseFontFaceCss(css).map((face) => face.src))
@@ -64,12 +62,12 @@ test('a manifest app font receives all subsets from the host once', async () => 
 
 test('orders italic and normal combinations and reports stylesheet status', async () => {
   const source = googleFontSource({
-    families: { body: { family: 'Open Sans', weights: [700, 400], styles: ['italic', 'normal'] } },
+    families: { body: { family: 'Open Sans', weights: [700, [500, 600], 400], styles: ['italic', 'normal'] } },
     async fetch(input) {
       const url = new URL(address(input))
       expect(url.origin + url.pathname).toBe('https://fonts.googleapis.com/css2')
       expect(url.searchParams.get('display')).toBe('swap')
-      expect(url.searchParams.get('family')).toBe('Open Sans:ital,wght@0,400;0,700;1,400;1,700')
+      expect(url.searchParams.get('family')).toBe('Open Sans:ital,wght@0,400;0,500..600;0,700;1,400;1,500..600;1,700')
       return new Response(null, { status: 503 })
     },
   })
@@ -78,9 +76,19 @@ test('orders italic and normal combinations and reports stylesheet status', asyn
 })
 
 test('bounds the streamed stylesheet and counts every subset against the family limit', async () => {
-  const oversized = googleFontSource({ families, fetch: async () => new Response(' '.repeat(256 * 1024 + 1)) })
+  let cancelled = false
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(256 * 1024 + 1))
+    },
+    cancel() {
+      cancelled = true
+    },
+  })
+  const oversized = googleFontSource({ families, fetch: async () => new Response(stream) })
   const overflow: unknown = await oversized.font('body', { signal }).catch((error: unknown) => error)
   expect(message(overflow)).toMatch(/256 KiB/)
+  expect(cancelled).toBe(true)
   const responses = [css, ...ranges.map(() => 'wOF2')]
   const source = googleFontSource({
     families,
@@ -91,6 +99,7 @@ test('bounds the streamed stylesheet and counts every subset against the family 
   expect(message(failure)).toMatch(/fontSource.bytes/)
 })
 
-test('invalid weights name the app font and field', () => {
+test('invalid weights and styles name the app font and field', () => {
   expect(() => googleFontSource({ families: { body: { family: 'Heebo', weights: [[100, 900], 400] } } })).toThrow(/body.weights/)
+  expect(() => googleFontSource({ families: { body: { family: 'Heebo', styles: ['italic', 'italic'] } } })).toThrow(/body.styles/)
 })

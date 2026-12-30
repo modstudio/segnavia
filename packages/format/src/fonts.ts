@@ -5,7 +5,7 @@ import { type FontCoverageGap, fontCoverageGaps } from './font-coverage.ts'
 export const APP_FONT_NAME = /^[a-z0-9-]+$/
 export const APP_FONT_NAME_MESSAGE = 'app font names are lowercase letters, digits and hyphens'
 
-const AppFontName = z.string().min(1).regex(APP_FONT_NAME, APP_FONT_NAME_MESSAGE)
+export const AppFontName = z.string().min(1).regex(APP_FONT_NAME, APP_FONT_NAME_MESSAGE)
 export const FONT_GENERICS = ['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui'] as const
 export type FontGeneric = (typeof FONT_GENERICS)[number]
 
