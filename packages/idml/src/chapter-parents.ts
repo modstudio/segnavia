@@ -75,7 +75,9 @@ export function chapterParents(
   const hidden = first.page.showMasterItems === false
   const opener = mapping.parentFor(first.page.appliedMaster, firstRole, first.page.id, hidden)
   mapping.visibility.judge(first.page, opener)
-  const selected: Record<PageRole, string> = { recto: BOOK_PARENT_NAMES.recto, verso: BOOK_PARENT_NAMES.verso }
+  // A reflowed page can take a face no InDesign page of the story had, so that face starts from the first page's master.
+  const unpaged = (role: PageRole) => mapping.parentFor(first.page.appliedMaster, role, first.page.id, false)
+  const selected: Record<PageRole, string> = { recto: unpaged('recto'), verso: unpaged('verso') }
   for (const role of ['recto', 'verso'] as const) {
     const candidates = uses.slice(1).filter((entry) => roleFor(entry.page, rtl, entry.ordinal) === role)
     const common = commonParent(candidates, role, mapping)

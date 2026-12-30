@@ -43,7 +43,7 @@ test('reports a mixed-master chapter as structured data and breaks ties by page 
     { when: { blank: true }, parent: 'segnavia:blank' },
     { when: { position: 'sectionFirst' }, parent: 'a-recto' },
     { when: { face: 'verso' }, parent: 'a-verso' },
-    { parent: 'segnavia:recto' },
+    { parent: 'a-recto' },
   ])
   expect(report.data().mixedMasterChapters).toEqual([{ chapter: 'body', side: 'verso', masters: ['a', 'b'], chosen: 'a' }])
 })
