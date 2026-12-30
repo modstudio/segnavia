@@ -1,5 +1,24 @@
 # @segnavia/frame
 
+## 0.70.0
+
+### Patch Changes
+
+- e4e7a1c: A marked edition now keeps passages excluded by a marked condition and
+  exposes their names in `data-segnavia-marked-except`. Hosts can print the
+  condition's optional `exceptLabel` using `data-segnavia-label-except`.
+- 45d544b: The printed-pages viewer no longer scrolls sideways onto a blank paper when
+  pages are shown one at a time.
+- Updated dependencies [e953746]
+- Updated dependencies [e953746]
+- Updated dependencies [5d60d75]
+- Updated dependencies [5d60d75]
+- Updated dependencies [206a5b7]
+- Updated dependencies [e4e7a1c]
+  - @segnavia/format@0.70.0
+  - @segnavia/html@0.70.0
+  - @segnavia/layout@0.70.0
+
 ## 0.69.12
 
 ### Patch Changes
