@@ -1445,17 +1445,19 @@ direction:
   page's `dir`.
 - **Multilingual paragraphs** take direction from the block's `dir`, then its
   `lang`, then the document's declared direction or language, falling back to
-  left to right. A paragraph style opts in with `languages`, a map of language
+  left to right. A paragraph or character style opts in with `languages`, a map of language
   tags to required `fontFamily` stacks or tokens. Each entry can set
-  `sizeAdjust` (a percentage of paragraph size, default 100), `fontWeight`,
+  `sizeAdjust` (a percentage of the inherited size, default 100), `fontWeight`,
   `fontStyle`, `letterSpacing` and `color`. With `basedOn`, a child replaces
   each matching entry in full and inherits other tags and `surroundingMarks`.
   Each tag must resolve through `Intl.Locale` maximization to a distinct
   Unicode script. Languages sharing a script need author markup.
 - **Phrase isolation** runs on render HTML for screen and print using the
-  merged brand and document styles. A block wearing `segnavia-style-<name>`
+  merged brand and document styles. A block or a stretch wearing a multilingual character style
   gets one isolated `lang` and `dir` span per run of matching letters, except
-  for the block's own language script. Combining marks and intervening
+  for its base language script. An inline stretch uses its nearest language
+  or the document language and keeps its direction. A nested multilingual
+  style ends the enclosing run and controls its own phrases. Combining marks and intervening
   spaces, digits and punctuation travel with the run. `surroundingMarks`
   defaults to `base`. With `phrase`, adjacent paired quotes and brackets
   travel with it too. Sentence punctuation stays outside. Inline formatting

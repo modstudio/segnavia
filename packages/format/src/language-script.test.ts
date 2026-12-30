@@ -24,9 +24,12 @@ test('Document accepts language settings and requires a font for every entry', (
   expect(() => parse({ sizeAdjust: 90 })).toThrow(/fontFamily/)
 })
 
-test('only paragraph styles can name languages and each script must be distinct', () => {
+test('both text style kinds require distinct scripts', () => {
   const paragraph = { kind: 'paragraph', languages: { he } }
-  expect(() => TextStyle.parse({ ...paragraph, kind: 'character' })).toThrow(/paragraph/)
+  const character = { ...paragraph, kind: 'character', surroundingMarks: 'phrase' }
+  expect(TextStyle.parse(character)).toEqual(character)
+  const conflict = (kind: 'paragraph' | 'character') => TextStyle.safeParse({ kind, languages: { he, yi: he } }).error?.message
+  expect(conflict('character')).toBe(conflict('paragraph'))
   expect(() => TextStyle.parse({ ...paragraph, languages: { zz: he } })).toThrow(/script/)
   expect(() => TextStyle.parse({ ...paragraph, languages: { he, yi: he } })).toThrow(/Hebr/)
   expect(() =>

@@ -162,3 +162,34 @@ test('book lowering carries a delivery through the view without storing its labe
   expect(view.html).not.toContain('data-segnavia-delivery-label')
   expect(applyLanguageStyles(view.html, view)).toContain('<span data-segnavia-delivery-label lang="he" dir="rtl">בשקט:</span> Words.')
 })
+
+const characters = StyleSheet.parse({
+  textStyles: {
+    accent: { kind: 'character', languages: { he: { fontFamily: ['Accent'] }, en: { fontFamily: ['Outer'] } }, surroundingMarks: 'phrase' },
+    inner: { kind: 'character', basedOn: 'accent', languages: { en: { fontFamily: ['English'] } } },
+  },
+})
+
+test('character phrases use the stretch language and stop the enclosing paragraph run', () => {
+  const stretch = '<span class="segnavia-style-inner">'
+  const input = `${stretch}Read (שלום)</span>`
+  const expected = `${stretch}Read <span lang="he" dir="rtl" data-segnavia-language="inner:he">(שלום)</span></span>`
+  expect(applyLanguageStyles(`<p>${input}</p>`, { style: characters, lang: 'en' })).toBe(`<p>${expected}</p>`)
+  expect(applyLanguageStyles(`${open} lang="en">א${input}ב</p>`, { brand, style: characters })).toBe(
+    `${open} lang="en" dir="ltr">${hebrew}א</span>${expected}${hebrew}ב</span></p>`,
+  )
+  expect(JSON.stringify(compileStyleSheet({ document: characters }))).toContain(
+    '[data-segnavia-language=\\"inner:he\\"]{unicode-bidi:isolate;font-size:100%;font-family:Accent',
+  )
+})
+
+test('nested character styles isolate once and skip authored language subtrees', () => {
+  const input =
+    '<p lang="he"><span class="segnavia-style-accent">א<span class="segnavia-style-inner">hello שלום</span>' +
+    '<em lang="en"><span class="segnavia-style-inner">hello שלום</span></em></span></p>'
+  expect(applyLanguageStyles(input, { style: characters })).toBe(
+    '<p lang="he"><span class="segnavia-style-accent">א<span class="segnavia-style-inner">' +
+      '<span lang="en" dir="ltr" data-segnavia-language="inner:en">hello</span> שלום</span>' +
+      '<em lang="en" dir="ltr" data-segnavia-language="accent:en"><span class="segnavia-style-inner">hello שלום</span></em></span></p>',
+  )
+})

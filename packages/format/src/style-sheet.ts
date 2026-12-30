@@ -196,11 +196,6 @@ export const TEXT_STYLE_PROPERTIES = {
 } as const satisfies Record<TextStyleProperty, TextStylePropertyFact>
 
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
-  for (const field of ['languages', 'surroundingMarks'] as const) {
-    if (style.kind === 'character' && style[field] !== undefined) {
-      ctx.addIssue({ code: 'custom', path: [field], message: 'use a paragraph style or remove this field to clear this refusal' })
-    }
-  }
   const conflict = languageConflict(style.languages ?? {})
   if (conflict) ctx.addIssue({ code: 'custom', path: ['languages', conflict.tag], message: conflict.message })
   for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
