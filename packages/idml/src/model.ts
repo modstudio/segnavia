@@ -16,6 +16,7 @@ import {
 } from './placements.ts'
 import { refusal } from './refusal.ts'
 import { type IdmlReportData, ReportCollector } from './report.ts'
+import { parseSections } from './section-parse.ts'
 import { parseStories } from './story-model.ts'
 import { parseStyles, parseSwatches } from './styles.ts'
 import type {
@@ -80,16 +81,6 @@ function page(element: Element): IdmlPage {
     stories: [],
     side: 'single',
   }
-}
-
-function sections(document: ParsedPart): IdmlSection[] {
-  return document.all.flatMap((element) => {
-    if (localName(element.name) !== 'Section') return []
-    const id = attribute(element, 'Self')
-    const pageStart = attribute(element, 'PageStart')
-    if (!id || !pageStart) return []
-    return [{ id, name: attribute(element, 'Name') ?? id, pageStart }]
-  })
 }
 
 function assignSides(pageElements: Element[], pages: IdmlPage[]): void {
@@ -283,7 +274,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
       margin: readMargin(margin),
     },
     spreads: spreadResult.values,
-    sections: sections(designmap),
+    sections: parseSections(designmap),
     masterSpreads: masterResult.values as IdmlMasterSpread[],
     stories,
     anchoredFrames: parseAnchoredFrames(stories, styles),

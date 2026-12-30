@@ -36,6 +36,16 @@ export interface IdmlWorkaround {
   became: IdmlWorkaroundResult
 }
 
+/** Why a section's numbering did not carry over as the file has it. */
+export type IdmlSectionNumberingReason = 'style' | 'prefix' | 'restart' | 'insideChapter' | 'noChapterStart' | 'partOpener' | 'unknownPage'
+
+export interface IdmlSectionNumberingIssue {
+  section: string
+  /** The page the section starts on. */
+  page: string
+  reason: IdmlSectionNumberingReason
+}
+
 export interface IdmlReportData {
   unsupportedElements: Record<string, number>
   unsupportedStyleProperties: Record<string, number>
@@ -55,6 +65,7 @@ export interface IdmlReportData {
   styleNames: Record<string, string[]>
   styleInheritance: Record<string, string[]>
   workarounds: IdmlWorkaround[]
+  sectionNumbering: IdmlSectionNumberingIssue[]
 }
 
 const BUCKET_NAMES = {
@@ -87,6 +98,7 @@ export class ReportCollector {
   readonly strippedAssetContent = new Map<string, string[]>()
   readonly versoOpenings = new Map<string, string[]>()
   readonly mixedMasterChapters: IdmlMixedMasterChapter[]
+  readonly sectionNumbering: IdmlSectionNumberingIssue[]
   readonly unmappedFeatures = new Map<string, string[]>()
   readonly styleNames = new Map<string, string[]>()
   readonly styleInheritance = new Map<string, string[]>()
@@ -117,6 +129,7 @@ export class ReportCollector {
 
   constructor(seed?: Partial<IdmlReportData>) {
     this.mixedMasterChapters = [...(seed?.mixedMasterChapters ?? [])]
+    this.sectionNumbering = [...(seed?.sectionNumbering ?? [])]
     for (const name of Object.keys(BUCKET_NAMES) as BucketKey[]) {
       for (const [key, count] of Object.entries(seed?.[name] ?? {})) this.buckets[name].set(key, count)
     }
@@ -250,6 +263,7 @@ export class ReportCollector {
       unmappedFonts: [...this.unmappedFonts.values()],
       links: [...this.links.values()],
       mixedMasterChapters: [...this.mixedMasterChapters],
+      sectionNumbering: [...this.sectionNumbering],
       unmappedFeatures: sortedNames(this.unmappedFeatures),
       styleNames: Object.fromEntries(
         [...this.styleNames].sort(([a], [b]) => a.localeCompare(b)).map(([name, styles]) => [name, [...styles]]),

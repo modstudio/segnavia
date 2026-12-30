@@ -2,6 +2,7 @@ import {
   Document,
   type DocumentInput,
   defaultNewId,
+  defaultPageNumbering,
   MM_PER_PT,
   type ParentPage,
   type ParentRules,
@@ -10,8 +11,9 @@ import {
 } from '@segnavia/format'
 import { findActiveContent, parseDocument } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
+import { chapterEntries, entryNodes, entryStories, type ImportedChapter } from './chapter-entries.ts'
 import { chapterOpenings } from './chapter-openings.ts'
-import { chapterParents, openingPage, storyPageUses } from './chapter-parents.ts'
+import { chapterParents, openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { orderedStories } from './chapter-stories.ts'
 import type { IdmlConversion } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
@@ -22,6 +24,7 @@ import { mapOpeners } from './openers.ts'
 import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
 import { ReportCollector } from './report.ts'
+import { sectionNumbering } from './section-numbering.ts'
 import { type StoryHtmlResult, storyHtml } from './stories.ts'
 import { LIST_CSS } from './story-workarounds.ts'
 import { StyleMapper } from './styles.ts'
@@ -84,15 +87,7 @@ export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: 
   if (active.length > 0) throw refusal(`the imported document contains active content (${active.join(', ')})`, 'remove that active content')
 }
 
-interface ImportedChapter {
-  story: string
-  title: string
-  html: string
-  parentRules?: ParentRules
-}
-
 type StyleSheetParts = ReturnType<StyleMapper['sheet']>
-type DocumentChild = DocumentInput['children'][number]
 
 function importedChapter(
   { story, mapped }: { story: IdmlStory; mapped: StoryHtmlResult },
@@ -112,41 +107,45 @@ function importedChapter(
   }
 }
 
-function chapterSection(chapter: ImportedChapter, newId: () => string): DocumentChild {
-  return {
-    type: 'section',
-    id: newId(),
-    title: chapter.title,
-    ...(chapter.parentRules ? { parentRules: chapter.parentRules } : {}),
-    children: [{ type: 'flow', html: chapter.html }],
-  }
+interface BookChildrenInput {
+  model: IdmlModel
+  chapters: ImportedChapter[]
+  storyPages: Map<string, PageUse[]>
+  language: string | undefined
+  report: ReportCollector
+  newId: () => string
+  conversion?: IdmlConversion | undefined
 }
 
-function partBody(chapters: ImportedChapter[], conversion: IdmlConversion, newId: () => string): DocumentChild[] {
-  const marker = conversion.answers.parts
-  if ('none' in marker) return chapters.map((chapter) => chapterSection(chapter, newId))
-  const byStory = new Map(chapters.map((chapter) => [chapter.story, chapter]))
-  const body: DocumentChild[] = conversion.parts.leadingStories
-    .flatMap((story) => byStory.get(story) ?? [])
-    .map((chapter) => chapterSection(chapter, newId))
-  for (const [index, part] of conversion.parts.parts.entries()) {
-    const runChapters = part.stories.flatMap((story) => byStory.get(story) ?? [])
-    const openerStories = new Set(part.openerStories)
-    const chapterStories = new Set(part.chapterStories)
-    const opener = runChapters.filter((chapter) => openerStories.has(chapter.story))
-    const children = runChapters.filter((chapter) => chapterStories.has(chapter.story)).map((chapter) => chapterSection(chapter, newId))
-    body.push({
-      type: 'part',
-      id: newId(),
-      name: `part-${index + 1}`,
-      contents: true,
-      ...(part.title ? { title: part.title } : {}),
-      ...(opener.length > 0 ? { html: opener.map((chapter) => chapter.html).join('') } : {}),
-      ...(opener[0]?.parentRules ? { parentRules: opener[0].parentRules } : {}),
-      children,
-    })
+// The divisions and restarts the file's sections ask for, with the entries they fall on.
+function bookChildren({
+  model,
+  chapters,
+  storyPages,
+  language,
+  report,
+  newId,
+  conversion,
+}: BookChildrenInput): Pick<DocumentInput, 'numbering' | 'children'> {
+  const entries = chapterEntries(chapters, conversion)
+  const plan = sectionNumbering({
+    sections: model.sections ?? [],
+    pageIds: model.spreads.flatMap((spread) => spread.pages.map((page) => page.id)),
+    entries: entries.map((entry) =>
+      entryStories(entry).map((flow) => ({ ...flow, pages: (storyPages.get(flow.story) ?? []).map((use) => use.ordinal) })),
+    ),
+    defaultSystem: defaultPageNumbering(language),
+  })
+  report.sectionNumbering.push(...plan.issues)
+  const nodes = entryNodes(entries, plan.restarts, newId)
+  const front = nodes.slice(0, plan.frontEntries)
+  return {
+    ...(plan.numbering ? { numbering: plan.numbering } : {}),
+    children: [
+      ...(front.length > 0 ? [{ type: 'division' as const, name: 'front' as const, children: front }] : []),
+      { type: 'division', name: 'body', children: nodes.slice(plan.frontEntries) },
+    ],
   }
-  return body
 }
 
 export function modelToDocument(
@@ -228,7 +227,7 @@ export function modelToDocument(
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)
   const columnGap = bodyColumnGap(model, stories, report)
-  const body = conversion ? partBody(chapters, conversion, newId) : chapters.map((chapter) => chapterSection(chapter, newId))
+  const book = bookChildren({ model, chapters, storyPages, language: bookLanguage, report, newId, conversion })
   return Document.parse(
     {
       type: 'document',
@@ -246,7 +245,7 @@ export function modelToDocument(
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),
       headTemplates: [...usedHeadTemplates.values()].map((template) => ({ type: 'headTemplate' as const, ...template })),
-      children: [{ type: 'division', name: 'body', children: body }],
+      ...book,
     },
     { newId },
   )
