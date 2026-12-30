@@ -1,15 +1,16 @@
 import { documentPages, openingPage, storyPageUses } from './chapter-parents.ts'
 import { bodyStories } from './chapter-stories.ts'
 import { ConditionMapper } from './conditions.ts'
-import { readAnswers } from './conversion-answers.ts'
+import { type AnswerCandidates, readAnswers } from './conversion-answers.ts'
 import type { IdmlAnswers, IdmlFindings, IdmlInspection, IdmlPartMarker } from './conversion-types.ts'
+import { type DirectionStyle, usedDirectionStyles } from './directions.ts'
 import { idmlFindings } from './findings.ts'
 import type { IdmlModel } from './model.ts'
 import { hasOpenerArt } from './opener-art.ts'
 import { NO_OPENERS, type OpenerRequest } from './opener-section.ts'
 import { type OpenerPlan, planOpeners } from './openers.ts'
 import { type PartModelStories, partModel, type ResolvedPartModel, type StoryFirstPage } from './part-runs.ts'
-import { idmlQuestions, openerQuestions } from './questions.ts'
+import { directionQuestions, idmlQuestions, openerQuestions } from './questions.ts'
 import { refusal } from './refusal.ts'
 import { ReportCollector } from './report.ts'
 
@@ -29,6 +30,8 @@ interface ConversionFacts {
   openerPlan: OpenerPlan
   /** The pages where a chapter opens with art. */
   openerPages: string[]
+  /** The styles the text uses that may mark directions. */
+  usedStyles: DirectionStyle[]
 }
 
 /** What the conversion asks of the opening pages. */
@@ -77,18 +80,24 @@ function conversionFacts(model: IdmlModel): ConversionFacts {
     storyModel: { universe: stories.map((story) => story.id), claimed: openerPlan.claimed },
     openerPlan,
     openerPages: openerArtPages(model, openerPlan),
+    usedStyles: usedDirectionStyles(model),
   }
+}
+
+function answerCandidates({ openerPages, usedStyles }: ConversionFacts): AnswerCandidates {
+  return { openerPages, directionStyles: usedStyles.map((style) => style.name) }
 }
 
 export function inspectModel(model: IdmlModel, value: unknown = {}): IdmlInspection {
   const facts = conversionFacts(model)
-  const answers = readAnswers(facts.findings, value, facts.openerPages)
+  const answers = readAnswers(facts.findings, value, answerCandidates(facts))
   if (answers.parts && answers.titles && 'list' in answers.titles) {
     const resolved = partModel(facts.findings, facts.storyFirstPages, answers.parts, answers.titles, facts.storyModel)
     validateTitleCount(resolved, answers.titles.list.length)
   }
   const questions = idmlQuestions(facts.findings, facts.storyFirstPages, answers, facts.storyModel)
-  return { findings: facts.findings, questions: [...questions, ...openerQuestions(facts.openerPages, answers)] }
+  const optional = [...openerQuestions(facts.openerPages, answers), ...directionQuestions(facts.usedStyles, answers)]
+  return { findings: facts.findings, questions: [...questions, ...optional] }
 }
 
 function validateTitleCount(parts: ResolvedPartModel, supplied: number): void {
@@ -102,7 +111,7 @@ function validateTitleCount(parts: ResolvedPartModel, supplied: number): void {
 
 export function conversionFor(model: IdmlModel, value: unknown = {}): IdmlConversion {
   const facts = conversionFacts(model)
-  const answers = readAnswers(facts.findings, value, facts.openerPages)
+  const answers = readAnswers(facts.findings, value, answerCandidates(facts))
   const resolved = answers.parts
     ? partModel(facts.findings, facts.storyFirstPages, answers.parts, answers.titles, facts.storyModel)
     : undefined

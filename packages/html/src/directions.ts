@@ -113,7 +113,8 @@ function arrange(parent: ParentNode, declarations: Map<string, Declaration>, sou
   for (const node of parent.children) {
     if (isTag(node) && node.attribs['data-segnavia-direction-set'] === undefined) {
       arrange(node, declarations, source, columns)
-      if (directionBlock(node, declarations, source)) {
+      // A block is decorated either way, and collected into a set only where sets are arranged.
+      if (directionBlock(node, declarations, source) && source.layout.arrangement === 'columns') {
         items.push(node)
         continue
       }

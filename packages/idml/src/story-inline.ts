@@ -1,6 +1,7 @@
 // The inline nodes one token becomes: styled text, or page furniture.
 import { headTemplatePlacement, type TextDirection } from '@segnavia/format'
 import { Element, Text } from 'domhandler'
+import { type DirectionMarks, runDirection } from './directions.ts'
 import type { ReportCollector } from './report.ts'
 import { rangeAttributes, type StoryToken } from './story-tokens.ts'
 import type { StyleMapper } from './styles.ts'
@@ -21,7 +22,12 @@ function textNodes(value: string): (Text | Element)[] {
   return result
 }
 
-export function contentNodes(token: StoryToken, styles: StyleMapper, direction: TextDirection): (Text | Element)[] {
+export function contentNodes(
+  token: StoryToken,
+  styles: StyleMapper,
+  direction: TextDirection,
+  directions?: DirectionMarks,
+): (Text | Element)[] {
   const character = token.character
   const characterAttributes = rangeAttributes(character)
   const characterStyle = characterAttributes.AppliedCharacterStyle
@@ -30,7 +36,10 @@ export function contentNodes(token: StoryToken, styles: StyleMapper, direction: 
   const localClass = styles.overrideClass(characterAttributes, characterBase, direction, character?.location ?? token.location)
   const nodes = textNodes(token.text ?? '')
   const classValue = classes(styleClass, localClass)
-  return classValue ? [new Element('span', { class: classValue }, nodes)] : nodes
+  const dir = runDirection(characterAttributes, token.text ?? '', direction)
+  const mark = directions?.attributes(characterStyle, 'character', nodes, dir)
+  if (!classValue && !mark) return nodes
+  return [new Element('span', { ...(classValue ? { class: classValue } : {}), ...mark }, nodes)]
 }
 
 export function matchedVariable(character: IdmlTextNode | undefined, variables: IdmlTextVariable[]): IdmlTextVariable | undefined {

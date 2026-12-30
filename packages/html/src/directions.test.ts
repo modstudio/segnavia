@@ -21,7 +21,11 @@ function rendered(document: Document) {
 }
 
 test('validates declarations and role references at parse', () => {
-  expect(Document.parse({ ...input(''), directionLayout: {} }).directionLayout).toEqual({ columns: 3, centerWhenSingle: true })
+  expect(Document.parse({ ...input(''), directionLayout: {} }).directionLayout).toEqual({
+    arrangement: 'columns',
+    columns: 3,
+    centerWhenSingle: true,
+  })
   expect(() => Document.parse(input(item('other', 'x')))).toThrow('Undeclared direction type')
   expect(() => Document.parse(input('<p data-segnavia-role="other">x</p>'))).toThrow('Unknown role')
   expect(() => Document.parse({ ...input(''), directionLayout: { columns: 7 } })).toThrow()
@@ -88,4 +92,12 @@ test('balances excess types in declaration order and allows centering to be disa
   expect(nodes.filter((node) => node.name === 'p').map((node) => node.attribs['data-segnavia-type'])).toEqual(['do', 'thought', 'action'])
   const single = rendered(Document.parse({ ...input(item('do', 'one')), directionLayout: { centerWhenSingle: false } }))
   expect(single[0]?.attribs['style']).toBeUndefined()
+})
+
+test('leaves marked directions where they are in a flow arrangement', () => {
+  const html = item('do', 'one') + item('thought', 'two') + '<p>between</p>' + item('do', 'three')
+  const nodes = rendered(Document.parse({ ...input(html), directionLayout: { arrangement: 'flow' } }))
+  expect(nodes.map((node) => node.name).filter((name) => name !== 'bdi')).toEqual(['p', 'p', 'p', 'p'])
+  expect(nodes.map((node) => node.attribs['style']).filter(Boolean)).toEqual([])
+  expect(nodes[0]?.attribs['class']).toBe('segnavia-style-detail')
 })

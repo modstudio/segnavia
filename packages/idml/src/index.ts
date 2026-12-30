@@ -33,6 +33,7 @@ export type {
   IdmlAnswers,
   IdmlAssetMap,
   IdmlCandidate,
+  IdmlDirectionsAnswer,
   IdmlFindingPage,
   IdmlFindings,
   IdmlFont,

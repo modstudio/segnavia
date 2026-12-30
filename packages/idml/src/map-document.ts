@@ -17,6 +17,7 @@ import { openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { bodyStories } from './chapter-stories.ts'
 import { type ConditionMapper, conditionedHtml, documentConditions } from './conditions.ts'
 import { type IdmlConversion, openerRequest } from './conversion.ts'
+import { DirectionMarks } from './directions.ts'
 import { FontMapper } from './fonts.ts'
 import { importedChapters } from './imported-chapters.ts'
 import { logicalMargin } from './margins.ts'
@@ -148,6 +149,17 @@ function placedPages({ model, mapped, storyPages, masters, report, conditions, n
   return { openers, emitted, ownPages: own.pages }
 }
 
+// What reads the file's styles, and the marks for those the host named as directions.
+function styleMappers(model: IdmlModel, report: ReportCollector, { font }: IdmlImportOptions, conversion: IdmlConversion | undefined) {
+  const bookDirection = model.preferences.binding === 'right-to-left' ? 'rtl' : 'ltr'
+  const fonts = new FontMapper(model.fonts ?? [], font, report)
+  const styles = new StyleMapper(model.styles ?? [], model.swatches ?? [], report, bookDirection, fonts)
+  const tableStyles = new TableStyleMapper(model.styles ?? [], model.swatches ?? [], report, (css) => styles.cssOverrideClass(css))
+  const named = conversion?.answers.directions?.styles
+  const directions = named && new DirectionMarks(model.styles ?? [], named, styles)
+  return { fonts, styles, tableStyles, directions }
+}
+
 export function modelToDocument(
   model: IdmlModel,
   report = new ReportCollector(model.report),
@@ -157,9 +169,7 @@ export function modelToDocument(
   const newId = options.newId ?? defaultNewId
   const preferences = model.preferences
   const bookDirection = preferences.binding === 'right-to-left' ? 'rtl' : 'ltr'
-  const fonts = new FontMapper(model.fonts ?? [], options.font, report)
-  const styles = new StyleMapper(model.styles ?? [], model.swatches ?? [], report, bookDirection, fonts)
-  const tableStyles = new TableStyleMapper(model.styles ?? [], model.swatches ?? [], report, (css) => styles.cssOverrideClass(css))
+  const { fonts, styles, tableStyles, directions } = styleMappers(model, report, options, conversion)
   const matchedVariables = matchVariables(model.textVariables ?? [], report)
   const bookLanguage = styles.rootLanguage()
   const storyPages = storyPageUses(model)
@@ -174,6 +184,7 @@ export function modelToDocument(
     const result = storyHtml({ ...story, textVariables: matchedVariables, master }, styles, report, bookDirection, bookLanguage, {
       tableStyles,
       conditions,
+      directions,
       inlineParagraphs: depth > 0,
       title: marks(story.id),
       anchored: (location, direction): string | undefined => {
@@ -232,6 +243,7 @@ export function modelToDocument(
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
       style: importedStyle(tableStyles.css(), styles.sheet(), extraCss(masters.css, mapped), fonts),
       ...conditions.definitions(),
+      ...directions?.fields(),
       rectoOpenings,
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),

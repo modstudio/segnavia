@@ -5,6 +5,7 @@ export type {
   IdmlAnswer,
   IdmlAnswers,
   IdmlCandidate,
+  IdmlDirectionsAnswer,
   IdmlFindingPage,
   IdmlFindings,
   IdmlInspection,

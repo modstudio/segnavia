@@ -11,8 +11,10 @@ import type { OpenerMapping } from './openers.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
 
-// Variables and conditions are declared on the whole document, so a chapter's own parse must not read them.
-const DECLARED = ['data-variable', CONDITION_ATTRIBUTE].map((name) => name.slice('data-'.length)).join('|')
+// Variables, conditions and direction types are declared on the whole document, so a chapter's own parse must not read them.
+const DECLARED = ['data-variable', CONDITION_ATTRIBUTE, 'data-segnavia-role', 'data-segnavia-type']
+  .map((name) => name.slice('data-'.length))
+  .join('|')
 const DECLARED_ELSEWHERE = new RegExp(`\\bdata-(${DECLARED})=`, 'g')
 const DEFERRED = new RegExp(`\\bdata-idml-(${DECLARED})=`, 'g')
 
