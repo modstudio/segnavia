@@ -41,13 +41,14 @@ test('a manifest app font receives all subsets from the host once', async () => 
   const manifest = FontManifest.parse({ body: { faces: [{ weight: [100, 900] }] } })
   const calls: string[] = []
   const agents: (string | null)[] = []
+  const responses = [css, ...ranges.map(() => 'wOF2')]
   const source = fontSources(
     googleFontSource({
       families: { body: { family: 'Heebo', weights: [[100, 900]] } },
       async fetch(input, init) {
         calls.push(address(input))
         agents.push(new Headers(init?.headers).get('User-Agent'))
-        return new Response(calls.length === 1 ? css : 'wOF2')
+        return new Response(responses.shift())
       },
     }),
   )

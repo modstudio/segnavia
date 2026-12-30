@@ -141,7 +141,7 @@ export function googleFontSource(options: GoogleFontSourceOptions): FontSource {
   if (!result.success) {
     const issue = result.error.issues[0]
     throw new Error(
-      `Google Fonts families.${renderIssuePath(issue?.path ?? [])}: ${issue?.message ?? 'invalid configuration'}. Correct the family configuration.`,
+      `Google Fonts families.${renderIssuePath(issue?.path ?? [])}: ${issue?.message ?? 'invalid configuration'}. Correct the entry.`,
     )
   }
   return fontSources(...Object.entries(result.data).map(([name, entry]) => familySource(name, entry, options)))
