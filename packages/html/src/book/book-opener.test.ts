@@ -53,10 +53,12 @@ test('opener paragraphs use their own direction in an English book and carry the
         html: '<p>Text</p>',
         opener: { kavana: 'כוונה', description: 'תיאור' },
       },
+      { title: 'Mixed', html: '<p>Text</p>', opener: { kavana: 'כוונה', description: 'Description' } },
     ],
   })
   const { html } = bookDocument(book)
   expect(html).toContain('<h1 dir="ltr" class="segnavia-style-heading">קידוש</h1>')
   expect(html).toContain('<p class="segnavia-kavana segnavia-style-intent" dir="rtl">כוונה</p>')
   expect(html).toContain('<p class="segnavia-opener-description segnavia-style-caption" dir="rtl">תיאור</p>')
+  expect(html).toContain('<p class="segnavia-opener-description segnavia-style-caption" dir="ltr">Description</p>')
 })
