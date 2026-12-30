@@ -10,6 +10,9 @@ function unresolved(id: string, location: string, use: SwatchUse, report: Report
   return use === 'fill' ? 'currentColor' : undefined
 }
 
+/** Whether a colour reference names no colour. */
+export const paintsNothing = (id: string): boolean => id === 'None' || id.endsWith('/None')
+
 export function resolveSwatchColor(
   id: string | undefined,
   swatches: IdmlSwatch[],
@@ -18,7 +21,7 @@ export function resolveSwatchColor(
   use: SwatchUse,
   property = 'FillColor',
 ): string | undefined {
-  if (!id || id.endsWith('/None') || id === 'None') return use === 'fill' ? 'none' : undefined
+  if (!id || paintsNothing(id)) return use === 'fill' ? 'none' : undefined
   if (id.endsWith('/Black') || id === 'Black') return '#000'
   if (id.endsWith('/Paper') || id === 'Paper') return '#fff'
   const swatch = swatches.find((value) => value.id === id || value.name === id)

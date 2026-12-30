@@ -1,6 +1,6 @@
 // A story as its sequence of paragraphs and tables.
 import type { ReportCollector } from './report.ts'
-import { type StoryToken, showsNothing, storyTokens } from './story-tokens.ts'
+import { paragraphRanges, type StoryToken, showsNothing, storyTokens } from './story-tokens.ts'
 import type { IdmlTextNode } from './types.ts'
 
 export interface ParagraphBlock {
@@ -23,11 +23,6 @@ export interface TableBlock {
 }
 
 export type StoryBlock = ParagraphBlock | TableBlock
-
-function paragraphRanges(node: IdmlTextNode): IdmlTextNode[] {
-  if (node.name === 'ParagraphStyleRange') return [node]
-  return node.name === 'Story' || node.name === 'XMLElement' ? node.children.flatMap(paragraphRanges) : []
-}
 
 function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[] {
   const output: StoryBlock[] = []

@@ -36,6 +36,7 @@ import type {
   IdmlStory,
   IdmlStyle,
   IdmlSwatch,
+  IdmlTextPath,
   IdmlTextVariable,
 } from './types.ts'
 import { reportUnmappedFeatures } from './unmapped-features.ts'
@@ -143,10 +144,11 @@ function masterSpread(element: Element, pageElements: Element[], pages: IdmlPage
     if (type === 'TextFrame' && frameIds.has(id)) return []
     return [{ type, id }]
   })
+  const basedOn = attribute(element, 'BasedOn')
   return {
     id: attribute(element, 'Self') ?? base,
     name,
-    ...(attribute(element, 'BasedOn') ? { basedOn: attribute(element, 'BasedOn') } : {}),
+    ...(basedOn ? { basedOn } : {}),
     ...(boolAttribute(element, 'ShowMasterItems', true) ? {} : { showMasterItems: false }),
     pages: pages.map((value, index) => ({
       ...value,
@@ -184,9 +186,10 @@ function spreads(
   orderedNames: string[],
   report: ReportCollector,
   framePreferences: FramePreferenceIndex,
-): { values: (IdmlSpread | IdmlMasterSpread)[]; frameStories: Set<string>; items: IdmlPageItem[] } {
+) {
   const result: (IdmlSpread | IdmlMasterSpread)[] = []
   const frameStories = new Set<string>()
+  const textPaths: IdmlTextPath[] = []
   const items: IdmlPageItem[] = []
   const byName = new Map(parts.map((part) => [part.name, part]))
   const named = new Set(orderedNames)
@@ -208,11 +211,12 @@ function spreads(
       const placements = spreadPlacements(element, name)
       for (const story of placeStories(placements.frames, pageElements, pages, report, framePreferences)) frameStories.add(story)
       attachPlacements(placements, pageElements, pages, report)
+      textPaths.push(...placements.textPaths)
       items.push(...placements.items)
       result.push(kind === 'MasterSpread' ? masterSpread(element, pageElements, pages, placements) : { id, pages })
     }
   }
-  return { values: result, frameStories, items }
+  return { values: result, frameStories, textPaths, items }
 }
 
 function textVariables(designmap: ParsedPart): IdmlTextVariable[] {
@@ -252,6 +256,12 @@ function layered(
   return { sections: parseSections(designmap), conditional: parseConditional(parts), items: [...body, ...master] }
 }
 
+// A master's path text is page furniture like its frames' text, so it never flows as a chapter.
+function masterOnlyStories(master: { frameStories: Set<string>; textPaths: IdmlTextPath[] }, body: Set<string>): string[] {
+  const held = new Set([...master.frameStories, ...master.textPaths.map((path) => path.story)])
+  return [...held].filter((story) => !body.has(story))
+}
+
 export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS): IdmlModel {
   const parts = parseParts(entries, limits)
   const designmap = parts.find((part) => part.name === 'designmap.xml')
@@ -270,7 +280,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
   const framePreferences = new FramePreferenceIndex()
   const spreadResult = spreads(parts, 'Spread', spreadSources(designmap, 'Spread'), report, framePreferences)
   const masterResult = spreads(parts, 'MasterSpread', spreadSources(designmap, 'MasterSpread'), report, new FramePreferenceIndex())
-  const masterStoryIds = [...masterResult.frameStories].filter((story) => !spreadResult.frameStories.has(story))
+  const masterStoryIds = masterOnlyStories(masterResult, spreadResult.frameStories)
   const stories = parseStories(parts, framePreferences, report)
   const styles = parts.flatMap((part) =>
     part.name.endsWith('/Styles.xml') || part.name === 'Resources/Styles.xml' ? parseStyles(part.all, part.name) : [],

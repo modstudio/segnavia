@@ -4,7 +4,16 @@ import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
 import type { SectionOpener } from './opener-art.ts'
 import { NO_OPENERS, type OpenerRequest, openedChapter } from './opener-section.ts'
-import { type AssetResolver, drawnArt, drawnLinks, layerHeld, type PlacedArtContext } from './placed-art.ts'
+import {
+  type AssetResolver,
+  drawnArt,
+  drawnLinks,
+  drawnPaths,
+  layerHeld,
+  type PathDrawing,
+  type PathDrawings,
+  type PlacedArtContext,
+} from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
@@ -81,17 +90,25 @@ interface OpenerOptions {
   planned?: OpenerPlan | undefined
   conditions?: ConditionMapper | undefined
   requested?: OpenerRequest | undefined
+  paths?: PathDrawings | undefined
 }
 
-function titleBlock(
-  model: IdmlModel,
-  use: PageUse,
-  headers: PositionedHeader[],
-  masters: MasterMapping,
-  content: PlacedArtContext,
-): string {
-  const page = use.page
+interface TitleBlockItems {
+  page: Pick<IdmlPage, 'art' | 'links'>
+  headers: PositionedHeader[]
+  paths: readonly PathDrawing[]
+}
+
+interface TitleBlockContext {
+  model: IdmlModel
+  use: PageUse
+  masters: MasterMapping
+  content: PlacedArtContext
+}
+
+function titleBlock({ page, headers, paths }: TitleBlockItems, { model, use, masters, content }: TitleBlockContext): string {
   const itemBounds = [
+    ...paths.map((item) => item.bounds),
     ...(page.art ?? []).map((item) => item.bounds),
     ...headers.map((item) => item.frame.bounds),
     ...(page.links ?? []).map((item) => item.bounds),
@@ -102,7 +119,7 @@ function titleBlock(
   const style = (bounds: IdmlBounds) =>
     positionedBoxStyle(bounds, {
       pageWidth: model.preferences.pageWidth,
-      margin: masters.marginFor(page, use.ordinal),
+      margin: masters.marginFor(use.page, use.ordinal),
       rtl: model.preferences.binding === 'right-to-left',
       blockOrigin: top,
       unit: 'pt',
@@ -110,7 +127,12 @@ function titleBlock(
   const headerBoxes = headers.map((header) =>
     layerHeld(`<div style="${style(header.frame.bounds)}">${header.html}</div>`, header.frame.layer, content.conditions),
   )
-  const children = [...drawnArt(page, style, content), ...headerBoxes, ...drawnLinks(page, style, content)]
+  const children = [
+    ...drawnArt({ ...use.page, art: page.art ?? [] }, style, content),
+    ...drawnPaths(paths, style, content),
+    ...headerBoxes,
+    ...drawnLinks({ ...use.page, links: page.links ?? [] }, style, content),
+  ]
   return `<div class="idml-title-block" style="position:relative;inline-size:100%;block-size:${formatRoundedNumber(bottom - top)}pt">${children.join('')}</div>`
 }
 
@@ -181,7 +203,7 @@ export function mapOpeners(
   pages: Map<string, PageUse[]>,
   masters: MasterMapping,
   report: ReportCollector,
-  { resolve = () => undefined, planned, conditions, requested = NO_OPENERS }: OpenerOptions = {},
+  { resolve = () => undefined, planned, conditions, requested = NO_OPENERS, paths }: OpenerOptions = {},
 ): OpenerMapping {
   const first = new Map([...pages].flatMap(([story, uses]) => (uses[0] ? [[story, uses[0]] as const] : [])))
   const framePages = storyFramePages(model)
@@ -205,7 +227,12 @@ export function mapOpeners(
     const headers = claimHeaders(page, flow, new Set(), framePages, byId).filter((header) => claimed.has(header.frame.story))
     const content = { swatches: model.swatches ?? [], report, resolve, conditions }
     const chapter = openedChapter(model, { page, flow, headers: fromTop(headers) }, requested, content)
-    const html = chapter ? chapter.lead : titleBlock(model, use, headers, masters, content)
+    const drawings = paths?.get(page) ?? []
+    const context = { model, use, masters, content }
+    // An opener takes the page's art; type on a path stays text, so it leads the chapter beside it.
+    const html = chapter
+      ? chapter.lead + titleBlock({ page: {}, headers: [], paths: drawings }, context)
+      : titleBlock({ page, headers, paths: drawings }, context)
     if (html || chapter) {
       consumedPages.add(page)
       leads.set(flow.story.id, { html, text: chapter?.text ?? flow.mapped.html, ...(chapter ? { opener: chapter.opener } : {}) })

@@ -7,7 +7,16 @@ import type { ConditionMapper } from './conditions.ts'
 import { identified } from './imported-chapters.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
-import { type AssetResolver, drawnArt, drawnLinks, type PlacedArtContext, reportUnfilled, showsArt } from './placed-art.ts'
+import {
+  type AssetResolver,
+  drawnArt,
+  drawnLinks,
+  drawnPaths,
+  type PathDrawings,
+  type PlacedArtContext,
+  reportUnfilled,
+  showsArt,
+} from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
 import { bodyStartPage } from './section-numbering.ts'
@@ -23,6 +32,7 @@ interface ArtPageContext {
   conditions: ConditionMapper
   resolve: AssetResolver
   newId: () => string
+  paths?: PathDrawings | undefined
 }
 
 function insideFlow(ordinal: number, flows: readonly string[], storyPages: Map<string, PageUse[]>): boolean {
@@ -46,17 +56,32 @@ function pageHtml(page: IdmlPage, content: PlacedArtContext, model: IdmlModel): 
   const unanswered = (link: IdmlLinkPlacement) => {
     content.report.add(content.report.unsupportedElements, 'link', link.location)
   }
-  const children = [...drawnArt(page, style, content), ...drawnLinks(page, style, content, unanswered)]
+  const children = [
+    ...drawnArt(page, style, content),
+    ...drawnPaths(content.paths?.get(page) ?? [], style, content),
+    ...drawnLinks(page, style, content, unanswered),
+  ]
   if (children.length === 0) return ''
   const size = `position:relative;inline-size:100%;block-size:${formatRoundedNumber(pageHeight)}pt`
   return `<div class="idml-art-page" style="${size}">${children.join('')}</div>`
 }
 
+/** A page no story reaches, which no flowing chapter runs through. */
+export function unreached(page: IdmlPage, ordinal: number, flows: readonly string[], storyPages: Map<string, PageUse[]>): boolean {
+  return page.stories.length === 0 && !insideFlow(ordinal, flows, storyPages)
+}
+
 // A page is kept for the art it shows, or for lying ahead of the body.
-function keptPages({ model, flows, storyPages, conditions }: ArtPageContext): [number, IdmlPage][] {
+export function keptPages({
+  model,
+  flows,
+  storyPages,
+  conditions,
+  paths,
+}: Pick<ArtPageContext, 'model' | 'flows' | 'storyPages' | 'conditions' | 'paths'>): [number, IdmlPage][] {
   const body = documentPages(model)
-  const free = [...body.entries()].filter(([ordinal, page]) => page.stories.length === 0 && !insideFlow(ordinal, flows, storyPages))
-  const shown = new Set(free.filter(([, page]) => showsArt(page, conditions)).map(([ordinal]) => ordinal))
+  const free = [...body.entries()].filter(([ordinal, page]) => unreached(page, ordinal, flows, storyPages))
+  const shown = new Set(free.filter(([, page]) => showsArt(page, conditions, paths)).map(([ordinal]) => ordinal))
   const flowPages = [...flows.flatMap((story) => (storyPages.get(story) ?? []).map((use) => use.ordinal)), ...shown]
   const start = bodyStartPage({ sections: model.sections ?? [], pages: body, flowPages })
   return free.filter(([ordinal]) => shown.has(ordinal) || ordinal < start)
@@ -65,7 +90,7 @@ function keptPages({ model, flows, storyPages, conditions }: ArtPageContext): [n
 export function artPages(context: ArtPageContext): { pages: ImportedPage[]; consumed: IdmlPage[] } {
   const { model, masters, report, conditions, resolve, newId } = context
   const rtl = model.preferences.binding === 'right-to-left'
-  const content = { swatches: model.swatches ?? [], report, resolve, conditions }
+  const content = { swatches: model.swatches ?? [], report, resolve, conditions, paths: context.paths }
   const kept = keptPages(context)
   const pages = kept.map(([ordinal, page]): ImportedPage => {
     const parent = pageParent(page, roleFor(page, rtl, ordinal), masters)

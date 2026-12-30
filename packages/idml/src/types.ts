@@ -51,6 +51,8 @@ export interface IdmlImportOptions {
 }
 
 export type IdmlPoint = [number, number]
+/** An affine transform, in the order `ItemTransform` writes its six numbers. */
+export type IdmlMatrix = [number, number, number, number, number, number]
 export interface IdmlBounds {
   left: number
   top: number
@@ -89,6 +91,21 @@ export interface IdmlLinkPlacement {
 export interface IdmlUnmappedPlacement {
   layer?: string
   name: string
+  location: string
+}
+
+/** Type on a path: the story a page item's outline carries. */
+export interface IdmlTextPath extends ItemState {
+  id: string
+  story: string
+  /** The `TextPath` element's own attributes. */
+  settings: Record<string, string>
+  /** The host item's outline and its bounds, where it has one. */
+  paths: IdmlPolygon['paths']
+  bounds?: IdmlBounds
+  strokeWeight: number
+  /** What the item's transform does to text set on it. */
+  transform: 'rigid' | 'mirrored' | 'scaled'
   location: string
 }
 
@@ -197,6 +214,7 @@ export interface IdmlPage {
   art?: IdmlArtPlacement[]
   links?: IdmlLinkPlacement[]
   unmapped?: IdmlUnmappedPlacement[]
+  textPaths?: IdmlTextPath[]
 }
 export interface IdmlSection {
   id: string
