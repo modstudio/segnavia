@@ -44,7 +44,8 @@ test('composes shaded paragraph box values in local overrides', () => {
   expect(css).toContain(`.${spacing}{margin-block-start:5.9pt`)
   expect(css).toContain('padding-inline-start:14.2pt;padding-inline-end:20.3pt')
   expect(clipped).toBeDefined()
-  expect(report.data().unsupportedOverrideProperties).toEqual({ ParagraphShadingClipToFrame: 1 })
+  // The offset and clipping overrides change a painted setting; the spacing one moves the box only.
+  expect(report.data().unsupportedOverrideProperties).toEqual({ MergeConsecutiveParaBorders: 2, ParagraphShadingClipToFrame: 1 })
 })
 
 test('turns paragraph shading on and off in local overrides', () => {

@@ -2,9 +2,12 @@ import {
   type Dimension,
   type FontManifest,
   flattenTextStyle,
+  isPaddingSides,
   type MergedStyleSheet,
   type Motif,
   mergeStyleSheets,
+  PADDING_CSS_PROPERTIES,
+  PADDING_SIDES,
   type PageGeometry,
   type StyleOrigin,
   type StyleSheet,
@@ -93,6 +96,14 @@ function borderCss(border: NonNullable<TextStyle['border']>): string {
   return declarations.join(';')
 }
 
+function paddingCss(padding: NonNullable<TextStyle['padding']>): string {
+  if (!isPaddingSides(padding)) return `padding:${styleValue('padding', padding) ?? '0'}`
+  const sides = PADDING_SIDES.map(
+    (side) => `${PADDING_CSS_PROPERTIES[side]}:${styleValue('padding', padding[side] ?? { value: 0, unit: 'pt' }) ?? '0'}`,
+  )
+  return sides.join(';')
+}
+
 function widthCss(style: Partial<TextStyle>): string {
   if (style.boxWidth === 'column') return 'inline-size:auto'
   const start = style.textAlign === 'center' || style.textAlign === 'end' ? 'auto' : '0'
@@ -110,6 +121,10 @@ function declarationsFor(style: Partial<TextStyle>): string {
     if (value === undefined) continue
     if (property === 'border' && style.border) {
       declarations.push(borderCss(style.border))
+      continue
+    }
+    if (property === 'padding' && style.padding) {
+      declarations.push(paddingCss(style.padding))
       continue
     }
     if (property === 'boxWidth') continue

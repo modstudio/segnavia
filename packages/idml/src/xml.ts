@@ -58,6 +58,15 @@ export function propertyElements(element: Element): Element[] {
   return holder?.children.filter(isTag) ?? []
 }
 
+export function enabled(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === 'true'
+}
+
+/** Whether a value states off, which an unstated one does not. */
+export function disabled(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === 'false'
+}
+
 export function idmlDirection(value: string | undefined): TextDirection | undefined {
   const normalized = value?.toLowerCase()
   if (normalized?.includes('righttoleft')) return 'rtl'

@@ -8,19 +8,19 @@ import {
   TextStyle,
   type TextStyleKind,
 } from '@segnavia/format'
+import { boxProperties } from './style-mappings.ts'
+import { BOX_FIELDS, dimension, type Field } from './text-style-box-fields.ts'
 
-interface Field {
-  /** The IDML properties that decide this declaration. */
-  sources: readonly string[]
-  /** The field's value, or undefined when it cannot say exactly what the declaration says. */
-  read: (css: string) => unknown
-}
-
-function dimension(css: string): { value: number; unit: 'pt' | 'em' } | undefined {
-  const match = /^(-?[\d.]+)(pt|em)$/.exec(css)
-  const value = Number(match?.[1])
-  const unit = match?.[2] === 'em' ? 'em' : 'pt'
-  return match && `${String(value)}${unit}` === css ? { value, unit } : undefined
+/** A field that says one declaration. */
+function single(property: string, sources: readonly string[], read: (css: string) => unknown): Field {
+  return {
+    sources,
+    read: (declarations) => {
+      const css = declarations.get(property)
+      const value = css === undefined ? undefined : read(css)
+      return value === undefined ? undefined : { value, properties: [property] }
+    },
+  }
 }
 
 function number(css: string): number | undefined {
@@ -33,34 +33,35 @@ function oneOf<Value extends string>(values: readonly Value[]): (css: string) =>
 
 const FACE = ['AppliedFont', 'FontStyle']
 
+function spacing(side: 'Before' | 'After', edge: 'Top' | 'Bottom'): string[] {
+  const box = [...boxProperties('paragraph-shading'), ...boxProperties('paragraph-border')]
+  return [`Space${side}`, ...box.filter((name) => new RegExp(`(On|${edge}Offset)$`).test(name))]
+}
+
+function simple(name: keyof typeof TEXT_STYLE_PROPERTIES, sources: readonly string[], read: (css: string) => unknown): Field {
+  return single(TEXT_STYLE_PROPERTIES[name].cssProperty, sources, read)
+}
+
 // `font-family` has no entry because an imported family is a font variable, and
 // no `keepWithNext` entry is needed because it compiles to another declaration.
 const FIELDS: Partial<Record<keyof typeof TEXT_STYLE_PROPERTIES, Field>> = {
-  fontSize: { sources: ['PointSize'], read: dimension },
-  lineHeight: { sources: ['Leading', 'AutoLeading'], read: (css) => number(css) ?? dimension(css) },
-  letterSpacing: { sources: ['Tracking'], read: dimension },
-  indent: { sources: ['FirstLineIndent'], read: dimension },
-  spaceBefore: { sources: ['SpaceBefore', 'ParagraphShadingOn', 'ParagraphShadingTopOffset'], read: dimension },
-  spaceAfter: { sources: ['SpaceAfter', 'ParagraphShadingOn', 'ParagraphShadingBottomOffset'], read: dimension },
-  fontWeight: {
-    sources: FACE,
-    read: (css) => (/^[1-9]00$/.test(css) ? Number(css) : undefined),
-  },
-  fontStyle: { sources: FACE, read: oneOf(['normal', 'italic']) },
-  color: { sources: ['FillColor'], read: (css) => HexColor.safeParse(css).data },
-  textAlign: { sources: ['Justification'], read: oneOf(['start', 'end', 'center', 'justify']) },
-  composer: { sources: ['Composer'], read: oneOf(COMPOSER_VALUES) },
-  wordSpacing: {
-    sources: ['MinimumWordSpacing', 'DesiredWordSpacing', 'MaximumWordSpacing'],
-    read: (css) => {
-      const spacing = parseWordSpacing(css)
-      return spacing && serializeWordSpacing(spacing) === css ? spacing : undefined
-    },
-  },
-  hyphenate: {
-    sources: ['Hyphenation'],
-    read: (css) => (css === 'true' || css === 'false' ? css === 'true' : undefined),
-  },
+  ...BOX_FIELDS,
+  fontSize: simple('fontSize', ['PointSize'], dimension),
+  lineHeight: simple('lineHeight', ['Leading', 'AutoLeading'], (css) => number(css) ?? dimension(css)),
+  letterSpacing: simple('letterSpacing', ['Tracking'], dimension),
+  indent: simple('indent', ['FirstLineIndent'], dimension),
+  spaceBefore: simple('spaceBefore', spacing('Before', 'Top'), dimension),
+  spaceAfter: simple('spaceAfter', spacing('After', 'Bottom'), dimension),
+  fontWeight: simple('fontWeight', FACE, (css) => (/^[1-9]00$/.test(css) ? Number(css) : undefined)),
+  fontStyle: simple('fontStyle', FACE, oneOf(['normal', 'italic'])),
+  color: simple('color', ['FillColor'], (css) => HexColor.safeParse(css).data),
+  textAlign: simple('textAlign', ['Justification'], oneOf(['start', 'end', 'center', 'justify'])),
+  composer: simple('composer', ['Composer'], oneOf(COMPOSER_VALUES)),
+  wordSpacing: simple('wordSpacing', ['MinimumWordSpacing', 'DesiredWordSpacing', 'MaximumWordSpacing'], (css) => {
+    const parsed = parseWordSpacing(css)
+    return parsed && serializeWordSpacing(parsed) === css ? parsed : undefined
+  }),
+  hyphenate: simple('hyphenate', ['Hyphenation'], (css) => (css === 'true' || css === 'false' ? css === 'true' : undefined)),
 }
 
 export interface StyleFacts {
@@ -83,19 +84,22 @@ interface Entry {
   facts: StyleFacts
   values: Map<string, string>
   children: Entry[]
-  held: Map<string, string>
+  /** By field name, the declarations that field of the text style says. */
+  held: Map<string, Map<string, string>>
 }
 
 const sets = (entry: Entry, field: Field): boolean => field.sources.some((source) => entry.facts.own.has(source))
 
 // A child cannot remove what `basedOn` gives it, so a field is held only when
-// every descendant declares the property, and those inheriting it say the same.
-function holdsFor(entry: Entry, field: Field, property: string, expected: string | undefined): boolean {
+// every descendant declares its properties, and those inheriting it say the same.
+function holdsFor(entry: Entry, field: Field, properties: readonly string[], expected: Entry | undefined): boolean {
   return entry.children.every((child) => {
-    const value = child.values.get(property)
-    const inherited = expected !== undefined && !sets(child, field)
-    if (value === undefined || (inherited && value !== expected)) return false
-    return holdsFor(child, field, property, inherited ? expected : undefined)
+    const inherited = sets(child, field) ? undefined : expected
+    const declared = properties.every((property) => {
+      const value = child.values.get(property)
+      return value !== undefined && (!inherited || value === inherited.values.get(property))
+    })
+    return declared && holdsFor(child, field, properties, inherited)
   })
 }
 
@@ -104,12 +108,11 @@ function textStyle(entry: Entry): TextStyle {
   const fields: Record<string, unknown> = {}
   for (const [name, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
     const field = Object.entries(FIELDS).find(([candidate]) => candidate === name)?.[1]
-    const css = entry.values.get(fact.cssProperty)
-    if (!field || css === undefined || !fact.kinds.some((allowed) => allowed === kind) || !sets(entry, field)) continue
-    const value = field.read(css)
-    if (value === undefined || !holdsFor(entry, field, fact.cssProperty, css)) continue
-    fields[name] = value
-    entry.held.set(fact.cssProperty, css)
+    if (!field || !fact.kinds.some((allowed) => allowed === kind) || !sets(entry, field)) continue
+    const read = field.read(entry.values)
+    if (!read || !holdsFor(entry, field, read.properties, entry)) continue
+    fields[name] = read.value
+    entry.held.set(name, new Map(read.properties.map((property) => [property, entry.values.get(property) ?? ''])))
   }
   return TextStyle.parse({ kind, ...(basedOn === undefined ? {} : { basedOn }), ...fields })
 }
@@ -128,12 +131,14 @@ export function splitStyles(styles: readonly StyleFacts[]): Map<string, SplitSty
   const parentOf = (entry: Entry) => (entry.facts.basedOn === undefined ? undefined : entries.get(entry.facts.basedOn))
   for (const entry of entries.values()) parentOf(entry)?.children.push(entry)
   const textStyles = new Map([...entries].map(([name, entry]) => [name, textStyle(entry)]))
-  const heldValue = (entry: Entry | undefined, property: string): string | undefined =>
-    entry && (entry.held.get(property) ?? heldValue(parentOf(entry), property))
+  // A child's own field replaces its parent's whole, as the compiled chain does.
+  const heldFields = (entry: Entry | undefined): Map<string, Map<string, string>> =>
+    new Map<string, Map<string, string>>(entry ? [...heldFields(parentOf(entry)), ...entry.held] : [])
   return new Map(
     [...entries].map(([name, entry]) => {
+      const held = new Map([...heldFields(entry).values()].flatMap((declarations) => [...declarations]))
       const css = [...entry.values]
-        .filter(([property, value]) => heldValue(entry, property) !== value)
+        .filter(([property, value]) => held.get(property) !== value)
         .map(([property, value]) => `${property}:${value}`)
       return [name, { textStyle: textStyles.get(name) ?? textStyle(entry), css }]
     }),

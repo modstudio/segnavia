@@ -58,6 +58,22 @@ const DimensionValue = z.union([TokenReference, Dimension])
 const BoxSize = DimensionValue.refine((size) => !('value' in size) || size.value >= 0, {
   error: 'box sizes cannot be negative; use zero or a positive value to clear this refusal',
 })
+export const PADDING_SIDES = ['blockStart', 'blockEnd', 'inlineStart', 'inlineEnd'] as const
+/** The CSS property that carries each side's padding. */
+export const PADDING_CSS_PROPERTIES = {
+  blockStart: 'padding-block-start',
+  blockEnd: 'padding-block-end',
+  inlineStart: 'padding-inline-start',
+  inlineEnd: 'padding-inline-end',
+} as const satisfies Record<(typeof PADDING_SIDES)[number], string>
+// A side left out has no padding.
+const PaddingSides = closedObject({
+  blockStart: BoxSize.optional(),
+  blockEnd: BoxSize.optional(),
+  inlineStart: BoxSize.optional(),
+  inlineEnd: BoxSize.optional(),
+})
+export type PaddingSides = z.infer<typeof PaddingSides>
 const WordSpacingPercentage = z.number().refine((value) => validWordSpacing({ minimum: value, desired: value, maximum: value }), {
   error:
     'word spacing percentages must be from 0 to 1000 with no more than two decimal places; ' +
@@ -74,6 +90,11 @@ export const WordSpacing = WordSpacingShape.refine((value) => validWordSpacing(v
     'put the three percentages in order from minimum to maximum to clear this refusal',
 })
 export type WordSpacing = z.infer<typeof WordSpacing>
+
+/** Whether a padding names its sides rather than one size for all four. */
+export function isPaddingSides(padding: NonNullable<TextStyle['padding']>): padding is PaddingSides {
+  return !('token' in padding) && !('value' in padding)
+}
 
 export function validWordSpacing(value: { minimum: number; desired: number; maximum: number }): boolean {
   const percentages = [value.minimum, value.desired, value.maximum]
@@ -112,7 +133,7 @@ const TextProperties = {
     width: BoxSize,
     radius: BoxSize.optional(),
   }).optional(),
-  padding: BoxSize.optional(),
+  padding: z.union([BoxSize, PaddingSides]).optional(),
   boxWidth: z.enum(['column', 'text']).optional(),
   letterSpacing: DimensionValue.optional(),
   textAlign: z.enum(['start', 'end', 'center', 'justify']).optional(),

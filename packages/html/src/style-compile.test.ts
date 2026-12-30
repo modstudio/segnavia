@@ -241,3 +241,19 @@ test('removes joined edges after the brand and document styles that draw them', 
   expect(edges).toBeGreaterThan(css.indexOf('.segnavia-style-held{'))
   expect(edges).toBeGreaterThan(css.indexOf('.segnavia-style-own{'))
 })
+
+test('lowers padding named per side, with a token and a side left out', () => {
+  const css = compiled(
+    {},
+    {
+      tokens: { dimensions: { edge: { value: 2, unit: 'pt' } } },
+      textStyles: {
+        boxed: { kind: 'paragraph', padding: { blockStart: { token: 'edge' }, inlineEnd: { value: 3, unit: 'pt' } } },
+      },
+    },
+  ).join('')
+  expect(css).toContain(
+    '.segnavia-style-boxed{padding-block-start:var(--segnavia-size-edge);padding-block-end:0pt;' +
+      'padding-inline-start:0pt;padding-inline-end:3pt}',
+  )
+})

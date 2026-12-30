@@ -7,6 +7,7 @@ import { parseDocument } from 'htmlparser2'
 import type { ConditionMapper } from './conditions.ts'
 import type { DirectionMarks } from './directions.ts'
 import { TITLE_MARK } from './opener-title.ts'
+import { textWidthBox } from './paragraph-border.ts'
 import type { ReportCollector } from './report.ts'
 import { type ParagraphBlock, storyBlocks } from './story-blocks.ts'
 import { conditioned, paragraphConditions, type TokenConditions, tokenConditions } from './story-conditions.ts'
@@ -170,7 +171,8 @@ function paragraphNode(
   )
   const className = classes(paragraphClass, overrideClass)
   if (className) htmlAttributes.class = className
-  if (resolvedDirection !== bookDirection) htmlAttributes.dir = resolvedDirection
+  // A box that fits its text reads the direction off the paragraph itself.
+  if (resolvedDirection !== bookDirection || textWidthBox({ ...flattened, ...attributes })) htmlAttributes['dir'] = resolvedDirection
   if (language && language !== bookLanguage) htmlAttributes.lang = language
   applyColumns(
     htmlAttributes,

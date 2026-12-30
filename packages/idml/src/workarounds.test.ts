@@ -101,7 +101,8 @@ async function imported(fixture: Fixture) {
   const section = body?.type === 'division' ? body.children[0] : undefined
   const flow = section?.type === 'section' ? section.children[0] : undefined
   const html = flow?.type === 'flow' ? flow.html : ''
-  return { html: html.replace(/ (?:data-segnavia-)?id="[^"]*"/g, ''), css: document.style?.css ?? '', report }
+  const textStyles = document.style?.textStyles ?? {}
+  return { html: html.replace(/ (?:data-segnavia-)?id="[^"]*"/g, ''), css: document.style?.css ?? '', textStyles, report }
 }
 
 const found = (report: Awaited<ReturnType<typeof importStory>>['report']) =>
@@ -237,14 +238,14 @@ test('a single ordinary tab is not a pattern', async () => {
 })
 
 test('column span and shading still reach the styled paragraph', async () => {
-  const { html, css } = await imported({
+  const { html, textStyles } = await imported({
     story: `${range(run('<Content>Wide</Content><Br/>'), 'Wide')}${range(run('<Content>Narrow</Content>'))}`,
     framePreference: '<TextFramePreference TextColumnCount="2"/>',
   })
 
   expect(/<p class="segnavia-style-wide[^>]*>/.exec(html)?.[0]).not.toContain('data-columns')
   expect(/<p class="segnavia-style-body[^>]*>/.exec(html)?.[0]).toContain('data-columns="2"')
-  expect(css).toMatch(/\.segnavia-style-wide\{[^}]*background-color:/)
+  expect(textStyles['wide']?.shading).toBe('#cccccc')
 })
 
 test('folio and running-head frames and a master override are reported', async () => {
