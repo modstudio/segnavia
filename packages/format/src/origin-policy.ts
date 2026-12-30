@@ -33,6 +33,7 @@ export type AssetRefusalReason =
   | 'unversioned-script'
   | 'scripts-off'
   | 'unreadable-srcset'
+  | 'removed-markup'
 
 export interface AssetRefusal {
   url: string

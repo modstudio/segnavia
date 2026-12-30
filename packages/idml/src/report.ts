@@ -91,7 +91,7 @@ const BUCKET_NAMES = {
 } as const
 
 type BucketKey = keyof typeof BUCKET_NAMES
-const KEYED_RECORD_NAMES = ['strippedAssetContent', 'unknownConditions', 'versoOpenings'] as const
+const KEYED_RECORD_NAMES = ['unknownConditions', 'versoOpenings'] as const
 type KeyedRecordName = (typeof KEYED_RECORD_NAMES)[number]
 
 export function fontUseKey(appliedFont: string, fontStyle: string | undefined): string {
@@ -158,7 +158,14 @@ export class ReportCollector {
     for (const [fault, names] of Object.entries(seed?.styleInheritance ?? {})) {
       for (const name of names) this.styleFault(fault, name)
     }
+    this.seedStrippedAssets(seed?.strippedAssetContent)
     this.seedKeyedRecords(seed)
+  }
+
+  private seedStrippedAssets(records: Record<string, string[]> = {}): void {
+    for (const [uri, findings] of Object.entries(records)) {
+      for (const finding of findings) this.strippedAsset(uri, finding)
+    }
   }
 
   private seedKeyedRecords(seed?: Partial<IdmlReportData>): void {
@@ -279,6 +286,7 @@ export class ReportCollector {
     return {
       ...buckets,
       ...keyedRecords,
+      strippedAssetContent: Object.fromEntries([...this.strippedAssetContent].sort(([a], [b]) => a.localeCompare(b))),
       locations: Object.fromEntries([...this.locations].sort(([a], [b]) => a.localeCompare(b))),
       fonts: [...this.fonts.values()],
       unmappedFonts: [...this.unmappedFonts.values()],

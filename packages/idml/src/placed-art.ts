@@ -1,7 +1,7 @@
 // Draws a page's art and linked files where the file places them.
-import { findActiveContent, type SanitizeOptions, sanitize } from '@segnavia/html'
+import { assetRefusalText } from '@segnavia/format'
+import { findActiveContent, type SanitizeOptions, sanitizeNamingImages } from '@segnavia/html'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
-import { droppedImageAddresses } from './dropped-images.ts'
 import type { ReportCollector } from './report.ts'
 import { artSvg } from './svg-path.ts'
 import { paintsNothing } from './swatch-color.ts'
@@ -24,10 +24,16 @@ export function assetResolver(asset: IdmlAssetMap | undefined, report: ReportCol
 
 // The clean markup, with everything taken out of it recorded under the linked URI.
 function reportedClean(uri: string, markup: string, report: ReportCollector, options: SanitizeOptions): string {
-  const clean = sanitize(markup, options)
-  for (const finding of findActiveContent(markup, options)) report.strippedAsset(uri, finding)
-  for (const address of droppedImageAddresses(markup, clean, options)) report.strippedAsset(uri, `dropped image address ${address}`)
-  return clean
+  const { html, imageRefusals } = sanitizeNamingImages(markup, options)
+  const findings = findActiveContent(markup, options)
+  for (const finding of findings) report.strippedAsset(uri, finding)
+  for (const refusal of imageRefusals) {
+    const text = assetRefusalText(refusal)
+    if (findings.some((finding) => finding.includes(text))) continue
+    // Not every message quotes its address, so it leads where it is missing.
+    report.strippedAsset(uri, text.includes(refusal.url) ? text : `${refusal.url}: ${text}`)
+  }
+  return html
 }
 
 export interface PlacedArtContext {

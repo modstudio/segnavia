@@ -120,6 +120,7 @@ export {
 } from './document-day-context.ts'
 export { bookOutlineSource, documentOutlineSource } from './document-outline.ts'
 export { type EditDocumentFailure, type EditDocumentResult, type EditDocumentSuccess, editDocument } from './edit-document.ts'
+export { attributeValues, type HtmlElementAttributes, htmlElementAttributes } from './element-listing.ts'
 export { embedFunction } from './embed-function.ts'
 export { FIELD_KINDS, fieldAttributeIssues, fieldLength, fieldLines } from './field-attributes.ts'
 export { fillAttributeIssues } from './fill-attributes.ts'
@@ -142,6 +143,7 @@ export {
   type HtmlProfileLinkScheme,
   type HtmlProfileMark,
 } from './html-profile.ts'
+export { type ImageSanitizeResult, sanitizeNamingImages } from './image-refusals.ts'
 export { KEEP_WITH_VALUES } from './keep-with.ts'
 export { applyLanguageStyles } from './language-styles.ts'
 export type { LinkPolicy } from './link-policy.ts'
@@ -220,10 +222,7 @@ export {
   activeContentFindings,
   activeContentText,
   assetOriginRefusals,
-  attributeValues,
   findActiveContent,
-  type HtmlElementAttributes,
-  htmlElementAttributes,
   REFUSED_ELEMENTS,
   type SanitizeOptions,
   safeImageSource,

@@ -124,7 +124,7 @@ describe('chapter opener art', () => {
     for (const address of ['https://other.example/a.png', 'art/a.png', 'app://art/a.png']) {
       const result = await imported(await fixture(link), ANSWERS, () => `<img src="${address}">`, origins)
 
-      expect(result.report.strippedAssetContent['file:art.png']).toContain(`dropped image address ${address}`)
+      expect(result.report.strippedAssetContent['file:art.png']).toEqual([expect.stringContaining(address)])
     }
   })
 
@@ -134,7 +134,7 @@ describe('chapter opener art', () => {
     const result = await imported(await fixture(link), ANSWERS, asset)
 
     const named = result.report.strippedAssetContent['file:art.png']
-    for (const address of addresses) expect(named).toContain(`dropped image address ${address}`)
+    for (const address of addresses) expect(named?.join('\n')).toContain(address)
   })
 
   test('reports an address that cannot share an image with other art under its own cause', async () => {
