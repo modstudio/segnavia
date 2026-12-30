@@ -1,5 +1,6 @@
 // The declarations of an imported box, read as the text style's shading, border, padding and width.
-import { type Dimension, HexColor, PADDING_SIDES, type TextStyle } from '@segnavia/format'
+import { type Dimension, HexColor, PADDING_CSS_PROPERTIES, PADDING_SIDES, type TextStyle } from '@segnavia/format'
+import { boxProperties } from './style-mappings.ts'
 
 export interface FieldValue {
   value: unknown
@@ -22,21 +23,9 @@ export function dimension(css: string): Dimension | undefined {
 }
 
 const CORNERS = ['start-start', 'start-end', 'end-start', 'end-end'].map((corner) => `border-${corner}-radius`)
-const SIDES = ['block-start', 'block-end', 'inline-start', 'inline-end']
-const BOX_SIDES = ['Top', 'Bottom', 'Left', 'Right']
-
-const offsets = (group: string) => BOX_SIDES.map((side) => `${group}${side}Offset`)
-const GROUND = ['ParagraphShadingOn', 'ParagraphShadingColor', 'ParagraphShadingTint']
-const BORDER = [
-  'ParagraphBorderOn',
-  'ParagraphBorderColor',
-  'ParagraphBorderTint',
-  ...BOX_SIDES.map((side) => `ParagraphBorder${side}LineWeight`),
-  ...['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].flatMap((corner) =>
-    ['ParagraphShading', 'ParagraphBorder'].flatMap((group) => [`${group}${corner}CornerOption`, `${group}${corner}CornerRadius`]),
-  ),
-  'ParagraphDirection',
-]
+const SHADING = boxProperties('paragraph-shading')
+const BORDER = boxProperties('paragraph-border')
+const ending = (names: readonly string[], suffix: RegExp) => names.filter((name) => suffix.test(name))
 
 function shading(declarations: ReadonlyMap<string, string>): FieldValue | undefined {
   const value = HexColor.safeParse(declarations.get('background-color')).data
@@ -65,8 +54,8 @@ function padding(declarations: ReadonlyMap<string, string>): FieldValue | undefi
   if (!shading(declarations) && !border(declarations)) return undefined
   const sides: Partial<Record<(typeof PADDING_SIDES)[number], Dimension>> = {}
   const properties: string[] = []
-  for (const [index, side] of PADDING_SIDES.entries()) {
-    const property = `padding-${SIDES[index] ?? ''}`
+  for (const side of PADDING_SIDES) {
+    const property = PADDING_CSS_PROPERTIES[side]
     const css = declarations.get(property)
     if (css === undefined) continue
     const value = dimension(css)
@@ -80,27 +69,34 @@ function padding(declarations: ReadonlyMap<string, string>): FieldValue | undefi
   return { value: uniform ? first : sides, properties }
 }
 
+// A width narrower than the column stays CSS, over the whole column the text style's own rule allows.
 function boxWidth(declarations: ReadonlyMap<string, string>): FieldValue | undefined {
   const size = declarations.get('inline-size')
   if (size === 'auto') return { value: 'column', properties: ['inline-size'] }
   if (size !== 'fit-content') return undefined
-  return { value: 'text', properties: ['inline-size', 'max-inline-size', 'box-sizing'] }
+  const whole = declarations.get('max-inline-size') === '100%' ? ['max-inline-size'] : []
+  return { value: 'text', properties: ['inline-size', 'box-sizing', ...whole] }
 }
 
 export const BOX_FIELDS = {
-  shading: { sources: GROUND, read: shading },
-  border: { sources: BORDER, read: border },
+  shading: { sources: ending(SHADING, /(On|Color|Tint)$/), read: shading },
+  border: {
+    sources: [
+      ...ending(BORDER, /(On|Color|Tint|LineWeight)$/),
+      ...ending([...SHADING, ...BORDER], /Corner(Option|Radius)$/),
+      'ParagraphDirection',
+    ],
+    read: border,
+  },
   padding: {
     sources: [
       'LeftIndent',
       'RightIndent',
       'ParagraphDirection',
-      'ParagraphShadingOn',
-      'ParagraphBorderOn',
-      ...offsets('ParagraphShading'),
-      ...offsets('ParagraphBorder'),
+      'ParagraphBorderWidth',
+      ...ending([...SHADING, ...BORDER], /(On|Offset)$/),
     ],
     read: padding,
   },
-  boxWidth: { sources: ['ParagraphBorderOn', 'ParagraphBorderWidth'], read: boxWidth },
+  boxWidth: { sources: ending(BORDER, /(On|Width)$/), read: boxWidth },
 } satisfies Partial<Record<keyof TextStyle, Field>>

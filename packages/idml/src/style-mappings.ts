@@ -5,6 +5,22 @@ export type StylePropertyMapping =
 const css = (name: string): StylePropertyMapping => ({ kind: 'css', css: name })
 const nonFormatting: StylePropertyMapping = { kind: 'non-formatting' }
 
+/** The physical sides and corners IDML names a paragraph box's settings by. */
+export const BOX_SIDES = ['Top', 'Bottom', 'Left', 'Right'] as const
+export const BOX_CORNERS = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'] as const
+
+type BoxGroup = 'paragraph-shading' | 'paragraph-border'
+
+// A box's own settings, then the offset of each side and the shape of each corner.
+function boxEntries(group: BoxGroup, prefix: string, settings: readonly string[]): Record<string, StylePropertyMapping> {
+  const names = [
+    ...settings,
+    ...BOX_SIDES.map((side) => `${side}Offset`),
+    ...BOX_CORNERS.flatMap((corner) => [`${corner}CornerOption`, `${corner}CornerRadius`]),
+  ]
+  return Object.fromEntries(names.map((name) => [`${prefix}${name}`, css(group)]))
+}
+
 // This is the single census of IDML properties the story and CSS mappers consume.
 export const STYLE_PROPERTY_MAPPINGS: Readonly<Record<string, StylePropertyMapping>> = {
   PointSize: css('font-size'),
@@ -31,43 +47,26 @@ export const STYLE_PROPERTY_MAPPINGS: Readonly<Record<string, StylePropertyMappi
   MaximumWordSpacing: { kind: 'composition' },
   Hyphenation: { kind: 'composition' },
   StartParagraph: css('starts'),
-  ParagraphShadingOn: css('paragraph-shading'),
-  ParagraphShadingColor: css('paragraph-shading'),
-  ParagraphShadingTint: css('paragraph-shading'),
-  ParagraphShadingTopOffset: css('paragraph-shading'),
-  ParagraphShadingBottomOffset: css('paragraph-shading'),
-  ParagraphShadingLeftOffset: css('paragraph-shading'),
-  ParagraphShadingRightOffset: css('paragraph-shading'),
-  ParagraphShadingTopLeftCornerOption: css('paragraph-shading'),
-  ParagraphShadingTopLeftCornerRadius: css('paragraph-shading'),
-  ParagraphShadingTopRightCornerOption: css('paragraph-shading'),
-  ParagraphShadingTopRightCornerRadius: css('paragraph-shading'),
-  ParagraphShadingBottomLeftCornerOption: css('paragraph-shading'),
-  ParagraphShadingBottomLeftCornerRadius: css('paragraph-shading'),
-  ParagraphShadingBottomRightCornerOption: css('paragraph-shading'),
-  ParagraphShadingBottomRightCornerRadius: css('paragraph-shading'),
-  ParagraphShadingWidth: css('paragraph-shading'),
-  ParagraphShadingTopOrigin: css('paragraph-shading'),
-  ParagraphShadingBottomOrigin: css('paragraph-shading'),
-  ParagraphShadingClipToFrame: css('paragraph-shading'),
-  ParagraphShadingSuppressPrinting: css('paragraph-shading'),
-  ...Object.fromEntries(
-    [
-      'On',
-      'Color',
-      'Tint',
-      'Type',
-      'Width',
-      'GapColor',
-      'GapTint',
-      'StrokeEndCap',
-      'StrokeEndJoin',
-      'TopOrigin',
-      'BottomOrigin',
-      ...['Top', 'Bottom', 'Left', 'Right'].flatMap((side) => [`${side}Offset`, `${side}LineWeight`]),
-      ...['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].flatMap((corner) => [`${corner}CornerOption`, `${corner}CornerRadius`]),
-    ].map((name) => [`ParagraphBorder${name}`, css('paragraph-border')]),
-  ),
+  ...boxEntries('paragraph-shading', 'ParagraphShading', [
+    'On',
+    'Color',
+    'Tint',
+    'Width',
+    'TopOrigin',
+    'BottomOrigin',
+    'ClipToFrame',
+    'SuppressPrinting',
+  ]),
+  ...boxEntries('paragraph-border', 'ParagraphBorder', [
+    'On',
+    'Color',
+    'Tint',
+    'Type',
+    'Width',
+    'TopOrigin',
+    'BottomOrigin',
+    ...BOX_SIDES.map((side) => `${side}LineWeight`),
+  ]),
   ParagraphDirection: { kind: 'direction' },
   AppliedLanguage: { kind: 'language' },
   AppliedFont: { kind: 'font' },
@@ -89,6 +88,13 @@ export const STYLE_PROPERTY_MAPPINGS: Readonly<Record<string, StylePropertyMappi
   EpubAriaRole: nonFormatting,
   SplitDocument: nonFormatting,
   NextStyle: nonFormatting,
+}
+
+/** The census's names for one box's settings. */
+export function boxProperties(group: BoxGroup): string[] {
+  return Object.entries(STYLE_PROPERTY_MAPPINGS).flatMap(([name, mapping]) =>
+    mapping.kind === 'css' && mapping.css === group ? [name] : [],
+  )
 }
 
 export function stylePropertyMapping(name: string): StylePropertyMapping | undefined {

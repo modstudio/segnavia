@@ -6,6 +6,7 @@ import {
   type MergedStyleSheet,
   type Motif,
   mergeStyleSheets,
+  PADDING_CSS_PROPERTIES,
   PADDING_SIDES,
   type PageGeometry,
   type StyleOrigin,
@@ -97,10 +98,9 @@ function borderCss(border: NonNullable<TextStyle['border']>): string {
 
 function paddingCss(padding: NonNullable<TextStyle['padding']>): string {
   if (!isPaddingSides(padding)) return `padding:${styleValue('padding', padding) ?? '0'}`
-  const sides = PADDING_SIDES.map((side) => {
-    const name = side.replace(/[A-Z]/, (letter) => `-${letter.toLowerCase()}`)
-    return `padding-${name}:${styleValue('padding', padding[side] ?? { value: 0, unit: 'pt' }) ?? '0'}`
-  })
+  const sides = PADDING_SIDES.map(
+    (side) => `${PADDING_CSS_PROPERTIES[side]}:${styleValue('padding', padding[side] ?? { value: 0, unit: 'pt' }) ?? '0'}`,
+  )
   return sides.join(';')
 }
 

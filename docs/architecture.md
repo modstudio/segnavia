@@ -174,20 +174,24 @@ alignment are resolved to logical properties by each paragraph's direction.
 Paragraph shading and borders become the text style's `shading`, `border`,
 `padding` and `boxWidth`. A colour and its tint are mixed into one hex colour.
 Padding is each side's offset plus the indent on that side, written once where
-the four agree. The matching margins stay CSS and are reduced by the offsets,
+the four agree; a border as wide as its text leaves the indent out. The matching margins stay CSS and are reduced by the offsets,
 so the offsets do not move the text. A border's width counts in the box, as CSS
 borders do. `border` holds one width and one radius: differing side widths stay
 CSS whole, and differing corner radii stay CSS beside a `border` with no
 radius. Shading without a border keeps its radius in CSS, since a text style
 has a radius only on a border. A border as wide as its text is `boxWidth:
-text`; CSS places that box by the paragraph's alignment, takes the outward
-offset on the side the alignment leaves it, and shifts a centred box whose
-offsets differ. Its paragraphs state their `dir`. Where a paragraph is both
+text`, and InDesign draws it round the text, so its indents go to CSS: the
+paragraph's alignment leaves one margin, the indent less the outward offset, a
+width limit holds the other side, and a centred box whose sides differ is
+shifted. Its paragraphs state their `dir`. Where a paragraph is both
 shaded and bordered, the shading gives the box its edge and a border offset,
 radius or width setting that differs is reported, as are a stroke other than
-solid, unrounded corner shapes and a border InDesign closes at a split.
+solid, its gap, end cap and join settings, unrounded corner shapes, a negative
+radius, which is drawn square, and a border InDesign closes at a split.
 Adjacent boxes with the same settings join, as InDesign's merging of
 consecutive borders and shading does. A local override restates the box's CSS.
+Joining reads the text style, so an override that changes what a boxed
+paragraph paints is reported as `MergeConsecutiveParaBorders`.
 Each master becomes a
 parent page whose `basedOn` is the master its own master page applies, else the
 spread's `BasedOn`, and none where master items are hidden. A base is emitted

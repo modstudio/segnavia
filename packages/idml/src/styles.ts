@@ -79,7 +79,10 @@ export class StyleMapper {
   private readonly used = new Set<string>()
   private readonly overrides = new Map<
     string,
-    { name: string; properties: Record<string, string>; direction: TextDirection; location: string } & Omit<BoxOverride, 'changed'>
+    { name: string; properties: Record<string, string>; direction: TextDirection; location: string } & Omit<
+      BoxOverride,
+      'changed' | 'mayJoin'
+    >
   >()
   private readonly rawOverrides = new Map<string, { name: string; declarations: string }>()
   private nextOverride = 1
@@ -154,7 +157,8 @@ export class StyleMapper {
       Object.entries(values).filter(([name, value]) => stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]),
     )
     const resolved = { ...base, ...values }
-    const { changed, ...reset } = boxOverride(differing, values, base)
+    const { changed, mayJoin, ...reset } = boxOverride(differing, values, base)
+    if (mayJoin) this.report.add(this.report.unsupportedOverrideProperties, 'MergeConsecutiveParaBorders', location)
     for (const name of reportableStyleProperties(changed, resolved)) {
       this.report.add(this.report.unsupportedOverrideProperties, name, location)
     }
@@ -173,7 +177,8 @@ export class StyleMapper {
       JSON.stringify(Object.entries(cssProperties).sort(([a], [b]) => a.localeCompare(b))) +
       directionValue +
       String(reset.resetShading) +
-      String(reset.resetBorder)
+      String(reset.resetBorder) +
+      String(reset.resetTextBox)
     const found = this.overrides.get(key)
     if (found) return found.name
     const name = `idml-o-${this.nextOverride++}`
@@ -300,6 +305,7 @@ export class StyleMapper {
       location: style.location,
       resetShading: false,
       resetBorder: false,
+      resetTextBox: false,
     })
   }
 

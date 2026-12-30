@@ -4,6 +4,7 @@ import { boxColor } from './box-color.ts'
 import { formatRoundedNumber } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { IdmlSwatch } from './types.ts'
+import { enabled } from './xml.ts'
 
 export interface ParagraphBoxOptions {
   values: Record<string, string>
@@ -12,15 +13,13 @@ export interface ParagraphBoxOptions {
   resetShading: boolean
   /** A local override turned the style's border off. */
   resetBorder: boolean
+  /** A local override of a box that fits its text, which restates where that box sits. */
+  resetTextBox: boolean
   direction: TextDirection
   swatches: IdmlSwatch[]
   report: ReportCollector
   unsupported: Map<string, number>
   location: string
-}
-
-export function enabled(value: string | undefined): boolean {
-  return value?.trim().toLowerCase() === 'true'
 }
 
 export function boxNumber(values: Record<string, string>, mapped: Set<string>, name: string): number | undefined {
@@ -41,6 +40,7 @@ export interface ParagraphBorder {
 
 function widthDeclarations(options: ParagraphBoxOptions): string[] | undefined {
   const { values, mapped, direction } = options
+  // An unstated weight is InDesign's default, the 1pt its own `[No paragraph style]` states.
   const weight = (side: string) => Math.max(0, boxNumber(values, mapped, `ParagraphBorder${side}LineWeight`) ?? 1)
   const [start, end] = direction === 'rtl' ? (['Right', 'Left'] as const) : (['Left', 'Right'] as const)
   const sides = [
@@ -78,6 +78,6 @@ export function paragraphBorder(options: ParagraphBoxOptions): ParagraphBorder |
   if (!color) return undefined
   reportBorderOptions(options)
   const textWidth = textWidthBox(values)
-  const width = textWidth ? ['inline-size:fit-content', 'max-inline-size:100%', 'box-sizing:border-box'] : ['inline-size:auto']
+  const width = textWidth ? ['inline-size:fit-content', 'box-sizing:border-box'] : ['inline-size:auto']
   return { color, textWidth, declarations: ['border-style:solid', ...widths, `border-color:${color}`, ...width] }
 }

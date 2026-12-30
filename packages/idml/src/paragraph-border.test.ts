@@ -60,10 +60,13 @@ test('holds a text-width border with its tint, corners and unequal offsets', () 
     spaceBefore: pt(-3),
     spaceAfter: pt(-4),
     border: { color: '#cccccc', width: pt(0.25), radius: pt(40.5) },
-    padding: { blockStart: pt(3), blockEnd: pt(4), inlineStart: pt(42), inlineEnd: pt(9) },
+    padding: { blockStart: pt(3), blockEnd: pt(4), inlineStart: pt(27), inlineEnd: pt(9) },
     boxWidth: 'text',
   })
-  expect(css).toBe('.segnavia-style-framed{margin-inline-start:auto;margin-inline-end:auto;position:relative;inset-inline-start:-9pt}')
+  expect(css).toBe(
+    '.segnavia-style-framed{margin-inline-start:auto;margin-inline-end:auto;' +
+      'max-inline-size:calc(100% + 21pt);position:relative;inset-inline-start:-1.5pt}',
+  )
   expect(report.data().unsupportedStyleProperties).toEqual({})
 })
 
@@ -87,10 +90,17 @@ test('gives a shaded and bordered paragraph the shading edge and reports the bor
       ParagraphShadingTopOffset: '2',
       ParagraphBorderTopOffset: '5',
       ParagraphBorderType: 'StrokeStyle/$ID/Dashed',
+      ParagraphBorderTopOrigin: 'LeadingTopOrigin',
+      ParagraphBorderBottomOrigin: 'BaselineBottomOrigin',
     }),
   ])
   expect(textStyles['both']).toMatchObject({ shading: '#000', border: { width: pt(0.25) }, padding: { blockStart: pt(2) } })
-  expect(report.data().unsupportedStyleProperties).toEqual({ ParagraphBorderTopOffset: 1, ParagraphBorderType: 1 })
+  expect(report.data().unsupportedStyleProperties).toEqual({
+    ParagraphBorderBottomOrigin: 1,
+    ParagraphBorderTopOffset: 1,
+    ParagraphBorderTopOrigin: 1,
+    ParagraphBorderType: 1,
+  })
 })
 
 test('takes a border off again in a child style and in a local override', () => {
@@ -155,4 +165,105 @@ test('maps RTL paragraph shading with tint, offsets, and rounded corners', () =>
   expect(css).toContain('border-start-start-radius:2pt;border-start-end-radius:2pt;border-end-start-radius:2pt;border-end-end-radius:2pt')
   expect(sanitizeBookCss(css).removed).toEqual([])
   expect(report.data().unsupportedStyleProperties).toEqual({})
+})
+
+const SHADED = { ParagraphShadingOn: 'true', ParagraphShadingColor: 'Color/Black' }
+
+test.each([
+  ['LeftAlign', 'margin-inline-start:9pt;margin-inline-end:auto'],
+  ['RightAlign', 'margin-inline-start:auto;margin-inline-end:4pt'],
+])('keeps the indent of a %s text-width border outside its outline', (Justification, margins) => {
+  const { css, textStyles } = sheetOf([
+    style('hugging', {
+      ...BORDER,
+      Justification,
+      LeftIndent: '15',
+      RightIndent: '6',
+      ParagraphBorderWidth: 'TextWidth',
+      ParagraphBorderLeftOffset: '6',
+      ParagraphBorderRightOffset: '2',
+    }),
+  ])
+  expect(textStyles['hugging']?.padding).toMatchObject({ inlineStart: pt(6), inlineEnd: pt(2) })
+  expect(css).toContain(`${margins};max-inline-size:calc(100% - 13pt)`)
+})
+
+test('reports a border rounding and a shading width the shared box cannot take', () => {
+  const both = (radius: string, width: string) =>
+    sheetOf([
+      style('both', {
+        ...BORDER,
+        ...SHADED,
+        ...corners('ParagraphShading', '0'),
+        ...corners('ParagraphBorder', radius),
+        ParagraphBorderWidth: 'TextWidth',
+        ParagraphShadingWidth: width,
+      }),
+    ]).report.data().unsupportedStyleProperties
+  expect(both('3', 'ColumnWidth')).toEqual({
+    ParagraphBorderTopLeftCornerRadius: 1,
+    ParagraphBorderTopRightCornerRadius: 1,
+    ParagraphBorderBottomLeftCornerRadius: 1,
+    ParagraphBorderBottomRightCornerRadius: 1,
+    ParagraphShadingWidth: 1,
+  })
+  expect(both('0', 'TextWidth')).toEqual({})
+})
+
+test('reports a shading corner shape once beside a border', () => {
+  const { report } = sheetOf([style('both', { ...BORDER, ...SHADED, ParagraphShadingTopLeftCornerOption: 'BevelCorner' })])
+  expect(report.data().unsupportedStyleProperties).toEqual({ ParagraphShadingTopLeftCornerOption: 1 })
+})
+
+test.each([
+  ['ParagraphShading', SHADED, undefined],
+  ['ParagraphBorder', BORDER, pt(0)],
+])('draws a negative %s radius square and reports it', (group, box, typed) => {
+  const { textStyles, report } = sheetOf([style('negative', { ...box, ...corners(group, '-5') })])
+  expect(textStyles['negative']?.border?.radius).toEqual(typed)
+  expect(report.data().unsupportedStyleProperties).toMatchObject({ [`${group}TopLeftCornerRadius`]: 1 })
+})
+
+test('takes an unstated border weight as InDesign does', () => {
+  const { textStyles } = sheetOf([style('bare', { ParagraphBorderOn: 'true', ParagraphBorderColor: 'Color/Black' })])
+  expect(textStyles['bare']?.border?.width).toEqual(pt(1))
+})
+
+test('reports stroke settings a solid border cannot say, and not their defaults', () => {
+  const stroked = (values: Record<string, string>) => sheetOf([style('stroked', { ...BORDER, ...values })]).report.data()
+  const defaults = {
+    ParagraphBorderGapColor: 'Swatch/None',
+    ParagraphBorderGapTint: '-1',
+    ParagraphBorderStrokeEndCap: 'ButtEndCap',
+    ParagraphBorderStrokeEndJoin: 'MiterEndJoin',
+  }
+  expect(stroked(defaults).unsupportedStyleProperties).toEqual({})
+  const set = {
+    ParagraphBorderGapColor: 'Color/Black',
+    ParagraphBorderGapTint: '50',
+    ParagraphBorderStrokeEndCap: 'RoundEndCap',
+    ParagraphBorderStrokeEndJoin: 'RoundEndJoin',
+  }
+  expect(Object.keys(stroked(set).unsupportedStyleProperties).sort()).toEqual(Object.keys(set).sort())
+})
+
+test('reports a local override that changes what a boxed paragraph paints', () => {
+  const base = { ...BORDER, SpaceBefore: '4' }
+  const { mapper, report } = sheetOf([style('boxed', base)])
+  mapper.overrideClass({ SpaceBefore: '9' }, base, 'ltr', 'spacing')
+  expect(report.data().unsupportedOverrideProperties).toEqual({})
+  mapper.overrideClass({ ParagraphBorderTopLineWeight: '3' }, base, 'ltr', 'heavier')
+  expect(report.data().unsupportedOverrideProperties).toEqual({ MergeConsecutiveParaBorders: 1 })
+})
+
+test('moves a text-width box back when an override takes its border off', () => {
+  const base = { ...BORDER, ParagraphBorderWidth: 'TextWidth', Justification: 'CenterAlign', LeftIndent: '10' }
+  const { mapper } = sheetOf([style('framed', base)])
+  const off = mapper.overrideClass({ ParagraphBorderOn: 'false' }, base, 'ltr', 'off')
+  const rule = mapper
+    .css()
+    .split(`.${String(off)}{`)[1]
+    ?.split('}')[0]
+  expect(rule).toContain('margin-inline-start:0pt;margin-inline-end:0pt')
+  expect(rule).toContain('max-inline-size:none;inset-inline-start:0pt')
 })

@@ -14,6 +14,7 @@ export {
   KEEP_WITH_CUSTOM_PROPERTY,
   type LogoVersion,
   MAX_BASED_ON_LINKS,
+  PADDING_CSS_PROPERTIES,
   PADDING_SIDES,
   type PaddingSides,
   PageGeometry,

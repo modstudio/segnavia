@@ -59,6 +59,13 @@ const BoxSize = DimensionValue.refine((size) => !('value' in size) || size.value
   error: 'box sizes cannot be negative; use zero or a positive value to clear this refusal',
 })
 export const PADDING_SIDES = ['blockStart', 'blockEnd', 'inlineStart', 'inlineEnd'] as const
+/** The CSS property that carries each side's padding. */
+export const PADDING_CSS_PROPERTIES = {
+  blockStart: 'padding-block-start',
+  blockEnd: 'padding-block-end',
+  inlineStart: 'padding-inline-start',
+  inlineEnd: 'padding-inline-end',
+} as const satisfies Record<(typeof PADDING_SIDES)[number], string>
 // A side left out has no padding.
 const PaddingSides = closedObject({
   blockStart: BoxSize.optional(),

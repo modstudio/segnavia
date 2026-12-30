@@ -1,6 +1,5 @@
 // Applies the block recognizers to a story and reports what each one found.
 import { type EmptyParagraphPlan, planEmptyParagraphs, type SpacedBlock } from './empty-paragraphs.ts'
-import { enabled } from './paragraph-border.ts'
 import { boxBottomOffset } from './paragraph-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { ParagraphBlock, StoryBlock } from './story-blocks.ts'
@@ -9,6 +8,7 @@ import type { StyleMapper } from './styles.ts'
 import { tabPatterns } from './tab-patterns.ts'
 import { type TypedNumberSystem, typedNumber, typedNumberRuns } from './typed-numbers.ts'
 import type { IdmlTextNode } from './types.ts'
+import { enabled } from './xml.ts'
 
 export const LIST_CLASS = 'idml-list'
 

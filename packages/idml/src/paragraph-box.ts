@@ -1,12 +1,12 @@
 // The CSS box of an IDML paragraph: its spacing and indents, and the shading and border round it.
 import { boxColor } from './box-color.ts'
-import { boxNumber, enabled, type ParagraphBorder, type ParagraphBoxOptions, paragraphBorder } from './paragraph-border.ts'
+import { boxNumber, type ParagraphBorder, type ParagraphBoxOptions, paragraphBorder } from './paragraph-border.ts'
 import { formatRoundedNumber, logicalCornerRadii } from './positioned-box.ts'
+import { BOX_CORNERS, BOX_SIDES } from './style-mappings.ts'
+import { enabled } from './xml.ts'
 
 /** The IDML setting group whose offsets and corners give the box its edge. */
 type BoxShape = 'ParagraphShading' | 'ParagraphBorder'
-
-const PHYSICAL_CORNERS = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'] as const
 
 function points(output: string[], property: string, value: number): void {
   output.push(`${property}:${formatRoundedNumber(value)}pt`)
@@ -67,17 +67,26 @@ function alignment({ values, direction }: ParagraphBoxOptions): 'start' | 'cente
   return values['Justification'] === (direction === 'rtl' ? 'LeftAlign' : 'RightAlign') ? 'end' : 'start'
 }
 
-// A box that fits its text is placed by the margin its alignment leaves free, so only the other one
-// takes the outward offset. Centred, unequal offsets move the box and leave the text where it was.
-function textBoxMargins(options: ParagraphBoxOptions, output: string[], start: number, end: number): void {
+interface Outline {
+  start: number
+  end: number
+}
+
+// A box that fits its text is placed by the margin its alignment leaves free; the other is auto, and
+// the width limit holds the far side. `start` and `end` are how far the outline sits inside the column.
+function textBoxMargins(options: ParagraphBoxOptions, output: string[], { start, end }: Outline): void {
   const side = alignment(options)
-  if (side === 'start') points(output, 'margin-inline-start', -start)
+  if (side === 'start') points(output, 'margin-inline-start', start)
   else output.push('margin-inline-start:auto')
-  if (side === 'end') points(output, 'margin-inline-end', -end)
+  if (side === 'end') points(output, 'margin-inline-end', end)
   else output.push('margin-inline-end:auto')
-  if (side !== 'center' || start === end) return
-  output.push('position:relative')
-  points(output, 'inset-inline-start', (end - start) / 2)
+  const inset = start + end
+  const width = inset === 0 ? '100%' : `calc(100% ${inset > 0 ? '-' : '+'} ${formatRoundedNumber(Math.abs(inset))}pt)`
+  output.push(`max-inline-size:${width}`)
+  // Centred, unequal sides move the box so its text stays centred between the indents.
+  const shift = side === 'center' ? (start - end) / 2 : 0
+  if (shift !== 0) output.push('position:relative')
+  if (shift !== 0 || options.resetTextBox) points(output, 'inset-inline-start', shift)
 }
 
 function resetGeometry(options: ParagraphBoxOptions, output: string[]): void {
@@ -113,31 +122,46 @@ function boxGeometry(options: ParagraphBoxOptions, shape: BoxShape | undefined, 
   combinedPoints(output, 'margin-block-end', after, bottom, -1)
   padding(options, output, 'padding-block-start', undefined, top, name('Top'))
   padding(options, output, 'padding-block-end', undefined, bottom, name('Bottom'))
-  padding(options, output, 'padding-inline-start', startIndent, startOffset, name(startSide))
-  padding(options, output, 'padding-inline-end', endIndent, endOffset, name(endSide))
-  if (textWidth) textBoxMargins(options, output, startOffset ?? 0, endOffset ?? 0)
-  else {
-    optionalPoints(output, 'margin-inline-start', startOffset, -1)
-    optionalPoints(output, 'margin-inline-end', endOffset, -1)
+  // InDesign draws a text-width outline round the text, so the indent is outside it, in the margin.
+  padding(
+    options,
+    output,
+    'padding-inline-start',
+    textWidth ? undefined : startIndent,
+    textWidth ? (startOffset ?? 0) : startOffset,
+    name(startSide),
+  )
+  padding(options, output, 'padding-inline-end', textWidth ? undefined : endIndent, textWidth ? (endOffset ?? 0) : endOffset, name(endSide))
+  if (textWidth) {
+    textBoxMargins(options, output, { start: (startIndent ?? 0) - (startOffset ?? 0), end: (endIndent ?? 0) - (endOffset ?? 0) })
+    return
   }
+  const unplaced = options.resetTextBox ? 0 : undefined
+  optionalPoints(output, 'margin-inline-start', startOffset ?? unplaced, -1)
+  optionalPoints(output, 'margin-inline-end', endOffset ?? unplaced, -1)
 }
 
-function cornerRadius(options: ParagraphBoxOptions, shape: BoxShape, corner: string): number | undefined {
-  const { values, mapped, report, unsupported, location } = options
+// The rounding one corner asks for, and the setting CSS cannot hold where it cannot.
+function cornerRounding(options: ParagraphBoxOptions, shape: BoxShape, corner: string): { radius?: number; fault?: string } {
+  const { values, mapped } = options
   const optionName = `${shape}${corner}CornerOption`
   const option = values[optionName]
-  if (!option || option === 'None' || option.endsWith('/None')) return undefined
-  if (option !== 'RoundedCorner' && !option.endsWith('/RoundedCorner')) {
-    report.add(unsupported, optionName, location)
-    return undefined
-  }
-  return boxNumber(values, mapped, `${shape}${corner}CornerRadius`)
+  if (!option || option === 'None' || option.endsWith('/None')) return {}
+  if (option !== 'RoundedCorner' && !option.endsWith('/RoundedCorner')) return { fault: optionName }
+  const radius = boxNumber(values, mapped, `${shape}${corner}CornerRadius`)
+  if (radius === undefined) return {}
+  return radius < 0 ? { radius: 0, fault: `${shape}${corner}CornerRadius` } : { radius }
 }
 
 function cornerDeclarations(options: ParagraphBoxOptions, shape: BoxShape | undefined, output: string[]): void {
+  const { report, unsupported, location } = options
   const fallback = options.resetShading || options.resetBorder ? 0 : undefined
-  const radius = (corner: string) => (shape === undefined ? undefined : cornerRadius(options, shape, corner)) ?? fallback
-  const [topLeft, topRight, bottomLeft, bottomRight] = PHYSICAL_CORNERS.map(radius)
+  const radius = (corner: string) => {
+    const rounding = shape === undefined ? {} : cornerRounding(options, shape, corner)
+    if (rounding.fault) report.add(unsupported, rounding.fault, location)
+    return rounding.radius ?? fallback
+  }
+  const [topLeft, topRight, bottomLeft, bottomRight] = BOX_CORNERS.map(radius)
   const corners = { topLeft, topRight, bottomLeft, bottomRight }
   for (const [property, value] of Object.entries(logicalCornerRadii(corners, options.direction))) {
     if (value !== undefined) points(output, property, value)
@@ -148,14 +172,15 @@ function cornerDeclarations(options: ParagraphBoxOptions, shape: BoxShape | unde
 function reportSecondEdge(options: ParagraphBoxOptions, border: ParagraphBorder): void {
   const { values, report, unsupported, location } = options
   const differs = (suffix: string) => Number(values[`ParagraphBorder${suffix}`] ?? 0) !== Number(values[`ParagraphShading${suffix}`] ?? 0)
-  for (const side of ['Top', 'Bottom', 'Left', 'Right']) {
+  for (const side of BOX_SIDES) {
     if (differs(`${side}Offset`)) report.add(unsupported, `ParagraphBorder${side}Offset`, location)
   }
-  for (const corner of PHYSICAL_CORNERS) {
-    const rounded = (shape: BoxShape) => cornerRadius(options, shape, corner) ?? 0
-    if (rounded('ParagraphBorder') !== rounded('ParagraphShading')) {
-      report.add(unsupported, `ParagraphBorder${corner}CornerRadius`, location)
-    }
+  for (const corner of BOX_CORNERS) {
+    const drawn = cornerRounding(options, 'ParagraphShading', corner).radius ?? 0
+    const asked = cornerRounding(options, 'ParagraphBorder', corner)
+    const other = (asked.radius ?? 0) === drawn ? undefined : `ParagraphBorder${corner}CornerRadius`
+    const fault = asked.fault ?? other
+    if (fault) report.add(unsupported, fault, location)
   }
   if (border.textWidth && values['ParagraphShadingWidth'] !== 'TextWidth') report.add(unsupported, 'ParagraphShadingWidth', location)
 }
@@ -194,6 +219,7 @@ export function paragraphBoxDeclarations(options: ParagraphBoxOptions): string[]
   boxGeometry(options, shape, textWidth, output)
   if (options.resetShading) output.push('background-color:transparent')
   if (options.resetBorder) output.push('border-width:0pt', 'inline-size:auto')
+  if (options.resetTextBox && !textWidth) output.push('max-inline-size:none', 'inset-inline-start:0pt')
   cornerDeclarations(options, shape, output)
   if (shaded) groundDeclarations(options, textWidth, output)
   if (border) output.push(...border.declarations)

@@ -8,6 +8,7 @@ import {
   TextStyle,
   type TextStyleKind,
 } from '@segnavia/format'
+import { boxProperties } from './style-mappings.ts'
 import { BOX_FIELDS, dimension, type Field } from './text-style-box-fields.ts'
 
 /** A field that says one declaration. */
@@ -32,13 +33,10 @@ function oneOf<Value extends string>(values: readonly Value[]): (css: string) =>
 
 const FACE = ['AppliedFont', 'FontStyle']
 
-const spacing = (side: 'Before' | 'After', edge: 'Top' | 'Bottom') => [
-  `Space${side}`,
-  'ParagraphShadingOn',
-  `ParagraphShading${edge}Offset`,
-  'ParagraphBorderOn',
-  `ParagraphBorder${edge}Offset`,
-]
+function spacing(side: 'Before' | 'After', edge: 'Top' | 'Bottom'): string[] {
+  const box = [...boxProperties('paragraph-shading'), ...boxProperties('paragraph-border')]
+  return [`Space${side}`, ...box.filter((name) => new RegExp(`(On|${edge}Offset)$`).test(name))]
+}
 
 function simple(name: keyof typeof TEXT_STYLE_PROPERTIES, sources: readonly string[], read: (css: string) => unknown): Field {
   return single(TEXT_STYLE_PROPERTIES[name].cssProperty, sources, read)

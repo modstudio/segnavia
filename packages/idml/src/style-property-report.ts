@@ -1,4 +1,5 @@
 import { stylePropertyMapping } from './style-mappings.ts'
+import { enabled } from './xml.ts'
 
 // These are InDesign's defaults for properties that otherwise look like active formatting.
 export const INDESIGN_PROPERTY_DEFAULTS: Readonly<Record<string, readonly (string | number | boolean)[]>> = {
@@ -38,6 +39,10 @@ export const INDESIGN_PROPERTY_DEFAULTS: Readonly<Record<string, readonly (strin
   NoBreak: [false],
   SingleWordJustification: ['LeftAlign'],
   'OTF*': [false],
+  ParagraphBorderGapColor: ['Swatch/None'],
+  ParagraphBorderGapTint: [-1],
+  ParagraphBorderStrokeEndCap: ['ButtEndCap'],
+  ParagraphBorderStrokeEndJoin: ['MiterEndJoin'],
 }
 
 const JUSTIFICATION_SETTINGS = new Set([
@@ -76,26 +81,22 @@ interface SwitchedGroup {
   reportAs: string
 }
 
-function truthy(value: string | undefined): boolean {
-  return value?.trim().toLowerCase() === 'true'
-}
-
 function notNone(value: string | undefined): boolean {
   const normalized = value?.trim().toLowerCase()
   return Boolean(normalized && !['none', '$id/none', 'nolist'].includes(normalized))
 }
 
 const SWITCHED_GROUPS: SwitchedGroup[] = [
-  { matches: (name) => name.startsWith('RuleAbove'), enabled: (values) => truthy(values.RuleAbove), reportAs: 'RuleAbove' },
-  { matches: (name) => name.startsWith('RuleBelow'), enabled: (values) => truthy(values.RuleBelow), reportAs: 'RuleBelow' },
+  { matches: (name) => name.startsWith('RuleAbove'), enabled: (values) => enabled(values.RuleAbove), reportAs: 'RuleAbove' },
+  { matches: (name) => name.startsWith('RuleBelow'), enabled: (values) => enabled(values.RuleBelow), reportAs: 'RuleBelow' },
   {
     matches: (name) => name.startsWith('Underline'),
-    enabled: (values) => truthy(values.Underline) || values.Underline === 'Underline',
+    enabled: (values) => enabled(values.Underline) || values.Underline === 'Underline',
     reportAs: 'Underline',
   },
   {
     matches: (name) => name.startsWith('StrikeThrough') || name.startsWith('StrikeThru'),
-    enabled: (values) => truthy(values.StrikeThru ?? values.StrikeThrough),
+    enabled: (values) => enabled(values.StrikeThru ?? values.StrikeThrough),
     reportAs: 'StrikeThru',
   },
   {
@@ -109,9 +110,9 @@ const SWITCHED_GROUPS: SwitchedGroup[] = [
     reportAs: 'DropCapLines',
   },
   { matches: (name) => name.startsWith('Kenten'), enabled: (values) => notNone(values.KentenKind), reportAs: 'KentenKind' },
-  { matches: (name) => name.startsWith('Ruby'), enabled: (values) => truthy(values.RubyFlag), reportAs: 'RubyFlag' },
-  { matches: (name) => name.startsWith('Warichu'), enabled: (values) => truthy(values.Warichu), reportAs: 'Warichu' },
-  { matches: (name) => name.startsWith('Tatechuyoko'), enabled: (values) => truthy(values.Tatechuyoko), reportAs: 'Tatechuyoko' },
+  { matches: (name) => name.startsWith('Ruby'), enabled: (values) => enabled(values.RubyFlag), reportAs: 'RubyFlag' },
+  { matches: (name) => name.startsWith('Warichu'), enabled: (values) => enabled(values.Warichu), reportAs: 'Warichu' },
+  { matches: (name) => name.startsWith('Tatechuyoko'), enabled: (values) => enabled(values.Tatechuyoko), reportAs: 'Tatechuyoko' },
   {
     matches: (name) => name.startsWith('Gradient'),
     enabled: (values) => [values.FillColor, values.StrokeColor].some((value) => value?.toLowerCase().includes('gradient')),
@@ -167,7 +168,7 @@ function isCollectionProperty(name: string): boolean {
 
 function groupedProperties(names: string[], resolved: Record<string, string>): string[] {
   const output: string[] = []
-  if (names.some((name) => isHyphenationProperty(name) && !stylePropertyMapping(name)) && truthy(resolved.Hyphenation))
+  if (names.some((name) => isHyphenationProperty(name) && !stylePropertyMapping(name)) && enabled(resolved.Hyphenation))
     output.push('HyphenationSettings')
   const unmappedJustification = [...JUSTIFICATION_SETTINGS].filter((name) => !stylePropertyMapping(name))
   const changedJustification = unmappedJustification.some((name) => {
@@ -183,7 +184,7 @@ function reportableProperty(name: string, value: string, resolved: Record<string
   if (alwaysHandledElsewhere(name)) return undefined
   if (isCollectionProperty(name)) return hasEntries(value) ? name : undefined
   const box = /^Paragraph(Shading|Border)/.exec(name)
-  if (box) return truthy(resolved[`${box[0]}On`]) && activeIdmlValue(value) ? name : undefined
+  if (box) return enabled(resolved[`${box[0]}On`]) && activeIdmlValue(value) && !equalsDefault(name, value) ? name : undefined
   const switched = SWITCHED_GROUPS.find((group) => group.matches(name))
   if (switched) return switched.enabled(resolved) ? switched.reportAs : undefined
   const cjkOnly = CJK_PREFIXES.some((prefix) => name.startsWith(prefix)) || CJK_PROPERTIES.has(name)
