@@ -218,10 +218,13 @@ export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) =
 })
 export type TextStyle = z.infer<typeof TextStyle>
 
+/** The most `basedOn` links a text style chain may have. */
+export const MAX_BASED_ON_LINKS = 8
+
 export function flattenTextStyle(style: TextStyle, lookup: (name: string) => TextStyle | undefined): TextStyle {
   const chain: TextStyle[] = []
   let current: TextStyle | undefined = style
-  while (current && chain.length < 9) {
+  while (current && chain.length <= MAX_BASED_ON_LINKS) {
     chain.unshift(current)
     current = current.basedOn === undefined ? undefined : lookup(current.basedOn)
   }

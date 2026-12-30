@@ -32,6 +32,11 @@ export function idmlFontStyle(name: string | undefined): { weight?: number; styl
   return { ...(weight === undefined ? {} : { weight }), ...(italic ? { style: 'italic' as const } : {}) }
 }
 
+export function faceDeclarations(style: string | undefined): string[] {
+  const face = idmlFontStyle(style)
+  return [...(face.weight === undefined ? [] : [`font-weight:${String(face.weight)}`]), ...(face.style ? [`font-style:${face.style}`] : [])]
+}
+
 export function parseFonts(roots: Element[]): IdmlFont[] {
   return roots
     .filter((element) => localName(element.name) === 'Font')
@@ -68,12 +73,7 @@ export class FontMapper {
   declarations(family: string | undefined, style: string | undefined, location: string): string[] {
     if (!family) return []
     const reference = this.resolve(family, style, location)
-    const face = idmlFontStyle(style)
-    return [
-      ...(reference ? [`font-family:${fontFamilyValue(reference)}`] : []),
-      ...(face.weight === undefined ? [] : [`font-weight:${face.weight}`]),
-      ...(face.style ? [`font-style:${face.style}`] : []),
-    ]
+    return [...(reference ? [`font-family:${fontFamilyValue(reference)}`] : []), ...faceDeclarations(style)]
   }
 
   bookFonts(): FontReference[] {

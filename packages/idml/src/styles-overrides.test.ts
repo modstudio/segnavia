@@ -125,9 +125,9 @@ test('corrects physical indents and alignment when paragraph direction overrides
   )
   expect(override).toBe('idml-o-1')
   const css = mapper.css()
-  expect(css).toContain('.idml-p-rtl{padding-inline-start:52pt;text-align:start}')
+  expect(css).toContain('.segnavia-style-rtl{padding-inline-start:52pt}')
+  expect(mapper.sheet().textStyles['rtl']).toEqual({ kind: 'paragraph', textAlign: 'start' })
   expect(css).toContain('.idml-o-1{padding-inline-start:0pt;padding-inline-end:52pt;text-align:end}')
-  expect(['idml-p-rtl', override]).toEqual(['idml-p-rtl', 'idml-o-1'])
 })
 
 test('records the resolved family when only a font style is overridden', () => {

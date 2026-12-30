@@ -6,6 +6,7 @@ import {
   type Dimension,
   flattenTextStyle,
   type HexColor,
+  MAX_BASED_ON_LINKS,
   type PageGeometry,
   type StyleSheet,
   TEXT_STYLE_PROPERTIES,
@@ -78,11 +79,11 @@ function validateBasedOn(styles: Record<string, OriginEntry<TextStyle>>): MergeS
         return refusal(`textStyles.${name}.basedOn`, `the chain has a cycle ${[...chain, nextName].join(' -> ')}`, 'remove a basedOn link')
       }
       chain.push(nextName)
-      if (chain.length > 9) {
+      if (chain.length > MAX_BASED_ON_LINKS + 1) {
         return refusal(
           `textStyles.${name}.basedOn`,
-          `the inheritance chain is deeper than 8`,
-          'shorten the basedOn chain to at most 8 links',
+          `the inheritance chain is deeper than ${String(MAX_BASED_ON_LINKS)}`,
+          `shorten the basedOn chain to at most ${String(MAX_BASED_ON_LINKS)} links`,
         )
       }
       cursor = styles[nextName]?.value

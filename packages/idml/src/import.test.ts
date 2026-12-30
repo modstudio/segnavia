@@ -150,12 +150,11 @@ describe('importIdml', () => {
     const chapter = bookFromDocument(result.document).body[0]
     if (!chapter || !('html' in chapter)) throw new Error('Expected an imported chapter.')
     expect(bookFromDocument(result.document)).toMatchObject({ dir: 'ltr', lang: 'he', page: { columnGap: 12 * (25.4 / 72) } })
-    expect(chapter.html).toContain('class="idml-p-body" dir="rtl" data-columns="2"')
+    expect(chapter.html).toContain('class="segnavia-style-body" dir="rtl" data-columns="2"')
     expect(chapter.html).toContain('&lt;script&gt;שלום')
-    expect(bookFromDocument(result.document).style?.css).toContain('font-size:12pt')
+    expect(result.document.style?.textStyles?.['body']).toMatchObject({ fontSize: { value: 12, unit: 'pt' }, fontWeight: 400 })
     expect(bookFromDocument(result.document).style?.css).not.toContain('font-family')
-    expect(bookFromDocument(result.document).style?.css).toContain('font-weight:400')
-    expect(bookFromDocument(result.document).style?.css).not.toContain('font-style')
+    expect(result.document.style?.textStyles?.['body']?.fontStyle).toBeUndefined()
     expect(result.report.fonts).toMatchObject([{ appliedFont: 'Hebrew Face', fontStyle: 'Regular' }])
     expect(result.report.unmappedFonts).toMatchObject([{ appliedFont: 'Hebrew Face', fontStyle: 'Regular' }])
     expect(result.report.unsupportedElements).toMatchObject({ Note: 1 })
@@ -207,7 +206,8 @@ describe('importIdml', () => {
       body: { faces: [{}] },
       'local-0': { local: 'Installed Display', fallback: 'body' },
     })
-    expect(bookFromDocument(result.document).style?.css).toContain('font-family:var(--segnavia-font-body);font-weight:600')
+    expect(bookFromDocument(result.document).style?.css).toContain('font-family:var(--segnavia-font-body)')
+    expect(result.document.style?.textStyles).toMatchObject({ body: { fontWeight: 600 }, 'body-character': { fontWeight: 600 } })
     expect(bookFromDocument(result.document).style?.css).toContain(
       'font-family:"Installed Display", var(--segnavia-font-body);font-weight:700;font-style:italic',
     )
@@ -273,7 +273,7 @@ describe('importIdml', () => {
     const chapter = bookFromDocument(result.document).body[0]
     if (!chapter || !('html' in chapter)) throw new Error('Expected an imported chapter.')
     expect(chapter.html).toContain('dir="ltr"')
-    expect(bookFromDocument(result.document).style?.css).toContain('.idml-p-body{line-height:18pt}')
+    expect(result.document.style?.textStyles?.['body']).toMatchObject({ lineHeight: { value: 18, unit: 'pt' } })
     expect(result.report.fonts).toMatchObject([{ appliedFont: 'Hebrew Face' }])
   })
 

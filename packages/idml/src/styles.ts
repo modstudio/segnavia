@@ -1,12 +1,17 @@
-import type { TextDirection } from '@segnavia/format'
+import type { TextDirection, TextStyle } from '@segnavia/format'
+import { textStyleClass } from '@segnavia/html'
 import { type Element, isTag } from 'domhandler'
-import { compositionStyleDeclarations, resolvedCompositionProperties } from './composition-style.ts'
-import type { FontMapper } from './fonts.ts'
-import { paragraphBoxDeclarations } from './paragraph-box.ts'
-import type { ReportCollector } from './report.ts'
+import { resolvedCompositionProperties } from './composition-style.ts'
+import { type FontMapper, faceDeclarations } from './fonts.ts'
+import { namedStyleFacts } from './named-styles.ts'
+import { ReportCollector } from './report.ts'
+import { basedOnChain, findStyle } from './style-chain.ts'
+import { type FontDeclarations, idmlDeclarations } from './style-declarations.ts'
+import { isNamedStyle, repairInheritance } from './style-inheritance.ts'
 import { consumesStyleProperty, STYLE_PROPERTY_MAPPINGS, stylePropertyMapping } from './style-mappings.ts'
 import { reportableStyleProperties } from './style-property-report.ts'
-import { resolveSwatchColor } from './swatch-color.ts'
+import { styleSlugs } from './style-slug.ts'
+import { type SplitStyle, splitStyles } from './text-style-fields.ts'
 import type { IdmlStyle, IdmlSwatch } from './types.ts'
 import { idmlDirection, localName } from './xml.ts'
 
@@ -31,20 +36,20 @@ function properties(element: Element): Record<string, string> {
 }
 export function parseStyles(roots: Element[], part: string): IdmlStyle[] {
   const result: IdmlStyle[] = []
-  for (const kind of ['ParagraphStyle', 'CharacterStyle', 'ObjectStyle', 'TableStyle', 'CellStyle'] as const) {
-    for (const element of roots.filter((candidate) => localName(candidate.name) === kind)) {
-      const values = properties(element)
-      const id = values.Self
-      if (!id) continue
-      result.push({
-        id,
-        name: values.Name ?? id.split('/').at(-1) ?? id,
-        kind: STYLE_KINDS[kind],
-        ...(values.BasedOn ? { basedOn: values.BasedOn } : {}),
-        properties: Object.fromEntries(Object.entries(values).filter(([name]) => !['Self', 'Name', 'BasedOn'].includes(name))),
-        location: `${part}#${id}`,
-      })
-    }
+  for (const element of roots) {
+    const tag = localName(element.name)
+    if (!isStyleTag(tag)) continue
+    const values = properties(element)
+    const id = values.Self
+    if (!id) continue
+    result.push({
+      id,
+      name: values.Name ?? id.split('/').at(-1) ?? id,
+      kind: STYLE_KINDS[tag],
+      ...(values.BasedOn ? { basedOn: values.BasedOn } : {}),
+      properties: Object.fromEntries(Object.entries(values).filter(([name]) => !['Self', 'Name', 'BasedOn'].includes(name))),
+      location: `${part}#${id}`,
+    })
   }
   return result
 }
@@ -56,6 +61,8 @@ const STYLE_KINDS = {
   TableStyle: 'table',
   CellStyle: 'cell',
 } as const satisfies Record<string, IdmlStyle['kind']>
+
+const isStyleTag = (tag: string): tag is keyof typeof STYLE_KINDS => Object.hasOwn(STYLE_KINDS, tag)
 
 export function parseSwatches(roots: Element[]): IdmlSwatch[] {
   const result: IdmlSwatch[] = []
@@ -79,27 +86,14 @@ function rootName(kind: IdmlStyle['kind']): string {
   return OBJECT_ROOT
 }
 
-function findStyle(styles: IdmlStyle[], id: string | undefined, kind: IdmlStyle['kind']): IdmlStyle | undefined {
-  if (!id) return undefined
-  const exact = styles.find((style) => style.id === id)
-  if (exact?.kind === kind) return exact
-  return styles.find((style) => style.kind === kind && (style.name === id || style.id.endsWith(`/${id}`)))
-}
-
 function rootStyle(styles: IdmlStyle[], kind: IdmlStyle['kind']): IdmlStyle | undefined {
   return styles.find((style) => style.kind === kind && (style.name === rootName(kind) || style.id.endsWith(`/${rootName(kind)}`)))
 }
 
 export function styleChain(styles: IdmlStyle[], id: string | undefined, kind: IdmlStyle['kind']): IdmlStyle[] {
   const root = rootStyle(styles, kind)
-  const chain: IdmlStyle[] = []
-  const seen = new Set<string>()
-  let current = findStyle(styles, id, kind)
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id)
-    chain.unshift(current)
-    current = findStyle(styles, current.basedOn, kind)
-  }
+  const style = findStyle(styles, id, kind)
+  const chain = style ? basedOnChain(styles, style) : []
   if (root && !chain.includes(root)) chain.unshift(root)
   return chain
 }
@@ -126,20 +120,6 @@ const LANGUAGES: Record<string, string> = {
   '$ID/Spanish': 'es',
   '$ID/Italian': 'it',
   '$ID/Arabic': 'ar',
-}
-
-function hasCssMapping(names: Set<string>, css: string): boolean {
-  return [...names].some((name) => {
-    const mapping = stylePropertyMapping(name)
-    return mapping?.kind === 'css' && mapping.css === css
-  })
-}
-
-function textDeclarations(values: Record<string, string>, mapped: Set<string>, output: string[]): void {
-  if (mapped.has('Capitalization') && values.Capitalization === 'SmallCaps') output.push('font-variant-caps:small-caps')
-  if (mapped.has('Capitalization') && values.Capitalization === 'AllCaps') output.push('text-transform:uppercase')
-  if (mapped.has('Underline') && (values.Underline === 'true' || values.Underline === 'Underline'))
-    output.push('text-decoration-line:underline')
 }
 
 function resolvedFontProperties(changed: Record<string, string>, resolved: Record<string, string>): Record<string, string> {
@@ -175,6 +155,9 @@ function paragraphBoxOverrideProperties(
 
 export class StyleMapper {
   private readonly byId: Map<string, IdmlStyle>
+  private readonly source: IdmlStyle[]
+  private readonly parents: Map<string, string>
+  private readonly slugs: Map<string, string>
   private readonly classes = new Map<string, string>()
   private readonly used = new Set<string>()
   private readonly overrides = new Map<
@@ -195,7 +178,25 @@ export class StyleMapper {
     this.report = report
     this.bookDirection = bookDirection
     this.fonts = fonts
-    this.byId = new Map(styles.map((style) => [style.id, style]))
+    const repaired = repairInheritance(styles)
+    this.source = styles
+    this.byId = new Map(repaired.styles.map((style) => [style.id, style]))
+    this.parents = repaired.parents
+    for (const fault of ['unknownParent', 'cycle', 'depth'] as const) {
+      for (const name of repaired.faults[fault]) report.styleFault(fault, name)
+    }
+    const named = repaired.styles.filter(isNamedStyle)
+    this.slugs = styleSlugs(named)
+    for (const style of named) {
+      const name = this.slugs.get(style.id) ?? ''
+      this.classes.set(style.id, textStyleClass(name))
+      report.styleName(style.name, name)
+    }
+    this.builtInClasses(repaired.styles.filter((style) => !isNamedStyle(style)))
+  }
+
+  // IDML's own styles are the base rather than text styles, so one applied directly keeps a plain class.
+  private builtInClasses(styles: IdmlStyle[]): void {
     const taken = new Set<string>()
     for (const style of styles) {
       if (style.kind === 'object' || style.kind === 'table' || style.kind === 'cell') continue
@@ -291,75 +292,94 @@ export class StyleMapper {
   }
 
   css(): string {
-    const rules: string[] = []
-    for (const id of this.used) {
-      const style = this.byId.get(id)
-      const name = this.classes.get(id)
-      if (!style || !name) continue
-      const values = this.flattened(id, style.kind)
-      this.reportUnmappedStyleProperties(style)
-      this.report.font(values.AppliedFont, values.FontStyle, style.location)
-      const dir = style.kind === 'paragraph' ? this.paragraphStyleDirection(values) : this.bookDirection
-      const declarations = this.declarations(values, dir, style.location, this.report.unsupportedStyleProperties, false)
-      rules.push(`.${name}{${declarations}}`)
-    }
-    for (const value of this.overrides.values()) {
-      const declarations = this.declarations(
-        value.properties,
-        value.direction,
-        value.location,
-        this.report.unsupportedOverrideProperties,
-        value.resetShading,
-      )
-      if (declarations) rules.push(`.${value.name}{${declarations}}`)
-    }
-    for (const value of this.rawOverrides.values()) rules.push(`.${value.name}{${value.declarations}}`)
-    return rules.join('')
+    return this.sheet().css
   }
 
-  private declarations(
-    values: Record<string, string>,
-    dir: TextDirection,
-    location: string,
-    unsupported: Map<string, number>,
-    resetShading: boolean,
-  ): string {
-    const output: string[] = []
-    output.push(...(this.fonts?.declarations(values.AppliedFont, values.FontStyle, location) ?? []))
-    const mapped = new Set(Object.keys(values).filter(consumesStyleProperty))
-    const pt = (name: string, property: string) => {
-      if (!mapped.has(name)) return
-      const value = Number(values[name])
-      if (Number.isFinite(value)) output.push(`${property}:${value}pt`)
+  /** The named styles as text styles, and the CSS for what they cannot hold and for every other class. */
+  sheet(): { css: string; textStyles: Record<string, TextStyle> } {
+    const used = this.usedDeclarations()
+    const named = this.splitNamedStyles(used)
+    const rules = [...this.classRules(used, named), ...this.overrideRules()]
+    const textStyles = Object.fromEntries([...named.values()].map(({ name, textStyle }) => [name, textStyle]))
+    return { css: rules.join(''), textStyles }
+  }
+
+  private usedDeclarations(): Map<string, string[]> {
+    const result = new Map<string, string[]>()
+    for (const id of this.used) {
+      const style = this.byId.get(id)
+      if (!style) continue
+      this.reportUnmappedStyleProperties(style)
+      const values = this.flattened(id, style.kind)
+      this.report.font(values['AppliedFont'], values['FontStyle'], style.location)
+      const fonts: FontDeclarations = (family, face) => this.fontDeclarations(family, face, style.location)
+      result.set(id, this.styleDeclarations(style, values, this.report, fonts))
     }
-    pt('PointSize', 'font-size')
-    if (mapped.has('Leading') && values.Leading === 'Auto') output.push(`line-height:${(Number(values.AutoLeading) || 120) / 100}`)
-    else pt('Leading', 'line-height')
-    const tracking = Number(values.Tracking)
-    if (mapped.has('Tracking') && Number.isFinite(tracking)) output.push(`letter-spacing:${tracking / 1000}em`)
-    pt('FirstLineIndent', 'text-indent')
-    output.push(
-      ...paragraphBoxDeclarations({
-        values,
-        mapped,
-        resetShading,
-        direction: dir,
-        swatches: this.swatches,
-        report: this.report,
-        unsupported,
-        location,
+    return result
+  }
+
+  // A style nothing applies is kept whole, without asking the host for its font or reporting on it.
+  private splitNamedStyles(used: ReadonlyMap<string, string[]>): Map<string, SplitStyle & { name: string }> {
+    const unused: FontDeclarations = (family, face) => (this.fonts && family ? faceDeclarations(face) : [])
+    const split = splitStyles(
+      namedStyleFacts({
+        styles: [...this.byId.values()],
+        slugs: this.slugs,
+        parents: this.parents,
+        chain: (style) => this.styleChain(style.id, style.kind),
+        declarations: (style) =>
+          used.get(style.id) ?? this.styleDeclarations(style, this.flattened(style.id, style.kind), new ReportCollector(), unused),
       }),
     )
-    textDeclarations(values, mapped, output)
-    output.push(...compositionStyleDeclarations({ values, mapped, report: this.report, unsupported, location }))
-    if (mapped.has('Justification')) this.justification(values.Justification, dir, output, location, unsupported)
-    if (hasCssMapping(mapped, 'keeps')) this.keeps(values, output)
-    if (mapped.has('StartParagraph') && values.StartParagraph && values.StartParagraph !== 'Anywhere') {
-      this.report.add(unsupported, `StartParagraph:${values.StartParagraph}`, location)
-    }
-    const color = mapped.has('FillColor') ? resolveSwatchColor(values.FillColor, this.swatches, this.report, location, 'text') : undefined
-    if (color) output.push(`color:${color}`)
-    return output.join(';')
+    return new Map(
+      [...this.slugs].flatMap(([id, name]) => {
+        const value = split.get(name)
+        return value ? [[id, { ...value, name }] as const] : []
+      }),
+    )
+  }
+
+  // Applied styles come first, in the order they were applied.
+  private classRules(used: ReadonlyMap<string, string[]>, named: ReadonlyMap<string, SplitStyle>): string[] {
+    const css = new Map(used)
+    for (const [id, split] of named) css.set(id, split.css)
+    return [...css].flatMap(([id, declarations]) => {
+      const name = this.classes.get(id)
+      if (name === undefined || (declarations.length === 0 && named.has(id))) return []
+      return [`.${name}{${declarations.join(';')}}`]
+    })
+  }
+
+  private overrideRules(): string[] {
+    const typed = [...this.overrides.values()].flatMap((value) => {
+      const declarations = idmlDeclarations({
+        ...value,
+        values: value.properties,
+        swatches: this.swatches,
+        fonts: (family, face) => this.fontDeclarations(family, face, value.location),
+        report: this.report,
+        unsupported: this.report.unsupportedOverrideProperties,
+      })
+      return declarations.length > 0 ? [`.${value.name}{${declarations.join(';')}}`] : []
+    })
+    return [...typed, ...[...this.rawOverrides.values()].map((value) => `.${value.name}{${value.declarations}}`)]
+  }
+
+  private styleDeclarations(style: IdmlStyle, values: Record<string, string>, report: ReportCollector, fonts: FontDeclarations): string[] {
+    return idmlDeclarations({
+      values,
+      direction: style.kind === 'paragraph' ? this.paragraphStyleDirection(values) : this.bookDirection,
+      swatches: this.swatches,
+      fonts,
+      report,
+      unsupported: report.unsupportedStyleProperties,
+      location: style.location,
+      resetShading: false,
+    })
+  }
+
+  private fontDeclarations(family: string | undefined, style: string | undefined, location: string): string[] {
+    return this.fonts?.declarations(family, style, location) ?? []
   }
 
   private findStyle(id: string | undefined, kind: IdmlStyle['kind']): IdmlStyle | undefined {
@@ -370,10 +390,12 @@ export class StyleMapper {
     return rootStyle([...this.byId.values()], kind)
   }
 
+  // Reports walk the styles as the file declares them, not the repaired ones: a cut chain copies its
+  // ancestors' properties into one style, which would move their report entries and counts to it.
   private reportUnmappedStyleProperties(style: IdmlStyle): void {
-    const root = this.rootStyle(style.kind)
+    const root = rootStyle(this.source, style.kind)
     const resolved: Record<string, string> = {}
-    for (const source of this.styleChain(style.id, style.kind)) {
+    for (const source of styleChain(this.source, style.id, style.kind)) {
       Object.assign(resolved, source.properties)
       for (const name of reportableStyleProperties(source.properties, resolved, source === root)) {
         const key = `${source.id}\u0000${name}`
@@ -381,39 +403,6 @@ export class StyleMapper {
         this.reportedStyleProperties.add(key)
         this.report.add(this.report.unsupportedStyleProperties, name, source.location)
       }
-    }
-  }
-
-  private justification(
-    value: string | undefined,
-    dir: TextDirection,
-    output: string[],
-    location: string,
-    bucket: Map<string, number>,
-  ): void {
-    if (!value) return
-    const side = (physical: 'left' | 'right') => (physical === (dir === 'rtl' ? 'right' : 'left') ? 'start' : 'end')
-    if (value === 'LeftAlign' || value === 'RightAlign') output.push(`text-align:${side(value === 'LeftAlign' ? 'left' : 'right')}`)
-    else if (value === 'CenterAlign') output.push('text-align:center')
-    else if (value === 'FullyJustified') output.push('text-align:justify', 'text-align-last:justify')
-    else if (value.endsWith('Justified')) {
-      output.push('text-align:justify')
-      if (value.startsWith('Left')) output.push(`text-align-last:${side('left')}`)
-      else if (value.startsWith('Right')) output.push(`text-align-last:${side('right')}`)
-      else if (value.startsWith('Center')) output.push('text-align-last:center')
-    } else if (value === 'ToBindingSide' || value === 'AwayFromBindingSide') {
-      this.report.add(bucket, `Justification:${value}`, location)
-    }
-  }
-
-  private keeps(values: Record<string, string>, output: string[]): void {
-    if ((Number(values.KeepWithNext) || 0) > 0) output.push('break-after:avoid')
-    if (values.KeepLinesTogether === 'true' && values.KeepAllLinesTogether === 'true') output.push('break-inside:avoid')
-    else if (values.KeepLinesTogether === 'true') {
-      const first = Number(values.KeepFirstLines)
-      const last = Number(values.KeepLastLines)
-      if (Number.isInteger(first) && first > 0) output.push(`orphans:${first}`)
-      if (Number.isInteger(last) && last > 0) output.push(`widows:${last}`)
     }
   }
 }

@@ -12,6 +12,7 @@ export {
   HYPHENATE_CUSTOM_PROPERTY,
   KEEP_WITH_CUSTOM_PROPERTY,
   type LogoVersion,
+  MAX_BASED_ON_LINKS,
   PageGeometry,
   parseWordSpacing,
   readCompositionStyle,
