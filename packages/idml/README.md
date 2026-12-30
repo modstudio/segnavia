@@ -6,6 +6,8 @@ Each named paragraph and character style becomes a text style linked to its pare
 
 Each master spread becomes a parent page linked to its base by `basedOn`, with its margin text frames in head, foot, inside and outside regions. A body page that hides master items takes a `-bare` parent page with no regions.
 
+Body stories are read for what a file built by hand stands for. An empty paragraph becomes space before the next block, and two or more paragraphs numbered in sequence from 1 or א become an ordered list. Tab-built structures stay as text. The report's `workarounds` lists each pattern with its locations and the item it became, or `unmodeled`, and a per-item master override is listed under `unmappedFeatures.masterItemOverride`.
+
 See the [architecture guide](../../docs/architecture.md) for the full design.
 
 ## Entry points

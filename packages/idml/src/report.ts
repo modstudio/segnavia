@@ -16,6 +16,14 @@ export interface IdmlLinkUse {
   locations: string[]
 }
 
+export interface IdmlWorkaround {
+  /** The hand-made construction that was recognized. */
+  pattern: string
+  locations: string[]
+  /** The item it became, or `unmodeled` where it stays as the file has it. */
+  became: string
+}
+
 export interface IdmlReportData {
   unsupportedElements: Record<string, number>
   unsupportedStyleProperties: Record<string, number>
@@ -34,6 +42,7 @@ export interface IdmlReportData {
   /** Every text style name each IDML style name became, in file order. */
   styleNames: Record<string, string[]>
   styleInheritance: Record<string, string[]>
+  workarounds: IdmlWorkaround[]
 }
 
 const BUCKET_NAMES = {
@@ -69,6 +78,7 @@ export class ReportCollector {
   readonly unmappedFeatures = new Map<string, string[]>()
   readonly styleNames = new Map<string, string[]>()
   readonly styleInheritance = new Map<string, string[]>()
+  readonly workarounds = new Map<string, IdmlWorkaround>()
   private readonly buckets = Object.fromEntries(Object.keys(BUCKET_NAMES).map((name) => [name, new Map<string, number>()])) as Record<
     BucketKey,
     Map<string, number>
@@ -116,11 +126,18 @@ export class ReportCollector {
     for (const font of seed?.unmappedFonts ?? []) {
       for (const location of font.locations) this.unmappedFont(font.appliedFont, font.fontStyle, location)
     }
+    this.seedWorkarounds(seed?.workarounds ?? [])
     for (const link of seed?.links ?? []) for (const location of link.locations) this.link(link.uri, location)
     for (const name of KEYED_RECORD_NAMES) {
       for (const [key, locations] of Object.entries(seed?.[name] ?? {})) {
         for (const location of locations) this.recordKeyed(this[name], key, location)
       }
+    }
+  }
+
+  private seedWorkarounds(workarounds: IdmlWorkaround[]): void {
+    for (const { pattern, became, locations } of workarounds) {
+      for (const location of locations) this.workaround(pattern, became, location)
     }
   }
 
@@ -159,6 +176,14 @@ export class ReportCollector {
 
   versoOpening(story: string, page: string): void {
     this.recordKeyed(this.versoOpenings, story, page)
+  }
+
+  // Every location is kept, because each one is a place to check or rework.
+  workaround(pattern: string, became: string, location: string): void {
+    const key = `${pattern}\u0000${became}`
+    const found = this.workarounds.get(key) ?? { pattern, locations: [], became }
+    if (!found.locations.includes(location)) found.locations.push(location)
+    this.workarounds.set(key, found)
   }
 
   unmappedFeature(feature: string, value: string): void {
@@ -218,6 +243,9 @@ export class ReportCollector {
         [...this.styleNames].sort(([a], [b]) => a.localeCompare(b)).map(([name, styles]) => [name, [...styles]]),
       ),
       styleInheritance: sortedNames(this.styleInheritance),
+      workarounds: [...this.workarounds]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, found]) => ({ ...found, locations: [...found.locations] })),
     }
   }
 

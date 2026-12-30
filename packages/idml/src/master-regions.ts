@@ -1,7 +1,7 @@
 // Parent pages merge regions by name, so a region holds the whole chain's boxes
 // on the applying master's margins, and is omitted only where the base's region
 // already draws the same thing.
-import type { ParentPage } from '@segnavia/format'
+import { headTemplatePlacement, type ParentPage } from '@segnavia/format'
 import serialize from 'dom-serializer'
 import { Element } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
@@ -72,6 +72,15 @@ function compose(node: MasterNode, sheet: MasterSheet, chains: MasterChains, con
   return result
 }
 
+const FOLIO = Object.entries(headTemplatePlacement('segnavia:folio'))
+  .map(([name, value]) => `${name}="${value}"`)
+  .join(' ')
+
+function reportFurniture(mapped: StoryHtmlResult, location: string, report: ReportCollector): void {
+  if (mapped.html.includes(FOLIO)) report.workaround('pageNumberFrame', 'folio', location)
+  if (mapped.headTemplates.length > 0) report.workaround('runningHeadFrame', 'headTemplate', location)
+}
+
 function frameBox({ master, frame, declarations }: PlacedFrame, context: ParentBuildContext): Element | undefined {
   const story = context.stories.get(frame.story)
   if (!story) {
@@ -88,6 +97,7 @@ function frameBox({ master, frame, declarations }: PlacedFrame, context: ParentB
         context.rtl ? 'rtl' : 'ltr',
         undefined,
       )
+  reportFurniture(mapped, `${master.name}#${frame.id}`, context.report)
   context.css.push(`:where(.${className}){${declarations}}`)
   context.mappedStories.add(frame.story)
   return new Element('div', { class: className }, parseDocument(mapped.html, { xmlMode: false }).children)

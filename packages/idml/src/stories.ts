@@ -5,22 +5,13 @@ import serialize from 'dom-serializer'
 import { Element, Text } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
 import type { ReportCollector } from './report.ts'
+import { type ParagraphBlock, storyBlocks } from './story-blocks.ts'
+import { rangeAttributes, type StoryToken, storyTokens } from './story-tokens.ts'
+import { LIST_CLASS, type PlannedBlock, recognizeWorkarounds } from './story-workarounds.ts'
 import type { StyleMapper } from './styles.ts'
 import { tableNode } from './table-html.ts'
 import type { TableStyleMapper } from './table-styles.ts'
 import type { IdmlFramePreference, IdmlTextNode, IdmlTextVariable } from './types.ts'
-
-const OMITTED = new Set(['Rectangle', 'Group', 'Polygon', 'Footnote', 'Note'])
-const WRAPPERS = new Set(['HyperlinkTextSource', 'XMLElement', 'Change'])
-
-interface Token {
-  kind: 'text' | 'paragraph' | 'variable' | 'processing-instruction' | 'anchored' | 'table'
-  text?: string
-  character?: IdmlTextNode
-  location: string
-  variable?: string
-  node?: IdmlTextNode
-}
 
 export interface StoryHtmlInput {
   id: string
@@ -49,55 +40,7 @@ function classes(...values: (string | undefined)[]): string | undefined {
   return joined || undefined
 }
 
-function rangeAttributes(node: IdmlTextNode | undefined): Record<string, string> {
-  if (!node) return {}
-  const result = { ...node.attributes }
-  const holder = node.children.find((child) => child.name === 'Properties')
-  for (const child of holder?.children ?? []) if (child.text) result[child.name] = child.text.trim()
-  return result
-}
-
-function tokens(root: IdmlTextNode, report: ReportCollector): Token[] {
-  const result: Token[] = []
-  const terminal = (node: IdmlTextNode, character: IdmlTextNode | undefined): boolean => {
-    if (node.name === '#text') result.push({ kind: 'text', text: node.text ?? '', character, location: node.location })
-    else if (node.name === 'Br') result.push({ kind: 'paragraph', location: node.location })
-    else if (node.name === '#processing-instruction') {
-      result.push({ kind: 'processing-instruction', text: node.text ?? '', character, location: node.location })
-    } else if (node.name === 'Table') result.push({ kind: 'table', node, location: node.location })
-    else if (node.name === 'TextVariableInstance') {
-      result.push({ kind: 'variable', variable: node.attributes.AssociatedTextVariable, character, location: node.location })
-    } else if (node.name === 'TextFrame') result.push({ kind: 'anchored', location: node.location })
-    else if (OMITTED.has(node.name)) report.add(report.unsupportedElements, node.name, node.location)
-    else if (node.name === 'Properties') return true
-    else return reportedChange(node, report)
-    return true
-  }
-  const walk = (node: IdmlTextNode, character?: IdmlTextNode) => {
-    if (node.name === 'Content') {
-      if (node.children.length === 0) result.push({ kind: 'text', text: node.text ?? '', character, location: node.location })
-      else for (const child of node.children) walk(child, character)
-      return
-    }
-    if (terminal(node, character)) return
-    const nextCharacter = node.name === 'CharacterStyleRange' ? node : character
-    if (WRAPPERS.has(node.name)) report.add(report.unsupportedElements, node.name, node.location)
-    else if (!['Story', 'ParagraphStyleRange', 'CharacterStyleRange'].includes(node.name)) {
-      report.add(report.unsupportedElements, node.name, node.location)
-    }
-    for (const child of node.children) walk(child, nextCharacter)
-  }
-  walk(root)
-  return result
-}
-
-function reportedChange(node: IdmlTextNode, report: ReportCollector): boolean {
-  if (node.name !== 'Change' || node.attributes.ChangeType === undefined || node.attributes.ChangeType.includes('Inserted')) return false
-  report.add(report.unsupportedElements, 'Change', node.location)
-  return true
-}
-
-function contentNodes(token: Token, styles: StyleMapper, direction: TextDirection): (Text | Element)[] {
+function contentNodes(token: StoryToken, styles: StyleMapper, direction: TextDirection): (Text | Element)[] {
   const character = token.character
   const characterAttributes = rangeAttributes(character)
   const characterStyle = characterAttributes.AppliedCharacterStyle
@@ -114,7 +57,7 @@ function matchedVariable(character: IdmlTextNode | undefined, variables: IdmlTex
   return variables.find((variable) => variable.appliedCharacterStyle === style)
 }
 
-function furnitureClass(token: Token, styles: StyleMapper, direction: TextDirection): string | undefined {
+function furnitureClass(token: StoryToken, styles: StyleMapper, direction: TextDirection): string | undefined {
   const characterAttributes = rangeAttributes(token.character)
   const characterStyle = characterAttributes.AppliedCharacterStyle
   return classes(
@@ -141,7 +84,7 @@ function markNode(variable: IdmlTextVariable, className: string | undefined): El
 }
 
 function furnitureNode(
-  token: Token,
+  token: StoryToken,
   variables: IdmlTextVariable[],
   master: boolean,
   styles: StyleMapper,
@@ -168,7 +111,7 @@ function furnitureNode(
 }
 
 function paragraphChildren(
-  paragraphTokens: Token[],
+  paragraphTokens: StoryToken[],
   styles: StyleMapper,
   report: ReportCollector,
   direction: TextDirection,
@@ -223,7 +166,7 @@ function textNodes(value: string): (Text | Element)[] {
 
 function paragraphNode(
   paragraph: IdmlTextNode,
-  paragraphTokens: Token[],
+  paragraphTokens: StoryToken[],
   styles: StyleMapper,
   report: ReportCollector,
   bookDirection: TextDirection,
@@ -289,7 +232,7 @@ interface ParagraphRenderContext {
 
 function mappedParagraph(
   paragraph: IdmlTextNode,
-  paragraphTokens: Token[],
+  paragraphTokens: StoryToken[],
   context: ParagraphRenderContext,
   frame = context.story.frame,
 ): Element {
@@ -311,12 +254,13 @@ function mappedParagraph(
 function tableContent(cell: IdmlTextNode, context: ParagraphRenderContext): Element[] {
   const output: Element[] = []
   for (const paragraph of cell.children.filter((child) => child.name === 'ParagraphStyleRange')) {
-    let current: Token[] = []
+    let current: StoryToken[] = []
     const flush = () => {
       output.push(mappedParagraph(paragraph, current, context, undefined))
       current = []
     }
-    for (const token of tokens(paragraph, context.report)) {
+    for (const token of storyTokens(paragraph, context.report)) {
+      if (token.kind === 'omitted') continue
       if (token.kind === 'paragraph') flush()
       else if (token.kind === 'table') context.report.add(context.report.unsupportedElements, 'Table', token.location)
       else current.push(token)
@@ -326,28 +270,25 @@ function tableContent(cell: IdmlTextNode, context: ParagraphRenderContext): Elem
   return output
 }
 
-function renderParagraphRange(paragraph: IdmlTextNode, context: ParagraphRenderContext): Element[] {
-  const output: Element[] = []
-  const all = tokens(paragraph, context.report)
-  let current: Token[] = []
-  let wroteTable = false
-  const visible = () => current.some((token) => token.kind !== 'text' || Boolean(token.text))
-  const flush = (empty = true) => {
-    if (empty || visible()) output.push(mappedParagraph(paragraph, current, context))
-    current = []
-  }
-  for (const token of all) {
-    if (token.kind === 'paragraph') flush()
-    else if (token.kind !== 'table' || !token.node) current.push(token)
-    else {
-      flush(false)
-      if (!context.options.tableStyles) context.report.add(context.report.unsupportedElements, 'Table', token.location)
-      else output.push(tableNode(token.node, context.options.tableStyles, (cell) => tableContent(cell, context)))
-      wroteTable = true
-    }
-  }
-  if (visible() || (!wroteTable && (all.length === 0 || all.at(-1)?.kind !== 'paragraph'))) flush()
-  return output
+function renderTable(node: IdmlTextNode, location: string, context: ParagraphRenderContext): Element[] {
+  if (context.options.tableStyles) return [tableNode(node, context.options.tableStyles, (cell) => tableContent(cell, context))]
+  context.report.add(context.report.unsupportedElements, 'Table', location)
+  return []
+}
+
+function renderItem(item: ParagraphBlock, context: ParagraphRenderContext): Element {
+  return mappedParagraph(item.range, item.tokens, context)
+}
+
+function renderBlock(block: PlannedBlock, context: ParagraphRenderContext): Element[] {
+  if (block.kind === 'table') return renderTable(block.node, block.location, context)
+  if (block.kind === 'paragraph') return [renderItem(block, context)]
+  const items = block.items.map((item) => {
+    const paragraph = renderItem(item, context)
+    paragraph.name = 'li'
+    return paragraph
+  })
+  return [new Element('ol', { class: `${LIST_CLASS} ${LIST_CLASS}-${block.system}` }, items)]
 }
 
 export function storyHtml(
@@ -364,15 +305,11 @@ export function storyHtml(
     ])
     return { html: serialize(empty, { xmlMode: false, encodeEntities: 'utf8' }), variables: [], headTemplates: [] }
   }
-  const paragraphs: Element[] = []
-  const paragraphRanges: IdmlTextNode[] = []
-  const collectParagraphs = (node: IdmlTextNode): void => {
-    if (node.name === 'ParagraphStyleRange') paragraphRanges.push(node)
-    else if (node.name === 'Story' || node.name === 'XMLElement') for (const child of node.children) collectParagraphs(child)
-  }
-  collectParagraphs(story.root)
   const context = { story, styles, report, bookDirection, bookLanguage, options }
-  for (const paragraph of paragraphRanges) paragraphs.push(...renderParagraphRange(paragraph, context))
+  const blocks = storyBlocks(story.root, report)
+  // Master stories are page furniture, which the block recognizers do not read.
+  const planned = story.master ? blocks : recognizeWorkarounds(blocks, { styles, report, lists: !options.inlineParagraphs })
+  const paragraphs = planned.flatMap((block) => renderBlock(block, context))
   if (paragraphs.length === 0) {
     paragraphs.push(
       new Element(options.inlineParagraphs ? 'span' : 'p', options.inlineParagraphs ? { style: 'display:block' } : {}, [

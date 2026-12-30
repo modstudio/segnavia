@@ -1,6 +1,5 @@
 import { type Element, isTag } from 'domhandler'
 import { parseAnchoredFrames } from './anchored-frames.ts'
-import { isApproximatedComposer } from './composition-style.ts'
 import { parseFonts } from './fonts.ts'
 import { FramePreferenceIndex } from './frame-preferences.ts'
 import { IDML_LIMITS, type IdmlLimits } from './limits.ts'
@@ -34,6 +33,7 @@ import type {
   IdmlSwatch,
   IdmlTextVariable,
 } from './types.ts'
+import { reportUnmappedFeatures } from './unmapped-features.ts'
 import { collectUnsupportedElements, GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName, numberAttribute } from './xml.ts'
 import type { ZipEntry } from './zip.ts'
@@ -245,20 +245,6 @@ function spreadSources(document: ParsedPart, kind: 'Spread' | 'MasterSpread'): s
     .filter((element) => localName(element.name) === kind)
     .map((element) => attribute(element, 'src'))
     .filter((source): source is string => source !== undefined)
-}
-
-function reportUnmappedFeatures(parts: ParsedPart[], styles: IdmlStyle[], report: ReportCollector): void {
-  for (const part of parts) {
-    for (const element of part.all) {
-      const composer = attribute(element, 'Composer')
-      if (composer && isApproximatedComposer(composer)) report.unmappedFeature('composer', composer)
-      const alternateLayout = attribute(element, 'AlternateLayout')
-      if (alternateLayout && !alternateLayout.startsWith('$ID/')) report.unmappedFeature('alternateLayout', alternateLayout)
-    }
-  }
-  for (const style of styles) {
-    if (style.kind === 'object' && !style.name.startsWith('$ID/')) report.unmappedFeature('objectStyle', style.name)
-  }
 }
 
 export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS): IdmlModel {
