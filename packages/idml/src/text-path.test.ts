@@ -48,6 +48,7 @@ interface Fixture {
   master?: string
   styles?: string
   answers?: IdmlAnswers
+  declared?: string
 }
 
 const MAP = [
@@ -56,11 +57,11 @@ const MAP = [
   '<idPkg:Spread src="Spreads/s.xml"/><idPkg:MasterSpread src="MasterSpreads/m.xml"/>',
 ].join('')
 
-async function imported({ items, stories, pages = 1, master = '', styles = '', answers = {} }: Fixture) {
+async function imported({ items, stories, pages = 1, master = '', styles = '', answers = {}, declared = '' }: Fixture) {
   const spread = Array.from({ length: pages }, (_, page) => `<Page Self="p${String(page)}" GeometricBounds="0 0 100 100" ${at(page)}/>`)
   const bytes = await testZip([
     { name: 'mimetype', content: 'application/vnd.adobe.indesign-idml-package' },
-    { name: 'designmap.xml', content: `<Document Self="paths">${MAP}</Document>` },
+    { name: 'designmap.xml', content: `<Document Self="paths">${MAP}${declared}</Document>` },
     { name: 'Spreads/s.xml', content: `<Spread Self="s">${spread.join('')}${items}</Spread>` },
     {
       name: 'MasterSpreads/m.xml',
@@ -190,6 +191,25 @@ describe('type on a path', () => {
 
     expect(flowing).toBe(2)
     expect(reported(report).sort()).toEqual(['TextPath:page of flowing text', 'TextPath:threaded'])
+  })
+
+  test('flows the story of a path whose hidden layer leaves its page out, and draws it where the page is kept', async () => {
+    const declared = '<Layer Self="h" Name="Draft" Visible="false"/>'
+    const hidden = (page: number) => oval(page, 'ring', `ItemLayer="h" ${at(page)}`)
+    const stories = { body: story('body'), ring: story('ring') }
+    const after = await imported({ items: frame(0, 'body') + hidden(1), stories, pages: 2, declared })
+
+    expect(after.flowing).toBe(2)
+    expect(after.html).toContain('ring text')
+    expect(after.html).not.toContain('<textPath')
+    expect(reported(after.report)).toEqual(['TextPath:hidden layer'])
+
+    // Ahead of the body the page is kept, so the path keeps its place under the layer's condition.
+    const before = await imported({ items: hidden(0) + frame(1, 'body'), stories, pages: 2, declared })
+
+    expect(before.html).toContain('<textPath')
+    expect(before.html).toContain('data-segnavia-condition="layer:Draft"')
+    expect(reported(before.report)).toEqual([])
   })
 
   test('never flows a master page path as a chapter', async () => {

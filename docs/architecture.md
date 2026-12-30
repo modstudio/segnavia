@@ -270,7 +270,8 @@ the IDML `TextPath`, so it is unique in the document.
 
 A path that cannot be drawn is reported as `TextPath:<cause>` and its story
 keeps flowing as text: `page of flowing text`, `off page`, `threaded` (the story
-also runs through a frame or another path), `hidden`, `no path`, `compound path`,
+also runs through a frame or another path), `hidden`, `hidden layer` (a page no
+story reaches, after the body starts, that shows nothing else is not kept), `no path`, `compound path`,
 `mirrored item`, `scaled item`, `brackets`, `PathEffect:<value>` other than
 rainbow, `PathAlignment:<value>` other than centre on a stroked item,
 `TextAlignment:<value>`, `multiple paragraphs`, and `unsupported content` (a

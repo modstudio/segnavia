@@ -72,7 +72,13 @@ export function unreached(page: IdmlPage, ordinal: number, flows: readonly strin
 }
 
 // A page is kept for the art it shows, or for lying ahead of the body.
-function keptPages({ model, flows, storyPages, conditions, paths }: ArtPageContext): [number, IdmlPage][] {
+export function keptPages({
+  model,
+  flows,
+  storyPages,
+  conditions,
+  paths,
+}: Pick<ArtPageContext, 'model' | 'flows' | 'storyPages' | 'conditions' | 'paths'>): [number, IdmlPage][] {
   const body = documentPages(model)
   const free = [...body.entries()].filter(([ordinal, page]) => unreached(page, ordinal, flows, storyPages))
   const shown = new Set(free.filter(([, page]) => showsArt(page, conditions, paths)).map(([ordinal]) => ordinal))

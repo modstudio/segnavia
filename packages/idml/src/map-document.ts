@@ -149,7 +149,7 @@ function placedPages({ model, mapped, storyPages, masters, report, conditions, n
     )
   // A header never flows; a story only a path holds has no page, so it changes no flow.
   const flows = mapped.map(({ story }) => story.id).filter((id) => !planned.claimed.has(id))
-  const paths = textPathDrawings({ model, mapped, storyPages, planned, flows, report, ...text })
+  const paths = textPathDrawings({ model, mapped, storyPages, planned, flows, conditions, report, ...text })
   const openers = mapOpeners(model, mapped, storyPages, masters, report, {
     resolve,
     conditions,

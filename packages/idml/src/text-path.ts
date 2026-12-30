@@ -1,8 +1,9 @@
 // Type on a path: which stories a page item's outline carries, where they can be
 // set, and which keep flowing with the reason reported.
 import type { TextDirection } from '@segnavia/format'
-import { unreached } from './art-pages.ts'
+import { keptPages, unreached } from './art-pages.ts'
 import { documentPages, type PageUse } from './chapter-parents.ts'
+import type { ConditionMapper } from './conditions.ts'
 import type { IdmlModel } from './model.ts'
 import type { OpenerPlan } from './openers.ts'
 import { isSwitchedOn, type PathDrawing, type PathDrawings } from './placed-art.ts'
@@ -22,6 +23,7 @@ export interface TextPathContext {
   flows: readonly string[]
   styles: StyleMapper
   bookDirection: TextDirection
+  conditions: ConditionMapper
   report: ReportCollector
 }
 
@@ -47,6 +49,19 @@ function threadedStories(model: IdmlModel): Set<string> {
     seen.add(path.story)
   }
   return threaded
+}
+
+// A page holding nothing shown is not kept after the body starts, so a path on a hidden layer there has no page.
+function refuseUnkept(context: TextPathContext, drawings: Map<IdmlPage, PathDrawing[]>, stories: Set<string>): void {
+  const { planned, report } = context
+  const kept = new Set(keptPages({ ...context, paths: drawings }).map(([, page]) => page))
+  for (const page of drawings.keys()) {
+    if (planned.flows.has(page) || kept.has(page)) continue
+    drawings.delete(page)
+    for (const path of page.textPaths ?? []) {
+      if (stories.delete(path.story)) report.add(report.unsupportedElements, 'TextPath:hidden layer', path.location)
+    }
+  }
 }
 
 export function textPathDrawings(context: TextPathContext): TextPaths {
@@ -83,5 +98,6 @@ export function textPathDrawings(context: TextPathContext): TextPaths {
       drawings.set(page, [...(drawings.get(page) ?? []), { ...drawing, ...onLayer(path.layer) }])
     }
   }
+  refuseUnkept(context, drawings, stories)
   return { drawings, stories }
 }
