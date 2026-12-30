@@ -193,3 +193,28 @@ test('nested character styles isolate once and skip authored language subtrees',
       '<em lang="en" dir="ltr" data-segnavia-language="accent:en"><span class="segnavia-style-inner">hello שלום</span></em></span></p>',
   )
 })
+
+test('authored language on a character scope uses its own font and preserves direction', () => {
+  const input = `${open} lang="en"><span class="segnavia-style-inner" lang="he">שלום hello</span>` +
+    '<span class="segnavia-style-inner" lang="he" dir="ltr">שלום</span></p>'
+  expect(applyLanguageStyles(input, { brand, style: characters })).toBe(
+    `${open} lang="en" dir="ltr"><span class="segnavia-style-inner" lang="he" dir="rtl" data-segnavia-language="inner:he">שלום hello</span>` +
+      '<span class="segnavia-style-inner" lang="he" dir="ltr" data-segnavia-language="inner:he">שלום</span></p>',
+  )
+})
+
+test('an authored outer character scope keeps the nested scope intact', () => {
+  const input = '<p><span class="segnavia-style-accent" lang="he">א<span class="segnavia-style-inner">hello שלום</span>ב</span></p>'
+  expect(applyLanguageStyles(input, { style: characters })).toBe(
+    '<p><span class="segnavia-style-accent" lang="he" dir="rtl" data-segnavia-language="accent:he">' +
+      'א<span class="segnavia-style-inner">hello שלום</span>ב</span></p>',
+  )
+})
+
+test('a character style on a block resolves direction and isolates phrases', () => {
+  const input = '<div class="segnavia-style-inner">Read שלום</div>'
+  expect(applyLanguageStyles(input, { style: characters, dir: 'ltr' })).toBe(
+    '<div class="segnavia-style-inner" dir="ltr"><span lang="en" dir="ltr" data-segnavia-language="inner:en">Read</span> ' +
+      '<span lang="he" dir="rtl" data-segnavia-language="inner:he">שלום</span></div>',
+  )
+})

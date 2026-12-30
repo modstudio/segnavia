@@ -1453,7 +1453,8 @@ direction:
   Each tag must resolve through `Intl.Locale` maximization to a distinct
   Unicode script. Languages sharing a script need author markup.
 - **Phrase isolation** runs on render HTML for screen and print using the
-  merged brand and document styles. A block or a stretch wearing a multilingual character style
+  merged brand and document styles. A block wearing a multilingual text style,
+  or a stretch wearing a multilingual character style,
   gets one isolated `lang` and `dir` span per run of matching letters, except
   for its base language script. An inline stretch uses its nearest language
   or the document language and keeps its direction. A nested multilingual
