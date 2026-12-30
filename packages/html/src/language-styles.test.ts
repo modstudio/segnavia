@@ -18,6 +18,26 @@ const open = '<p class="segnavia-style-body"'
 const hebrew = '<span lang="he" dir="rtl" data-segnavia-language="body:he">'
 const latin = '<span lang="en" dir="ltr" data-segnavia-language="body:en">'
 
+test('a bracket inside a Hebrew phrase brings its mate and intervening punctuation into the span', () => {
+  const paragraph = `${open} lang="en"`
+  for (const [phrase, rest] of [
+    ['שלום (ענן)', '. And'],
+    ['שלום עליכם (ענן)', '. And'],
+    ['[שלום] עליכם', '. And'],
+    ['שלום {ענן<em>!</em> }', '. And'],
+    ['⟨, שלום⟩ עליכם', '. And'],
+    ['שלום «ענן»', '. And'],
+    ['שלום', '). And'],
+    ['שלום (ענן', '2). And'],
+    ['שלום (ענן', ']). And'],
+  ]) {
+    expect(applyLanguageStyles(`${paragraph}>${phrase}${rest}</p>`, { brand })).toBe(
+      `${paragraph} dir="ltr">${hebrew}${phrase}</span>${rest}</p>`,
+    )
+  }
+  expect(applyLanguageStyles(`${paragraph}>(שלום). And</p>`, { brand })).toBe(`${paragraph} dir="ltr">(${hebrew}שלום</span>). And</p>`)
+})
+
 test('the closing period stays outside the phrase in either direction', () => {
   expect(applyLanguageStyles(`${open} lang="en">Read שלום.</p>`, { brand, dir: 'rtl' })).toBe(
     `${open} lang="en" dir="ltr">Read ${hebrew}שלום</span>.</p>`,
