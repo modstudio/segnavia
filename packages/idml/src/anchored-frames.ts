@@ -3,7 +3,8 @@ import { applyTransform, itemState, itemTransform, onLayer, placementBounds, poi
 import { formatRoundedNumber, logicalCornerRadii } from './positioned-box.ts'
 import { flattenedStyle } from './styles.ts'
 import { paintsNothing } from './swatch-color.ts'
-import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, IdmlTextNode } from './types.ts'
+import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, IdmlTextNode, ItemState } from './types.ts'
+import { PAGE_ITEM_ELEMENTS } from './unsupported-elements.ts'
 
 function descendants(node: IdmlTextNode): IdmlTextNode[] {
   return node.children.flatMap((child) => [child, ...descendants(child)])
@@ -21,6 +22,18 @@ function width(node: IdmlTextNode): number | undefined {
   return value > 0 ? value : undefined
 }
 
+interface AnchoredNode {
+  node: IdmlTextNode
+  state: ItemState & { hidden: boolean }
+}
+
+function anchoredNodes(parent: IdmlTextNode, inherited: AnchoredNode['state']): AnchoredNode[] {
+  return parent.children.flatMap((node) => {
+    const state = PAGE_ITEM_ELEMENTS.has(node.name) ? itemState(node.attributes, inherited) : inherited
+    return [...(node.name === 'TextFrame' ? [{ node, state }] : []), ...anchoredNodes(node, state)]
+  })
+}
+
 const finite = (value: string | undefined): number | undefined => {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : undefined
@@ -32,7 +45,7 @@ function corner(values: Record<string, string>, name: 'TopLeft' | 'TopRight' | '
   return option && !option.endsWith('None') && radius && radius > 0 ? radius : undefined
 }
 
-function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFrame | undefined {
+function anchoredFrame({ node, state }: AnchoredNode, styles: IdmlStyle[]): IdmlAnchoredFrame | undefined {
   const story = node.attributes.ParentStory
   if (!story) return undefined
   const setting = node.children
@@ -48,7 +61,7 @@ function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFra
     bottomLeft: corner(values, 'BottomLeft'),
     bottomRight: corner(values, 'BottomRight'),
   }
-  const { layer, hidden } = itemState(node.attributes, { hidden: false })
+  const { layer, hidden } = state
   const anchorYoffset = finite(setting?.attributes.AnchorYoffset)
   return {
     story,
@@ -68,10 +81,8 @@ function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFra
 
 export function parseAnchoredFrames(stories: IdmlStory[], styles: IdmlStyle[]): IdmlAnchoredFrame[] {
   return stories.flatMap((story) =>
-    story.root
-      ? descendants(story.root).flatMap((node) => (node.name === 'TextFrame' ? [anchoredFrame(node, styles)].filter(Boolean) : []))
-      : [],
-  ) as IdmlAnchoredFrame[]
+    story.root ? anchoredNodes(story.root, { hidden: false }).flatMap((found) => anchoredFrame(found, styles) ?? []) : [],
+  )
 }
 
 function cornerDeclarations(frame: IdmlAnchoredFrame, direction: TextDirection): string[] {

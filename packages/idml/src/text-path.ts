@@ -44,7 +44,7 @@ function threadedStories(model: IdmlModel): Set<string> {
   const pages = documentPages(model)
   const seen = new Set(pages.flatMap((page) => page.stories))
   const threaded = new Set<string>()
-  for (const path of pages.flatMap((page) => page.textPaths ?? [])) {
+  for (const path of pages.flatMap((page) => page.textPaths ?? []).filter(isSwitchedOn)) {
     if (seen.has(path.story)) threaded.add(path.story)
     seen.add(path.story)
   }
@@ -72,10 +72,10 @@ export function textPathDrawings(context: TextPathContext): TextPaths {
   const drawings = new Map<IdmlPage, PathDrawing[]>()
   const stories = new Set<string>()
   const draw = (page: IdmlPage, path: IdmlTextPath): PathDrawing | string => {
+    if (!isSwitchedOn(path)) return 'hidden'
     const entry = byId.get(path.story)
     if (!entry) return 'missing story'
     if (threaded.has(path.story)) return 'threaded'
-    if (!isSwitchedOn(path)) return 'hidden'
     if (!fits(page)) return 'page of flowing text'
     const line = pathLine(path)
     if (typeof line === 'string') return line
