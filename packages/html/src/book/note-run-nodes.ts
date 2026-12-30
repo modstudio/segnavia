@@ -1,13 +1,19 @@
-import { type Book, plainText, resolveDirection } from '@segnavia/format'
+import { type Book, plainText, type RunText, resolveDirection } from '@segnavia/format'
 import type { ChildNode } from 'domhandler'
 import { element } from './dom.ts'
 import type { CollectedNotes } from './notes.ts'
 import { runTextNodes } from './run-nodes.ts'
 
+// An untitled chapter leaves its scope heading blank, which would print as an empty line.
+function titled(heading: RunText | undefined): RunText | undefined {
+  return plainText(heading)?.trim() ? heading : undefined
+}
+
 export function noteRunNodes(book: Book, notes: CollectedNotes): ChildNode[] {
   let groupKey: string | undefined
   return notes.runs.flatMap((run) => {
-    const groupHeading = run.groupKey !== undefined && run.groupKey !== groupKey ? run.groupHeading : undefined
+    const groupHeading = run.groupKey !== undefined && run.groupKey !== groupKey ? titled(run.groupHeading) : undefined
+    const heading = titled(run.heading)
     groupKey = run.groupKey
     return [
       ...(groupHeading === undefined
@@ -19,7 +25,7 @@ export function noteRunNodes(book: Book, notes: CollectedNotes): ChildNode[] {
               runTextNodes(groupHeading),
             ),
           ]),
-      ...(run.heading === undefined
+      ...(heading === undefined
         ? []
         : [
             element(
@@ -27,9 +33,9 @@ export function noteRunNodes(book: Book, notes: CollectedNotes): ChildNode[] {
               {
                 class: 'segnavia-notes-scope',
                 ...(run.headingScope ? { 'data-segnavia-scope': 'heading' } : {}),
-                dir: resolveDirection(book.dir, book.lang, plainText(run.heading)),
+                dir: resolveDirection(book.dir, book.lang, plainText(heading)),
               },
-              runTextNodes(run.heading),
+              runTextNodes(heading),
             ),
           ]),
       ...run.paragraphs,

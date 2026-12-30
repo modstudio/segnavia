@@ -210,6 +210,13 @@ tabs; a lone ordinary tab is none of them. The report's `workarounds` names
 each pattern, every location and the item it became, or `unmodeled`, and also
 lists the master frames that became a folio or a running-head template.
 
+A chapter has the title the file sets in the paragraph style the host names,
+never one made from the file's internal ids. It is the plain text of the first
+paragraph in that style, read from the headers its title block claims, from the
+top, and then from its own flow; the paragraph stays where it is. Without an
+answer or such a paragraph the chapter's title is blank, and a section with a
+blank label has no contents or outline entry.
+
 IDML sections become the book's numbering divisions. The body begins at the
 first section that restarts the count in a system of higher rank than the
 first section's: roman ranks below arabic, and arabic below Hebrew. The
@@ -271,6 +278,9 @@ part model, including titles and the emitted chapter set. An unanswered question
 refuses import until the host passes the answer through
 `IdmlImportOptions.answers`; the refusal names the open question and its
 candidate labels. Invalid answers name the facts the file actually holds.
+A question marked `optional` never refuses an import: left open, the file is
+mapped without it. `chapterTitles`, which names the paragraph style that titles
+chapters, is one.
 
 Tables become native `table`, `colgroup`, row-region and `td` elements. Their
 named cell anchors determine the grid, so source order cannot change placement;

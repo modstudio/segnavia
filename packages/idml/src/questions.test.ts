@@ -40,7 +40,7 @@ test('builds sorted parts candidates with exact previews and collapses duplicate
 })
 
 test('asks titles only after a non-flat parts answer', () => {
-  expect(idmlQuestions(findings, stories, { parts: { none: true } })).toEqual([])
+  expect(idmlQuestions(findings, stories, { parts: { none: true } }).filter((question) => !question.optional)).toEqual([])
   const question = idmlQuestions(findings, stories, { parts: { master: 'Open' } })[0]
   expect(question?.id).toBe('titles')
   expect(question?.candidates.map((candidate) => candidate.label)).toEqual([

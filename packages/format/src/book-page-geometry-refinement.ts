@@ -46,7 +46,8 @@ function refineFlowingParentPageGeometry(
         const parent = byName.get(name)
         return parent ? [{ name, width: textArea(parent, sectionTrim).width }] : []
       })
-      const label = flow.title === undefined ? `flow ${String(index + 1)}` : plainText(flow.title)
+      const title = plainText(flow.title)?.trim()
+      const label = title === undefined || title === '' ? `flow ${String(index + 1)}` : title
       const fitFacts = names.flatMap((name) => {
         const parent = byName.get(name)
         return parent ? [{ section: label, parent: name, path, paper: sectionTrim, textArea: textArea(parent, sectionTrim) }] : []

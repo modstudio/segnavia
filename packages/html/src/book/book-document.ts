@@ -32,14 +32,13 @@ import {
   designedSectionAttributeIssues,
   flowAttribs,
   numberingAttribs,
-  sectionHeading,
   sectionNode,
   templatedSection,
   templatedSectionIssues,
   templateHolders,
   templateRegionIssues,
 } from './book-held.ts'
-import { duplicateIdIssues, pageReferenceIssues, reservedIdIssues } from './book-issues.ts'
+import { duplicateIdIssues, pageReferenceIssues, reservedIdIssues, sectionName } from './book-issues.ts'
 import {
   pageReferenceNodes,
   pageReferenceTarget,
@@ -48,6 +47,7 @@ import {
 } from './book-page-reference.ts'
 import { addPart } from './book-part-build.ts'
 import { decorateSection } from './book-section-decoration.ts'
+import { sectionHeading } from './book-section-heading.ts'
 import { appendChapterHeadings, appendHeldHeadings, withSectionDepth } from './book-section-headings.ts'
 import { element, linkChildren, text } from './dom.ts'
 import { noteRunNodes } from './note-run-nodes.ts'
@@ -216,7 +216,7 @@ function addFrontMatter(book: Book, build: DocumentBuild): BuiltSection | undefi
     if ('contents' in entry && entry.contents && entry.title !== undefined) {
       build.headings.push(
         ...withSectionDepth(
-          [sectionHeading({ ...entry, title: entry.title }, section.info.id, build.structureNumbers.get(sectionEntry.id)?.text)],
+          sectionHeading({ ...entry, title: entry.title }, section.info.id, build.structureNumbers.get(sectionEntry.id)?.text),
           sectionEntry.depth,
           entry.contentsDepth,
         ),
@@ -338,7 +338,7 @@ function insertCollectedSections(book: Book, build: DocumentBuild): void {
     if (!notes.series.contents) continue
     const following = new Set(build.sections.slice(sectionIndex + 1).map(({ info }) => info.id))
     const headingIndex = build.headings.findIndex(({ sectionId: owner }) => following.has(owner))
-    build.headings.splice(headingIndex < 0 ? build.headings.length : headingIndex, 0, sectionHeading(notes.series, sectionId))
+    build.headings.splice(headingIndex < 0 ? build.headings.length : headingIndex, 0, ...sectionHeading(notes.series, sectionId))
   }
 }
 
@@ -387,7 +387,7 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   removeAuthoredContentsPageReferenceMarkers([...sections.map((section) => section.node), ...noteGalleys, ...holders])
   if (contents) addContents(book, contents, headings, options)
   const scopes = [
-    ...sections.map((section) => ({ owner: `${section.info.title ?? section.info.id} (${section.info.id})`, roots: [section.node] })),
+    ...sections.map((section) => ({ owner: sectionName(section.info), roots: [section.node] })),
     ...noteGalleys.map((galley) => ({
       owner: `page-placed note series ${galley.attribs['data-segnavia-note-series'] ?? ''}`,
       roots: [galley],

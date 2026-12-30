@@ -222,7 +222,7 @@ export function modelToDocument(
   })
   const openingPolicy = chapterOpenings(openings, preferences.facingPages)
   for (const opening of openingPolicy.verso) report.versoOpening(opening.story, opening.page)
-  const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, blocks: openers.blocks })
+  const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, conversion })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)

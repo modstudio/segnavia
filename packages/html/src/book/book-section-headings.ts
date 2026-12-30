@@ -1,5 +1,6 @@
 import type { RunText } from '@segnavia/format'
-import { type BuiltSection, collectHeadings, sectionHeading } from './book-held.ts'
+import { type BuiltSection, collectHeadings } from './book-held.ts'
+import { sectionHeading } from './book-section-heading.ts'
 import type { BookHeading } from './types.ts'
 
 // A section's headings enter the shared headings, which feed both the contents and the PDF outline, only while the section is listed.
@@ -40,7 +41,7 @@ export function appendChapterHeadings(
   number?: string,
 ): void {
   if (entry.contents === false) return
-  const title = entry.title === undefined ? [] : [sectionHeading({ ...entry, title: entry.title }, section.info.id, number)]
+  const title = entry.title === undefined ? [] : sectionHeading({ ...entry, title: entry.title }, section.info.id, number)
   listed.push(
     ...withSectionDepth(
       [...title, ...collectHeadings(section.node.children, section.info.id, maxHeadingLevel, 2)],

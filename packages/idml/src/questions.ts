@@ -16,6 +16,7 @@ export type {
   IdmlInspection,
   IdmlPreview,
   IdmlQuestion,
+  IdmlStyleAnswer,
   IdmlTitleAnswer,
 } from './conversion-types.ts'
 
@@ -88,13 +89,13 @@ function titleCandidates(
   ]
 }
 
-const accepts = { parts: 'pages', titles: 'titles' } as const
+const accepts = { parts: 'pages', titles: 'titles', chapterTitles: 'paragraphStyle' } as const
 
-export function idmlQuestions(
+function partQuestions(
   findings: IdmlFindings,
   storyFirstPages: StoryFirstPage[],
-  answers: IdmlAnswers = {},
-  stories: PartModelStories = {},
+  answers: IdmlAnswers,
+  stories: PartModelStories,
 ): IdmlQuestion[] {
   if (!answers.parts) {
     const structural = structuralPartCandidates(findings, storyFirstPages, stories)
@@ -121,4 +122,34 @@ export function idmlQuestions(
       accepts: accepts.titles,
     },
   ]
+}
+
+function chapterTitleQuestions(findings: IdmlFindings, answers: IdmlAnswers): IdmlQuestion[] {
+  if (answers.chapterTitles) return []
+  const candidates = findings.paragraphStyles
+    .filter((style) => !style.name.startsWith('$ID/'))
+    .map((style) => ({
+      answer: { paragraphStyle: style.name },
+      label: `Paragraph style ${style.name} (on ${String(style.pages.length)} pages)`,
+      preview: { parts: [], untitled: 0 },
+    }))
+  if (candidates.length === 0) return []
+  return [
+    {
+      id: 'chapterTitles',
+      prompt: 'Which paragraph style titles chapters?',
+      candidates,
+      accepts: accepts.chapterTitles,
+      optional: true,
+    },
+  ]
+}
+
+export function idmlQuestions(
+  findings: IdmlFindings,
+  storyFirstPages: StoryFirstPage[],
+  answers: IdmlAnswers = {},
+  stories: PartModelStories = {},
+): IdmlQuestion[] {
+  return [...partQuestions(findings, storyFirstPages, answers, stories), ...chapterTitleQuestions(findings, answers)]
 }

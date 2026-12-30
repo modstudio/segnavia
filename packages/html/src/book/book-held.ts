@@ -2,7 +2,6 @@ import {
   type Book,
   type BookSection,
   type BookTemplate,
-  DEFAULT_HEADING_LISTING,
   type DesignedSection,
   type ParentRules,
   plainText,
@@ -22,6 +21,7 @@ import { sourceAttributeIssues } from '../source-attributes.ts'
 import { type BookFlowPageGeometry, flowPageStyle } from './book-flow.ts'
 import { headingContent } from './book-heading-content.ts'
 import { encodedPartNumbers } from './book-part-values.ts'
+import { sectionHeading, sectionLabel } from './book-section-heading.ts'
 import { element, linkChildren, plainHeadingText } from './dom.ts'
 import type { BookBuild, BookHeading, BookSectionInfo } from './types.ts'
 
@@ -177,24 +177,6 @@ export function collectHeadings(children: ChildNode[], sectionId: string, depth:
   })
 }
 
-export function sectionHeading(
-  entry: { title: RunText; contentsLabel?: RunText; subtitle?: RunText },
-  id: string,
-  number?: string,
-): BookHeading {
-  return {
-    id,
-    block: id,
-    level: 1,
-    text: entry.title,
-    ...(number === undefined ? {} : { number }),
-    ...(entry.contentsLabel === undefined ? {} : { contentsLabel: entry.contentsLabel }),
-    ...(entry.subtitle === undefined ? {} : { subtitle: entry.subtitle }),
-    sectionId: id,
-    listed: DEFAULT_HEADING_LISTING,
-  }
-}
-
 function heldHeadings(children: ChildNode[], sectionId: string, depth: number): BookHeading[] {
   return collectHeadings(children, sectionId, depth, 1)
 }
@@ -229,7 +211,7 @@ export function designedSection(
       : element('div', { 'data-segnavia-designed-page': String(offset + 1), hidden: '' }, document.children)
   })
   if (entry.title !== undefined) {
-    headings.unshift(sectionHeading({ ...entry, title: entry.title }, id, number))
+    headings.unshift(...sectionHeading({ ...entry, title: entry.title }, id, number))
   }
   return {
     built: {
@@ -280,7 +262,7 @@ export function templateRegionIssues(templates: BookTemplate[]): string[] {
 }
 
 function templatedPageRegionAttributeIssues(entry: TemplatedSection, id: string): string[] {
-  const label = plainText(entry.title) ?? id
+  const label = sectionLabel(plainText(entry.title), id)
   return entry.pages.flatMap((page, index) =>
     Object.entries(page.regions).flatMap(([name, html]) => {
       const where = `section ${label} page ${index + 1} region "${name}"`
@@ -296,7 +278,7 @@ function templatedPageRegionAttributeIssues(entry: TemplatedSection, id: string)
 }
 
 export function designedSectionAttributeIssues(entry: DesignedSection, id: string): string[] {
-  const label = plainText(entry.title) ?? id
+  const label = sectionLabel(plainText(entry.title), id)
   return entry.pages.flatMap((page, index) => {
     const children = parse(page.html).children
     const where = `section ${label} page ${index + 1}`
@@ -308,11 +290,11 @@ export function designedSectionAttributeIssues(entry: DesignedSection, id: strin
 }
 
 export function authoredSectionAttributeIssues(entry: Pick<BookSection, 'html' | 'title'>, id: string): string[] {
-  return fillAttributeIssues(parse(entry.html).children, `section ${plainText(entry.title) ?? id}`)
+  return fillAttributeIssues(parse(entry.html).children, `section ${sectionLabel(plainText(entry.title), id)}`)
 }
 
 function undeclaredRegionIssues(entry: TemplatedSection, id: string, templates: Map<string, BookTemplate>): string[] {
-  const label = plainText(entry.title) ?? id
+  const label = sectionLabel(plainText(entry.title), id)
   return entry.pages.flatMap((page, index) => {
     const name = page.template ?? entry.template
     const template = templates.get(name)
@@ -380,7 +362,7 @@ export function templatedSection(
     return element('div', { 'data-segnavia-templated-page': String(offset + 1), 'data-template': name, hidden: '' }, regions)
   })
   if (entry.title !== undefined) {
-    headings.unshift(sectionHeading({ ...entry, title: entry.title }, id, number))
+    headings.unshift(...sectionHeading({ ...entry, title: entry.title }, id, number))
   }
   return {
     built: {

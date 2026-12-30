@@ -2,14 +2,15 @@ import type { Element } from 'domhandler'
 import { elements } from '../sanitize.ts'
 import type { BuiltSection } from './book-held.ts'
 import { pageReferenceNodes, pageReferenceTarget } from './book-page-reference.ts'
+import { sectionLabel } from './book-section-heading.ts'
 import type { BookHeading, BookSectionInfo } from './types.ts'
 
 function sectionIds(section: BuiltSection): string[] {
   return [section.info.id, ...elements(section.node.children).flatMap((node) => (node.attribs.id ? [node.attribs.id] : []))]
 }
 
-function sectionName(section: BookSectionInfo): string {
-  return `${section.title ?? section.id} (${section.id})`
+export function sectionName(section: BookSectionInfo): string {
+  return `${sectionLabel(section.title, section.id)} (${section.id})`
 }
 
 function ownersById(sections: BuiltSection[]): Map<string, BookSectionInfo[]> {

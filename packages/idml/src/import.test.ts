@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { fontReferenceRefusals } from '@segnavia/html'
 import { idmlAssetFrom } from './asset-from-placement.ts'
+import { chapterTexts, saidStory } from './chapter-text.test-helper.ts'
 import { importIdml } from './import.ts'
 import { testZip } from './zip.test-helper.ts'
 
@@ -25,14 +26,12 @@ describe('importIdml', () => {
         name: 'MasterSpreads/MasterSpread_m.xml',
         content: `<MasterSpread Self="m"><Page Self="mp" GeometricBounds="0 0 100 100" ItemTransform="1 0 0 1 0 0"/>${frame('master-story', 0)}</MasterSpread>`,
       },
-      { name: 'Stories/Story_later.xml', content: '<Story Self="later"/>' },
-      { name: 'Stories/Story_story.xml', content: '<Story Self="story"><Content>ignored in this slice</Content></Story>' },
-      { name: 'Stories/Story_off.xml', content: '<Story Self="off-page"/>' },
+      ...['later', 'story', 'off-page'].map(saidStory),
       { name: 'Stories/Story_master.xml', content: '<Story Self="master-story"/>' },
     ])
     const result = await importIdml(bytes)
     expect(result.document).toMatchObject({ type: 'document', kind: 'book', children: [{ type: 'division', name: 'body' }] })
-    expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['story', 'later', 'off-page'])
+    expect(chapterTexts(bookFromDocument(result.document).body)).toEqual(['story', 'later', 'off-page'])
     expect(bookFromDocument(result.document).dir).toBe('ltr')
     expect(bookFromDocument(result.document).page?.margin.inlineStart).toBeCloseTo(30 * (25.4 / 72))
     expect(bookFromDocument(result.document).page?.margin.inlineEnd).toBeCloseTo(40 * (25.4 / 72))
@@ -362,7 +361,7 @@ describe('importIdml', () => {
         return '<svg><script>bad()</script><path d="M0 0"/></svg>'
       },
     })
-    expect(bookFromDocument(result.document).body.map((chapter) => chapter.title)).toEqual(['body-1', 'body-2'])
+    expect(chapterTexts(bookFromDocument(result.document).body).join('|')).toMatch(/Body one is longer.*\|.*Body two is longer/)
     const first = bookFromDocument(result.document).body[0]
     const second = bookFromDocument(result.document).body[1]
     const firstHtml = first && 'html' in first ? (first.html ?? '') : ''
