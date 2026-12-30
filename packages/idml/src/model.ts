@@ -16,6 +16,7 @@ import {
 } from './placements.ts'
 import { refusal } from './refusal.ts'
 import { type IdmlReportData, ReportCollector } from './report.ts'
+import { parseSections } from './section-parse.ts'
 import { parseStories } from './story-model.ts'
 import { parseStyles, parseSwatches } from './styles.ts'
 import type {
@@ -35,7 +36,7 @@ import type {
 } from './types.ts'
 import { reportUnmappedFeatures } from './unmapped-features.ts'
 import { collectUnsupportedElements, GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
-import { attribute, elements, localName, numberAttribute } from './xml.ts'
+import { attribute, boolAttribute, elements, localName, numberAttribute } from './xml.ts'
 import type { ZipEntry } from './zip.ts'
 
 export type { IdmlDocumentPreferences, IdmlMasterPage, IdmlMasterSpread, IdmlPage, IdmlSection, IdmlSpread, IdmlStory } from './types.ts'
@@ -58,14 +59,6 @@ export interface IdmlModel {
   report?: IdmlReportData
 }
 
-function boolAttribute(element: Element, name: string, fallback: boolean): boolean {
-  const raw = attribute(element, name)
-  if (raw === undefined) return fallback
-  if (raw === 'true') return true
-  if (raw === 'false') return false
-  throw refusal(`IDML ${name} must be true or false`, `set ${name} to true or false`)
-}
-
 function page(element: Element): IdmlPage {
   const id = attribute(element, 'Self')
   if (!id) throw refusal('an IDML Page has no Self identifier', 'give every Page a Self identifier')
@@ -80,16 +73,6 @@ function page(element: Element): IdmlPage {
     stories: [],
     side: 'single',
   }
-}
-
-function sections(document: ParsedPart): IdmlSection[] {
-  return document.all.flatMap((element) => {
-    if (localName(element.name) !== 'Section') return []
-    const id = attribute(element, 'Self')
-    const pageStart = attribute(element, 'PageStart')
-    if (!id || !pageStart) return []
-    return [{ id, name: attribute(element, 'Name') ?? id, pageStart }]
-  })
 }
 
 function assignSides(pageElements: Element[], pages: IdmlPage[]): void {
@@ -283,7 +266,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
       margin: readMargin(margin),
     },
     spreads: spreadResult.values,
-    sections: sections(designmap),
+    sections: parseSections(designmap),
     masterSpreads: masterResult.values as IdmlMasterSpread[],
     stories,
     anchoredFrames: parseAnchoredFrames(stories, styles),

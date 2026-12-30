@@ -156,6 +156,12 @@ export interface IdmlSection {
   id: string
   name: string
   pageStart: string
+  /** False where the section restarts the page count. */
+  continueNumbering?: boolean
+  pageNumberStart?: number
+  pageNumberStyle?: string
+  /** The prefix the section prints before its page numbers. */
+  prefix?: string
 }
 export interface IdmlSpread {
   id: string

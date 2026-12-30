@@ -42,6 +42,7 @@ const MAPPED_ELEMENTS = new Set([
   'TextVariable',
   'MatchCharacterStylePreference',
   'Properties',
+  'Section',
 ])
 
 function insideMappedResource(element: Element): boolean {
@@ -54,7 +55,8 @@ function insideMappedResource(element: Element): boolean {
       name === 'ObjectStyle' ||
       name === 'TableStyle' ||
       name === 'CellStyle' ||
-      name === 'Color'
+      name === 'Color' ||
+      name === 'Section'
     )
       return true
     parent = parent.parent

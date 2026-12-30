@@ -8,6 +8,8 @@ Each master spread becomes a parent page linked to its base by `basedOn`, with i
 
 Body stories are read for what a file built by hand stands for. An empty paragraph becomes space before the next block, and two or more paragraphs numbered in sequence from 1 or א become an ordered list. Tab-built structures stay as text. The report's `workarounds` lists each pattern with its locations and the item it became, or `unmodeled`, and a per-item master override is listed under `unmappedFeatures.masterItemOverride`.
 
+IDML sections become the front matter and body divisions, each in one number system, with a restart on the chapter that starts a restarting section. The report's `sectionNumbering` lists, with its page, each section whose style, prefix or start did not carry over.
+
 See the [architecture guide](../../docs/architecture.md) for the full design.
 
 ## Entry points

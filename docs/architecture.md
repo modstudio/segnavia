@@ -208,6 +208,25 @@ tabs; a lone ordinary tab is none of them. The report's `workarounds` names
 each pattern, every location and the item it became, or `unmodeled`, and also
 lists the master frames that became a folio or a running-head template.
 
+IDML sections become the book's numbering divisions. The body begins at the
+first section that restarts the count in a system of higher rank than the
+first section's: roman ranks below arabic, and arabic below Hebrew. The
+sections before it are front matter, in the first section's system, and the
+body takes the system of the section that begins it. Front matter is stated only
+where the body's first page falls between chapters and parts: where one runs
+across it, the document states no front-matter system and has no front division,
+and the earlier sections take the body's system and are reported. Where no
+chapter is on the front pages, the document states the front-matter system and
+has no front division. Where no such section exists, everything is body in the first
+section's system. Every other restart is a restart on the chapter, inside a part
+or not, that starts on the section's first page; a division already starts at 1.
+A file with no section, or one that only continues the count, states no
+numbering. The report's `sectionNumbering` lists each `section`, the name of the
+`page` it starts on and a `reason`: `style` where it takes its division's system, `prefix`,
+`restart` where the number is outside what the system can print, `insideChapter`
+or `noChapterStart` where no chapter starts on its page, `partOpener` where only
+a part's opener does, and `unknownPage` where its start page is not in the file.
+
 IDML conversion is inspect-then-convert. `inspectIdml(bytes, answers?)` returns
 plain JSON findings for pages, applied masters, sections and paragraph-style
 page use, plus the still-open conversion questions. A question has an `id`, a

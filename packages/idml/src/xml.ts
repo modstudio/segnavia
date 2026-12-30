@@ -37,6 +37,27 @@ export function numberAttribute(element: Element | undefined, name: string, fall
   return value
 }
 
+export function boolAttribute(element: Element, name: string, fallback: boolean): boolean {
+  const raw = attribute(element, name)
+  if (raw === undefined) return fallback
+  if (raw === 'true') return true
+  if (raw === 'false') return false
+  throw refusal(`IDML ${name} must be true or false`, `set ${name} to true or false`)
+}
+
+export function textContent(element: Element): string {
+  return element.children
+    .map((child) => ('data' in child ? child.data : isTag(child) ? textContent(child) : ''))
+    .join('')
+    .trim()
+}
+
+/** The elements an element's `Properties` child holds. */
+export function propertyElements(element: Element): Element[] {
+  const holder = element.children.find((child): child is Element => isTag(child) && localName(child.name) === 'Properties')
+  return holder?.children.filter(isTag) ?? []
+}
+
 export function idmlDirection(value: string | undefined): TextDirection | undefined {
   const normalized = value?.toLowerCase()
   if (normalized?.includes('righttoleft')) return 'rtl'
