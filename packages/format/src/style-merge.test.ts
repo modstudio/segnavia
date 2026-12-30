@@ -114,3 +114,14 @@ test('refuses a negative box size given literally or through a token', () => {
   expect(merged.ok).toBe(false)
   expect(JSON.stringify(merged)).toContain('border.width.token')
 })
+
+test('validates padding named per side as it does one size', () => {
+  const under = { value: -1, unit: 'pt' }
+  const held = (padding: unknown) => ({ textStyles: { held: { kind: 'paragraph', padding } } })
+  expect(StyleSheet.safeParse(held({ blockStart: under })).success).toBe(false)
+  expect(StyleSheet.safeParse(held({ top: { value: 1, unit: 'pt' } })).success).toBe(false)
+  for (const tokens of [{ under }, {}]) {
+    const sheet = StyleSheet.parse({ tokens: { dimensions: tokens }, ...held({ inlineStart: { token: 'under' } }) })
+    expect(JSON.stringify(mergeStyleSheets(undefined, sheet))).toContain('padding.inlineStart.token')
+  }
+})

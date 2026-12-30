@@ -171,9 +171,24 @@ no font and adds nothing to the report. A `basedOn` that names no style of its
 kind or closes a cycle is dropped, and a chain over eight links is cut where it
 exceeds them, the cut style taking what it inherited. Physical indents and
 alignment are resolved to logical properties by each paragraph's direction.
-Paragraph shading uses
-the resolved swatch and tint, and expands its logical padding while reducing
-the matching margins so its offsets do not move the text. Each master becomes a
+Paragraph shading and borders become the text style's `shading`, `border`,
+`padding` and `boxWidth`. A colour and its tint are mixed into one hex colour.
+Padding is each side's offset plus the indent on that side, written once where
+the four agree. The matching margins stay CSS and are reduced by the offsets,
+so the offsets do not move the text. A border's width counts in the box, as CSS
+borders do. `border` holds one width and one radius: differing side widths stay
+CSS whole, and differing corner radii stay CSS beside a `border` with no
+radius. Shading without a border keeps its radius in CSS, since a text style
+has a radius only on a border. A border as wide as its text is `boxWidth:
+text`; CSS places that box by the paragraph's alignment, takes the outward
+offset on the side the alignment leaves it, and shifts a centred box whose
+offsets differ. Its paragraphs state their `dir`. Where a paragraph is both
+shaded and bordered, the shading gives the box its edge and a border offset,
+radius or width setting that differs is reported, as are a stroke other than
+solid, unrounded corner shapes and a border InDesign closes at a split.
+Adjacent boxes with the same settings join, as InDesign's merging of
+consecutive borders and shading does. A local override restates the box's CSS.
+Each master becomes a
 parent page whose `basedOn` is the master its own master page applies, else the
 spread's `BasedOn`, and none where master items are hidden. A base is emitted
 even when no body page applies it, and an unknown base, a cycle or a link past
@@ -2947,8 +2962,10 @@ styles become classes.
 
 Paragraph and character styles inherit `shading`, `border` and `padding`
 through `basedOn`. Shading and border color take any text color. Border
-width, optional corner radius and uniform padding take dimensions of zero
-or more. Both colors and dimensions accept tokens. A paragraph's `boxWidth` defaults to
+width, optional corner radius and padding take dimensions of zero or more.
+`padding` is one size for all four sides, or `blockStart`, `blockEnd`,
+`inlineStart` and `inlineEnd`, where a side left out has none. A style's
+padding replaces its base's whole. Both colors and dimensions accept tokens. A paragraph's `boxWidth` defaults to
 `column`. With `text` the block fits its content up to the column width.
 Logical margins place it according to its alignment and direction. Inline
 passages keep their inline layout.

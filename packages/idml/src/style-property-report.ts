@@ -89,11 +89,6 @@ const SWITCHED_GROUPS: SwitchedGroup[] = [
   { matches: (name) => name.startsWith('RuleAbove'), enabled: (values) => truthy(values.RuleAbove), reportAs: 'RuleAbove' },
   { matches: (name) => name.startsWith('RuleBelow'), enabled: (values) => truthy(values.RuleBelow), reportAs: 'RuleBelow' },
   {
-    matches: (name) => name.startsWith('ParagraphBorder'),
-    enabled: (values) => truthy(values.ParagraphBorderOn),
-    reportAs: 'ParagraphBorderOn',
-  },
-  {
     matches: (name) => name.startsWith('Underline'),
     enabled: (values) => truthy(values.Underline) || values.Underline === 'Underline',
     reportAs: 'Underline',
@@ -187,7 +182,8 @@ function reportableProperty(name: string, value: string, resolved: Record<string
   if (stylePropertyMapping(name)) return undefined
   if (alwaysHandledElsewhere(name)) return undefined
   if (isCollectionProperty(name)) return hasEntries(value) ? name : undefined
-  if (name.startsWith('ParagraphShading')) return truthy(resolved.ParagraphShadingOn) && activeIdmlValue(value) ? name : undefined
+  const box = /^Paragraph(Shading|Border)/.exec(name)
+  if (box) return truthy(resolved[`${box[0]}On`]) && activeIdmlValue(value) ? name : undefined
   const switched = SWITCHED_GROUPS.find((group) => group.matches(name))
   if (switched) return switched.enabled(resolved) ? switched.reportAs : undefined
   const cjkOnly = CJK_PREFIXES.some((prefix) => name.startsWith(prefix)) || CJK_PROPERTIES.has(name)

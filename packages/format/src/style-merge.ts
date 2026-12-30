@@ -6,7 +6,9 @@ import {
   type Dimension,
   flattenTextStyle,
   type HexColor,
+  isPaddingSides,
   MAX_BASED_ON_LINKS,
+  PADDING_SIDES,
   type PageGeometry,
   type StyleSheet,
   TEXT_STYLE_PROPERTIES,
@@ -126,9 +128,16 @@ function validateBorder(sheet: MergedStyleSheet, path: string, border: TextStyle
   )
 }
 
+function paddingSizes(padding: TextStyle['padding']): Record<string, unknown> {
+  if (!padding || !isPaddingSides(padding)) return { padding }
+  return Object.fromEntries(PADDING_SIDES.map((side) => [`padding.${side}`, padding[side]]))
+}
+
 function validateBoxTokens(sheet: MergedStyleSheet, path: string, style: TextStyle) {
-  const sizes = { padding: style.padding, 'border.width': style.border?.width, 'border.radius': style.border?.radius }
+  const sizes = { ...paddingSizes(style.padding), 'border.width': style.border?.width, 'border.radius': style.border?.radius }
   for (const [field, size] of Object.entries(sizes)) {
+    const unknown = validateToken(sheet, `${path}.${field}`, size, 'dimensions')
+    if (unknown) return unknown
     const token = tokenReference(size)
     if (token === undefined || (sheet.tokens.dimensions[token]?.value.value ?? 0) >= 0) continue
     return refusal(
