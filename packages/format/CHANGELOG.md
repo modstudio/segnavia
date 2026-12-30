@@ -1,5 +1,22 @@
 # @segnavia/format
 
+## 0.70.0
+
+### Minor Changes
+
+- e953746: Character styles accept languages and surroundingMarks with the same inheritance and script checks as paragraph styles.
+- 206a5b7: Add a host-side Google Fonts source for app fonts with variable weights and Unicode subsets.
+
+### Patch Changes
+
+- The cover and image drawing versions rise to 89, so hosts that cache drawings by
+  version redraw them once.
+- 5d60d75: `MAX_BASED_ON_LINKS` is exported, giving the longest `basedOn` chain a text
+  style may have.
+- e4e7a1c: A marked edition now keeps passages excluded by a marked condition and
+  exposes their names in `data-segnavia-marked-except`. Hosts can print the
+  condition's optional `exceptLabel` using `data-segnavia-label-except`.
+
 ## 0.69.12
 
 ### Patch Changes

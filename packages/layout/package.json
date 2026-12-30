@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/layout",
   "description": "Pure page planning and pagination for Segnavia documents.",
-  "version": "0.69.12",
+  "version": "0.70.0",
   "type": "module",
   "license": "MIT",
   "repository": {

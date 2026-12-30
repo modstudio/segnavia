@@ -1,5 +1,25 @@
 # @segnavia/idml
 
+## 0.70.0
+
+### Patch Changes
+
+- db91a37: Recognize workarounds in imported stories: empty paragraphs become space before the next block, typed numbers in sequence become ordered lists, and tab-built structures, master furniture frames and per-item master overrides are reported.
+- 17d0eac: Import IDML conditions, condition sets and hidden layers as conditions and editions, with an `as-exported` default edition, and report `layers` and `unknownConditions`.
+- 5d60d75: IDML named paragraph and character styles import as text styles linked by
+  `basedOn`. The import report adds `styleNames` and `styleInheritance`.
+- ea98a7c: Import IDML masters as parent pages linked by `basedOn`, carry margin text frames at any edge as regions, and give pages that hide master items a region-free parent.
+- 10f0ba7: Import IDML sections as front matter, body and restart numbering, and report what does not carry over under `sectionNumbering`.
+- 5b10765: Give a chapter face that no InDesign page of its story takes the parent page of the story's first page master, so a reflowed page no longer falls back to the built-in running head.
+- Updated dependencies [e953746]
+- Updated dependencies [e953746]
+- Updated dependencies [5d60d75]
+- Updated dependencies [5d60d75]
+- Updated dependencies [206a5b7]
+- Updated dependencies [e4e7a1c]
+  - @segnavia/format@0.70.0
+  - @segnavia/html@0.70.0
+
 ## 0.69.12
 
 ### Patch Changes

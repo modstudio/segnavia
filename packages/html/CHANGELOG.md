@@ -1,5 +1,24 @@
 # @segnavia/html
 
+## 0.70.0
+
+### Minor Changes
+
+- e953746: Multilingual character styles isolate matching phrases on screen and in print. Nested styles control their own phrases.
+
+### Patch Changes
+
+- 5d60d75: `textStyleClass` is exported, giving the class name a text style compiles to.
+- e4e7a1c: A marked edition now keeps passages excluded by a marked condition and
+  exposes their names in `data-segnavia-marked-except`. Hosts can print the
+  condition's optional `exceptLabel` using `data-segnavia-label-except`.
+- Updated dependencies [e953746]
+- Updated dependencies [5d60d75]
+- Updated dependencies [206a5b7]
+- Updated dependencies [e4e7a1c]
+  - @segnavia/format@0.70.0
+  - @segnavia/layout@0.70.0
+
 ## 0.69.12
 
 ### Patch Changes
