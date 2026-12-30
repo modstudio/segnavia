@@ -139,8 +139,9 @@ function declarationsFor(style: Partial<TextStyle>): string {
 }
 
 const joinedEdges =
-  `[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;padding-block-end:0}` +
-  `[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;padding-block-start:0}` +
+  `[${joinedEnd}]{border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;${PADDING_CSS_PROPERTIES.blockEnd}:0}` +
+  `[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;` +
+  `${PADDING_CSS_PROPERTIES.blockStart}:0}` +
   `:where([${joinedEnd}]){position:relative;--segnavia-box-content:none}` +
   `[${joinedEnd}]::after{content:var(--segnavia-box-content,none);position:absolute;pointer-events:none;box-sizing:border-box;` +
   'inset-block-start:100%;inset-inline-start:calc(-1 * var(--segnavia-box-start-width));' +
@@ -162,7 +163,7 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
       rules.push(`[${languageAttribute}="${languageAttributeKey(name, tag)}"]{unicode-bidi:isolate;font-size:${size}%;${declarations}}`)
     }
   }
-  // Last in the last typed layer: a brand or document style's own border must not redraw a joined edge.
+  // Last in the last typed layer: a brand or document style's own border or padding must not return at a joined edge.
   if (boxes && origin === 'document') rules.push(joinedEdges)
   return rules.join('')
 }
