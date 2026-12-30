@@ -26,7 +26,7 @@ test('Document accepts language settings and requires a font for every entry', (
 
 test('both text style kinds require distinct scripts', () => {
   const paragraph = { kind: 'paragraph', languages: { he } }
-  const character = { ...paragraph, kind: 'character', surroundingMarks: 'phrase' }
+  const character: TextStyle = { ...paragraph, kind: 'character', surroundingMarks: 'phrase' }
   expect(TextStyle.parse(character)).toEqual(character)
   const conflict = (kind: 'paragraph' | 'character') => TextStyle.safeParse({ kind, languages: { he, yi: he } }).error?.message
   expect(conflict('character')).toBe(conflict('paragraph'))
