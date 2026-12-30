@@ -116,6 +116,7 @@ export class FramePoolTestElement {
   private matches(selector: string): boolean {
     if (selector === 'iframe') return this.tagName === 'iframe'
     if (selector === 'img') return this.tagName === 'img'
+    if (selector.startsWith('.segnavia-printed-pages__')) return this.className.split(' ').includes(selector.slice(1))
     if (!selector.startsWith('.segnavia-stage__canvas')) return false
     if (this.className !== 'segnavia-stage__canvas') return false
     return !selector.includes('[data-active]') || 'active' in this.dataset

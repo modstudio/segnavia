@@ -43,6 +43,11 @@ export function renderPrintedPagesFailure(host: HTMLElement, reason?: unknown): 
   dispatchElementError(host, error)
 }
 
+const SPREAD_SIDES: Record<PrintedPagesLayout, readonly (keyof PrintedSpread)[]> = {
+  single: ['inlineStart'],
+  facing: ['inlineStart', 'inlineEnd'],
+}
+
 export function buildPrintedPagesDom(
   host: HTMLElement,
   count: number,
@@ -53,6 +58,7 @@ export function buildPrintedPagesDom(
   const papers = new Map<number, PrintedPaperState>()
   host.replaceChildren()
   host.dir = direction
+  const sides = SPREAD_SIDES[layout]
   const spreads: PrintedSpread[] =
     layout === 'facing' ? printedPageSpreads(count) : Array.from({ length: count }, (_, index) => ({ inlineStart: index + 1 }))
   for (const spread of spreads) {
@@ -60,7 +66,8 @@ export function buildPrintedPagesDom(
     outer.className = 'segnavia-printed-pages__spread'
     const inner = document.createElement('div')
     inner.className = 'segnavia-printed-pages__spread-content'
-    for (const page of [spread.inlineStart, spread.inlineEnd]) {
+    for (const side of sides) {
+      const page = spread[side]
       const slot = document.createElement('div')
       slot.className = 'segnavia-printed-pages__paper'
       slot.style.inlineSize = `${viewport.width}px`
@@ -71,7 +78,7 @@ export function buildPrintedPagesDom(
       }
       inner.append(slot)
     }
-    inner.style.inlineSize = `${viewport.width * (layout === 'facing' ? 2 : 1)}px`
+    inner.style.inlineSize = `${viewport.width * sides.length}px`
     inner.style.blockSize = `${viewport.height}px`
     outer.append(inner)
     host.append(outer)

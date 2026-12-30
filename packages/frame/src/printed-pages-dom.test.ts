@@ -3,7 +3,8 @@ import { Page, type PreflightProfile, resolvePreflightProfile } from '@segnavia/
 import { resolvePrintedPageHtml } from '@segnavia/html'
 import { FramePoolTestElement, installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import type { ServedFrameDocument } from './frame-write.ts'
-import { composePrintedPaper, type PrintedPaperState } from './printed-pages-dom.ts'
+import { buildPrintedPagesDom, composePrintedPaper, type PrintedPaperState } from './printed-pages-dom.ts'
+import type { PrintedPagesLayout } from './printed-pages-policy.ts'
 
 let restoreDocument = () => {}
 beforeAll(() => {
@@ -26,6 +27,27 @@ const prepared = {
   preflightSeed: [],
   pageList: { version: 1 as const, pages: [{ first: 'word-1', last: 'word-4' }] },
 }
+
+function paperPages(count: number, direction: 'ltr' | 'rtl', layout: PrintedPagesLayout) {
+  const host = document.createElement('div')
+  buildPrintedPagesDom(host, count, direction, { width: 400, height: 600 }, layout)
+  return Array.from(host.querySelectorAll('.segnavia-printed-pages__spread-content'), (content) =>
+    Array.from(content.querySelectorAll<HTMLElement>('.segnavia-printed-pages__paper'), (paper) => paper.dataset['page']),
+  )
+}
+
+test('the single layout builds one paper for each page in either direction', () => {
+  expect(paperPages(2, 'ltr', 'single')).toStrictEqual([['1'], ['2']])
+  expect(paperPages(2, 'rtl', 'single')).toStrictEqual([['1'], ['2']])
+})
+
+test('the facing layout keeps an empty paper beside a cover and a last odd page', () => {
+  expect(paperPages(4, 'ltr', 'facing')).toStrictEqual([
+    [undefined, '1'],
+    ['2', '3'],
+    ['4', undefined],
+  ])
+})
 
 test('a printed paper serves its frame and reuses the unchanged document', async () => {
   const served: ServedFrameDocument[] = []
