@@ -124,13 +124,13 @@ test('conditions, sets and conditional text become definitions, editions and mar
 
 test('hidden layers become conditions on whole chapters, title-block items and master furniture', async () => {
   const { document, report } = await imported({
-    design: `${layer('l', 'Layer 1', true, false)}${layer('h', 'Old draft', false)}`,
+    design: `${layer('l', 'Layer 1', true)}${layer('h', 'Old draft', false)}`,
     master: frame('mf', 'm1', 'h', { top: 20, height: 40 }),
     pages: [
       frame('a', 'body', 'l', { top: 300 }) + frame('b', 'note', 'h'),
       frame('c', 'draft', 'h'),
       frame('d', 'threaded', 'h'),
-      frame('e', 'threaded', 'l', { extra: 'Visible="false"' }),
+      frame('e', 'threaded', 'l'),
     ],
     stories: [
       story('body', run('the body text is longer than the note')),
@@ -150,11 +150,10 @@ test('hidden layers become conditions on whole chapters, title-block items and m
   const everything = JSON.stringify(document)
   for (const kept of ['old note', 'old draft', 'old heading']) expect(everything).toContain(kept)
   expect(report.layers).toEqual([
-    { name: 'Layer 1', visible: true, printable: false, items: 2 },
+    { name: 'Layer 1', visible: true, printable: true, items: 2 },
     { name: 'Old draft', visible: false, printable: true, items: 4, condition: 'layer:Old-draft' },
   ])
   expect(report.unmappedFeatures['hiddenLayerFrame']).toEqual(['threaded'])
-  expect(report.unmappedFeatures['hiddenItem']).toHaveLength(1)
 })
 
 test('a file with no conditions and no hidden layer declares none', async () => {
@@ -222,4 +221,68 @@ test('a hidden story leading a title block leaves the block shown', async () => 
   expect(exported).toContain('idml-title-block')
   expect(exported).toContain('title')
   expect(exported).not.toContain('nobody sees')
+})
+
+test('a layer that does not print is left out of the default edition as a hidden one is', async () => {
+  const { document, report } = await imported({
+    design: `${layer('l', 'Layer 1', true)}${layer('n', 'Editor notes', true, false)}`,
+    master: frame('mf', 'm1', 'n', { top: 20, height: 40 }),
+    pages: [frame('a', 'body', 'l', { top: 300 }) + frame('b', 'note', 'n'), frame('c', 'query', 'n')],
+    stories: [
+      story('body', run('the body text is longer than the note')),
+      story('note', run('margin note')),
+      story('query', run('open query')),
+      story('m1', run('proof stamp')),
+    ],
+  })
+
+  expect(document.conditions).toMatchObject([{ name: 'layer:Editor-notes', label: 'Editor notes' }])
+  for (const left of ['margin note', 'open query', 'proof stamp']) {
+    expect(shown(document)).not.toContain(left)
+    expect(JSON.stringify(document)).toContain(left)
+  }
+  expect(report.layers[1]).toEqual({
+    name: 'Editor notes',
+    visible: true,
+    printable: false,
+    items: 3,
+    condition: 'layer:Editor-notes',
+  })
+})
+
+test('a switched-off item contributes no text, on a page, on a master or anchored', async () => {
+  const off = { extra: 'Visible="false"' }
+  const anchored = (id: string, parent: string) => `<TextFrame Self="${id}" ParentStory="${parent}"><PathGeometry>
+    <PathPointType Anchor="0 0"/><PathPointType Anchor="100 20"/></PathGeometry></TextFrame>`
+  const objects = [
+    `<CharacterStyleRange><Group Visible="false">${anchored('g', 'grouped')}</Group></CharacterStyleRange>`,
+    `<CharacterStyleRange>${anchored('s', 'inline').replace('<TextFrame', '<TextFrame Visible="false"')}</CharacterStyleRange>`,
+  ].join('')
+  const { document, report } = await imported({
+    design: layer('l', 'Layer 1', true),
+    master: frame('mf', 'm1', 'l', { top: 20, height: 40, ...off }),
+    pages: [
+      frame('a', 'body', 'l', { top: 300 }) + frame('b', 'alone', 'l', off) + frame('c', 'kept', 'l', off),
+      frame('d', 'gone', 'l', off),
+      frame('e', 'kept', 'l'),
+    ],
+    stories: [
+      story('body', `${run('body ')}${objects}`),
+      story('alone', run('beside the body')),
+      story('gone', run('a page of its own')),
+      story('kept', run('also shown')),
+      story('grouped', run('in a group')),
+      story('inline', run('boxed aside')),
+      story('m1', run('old heading')),
+    ],
+  })
+
+  const everything = JSON.stringify(document)
+  for (const left of ['beside the body', 'a page of its own', 'in a group', 'boxed aside', 'old heading']) {
+    expect(everything).not.toContain(left)
+  }
+  expect(everything).toContain('also shown')
+  expect(document.conditions).toEqual([])
+  expect(report.unmappedFeatures['hiddenItem']).toHaveLength(6)
+  expect(Object.keys(report.unsupportedElements).sort()).toEqual(['Group', 'Preferences'])
 })

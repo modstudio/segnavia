@@ -307,10 +307,11 @@ or `noChapterStart` where no chapter starts on its page, `partOpener` where only
 a part's opener does, and `unknownPage` where its start page is not in the file.
 
 IDML conditions become the document's conditions, and each condition set an
-edition holding the conditions the set shows. Each hidden layer becomes a
-`layer:<name>` condition. The default edition, `as-exported`, is computed from
-the file's visibility and holds every condition visible when it was exported,
-so no hidden layer's. A condition name holds no space, because a marker in HTML
+edition holding the conditions the set shows. Each layer that is hidden or does
+not print (`Printable="false"`) becomes a `layer:<name>` condition, and what
+follows about hidden layers holds for both. The default edition, `as-exported`,
+is computed from the file and holds every condition visible when it was
+exported, so no such layer's. A condition name holds no space, because a marker in HTML
 lists names between spaces: each run of spaces becomes a hyphen, a collision
 takes a numeric suffix, and the definition's `label` keeps the file's name.
 A condition reference in the text is
@@ -327,12 +328,15 @@ furniture and anchored frames carry their own layer's condition. A condition the
 file applies but does not define leaves its text shown and is reported under
 `unknownConditions` with locations. The model cannot hide part of a flow, so a
 story with frames on both hidden and shown layers stays shown and is reported
-under `unmappedFeatures.hiddenLayerFrame`. An item switched off by itself is
-reported under `unmappedFeatures.hiddenItem`: its text is kept and shown, and
-its art is never drawn. The report's
-`layers` lists every layer with `visible`, `printable`, its count of page `items`
-and, for a hidden one, its `condition`. A file with no condition and no hidden
-layer declares no conditions, editions or default edition.
+under `unmappedFeatures.hiddenLayerFrame`. An item switched off by itself
+(`Visible="false"`, its own or a group's) is reported under
+`unmappedFeatures.hiddenItem` and contributes no text and no art, whether it
+sits on a page, on a master or anchored in a story. A story only such items hold
+is left out of the document; one a shown frame also holds stays. A path on such
+an item is also listed as `TextPath:hidden`. The report's `layers` lists every
+layer with `visible`, `printable`, its count of page `items` and, for a hidden or
+non-printing one, its `condition`. A file with no condition and no such layer
+declares no conditions, editions or default edition.
 
 IDML conversion is inspect-then-convert. `inspectIdml(bytes, answers?)` returns
 plain JSON findings for pages, applied masters, sections and paragraph-style

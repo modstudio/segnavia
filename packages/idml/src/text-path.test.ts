@@ -212,6 +212,20 @@ describe('type on a path', () => {
     expect(reported(before.report)).toEqual([])
   })
 
+  test('leaves out the text of a switched-off path, unless a shown frame holds it too', async () => {
+    const off = (page: number, story: string) => oval(page, story, `Visible="false" ${at(page)}`)
+    const stories = { body: story('body'), ring: story('ring') }
+    const alone = await imported({ items: frame(0, 'body') + off(1, 'ring'), stories, pages: 2 })
+
+    expect(alone.html).not.toContain('ring text')
+    expect(reported(alone.report)).toEqual(['TextPath:hidden'])
+
+    const held = await imported({ items: frame(0, 'body') + off(1, 'body'), stories: { body: story('body') }, pages: 2 })
+
+    expect(held.html).toContain('body text')
+    expect(held.html).not.toContain('<textPath')
+  })
+
   test('never flows a master page path as a chapter', async () => {
     const master = oval(0, 'running')
     const { flowing, report } = await imported({

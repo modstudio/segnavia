@@ -10,13 +10,13 @@ import {
   type TextDirection,
 } from '@segnavia/format'
 import { findActiveContent } from '@segnavia/html'
-import { anchoredFrameStyle } from './anchored-frames.ts'
+import { anchoredHtml } from './anchored-html.ts'
 import { artPages } from './art-pages.ts'
 import { bookChildren } from './book-children.ts'
 import { chapterOpenings } from './chapter-openings.ts'
 import { openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { bodyStories } from './chapter-stories.ts'
-import { type ConditionMapper, conditionedHtml, documentConditions } from './conditions.ts'
+import { type ConditionMapper, documentConditions } from './conditions.ts'
 import { type IdmlConversion, openerRequest } from './conversion.ts'
 import { DirectionMarks } from './directions.ts'
 import { FontMapper } from './fonts.ts'
@@ -33,10 +33,9 @@ import { ReportCollector } from './report.ts'
 import { type StoryHtmlResult, storyHtml } from './stories.ts'
 import { LIST_CSS } from './story-workarounds.ts'
 import { StyleMapper } from './styles.ts'
-import { resolveSwatchColor } from './swatch-color.ts'
 import { TableStyleMapper } from './table-styles.ts'
 import { textPathDrawings } from './text-path.ts'
-import type { IdmlAnchoredFrame, IdmlAssetMap, IdmlImportOptions } from './types.ts'
+import type { IdmlAssetMap, IdmlImportOptions } from './types.ts'
 import { matchVariables } from './variables.ts'
 
 function bodyColumnGap(model: IdmlModel, stories: IdmlStory[], report: ReportCollector): number | undefined {
@@ -52,20 +51,6 @@ function bodyColumnGap(model: IdmlModel, stories: IdmlStory[], report: ReportCol
     report.add(report.unsupportedElements, 'differing body frame gutters', frame?.location ?? model.id)
   }
   return selected
-}
-
-function anchoredFrameIssue(
-  frame: IdmlAnchoredFrame,
-  storyPages: { has(story: string): boolean },
-  depth: number,
-  ancestors: Set<string>,
-): string | undefined {
-  if (frame.position !== 'InlinePosition') return frame.position
-  if (ancestors.has(frame.story)) return 'cycle'
-  if (storyPages.has(frame.story)) return 'InlinePosition'
-  if (depth >= 3) return 'depth'
-  if (frame.width === undefined) return 'missing geometry'
-  return undefined
 }
 
 // Whether chapters open on rectos, reporting each that the file opens on a verso.
@@ -193,6 +178,7 @@ export function modelToDocument(
   const usedVariables = new Map<string, StoryHtmlResult['variables'][number]>()
   const usedHeadTemplates = new Map<string, StoryHtmlResult['headTemplates'][number]>()
   const marks = titleMarks(model, conversion?.openerPlan, openerRequest(conversion))
+  const anchoring = { frames: frameByLocation, stories: storyById, storyPages, swatches: model.swatches ?? [], conditions, report }
   const renderStory = (story: IdmlStory, depth = 0, ancestors = new Set([story.id]), master = false): StoryHtmlResult => {
     const result = storyHtml({ ...story, textVariables: matchedVariables, master }, styles, report, bookDirection, bookLanguage, {
       tableStyles,
@@ -200,35 +186,8 @@ export function modelToDocument(
       directions,
       inlineParagraphs: depth > 0,
       title: marks(story.id),
-      anchored: (location, direction): string | undefined => {
-        const frame = frameByLocation.get(location)
-        if (!frame) {
-          report.add(report.unsupportedElements, 'TextFrame', location)
-          return undefined
-        }
-        if (frame.position === 'InlinePosition' && frame.anchorYoffset !== undefined && frame.anchorYoffset !== 0) {
-          report.add(report.unsupportedElements, 'TextFrame anchored:AnchorYoffset', frame.location)
-        }
-        const issue = anchoredFrameIssue(frame, storyPages, depth, ancestors)
-        if (issue) {
-          report.add(report.unsupportedElements, `TextFrame anchored:${issue}`, frame.location)
-          return undefined
-        }
-        const nested = storyById.get(frame.story)
-        if (!nested) {
-          report.add(report.unsupportedElements, 'TextFrame anchored:missing story', frame.location)
-          return undefined
-        }
-        const nestedAncestors = new Set(ancestors)
-        nestedAncestors.add(frame.story)
-        const html = renderStory(nested, depth + 1, nestedAncestors, master).html
-        const style = anchoredFrameStyle(
-          frame,
-          (color) => resolveSwatchColor(color, model.swatches ?? [], report, frame.location, 'fill'),
-          direction,
-        )
-        return conditionedHtml(`<span class="idml-anchored" style="${style}">${html}</span>`, conditions.layer(frame.layer), 'span')
-      },
+      anchored: (location, direction) =>
+        anchoredHtml(location, direction, { ...anchoring, depth, ancestors, render: (...nested) => renderStory(...nested, master).html }),
     })
     for (const variable of result.variables) usedVariables.set(variable.name, variable)
     for (const template of result.headTemplates) usedHeadTemplates.set(template.name, template)

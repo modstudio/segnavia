@@ -1,4 +1,4 @@
-// Maps conditions and hidden layers onto the document's conditions and editions.
+// Maps conditions and the layers that are hidden or do not print onto the document's conditions and editions.
 // Content carries a condition by name; an edition says which names it shows.
 import { CONDITION_ATTRIBUTE, type DocumentInput } from '@segnavia/format'
 import type { IdmlModel } from './model.ts'
@@ -62,8 +62,9 @@ export class ConditionMapper {
       visible,
     })
     for (const { id, name, visible } of this.source.conditions) this.conditions.set(id, define(name, '', visible))
-    for (const { id, name, visible } of this.source.layers) {
-      if (!visible) this.hiddenLayers.set(id, define(name, 'layer:', false))
+    // A layer that does not print is left out of the edition as a hidden one is.
+    for (const { id, name, visible, printable } of this.source.layers) {
+      if (!visible || !printable) this.hiddenLayers.set(id, define(name, 'layer:', false))
     }
   }
 
@@ -142,7 +143,7 @@ export class ConditionMapper {
   }
 }
 
-/** The file's conditions, with every layer and hidden item listed in the report. */
+/** The file's conditions, with every layer and switched-off item listed in the report. */
 export function documentConditions(model: IdmlModel, report: ReportCollector): ConditionMapper {
   const mapper = new ConditionMapper(model.conditional, report)
   const anchored = (model.anchoredFrames ?? []).map((frame) => ({ hidden: false, ...frame }))
