@@ -1,5 +1,4 @@
 import { type Element, isTag } from 'domhandler'
-import { parseAnchoredFrames } from './anchored-frames.ts'
 import { attachPlacements } from './attach-placements.ts'
 import { parseConditional } from './condition-parse.ts'
 import { parseFonts } from './fonts.ts'
@@ -7,10 +6,12 @@ import { FramePreferenceIndex } from './frame-preferences.ts'
 import { IDML_LIMITS, type IdmlLimits } from './limits.ts'
 import { readMargin } from './margins.ts'
 import { type ParsedPart, parseParts } from './parse-parts.ts'
+import { isSwitchedOn } from './placed-art.ts'
 import {
   placementBounds as bounds,
   contains,
   type FramePlacement,
+  itemState,
   onLayer,
   pageArea,
   type SpreadPlacements,
@@ -21,6 +22,7 @@ import { type IdmlReportData, ReportCollector } from './report.ts'
 import { parseSections } from './section-parse.ts'
 import { parseStories } from './story-model.ts'
 import { parseStyles, parseSwatches } from './style-parse.ts'
+import { heldStories, type SpreadHolders } from './switched-off.ts'
 import type {
   IdmlAnchoredFrame,
   IdmlConditional,
@@ -36,7 +38,6 @@ import type {
   IdmlStory,
   IdmlStyle,
   IdmlSwatch,
-  IdmlTextPath,
   IdmlTextVariable,
 } from './types.ts'
 import { reportUnmappedFeatures } from './unmapped-features.ts'
@@ -55,6 +56,8 @@ export interface IdmlModel {
   stories: IdmlStory[]
   anchoredFrames?: IdmlAnchoredFrame[]
   masterStoryIds: string[]
+  /** The stories left out because only switched-off items held them. */
+  switchedOffStories?: string[]
   partsRead: string[]
   styles?: IdmlStyle[]
   fonts?: IdmlFont[]
@@ -141,7 +144,7 @@ function masterSpread(element: Element, pageElements: Element[], pages: IdmlPage
     if (type === 'Page' || type === 'Properties' || type === 'Group' || type === 'Link') return []
     if ((SHAPE_ELEMENTS as readonly string[]).includes(type) || (GRAPHIC_ELEMENTS as readonly string[]).includes(type)) return []
     const id = attribute(child, 'Self') ?? type
-    if (type === 'TextFrame' && frameIds.has(id)) return []
+    if (type === 'TextFrame' && (frameIds.has(id) || !isSwitchedOn(itemState(child.attribs, { hidden: false })))) return []
     return [{ type, id }]
   })
   const basedOn = attribute(element, 'BasedOn')
@@ -165,11 +168,9 @@ function placeStories(
   pages: IdmlPage[],
   report: ReportCollector,
   framePreferences: FramePreferenceIndex,
-): Set<string> {
+): void {
   const areas = pageElements.map(pageArea)
-  const frameStories = new Set<string>()
   for (const frame of frames) {
-    frameStories.add(frame.story)
     framePreferences.add(frame.story, frame.preference)
     const center = frame.center
     const pageIndex = center ? areas.findIndex((area) => area !== undefined && contains(area, center)) : -1
@@ -177,7 +178,6 @@ function placeStories(
     if (target && !target.stories.includes(frame.story)) target.stories.push(frame.story)
     else if (pageIndex < 0) report.add(report.unsupportedElements, 'TextFrame off page', frame.story)
   }
-  return frameStories
 }
 
 function spreads(
@@ -186,10 +186,10 @@ function spreads(
   orderedNames: string[],
   report: ReportCollector,
   framePreferences: FramePreferenceIndex,
-) {
+): SpreadHolders & { values: (IdmlSpread | IdmlMasterSpread)[]; items: IdmlPageItem[] } {
   const result: (IdmlSpread | IdmlMasterSpread)[] = []
-  const frameStories = new Set<string>()
-  const textPaths: IdmlTextPath[] = []
+  const frames: SpreadHolders['frames'] = []
+  const textPaths: SpreadHolders['textPaths'] = []
   const items: IdmlPageItem[] = []
   const byName = new Map(parts.map((part) => [part.name, part]))
   const named = new Set(orderedNames)
@@ -208,15 +208,17 @@ function spreads(
       const pageElements = elements(element, 'Page')
       const pages = pageElements.map(page)
       assignSides(pageElements, pages)
-      const placements = spreadPlacements(element, name)
-      for (const story of placeStories(placements.frames, pageElements, pages, report, framePreferences)) frameStories.add(story)
+      const found = spreadPlacements(element, name)
+      frames.push(...found.frames)
+      const placements = { ...found, frames: found.frames.filter(isSwitchedOn) }
+      placeStories(placements.frames, pageElements, pages, report, framePreferences)
       attachPlacements(placements, pageElements, pages, report)
       textPaths.push(...placements.textPaths)
       items.push(...placements.items)
       result.push(kind === 'MasterSpread' ? masterSpread(element, pageElements, pages, placements) : { id, pages })
     }
   }
-  return { values: result, frameStories, textPaths, items }
+  return { values: result, frames, textPaths, items }
 }
 
 function textVariables(designmap: ParsedPart): IdmlTextVariable[] {
@@ -256,12 +258,6 @@ function layered(
   return { sections: parseSections(designmap), conditional: parseConditional(parts), items: [...body, ...master] }
 }
 
-// A master's path text is page furniture like its frames' text, so it never flows as a chapter.
-function masterOnlyStories(master: { frameStories: Set<string>; textPaths: IdmlTextPath[] }, body: Set<string>): string[] {
-  const held = new Set([...master.frameStories, ...master.textPaths.map((path) => path.story)])
-  return [...held].filter((story) => !body.has(story))
-}
-
 export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS): IdmlModel {
   const parts = parseParts(entries, limits)
   const designmap = parts.find((part) => part.name === 'designmap.xml')
@@ -280,7 +276,6 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
   const framePreferences = new FramePreferenceIndex()
   const spreadResult = spreads(parts, 'Spread', spreadSources(designmap, 'Spread'), report, framePreferences)
   const masterResult = spreads(parts, 'MasterSpread', spreadSources(designmap, 'MasterSpread'), report, new FramePreferenceIndex())
-  const masterStoryIds = masterOnlyStories(masterResult, spreadResult.frameStories)
   const stories = parseStories(parts, framePreferences, report)
   const styles = parts.flatMap((part) =>
     part.name.endsWith('/Styles.xml') || part.name === 'Resources/Styles.xml' ? parseStyles(part.all, part.name) : [],
@@ -298,11 +293,9 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
     spreads: spreadResult.values,
     ...layered(designmap, parts, spreadResult.items, masterResult.items),
     masterSpreads: masterResult.values as IdmlMasterSpread[],
-    stories,
-    anchoredFrames: parseAnchoredFrames(stories, styles),
+    ...heldStories(stories, styles, spreadResult, masterResult),
     bodyFramePreferences: framePreferences.values(),
     textVariables: textVariables(designmap),
-    masterStoryIds,
     partsRead: parts.map((part) => part.name),
     styles,
     fonts: parts.flatMap((part) => (part.name.endsWith('/Fonts.xml') || part.name === 'Resources/Fonts.xml' ? parseFonts(part.all) : [])),

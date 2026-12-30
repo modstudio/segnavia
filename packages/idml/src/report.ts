@@ -52,7 +52,7 @@ export interface IdmlLayerReport {
   printable: boolean
   /** The page items on the layer. */
   items: number
-  /** The condition a hidden layer became. */
+  /** The condition a hidden or non-printing layer became. */
   condition?: string
 }
 
