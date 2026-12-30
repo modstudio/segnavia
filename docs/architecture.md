@@ -3040,7 +3040,8 @@ passages keep their inline layout.
 
 Adjacent sibling blocks with matching resolved column boxes share their
 outline. HTML preparation marks the adjoining edges before the composer
-copies the blocks. CSS removes those edges and their corner radii. The
+copies the blocks. CSS removes those edges, their corner radii and their
+padding, so a box's inner space lies at its outer edges only. The
 browser lays out the original margins, including author CSS. The frame
 measures and paints the gap between blocks. Script-free slide thumbnails
 preserve the spacing and leave the gap unpainted. The page and column windows

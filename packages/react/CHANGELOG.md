@@ -1,5 +1,11 @@
 # @segnavia/react
 
+## 0.72.0
+
+### Patch Changes
+
+- @segnavia/frame@0.72.0
+
 ## 0.71.0
 
 ### Patch Changes
