@@ -108,3 +108,23 @@ test('marks continuation identities while keeping the first clone authoritative'
   expect(attributes[0]?.has('data-segnavia-composition-continuation')).toBe(false)
   expect(attributes[1]?.has('data-segnavia-composition-continuation')).toBe(true)
 })
+
+test('aligns only the final composed line in an RTL paragraph', () => {
+  const { doc } = fixture()
+  const line = { start: 0, end: 0, wordSpacing: 1, ratio: 0, hyphen: false, forced: false }
+  for (const alignment of ['center', 'end', 'start', 'justify']) {
+    const output = paragraphLineNodes(
+      doc.createElement('p'),
+      [],
+      [line, { ...line, forced: true }, line],
+      doc,
+      'rtl',
+      { identity: 'data-identity', continuation: 'data-continuation', variableValue: 'data-variable-value', textAlignLast: alignment },
+      doc.createRange(),
+    )
+    expect(output[0]?.style.cssText).toContain('text-align-last:justify')
+    expect(output[1]?.style.cssText).toContain('text-align-last:start')
+    expect(output[2]?.style.cssText).toContain(`text-align-last:${alignment}`)
+    expect(output[2]?.dir).toBe('rtl')
+  }
+})

@@ -251,7 +251,7 @@ function paragraphRewriteForFact(
     language,
     direction,
     measurementStyleKey(paragraph, styleFor),
-    style.textIndent,
+    { indent: style.textIndent, alignLast: style.textAlignLast },
     style.writingMode,
     hyphenate,
     wordSpacing,
@@ -345,12 +345,12 @@ export function composeParagraphs(
   }
   for (const rewrite of rewrites) {
     const { paragraph, tokens, lines, direction, source } = rewrite
+    setParagraphVariableValue(paragraph, variableValueAttribute)
     if (source) {
       rewrite.output = source.output?.map((node) => node.cloneNode(true)) ?? []
-      setParagraphVariableValue(paragraph, variableValueAttribute)
     } else {
-      setParagraphVariableValue(paragraph, variableValueAttribute)
-      rewrite.output = paragraphLineNodes(paragraph, tokens, lines, doc, direction, attributes, range)
+      const lineAttributes = { ...attributes, textAlignLast: styleFor(paragraph).textAlignLast }
+      rewrite.output = paragraphLineNodes(paragraph, tokens, lines, doc, direction, lineAttributes, range)
     }
   }
   for (const { paragraph, original, inlineSize, output, spacing, violation } of rewrites) {
