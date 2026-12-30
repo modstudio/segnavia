@@ -143,6 +143,8 @@ export interface IdmlPage {
   name: string
   appliedMaster?: string
   showMasterItems?: boolean
+  /** The page changes a master item on itself. */
+  overridesMaster?: boolean
   stories: string[]
   side?: 'left' | 'right' | 'single'
   bodyFrames?: IdmlFramePlacement[]

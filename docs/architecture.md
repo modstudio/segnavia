@@ -190,6 +190,24 @@ page whose visibility its chosen parent does not carry is reported.
 Single-column paragraphs in a multi-column frame carry `data-columns` within
 the bound `html` exports.
 
+A file records how its author got an effect on the page, so body stories are
+read for the effect. Pure recognizers run over each story's paragraphs, outside
+table cells and master stories. An empty paragraph is dropped and its space
+before, leading and space after are added to the next block's space before,
+together with the space after of the paragraph above, because adjacent margins
+collapse; a paragraph above that states no space after is given none. It stays
+where no block with content follows, where a table is on either side, or where
+it also starts a column, frame or page or draws shading, a border or a rule.
+Consecutive paragraphs that open with a number and a space or tab, counting
+from 1 or alef without a gap over two or more, become one `ol`, each `li`
+keeping its paragraph's classes, direction and language, with a marker that
+repeats the typed form; a broken sequence, and one in an anchored frame, stays
+text. A speaker label, a repeated refrain, aligned paired phrases and a
+tab-separated item row have no item yet, so they are reported and keep their
+tabs; a lone ordinary tab is none of them. The report's `workarounds` names
+each pattern, every location and the item it became, or `unmodeled`, and also
+lists the master frames that became a folio or a running-head template.
+
 IDML conversion is inspect-then-convert. `inspectIdml(bytes, answers?)` returns
 plain JSON findings for pages, applied masters, sections and paragraph-style
 page use, plus the still-open conversion questions. A question has an `id`, a
@@ -251,7 +269,8 @@ sharing a name both appear. Its `styleInheritance` names, under `unknownParent`,
 `unmappedFeatures` lists, by feature (`composer`,
 `alternateLayout` or `objectStyle`), the names of IDML features for which the
 document has no carrier; a composer is listed only when the library approximates
-it. The importer's synchronous `font` seam maps each distinct
+it. A body page that overrides master items is listed there by id, under
+`masterItemOverride`. The importer's synchronous `font` seam maps each distinct
 IDML family and style pair to an app or local font reference. A local answer
 also declares its app-font fallback on the document; absent mappings are reported.
 An unmapped font emits no `font-family`, while known weight and italic intent

@@ -1,6 +1,5 @@
 import { type Element, isTag } from 'domhandler'
 import { parseAnchoredFrames } from './anchored-frames.ts'
-import { isApproximatedComposer } from './composition-style.ts'
 import { parseFonts } from './fonts.ts'
 import { FramePreferenceIndex } from './frame-preferences.ts'
 import { IDML_LIMITS, type IdmlLimits } from './limits.ts'
@@ -34,6 +33,7 @@ import type {
   IdmlSwatch,
   IdmlTextVariable,
 } from './types.ts'
+import { reportUnmappedFeatures } from './unmapped-features.ts'
 import { collectUnsupportedElements, GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName, numberAttribute } from './xml.ts'
 import type { ZipEntry } from './zip.ts'
@@ -70,11 +70,13 @@ function page(element: Element): IdmlPage {
   const id = attribute(element, 'Self')
   if (!id) throw refusal('an IDML Page has no Self identifier', 'give every Page a Self identifier')
   const showMasterItems = boolAttribute(element, 'ShowMasterItems', true)
+  const appliedMaster = attribute(element, 'AppliedMaster')
   return {
     id,
     name: attribute(element, 'Name') ?? id,
-    appliedMaster: attribute(element, 'AppliedMaster'),
+    ...(appliedMaster === undefined ? {} : { appliedMaster }),
     ...(showMasterItems ? {} : { showMasterItems }),
+    ...(attribute(element, 'OverrideList')?.trim() ? { overridesMaster: true } : {}),
     stories: [],
     side: 'single',
   }
@@ -247,20 +249,6 @@ function spreadSources(document: ParsedPart, kind: 'Spread' | 'MasterSpread'): s
     .filter((source): source is string => source !== undefined)
 }
 
-function reportUnmappedFeatures(parts: ParsedPart[], styles: IdmlStyle[], report: ReportCollector): void {
-  for (const part of parts) {
-    for (const element of part.all) {
-      const composer = attribute(element, 'Composer')
-      if (composer && isApproximatedComposer(composer)) report.unmappedFeature('composer', composer)
-      const alternateLayout = attribute(element, 'AlternateLayout')
-      if (alternateLayout && !alternateLayout.startsWith('$ID/')) report.unmappedFeature('alternateLayout', alternateLayout)
-    }
-  }
-  for (const style of styles) {
-    if (style.kind === 'object' && !style.name.startsWith('$ID/')) report.unmappedFeature('objectStyle', style.name)
-  }
-}
-
 export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS): IdmlModel {
   const parts = parseParts(entries, limits)
   const designmap = parts.find((part) => part.name === 'designmap.xml')
@@ -284,7 +272,7 @@ export function idmlModel(entries: ZipEntry[], limits: IdmlLimits = IDML_LIMITS)
   const styles = parts.flatMap((part) =>
     part.name.endsWith('/Styles.xml') || part.name === 'Resources/Styles.xml' ? parseStyles(part.all, part.name) : [],
   )
-  reportUnmappedFeatures(parts, styles, report)
+  reportUnmappedFeatures(parts, styles, spreadResult.values, report)
   return {
     id: attribute(document, 'Self') ?? 'IDML document',
     preferences: {

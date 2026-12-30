@@ -23,6 +23,7 @@ import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
 import { ReportCollector } from './report.ts'
 import { type StoryHtmlResult, storyHtml } from './stories.ts'
+import { LIST_CSS } from './story-workarounds.ts'
 import { StyleMapper } from './styles.ts'
 import { resolveSwatchColor } from './swatch-color.ts'
 import { TableStyleMapper } from './table-styles.ts'
@@ -59,14 +60,19 @@ function anchoredFrameIssue(
 }
 
 // Fonts are read last because writing the style sheet resolves them.
-function importedStyle(tableCss: string, sheet: StyleSheetParts, masterCss: string, mapper: FontMapper): DocumentInput['style'] {
-  const css = `${tableCss}${sheet.css}${masterCss}`
+function importedStyle(tableCss: string, sheet: StyleSheetParts, extraCss: string, mapper: FontMapper): DocumentInput['style'] {
+  const css = `${tableCss}${sheet.css}${extraCss}`
   const { textStyles } = sheet
   const references = mapper.bookFonts()
   const named = Object.keys(textStyles).length > 0
   if (!css && !named && references.length === 0) return undefined
   const fonts = persistedFontManifestWithReferences(undefined, references)
   return { ...(named ? { textStyles } : {}), ...(css ? { css } : {}), ...(references.length > 0 ? { fonts } : {}) }
+}
+
+// Every body story reaches the document, as a chapter or inside a title block, so any of its lists does.
+function extraCss(masterCss: string, mapped: { mapped: StoryHtmlResult }[]): string {
+  return mapped.some((entry) => entry.mapped.list) ? `${masterCss}${LIST_CSS}` : masterCss
 }
 
 export function refuseActiveDocumentHtml(chapters: { html: string }[], parents: ParentPage[]): void {
@@ -235,7 +241,7 @@ export function modelToDocument(
         ...(columnGap === undefined ? {} : { columnGap: columnGap * MM_PER_PT }),
       },
       settings: { dir: bookDirection, ...(bookLanguage ? { lang: bookLanguage } : {}) },
-      style: importedStyle(tableStyles.css(), styles.sheet(), masters.css, fonts),
+      style: importedStyle(tableStyles.css(), styles.sheet(), extraCss(masters.css, mapped), fonts),
       rectoOpenings: openingPolicy.rectoOpenings,
       parentPages: masters.parents.map(({ margin, ...parent }) => ({ type: 'parentPage', ...parent, geometry: { margin } })),
       variables: [...usedVariables.values()].map((variable) => ({ type: 'variable' as const, ...variable })),

@@ -72,6 +72,11 @@ function compose(node: MasterNode, sheet: MasterSheet, chains: MasterChains, con
   return result
 }
 
+function reportFurniture(mapped: StoryHtmlResult, location: string, report: ReportCollector): void {
+  if (mapped.folio) report.workaround('pageNumberFrame', 'folio', location)
+  if (mapped.headTemplates.length > 0) report.workaround('runningHeadFrame', 'headTemplate', location)
+}
+
 function frameBox({ master, frame, declarations }: PlacedFrame, context: ParentBuildContext): Element | undefined {
   const story = context.stories.get(frame.story)
   if (!story) {
@@ -88,6 +93,7 @@ function frameBox({ master, frame, declarations }: PlacedFrame, context: ParentB
         context.rtl ? 'rtl' : 'ltr',
         undefined,
       )
+  reportFurniture(mapped, `${master.name}#${frame.id}`, context.report)
   context.css.push(`:where(.${className}){${declarations}}`)
   context.mappedStories.add(frame.story)
   return new Element('div', { class: className }, parseDocument(mapped.html, { xmlMode: false }).children)
