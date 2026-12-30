@@ -195,10 +195,12 @@ test('nested character styles isolate once and skip authored language subtrees',
 })
 
 test('authored language on a character scope uses its own font and preserves direction', () => {
-  const input = `${open} lang="en"><span class="segnavia-style-inner" lang="he">שלום hello</span>` +
+  const input =
+    `${open} lang="en"><span class="segnavia-style-inner" lang="he">שלום hello</span>` +
     '<span class="segnavia-style-inner" lang="he" dir="ltr">שלום</span></p>'
   expect(applyLanguageStyles(input, { brand, style: characters })).toBe(
-    `${open} lang="en" dir="ltr"><span class="segnavia-style-inner" lang="he" dir="rtl" data-segnavia-language="inner:he">שלום hello</span>` +
+    `${open} lang="en" dir="ltr">` +
+      '<span class="segnavia-style-inner" lang="he" dir="rtl" data-segnavia-language="inner:he">שלום hello</span>' +
       '<span class="segnavia-style-inner" lang="he" dir="ltr" data-segnavia-language="inner:he">שלום</span></p>',
   )
 })
