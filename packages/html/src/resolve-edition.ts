@@ -1,53 +1,33 @@
-import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE, retainOpenerVariable } from '@segnavia/format'
+import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE, MARK_KINDS, retainOpenerVariable } from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
-import { LABEL_ATTRIBUTE, LABEL_EXCEPT_ATTRIBUTE, MARKED_ATTRIBUTE, MARKED_EXCEPT_ATTRIBUTE } from './condition-attributes.ts'
 import { layoutDirections } from './directions.ts'
 import { parse, serialize } from './sanitize.ts'
 
+const markAttributes = MARK_KINDS.flatMap(({ mark, label }) => [mark, label])
+const authoredMarks = new RegExp(`(?:${markAttributes.join('|')})\\b`, 'i')
+
 interface Selection {
-  enabled: ReadonlySet<string>
-  unmarked: ReadonlySet<string>
-  marked: Document['conditions']
+  state: ReadonlyMap<string, 'on' | 'marked'>
+  conditions: Document['conditions']
 }
 
-function writeMarks(
-  attributes: Record<string, string>,
-  matches: Document['conditions'],
-  {
-    markAttribute,
-    labelAttribute,
-    labelKey,
-  }: {
-    markAttribute: string
-    labelAttribute: string
-    labelKey: 'label' | 'exceptLabel'
-  },
-): void {
-  Reflect.deleteProperty(attributes, markAttribute)
-  Reflect.deleteProperty(attributes, labelAttribute)
-  if (matches.length === 0) return
-  attributes[markAttribute] = matches.map(({ name }) => name).join(' ')
-  const labels = matches.flatMap((condition) => condition[labelKey] ?? [])
-  if (labels.length > 0) attributes[labelAttribute] = labels.join(', ')
-}
-
-function keepElement(attributes: Record<string, string>, selection: Selection): boolean {
+function elementDecision(attributes: Readonly<Record<string, string>>, selection: Selection): Record<string, string> | undefined {
   const marker = attributes[CONDITION_ATTRIBUTE]
   const names = conditionNames(marker ?? '')
   const excluded = conditionNames(attributes[EXCEPT_ATTRIBUTE] ?? '')
-  if (excluded.some((name) => selection.unmarked.has(name))) return false
-  if (marker !== undefined && !names.some((name) => selection.enabled.has(name))) return false
-  Reflect.deleteProperty(attributes, CONDITION_ATTRIBUTE)
-  Reflect.deleteProperty(attributes, EXCEPT_ATTRIBUTE)
-  const includedMarks = selection.marked.filter(({ name }) => names.includes(name))
-  const excludedMarks = selection.marked.filter(({ name }) => excluded.includes(name))
-  writeMarks(attributes, includedMarks, { markAttribute: MARKED_ATTRIBUTE, labelAttribute: LABEL_ATTRIBUTE, labelKey: 'label' })
-  writeMarks(attributes, excludedMarks, {
-    markAttribute: MARKED_EXCEPT_ATTRIBUTE,
-    labelAttribute: LABEL_EXCEPT_ATTRIBUTE,
-    labelKey: 'exceptLabel',
-  })
-  return true
+  if (excluded.some((name) => selection.state.get(name) === 'on')) return undefined
+  if (marker !== undefined && !names.some((name) => selection.state.has(name))) return undefined
+
+  const marks: Record<string, string> = {}
+  const lists = { [CONDITION_ATTRIBUTE]: names, [EXCEPT_ATTRIBUTE]: excluded }
+  for (const { source, mark, label, field } of MARK_KINDS) {
+    const matches = selection.conditions.filter(({ name }) => selection.state.get(name) === 'marked' && lists[source].includes(name))
+    if (matches.length === 0) continue
+    marks[mark] = matches.map(({ name }) => name).join(' ')
+    const labels = matches.flatMap((condition) => condition[field] ?? [])
+    if (labels.length > 0) marks[label] = labels.join(', ')
+  }
+  return marks
 }
 
 function resolveHtml(html: string, selection: Selection): string {
@@ -59,7 +39,12 @@ function resolveHtml(html: string, selection: Selection): string {
         kept.push(node)
         continue
       }
-      if (!keepElement(node.attribs, selection)) continue
+      const marks = elementDecision(node.attribs, selection)
+      if (!marks) continue
+      for (const attribute of [CONDITION_ATTRIBUTE, EXCEPT_ATTRIBUTE, ...markAttributes]) {
+        Reflect.deleteProperty(node.attribs, attribute)
+      }
+      Object.assign(node.attribs, marks)
       node.children = resolve(node.children)
       kept.push(node)
     }
@@ -74,8 +59,7 @@ function resolveNode(
   selection: Selection,
   html: (value: string) => string,
 ): Document['children'][number] | undefined {
-  if ('conditions' in node && node.conditions !== undefined && !node.conditions.some((name) => selection.enabled.has(name)))
-    return undefined
+  if ('conditions' in node && node.conditions !== undefined && !node.conditions.some((name) => selection.state.has(name))) return undefined
   const { conditions: _conditions, ...unmarked } = node as typeof node & { conditions?: string[] }
   let next: Document['children'][number] = unmarked
   if (next.type === 'flow') next = { ...next, html: html(next.html) }
@@ -109,15 +93,13 @@ export function resolveEdition(document: Document, edition?: string): Document {
     const names = declared.map((name) => JSON.stringify(name)).join(', ')
     throw new RangeError(`requested edition ${JSON.stringify(selected)} is unknown; use one of ${names} to clear this refusal`)
   }
-  const marked = new Set(entry?.marked)
-  const selection = {
-    enabled: new Set([...(entry?.conditions ?? []), ...marked]),
-    unmarked: new Set(entry?.conditions.filter((name) => !marked.has(name))),
-    marked: document.conditions.filter(({ name }) => marked.has(name)),
-  }
+  const state = new Map<string, 'on' | 'marked'>()
+  for (const name of entry?.conditions ?? []) state.set(name, 'on')
+  for (const name of entry?.marked ?? []) state.set(name, 'marked')
+  const selection = { state, conditions: document.conditions }
   const changed = { value: false }
   const html = (value: string) => {
-    const filtered = unconditional && !/data-segnavia-(?:marked|label)\b/i.test(value) ? value : resolveHtml(value, selection)
+    const filtered = unconditional && !authoredMarks.test(value) ? value : resolveHtml(value, selection)
     const laidOut = layoutDirections(filtered, document)
     if (laidOut !== value) changed.value = true
     return laidOut

@@ -1,4 +1,4 @@
-import { firstStrongDirection } from '@segnavia/format'
+import { firstStrongDirection, LABEL_ATTRIBUTE, LABEL_EXCEPT_ATTRIBUTE } from '@segnavia/format'
 import type { readCompositionStyle } from '@segnavia/html'
 import type { contentInlineSize } from './composer-paragraph-box.ts'
 
@@ -51,6 +51,8 @@ export function paragraphLanguage(paragraph: Element, doc: Document): string {
   return paragraph.closest('[lang]')?.getAttribute('lang') ?? doc.documentElement.lang
 }
 
+export const LABEL_CARRIER = `[${LABEL_ATTRIBUTE}], [${LABEL_EXCEPT_ATTRIBUTE}]`
+
 export function paragraphCompositionFacts(
   paragraphs: NodeListOf<Element>,
   styleFor: typeof getComputedStyle,
@@ -65,11 +67,7 @@ export function paragraphCompositionFacts(
     const previous = composedParagraphs.get(paragraph)
     const composition = style.textAlign === 'justify' ? readStyle(style) : {}
     // Generated labels have no text tokens to measure. Keep their native line boxes.
-    const labeled =
-      style.textAlign === 'justify' &&
-      (paragraph.hasAttribute('data-segnavia-label') ||
-        paragraph.hasAttribute('data-segnavia-label-except') ||
-        paragraph.querySelectorAll('[data-segnavia-label], [data-segnavia-label-except]').length > 0)
+    const labeled = style.textAlign === 'justify' && (paragraph.matches(LABEL_CARRIER) || paragraph.querySelector(LABEL_CARRIER) !== null)
     const composer = labeled ? 'single-line' : (composition.composer ?? compositionDefaults().composer)
     facts.push({ paragraph, previous, inlineSize, style, composition, composer })
   }

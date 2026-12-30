@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { Imposition } from '@segnavia/format'
+import { Imposition, LABEL_EXCEPT_ATTRIBUTE, MARKED_EXCEPT_ATTRIBUTE } from '@segnavia/format'
 import { printableDeck, printablePages } from './print-document.ts'
 
 test('printable pages lower the selected document edition', () => {
@@ -34,10 +34,10 @@ test('printable pages lower the selected document edition', () => {
   })
   expect(printablePages([input], imposition)).not.toContain('Answer')
   expect(printablePages([input], imposition, { edition: 'teacher' })).toContain('Answer')
-  const css = '[data-segnavia-label-except]::before{content:attr(data-segnavia-label-except);unicode-bidi:isolate}'
+  const css = `[${LABEL_EXCEPT_ATTRIBUTE}]::before{content:attr(${LABEL_EXCEPT_ATTRIBUTE});unicode-bidi:isolate}`
   const review = printablePages([input], imposition, { edition: 'review', css })
-  expect(review).toContain('data-segnavia-marked-except=&quot;teacher&quot;')
-  expect(review).toContain('data-segnavia-label-except=&quot;Students only&quot;')
+  expect(review).toContain(`${MARKED_EXCEPT_ATTRIBUTE}=&quot;teacher&quot;`)
+  expect(review).toContain(`${LABEL_EXCEPT_ATTRIBUTE}=&quot;Students only&quot;`)
   expect(review).toContain(css)
   expect(review).toContain('Hint')
 })

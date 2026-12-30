@@ -41,6 +41,7 @@ import {
   type ComposedParagraph,
   composesParagraph,
   compositionDefaults,
+  LABEL_CARRIER,
   type ParagraphCompositionFact,
   paragraphBaseDirection,
   paragraphCompositionAction,
@@ -327,8 +328,7 @@ export function composeParagraphs(
   const { variableValue: variableValueAttribute } = attributes
   const cache = new Map<string, number>()
   const hyphenWidths = new Map<string, number>()
-  const paragraphs = root.querySelectorAll('p')
-  const facts = paragraphCompositionFacts(paragraphs, styleFor, composedParagraphs, readStyle, measureContent)
+  const facts = paragraphCompositionFacts(root.querySelectorAll('p'), styleFor, composedParagraphs, readStyle, measureContent)
   const changedFacts: ParagraphCompositionFact[] = []
   for (const fact of facts) {
     if (paragraphCompositionUnchanged(fact.previous?.inlineSize, fact.inlineSize)) continue
@@ -362,7 +362,7 @@ export function composeParagraphs(
 
 export function paragraphComposerScript(): string {
   return `var composedParagraphs=new WeakMap(),composedHjViolations=new Map();var COMPOSITION_IDENTITY_ATTRIBUTE=${JSON.stringify(COMPOSITION_IDENTITY_ATTRIBUTE)};var COMPOSITION_CONTINUATION_ATTRIBUTE=${JSON.stringify(COMPOSITION_CONTINUATION_ATTRIBUTE)};var COMPOSITION_VARIABLE_VALUE_ATTRIBUTE=${JSON.stringify(COMPOSITION_VARIABLE_VALUE_ATTRIBUTE)};
-var paragraphCompositionAttributes={
+var LABEL_CARRIER=${JSON.stringify(LABEL_CARRIER)};var paragraphCompositionAttributes={
 identity:COMPOSITION_IDENTITY_ATTRIBUTE,continuation:COMPOSITION_CONTINUATION_ATTRIBUTE,
 variableValue:COMPOSITION_VARIABLE_VALUE_ATTRIBUTE};
 ${embedFunction('graphemes', graphemes)}
