@@ -1,5 +1,19 @@
 # @segnavia/idml
 
+## 0.72.0
+
+### Minor Changes
+
+- 3e3e845: `importIdml` takes `origins`, the approvals `sanitize` takes, and keeps asset images under them. A kept address displays and prints only where the host also approves it in the frame or render `origins` and answers it from the render `assets` seam. Every image address the import drops is named, with why, in `report.strippedAssetContent` under the linked URI, and no entry is left out. `@segnavia/html` adds `sanitizeNamingImages`, and asset refusals gain the reason `removed-markup`.
+- 1384901: Leave out what an IDML file has switched off. An item with `Visible="false"` now contributes no text as well as no art, and a layer with `Printable="false"` is left out of the default edition as a hidden layer is.
+
+### Patch Changes
+
+- Updated dependencies [3e3e845]
+- Updated dependencies [741046b]
+  - @segnavia/html@0.72.0
+  - @segnavia/format@0.72.0
+
 ## 0.71.0
 
 ### Minor Changes
