@@ -1,5 +1,6 @@
 import { findActiveContent, sanitize } from '@segnavia/html'
-import type { MasterMapping, PageUse } from './masters.ts'
+import type { PageUse } from './chapter-parents.ts'
+import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'

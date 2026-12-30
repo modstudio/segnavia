@@ -4,6 +4,8 @@
 
 Each named paragraph and character style becomes a text style linked to its parent by `basedOn`, and formatting a text style cannot hold stays in the document's CSS under the same class. The report's `styleNames` lists, for each IDML style name, the text style names it became in file order, and `styleInheritance` names the styles whose `BasedOn` was repaired because it was unknown, cyclic or too deep.
 
+Each master spread becomes a parent page linked to its base by `basedOn`, with its margin text frames in head, foot, inside and outside regions. A body page that hides master items takes a `-bare` parent page with no regions.
+
 See the [architecture guide](../../docs/architecture.md) for the full design.
 
 ## Entry points

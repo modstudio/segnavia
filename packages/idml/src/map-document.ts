@@ -11,11 +11,12 @@ import {
 import { findActiveContent, parseDocument } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
 import { chapterOpenings } from './chapter-openings.ts'
+import { chapterParents, openingPage, storyPageUses } from './chapter-parents.ts'
 import { orderedStories } from './chapter-stories.ts'
 import type { IdmlConversion } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
 import { logicalMargin } from './margins.ts'
-import { chapterParents, mapMasters, openingPage, storyPageUses } from './masters.ts'
+import { mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
 import { mapOpeners } from './openers.ts'
 import { reportPlacements } from './placement-report.ts'
@@ -86,6 +87,24 @@ interface ImportedChapter {
 
 type StyleSheetParts = ReturnType<StyleMapper['sheet']>
 type DocumentChild = DocumentInput['children'][number]
+
+function importedChapter(
+  { story, mapped }: { story: IdmlStory; mapped: StoryHtmlResult },
+  parentRules: ParentRules | undefined,
+  openerHtml: ReadonlyMap<string, string>,
+  newId: () => string,
+): ImportedChapter {
+  const deferred = (openerHtml.get(story.id) ?? mapped.html).replace(/\bdata-variable=/g, 'data-idml-variable=')
+  const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
+  const page = document.children[0]
+  const identified = page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : deferred
+  return {
+    story: story.id,
+    title: story.id,
+    html: identified.replace(/\bdata-idml-variable=/g, 'data-variable='),
+    ...(parentRules ? { parentRules } : {}),
+  }
+}
 
 function chapterSection(chapter: ImportedChapter, newId: () => string): DocumentChild {
   return {
@@ -196,20 +215,10 @@ export function modelToDocument(
   })
   const openingPolicy = chapterOpenings(openings, preferences.facingPages)
   for (const opening of openingPolicy.verso) report.versoOpening(opening.story, opening.page)
-  const chapters = emitted.map(({ story, mapped: value }) => {
-    const parentRules = chapterParents(story.id, model, storyPages, masters, report)
-    const source = openers.html.get(story.id) ?? value.html
-    const deferred = source.replace(/\bdata-variable=/g, 'data-idml-variable=')
-    const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
-    const page = document.children[0]
-    const identified = page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : deferred
-    return {
-      story: story.id,
-      title: story.id,
-      html: identified.replace(/\bdata-idml-variable=/g, 'data-variable='),
-      ...(parentRules ? { parentRules } : {}),
-    }
-  })
+  const chapters = emitted.map((entry) =>
+    importedChapter(entry, chapterParents(entry.story.id, model, storyPages, masters, report), openers.html, newId),
+  )
+  masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
   if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml(chapters, masters.parents)
   const columnGap = bodyColumnGap(model, stories, report)

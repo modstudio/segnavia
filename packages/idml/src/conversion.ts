@@ -1,7 +1,7 @@
+import { openingPage, storyPageUses } from './chapter-parents.ts'
 import { orderedStories } from './chapter-stories.ts'
 import type { IdmlAnswers, IdmlFindings, IdmlInspection, IdmlPartMarker } from './conversion-types.ts'
 import { idmlFindings } from './findings.ts'
-import { openingPage, storyPageUses } from './masters.ts'
 import type { IdmlModel } from './model.ts'
 import { type OpenerPlan, planOpeners } from './openers.ts'
 import { markerKind, type PartModelStories, partModel, type ResolvedPartModel, type StoryFirstPage } from './part-runs.ts'

@@ -64,9 +64,15 @@ test('composes matching page-level base folios below a master own head templates
       story('child-right-story', 'Own recto'),
     ]),
   )
-  expect(bookFromDocument(result.document).parentPages.map((parent) => parent.name)).toEqual(['idml-child-recto', 'idml-child-verso'])
-  const recto = bookFromDocument(result.document).parentPages[0]?.regions.head?.html ?? ''
-  const verso = bookFromDocument(result.document).parentPages[1]?.regions.head?.html ?? ''
+  const parents = bookFromDocument(result.document).parentPages
+  expect(parents.map(({ name, basedOn }) => [name, basedOn])).toEqual([
+    ['idml-base-recto', undefined],
+    ['idml-base-verso', undefined],
+    ['idml-child-recto', 'idml-base-recto'],
+    ['idml-child-verso', 'idml-base-verso'],
+  ])
+  const recto = parents[2]?.regions.head?.html ?? ''
+  const verso = parents[3]?.regions.head?.html ?? ''
   expect(recto).toContain('data-motif="segnavia:head-template" data-motif-name="segnavia:folio"')
   expect(recto).toContain('Base recto')
   expect(recto).not.toContain('Base verso')
@@ -90,7 +96,8 @@ test('suppresses inherited master items when the master spread or page disables 
     ]),
   )
   const heads = bookFromDocument(result.document)
-    .parentPages.map((parent) => parent.regions.head?.html ?? '')
+    .parentPages.filter((parent) => parent.name.startsWith('idml-hidden-'))
+    .map((parent) => parent.regions.head?.html ?? '')
     .join('')
   expect(heads).toContain('Own recto')
   expect(heads).toContain('Own verso')
@@ -109,11 +116,9 @@ test('suppresses inherited master items when the master spread or page disables 
       story('hidden-right-story', 'Own recto'),
     ]),
   )
-  expect(
-    bookFromDocument(pageResult.document)
-      .parentPages.map((parent) => parent.regions.head?.html ?? '')
-      .join(''),
-  ).not.toContain('Base')
+  const pageParents = bookFromDocument(pageResult.document).parentPages
+  expect(pageParents.map(({ basedOn }) => basedOn)).toEqual([undefined, undefined])
+  expect(pageParents.map((parent) => parent.regions.head?.html ?? '').join('')).not.toContain('Base')
 })
 
 test('reports a page-level master base cycle and stops recursion', async () => {
@@ -187,11 +192,11 @@ test('positions inherited boxes against the applying master margins', async () =
     await masterPackage([wideBase, child], 'narrow-child', [story('wide-left-story', 'Verso'), story('wide-right-story', 'Recto')]),
   )
   expect(bookFromDocument(result.document).style?.css).toContain(
-    ':where(.idml-master-frame-1){position:absolute;inset-inline-start:3.527778mm;inline-size:21.166667mm;inset-block-start:0.705556mm;block-size:2.116667mm}',
+    ':where(.idml-master-frame-3){position:absolute;inset-inline-start:3.527778mm;inline-size:21.166667mm;inset-block-start:0.705556mm;block-size:2.116667mm}',
   )
 })
 
-test('shadows a spread base when pages apply another master with no head', async () => {
+test('takes the base a master page applies over the spread base', async () => {
   const empty = {
     id: 'empty',
     xml: `<MasterSpread Self="empty" Name="Empty">${page('empty-left', 0)}${page('empty-right', 100)}</MasterSpread>`,
@@ -202,19 +207,19 @@ test('shadows a spread base when pages apply another master with no head', async
   }
   const result = await importIdml(await masterPackage([baseMaster, empty, child], 'shadow', baseStories))
   const shadow = bookFromDocument(result.document).parentPages.find((parent) => parent.name === 'idml-shadow-recto')
-  expect(shadow?.regions.head?.html).toBe('<div class="idml-master-region"></div>')
-  expect(shadow?.regions.head?.html).not.toContain('Base recto')
+  expect(shadow?.basedOn).toBe('idml-empty-recto')
+  expect(shadow?.regions).toEqual({})
 })
 
-test('shadows a spread base when master items are disabled', async () => {
+test('drops the spread base when master items are disabled', async () => {
   const child = {
     id: 'hidden-spread-base',
     xml: `<MasterSpread Self="hidden-spread-base" Name="Hidden Spread Base" BasedOn="base" ShowMasterItems="false">${page('hidden-base-left', 0)}${page('hidden-base-right', 100)}</MasterSpread>`,
   }
   const result = await importIdml(await masterPackage([baseMaster, child], 'hidden-spread-base', baseStories))
   const hidden = bookFromDocument(result.document).parentPages.find((parent) => parent.name === 'idml-hidden-spread-base-recto')
-  expect(hidden?.regions.head?.html).toBe('<div class="idml-master-region"></div>')
-  expect(hidden?.regions.head?.html).not.toContain('Base recto')
+  expect(hidden?.basedOn).toBeUndefined()
+  expect(hidden?.regions).toEqual({})
 })
 
 test('reports unknown page-level bases and off-region frames in consumed bases', async () => {
@@ -241,7 +246,12 @@ test('reports unknown page-level bases and off-region frames in consumed bases',
   expect(offResult.report.locations['element:master TextFrame']).toEqual(['Off Region Base#off-frame'])
 })
 
-test('reports document pages that disable master items', async () => {
+test('gives a page that hides master items a parent with no regions', async () => {
   const result = await importIdml(await masterPackage([baseMaster], 'base', baseStories, false))
-  expect(result.report.locations['element:Page ShowMasterItems']).toEqual(['body-left'])
+  const book = bookFromDocument(result.document)
+  const bare = book.parentPages.find((parent) => parent.name === 'idml-base-verso-bare')
+  expect(bare?.regions).toEqual({})
+  expect(bare?.margin).toEqual(book.parentPages.find((parent) => parent.name === 'idml-base-verso')?.margin)
+  expect(JSON.stringify(result.document)).toContain('"parent":"idml-base-verso-bare"')
+  expect(result.report.unsupportedElements).not.toHaveProperty('Page ShowMasterItems')
 })
