@@ -16,13 +16,13 @@ import { chapterOpenings } from './chapter-openings.ts'
 import { openingPage, type PageUse, storyPageUses } from './chapter-parents.ts'
 import { bodyStories } from './chapter-stories.ts'
 import { type ConditionMapper, conditionedHtml, documentConditions } from './conditions.ts'
-import type { IdmlConversion } from './conversion.ts'
+import { type IdmlConversion, openerRequest } from './conversion.ts'
 import { FontMapper } from './fonts.ts'
 import { importedChapters } from './imported-chapters.ts'
 import { logicalMargin } from './margins.ts'
 import { type MasterMapping, mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
-import { openerRequest, titleMarks } from './opener-section.ts'
+import { bothForms, titleMarks } from './opener-title.ts'
 import { type MappedStory, mapOpeners } from './openers.ts'
 import { assetResolver } from './placed-art.ts'
 import { reportPlacements } from './placement-report.ts'
@@ -169,7 +169,7 @@ export function modelToDocument(
   const frameByLocation = new Map((model.anchoredFrames ?? []).map((frame) => [frame.location, frame]))
   const usedVariables = new Map<string, StoryHtmlResult['variables'][number]>()
   const usedHeadTemplates = new Map<string, StoryHtmlResult['headTemplates'][number]>()
-  const marks = titleMarks(model, conversion)
+  const marks = titleMarks(model, conversion?.openerPlan, openerRequest(conversion))
   const renderStory = (story: IdmlStory, depth = 0, ancestors = new Set([story.id]), master = false): StoryHtmlResult => {
     const result = storyHtml({ ...story, textVariables: matchedVariables, master }, styles, report, bookDirection, bookLanguage, {
       tableStyles,
@@ -212,7 +212,7 @@ export function modelToDocument(
   }
   const renderMaster = (story: IdmlStory) => renderStory(story, 0, new Set([story.id]), true)
   const masters = mapMasters(model, matchedVariables, styles, report, { renderStory: renderMaster, conditions })
-  const mapped = stories.map((story) => ({ story, mapped: renderStory(story) }))
+  const mapped = stories.map((story) => ({ story, ...bothForms(renderStory(story)) }))
   const placed = { model, mapped, storyPages, masters, report, conditions, newId }
   const { openers, emitted, ownPages } = placedPages({ ...placed, conversion, asset: options.asset })
   const rectoOpenings = rectoOpeningsFor(model, emitted, storyPages, report)

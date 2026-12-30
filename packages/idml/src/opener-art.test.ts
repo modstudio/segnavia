@@ -31,11 +31,11 @@ const DESIGN_MAP =
   '<Document Self="d"><DocumentPreference PageWidth="100" PageHeight="200" FacingPages="false"/>' +
   '<MarginPreference Top="5" Bottom="5" Left="5" Right="5"/><idPkg:Spread src="Spreads/s.xml"/></Document>'
 
-async function fixture(art: string, header = paragraph('Heading', 'The title') + paragraph('Body', 'Under the title')) {
+async function fixture(art: string, header = paragraph('Heading', 'The title') + paragraph('Body', 'Under the title'), declared = '') {
   const items = frame('head', 60, 70) + frame('body', 80, 190) + art
   return testZip([
     { name: 'mimetype', content: 'application/vnd.adobe.indesign-idml-package' },
-    { name: 'designmap.xml', content: DESIGN_MAP },
+    { name: 'designmap.xml', content: DESIGN_MAP.replace('</Document>', `${declared}</Document>`) },
     {
       name: 'Resources/Styles.xml',
       content: `<idPkg:Styles><RootParagraphStyleGroup>${style('Heading')}${style('Body')}</RootParagraphStyleGroup></idPkg:Styles>`,
@@ -107,6 +107,13 @@ describe('chapter opener art', () => {
     expect(result.report.unsupportedElements['opener:missing asset']).toBe(1)
   })
 
+  test('reports an address that cannot share an image with other art under its own cause', async () => {
+    const result = await imported(await fixture(polygon(10) + link), ANSWERS, () => '<img src="https://images.unsplash.com/a.png" alt="">')
+
+    expect(result.opener).toBeUndefined()
+    expect(result.report.unsupportedElements['opener:address not data']).toBe(1)
+  })
+
   test('holds a linked SVG, its colour resolved, beside the drawn art', async () => {
     const asset = () => '<svg viewBox="0 0 4 2"><path d="M0 0" fill="currentColor"/></svg>'
     const result = await imported(await fixture(polygon(10) + link), ANSWERS, asset)
@@ -134,6 +141,27 @@ describe('chapter opener art', () => {
     expect(result.opener).toBeUndefined()
     expect(result.html).toContain('idml-title-block')
     expect(result.report.unsupportedElements['opener:untitled']).toBe(1)
+  })
+
+  test('leaves a part opener its heading and reports it', async () => {
+    const answers: IdmlAnswers = { ...ANSWERS, parts: { pages: ['1'] }, titles: { firstParagraph: true } }
+    const result = await importIdml(await fixture(polygon(10)), { answers })
+    const [part] = bookFromDocument(result.document).body
+
+    expect(JSON.stringify(part)).toContain('The title')
+    expect(result.report.unsupportedElements['opener:part opener']).toBe(1)
+  })
+
+  test('leaves hidden-layer art out and counts it, whether or not the page opens', async () => {
+    const layer = '<Layer Self="h" Name="Draft" Visible="false"/>'
+    const art = polygon(10) + polygon(50).replace('<Polygon ', '<Polygon ItemLayer="h" ')
+    const header = paragraph('Heading', 'The title')
+    const opened = await imported(await fixture(art, header, layer))
+    const untitled = await imported(await fixture(art, paragraph('Heading', ' '), layer))
+
+    expect(count(opened.svg, '<path ')).toBe(1)
+    expect(untitled.opener).toBeUndefined()
+    for (const result of [opened, untitled]) expect(result.report.unsupportedElements['opener:art on a hidden layer']).toBe(1)
   })
 
   test('leaves the title block where the question is unanswered', async () => {

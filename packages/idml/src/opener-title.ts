@@ -2,6 +2,10 @@
 import serialize from 'dom-serializer'
 import { type AnyNode, type Document, type Element, isTag, isText } from 'domhandler'
 import { parseDocument } from 'htmlparser2'
+import type { IdmlModel } from './model.ts'
+import { paragraphStyleNamer } from './paragraph-text.ts'
+import type { StoryHtmlResult } from './stories.ts'
+import type { IdmlPage } from './types.ts'
 
 /** Set on each paragraph of the title style while a story that may open a chapter is mapped. */
 export const TITLE_MARK = 'data-idml-title'
@@ -24,8 +28,32 @@ const written = (document: Document) => serialize(document.children, { xmlMode: 
 const blank = (nodes: AnyNode[]): boolean =>
   nodes.every((node) => (isText(node) ? !node.data.trim() : isTag(node) && PLAIN.has(node.name) && blank(node.children)))
 
-/** The markup without its marks. */
-export function unmarked(html: string): string {
+/** Says, for a story that may give up its title, which paragraph styles are the title's. */
+export function titleMarks(
+  model: IdmlModel,
+  plan: { flows: ReadonlyMap<IdmlPage, string>; claimed: ReadonlySet<string> } | undefined,
+  { pages, titleStyle }: { pages: ReadonlySet<string>; titleStyle: string | undefined },
+): (story: string) => ((style: string | undefined) => boolean) | undefined {
+  const stories = new Set<string>()
+  for (const [page, flow] of plan?.flows ?? []) {
+    if (!pages.has(page.name)) continue
+    stories.add(flow)
+    for (const frame of page.bodyFrames ?? []) if (plan?.claimed.has(frame.story)) stories.add(frame.story)
+  }
+  const styleName = paragraphStyleNamer(model)
+  const titles = (style: string | undefined) => style !== undefined && styleName(style) === titleStyle
+  return (story) => (titleStyle !== undefined && stories.has(story) ? titles : undefined)
+}
+
+/**
+ * A mapped story as everything reads it, without marks, beside the marked markup
+ * that only the taking of a title reads.
+ */
+export function bothForms(mapped: StoryHtmlResult): { mapped: StoryHtmlResult; marked: string } {
+  return { mapped: { ...mapped, html: unmarked(mapped.html) }, marked: mapped.html }
+}
+
+function unmarked(html: string): string {
   if (!html.includes(TITLE_MARK)) return html
   const document = parseDocument(html)
   for (const element of marked(document.children))

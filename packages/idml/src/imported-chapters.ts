@@ -7,7 +7,6 @@ import { chapterTitle } from './chapter-titles.ts'
 import { type ConditionMapper, conditionedHtml } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
-import { unmarked } from './opener-title.ts'
 import type { OpenerMapping } from './openers.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
@@ -39,28 +38,24 @@ export function identified(html: string, newId: () => string): string {
 
 export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlResult }[], context: ChapterContext): ImportedChapter[] {
   const { model, storyPages, masters, report, newId, conditions, openers, titleStyle } = context
-  const { blocks } = openers
   const titleOf = chapterTitle(model, titleStyle, openers.headers)
   const frames = documentPages(model).flatMap((page) => page.bodyFrames ?? [])
   return stories.map(({ story, mapped }) => {
     const parentRules = chapterParents(story.id, model, storyPages, masters, report)
-    const block = blocks.get(story.id) ?? ''
-    const chapter = openers.opened.get(story.id)
-    const led = Boolean(block) || chapter !== undefined
-    const text = chapter?.text ?? unmarked(mapped.html)
+    const lead = openers.leads.get(story.id)
     const held = frames.filter((frame) => frame.story === story.id)
     const hidden = conditions.story(story.id, held)
     // A title block or opener holds items of other layers, so beside one only the story's own text is conditional.
-    const html = led ? `${block}${conditionedHtml(text, hidden)}` : text
+    const html = lead ? `${lead.html}${conditionedHtml(lead.text, hidden)}` : mapped.html
     return {
       kind: 'chapter',
       story: story.id,
       title: titleOf(story),
       // A flow holds a block even where its title was all the story said.
       html: identified(html || '<p><br></p>', newId),
-      ...(chapter ? { opener: chapter.opener } : {}),
+      ...(lead?.opener ? { opener: lead.opener } : {}),
       ...(parentRules ? { parentRules } : {}),
-      ...(!led && hidden.length > 0 ? { conditions: hidden } : {}),
+      ...(!lead && hidden.length > 0 ? { conditions: hidden } : {}),
     }
   })
 }

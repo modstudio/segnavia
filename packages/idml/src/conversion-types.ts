@@ -25,14 +25,17 @@ export type IdmlTitleAnswer = { paragraphStyle: string } | { firstParagraph: tru
 export interface IdmlStyleAnswer {
   paragraphStyle: string
 }
+export interface IdmlOpenerAnswer {
+  /** The names of the pages whose art becomes their chapter's opener. */
+  pages: string[]
+}
 export interface IdmlAnswers {
   parts?: IdmlPartMarker
   titles?: IdmlTitleAnswer
   chapterTitles?: IdmlStyleAnswer
-  /** The names of the pages whose art becomes their chapter's opener. */
-  openers?: { pages: string[] }
+  openers?: IdmlOpenerAnswer
 }
-export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer | IdmlStyleAnswer
+export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer | IdmlStyleAnswer | IdmlOpenerAnswer
 export interface IdmlPreview {
   parts: { openerPage: string; title?: string; chapters: number }[]
   untitled: number

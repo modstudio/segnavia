@@ -1,11 +1,9 @@
 // Makes an answered opening page's art the chapter's opener, over a heading of the chapter's own.
 import { chapterTitle } from './chapter-titles.ts'
-import type { IdmlConversion } from './conversion.ts'
 import type { IdmlModel } from './model.ts'
-import { hasOpenerArt, openerArtwork, type SectionOpener } from './opener-art.ts'
-import { unmarked, withoutTitle } from './opener-title.ts'
-import { paragraphStyleNamer } from './paragraph-text.ts'
-import { layerHeld, type PlacedArtContext } from './placed-art.ts'
+import { type ArtworkRefusal, hasOpenerArt, openerArtwork, openerItems, type SectionOpener } from './opener-art.ts'
+import { withoutTitle } from './opener-title.ts'
+import { layerHeld, type PlacedArtContext, shownOn } from './placed-art.ts'
 import type { IdmlPage, IdmlStory } from './types.ts'
 
 /** What the host asks of the opening pages. */
@@ -17,37 +15,13 @@ export interface OpenerRequest {
   partOpeners: ReadonlySet<string>
 }
 
-export function openerRequest(conversion: IdmlConversion | undefined): OpenerRequest {
-  return {
-    pages: new Set(conversion?.answers.openers?.pages),
-    titleStyle: conversion?.answers.chapterTitles?.paragraphStyle,
-    partOpeners: new Set(conversion?.parts.parts.flatMap((part) => part.openerStories)),
-  }
-}
-
-/** Says, for a story that may give up its title, which paragraph styles are the title's. */
-export function titleMarks(
-  model: IdmlModel,
-  conversion: IdmlConversion | undefined,
-): (story: string) => ((style: string | undefined) => boolean) | undefined {
-  const { pages, titleStyle } = openerRequest(conversion)
-  const plan = conversion?.openerPlan
-  const stories = new Set<string>()
-  for (const [page, flow] of plan?.flows ?? []) {
-    if (!pages.has(page.name)) continue
-    stories.add(flow)
-    for (const frame of page.bodyFrames ?? []) if (plan?.claimed.has(frame.story)) stories.add(frame.story)
-  }
-  const styleName = paragraphStyleNamer(model)
-  const titles = (style: string | undefined) => style !== undefined && styleName(style) === titleStyle
-  return (story) => (titleStyle !== undefined && stories.has(story) ? titles : undefined)
-}
+export const NO_OPENERS: OpenerRequest = { pages: new Set(), titleStyle: undefined, partOpeners: new Set() }
 
 interface OpeningPage {
   page: IdmlPage
-  flow: { story: IdmlStory; mapped: { html: string } }
+  flow: { story: IdmlStory; marked: string }
   /** The claimed headers, from the top of the page. */
-  headers: { frame: { story: string; layer?: string }; html: string }[]
+  headers: { frame: { story: string; layer?: string }; marked: string }[]
 }
 
 export interface OpenedChapter {
@@ -64,14 +38,14 @@ function opening(
   { page, flow, headers }: OpeningPage,
   request: OpenerRequest,
   context: PlacedArtContext,
-): OpenedChapter | 'part opener' | 'untitled' | 'missing asset' {
+): OpenedChapter | 'part opener' | 'untitled' | ArtworkRefusal {
   if (request.partOpeners.has(flow.story.id)) return 'part opener'
   const held = new Map([[flow.story.id, headers.map((header) => header.frame.story)]])
   const title = chapterTitle(model, request.titleStyle, held)(flow.story)
-  const pieces = title ? withoutTitle([...headers.map((header) => header.html), flow.mapped.html]) : undefined
+  const pieces = title ? withoutTitle([...headers.map((header) => header.marked), flow.marked]) : undefined
   if (!pieces) return 'untitled'
   const opener = openerArtwork(page, context)
-  if (!opener) return 'missing asset'
+  if (typeof opener === 'string') return opener
   const lead = headers.map((header, index) => {
     const html = pieces[index] ?? ''
     return html ? layerHeld(html, header.frame.layer, context.conditions) : ''
@@ -87,13 +61,11 @@ export function openedChapter(
   context: PlacedArtContext,
 ): OpenedChapter | undefined {
   if (!request.pages.has(entry.page.name) || !hasOpenerArt(entry.page, context.conditions)) return undefined
+  const shown = shownOn(context.conditions)
+  for (const item of openerItems(entry.page).filter((item) => !shown(item)))
+    context.report.add(context.report.unsupportedElements, 'opener:art on a hidden layer', item.location)
   const chapter = opening(model, entry, request, context)
   if (typeof chapter !== 'string') return chapter
   context.report.add(context.report.unsupportedElements, `opener:${chapter}`, entry.page.id)
   return undefined
-}
-
-/** A mapped story as it reads where it gives up no title. */
-export function keptWhole<T extends { mapped: { html: string } }>(entry: T): T {
-  return { ...entry, mapped: { ...entry.mapped, html: unmarked(entry.mapped.html) } }
 }

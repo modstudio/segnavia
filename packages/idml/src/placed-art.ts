@@ -36,6 +36,11 @@ export const isSwitchedOn = (item: ItemState): boolean => !item.hidden
 
 const layerConditions = (layer: string | undefined, conditions: ConditionMapper | undefined) => conditions?.layer(layer) ?? []
 
+/** Says whether an item is on a layer the file shows. */
+export function shownOn(conditions: ConditionMapper | undefined): (item: { layer?: string }) => boolean {
+  return (item) => layerConditions(item.layer, conditions).length === 0
+}
+
 /** Markup shown only where its item's layer is. */
 export function layerHeld(html: string, layer: string | undefined, conditions: ConditionMapper | undefined): string {
   return conditionedHtml(html, layerConditions(layer, conditions))
@@ -47,7 +52,7 @@ export function layerHeld(html: string, layer: string | undefined, conditions: C
  */
 export function showsArt(page: IdmlPage, conditions: ConditionMapper | undefined): boolean {
   const placed = [...(page.art ?? []), ...(page.links ?? []), ...(page.unmapped ?? [])]
-  return placed.some((item) => layerConditions(item.layer, conditions).length === 0)
+  return placed.some(shownOn(conditions))
 }
 
 // An unfilled shape keeps its outline only in the file, so nothing of it is drawn.

@@ -15,6 +15,7 @@ export type {
   IdmlAnswers,
   IdmlCandidate,
   IdmlInspection,
+  IdmlOpenerAnswer,
   IdmlPreview,
   IdmlQuestion,
   IdmlStyleAnswer,

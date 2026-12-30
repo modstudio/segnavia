@@ -213,7 +213,8 @@ lists the master frames that became a folio or a running-head template.
 A chapter has the title the file sets in the paragraph style the host names,
 never one made from the file's internal ids. It is the plain text of the first
 paragraph in that style that carries text, read from the headers its title block claims, from the
-top, and then from its own flow; the paragraph stays where it is. Without an
+top, and then from its own flow; the paragraph stays where it is, unless its
+page opens the chapter with its art, where it leaves the text. Without an
 answer or such a paragraph the chapter's title is blank, and a section or part
 with a blank label has no contents or outline entry.
 
@@ -226,11 +227,14 @@ one `data:` SVG, which holds a linked file only as data, since an image loads
 nothing of its own. Art whose colour the file does not resolve is black there,
 because an image inherits none. The paragraph the title was read from leaves the
 claimed header or the flow, and the rest of the header text leads the chapter's
-own, from the top. Where the chapter has no title, or a linked file gives no
-such address after sanitizing, or a part opens with the story, the page keeps
-its title block and the report counts it under `opener:untitled`,
-`opener:missing asset` or `opener:part opener`; art left out for its hidden layer
-is counted under `opener:art on a hidden layer`.
+own, from the top. A page that cannot open its chapter keeps its title block,
+and the report counts it under the cause: `opener:part opener` where a part
+opens with the story, `opener:untitled` where the chapter has no title,
+`opener:missing asset` where a linked file gives no address after sanitizing,
+`opener:address not data` where an address that is not data would have to share
+one image with other items, and `opener:art with no area`. Art on a hidden layer
+of an asked-for page is never part of an opener and is counted under
+`opener:art on a hidden layer`, whatever becomes of the page.
 
 IDML sections become the book's numbering divisions. The body begins at the
 first section that restarts the count in a system of higher rank than the
@@ -266,7 +270,8 @@ conditions on its run, and a paragraph whose
 content and closing break are all conditional carries them itself, so it leaves
 no empty block; an empty conditional paragraph is kept. A chapter whose frames
 are all on hidden layers carries their conditions on its section, or on its text
-alone where a title block with other items leads it. Title-block items, master
+alone where a title block with other items, or the header text beside an
+opener, leads it. Title-block items, master
 furniture and anchored frames carry their own layer's condition. A condition the
 file applies but does not define leaves its text shown and is reported under
 `unknownConditions` with locations. The model cannot hide part of a flow, so a
@@ -1356,7 +1361,7 @@ this adds no inbound frame message.
 | `StyleSheet.fonts`, `fontLoad`, `fontfailure` | document style; render `fontLoad` on `pagePdf`, `pagesPdf`, `pageImage`, `bookPdf`, `deckPdf`, `slideImage`; the `fontfailure` event on `<segnavia-page>`, `<segnavia-paper>`, `<segnavia-stage>` and `<segnavia-book>` | `StyleSheet.fonts` is a font manifest keyed by font name. An app entry is `{ faces, generic? }`, each face a `FontDeclaration` with optional `weight` (an integer from 1 to 1000 or an inclusive `[min, max]` range), `style`, `unicodeRange` and `script: 'hebrew'`. Overlapping weights with the same style and Unicode range are duplicate declarations. A local entry is `{ local, fallback }`. A Hebrew face with no range covers `U+0590-05FF,U+FB1D-FB4F`. `Document.parse` refuses an unknown field, a malformed range, an out-of-range weight and duplicate faces, naming the font and face. Each declared face is checked twice with the same coverage rule: against what the source supplied (`unsupplied`), and in its page, book or printed-page frame (`unloaded`). The frame loads every face whose weight-and-code-point region intersects the declaration, removes a face that fails to load from the covering set, and reports the resulting gaps before composition. Printed pages resolve and embed app-font CSS through the same path as ordinary pages. The frame writes its failures to the root `data-segnavia-font-failures` attribute and posts the bounded `segnavia:font-failures` report. A `FontFailure` names the font, family, uncovered weight, style and range, and its reason. Render merges both kinds and calls `fontLoad.report({ failures })`, and an element dispatches `fontfailure` with `detail.failures`, bubbling and composed; this includes a printed Document shown by `<segnavia-page>`. The `font-missing` preflight subject includes the gap's weight and range. No callback means no report, and a failure never stops composition. |
 | `BrandSource`, `brands` | `<segnavia-page>`, `<segnavia-paper>`, `<segnavia-board>`, `DeckController` and `<segnavia-stage>`; render `brandSource` on page, book and deck entry points | A host resolves a document's brand name to a strict `Brand`. The resolved sheet is layered whole as `segnavia.brand`; an unknown or invalid brand refuses instead of rendering unbranded. A board brand defaults each item that names none, while an item's own brand wins whole. Elements that receive a `Document` resolve before lowering. A book view, `loadDeckValue` and `printDeckValue` take already-lowered values and use their supplied `brand`; a host that lowers directly calls `resolveBrand` first. |
 | `font` | `@segnavia/idml` import options | The host synchronously maps each distinct IDML family and style pair to an app or local font reference while importing. Local answers include an app-font fallback, which the importer also declares separately on the document. Returning `undefined`, or omitting the seam, leaves the font unmapped and reported: it emits no `font-family`, but known weight and italic intent from the IDML style still apply to the inherited family. |
-| `asset` | `@segnavia/idml` import options | While importing title blocks and the designed pages of art no story reaches, the host is called synchronously at most once per distinct linked URI across the whole import and may return inline SVG markup. The importer reports active content in the raw markup by URI, sanitizes it, and places the clean result in the linked frame's sized slot. Returning `undefined` leaves the slot empty, and the importer never reads or fetches the URI. |
+| `asset` | `@segnavia/idml` import options | While importing title blocks and the designed pages of art no story reaches, the host is called synchronously at most once per distinct linked URI across the whole import and may return inline SVG markup. The importer reports active content in the raw markup by URI, sanitizes it, and places the clean result in the linked frame's sized slot. Returning `undefined` leaves the slot empty, and the importer never reads or fetches the URI. The art of a page the host named as a chapter opener is asked for and sanitized the same way, but fills no slot: a lone `img` gives its `src` as the opener's artwork address and a lone `svg` becomes a `data:` URL, while a file sharing the image with other items must be carried as data. An opener-page link left unanswered is reported as `opener:missing asset`, and the page keeps its title block. |
 | `localFonts` | frame `packLocalFaces`; render `pagePdf`, `pagesPdf`, `pageImage`, `bookPdf` | JSON-safe local faces sent with one render: family, format, optional weight, style and PostScript name, and base64 bytes. Their host-set count and decoded-byte ceilings are `limits.localFonts`; `DEFAULT_LIMITS` supplies 64 faces and 32 MiB when either is absent. Frame and render enforce the resolved values, and render also validates each signature. Render embeds only families named by the page, its motifs or the book, and releases the decoded faces when that call ends. A `FontSource` is still required to establish each local reference's app-font fallback. The report callback lists each named local family that used its fallback; a missing local face never refuses the render. Neither the render library nor a host may persist, cache or log the transport, its bytes or its installed-font metadata. |
 | `fontReferenceRefusals` | `@segnavia/html`; host save path | The host calls it at save with the page HTML, its fonts references and the known app names, and shows the refusal strings as-is. |
 | `readLocalFonts`, `packLocalFaces` | `@segnavia/frame/local-fonts` | Named local fonts from the Local Font Access API, where the browser offers it (Chromium desktop with permission). Both functions accept a document's optional `FontManifest` directly or an array of `FontReference`s; `fontManifestReferences` from `@segnavia/format` (re-exported from `@segnavia/frame/fonts`) performs the browser-independent conversion. The host calls `readLocalFonts` from a user gesture and passes returned `faces` as `fonts.local` for browser output alongside the `FontSource` that establishes every app-font fallback. The API's PostScript name selects a face when its blob contains a collection; the extracted bytes, rather than the collection size, count toward the transport limit. Unavailable entries (`unsupported`, `denied`, `not-installed`, `unreadable`) carry the declared fallback so the host can tell the author before printing; the library never prints the notice. `packLocalFaces(faces, fonts, limits?)` selects only faces named by the page and motifs and produces the JSON-safe transport for one server render; it refuses past the bound, naming the face and the limit. Callers without the API, permission or a named face get the fallback. |

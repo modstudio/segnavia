@@ -1,4 +1,4 @@
-import { openingPage, storyPageUses } from './chapter-parents.ts'
+import { documentPages, openingPage, storyPageUses } from './chapter-parents.ts'
 import { bodyStories } from './chapter-stories.ts'
 import { ConditionMapper } from './conditions.ts'
 import { readAnswers } from './conversion-answers.ts'
@@ -6,6 +6,7 @@ import type { IdmlAnswers, IdmlFindings, IdmlInspection, IdmlPartMarker } from '
 import { idmlFindings } from './findings.ts'
 import type { IdmlModel } from './model.ts'
 import { hasOpenerArt } from './opener-art.ts'
+import { NO_OPENERS, type OpenerRequest } from './opener-section.ts'
 import { type OpenerPlan, planOpeners } from './openers.ts'
 import { type PartModelStories, partModel, type ResolvedPartModel, type StoryFirstPage } from './part-runs.ts'
 import { idmlQuestions, openerQuestions } from './questions.ts'
@@ -30,10 +31,20 @@ interface ConversionFacts {
   openerPages: string[]
 }
 
+/** What the conversion asks of the opening pages. */
+export function openerRequest(conversion: IdmlConversion | undefined): OpenerRequest {
+  if (!conversion) return NO_OPENERS
+  return {
+    pages: new Set(conversion.answers.openers?.pages),
+    titleStyle: conversion.answers.chapterTitles?.paragraphStyle,
+    partOpeners: new Set(conversion.parts.parts.flatMap((part) => part.openerStories)),
+  }
+}
+
 // Only the layers are read, so nothing is reported.
 function openerArtPages(model: IdmlModel, plan: OpenerPlan): string[] {
   const conditions = new ConditionMapper(model.conditional, new ReportCollector())
-  const pages = model.spreads.flatMap((spread) => spread.pages)
+  const pages = documentPages(model)
   return [...new Set(pages.filter((page) => plan.flows.has(page) && hasOpenerArt(page, conditions)).map((page) => page.name))]
 }
 
