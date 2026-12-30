@@ -186,7 +186,9 @@ page with the same margins and no regions. A parent page that states no margin
 of its own, as `idml-none` does, takes its base's margin through `basedOn`. One
 parent rule stands for several
 pages of a flowing chapter, so master and visibility are counted together, and a
-page whose visibility its chosen parent does not carry is reported.
+page whose visibility its chosen parent does not carry is reported. A chapter
+face that no InDesign page of its story takes uses the parent of the first
+page's master, with master items shown.
 Single-column paragraphs in a multi-column frame carry `data-columns` within
 the bound `html` exports.
 

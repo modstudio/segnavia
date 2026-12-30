@@ -253,5 +253,14 @@ test('gives a page that hides master items a parent with no regions', async () =
   expect(bare?.regions).toEqual({})
   expect(bare?.margin).toEqual(book.parentPages.find((parent) => parent.name === 'idml-base-verso')?.margin)
   expect(JSON.stringify(result.document)).toContain('"parent":"idml-base-verso-bare"')
+  expect(JSON.stringify(result.document)).toContain('"parent":"idml-base-recto"')
   expect(result.report.unsupportedElements).not.toHaveProperty('Page ShowMasterItems')
+})
+
+test('a face no story page takes selects the parent of the first page master', async () => {
+  const result = await importIdml(await masterPackage([baseMaster], 'base', baseStories))
+  const rules = JSON.stringify(result.document)
+  expect(rules).toContain('{"when":{"face":"verso"},"parent":"idml-base-verso"}')
+  expect(rules).toContain('{"parent":"idml-base-recto"}')
+  expect(bookFromDocument(result.document).parentPages.map(({ name }) => name)).toEqual(['idml-base-recto', 'idml-base-verso'])
 })
