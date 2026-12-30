@@ -4,6 +4,8 @@
 
 ### Patch Changes
 
+- The cover and image drawing versions rise to 86, so hosts that cache drawings by
+  version redraw them once.
 - Updated dependencies [40512dd]
 - Updated dependencies [a253ba1]
 - Updated dependencies [80c496a]
