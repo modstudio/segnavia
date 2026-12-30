@@ -230,8 +230,8 @@ test('lowers inherited boxes and both widths with logical alignment', () => {
   expect(css).not.toContain('margin-block-start:0')
   expect(css).not.toContain('margin-block-end:0')
   expect(css).toContain('.segnavia-style-mark{background-color:#ddd;padding:1em}')
-  expect(css).toContain('border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0')
-  expect(css).toContain('border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0')
+  expect(css).toContain('border-block-end-width:0;border-end-start-radius:0;border-end-end-radius:0;padding-block-end:0')
+  expect(css).toContain('border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;padding-block-start:0')
 })
 
 test('removes joined edges after the brand and document styles that draw them', () => {
