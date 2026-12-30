@@ -98,6 +98,7 @@ export {
   type DocumentDescriptionNode,
   describeDocument,
 } from './describe-document.ts'
+export { hasContent } from './directions.ts'
 export { BLOCK_ELEMENTS, type ParseDocumentOptions, pageOrPrintedFromInput, parseDocument } from './document.ts'
 export type { EditDocumentOptions } from './document-command-core.ts'
 export {

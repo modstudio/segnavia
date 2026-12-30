@@ -7,6 +7,7 @@ import {
   type ParentPage,
   persistedFontManifestWithReferences,
   type Document as SegnaviaDocument,
+  type TextDirection,
 } from '@segnavia/format'
 import { findActiveContent } from '@segnavia/html'
 import { anchoredFrameStyle } from './anchored-frames.ts'
@@ -151,13 +152,13 @@ function placedPages({ model, mapped, storyPages, masters, report, conditions, n
 
 // What reads the file's styles, and the marks for those the host named as directions.
 function styleMappers(model: IdmlModel, report: ReportCollector, { font }: IdmlImportOptions, conversion: IdmlConversion | undefined) {
-  const bookDirection = model.preferences.binding === 'right-to-left' ? 'rtl' : 'ltr'
+  const bookDirection: TextDirection = model.preferences.binding === 'right-to-left' ? 'rtl' : 'ltr'
   const fonts = new FontMapper(model.fonts ?? [], font, report)
   const styles = new StyleMapper(model.styles ?? [], model.swatches ?? [], report, bookDirection, fonts)
   const tableStyles = new TableStyleMapper(model.styles ?? [], model.swatches ?? [], report, (css) => styles.cssOverrideClass(css))
   const named = conversion?.answers.directions?.styles
   const directions = named && new DirectionMarks(model.styles ?? [], named, styles)
-  return { fonts, styles, tableStyles, directions }
+  return { bookDirection, fonts, styles, tableStyles, directions }
 }
 
 export function modelToDocument(
@@ -168,8 +169,7 @@ export function modelToDocument(
 ): SegnaviaDocument {
   const newId = options.newId ?? defaultNewId
   const preferences = model.preferences
-  const bookDirection = preferences.binding === 'right-to-left' ? 'rtl' : 'ltr'
-  const { fonts, styles, tableStyles, directions } = styleMappers(model, report, options, conversion)
+  const { bookDirection, fonts, styles, tableStyles, directions } = styleMappers(model, report, options, conversion)
   const matchedVariables = matchVariables(model.textVariables ?? [], report)
   const bookLanguage = styles.rootLanguage()
   const storyPages = storyPageUses(model)

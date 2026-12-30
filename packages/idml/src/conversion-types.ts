@@ -1,3 +1,5 @@
+import type { answerShapes } from './conversion-answers.ts'
+
 export interface IdmlFindingPage {
   id: string
   name: string
@@ -40,7 +42,7 @@ export interface IdmlAnswers {
   openers?: IdmlOpenerAnswer
   directions?: IdmlDirectionsAnswer
 }
-export type IdmlAnswer = IdmlPartMarker | IdmlTitleAnswer | IdmlStyleAnswer | IdmlOpenerAnswer | IdmlDirectionsAnswer
+export type IdmlAnswer = NonNullable<IdmlAnswers[keyof IdmlAnswers]>
 export interface IdmlPreview {
   parts: { openerPage: string; title?: string; chapters: number }[]
   untitled: number
@@ -52,10 +54,10 @@ export interface IdmlCandidate {
   preview?: IdmlPreview
 }
 export interface IdmlQuestion {
-  id: 'parts' | 'titles' | 'chapterTitles' | 'openers' | 'directions'
+  id: keyof IdmlAnswers
   prompt: string
   candidates: IdmlCandidate[]
-  accepts: 'pages' | 'titles' | 'paragraphStyle' | 'styles'
+  accepts: (typeof answerShapes)[keyof IdmlAnswers]['accepts']
   /** An optional question left open never refuses an import; the file is mapped without it. */
   optional?: boolean
 }

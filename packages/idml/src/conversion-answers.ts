@@ -59,7 +59,7 @@ export const answerShapes = {
   chapterTitles: { accepts: 'paragraphStyle', valid: validStyle, accepted: '{ paragraphStyle: string }' },
   openers: { accepts: 'pages', valid: validNames('pages'), accepted: '{ pages: non-empty string[] }' },
   directions: { accepts: 'styles', valid: validNames('styles'), accepted: '{ styles: non-empty string[] }' },
-} as const
+} as const satisfies Record<keyof IdmlAnswers, { accepts: string; valid: (value: unknown) => boolean; accepted: string }>
 
 function validateAnswerShape(value: unknown): asserts value is IdmlAnswers {
   if (!record(value) || Object.keys(value).some((key) => !Object.hasOwn(answerShapes, key))) {

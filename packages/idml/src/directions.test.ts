@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { bookFromDocument } from '@segnavia/format'
 import { resolveEdition } from '@segnavia/html'
+import { runDirection } from './directions.ts'
 import { importIdml, inspectIdml } from './import.ts'
 import type { IdmlAnswers } from './types.ts'
 import { testZip } from './zip.test-helper.ts'
@@ -94,4 +95,10 @@ test('asks which styles are directions without requiring it, and refuses a style
   ])
   const refused = await inspectIdml(bytes, { directions: { styles: ['Missing'] } }).then(() => '', String)
   expect(refused).toContain('answer directions with paragraph or character styles the file uses')
+})
+
+test("takes a run's declared direction over its text's, its text's over its paragraph's", () => {
+  expect(runDirection({ CharacterDirection: 'LeftToRightDirection' }, 'שלום', 'rtl')).toBe('ltr')
+  expect(runDirection({ CharacterDirection: 'DefaultDirection' }, 'שלום', 'ltr')).toBe('rtl')
+  expect(runDirection({}, '12 -', 'rtl')).toBe('rtl')
 })
