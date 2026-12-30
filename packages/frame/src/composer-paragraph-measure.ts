@@ -138,6 +138,10 @@ export function appendMeasuredTokens(
   writingMode: string,
   range: Range,
 ): void {
+  function markKept(element: Element, start: number): void {
+    if (!element.matches('[data-segnavia-keep-last-words]')) return
+    for (const token of tokens.slice(start)) token.kind = 'kept'
+  }
   for (const node of parent.childNodes) {
     if (node.nodeType === 3) {
       appendTextTokens(node as Text, tokens, cache, styleFor, writingMode, range)
@@ -152,9 +156,7 @@ export function appendMeasuredTokens(
     } else {
       const start = tokens.length
       appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
-      if (element.matches('[data-segnavia-keep-last-words]')) {
-        for (const token of tokens.slice(start)) token.kind = 'kept'
-      }
+      markKept(element, start)
     }
   }
 }
