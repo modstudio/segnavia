@@ -1,27 +1,17 @@
 // A page no story reaches holds art or nothing. It becomes a designed page of its
 // own when it has visible art, or lies before the body starts, so that front
 // matter keeps its pages and numbering. A flowing chapter has no pages to hold one.
-import type { PageUse } from './chapter-parents.ts'
-import { documentPages, roleFor } from './chapter-parents.ts'
+import type { ImportedPage } from './chapter-entries.ts'
+import { documentPages, type PageUse, pageParent, roleFor } from './chapter-parents.ts'
 import type { ConditionMapper } from './conditions.ts'
 import { identified } from './imported-chapters.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
-import { drawnArt, drawnLinks, type PlacedArtContext } from './placed-art.ts'
+import { type AssetResolver, drawnArt, drawnLinks, type PlacedArtContext, reportUnfilled, showsArt } from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
 import { bodyStartPage } from './section-numbering.ts'
-import type { IdmlAssetMap, IdmlBounds, IdmlLinkPlacement, IdmlPage } from './types.ts'
-
-export interface ImportedPage {
-  /** Stands for the page where a chapter is known by its story. */
-  story: string
-  /** The page, and its place in the reading order. */
-  page: string
-  ordinal: number
-  parent: string
-  html: string
-}
+import type { IdmlBounds, IdmlLinkPlacement, IdmlPage } from './types.ts'
 
 interface ArtPageContext {
   model: IdmlModel
@@ -31,18 +21,8 @@ interface ArtPageContext {
   masters: MasterMapping
   report: ReportCollector
   conditions: ConditionMapper
-  asset: IdmlAssetMap | undefined
+  resolve: AssetResolver
   newId: () => string
-}
-
-function hasVisibleArt(page: IdmlPage, conditions: ConditionMapper): boolean {
-  const placed = [...(page.art ?? []), ...(page.links ?? [])]
-  return (page.unmapped?.length ?? 0) > 0 || placed.some((item) => conditions.layer(item.layer).length === 0)
-}
-
-// Without a numbering boundary, the body starts on the first page a story reaches.
-function bodyStart(model: IdmlModel, pages: IdmlPage[]): number {
-  return bodyStartPage(model.sections ?? [], pages) ?? pages.findIndex((page) => page.stories.length > 0)
 }
 
 function insideFlow(ordinal: number, flows: readonly string[], storyPages: Map<string, PageUse[]>): boolean {
@@ -50,14 +30,6 @@ function insideFlow(ordinal: number, flows: readonly string[], storyPages: Map<s
     const uses = storyPages.get(story) ?? []
     return uses.some((use) => use.ordinal < ordinal) && uses.some((use) => use.ordinal > ordinal)
   })
-}
-
-// An unfilled shape keeps its outline only in the file, so nothing of it is drawn.
-function reportUnfilled(page: IdmlPage, report: ReportCollector): void {
-  for (const polygon of (page.art ?? []).flatMap((art) => art.polygons)) {
-    if (polygon.fill === 'None' || polygon.fill.endsWith('/None'))
-      report.add(report.unsupportedElements, 'unfilled Polygon', polygon.location)
-  }
 }
 
 function pageHtml(page: IdmlPage, content: PlacedArtContext, model: IdmlModel): string {
@@ -80,22 +52,25 @@ function pageHtml(page: IdmlPage, content: PlacedArtContext, model: IdmlModel): 
   return `<div class="idml-art-page" style="${size}">${children.join('')}</div>`
 }
 
-export function artPages(context: ArtPageContext): { pages: ImportedPage[]; consumed: IdmlPage[] } {
-  const { model, flows, storyPages, masters, report, conditions, asset, newId } = context
-  const rtl = model.preferences.binding === 'right-to-left'
+// A page is kept for the art it shows, or for lying ahead of the body.
+function keptPages({ model, flows, storyPages, conditions }: ArtPageContext): [number, IdmlPage][] {
   const body = documentPages(model)
-  const start = bodyStart(model, body)
-  const content = { swatches: model.swatches ?? [], report, asset, cache: new Map<string, string | undefined>(), conditions }
-  const kept = [...body.entries()].filter(
-    ([ordinal, page]) =>
-      page.stories.length === 0 && (ordinal < start || hasVisibleArt(page, conditions)) && !insideFlow(ordinal, flows, storyPages),
-  )
+  const free = [...body.entries()].filter(([ordinal, page]) => page.stories.length === 0 && !insideFlow(ordinal, flows, storyPages))
+  const shown = new Set(free.filter(([, page]) => showsArt(page, conditions)).map(([ordinal]) => ordinal))
+  const flowPages = [...flows.flatMap((story) => (storyPages.get(story) ?? []).map((use) => use.ordinal)), ...shown]
+  const start = bodyStartPage({ sections: model.sections ?? [], pages: body, flowPages })
+  return free.filter(([ordinal]) => shown.has(ordinal) || ordinal < start)
+}
+
+export function artPages(context: ArtPageContext): { pages: ImportedPage[]; consumed: IdmlPage[] } {
+  const { model, masters, report, conditions, resolve, newId } = context
+  const rtl = model.preferences.binding === 'right-to-left'
+  const content = { swatches: model.swatches ?? [], report, resolve, conditions }
+  const kept = keptPages(context)
   const pages = kept.map(([ordinal, page]): ImportedPage => {
-    const hidden = page.showMasterItems === false
-    const parent = masters.parentFor(page.appliedMaster, roleFor(page, rtl, ordinal), page.id, hidden)
-    masters.visibility.judge(page, parent)
+    const parent = pageParent(page, roleFor(page, rtl, ordinal), masters)
     const html = pageHtml(page, content, model)
-    return { story: `page:${page.id}`, page: page.id, ordinal, parent, html: html ? identified(html, newId) : '' }
+    return { kind: 'page', page: page.id, ordinal, parent, html: html ? identified(html, newId) : '' }
   })
   return { pages, consumed: kept.map(([, page]) => page) }
 }

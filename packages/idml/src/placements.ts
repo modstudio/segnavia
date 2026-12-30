@@ -1,6 +1,6 @@
 import { type AnyNode, type Element, isTag } from 'domhandler'
 import { framePreference } from './frame-preferences.ts'
-import type { IdmlBounds, IdmlFramePreference, IdmlPageItem, IdmlPolygon, IdmlUnmappedPlacement } from './types.ts'
+import type { IdmlBounds, IdmlFramePreference, IdmlPageItem, IdmlPolygon, IdmlUnmappedPlacement, ItemState } from './types.ts'
 import { GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName } from './xml.ts'
 
@@ -73,34 +73,28 @@ export function contains(area: Point[], [x, y]: Point): boolean {
   return inside
 }
 
-export interface FramePlacement {
+export interface FramePlacement extends ItemState {
   id: string
   story: string
   bounds?: IdmlBounds
   center?: Point
   preference?: IdmlFramePreference
   location: string
-  layer?: string
 }
 
-interface PolygonPlacement {
-  hidden?: boolean
+interface PolygonPlacement extends ItemState {
   polygon: IdmlPolygon
   bounds: IdmlBounds
   center: Point
   group: string
-  layer?: string
 }
-interface LinkPlacement {
-  hidden?: boolean
+interface LinkPlacement extends ItemState {
   bounds?: IdmlBounds
   center?: Point
   uri: string
   location: string
-  layer?: string
 }
-interface UnmappedPlacement extends IdmlUnmappedPlacement {
-  hidden?: boolean
+interface UnmappedPlacement extends IdmlUnmappedPlacement, ItemState {
   center?: Point
 }
 export interface SpreadPlacements {
@@ -190,27 +184,25 @@ interface PageItem {
   matrix: Transform
   location: string
   group: string | undefined
-  layer: string | undefined
-  hidden: boolean
+  state: ItemState
 }
 
 function collectShape(result: SpreadPlacements, item: PageItem): void {
-  const { element, name, matrix, location, group, layer } = item
-  const hidden = item.hidden ? { hidden: true } : {}
+  const { element, name, matrix, location, group, state } = item
   const box = frameBounds(element, matrix)
   const uri = linkedUri(element)
-  if (uri) result.links.push({ ...(box ? { bounds: box, center: centered(box) } : {}), uri, location, ...onLayer(layer), ...hidden })
+  if (uri) result.links.push({ ...(box ? { bounds: box, center: centered(box) } : {}), uri, location, ...state })
   else if (name === 'Polygon') {
     const polygon = polygonPlacement(element, matrix, location, group ?? attribute(element, 'Self') ?? location)
-    if (polygon) result.polygons.push({ ...polygon, ...onLayer(layer), ...hidden })
-    else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}), ...hidden })
-  } else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}), ...hidden })
+    if (polygon) result.polygons.push({ ...polygon, ...state })
+    else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}), ...state })
+  } else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}), ...state })
 }
 
 function collectTerminal(result: SpreadPlacements, item: PageItem): boolean {
   if (item.name === 'TextFrame') {
     const frame = framePlacement(item.element, item.matrix, item.location)
-    if (frame) result.frames.push({ ...frame, ...onLayer(item.layer) })
+    if (frame) result.frames.push({ ...frame, ...item.state })
     return true
   }
   if ((SHAPE_ELEMENTS as readonly string[]).includes(item.name)) {
@@ -252,8 +244,7 @@ export function spreadPlacements(spread: Element, location: string): SpreadPlace
         matrix,
         location: itemLocation,
         group,
-        layer: state.layer,
-        hidden: state.hidden,
+        state,
       })
     )
       continue

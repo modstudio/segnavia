@@ -1,6 +1,7 @@
 // Puts a spread's placements on the pages that hold them, in page coordinates.
 // A hidden item draws nothing, so none of its art reaches a page.
 import type { Element } from 'domhandler'
+import { isSwitchedOn } from './placed-art.ts'
 import { contains, onLayer, pageArea, placementBounds, type SpreadPlacements } from './placements.ts'
 import type { ReportCollector } from './report.ts'
 import type { IdmlBounds, IdmlPage, IdmlPolygon } from './types.ts'
@@ -82,10 +83,10 @@ export function attachPlacements(placements: SpreadPlacements, pageElements: Ele
   const pageIndex = (center: Point | undefined) =>
     center ? pageAreas.findIndex((area) => area !== undefined && contains(area, center)) : -1
   placeFrames(placements.frames, pageIndex, areas, pages)
-  const polygons = placements.polygons.filter((item) => !item.hidden)
+  const polygons = placements.polygons.filter(isSwitchedOn)
   placeArt(polygons, pageIndex, areas, pages)
   for (const link of placements.links) {
-    if (link.hidden) {
+    if (!isSwitchedOn(link)) {
       report.link(link.uri, link.location)
       continue
     }
@@ -98,9 +99,9 @@ export function attachPlacements(placements: SpreadPlacements, pageElements: Ele
       report.add(report.unsupportedElements, 'link', link.location)
     }
   }
-  for (const item of placements.unmapped.filter((candidate) => !candidate.hidden)) {
+  for (const item of placements.unmapped.filter(isSwitchedOn)) {
     const page = pages[pageIndex(item.center)]
-    if (page) page.unmapped = [...(page.unmapped ?? []), { name: item.name, location: item.location }]
+    if (page) page.unmapped = [...(page.unmapped ?? []), { name: item.name, location: item.location, ...onLayer(item.layer) }]
     else report.add(report.unsupportedElements, item.name, item.location)
   }
   for (const item of polygons) {

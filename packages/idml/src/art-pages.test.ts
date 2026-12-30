@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { type BookItem, bookFromDocument } from '@segnavia/format'
+import { type BookItem, bookFromDocument, isPart } from '@segnavia/format'
 import { bookDocument } from '@segnavia/html'
 import { importIdml } from './import.ts'
 import type { IdmlAnswers, IdmlAssetMap } from './types.ts'
@@ -45,9 +45,11 @@ interface Fixture {
   stories: string[]
   /** The place of the page the body's arabic numbering restarts on. */
   boundary?: number
+  /** Further design map elements. */
+  declared?: string
 }
 
-async function fixture({ pages, items, stories, boundary }: Fixture) {
+async function fixture({ pages, items, stories, boundary, declared = '' }: Fixture) {
   const sections = boundary === undefined ? '' : section('front', 0, 'UpperRoman') + section('body', boundary, 'Arabic')
   const spread = pages.map((attributes, index) => {
     return `<Page Self="p${String(index)}" GeometricBounds="0 0 100 100" ${attributes} ${at(index)}/>`
@@ -55,7 +57,7 @@ async function fixture({ pages, items, stories, boundary }: Fixture) {
   const master = '<MasterSpread Self="m" Name="A"><Page Self="mp" GeometricBounds="0 0 100 100"/></MasterSpread>'
   return testZip([
     { name: 'mimetype', content: 'application/vnd.adobe.indesign-idml-package' },
-    { name: 'designmap.xml', content: `<Document Self="art">${DESIGN_MAP}${sections}</Document>` },
+    { name: 'designmap.xml', content: `<Document Self="art">${DESIGN_MAP}${declared}${sections}</Document>` },
     { name: 'Spreads/s.xml', content: `<Spread Self="s">${spread.join('')}${items}</Spread>` },
     { name: 'MasterSpreads/m.xml', content: master },
     ...stories.map((story) => ({
@@ -73,6 +75,10 @@ async function imported(book: Fixture, asset?: IdmlAssetMap, answers: IdmlAnswer
 // A page of its own reads as its markup, and a flowing chapter as 'chapter'.
 function read(entry: BookItem): string {
   return 'kind' in entry && entry.kind === 'designed' ? entry.pages.map((page) => page.html).join('') : 'chapter'
+}
+
+function childrenOf(entry: BookItem | undefined): BookItem[] {
+  return entry && isPart(entry) ? entry.children : []
 }
 
 const lowered = (result: Awaited<ReturnType<typeof importIdml>>) => bookFromDocument(result.document)
@@ -141,6 +147,23 @@ describe('pages no story reaches', () => {
 
     expect(lowered(result).frontMatter).toHaveLength(1)
     expect(lowered(result).frontMatter.map(read).join('')).toContain('<svg')
-    expect(lowered(result).body).toHaveLength(1)
+    const [part, ...rest] = lowered(result).body
+    expect(rest).toEqual([])
+    const held = childrenOf(part)
+    expect(held).toHaveLength(2)
+    expect(held.map(read).join('')).toContain('<svg')
+  })
+
+  test('counts art on a hidden layer and hidden shapes as nothing shown, and keeps an unsupported shape', async () => {
+    const declared = '<Layer Self="h" Name="Old draft" Visible="false"/>'
+    const draft = (page: number) => `<Polygon ItemLayer="h" FillColor="Swatch/Black" ${at(page)}>${box(20, 40)}</Polygon>`
+    const oval = (page: number, layer = '') => `<Oval ${layer} ${at(page)}>${box(20, 40)}</Oval>`
+    const items = draft(0) + text(1, 'story') + draft(2) + oval(3, 'ItemLayer="h"') + oval(4)
+    const result = await imported({ pages: ['', '', '', '', ''], items, stories: ['story'], declared })
+
+    const [before, chapter, unsupported, ...rest] = lowered(result).body.map(read)
+    expect(before).toContain('data-segnavia-condition="layer:Old-draft"')
+    expect([chapter, unsupported, ...rest]).toEqual(['chapter', ''])
+    expect(result.report.unsupportedElements).toMatchObject({ 'polygon art group': 1, Oval: 2 })
   })
 })

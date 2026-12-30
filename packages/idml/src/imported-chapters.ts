@@ -49,6 +49,7 @@ export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlR
     // A title block holds items of other layers, so beside one only the story's own text is conditional.
     const html = block ? `${block}${conditionedHtml(mapped.html, hidden)}` : mapped.html
     return {
+      kind: 'chapter',
       story: story.id,
       title: titleOf(story),
       html: identified(html, newId),

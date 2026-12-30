@@ -23,6 +23,7 @@ import { logicalMargin } from './margins.ts'
 import { type MasterMapping, mapMasters } from './masters.ts'
 import type { IdmlModel, IdmlStory } from './model.ts'
 import { type MappedStory, mapOpeners, type OpenerPlan } from './openers.ts'
+import { assetResolver } from './placed-art.ts'
 import { reportPlacements } from './placement-report.ts'
 import { refusal } from './refusal.ts'
 import { ReportCollector } from './report.ts'
@@ -132,10 +133,11 @@ interface PlacedPagesInput {
 
 // Title blocks on the opening pages and designed pages where no story reaches; art on any other page is reported.
 function placedPages({ model, mapped, storyPages, masters, report, conditions, newId, planned, asset }: PlacedPagesInput) {
-  const openers = mapOpeners(model, mapped, storyPages, masters, report, { asset, planned, conditions })
+  const resolve = assetResolver(asset, report)
+  const openers = mapOpeners(model, mapped, storyPages, masters, report, { resolve, planned, conditions })
   const emitted = mapped.filter(({ story }) => !openers.claimed.has(story.id))
   const flows = emitted.map(({ story }) => story.id)
-  const own = artPages({ model, flows, storyPages, masters, report, conditions, asset, newId })
+  const own = artPages({ model, flows, storyPages, masters, report, conditions, resolve, newId })
   reportPlacements(model, new Set([...openers.consumedPages, ...own.consumed]), report)
   return { openers, emitted, ownPages: own.pages }
 }
@@ -211,7 +213,7 @@ export function modelToDocument(
   const titleStyle = conversion?.answers.chapterTitles?.paragraphStyle
   const chapters = importedChapters(emitted, { model, storyPages, masters, report, newId, conditions, openers, titleStyle })
   masters.visibility.reportUnjudged(model.spreads.flatMap((spread) => spread.pages))
-  if (chapters.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
+  if (chapters.length === 0 && ownPages.length === 0) throw refusal('the IDML has no stories', 'add at least one Story')
   refuseActiveDocumentHtml([...chapters, ...ownPages], masters.parents)
   const book = bookChildren({ model, chapters, artPages: ownPages, storyPages, language: bookLanguage, report, newId, conversion })
   return Document.parse(

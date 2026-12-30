@@ -1,7 +1,14 @@
 // The book's divisions, with their entries and the restarts the file's sections ask for.
 import { type DocumentInput, defaultPageNumbering } from '@segnavia/format'
-import type { ImportedPage } from './art-pages.ts'
-import { chapterEntries, entryNodes, entryStories, type ImportedChapter, placePages } from './chapter-entries.ts'
+import {
+  chapterEntries,
+  entryFlows,
+  entryNodes,
+  type ImportedChapter,
+  type ImportedPage,
+  placePages,
+  sectionKey,
+} from './chapter-entries.ts'
 import { documentPages, type PageUse } from './chapter-parents.ts'
 import type { IdmlConversion } from './conversion.ts'
 import type { IdmlModel } from './model.ts'
@@ -31,7 +38,7 @@ export function bookChildren({
 }: BookChildrenInput): Pick<DocumentInput, 'numbering' | 'children'> {
   const firstPage = (story: string) => storyPages.get(story)?.[0]?.ordinal ?? Number.MAX_SAFE_INTEGER
   const entries = placePages(chapterEntries(chapters, conversion), artPages, firstPage)
-  const pagesOf = new Map<string, string[]>(artPages.map((page) => [page.story, [page.page]]))
+  const pagesOf = new Map<string, string[]>(artPages.map((page) => [sectionKey(page), [page.page]]))
   for (const [story, uses] of storyPages)
     pagesOf.set(
       story,
@@ -40,7 +47,7 @@ export function bookChildren({
   const plan = sectionNumbering({
     sections: model.sections ?? [],
     pages: documentPages(model),
-    entries: entries.map((entry) => entryStories(entry).map((flow) => ({ ...flow, pages: pagesOf.get(flow.story) ?? [] }))),
+    entries: entries.map((entry) => entryFlows(entry).map((flow) => ({ ...flow, pages: pagesOf.get(flow.key) ?? [] }))),
     defaultSystem: defaultPageNumbering(language),
   })
   report.sectionNumbering.push(...plan.issues)

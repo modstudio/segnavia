@@ -2,11 +2,11 @@ import type { PageUse } from './chapter-parents.ts'
 import type { ConditionMapper } from './conditions.ts'
 import type { MasterMapping } from './masters.ts'
 import type { IdmlModel } from './model.ts'
-import { drawnArt, drawnLinks, layerHeld, type PlacedArtContext } from './placed-art.ts'
+import { type AssetResolver, drawnArt, drawnLinks, layerHeld, type PlacedArtContext } from './placed-art.ts'
 import { formatRoundedNumber, positionedBoxStyle } from './positioned-box.ts'
 import type { ReportCollector } from './report.ts'
 import type { StoryHtmlResult } from './stories.ts'
-import type { IdmlAssetMap, IdmlBounds, IdmlFramePlacement, IdmlPage, IdmlStory, IdmlTextNode } from './types.ts'
+import type { IdmlBounds, IdmlFramePlacement, IdmlPage, IdmlStory, IdmlTextNode } from './types.ts'
 
 export interface MappedStory {
   story: IdmlStory
@@ -72,7 +72,7 @@ function selectedFlows(stories: IdmlStory[], first: Map<string, PageUse>, frameP
 }
 
 interface OpenerOptions {
-  asset?: IdmlAssetMap | undefined
+  resolve?: AssetResolver | undefined
   planned?: OpenerPlan | undefined
   conditions?: ConditionMapper | undefined
 }
@@ -167,7 +167,7 @@ export function mapOpeners(
   pages: Map<string, PageUse[]>,
   masters: MasterMapping,
   report: ReportCollector,
-  { asset, planned, conditions }: OpenerOptions = {},
+  { resolve = () => undefined, planned, conditions }: OpenerOptions = {},
 ): OpenerMapping {
   const first = new Map([...pages].flatMap(([story, uses]) => (uses[0] ? [[story, uses[0]] as const] : [])))
   const framePages = storyFramePages(model)
@@ -183,13 +183,12 @@ export function mapOpeners(
   const blocks = new Map<string, string>()
   const headerStories = new Map<string, string[]>()
   const consumedPages = new Set<IdmlPage>()
-  const cache = new Map<string, string | undefined>()
   for (const [page, flowId] of plan.flows) {
     const flow = byId.get(flowId)
     const use = first.get(flowId)
     if (!use || !flow) continue
     const headers = claimHeaders(page, flow, new Set(), framePages, byId).filter((header) => claimed.has(header.frame.story))
-    const block = titleBlock(model, use, headers, masters, { swatches: model.swatches ?? [], report, asset, cache, conditions })
+    const block = titleBlock(model, use, headers, masters, { swatches: model.swatches ?? [], report, resolve, conditions })
     if (block) consumedPages.add(page)
     blocks.set(flow.story.id, block)
     headerStories.set(

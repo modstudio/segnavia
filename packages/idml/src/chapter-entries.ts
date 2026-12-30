@@ -1,10 +1,10 @@
 // The book's top-level entries, chapters, parts and pages of their own, in reading order.
 import type { DocumentInput, ParentRules } from '@segnavia/format'
-import type { ImportedPage } from './art-pages.ts'
 import { conditionedHtml } from './conditions.ts'
 import type { IdmlConversion } from './conversion.ts'
 
 export interface ImportedChapter {
+  kind: 'chapter'
   story: string
   title: string
   html: string
@@ -13,7 +13,20 @@ export interface ImportedChapter {
   conditions?: string[]
 }
 
+/** A page no story reaches, held as a section of its own. */
+export interface ImportedPage {
+  kind: 'page'
+  /** The page, and its place in the reading order. */
+  page: string
+  ordinal: number
+  parent: string
+  html: string
+}
+
 type ImportedSection = ImportedChapter | ImportedPage
+
+/** What a section is known by where the file's numbering is worked out. */
+export const sectionKey = (section: ImportedSection): string => (section.kind === 'chapter' ? section.story : `page:${section.page}`)
 
 export type ChapterEntry =
   | { section: ImportedSection }
@@ -47,34 +60,35 @@ export function chapterEntries(chapters: ImportedChapter[], conversion?: IdmlCon
  */
 export function placePages(entries: ChapterEntry[], pages: readonly ImportedPage[], firstPage: (story: string) => number): ChapterEntry[] {
   const waiting = [...pages].sort((left, right) => left.ordinal - right.ordinal)
+  const startOf = (section: ImportedSection) => (section.kind === 'page' ? section.ordinal : firstPage(section.story))
   const before = (ordinal: number): ImportedPage[] => {
     const count = waiting.findIndex((page) => page.ordinal > ordinal)
     return waiting.splice(0, count < 0 ? waiting.length : count)
   }
   const placed = entries.flatMap((entry): ChapterEntry[] => {
-    if ('section' in entry) return [...before(firstPage(entry.section.story)).map((section) => ({ section })), entry]
+    if ('section' in entry) return [...before(startOf(entry.section)).map((section) => ({ section })), entry]
     const { openers, sections } = entry.part
-    const starts = [...openers, ...sections].map((chapter) => firstPage(chapter.story))
+    const starts = [...openers, ...sections].map(startOf)
     const ahead = before(Math.min(...starts)).map((section) => ({ section }))
-    const held = sections.flatMap((section) => [...before(firstPage(section.story)), section])
+    const held = sections.flatMap((section) => [...before(startOf(section)), section])
     return [...ahead, { part: { ...entry.part, sections: held } }]
   })
   return [...placed, ...waiting.map((section) => ({ section }))]
 }
 
-/** The stories an entry holds, a part's openers marked. */
-export function entryStories(entry: ChapterEntry): { story: string; partOpener: boolean }[] {
-  if ('section' in entry) return [{ story: entry.section.story, partOpener: false }]
+/** The flows an entry holds, a part's openers marked. */
+export function entryFlows(entry: ChapterEntry): { key: string; partOpener: boolean }[] {
+  if ('section' in entry) return [{ key: sectionKey(entry.section), partOpener: false }]
   return [
-    ...entry.part.openers.map(({ story }) => ({ story, partOpener: true })),
-    ...entry.part.sections.map(({ story }) => ({ story, partOpener: false })),
+    ...entry.part.openers.map((opener) => ({ key: sectionKey(opener), partOpener: true })),
+    ...entry.part.sections.map((section) => ({ key: sectionKey(section), partOpener: false })),
   ]
 }
 
 function sectionNode(section: ImportedSection, restarts: ReadonlyMap<string, number>, newId: () => string): DocumentChild {
-  const restart = restarts.get(section.story)
+  const restart = restarts.get(sectionKey(section))
   const numbering = restart === undefined ? {} : { numbering: { restart } }
-  if ('parent' in section) {
+  if (section.kind === 'page') {
     return {
       type: 'section',
       id: newId(),
