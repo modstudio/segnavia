@@ -227,6 +227,28 @@ numbering. The report's `sectionNumbering` lists each `section`, the name of the
 or `noChapterStart` where no chapter starts on its page, `partOpener` where only
 a part's opener does, and `unknownPage` where its start page is not in the file.
 
+IDML conditions become the document's conditions, and each condition set an
+edition holding the conditions the set shows. Each hidden layer becomes a
+`layer:<name>` condition. The default edition, `as-exported`, is computed from
+the file's visibility and holds every condition visible when it was exported,
+so no hidden layer's. A condition name holds no space, because a marker in HTML
+lists names between spaces: each run of spaces becomes a hyphen, a collision
+takes a numeric suffix, and the definition's `label` keeps the file's name.
+Conditional text carries its conditions on its run, and a paragraph whose
+content and closing break are all conditional carries them itself, so it leaves
+no empty block; an empty conditional paragraph is kept. A chapter whose frames
+are all on hidden layers carries their conditions on its section, or on its text
+alone where a title block with other items leads it. Title-block items, master
+furniture and anchored frames carry their own layer's condition. A condition the
+file applies but does not define leaves its text shown and is reported under
+`unknownConditions` with locations. The model cannot hide part of a flow, so a
+story with frames on both hidden and shown layers stays shown and is reported
+under `unmappedFeatures.hiddenLayerFrame`, and an item switched off by itself is
+kept, shown, and reported under `unmappedFeatures.hiddenItem`. The report's
+`layers` lists every layer with `visible`, `printable`, its count of page `items`
+and, for a hidden one, its `condition`. A file with no condition and no hidden
+layer declares no conditions, editions or default edition.
+
 IDML conversion is inspect-then-convert. `inspectIdml(bytes, answers?)` returns
 plain JSON findings for pages, applied masters, sections and paragraph-style
 page use, plus the still-open conversion questions. A question has an `id`, a

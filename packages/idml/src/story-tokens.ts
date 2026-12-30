@@ -35,10 +35,10 @@ function leafToken(node: IdmlTextNode, character: IdmlTextNode | undefined): Sto
   if (node.name === '#text') return { kind: 'text', text: node.text ?? '', character, location }
   if (node.name === 'Br') return { kind: 'paragraph', character, location }
   if (node.name === '#processing-instruction') return { kind: 'processing-instruction', text: node.text ?? '', character, location }
-  if (node.name === 'Table') return { kind: 'table', node, location }
+  if (node.name === 'Table') return { kind: 'table', node, character, location }
   if (node.name === 'TextVariableInstance')
     return { kind: 'variable', variable: node.attributes['AssociatedTextVariable'], character, location }
-  if (node.name === 'TextFrame') return { kind: 'anchored', location }
+  if (node.name === 'TextFrame') return { kind: 'anchored', character, location }
   return undefined
 }
 

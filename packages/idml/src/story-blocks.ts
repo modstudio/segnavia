@@ -17,6 +17,9 @@ export interface TableBlock {
   kind: 'table'
   node: IdmlTextNode
   location: string
+  /** The paragraph range and run the table sits in. */
+  range: IdmlTextNode
+  character?: IdmlTextNode | undefined
 }
 
 export type StoryBlock = ParagraphBlock | TableBlock
@@ -43,7 +46,7 @@ function rangeBlocks(range: IdmlTextNode, report: ReportCollector): StoryBlock[]
     else if (token.kind === 'table' && token.node) {
       if (!showsNothing(current)) flush()
       current = []
-      output.push({ kind: 'table', node: token.node, location: token.location })
+      output.push({ kind: 'table', node: token.node, location: token.location, range, character: token.character })
       // The break that follows closes the table's own paragraph.
       holdsItem = true
       wroteTable = true

@@ -1,7 +1,6 @@
 import { type AnyNode, type Element, isTag } from 'domhandler'
 import { framePreference } from './frame-preferences.ts'
-import type { ReportCollector } from './report.ts'
-import type { IdmlBounds, IdmlFramePreference, IdmlPage, IdmlPolygon, IdmlUnmappedPlacement } from './types.ts'
+import type { IdmlBounds, IdmlFramePreference, IdmlPageItem, IdmlPolygon, IdmlUnmappedPlacement } from './types.ts'
 import { GRAPHIC_ELEMENTS, SHAPE_ELEMENTS } from './unsupported-elements.ts'
 import { attribute, elements, localName } from './xml.ts'
 
@@ -81,6 +80,7 @@ export interface FramePlacement {
   center?: Point
   preference?: IdmlFramePreference
   location: string
+  layer?: string
 }
 
 interface PolygonPlacement {
@@ -88,12 +88,14 @@ interface PolygonPlacement {
   bounds: IdmlBounds
   center: Point
   group: string
+  layer?: string
 }
 interface LinkPlacement {
   bounds?: IdmlBounds
   center?: Point
   uri: string
   location: string
+  layer?: string
 }
 interface UnmappedPlacement extends IdmlUnmappedPlacement {
   center?: Point
@@ -103,6 +105,13 @@ export interface SpreadPlacements {
   polygons: PolygonPlacement[]
   links: LinkPlacement[]
   unmapped: UnmappedPlacement[]
+  items: IdmlPageItem[]
+}
+
+/** A page item's layer and visibility, which a group passes to what it holds. */
+export function itemState(attributes: Record<string, string>, inherited: Omit<IdmlPageItem, 'location'>): Omit<IdmlPageItem, 'location'> {
+  const layer = attributes['ItemLayer'] ?? inherited.layer
+  return { ...(layer === undefined ? {} : { layer }), hidden: inherited.hidden || attributes['Visible'] === 'false' }
 }
 
 function centered(box: IdmlBounds): Point {
@@ -169,41 +178,53 @@ function linkedUri(element: Element): string | undefined {
     : undefined
 }
 
-function collectShape(result: SpreadPlacements, element: Element, name: string, matrix: Transform, location: string, group?: string): void {
+interface PageItem {
+  element: Element
+  name: string
+  matrix: Transform
+  location: string
+  group: string | undefined
+  layer: string | undefined
+}
+
+const held = (layer: string | undefined) => (layer === undefined ? {} : { layer })
+
+function collectShape(result: SpreadPlacements, { element, name, matrix, location, group, layer }: PageItem): void {
   const box = frameBounds(element, matrix)
   const uri = linkedUri(element)
-  if (uri) result.links.push({ ...(box ? { bounds: box, center: centered(box) } : {}), uri, location })
+  if (uri) result.links.push({ ...(box ? { bounds: box, center: centered(box) } : {}), uri, location, ...held(layer) })
   else if (name === 'Polygon') {
     const polygon = polygonPlacement(element, matrix, location, group ?? attribute(element, 'Self') ?? location)
-    if (polygon) result.polygons.push(polygon)
+    if (polygon) result.polygons.push({ ...polygon, ...held(layer) })
     else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}) })
   } else result.unmapped.push({ name, location, ...(box ? { center: centered(box) } : {}) })
 }
 
-function collectTerminal(
-  result: SpreadPlacements,
-  element: Element,
-  name: string,
-  matrix: Transform,
-  location: string,
-  group?: string,
-): boolean {
-  if (name === 'TextFrame') {
-    const frame = framePlacement(element, matrix, location)
-    if (frame) result.frames.push(frame)
+function collectTerminal(result: SpreadPlacements, item: PageItem): boolean {
+  if (item.name === 'TextFrame') {
+    const frame = framePlacement(item.element, item.matrix, item.location)
+    if (frame) result.frames.push({ ...frame, ...held(item.layer) })
     return true
   }
-  if ((SHAPE_ELEMENTS as readonly string[]).includes(name)) {
-    collectShape(result, element, name, matrix, location, group)
+  if ((SHAPE_ELEMENTS as readonly string[]).includes(item.name)) {
+    collectShape(result, item)
     return true
   }
   return false
 }
 
+interface Walk {
+  node: AnyNode
+  matrix: Transform
+  group: string | undefined
+  state: Omit<IdmlPageItem, 'location'>
+}
+
 export function spreadPlacements(spread: Element, location: string): SpreadPlacements {
-  const result: SpreadPlacements = { frames: [], polygons: [], links: [], unmapped: [] }
+  const result: SpreadPlacements = { frames: [], polygons: [], links: [], unmapped: [], items: [] }
   let sequence = 0
-  const pending = [...spread.children].reverse().map((node) => ({ node, matrix: IDENTITY, group: undefined as string | undefined }))
+  const outer: Omit<IdmlPageItem, 'location'> = { hidden: false }
+  const pending = [...spread.children].reverse().map((node): Walk => ({ node, matrix: IDENTITY, group: undefined, state: outer }))
   while (pending.length > 0) {
     const current = pending.pop()
     if (!current || !isTag(current.node)) continue
@@ -214,101 +235,12 @@ export function spreadPlacements(spread: Element, location: string): SpreadPlace
       : current.matrix
     const itemLocation = `${location}#${name}[${++sequence}]`
     const group = name === 'Group' ? (current.group ?? attribute(current.node, 'Self') ?? itemLocation) : current.group
-    if (collectTerminal(result, current.node, name, matrix, itemLocation, group)) continue
+    const state = itemState(current.node.attribs, current.state)
+    if (name === 'TextFrame' || (SHAPE_ELEMENTS as readonly string[]).includes(name))
+      result.items.push({ ...state, location: itemLocation })
+    if (collectTerminal(result, { element: current.node, name, matrix, location: itemLocation, group, layer: state.layer })) continue
     for (let index = current.node.children.length - 1; index >= 0; index -= 1)
-      pending.push({ node: current.node.children[index] as AnyNode, matrix, group })
+      pending.push({ node: current.node.children[index] as AnyNode, matrix, group, state })
   }
   return result
-}
-
-const relativeBounds = (value: IdmlBounds, area: IdmlBounds): IdmlBounds => ({
-  left: value.left - area.left,
-  top: value.top - area.top,
-  right: value.right - area.left,
-  bottom: value.bottom - area.top,
-})
-
-function relativePolygon(polygon: IdmlPolygon, area: IdmlBounds): IdmlPolygon {
-  const relative = ([x, y]: Point): Point => [x - area.left, y - area.top]
-  return {
-    ...polygon,
-    paths: polygon.paths.map((path) => ({
-      ...path,
-      points: path.points.map((point) => ({ anchor: relative(point.anchor), left: relative(point.left), right: relative(point.right) })),
-    })),
-  }
-}
-
-function placeFrames(
-  frames: FramePlacement[],
-  pageIndex: (center?: Point) => number,
-  areas: (IdmlBounds | undefined)[],
-  pages: IdmlPage[],
-): void {
-  for (const frame of frames) {
-    const index = pageIndex(frame.center)
-    const area = areas[index]
-    const page = pages[index]
-    if (!area || !page || !frame.bounds) continue
-    page.bodyFrames = [
-      ...(page.bodyFrames ?? []),
-      { story: frame.story, bounds: relativeBounds(frame.bounds, area), location: frame.location },
-    ]
-  }
-}
-
-function placeArt(
-  polygons: PolygonPlacement[],
-  pageIndex: (center?: Point) => number,
-  areas: (IdmlBounds | undefined)[],
-  pages: IdmlPage[],
-): void {
-  const groups = new Map<string, { index: number; polygons: IdmlPolygon[]; boxes: IdmlBounds[]; location: string }>()
-  for (const item of polygons) {
-    const index = pageIndex(item.center)
-    const area = areas[index]
-    if (!area || !pages[index]) continue
-    const group = groups.get(`${index}:${item.group}`) ?? { index, polygons: [], boxes: [], location: item.polygon.location }
-    group.polygons.push(relativePolygon(item.polygon, area))
-    group.boxes.push(relativeBounds(item.bounds, area))
-    groups.set(`${index}:${item.group}`, group)
-  }
-  for (const group of groups.values()) {
-    const page = pages[group.index]
-    if (!page) continue
-    const box = {
-      left: Math.min(...group.boxes.map((item) => item.left)),
-      top: Math.min(...group.boxes.map((item) => item.top)),
-      right: Math.max(...group.boxes.map((item) => item.right)),
-      bottom: Math.max(...group.boxes.map((item) => item.bottom)),
-    }
-    page.art = [...(page.art ?? []), { bounds: box, polygons: group.polygons, location: group.location }]
-  }
-}
-
-export function attachPlacements(placements: SpreadPlacements, pageElements: Element[], pages: IdmlPage[], report: ReportCollector): void {
-  const pageAreas = pageElements.map(pageArea)
-  const areas = pageAreas.map((points) => (points ? placementBounds(points) : undefined))
-  const pageIndex = (center: Point | undefined) =>
-    center ? pageAreas.findIndex((area) => area !== undefined && contains(area, center)) : -1
-  placeFrames(placements.frames, pageIndex, areas, pages)
-  placeArt(placements.polygons, pageIndex, areas, pages)
-  for (const link of placements.links) {
-    const index = pageIndex(link.center)
-    const area = areas[index]
-    const page = pages[index]
-    if (area && page && link.bounds) page.links = [...(page.links ?? []), { ...link, bounds: relativeBounds(link.bounds, area) }]
-    else {
-      report.link(link.uri, link.location)
-      report.add(report.unsupportedElements, 'link', link.location)
-    }
-  }
-  for (const item of placements.unmapped) {
-    const page = pages[pageIndex(item.center)]
-    if (page) page.unmapped = [...(page.unmapped ?? []), { name: item.name, location: item.location }]
-    else report.add(report.unsupportedElements, item.name, item.location)
-  }
-  for (const item of placements.polygons) {
-    if (pageIndex(item.center) < 0) report.add(report.unsupportedElements, 'polygon art group', item.polygon.location)
-  }
 }

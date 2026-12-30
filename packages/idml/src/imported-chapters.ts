@@ -1,0 +1,51 @@
+// Turns each body story into the chapter it becomes.
+import { parseDocument } from '@segnavia/html'
+import type { ImportedChapter } from './chapter-entries.ts'
+import { chapterParents, documentPages, type PageUse } from './chapter-parents.ts'
+import { type ConditionMapper, conditionedHtml } from './conditions.ts'
+import type { MasterMapping } from './masters.ts'
+import type { IdmlModel, IdmlStory } from './model.ts'
+import type { ReportCollector } from './report.ts'
+import type { StoryHtmlResult } from './stories.ts'
+
+// Variables and conditions are declared on the whole document, so a chapter's own parse must not read them.
+const DECLARED_ELSEWHERE = /\bdata-(variable|segnavia-condition)=/g
+const DEFERRED = /\bdata-idml-(variable|segnavia-condition)=/g
+
+interface ChapterContext {
+  model: IdmlModel
+  storyPages: Map<string, PageUse[]>
+  masters: MasterMapping
+  report: ReportCollector
+  newId: () => string
+  conditions: ConditionMapper
+  blocks: ReadonlyMap<string, string>
+}
+
+function identified(html: string, newId: () => string): string {
+  const deferred = html.replace(DECLARED_ELSEWHERE, 'data-idml-$1=')
+  const document = parseDocument({ type: 'document', kind: 'page', children: [{ type: 'page', body: { html: deferred } }] }, { newId })
+  const page = document.children[0]
+  const parsed = page?.type === 'page' && page.body && 'html' in page.body ? page.body.html : deferred
+  return parsed.replace(DEFERRED, 'data-$1=')
+}
+
+export function importedChapters(stories: { story: IdmlStory; mapped: StoryHtmlResult }[], context: ChapterContext): ImportedChapter[] {
+  const { model, storyPages, masters, report, newId, conditions, blocks } = context
+  const frames = documentPages(model).flatMap((page) => page.bodyFrames ?? [])
+  return stories.map(({ story, mapped }) => {
+    const parentRules = chapterParents(story.id, model, storyPages, masters, report)
+    const block = blocks.get(story.id) ?? ''
+    const held = frames.filter((frame) => frame.story === story.id)
+    const hidden = conditions.story(story.id, held)
+    // A title block holds items of other layers, so beside one only the story's own text is conditional.
+    const html = block ? `${block}${conditionedHtml(mapped.html, hidden)}` : mapped.html
+    return {
+      story: story.id,
+      title: story.id,
+      html: identified(html, newId),
+      ...(parentRules ? { parentRules } : {}),
+      ...(!block && hidden.length > 0 ? { conditions: hidden } : {}),
+    }
+  })
+}

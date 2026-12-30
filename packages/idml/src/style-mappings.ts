@@ -61,6 +61,7 @@ export const STYLE_PROPERTY_MAPPINGS: Readonly<Record<string, StylePropertyMappi
   BasedOn: nonFormatting,
   AppliedParagraphStyle: nonFormatting,
   AppliedCharacterStyle: nonFormatting,
+  AppliedConditions: nonFormatting,
   EmitCss: nonFormatting,
   StyleUniqueId: nonFormatting,
   KeyboardShortcut: nonFormatting,

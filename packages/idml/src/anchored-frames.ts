@@ -1,5 +1,5 @@
 import type { TextDirection } from '@segnavia/format'
-import { applyTransform, itemTransform, placementBounds, pointValue } from './placements.ts'
+import { applyTransform, itemState, itemTransform, placementBounds, pointValue } from './placements.ts'
 import { formatRoundedNumber, logicalCornerRadii } from './positioned-box.ts'
 import { flattenedStyle } from './styles.ts'
 import type { IdmlAnchoredFrame, IdmlStory, IdmlStyle, IdmlTextNode } from './types.ts'
@@ -47,10 +47,13 @@ function anchoredFrame(node: IdmlTextNode, styles: IdmlStyle[]): IdmlAnchoredFra
     bottomLeft: corner(values, 'BottomLeft'),
     bottomRight: corner(values, 'BottomRight'),
   }
+  const { layer, hidden } = itemState(node.attributes, { hidden: false })
   const anchorYoffset = finite(setting?.attributes.AnchorYoffset)
   return {
     story,
     location: node.location,
+    ...(layer === undefined ? {} : { layer }),
+    ...(hidden ? { hidden } : {}),
     width: width(node),
     position: setting?.attributes.AnchoredPosition ?? 'InlinePosition',
     ...(anchorYoffset === undefined ? {} : { anchorYoffset }),
