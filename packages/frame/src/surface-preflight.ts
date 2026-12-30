@@ -22,7 +22,11 @@ export function surfacePreflightProfile(input: PreflightProfileInput): Preflight
     Object.fromEntries(
       Object.entries(resolved).map(([check, severity]) => [
         check,
-        check === 'slot-overset' || check === 'font-missing' || check === 'coverage-incomplete' || check === 'device-shot'
+        check === 'slot-overset' ||
+        check === 'empty-direction' ||
+        check === 'font-missing' ||
+        check === 'coverage-incomplete' ||
+        check === 'device-shot'
           ? severity
           : 'off',
       ]),

@@ -8,7 +8,7 @@ import getReleasePlan from '@changesets/get-release-plan'
 import { PLAYER_STYLE_PROPERTIES } from '@segnavia/format'
 import { PACKAGES, REACT_PACKAGE_ALLOWLIST, SOURCE_CONDITION, STRICT_SOURCE_ROOTS } from '../architecture.ts'
 import { type CheckPart, parseCheckPart, passedStep, selectCheckParts } from './check-parts.ts'
-import { selectChangedTests } from './checks/changed.ts'
+import { selectChangedTests, unitTestCommand } from './checks/changed.ts'
 import { composerScopeFindings } from './checks/composer-scope.ts'
 import { checkDrawingInputs } from './checks/drawing-inputs.ts'
 import { readHostNames } from './checks/host-names.ts'
@@ -339,7 +339,7 @@ const steps: Record<CheckPart, readonly (() => boolean | Promise<boolean>)[]> = 
         : passedStep('strict types', 'strict set is empty'),
     () =>
       testPaths.length > 0
-        ? runStep(`unit tests (${testPaths.join(', ')})`, ['bun', '--conditions=@segnavia/source', 'test', ...testPaths], {
+        ? runStep(`unit tests (${testPaths.join(', ')})`, unitTestCommand(testPaths), {
             cwd: ROOT,
             env: cleanGitEnv(),
           })

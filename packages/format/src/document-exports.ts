@@ -3,6 +3,7 @@ export { Document, type DocumentInput, type DocumentKind, type DocumentParseOpti
 export { applyOps } from './document-apply.ts'
 export { type AnchorSource, type DocumentDayOptions, resolveDocumentDay, resolveDocumentDayResult } from './document-day.ts'
 export { diffDocuments } from './document-diff.ts'
+export { DIRECTION_COLUMN_MAX, DIRECTION_COLUMN_MIN, defaultDirectionLayout } from './document-directions.ts'
 export { fingerprintDocument, fingerprintScript, fingerprintValue, requireParsedDocument } from './document-fingerprint.ts'
 export { DocumentIdRefusedError, defaultNewId, type NewId } from './document-identity.ts'
 export { inverseBatch, invertOps } from './document-invert.ts'

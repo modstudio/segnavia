@@ -6,6 +6,7 @@ import { DeckShape } from './deck.ts'
 import { Deliveries } from './delivery.ts'
 import { refineBookNodes } from './document-book-refinement.ts'
 import { refineDeliveries } from './document-delivery.ts'
+import { directionFields, refinePassages } from './document-directions.ts'
 import { refineDocumentEditions } from './document-edition-refinement.ts'
 import { refineNamedFields, refineUnsupportedDocumentFields } from './document-field-refinement.ts'
 import { definitionCollections, documentStructuralFields } from './document-fields.ts'
@@ -118,6 +119,7 @@ export const DocumentShape = closedObject({
     .superRefine((editions, ctx) => {
       refineLibraryNames('edition', editions, ctx)
     }),
+  ...directionFields,
   defaultEdition: z.string().optional(),
 })
 
@@ -273,6 +275,7 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
   refineDefinitions(document, profile, ctx)
   refineDeliveries(document, ctx)
   refineDocumentEditions(document, ctx)
+  refinePassages(document, ctx)
   refineUnsupportedDocumentFields(document, ctx)
   refineDocumentVariables({ ...document, lang: document.settings?.lang }, ctx)
   refineProfileShape(document, profile, ctx)
@@ -282,7 +285,6 @@ const DocumentSchema = DocumentShape.superRefine((document, ctx) => {
 
 export type DocumentInput = z.input<typeof DocumentSchema>
 export type Document = IdentifiedDocument<z.infer<typeof DocumentSchema>>
-export type { DocumentParseOptions }
 
 export const DocumentField = DocumentSchema.transform((document) => identifyDocument(document))
 
@@ -308,4 +310,4 @@ export const Document: DocumentSchemaWithIds = Object.assign(DocumentSchema, {
     }
   },
 })
-export type { DocumentKind }
+export type { DocumentKind, DocumentParseOptions }

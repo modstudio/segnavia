@@ -7,7 +7,7 @@ import {
   Refusal,
   type StyleSheet,
 } from '@segnavia/format'
-import { type CssPreflightFinding, compileStyleSheet } from '@segnavia/html'
+import { type CssPreflightFinding, compileStyleSheet, DIRECTION_COLUMNS_CSS } from '@segnavia/html'
 import { FIELD_BASE_CSS } from './field-style.ts'
 
 // Blocks without an explicit direction read from their first strong letter,
@@ -60,7 +60,7 @@ export function frameStyleSheets(
   const compiled = compileStyleSheet({
     brand,
     document: document ?? {},
-    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${baseCss}`,
+    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}${baseCss}`,
     preflight: findings,
   })
   if (!compiled.ok) throw new StyleSheetRefusedError(compiled.refusal)

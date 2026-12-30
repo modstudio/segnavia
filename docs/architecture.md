@@ -2641,8 +2641,8 @@ print, with print developed in depth first.
 ### Kadesh passages
 
 Paragraph styles and delivery labels are current. Paragraph styles select fonts
-and settings by language, isolate other scripts and use declared direction as described in
-**Bidirectional text**. The remaining slices are targets. They extend the
+and settings by language, isolate other scripts and use declared direction as
+described in **Bidirectional text**. Directions and siman openers are current too. The passage roles extend the
 running HTML with attributes backed by Document declarations. Removing the
 attributes leaves ordinary HTML. The render derives its markup each time.
 
@@ -2651,14 +2651,26 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    and show the optional condition `label`. Nested conditions combine with
    AND, and `data-segnavia-condition-except` excludes a condition.
 2. **Directions.** A block or inline span carries `data-segnavia-role="direction"`
-   and `data-segnavia-type`. The Document's `directionTypes` declare name,
-   label, marker, style and order. Consecutive directions form a set with
-   `columns`, `centerWhenSingle` and `unevenLimit` on the role. A block's
-   `data-columns` overrides the set. Role blocks use declared direction.
-   A prototype must establish one column per type in the paginated composer.
-Parsing will refuse unknown roles, undeclared types or conditions
-and role parts outside their role. Preflight will flag empty directions,
-keeping the document saveable and blocking print for the affected edition.
+   and `data-segnavia-type`. The Document declares `directionTypes` in reading
+   order. Each has a name and optional editor label, text marker and text style.
+   The marker is an isolated first child with `data-segnavia-direction-marker`.
+   Blocks take their direction from their own direction, language or the Document.
+
+   After edition resolution, adjacent sibling blocks form a set across whitespace
+   and comments. Inline spans stay in the line. `directionLayout` defaults to
+   three columns (range 2 to 6) and `centerWhenSingle: true`. A single takes
+   full width. Multiple types that fit use a one-row presentation table with
+   one top-aligned cell per type. The table follows the reading direction and
+   keeps authored order within each type. One type or more types than columns
+   use balanced columns, capped at the item count, with whole items in type order.
+   In composed books and printed pages, an optional `unevenLimit` above one
+   switches to balanced columns when the tallest stack exceeds that multiple
+   of the shortest. A wrapping `data-columns` overrides the set, with 1 stacking.
+
+   Parsing refuses unknown roles and undeclared direction types. The
+   `empty-direction` preflight check defaults to error for a surviving direction
+   without text or an image. A marker alone leaves the direction empty. The
+   document stays saveable and the error blocks print for the affected edition.
 
 ### Target domain model
 

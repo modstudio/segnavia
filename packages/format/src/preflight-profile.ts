@@ -11,6 +11,7 @@ export const PREFLIGHT_CHECKS = [
   'margin-overset',
   'slot-overset',
   'font-missing',
+  'empty-direction',
   'placement-missing',
   'opener-artwork',
   'css-var-invalid',
@@ -48,6 +49,7 @@ const preflightSeverityShape = {
   'hj-violations': preflightSeverity('hj-violations'),
   'margin-overset': preflightSeverity('margin-overset'),
   'slot-overset': preflightSeverity('slot-overset'),
+  'empty-direction': preflightSeverity('empty-direction'),
   'font-missing': preflightSeverity('font-missing'),
   'opener-artwork': preflightSeverity('opener-artwork'),
   'placement-missing': preflightSeverity('placement-missing'),
@@ -107,6 +109,7 @@ const profile = (severity: PreflightSeverity): PreflightProfile =>
     'margin-overset': severity,
     'slot-overset': severity,
     'font-missing': severity,
+    'empty-direction': severity,
     'placement-missing': severity,
     'opener-artwork': severity,
     'css-var-invalid': severity,
@@ -117,7 +120,7 @@ const profile = (severity: PreflightSeverity): PreflightProfile =>
   })
 
 export const PREFLIGHT_PRESETS: Readonly<Record<PreflightPreset, PreflightProfile>> = Object.freeze({
-  default: Object.freeze({ ...profile('warning'), 'opener-artwork': 'error', 'device-shot': 'off' }),
+  default: Object.freeze({ ...profile('warning'), 'empty-direction': 'error', 'opener-artwork': 'error', 'device-shot': 'off' }),
   strict: profile('error'),
   off: profile('off'),
 })

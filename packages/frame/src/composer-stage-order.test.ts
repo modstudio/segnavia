@@ -1,6 +1,21 @@
 import { expect, test } from 'bun:test'
 import { composerScript } from './composer.ts'
 
+test('galley sizing receives font readiness from the measurement callback', () => {
+  const script = composerScript('{}')
+  const sizing = script.split('\n').find((line) => line.startsWith('var sizeGalleys='))
+  expect(sizing).toContain('var sizeGalleys=function(layoutFontsReady){')
+  expect(sizing).toContain('fontsReady:layoutFontsReady}')
+  const ready = script.indexOf('var layoutFontsReady=false;')
+  const measure = script.indexOf('var composeWhenMeasurable=async function()', ready)
+  const call = script.indexOf('sizeGalleys(layoutFontsReady);', measure)
+  const retry = script.indexOf('layoutFontsReady=true;return composeWhenMeasurable();', call)
+  expect(ready).toBeGreaterThan(-1)
+  expect(measure).toBeGreaterThan(ready)
+  expect(call).toBeGreaterThan(measure)
+  expect(retry).toBeGreaterThan(call)
+})
+
 test('fill and measured properties run once after copyfit and before the first pagination measurement', () => {
   const script = composerScript('{}')
   const fit = script.indexOf('fitResults=fitSourceElements()')
