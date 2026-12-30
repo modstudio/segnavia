@@ -1,6 +1,7 @@
 import type { StrictSourceRoot } from '../../architecture.ts'
+import { parseChangedLines } from './diff-lines.ts'
 import { type RatchetChange, type RefusedFinding, ratchetDecision, type StrictFinding } from './ratchet.ts'
-import { type ChangedPath, changedPaths, restorePendingSwap, withBaseSwap } from './ratchet-swap.ts'
+import { type ChangedPath, changedDiff, changedPaths, restorePendingSwap, withBaseSwap } from './ratchet-swap.ts'
 import { collectStrictFindings, strictRootsForChanges } from './strict-reports.ts'
 
 type FindingCollector = (cwd: string, roots: readonly StrictSourceRoot[], eslintFiles?: readonly string[]) => Promise<StrictFinding[]>
@@ -44,6 +45,12 @@ function printRatchetRefusal(finding: RefusedFinding): void {
   console.error(`✗ strict-ratchet  ${finding.path}:${String(finding.line)}: ${finding.rule} ${finding.message} (${reason})`)
 }
 
+function printAdvisory(findings: readonly StrictFinding[]): void {
+  if (findings.length === 0) return
+  console.log('strict-ratchet advisory (does not block): existing findings on modified lines')
+  for (const finding of findings) console.log(`  ${finding.path}:${String(finding.line)}: ${finding.rule} ${finding.message}`)
+}
+
 export async function checkStrictRatchet(
   cwd: string,
   staged: boolean,
@@ -54,17 +61,19 @@ export async function checkStrictRatchet(
     const base = strictBase(cwd, staged)
     const changes = changedPaths(cwd, base, staged)
     const change = ratchetChange(changes)
+    const lines = parseChangedLines(changedDiff(cwd, base, changes))
     const roots = strictRootsForChanges([...change.changedPaths], !staged)
     const head = await collect(cwd, roots, staged ? strictFiles(changes, 'head') : undefined)
     const baseFindings = await withBaseSwap(cwd, base, changes, () =>
       collect(cwd, roots, staged ? strictFiles(changes, 'base') : undefined),
     )
-    const refused = ratchetDecision({ base: baseFindings, head, change })
-    if (refused.length === 0) {
+    const { introduced, advisory } = ratchetDecision({ base: baseFindings, head, change, lines })
+    printAdvisory(advisory)
+    if (introduced.length === 0) {
       console.log(`✓ strict-ratchet (${roots.length.toLocaleString('en-US')} roots)`)
       return true
     }
-    for (const finding of refused) printRatchetRefusal(finding)
+    for (const finding of introduced) printRatchetRefusal(finding)
     return false
   } catch (error) {
     console.error(`✗ strict-ratchet  could not compare strict findings: ${error instanceof Error ? error.message : String(error)}`)

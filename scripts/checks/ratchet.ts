@@ -1,3 +1,5 @@
+import type { ChangedLines } from './diff-lines.ts'
+
 export interface StrictFinding {
   path: string
   line: number
@@ -14,6 +16,12 @@ export interface RatchetChange {
 }
 
 export type RefusedFinding = StrictFinding & ({ reason: 'introduced' } | { reason: 'grew'; previousMeasure: number })
+
+export interface RatchetDecision {
+  introduced: RefusedFinding[]
+  /** Existing findings on lines the change modified. They never refuse the change. */
+  advisory: StrictFinding[]
+}
 
 export function normalizedFindingMessage(message: string): string {
   return message.replace(/\d+/gu, '#')
@@ -144,37 +152,63 @@ function consumeRewordedUntouchedFinding(finding: StrictFinding, disappeared: St
   return true
 }
 
-export function ratchetDecision(input: {
-  base: readonly StrictFinding[]
-  head: readonly StrictFinding[]
-  change: RatchetChange
-}): RefusedFinding[] {
-  const base = input.base.map((finding) => remapBaseFinding(finding, input.change.renames))
-  const refused = measuredRefusals(base, input.head)
+function onLine(lines: ChangedLines['added'], finding: StrictFinding): boolean {
+  return !finding.fileLevel && lines.get(finding.path)?.has(finding.line) === true
+}
+
+// A finding on an added line is new whatever the base held. A measure is compared by size wherever it sits.
+function isNewLineFinding(finding: StrictFinding, lines: ChangedLines): boolean {
+  return finding.measure === undefined && onLine(lines.added, finding)
+}
+
+function addUnmeasuredRefusals(
+  refused: Map<number, RefusedFinding>,
+  base: readonly StrictFinding[],
+  head: readonly StrictFinding[],
+  lines: ChangedLines,
+): void {
   const remaining = new Map<string, number>()
   for (const finding of base) {
     if (finding.measure !== undefined) continue
     const key = fingerprint(finding)
     remaining.set(key, (remaining.get(key) ?? 0) + 1)
   }
-  for (const [index, finding] of input.head.entries()) {
+  for (const [index, finding] of head.entries()) {
     if (finding.measure !== undefined) continue
     const key = fingerprint(finding)
     const count = remaining.get(key) ?? 0
-    if (count > 0) remaining.set(key, count - 1)
+    if (count > 0 && !isNewLineFinding(finding, lines)) remaining.set(key, count - 1)
     else refused.set(index, { ...finding, reason: 'introduced' })
   }
-  const disappeared = unmatchedBase(base, input.head)
+}
+
+export function ratchetDecision(input: {
+  base: readonly StrictFinding[]
+  head: readonly StrictFinding[]
+  change: RatchetChange
+  lines: ChangedLines
+}): RatchetDecision {
+  const base = input.base.map((finding) => remapBaseFinding(finding, input.change.renames))
+  const refused = measuredRefusals(base, input.head)
+  addUnmeasuredRefusals(refused, base, input.head, input.lines)
+  const disappeared = unmatchedBase(
+    base,
+    input.head.filter((finding) => !isNewLineFinding(finding, input.lines)),
+  )
   for (const [index, finding] of refused) {
     if (
       finding.reason !== 'introduced' ||
+      isNewLineFinding(finding, input.lines) ||
       (!consumeMove(finding, disappeared, input.change) && !consumeRewordedUntouchedFinding(finding, disappeared, input.change))
     )
       continue
     refused.delete(index)
   }
-  return input.head.flatMap((_, index) => {
-    const finding = refused.get(index)
-    return finding ? [finding] : []
-  })
+  return {
+    introduced: input.head.flatMap((_, index) => {
+      const finding = refused.get(index)
+      return finding ? [finding] : []
+    }),
+    advisory: input.head.filter((finding, index) => !refused.has(index) && onLine(input.lines.modified, finding)),
+  }
 }

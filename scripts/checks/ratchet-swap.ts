@@ -101,6 +101,17 @@ export function changedPaths(cwd: string, base: string, staged: boolean): Change
     })
 }
 
+/** The zero-context patch from the base to the working tree for the changed paths. */
+export function changedDiff(cwd: string, base: string, changes: readonly ChangedPath[]): string {
+  const paths = affectedPaths(changes)
+  if (paths.length === 0) return ''
+  // Every option a user's git config could otherwise change is pinned, so the patch keeps one format.
+  const format = ['--no-color', '--no-ext-diff', '--no-textconv', '--no-relative', '--src-prefix=a/', '--dst-prefix=b/']
+  const hunks = ['-M', '-U0', '-w', '--inter-hunk-context=0', '--diff-algorithm=myers', '--indent-heuristic']
+  const options = ['-c', 'core.quotePath=false', '--literal-pathspecs']
+  return git(cwd, [...options, 'diff', ...format, ...hunks, base, '--', ...paths]).toString()
+}
+
 function gitDirectory(cwd: string): string {
   return path.resolve(cwd, git(cwd, ['rev-parse', '--git-dir']).toString().trim())
 }
