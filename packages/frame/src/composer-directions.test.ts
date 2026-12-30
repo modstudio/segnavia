@@ -13,6 +13,12 @@ function isScriptRuntime(value: unknown): value is { runInNewContext(script: str
   return typeof value === 'object' && value !== null && 'runInNewContext' in value && typeof value.runInNewContext === 'function'
 }
 
+function scriptRuntime() {
+  const vm: unknown = process.getBuiltinModule('node:vm')
+  if (!isScriptRuntime(vm)) throw new Error('Expected a script runtime')
+  return vm
+}
+
 function sizingFixture() {
   class Block {
     attributes = new Map<string, string>()
@@ -50,8 +56,7 @@ function sizingFixture() {
     children: [table],
     querySelectorAll: (selector) => (selector === 'table[data-segnavia-uneven-limit]' && flow.children.includes(table) ? [table] : []),
   }
-  const vm: unknown = process.getBuiltinModule('node:vm')
-  if (!isScriptRuntime(vm)) throw new Error('Expected a script runtime')
+  const vm = scriptRuntime()
   const context = { records: [], styles: new WeakMap(), fontsReady: false }
   const size = (fontsReady: boolean) => {
     vm.runInNewContext(`${embeddedComposerColumnContainerFunctions()};prepareFlowColumnContainers(flow, 320, 10, context)`, {
@@ -75,4 +80,60 @@ test('sizing balances uneven stacks after fonts settle and retains every item in
     style: { columnCount: '1', inlineSize: '100px' },
     children: ['do one', 'do two', 'thought'],
   })
+})
+
+test('balanced direction rules span both columns only at the opening and closing edges', () => {
+  const vm = scriptRuntime()
+  const flow = {
+    getBoundingClientRect: () => ({ top: 10 }),
+    querySelectorAll: () => [{ getBoundingClientRect: () => ({ top: 10, bottom: 310 }) }],
+  }
+  const getComputedStyle = () => ({
+    borderBlockStartWidth: '2px',
+    borderBlockStartColor: 'red',
+    borderBlockEndWidth: '3px',
+    borderBlockEndColor: 'blue',
+    paddingBlockEnd: '6px',
+  })
+  const page = (start: number) => {
+    const rules: string[] = []
+    const area = {
+      ownerDocument: { createElement: () => ({ setAttribute() {}, style: { cssText: '' } }) },
+      append: (rule: { style: { cssText: string } }) => rules.push(rule.style.cssText),
+    }
+    const row = [
+      { start, end: start + 60, top: 5, columns: 2 },
+      { start: start + 60, end: start + 100, top: 5, columns: 2 },
+    ]
+    vm.runInNewContext(
+      `${embeddedComposerColumnContainerFunctions()};placeBalancedDirectionRules(area,row,flow,{offset:0,width:100,gap:10})`,
+      { area, row, flow, getComputedStyle },
+    )
+    return rules
+  }
+  const prefix = 'position:absolute;pointer-events:none;inset-inline-start:0px;inline-size:210px;'
+  expect(page(0)).toEqual([`${prefix}inset-block-start:5px;block-size:0;border-block-start:2px solid red`])
+  expect(page(100)).toEqual([])
+  expect(page(200)).toEqual([`${prefix}inset-block-start:71px;block-size:0;border-block-start:3px solid blue`])
+})
+
+test('only ruled direction sets share their measured edges across columns', () => {
+  const lines = [
+    { top: 12, bottom: 22, decorationTop: 0 },
+    { top: 22, bottom: 32, decorationBottom: 44 },
+  ]
+  const measure = (ruled: boolean) => {
+    const measured = {}
+    const block = {
+      getAttribute: () => '2',
+      hasAttribute: () => ruled,
+    }
+    scriptRuntime().runInNewContext(
+      `${embeddedComposerColumnContainerFunctions()};measureBlockAuthorColumns(measured,block,{lines,origin:0,records:[]})`,
+      { measured, block, lines },
+    )
+    return measured
+  }
+  expect(measure(true)).toEqual({ columns: 2, sharedColumnStart: 12, sharedColumnEnd: 12 })
+  expect(measure(false)).toEqual({ columns: 2 })
 })

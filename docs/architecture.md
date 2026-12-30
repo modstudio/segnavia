@@ -1274,6 +1274,11 @@ flow into a galley sized from its configured text area and records block and
 line boxes, including content-edge block ids. A line also records the outer
 edge of painted box decoration that opens or closes on it: borders,
 backgrounds, shadows and outlines on its block or block-level ancestors.
+For ruled balanced directions, `PaginateBlock` or its nested `columnRuns`
+entry also records `sharedColumnStart` and `sharedColumnEnd` in pixels.
+These distances from the outer decoration edges to the first and last lines
+reserve space once for all columns on the opening and closing fragments.
+Other blocks omit them.
 `planBook` and bounded layout convergence turn those measurements into page
 windows cut from the full line extents, including those decoration edges. The
 dress stage clones
@@ -2839,8 +2844,12 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    `data-segnavia-label-except`.
 2. **Directions.** A block or inline span carries `data-segnavia-role="direction"`
    and `data-segnavia-type`. The Document declares `directionTypes` in reading
-   order. Each has a name and optional editor label, text marker and text style.
+   order. Each has a name and optional editor label, marker and text style.
    The marker is an isolated first child with `data-segnavia-direction-marker`.
+   A marker can be text or a picture with `src`, a non-empty `alt` description
+   and optional `height`. The image follows the document's image policy and
+   keeps its orientation, colors and aspect ratio. Its default height is one
+   line of the direction.
    Blocks take their direction from their own direction, language or the Document.
 
    After edition resolution, adjacent sibling blocks form a set across whitespace
@@ -2853,6 +2862,17 @@ attributes leaves ordinary HTML. The render derives its markup each time.
    In composed books and printed pages, an optional `unevenLimit` above one
    switches to balanced columns when the tallest stack exceeds that multiple
    of the shortest. A wrapping `data-columns` overrides the set, with 1 stacking.
+
+   The document's `directionLayout.ruleAbove` and `ruleBelow` each take a
+   `color` (hex or color token), a dimension for `width` and an optional
+   dimension for the gap from the text (`offset`). Each rule spans the full
+   table or balanced set. Singles and authored column groups omit the rules.
+   The table applies its rules after the inline reset. Its single row must
+   fit on one page or pagination refuses it. Balanced sets can span pages.
+   The composer paints the opening rule across the first row of clipped
+   column windows and the closing rule below the tallest column on the last
+   page. Document lowering checks rule color tokens against the merged brand
+   and document sheets.
 
    Parsing refuses unknown roles and undeclared direction types. The
    `empty-direction` preflight check defaults to error for a surviving direction

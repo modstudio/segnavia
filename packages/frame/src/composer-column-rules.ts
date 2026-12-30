@@ -1,6 +1,20 @@
 import { embedFunction } from '@segnavia/html'
-import type { AuthorColumnRule } from './composer-column-containers.ts'
 import type { AuthorColumnPlacement } from './composer-column-geometry.ts'
+import { paintDirectionRule, placeBalancedDirectionRules } from './composer-directions.ts'
+
+export interface AuthorColumnRule {
+  color: string
+  style: string
+  width: number
+}
+
+export function authorColumnRule(
+  style: Pick<CSSStyleDeclaration, 'columnRuleColor' | 'columnRuleStyle' | 'columnRuleWidth'>,
+): AuthorColumnRule | undefined {
+  const width = Number.parseFloat(style.columnRuleWidth) || 0
+  if (style.columnRuleStyle === 'none' || width <= 0) return undefined
+  return { color: style.columnRuleColor, style: style.columnRuleStyle, width }
+}
 
 export interface ColumnRuleWindow {
   column: number
@@ -115,11 +129,16 @@ export function placeColumnRules<Geometry extends ColumnRuleRecord>(
 export function embeddedComposerColumnRuleFunctions(): string {
   return [
     embedFunction('columnRuleRows', columnRuleRows),
+    embedFunction('paintDirectionRule', paintDirectionRule),
+    embedFunction('placeBalancedDirectionRules', placeBalancedDirectionRules),
     embedFunction('columnRuleSegments', columnRuleSegments),
     embedFunction('placeColumnRulesWithRecords', placeColumnRules),
-    'var placeColumnRules=function(area,page,textArea,geometry){return placeColumnRulesWithRecords(' +
+    'var placeColumnRules=function(area,page,textArea,geometry){placeColumnRulesWithRecords(' +
       'area,page,[textArea.width,geometry.columnGap],' +
-      '{records:cFacts,geometryForWindow:authorColumnGeometryForWindow,place:placeColumns});};',
+      '{records:cFacts,geometryForWindow:authorColumnGeometryForWindow,place:placeColumns});' +
+      'for(var row of columnRuleRows(page.windows)){var first=row[0];' +
+      "var flow=document.querySelector('[data-segnavia-flow=\"'+first.flow+'\"]');" +
+      'if(flow)placeBalancedDirectionRules(area,row,flow,placeColumns(cFacts,flow,first,[textArea.width,geometry.columnGap]));}}',
     // Column rules and repeated table headers sit above a page's filled windows, so the page places them in one step.
     'var placeAbove=function(area,page,textArea,geometry){placeColumnRules(area,page,textArea,geometry);' +
       'placeHeader(area,page,textArea,geometry);};',

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { Document, type DocumentInput } from '@segnavia/format'
 import { resolveEdition } from './resolve-edition.ts'
-import { elements, parse } from './sanitize.ts'
+import { assetOriginRefusals, elements, parse, sanitize, serialize } from './sanitize.ts'
 
 const directionTypes = [{ name: 'do', marker: 'א', style: 'detail' }, { name: 'thought' }, { name: 'action' }]
 const input = (html: string): DocumentInput => ({
@@ -28,8 +28,51 @@ test('validates declarations and role references at parse', () => {
   expect(() => Document.parse({ ...input(''), directionLayout: { unevenLimit: 1 } })).toThrow()
 })
 
+test('picture markers use the normal image policy and inherit the line height by default', () => {
+  const marker = { src: 'data:image/png;base64,AA==', alt: 'A flag' }
+  const picture = (value: typeof marker & { height?: { value: number; unit: 'pt' } }) =>
+    Document.parse({ ...input(item('do', 'Read')), directionTypes: [{ name: 'do', marker: value }] })
+  const nodes = rendered(picture(marker))
+  const bdi = nodes.find((node) => node.name === 'bdi')
+  expect(bdi?.attribs['data-segnavia-direction-marker']).toBe('')
+  expect(nodes.find((node) => node.name === 'img')?.attribs).toMatchObject(marker)
+  expect(nodes.find((node) => node.name === 'img')?.attribs['style']).toContain('block-size:1lh')
+  const sized = rendered(picture({ ...marker, height: { value: 9, unit: 'pt' } }))
+  expect(sized.find((node) => node.name === 'img')?.attribs['style']).toContain('block-size:9pt')
+  expect(() => picture({ ...marker, alt: ' ' })).toThrow()
+  const src = 'https://invalid.example/flag.png'
+  const html = serialize(rendered(picture({ ...marker, src })).slice(0, 1))
+  expect(assetOriginRefusals(html)).toEqual(assetOriginRefusals(`<img src="${src}">`))
+  expect(assetOriginRefusals(html)).toMatchObject([{ kind: 'image', url: src }])
+  expect(sanitize(html)).not.toContain(src)
+})
+
+test('rules follow the table reset and span balanced sets only when directions share columns', () => {
+  const width = { value: 1, unit: 'pt' } as const
+  const directionLayout = {
+    ruleAbove: { color: { token: 'ink' }, width, offset: { value: 3, unit: 'pt' as const } },
+    ruleBelow: { color: '#123', width },
+  }
+  const layout = (html: string) => rendered(Document.parse({ ...input(html), directionLayout }))
+  const first = item('do', 'Read')
+  const table = layout(first + item('thought', 'Think'))[0]
+  const balanced = layout(first + first)[0]
+  expect(table?.name).toBe('table')
+  expect(table?.attribs['style']).toContain('border:0!important')
+  expect(balanced?.attribs['data-columns']).toBe('2')
+  for (const set of [table, balanced]) {
+    expect(set?.attribs['style']).toEndWith(
+      'border-block-start:1pt solid var(--segnavia-color-ink)!important;padding-block-start:3pt!important;' +
+        'border-block-end:1pt solid #123!important;padding-block-end:0!important;',
+    )
+  }
+  for (const html of [first, `<div data-columns="2">${first}${first}</div>`]) {
+    expect(layout(html).some((node) => node.attribs['data-segnavia-direction-rules'] !== undefined)).toBe(false)
+  }
+})
+
 test('stacks items by declaration order and keeps markers isolated in RTL', () => {
-  const html = item('thought', 'one') + ' \n<!-- gap -->' + item('do', 'two') + item('thought', 'three')
+  const html = `${item('thought', 'one')} \n<!-- gap -->${item('do', 'two')}${item('thought', 'three')}`
   const nodes = rendered(Document.parse({ ...input(html), directionLayout: { unevenLimit: 2 } }))
   const table = nodes.find((node) => node.name === 'table')
   expect(table?.attribs['role']).toBe('presentation')
@@ -64,7 +107,7 @@ test('centres singles, balances one type and honours a wrapping stack override',
   const single = item('do', 'a')
   expect(rendered(Document.parse(input(single)))[0]?.attribs['style']).toContain('text-align:center')
   expect(rendered(Document.parse(input(single + single)))[0]?.attribs['data-columns']).toBe('2')
-  const stack = rendered(Document.parse(input('<div data-columns="1">' + single + item('thought', 'b') + '</div>')))
+  const stack = rendered(Document.parse(input(`<div data-columns="1">${single}${item('thought', 'b')}</div>`)))
   expect(stack.some((node) => node.name === 'table')).toBe(false)
   expect(stack[0]?.attribs['data-columns']).toBeUndefined()
 })

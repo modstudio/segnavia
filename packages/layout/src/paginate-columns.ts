@@ -1,4 +1,4 @@
-import { BALANCE_COLUMN_FUNCTIONS, balanceColumns } from './balance-columns.ts'
+import { BALANCE_COLUMN_FUNCTIONS, balanceColumns, columnContentExtent } from './balance-columns.ts'
 import { lineExtent } from './paginate-extent.ts'
 import type { PaginateBlock, PaginateUnit, PaginateWindow } from './paginate-types.ts'
 
@@ -22,7 +22,7 @@ function columnRun(unit: PaginateUnit): ColumnRunKey {
   const run = unit.block.columnRuns?.[runIndex]
   return {
     columns: run?.columns ?? unit.block.columns ?? 1,
-    block: run ? unit.block : undefined,
+    block: run || unit.block.sharedColumnStart !== undefined || unit.block.sharedColumnEnd !== undefined ? unit.block : undefined,
     runIndex: run ? runIndex : undefined,
   }
 }
@@ -37,7 +37,7 @@ function columnHeader(placed: PaginateUnit[]): number {
 }
 
 function columnLineHeight(unit: PaginateUnit): number {
-  const extent = lineExtent(unit)
+  const extent = columnContentExtent(unit)
   return extent.end - extent.start
 }
 
@@ -68,7 +68,7 @@ function columnStack(placed: PaginateUnit[], from: number, to: number, startY: n
     const unit = placed[index]
     const previous = index > from ? placed[index - 1] : undefined
     if (!unit) break
-    if (previous) y += columnLineHeight(previous) + (lineExtent(unit).start - lineExtent(previous).end)
+    if (previous) y += columnLineHeight(previous) + (columnContentExtent(unit).start - columnContentExtent(previous).end)
     lastBottom = y + columnLineHeight(unit)
     if (lastBottom > tallest) tallest = lastBottom
   }
@@ -115,16 +115,22 @@ function layoutColumnRun(
     finishColumnRun(state, placed, laid.lastBottom, to)
     return
   }
+  const first = placed[from]
+  const last = placed[to - 1]
+  if (!first || !last) return
+  const opening = columnContentExtent(first).start - lineExtent(first).start
+  const closing = lineExtent(last).end - columnContentExtent(last).end
   const parts = balanceColumns(placed.slice(from, to), columns, availableHeight)
-  let tallest = startY
+  const contentY = startY + opening
+  let tallest = contentY
   for (const [column, part] of parts.entries()) {
     const start = from + part.from
     const end = from + part.to
-    const laid = columnStack(placed, start, end, startY)
-    emitColumn(state, placed, { from: start, to: end, startY, column, columns })
+    const laid = columnStack(placed, start, end, contentY)
+    emitColumn(state, placed, { from: start, to: end, startY: column === 0 ? startY : contentY, column, columns })
     if (laid.tallest > tallest) tallest = laid.tallest
   }
-  finishColumnRun(state, placed, tallest, to)
+  finishColumnRun(state, placed, tallest + closing, to)
 }
 
 export function paginateColumns(
