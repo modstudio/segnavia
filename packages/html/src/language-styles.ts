@@ -25,7 +25,8 @@ interface Source {
   dir?: Direction | undefined
 }
 
-interface Paragraph {
+interface LanguageEntries {
+  kind: TextStyle['kind']
   name: string
   entries: Language[]
   paired: boolean
@@ -37,7 +38,15 @@ const boundaries = new Set(
 
 const formatting = new Set('b strong i em u s sub sup small mark span'.split(' '))
 
-function canSplit(node: Element): boolean {
+interface LanguageScope {
+  style: LanguageEntries
+  isBlock: boolean
+}
+
+type Scopes = Map<Element, LanguageScope>
+
+function canSplit(node: Element, scopes: Scopes): boolean {
+  if (scopes.has(node)) return false
   if (!formatting.has(node.name)) return false
   const attributes = Object.keys(node.attribs)
   if (attributes.some((name) => name !== 'class' && name !== 'style')) return false
@@ -53,25 +62,28 @@ function label(node: Element, language: Language, style: string): void {
   node.attribs[languageAttribute] = languageAttributeKey(style, language.tag)
 }
 
-function labelAuthored(node: Element, paragraph: Paragraph): void {
+function labelAuthored(node: Element, style: LanguageEntries, scopes: Scopes): void {
   const { lang, dir } = node.attribs
   if (lang !== undefined) {
     node.attribs['dir'] = dir ?? languageDirection(lang)
     const script = scriptOfLanguage(lang)
-    const language = paragraph.entries.find((entry) => entry.script === script)
-    if (language) label(node, language, paragraph.name)
+    const language = style.entries.find((entry) => entry.script === script)
+    if (language) label(node, language, style.name)
   }
   for (const child of node.children) {
-    if (isTag(child) && !headingTextBlock(child)) labelAuthored(child, paragraph)
+    if (!isTag(child)) continue
+    const scope = scopes.get(child)
+    if (scope?.isBlock ?? headingTextBlock(child)) continue
+    labelAuthored(child, scope?.style ?? style, scopes)
   }
 }
 
-function collect(nodes: ChildNode[], chars: string[]): void {
+function collect(nodes: ChildNode[], chars: string[], scopes: Scopes): void {
   for (const node of nodes) {
     if (isText(node)) {
       for (const char of node.data) chars.push(char)
-    } else if (isTag(node) && canSplit(node)) {
-      collect(node.children, chars)
+    } else if (isTag(node) && canSplit(node, scopes)) {
+      collect(node.children, chars, scopes)
     } else if (isTag(node)) {
       chars.push('')
     }
@@ -91,6 +103,7 @@ function append(pieces: Piece[], phrase: Phrase, node: ChildNode): void {
 }
 
 interface Cursor {
+  scopes: Scopes
   labels: ReturnType<typeof phraseLabels>
   position: number
 }
@@ -125,7 +138,7 @@ function splitNodes(nodes: ChildNode[], cursor: Cursor): Piece[] {
   const pieces: Piece[] = []
   for (const node of nodes) {
     if (isText(node)) splitText(node.data, pieces, cursor)
-    else if (isTag(node) && canSplit(node)) splitInline(node, pieces, cursor)
+    else if (isTag(node) && canSplit(node, cursor.scopes)) splitInline(node, pieces, cursor)
     else if (isTag(node)) {
       cursor.position++
       append(pieces, undefined, node)
@@ -141,52 +154,73 @@ function applyBlockDirection(block: Element, direction: Direction): void {
   }
 }
 
-function applyParagraph(block: Element, paragraph: Paragraph, direction: Direction): void {
-  applyBlockDirection(block, direction)
-  const lang = block.attribs['lang']
+function applyLanguageStyle(
+  scope: Element,
+  { style, isBlock }: LanguageScope,
+  { direction, documentLang }: { direction: Direction; documentLang: string | undefined },
+  scopes: Scopes,
+): void {
+  if (style.kind === 'character') {
+    if (insideAuthoredLanguage(scope)) return
+    if (scope.attribs['lang'] !== undefined) {
+      labelAuthored(scope, style, scopes)
+      return
+    }
+  }
+  if (isBlock) applyBlockDirection(scope, direction)
+  const lang = isBlock ? scope.attribs['lang'] : (nearestLanguage(scope) ?? documentLang)
   const base = lang && scriptOfLanguage(lang)
-  const entries = paragraph.entries.filter((entry) => entry.script !== base)
-  segment(block, paragraph, entries)
+  const entries = style.entries.filter((entry) => entry.script !== base)
+  segment(scope, style, entries, scopes)
 }
 
-function prepareChildren(block: Element, paragraph: Paragraph, entries: Language[]): void {
-  for (const node of block.children) {
-    if (!isTag(node) || headingTextBlock(node) || boundaries.has(node.name)) continue
-    if (node.attribs['lang'] !== undefined) labelAuthored(node, paragraph)
-    else if (!canSplit(node)) segment(node, paragraph, entries)
-    else prepareChildren(node, paragraph, entries)
+function prepareChildren(scope: Element, style: LanguageEntries, entries: Language[], scopes: Scopes): void {
+  for (const node of scope.children) {
+    if (!isTag(node) || scopes.has(node) || headingTextBlock(node) || boundaries.has(node.name)) continue
+    if (node.attribs['lang'] !== undefined) labelAuthored(node, style, scopes)
+    else if (!canSplit(node, scopes)) segment(node, style, entries, scopes)
+    else prepareChildren(node, style, entries, scopes)
   }
 }
 
-function segment(block: Element, paragraph: Paragraph, entries: Language[]): void {
-  prepareChildren(block, paragraph, entries)
+function segment(scope: Element, style: LanguageEntries, entries: Language[], scopes: Scopes): void {
+  prepareChildren(scope, style, entries, scopes)
   const chars: string[] = []
-  collect(block.children, chars)
-  const labels = phraseLabels(chars, entries, paragraph.paired)
+  collect(scope.children, chars, scopes)
+  const labels = phraseLabels(chars, entries, style.paired)
   if (!labels.some(Boolean)) return
-  const pieces = splitNodes(block.children, { labels, position: 0 })
-  block.children = pieces.flatMap(({ phrase, nodes }) => {
+  const pieces = splitNodes(scope.children, { labels, position: 0, scopes })
+  scope.children = pieces.flatMap(({ phrase, nodes }) => {
     if (!phrase) return nodes
     const language = phrase.language
     const span = element('span', { lang: language.tag, dir: scriptDirection(language.script) }, nodes)
-    label(span, language, paragraph.name)
+    label(span, language, style.name)
     return [span]
   })
-  linkChildren(block)
+  linkChildren(scope)
 }
 
-function paragraphs(source: Source): Map<string, Paragraph> {
-  const result = new Map<string, Paragraph>()
+function languageStyles(source: Source): Map<string, LanguageEntries> {
+  const result = new Map<string, LanguageEntries>()
   const merged = mergeStyleSheets(source.brand, source.style ?? {})
   if (!merged.ok) return result
   const styles = merged.sheet.textStyles
   for (const [name, entry] of Object.entries(styles)) {
     const style: TextStyle = flattenTextStyle(entry.value, (parent) => styles[parent]?.value)
-    if (style.kind !== 'paragraph' || !style.languages) continue
+    if (!style.languages) continue
     const entries = languageEntries(style)
-    if (entries.length) result.set(textStyleClass(name), { name, entries, paired: style.surroundingMarks === 'phrase' })
+    if (entries.length) result.set(textStyleClass(name), { kind: style.kind, name, entries, paired: style.surroundingMarks === 'phrase' })
   }
   return result
+}
+
+function insideAuthoredLanguage(node: Element): boolean {
+  let parent = node.parent
+  while (parent && isTag(parent) && !headingTextBlock(parent) && parent.name !== 'html') {
+    if (parent.attribs['lang'] !== undefined) return true
+    parent = parent.parent
+  }
+  return false
 }
 
 function nearestLanguage(node: Element): string | undefined {
@@ -232,9 +266,21 @@ function writeDeliveries(
   return changed
 }
 
+function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Scopes {
+  const scopes: Scopes = new Map()
+  for (const node of nodes) {
+    const classes = node.attribs['class']?.split(/\s+/) ?? []
+    const isBlock = headingTextBlock(node)
+    const style = classes.map((name) => styles.get(name)).find((entry) => entry && (entry.kind === 'character' || isBlock))
+    if (!style || boundaries.has(node.name)) continue
+    scopes.set(node, { style, isBlock })
+  }
+  return scopes
+}
+
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  const styles = html.includes(textStyleClass('')) ? paragraphs(source) : new Map<string, Paragraph>()
+  const styles = html.includes(textStyleClass('')) ? languageStyles(source) : new Map<string, LanguageEntries>()
   const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
   if (!styles.size && !deliveries?.length) return html
   const document = parse(html)
@@ -244,12 +290,9 @@ export function applyLanguageStyles(html: string, source: Source): string {
   const rootDir = root?.attribs['dir']?.toLowerCase()
   const direction = rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
   let changed = false
-  for (const block of nodes) {
-    if (!headingTextBlock(block)) continue
-    const classes = block.attribs['class']?.split(/\s+/) ?? []
-    const paragraph = classes.map((name) => styles.get(name)).find(Boolean)
-    if (!paragraph) continue
-    applyParagraph(block, paragraph, direction)
+  const scopes = findScopes(nodes, styles)
+  for (const [node, scope] of scopes) {
+    applyLanguageStyle(node, scope, { direction, documentLang }, scopes)
     changed = true
   }
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
