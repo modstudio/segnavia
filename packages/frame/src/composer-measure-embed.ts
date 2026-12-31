@@ -16,7 +16,6 @@ import {
   childLineBoxes,
   composerLayoutReady,
   decorationBoxTop,
-  decorationRect,
   descendantKeepSignals,
   forcedPageBreak,
   groupedLineBoxes,
@@ -58,7 +57,6 @@ import {
 function embeddedComposerCoreMeasurementFunctions(): string[] {
   return [
     embedFunction('measureLineBoxes', measureLineBoxes),
-    embedFunction('decorationRect', decorationRect),
     embedFunction('measurementRefusal', measurementRefusal),
     embeddedComposerMarkFunctions(),
     embeddedComposerPageListFunctions(),

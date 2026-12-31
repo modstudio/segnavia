@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { measuredBlockConstraints, measureLineBoxes } from './composer-measure.ts'
+import { applyBoxDecorations, measuredBlockConstraints, measuredDecorationBoxes, measureLineBoxes } from './composer-measure.ts'
 
 test('a display table element carries no orphan or widow constraint', () => {
   expect(measuredBlockConstraints('table', 2, 2)).toEqual({})
@@ -183,21 +183,11 @@ function twoLines() {
   }
 }
 
-function paragraphRule(top: number) {
-  const rule = nestedMeasuredElement('div', [], { box: { top, bottom: top + 5, height: 5 } })
-  rule.closest = (selector) => (selector === '[data-segnavia-paragraph-rule]' ? rule : null)
-  return rule
-}
-
 test.each([
   ['article > ul', nestedMeasuredElement('article', [nestedMeasuredElement('ul', [twoLines()])])],
   ['div > div > p', nestedMeasuredElement('div', [nestedMeasuredElement('div', [nestedMeasuredElement('p', [twoLines()])])])],
   ['blockquote > ul', nestedMeasuredElement('blockquote', [nestedMeasuredElement('ul', [twoLines()])])],
   ['article > ol', nestedMeasuredElement('article', [nestedMeasuredElement('ol', [twoLines()])])],
-  [
-    'paragraph rules above and below',
-    nestedMeasuredElement('div', [paragraphRule(5), nestedMeasuredElement('p', [twoLines()]), paragraphRule(30)]),
-  ],
 ])('%s measures one line per nested item', (_name, element) => {
   withComputedStyle(blockComputedStyle, () => {
     expect(measureNested(element)).toEqual([
@@ -356,4 +346,22 @@ test('a figure with an in-flow table uses the table row bands', () => {
   } finally {
     globalThis.getComputedStyle = original
   }
+})
+
+test('composed lines count both paragraph rules at the outer edges only', () => {
+  const paragraph = measuredElement({ tag: 'P', box: { top: 5, bottom: 35, height: 30 } })
+  const lines = twoLines().rects
+  const spans = new Map([[':scope > span[data-segnavia-line]', lines.map((rect) => ({ getBoundingClientRect: () => rect }))]])
+  const composed = {
+    ...paragraph,
+    getAttribute: () => 'start end',
+    querySelectorAll: (selector: string) => spans.get(selector) ?? [],
+  }
+  const style = { display: 'block', boxShadow: 'none', backgroundColor: 'transparent', backgroundImage: 'none' }
+  const boxes: unknown = Reflect.apply(measuredDecorationBoxes, undefined, [composed, 0, style])
+  const decorated: unknown = Reflect.apply(applyBoxDecorations, undefined, [measuredLines(composed), boxes])
+  expect(decorated).toEqual([
+    { top: 10, bottom: 20, decorationTop: 5 },
+    { top: 20, bottom: 30, decorationBottom: 35 },
+  ])
 })

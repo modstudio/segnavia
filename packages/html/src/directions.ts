@@ -9,9 +9,9 @@ import {
   type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isComment, isTag, isText, type ParentNode } from 'domhandler'
-import { element, headingTextBlock, linkChildren, replace, text } from './book/dom.ts'
+import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { parse, serialize } from './sanitize.ts'
-import { tokenVariable } from './style-compile.ts'
+import { ruleStyle } from './style-compile.ts'
 import { textStyleClass } from './style-names.ts'
 
 type Declaration = NonNullable<Document['directionTypes']>[number]
@@ -67,14 +67,6 @@ function keepWhole(item: Element): void {
 }
 
 type Layout = NonNullable<Source['directionLayout']>
-
-function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
-  if (!rule) return ''
-  const { color, width, offset } = rule
-  const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)
-  const gap = offset ? `${String(offset.value)}${offset.unit}` : '0'
-  return `border-block-${edge}:${String(width.value)}${width.unit} solid ${paint}!important;padding-block-${edge}:${gap}!important;`
-}
 
 function planSet(names: string[], types: string[], layout: Layout) {
   if (types.length === 1) return { mode: layout.centerWhenSingle ? 'center' : 'single' } as const
@@ -200,8 +192,15 @@ function insertParagraphMarker(node: Element, marker: NonNullable<TextStyle['mar
   linkChildren(node)
 }
 
+const structuralContainers = new Set(['ul', 'ol', 'dl', 'table', 'tbody', 'thead', 'tfoot', 'tr'])
+
+function containsBlock(node: ChildNode): boolean {
+  return isTag(node) && (headingTextBlock(node) || node.children.some(containsBlock))
+}
+
 function decorateParagraph(node: Element, styles: Map<string, TextStyle>, settings: Parameters<typeof entryDirection>[0]): boolean {
-  if (!headingTextBlock(node) || node.attribs['data-segnavia-paragraph-rules'] !== undefined) return false
+  if (!headingTextBlock(node) || structuralContainers.has(node.name) || node.children.some(containsBlock)) return false
+  if (node.attribs['data-segnavia-paragraph-rules'] !== undefined) return false
   const classes = new Set(node.attribs['class']?.split(/\s+/))
   const style: Partial<TextStyle> = {}
   for (const [name, entry] of styles) {
@@ -209,26 +208,8 @@ function decorateParagraph(node: Element, styles: Map<string, TextStyle>, settin
   }
   const { marker, ruleAbove, ruleBelow } = style
   if (marker) insertParagraphMarker(node, marker, settings)
-  if (
-    (ruleAbove || ruleBelow) &&
-    !(node.parent && isTag(node.parent) && node.parent.attribs['data-segnavia-paragraph-rules'] !== undefined)
-  ) {
-    const wrapper = element('div', {
-      'data-segnavia-paragraph-rules': [...classes].filter((name) => styles.has(name)).join(' '),
-    })
-    const dir = node.attribs['dir']
-    if (dir) wrapper.attribs['dir'] = dir
-    replace(node, wrapper)
-    const rule = (edge: 'start' | 'end', value: TextStyle['ruleAbove']) =>
-      element('div', {
-        'data-segnavia-paragraph-rule': edge,
-        'aria-hidden': 'true',
-        style: `position:relative;z-index:1;${ruleStyle(edge, value)}`,
-      })
-    if (ruleAbove) wrapper.children.push(rule('start', ruleAbove))
-    wrapper.children.push(node)
-    if (ruleBelow) wrapper.children.push(rule('end', ruleBelow))
-    linkChildren(wrapper)
+  if (ruleAbove || ruleBelow) {
+    node.attribs['data-segnavia-paragraph-rules'] = [ruleAbove && 'start', ruleBelow && 'end'].filter(Boolean).join(' ')
   }
   return Boolean(ruleAbove ?? ruleBelow ?? marker)
 }

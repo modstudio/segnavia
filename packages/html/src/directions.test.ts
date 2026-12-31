@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { Document, type DocumentInput } from '@segnavia/format'
+import { Document, type DocumentInput, StyleSheet } from '@segnavia/format'
+import { applyLanguageStyles } from './language-styles.ts'
 import { resolveEdition } from './resolve-edition.ts'
 import { assetOriginRefusals, elements, parse, sanitize, serialize } from './sanitize.ts'
 
@@ -155,4 +156,17 @@ test('a picture marker is centered on its line and takes a baseline shift either
   expect(style({})).not.toContain('object-position')
   expect(style({ baselineShift: { value: 2, unit: 'pt' } })).toContain('overflow:visible!important;object-position:50% calc(50% - 2pt)')
   expect(style({ baselineShift: { value: -2, unit: 'pt' } })).toContain('overflow:visible!important;object-position:50% calc(50% - -2pt)')
+})
+
+test('decorates leaf list items and cells, skipping structural and nested blocks', () => {
+  const ruleAbove = { width: { value: 1, unit: 'pt' }, color: '#123' }
+  const style = StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', marker: '•', ruleAbove } } })
+  const attr = 'class="segnavia-style-body"'
+  const input =
+    `<div ${attr}><section><p>Nested</p></section></div><ul ${attr}><li ${attr}>Item</li></ul>` +
+    `<table ${attr}><tbody ${attr}><tr ${attr}><td ${attr}>Cell</td><td ${attr}><p>Nested</p></td></tr></tbody></table>`
+  const result = applyLanguageStyles(input, { style })
+  expect(result.match(/data-segnavia-paragraph-marker/g)).toHaveLength(2)
+  expect(result.match(/data-segnavia-paragraph-rules/g)).toHaveLength(2)
+  for (const tag of ['li', 'td']) expect(result).toContain(`<${tag} ${attr} data-segnavia-paragraph-rules="start">`)
 })
