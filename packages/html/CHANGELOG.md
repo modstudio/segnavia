@@ -1,5 +1,20 @@
 # @segnavia/html
 
+## 0.76.0
+
+### Minor Changes
+
+- f517f90: Book and printed sections can select a named style set with document style fallback.
+  Book parts pass their selection to descendants. Web readers can call
+  `resolveSectionStyles(document, section, brand)` to resolve the effective styles.
+  Image and cover drawing versions rise to 106.
+
+### Patch Changes
+
+- Updated dependencies [f517f90]
+  - @segnavia/format@0.76.0
+  - @segnavia/layout@0.76.0
+
 ## 0.75.0
 
 ### Minor Changes
