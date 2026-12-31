@@ -263,3 +263,22 @@ test('joins one padding size with the same size named on every side', () => {
   expect(result.match(/data-segnavia-box-end/g)).toHaveLength(1)
   expect(result).toContain('style-sides" data-segnavia-box-start="one"')
 })
+
+test('inherits decorations once per text block, outside joined boxes and after a direction marker', () => {
+  const rule = { width: { value: 1, unit: 'pt' }, color: { token: 'ink' }, offset: { value: 2, unit: 'mm' } }
+  const brand = StyleSheet.parse({
+    tokens: { colors: { ink: '#123' } },
+    textStyles: { base: { kind: 'paragraph', marker: 'א', ruleAbove: rule, shading: '#eee' } },
+  })
+  const style = StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', basedOn: 'base', ruleBelow: rule } } })
+  const input = `${open} dir="rtl"><bdi data-segnavia-direction-marker="">A</bdi> Read</p>${open}>Next</p><span class="segnavia-style-body">Inline</span>`
+  const html = applyLanguageStyles(input, { brand, style })
+  expect(html.match(/data-segnavia-paragraph-marker/g)).toHaveLength(2)
+  expect(html).toContain('>A</bdi> <bdi data-segnavia-paragraph-marker')
+  expect(html).toContain('dir="rtl">א</bdi>Read')
+  expect(html).toContain('data-segnavia-box-end')
+  expect(html).toContain('data-segnavia-box-start')
+  expect(html).toContain('border-block-start:1pt solid var(--segnavia-color-ink)!important;padding-block-start:2mm!important')
+  expect(html).toContain('border-block-end:1pt solid var(--segnavia-color-ink)!important;padding-block-end:2mm!important')
+  expect(applyLanguageStyles(html, { brand, style })).toBe(html)
+})

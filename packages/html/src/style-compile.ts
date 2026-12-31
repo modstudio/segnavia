@@ -131,7 +131,7 @@ function declarationsFor(style: Partial<TextStyle>): string {
       declarations.push(paddingCss(style.padding))
       continue
     }
-    if (property === 'boxWidth') continue
+    if (property === 'boxWidth' || property === 'marker' || property === 'ruleAbove' || property === 'ruleBelow') continue
     const compiled = styleValue(property, value)
     if (compiled !== undefined) declarations.push(`${fact.cssProperty}:${compiled}`)
   }
@@ -156,6 +156,12 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
     rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
+    if (style.ruleAbove || style.ruleBelow) {
+      const wrapper = `[data-segnavia-paragraph-rules~="${textStyleClass(name)}"]`
+      const { fontSize, spaceBefore, spaceAfter } = style
+      rules.push(`${wrapper}{display:flow-root;${declarationsFor({ fontSize, spaceBefore, spaceAfter })}}`)
+      rules.push(`${wrapper}>.${textStyleClass(name)}{margin-block:0}`)
+    }
     if (style.boxWidth) rules.push(`.${textStyleClass(name)}${textBlockSelector}{${widthCss(style)}}`)
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)

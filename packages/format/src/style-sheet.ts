@@ -50,6 +50,27 @@ export type Dimension = z.infer<typeof Dimension>
 export const TokenReference = closedObject({ token: StyleName })
 export type TokenReference = z.infer<typeof TokenReference>
 
+const PictureMarker = closedObject({
+  baselineShift: Dimension.optional(),
+  src: z.string().trim().min(1),
+  alt: z.string().trim().min(1),
+  height: Dimension.refine(({ value }) => value > 0, {
+    error: 'a marker height must be above zero; use a positive value or leave it out to clear this refusal',
+  }).optional(),
+})
+
+const RuleSize = Dimension.refine(({ value }) => value >= 0, {
+  error: 'rule sizes cannot be negative; use zero or a positive value to clear this refusal',
+})
+
+export const DirectionRule = closedObject({
+  color: z.union([TokenReference, HexColor]),
+  width: RuleSize,
+  offset: RuleSize.optional(),
+})
+
+export const DirectionMarker = z.union([z.string(), PictureMarker])
+
 export type TextStyleKind = 'paragraph' | 'character'
 export type TextStyleTokenGroup = 'colors' | 'dimensions' | 'fontFamilies'
 
@@ -134,6 +155,9 @@ const TextProperties = {
     radius: BoxSize.optional(),
   }).optional(),
   padding: z.union([BoxSize, PaddingSides]).optional(),
+  ruleAbove: DirectionRule.optional(),
+  ruleBelow: DirectionRule.optional(),
+  marker: DirectionMarker.optional(),
   boxWidth: z.enum(['column', 'text']).optional(),
   letterSpacing: DimensionValue.optional(),
   textAlign: z.enum(['start', 'end', 'center', 'justify']).optional(),
@@ -221,6 +245,9 @@ export const TEXT_STYLE_PROPERTIES = {
   shading: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'background-color' },
   border: { kinds: ['paragraph', 'character'], cssProperty: 'border' },
   padding: { kinds: ['paragraph', 'character'], tokenGroup: 'dimensions', cssProperty: 'padding' },
+  ruleAbove: { kinds: ['paragraph'], cssProperty: 'border-block-start' },
+  ruleBelow: { kinds: ['paragraph'], cssProperty: 'border-block-end' },
+  marker: { kinds: ['paragraph'], cssProperty: 'content' },
   boxWidth: { kinds: ['paragraph'], cssProperty: 'inline-size' },
   letterSpacing: { kinds: ['paragraph', 'character'], tokenGroup: 'dimensions', cssProperty: 'letter-spacing' },
   textAlign: { kinds: ['paragraph'], cssProperty: 'text-align' },

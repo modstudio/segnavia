@@ -7,7 +7,9 @@ import { embeddedSlotLineFunctions, GALLEY_SOURCE_SELECTOR } from './slot-lines.
 const joinedBoxPaint = `var paintJoinedBoxes=function(){
 var ends=document.querySelectorAll('[data-segnavia-box-end]');
 for(var i=0;i<ends.length;i++){
-var end=ends[i],next=end.nextElementSibling;
+var end=ends[i],wrapper=end.parentElement;
+var next=wrapper&&wrapper.hasAttribute('data-segnavia-paragraph-rules')?wrapper.nextElementSibling:end.nextElementSibling;
+if(next&&next.hasAttribute('data-segnavia-paragraph-rules'))next=next.querySelector(':scope > [data-segnavia-box-start]');
 if(!next||!next.hasAttribute('data-segnavia-box-start'))continue;
 var rect=end.getBoundingClientRect();
 var gap=next.getBoundingClientRect().top-rect.bottom;

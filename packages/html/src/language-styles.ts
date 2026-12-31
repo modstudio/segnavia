@@ -13,7 +13,8 @@ import {
   type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
-import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { element, headingTextBlock, linkChildren, replace, text } from './book/dom.ts'
+import { directionMarker, ruleStyle } from './directions.ts'
 import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
@@ -21,6 +22,7 @@ import { languageAttribute, languageAttributeKey, textStyleClass } from './style
 import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
+  settings?: Document['settings'] | undefined
   deliveries?: Document['deliveries']
   style?: StyleSheet | undefined
   brand?: StyleSheet | undefined
@@ -279,13 +281,79 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
   return scopes
 }
 
+function paragraphDecorations(sheet: MergedStyleSheet) {
+  const styles = new Map<string, TextStyle>()
+  const entries = Object.entries(sheet.textStyles)
+  if (!entries.some(([, { value }]) => value.marker || value.ruleAbove || value.ruleBelow)) return styles
+  for (const origin of ['brand', 'document']) {
+    for (const [name, entry] of entries) {
+      if (entry.origin !== origin || entry.value.kind !== 'paragraph') continue
+      styles.set(
+        textStyleClass(name),
+        flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value),
+      )
+    }
+  }
+  return styles
+}
+
+function insertParagraphMarker(node: Element, marker: NonNullable<TextStyle['marker']>, source: Source) {
+  if (node.children.some((child) => isTag(child) && child.attribs['data-segnavia-paragraph-marker'] !== undefined)) return
+  const leading = directionMarker(marker, source.settings ?? source, {
+    'data-segnavia-paragraph-marker': '',
+    style: 'user-select:none!important;white-space:nowrap;padding-inline-end:0.25em',
+  })
+  const first = node.children[0]
+  const afterDirection = first && isTag(first) && first.attribs['data-segnavia-direction-marker'] !== undefined
+  node.children.splice(afterDirection ? 2 : 0, 0, leading)
+  linkChildren(node)
+}
+
+function decorateParagraph(node: Element, styles: Map<string, TextStyle>, source: Source): boolean {
+  if (!headingTextBlock(node) || boundaries.has(node.name) || node.attribs['data-segnavia-paragraph-rules'] !== undefined) return false
+  const classes = new Set(node.attribs['class']?.split(/\s+/))
+  const style: Partial<TextStyle> = {}
+  for (const [name, entry] of styles) {
+    if (classes.has(name)) Object.assign(style, entry)
+  }
+  const { marker, ruleAbove, ruleBelow } = style
+  if (marker) insertParagraphMarker(node, marker, source)
+  if (
+    (ruleAbove || ruleBelow) &&
+    !(node.parent && isTag(node.parent) && node.parent.attribs['data-segnavia-paragraph-rules'] !== undefined)
+  ) {
+    const wrapper = element('div', {
+      'data-segnavia-paragraph-rules': [...classes].filter((name) => styles.has(name)).join(' '),
+    })
+    const dir = node.attribs['dir']
+    if (dir) wrapper.attribs['dir'] = dir
+    replace(node, wrapper)
+    const rule = (edge: 'start' | 'end', value: TextStyle['ruleAbove']) =>
+      element('div', { 'aria-hidden': 'true', style: `position:relative;z-index:1;${ruleStyle(edge, value)}` })
+    if (ruleAbove) wrapper.children.push(rule('start', ruleAbove))
+    wrapper.children.push(node)
+    if (ruleBelow) wrapper.children.push(rule('end', ruleBelow))
+    linkChildren(wrapper)
+  }
+  return Boolean(marker || ruleAbove || ruleBelow)
+}
+
+function applyDecorations(nodes: Element[], styles: Map<string, TextStyle>, source: Source): boolean {
+  let changed = false
+  for (const node of nodes) {
+    if (decorateParagraph(node, styles, source)) changed = true
+  }
+  return changed
+}
+
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
   const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
   const styles = merged?.ok ? languageStyles(merged.sheet) : new Map<string, LanguageEntries>()
   const boxes = merged?.ok ? textBoxes(merged.sheet) : undefined
+  const decorations = merged?.ok ? paragraphDecorations(merged.sheet) : new Map<string, TextStyle>()
   const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  if (!styles.size && !boxes?.size && !deliveries?.length) return html
+  if (!styles.size && !boxes?.size && !decorations.size && !deliveries?.length) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
@@ -298,6 +366,7 @@ export function applyLanguageStyles(html: string, source: Source): string {
     applyLanguageStyle(node, scope, { direction, documentLang }, scopes)
     changed = true
   }
+  if (decorations.size) changed = applyDecorations(nodes, decorations, source) || changed
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
   return changed ? serialize(document) : html
 }

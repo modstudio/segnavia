@@ -125,3 +125,9 @@ test('validates padding named per side as it does one size', () => {
     expect(JSON.stringify(mergeStyleSheets(undefined, sheet))).toContain('padding.inlineStart.token')
   }
 })
+
+test('checks paragraph rule colors against the merged token table', () => {
+  const document = { textStyles: { body: { kind: 'paragraph', ruleAbove: { width: { value: 1, unit: 'pt' }, color: { token: 'ink' } } } } }
+  expect(refusal({}, document)).toContain('textStyles.body.ruleAbove.color.token')
+  expect(mergeStyleSheets(sheet({ tokens: { colors: { ink: '#123' } } }), sheet(document)).ok).toBe(true)
+})

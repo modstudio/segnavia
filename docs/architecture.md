@@ -3047,6 +3047,17 @@ padding replaces its base's whole. Both colors and dimensions accept tokens. A p
 Logical margins place it according to its alignment and direction. Inline
 passages keep their inline layout.
 
+Paragraph styles accept `ruleAbove` and `ruleBelow` with the same color, width and
+optional offset as direction rules. Each rule sits outside the box, with the
+offset between the rule and the box. Joined boxes keep their continuous shading
+and side borders behind the rules. A `marker` uses the same string or picture
+as a direction marker. It appears once before the first line, after any direction
+marker, in its own direction. These settings inherit through `basedOn` and apply
+once per styled text block. HTML preparation adds the decorations for display
+and print. The marker is excluded from text selection. On a split paragraph,
+the opening rule and marker appear on the first part and the closing rule on
+the last.
+
 Adjacent sibling blocks with matching resolved column boxes share their
 outline. HTML preparation marks the adjoining edges before the composer
 copies the blocks. CSS removes those edges, their corner radii and their

@@ -17,10 +17,13 @@ export function hasContent(node: ChildNode): boolean {
   return embeddedContent.has(node.name) || node.children.some(hasContent)
 }
 
-function directionMarker(marker: NonNullable<Declaration['marker']>, source: Source): Element {
-  const attrs = { 'data-segnavia-direction-marker': '' }
+export function directionMarker(
+  marker: NonNullable<Declaration['marker']>,
+  settings: Parameters<typeof entryDirection>[0],
+  attrs: Record<string, string> = { 'data-segnavia-direction-marker': '' },
+): Element {
   if (typeof marker === 'string') {
-    return element('bdi', { ...attrs, dir: entryDirection(source.settings ?? {}, marker) }, [text(marker)])
+    return element('bdi', { ...attrs, dir: entryDirection(settings, marker) }, [text(marker)])
   }
   const { src, alt, height, baselineShift } = marker
   const size = height ? `${String(height.value)}${height.unit}` : '1lh'
@@ -42,7 +45,7 @@ function decorate(node: Element, declaration: Declaration, source: Source): void
   if (declaration.style) attrs['class'] = [attrs['class'], textStyleClass(declaration.style)].filter(Boolean).join(' ')
   if (!node.children.some(hasContent)) attrs['data-segnavia-empty-direction'] = ''
   const marker = declaration.marker
-  if (marker) node.children.unshift(directionMarker(marker, source), text(' '))
+  if (marker) node.children.unshift(directionMarker(marker, source.settings ?? {}), text(' '))
 }
 
 const reset =
@@ -56,7 +59,7 @@ function keepWhole(item: Element): void {
 
 type Layout = NonNullable<Source['directionLayout']>
 
-function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
+export function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
   if (!rule) return ''
   const { color, width, offset } = rule
   const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)

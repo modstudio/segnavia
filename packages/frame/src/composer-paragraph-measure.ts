@@ -147,7 +147,7 @@ export function appendMeasuredTokens(
     const element = node as Element
     if (element.matches('script,style,template,[data-segnavia-line]')) continue
     if (element.tagName === 'BR') tokens.push({ kind: 'forced', text: '', width: 0, node: element })
-    else if (!element.textContent) {
+    else if (!element.textContent || element.matches('[data-segnavia-paragraph-marker]')) {
       tokens.push({ kind: 'atomic', text: '', width: logicalExtent(element.getBoundingClientRect(), writingMode, 'inline'), node: element })
     } else appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
   }
