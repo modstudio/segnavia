@@ -210,7 +210,8 @@ test('keeps embedded paragraph function names after minification', async () => {
 
 test('classifies collapsible, non-breaking and zero-width spaces for line planning', () => {
   const classify = (text: string) => {
-    const node = { data: text, parentElement: { closest: () => null } } as Text
+    const node = { data: text, parentElement: {} } as Text
+    Object.defineProperty(node.parentElement, 'closest', { value: () => null })
     const doc = {
       createRange: () => ({ setStart: () => undefined, setEnd: () => undefined, getBoundingClientRect: () => ({ width: 5, height: 9 }) }),
     } as unknown as Document
@@ -295,7 +296,8 @@ test('sets the authored value on a reused variable paragraph', () => {
 })
 
 test('separates horizontal and sideways token widths in the measurement cache', () => {
-  const node = { data: 'a', parentElement: { closest: () => null } } as Text
+  const node = { data: 'a', parentElement: {} } as Text
+  Object.defineProperty(node.parentElement, 'closest', { value: () => null })
   const cache = new Map<string, number>()
   const doc = {
     createRange: () => ({ setStart: () => undefined, setEnd: () => undefined, getBoundingClientRect: () => ({ width: 3, height: 7 }) }),

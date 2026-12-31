@@ -157,15 +157,15 @@ test('cell text boxes reuse their pass range for every qualifying text node', ()
   let ranges = 0
   let selected: { rects: { top: number; bottom: number }[] } = { rects: [] }
   const nodes = [
-    { rects: [{ top: 12, bottom: 18 }], parentElement: { closest: () => null } },
+    { rects: [{ top: 12, bottom: 18 }], parentElement: {} },
     {
       rects: [
         { top: 22, bottom: 28 },
         { top: 32, bottom: 38 },
       ],
-      parentElement: { closest: () => null },
+      parentElement: {},
     },
-    { rects: [{ top: 42, bottom: 48 }], parentElement: { closest: () => null } },
+    { rects: [{ top: 42, bottom: 48 }], parentElement: {} },
   ]
   const iterator = nodes.values()
   const document = {
