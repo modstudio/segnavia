@@ -3,7 +3,7 @@ import { embedFunction, fitList, fittedSlotModes, parseCssLength, readSlotOverfl
 import { FIT_SEARCH_HELPER_FUNCTIONS, fitSearch, reduceFitGroups } from '@segnavia/layout'
 import { embeddedPathTextFunctions, isPathSlot } from './bridge-path-fit.ts'
 import { FIT_AXES, fitApplication, fitAxis, fitBounds, fitLimitEntry, fitMeasurements, fitValue } from './composer-fit-policy.ts'
-import { embeddedInkFunctions, fillTemplateRegions, inkExcess } from './composer-page-dom.ts'
+import { embeddedInkFunctions, fillTemplateRegions, inkExcess, templateForHolder, templateMatches } from './composer-page-dom.ts'
 import {
   blockSubject,
   type SourceGeometry,
@@ -87,8 +87,8 @@ export function templateFits(
   const temporary: StagedSource[] = []
   for (const template of Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-template]'))) {
     const name = template.getAttribute('data-segnavia-template') ?? ''
-    const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-templated-page]')).filter(
-      (held) => held.getAttribute('data-template') === name,
+    const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-templated-page]')).filter((held) =>
+      templateMatches(template, held),
     )
     for (const holder of holders) {
       const flow = holder.closest<HTMLElement>('[data-segnavia-flow]')
@@ -261,6 +261,8 @@ ${embeddedPathTextFunctions()}
 ${embedFunction('fitLimitEntry', fitLimitEntry)}
 ${embedFunction('fitList', fitList)}
 ${embedFunction('applyFitStyles', applyFitStyles)}
+${embedFunction('templateMatches', templateMatches)}
+${embedFunction('templateForHolder', templateForHolder)}
 ${embedFunction('fillTemplateRegions', fillTemplateRegions)}
 ${embeddedInkFunctions()}
 ${embedFunction('blockSubject', blockSubject)}

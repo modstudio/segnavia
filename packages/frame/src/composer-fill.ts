@@ -17,7 +17,7 @@ import {
   runFillStageOnce,
   truncatedRegion,
 } from './composer-fill-policy.ts'
-import { fillTemplateRegions, inkExcess } from './composer-page-dom.ts'
+import { fillTemplateRegions, inkExcess, templateMatches } from './composer-page-dom.ts'
 import { type SourceGeometry, templateStagingArea } from './composer-source-staging.ts'
 
 type FillGeometry = Pick<SourceGeometry, 'parents'>
@@ -135,8 +135,8 @@ function fillTemplateSourceRegions(
   const facts: PreflightRegion[] = []
   for (const template of Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-template]'))) {
     const templateName = template.getAttribute('data-segnavia-template') ?? ''
-    const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-templated-page]')).filter(
-      (holder) => holder.getAttribute('data-template') === templateName,
+    const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-templated-page]')).filter((holder) =>
+      templateMatches(template, holder),
     )
     for (const holder of holders) {
       for (const fact of fillTemplateHolder(root, template, holder, templateName, geometry, defaultDirection, defaultLang))

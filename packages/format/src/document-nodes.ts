@@ -37,6 +37,7 @@ export interface PartNode {
   title?: RunTextValue | undefined
   contentsLabel?: RunTextValue | undefined
   html?: string | undefined
+  styleSet?: string | undefined
   number?: z.infer<typeof StructureNumber> | undefined
   numbering?: z.infer<typeof PartNumbering> | undefined
   contents: boolean
@@ -98,6 +99,7 @@ const DivisionNodeSchema = closedObject(DivisionNodeFields)
 export const DivisionNode: z.ZodType<DivisionNode> = DivisionNodeSchema
 
 export const PartNodeFields = {
+  styleSet: z.string().optional(),
   type: z.literal('part'),
   id: z.string().optional(),
   name: z.string().min(1),

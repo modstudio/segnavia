@@ -291,6 +291,9 @@ export type PageGeometry = z.infer<typeof PageGeometry>
 
 const NamedRecord = <T extends z.ZodType>(value: T) => z.record(StyleName, value)
 
+export const StyleSets = NamedRecord(NamedRecord(closedObject({ ...TextStyleShape, kind: TextProperties.kind.optional() })))
+export type StyleSets = z.infer<typeof StyleSets>
+
 export const StyleSheet = closedObject({
   logo: BrandLogo.optional(),
   tokens: closedObject({

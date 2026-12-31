@@ -35,6 +35,7 @@ function nodeId(node: { id?: string | undefined; title?: RunText | undefined }, 
 function sectionFields(section: Extract<DocumentNode, { type: 'section' }>, path: Path) {
   return defined({
     id: nodeId(section, path),
+    styleSet: section.styleSet,
     title: section.title,
     contentsLabel: section.contentsLabel,
     subtitle: section.subtitle,
@@ -103,6 +104,7 @@ function partItem(part: Extract<DocumentNode, { type: 'part' }>, context: BookIt
   const { division, sourcePath, bookPath, sourcePaths, expanded } = context
   return defined({
     id: nodeId(part, bookPath),
+    styleSet: part.styleSet,
     name: part.name,
     title: part.title,
     contentsLabel: part.contentsLabel,

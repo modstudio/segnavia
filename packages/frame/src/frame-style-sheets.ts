@@ -5,6 +5,7 @@ import {
   type PreflightEntry,
   type PreflightProfile,
   Refusal,
+  type StyleSets,
   type StyleSheet,
 } from '@segnavia/format'
 import { type CssPreflightFinding, compileStyleSheet, DIRECTION_COLUMNS_CSS } from '@segnavia/html'
@@ -54,17 +55,18 @@ export function frameStyleSheets(
   document: StyleSheet | undefined,
   brand: StyleSheet | undefined,
   baseCss = '',
-  preflight?: { profile: PreflightProfile; entries: PreflightEntry[] },
+  options?: { profile?: PreflightProfile | undefined; entries?: PreflightEntry[] | undefined; styleSets?: StyleSets | undefined },
 ): string[] {
-  const findings: CssPreflightFinding[] | undefined = preflight ? [] : undefined
+  const { profile, entries, styleSets } = options ?? {}
+  const findings: CssPreflightFinding[] | undefined = profile && entries ? [] : undefined
   const compiled = compileStyleSheet({
     brand,
+    styleSets,
     document: document ?? {},
     baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}${baseCss}`,
     preflight: findings,
   })
   if (!compiled.ok) throw new StyleSheetRefusedError(compiled.refusal)
-  if (preflight && findings)
-    preflight.entries.push(...cssPreflightEntries(findings).filter((entry) => preflight.profile[entry.check] !== 'off'))
+  if (profile && entries && findings) entries.push(...cssPreflightEntries(findings).filter((entry) => profile[entry.check] !== 'off'))
   return compiled.sheets
 }

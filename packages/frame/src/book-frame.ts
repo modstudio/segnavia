@@ -53,7 +53,7 @@ export function bookFrame(
     nonce,
     dir: resolveDirection(view.dir, view.lang, view.title ?? ''),
     lang: view.lang,
-    sheets: frameStyleSheets(view.style, view.brand, css),
+    sheets: frameStyleSheets(view.style, view.brand, css, { styleSets: view.styleSets }),
     relayKeys: false,
     reportHeight: false,
     origins,

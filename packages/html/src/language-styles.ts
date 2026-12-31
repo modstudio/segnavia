@@ -3,39 +3,35 @@ import {
   DELIVERY_LABEL_ATTRIBUTE,
   type Direction,
   type Document,
-  flattenTextStyle,
   type MergedStyleSheet,
   mergeStyleSheets,
   resolveDirection,
+  type StyleSets,
   type StyleSheet,
   scriptDirection,
   scriptOfLanguage,
-  type TextStyle,
+  styleSetSheets,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, proseBoundaries, text } from './book/dom.ts'
 import { applyCharacterRules, characterRules } from './character-rules.ts'
 import { applyDecorations, paragraphDecorations } from './directions.ts'
 import { applyWordKeeps, wordKeeps } from './keep-last-words.ts'
-import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
+import { keepBracketPairs, type Language, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
+import { groupedNodes, type LanguageEntries, languageStyles } from './style-scopes.ts'
 import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
   settings?: Document['settings'] | undefined
   deliveries?: Document['deliveries']
   style?: StyleSheet | undefined
+  styleSets?: StyleSets | undefined
+  printedPages?: { styleSets?: StyleSets | undefined } | undefined
   brand?: StyleSheet | undefined
   lang?: string | undefined
   dir?: Direction | undefined
-}
-
-interface LanguageEntries {
-  kind: TextStyle['kind']
-  name: string
-  entries: Language[]
-  paired: boolean
 }
 
 const formatting = new Set('b strong i em u s sub sup small mark span'.split(' '))
@@ -203,18 +199,6 @@ function segment(scope: Element, style: LanguageEntries, entries: Language[], sc
   linkChildren(scope)
 }
 
-function languageStyles(sheet: MergedStyleSheet): Map<string, LanguageEntries> {
-  const result = new Map<string, LanguageEntries>()
-  const styles = sheet.textStyles
-  for (const [name, entry] of Object.entries(styles)) {
-    const style: TextStyle = flattenTextStyle(entry.value, (parent) => styles[parent]?.value)
-    if (!style.languages) continue
-    const entries = languageEntries(style)
-    if (entries.length) result.set(textStyleClass(name), { kind: style.kind, name, entries, paired: style.surroundingMarks === 'phrase' })
-  }
-  return result
-}
-
 function insideAuthoredLanguage(node: Element): boolean {
   let parent = node.parent
   while (parent && isTag(parent) && !headingTextBlock(parent) && parent.name !== 'html') {
@@ -279,45 +263,55 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
   return scopes
 }
 
-/** The settings each pass reads from the merged sheet, empty when the markup names no style. */
-function sheetPasses(html: string, source: Source) {
-  const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
-  const decorations = paragraphDecorations(merged)
-  if (!merged?.ok) return { decorations, styles: new Map<string, LanguageEntries>() }
-  const { sheet } = merged
+function applySheet(
+  nodes: Element[],
+  sheet: MergedStyleSheet,
+  source: Source,
+  context: { direction: Direction; documentLang: string | undefined },
+) {
   const boxes = textBoxes(sheet)
-  return { decorations, styles: languageStyles(sheet), boxes, rules: characterRules(sheet), keeps: wordKeeps(sheet) }
+  let changed = boxes.size > 0 && joinTextBoxes(nodes, boxes)
+  const scopes = findScopes(nodes, languageStyles(sheet))
+  for (const [node, scope] of scopes) {
+    applyLanguageStyle(node, scope, context, scopes)
+    changed = true
+  }
+  const rules = characterRules(sheet)
+  if (rules.size) changed = applyCharacterRules(nodes, rules) || changed
+  const decorations = paragraphDecorations({ ok: true, sheet })
+  if (decorations.size) changed = applyDecorations(nodes, decorations, source.settings ?? source) || changed
+  const keeps = wordKeeps(sheet)
+  if (keeps.size) changed = applyWordKeeps(nodes, keeps) || changed
+  return changed
 }
 
-/** What the merged sheet and the source ask of the markup; absent when there is nothing to do. */
-function textPasses(html: string, source: Source) {
-  const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  const passes = { ...sheetPasses(html, source), deliveries }
-  const { styles, boxes, rules, keeps, decorations } = passes
-  const sizes = [styles.size, boxes?.size, rules?.size, keeps?.size, decorations.size, deliveries?.length]
-  return sizes.some(Boolean) ? passes : undefined
+function applyTextStyles(nodes: Element[], source: Source, context: { direction: Direction; documentLang: string | undefined }) {
+  const styleSets = source.styleSets ?? source.printedPages?.styleSets
+  if (!styleSets) {
+    const merged = mergeStyleSheets(source.brand, source.style ?? {})
+    return merged.ok && applySheet(nodes, merged.sheet, source, context)
+  }
+  const sheets = styleSetSheets({ ...source, styleSets })
+  let changed = false
+  for (const [name, group] of groupedNodes(nodes)) {
+    const sheet = sheets.get(name)
+    if (sheet) changed = applySheet(group, sheet, source, context) || changed
+  }
+  return changed
 }
 
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  const passes = textPasses(html, source)
-  if (!passes) return html
-  const { styles, boxes, rules, keeps, deliveries, decorations } = passes
+  const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
+  const styled = html.includes(textStyleClass(''))
+  if (!styled && !deliveries?.length) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
   const documentLang = source.lang ?? root?.attribs['lang']
   const rootDir = root?.attribs['dir']?.toLowerCase()
   const direction = rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
-  let changed = boxes !== undefined && boxes.size > 0 && joinTextBoxes(nodes, boxes)
-  const scopes = findScopes(nodes, styles)
-  for (const [node, scope] of scopes) {
-    applyLanguageStyle(node, scope, { direction, documentLang }, scopes)
-    changed = true
-  }
-  if (rules?.size && applyCharacterRules(nodes, rules)) changed = true
-  if (decorations.size) changed = applyDecorations(nodes, decorations, source.settings ?? source) || changed
+  let changed = styled && applyTextStyles(nodes, source, { direction, documentLang })
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
-  if (keeps?.size && applyWordKeeps(nodes, keeps)) changed = true
   return changed ? serialize(document) : html
 }

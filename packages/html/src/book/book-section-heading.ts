@@ -3,7 +3,7 @@ import type { BookHeading } from './types.ts'
 
 /** A section's own entry in the contents and outline: none where its label is blank. */
 export function sectionHeading(
-  entry: { title: RunText; contentsLabel?: RunText; subtitle?: RunText },
+  entry: { title: RunText; contentsLabel?: RunText | undefined; subtitle?: RunText | undefined },
   id: string,
   number?: string,
 ): BookHeading[] {

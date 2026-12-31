@@ -7,9 +7,11 @@ import type { NumberSystem } from './numbering.ts'
 import { sectionNumberingIssues } from './section-numbering-policy.ts'
 import { sectionOpensIssues } from './section-opens-policy.ts'
 import { structureNumberingIssues } from './structure-numbering-policy.ts'
+import { refineBookStyleSets, type StyleSetSource } from './style-sets.ts'
 import { plainText } from './text-run.ts'
 
-type ResolvedBookValue = Parameters<typeof structuralBookIssues>[0] &
+type ResolvedBookValue = StyleSetSource &
+  Parameters<typeof structuralBookIssues>[0] &
   Parameters<typeof refineParentPageGeometry>[0] &
   Parameters<typeof bookParentIssues>[0] &
   Parameters<typeof structureNumberingIssues>[0] & {
@@ -22,6 +24,7 @@ type ResolvedBookValue = Parameters<typeof structuralBookIssues>[0] &
 
 export function refineBookPolicies(book: ResolvedBookValue, ctx: z.RefinementCtx): void {
   for (const issue of structuralBookIssues(book)) ctx.addIssue({ code: 'custom', ...issue })
+  refineBookStyleSets(book, ctx)
   const sections = bookSections(book)
   const geometryByPath = new Map(sections.map((section) => [section.path.join('.'), sectionPageGeometry(book, section)]))
   refineNamedPageGeometries(book, ctx)

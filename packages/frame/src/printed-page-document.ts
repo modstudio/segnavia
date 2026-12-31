@@ -226,12 +226,11 @@ export function buildPrintedPageValueDocument(
   const geometryConfig = printedGeometryConfig(geometries, page.print)
   const baseCss = printedPageBaseCss(page, geometryConfig.pageRules, geometries, options.baseCss)
   const preflightSeed = [...(options.preflightSeed ?? [])]
-  const sheets = frameStyleSheets(
-    page.style,
-    page.brand,
-    baseCss,
-    options.profile && preflightEnabled(options.profile) ? { profile: options.profile, entries: preflightSeed } : undefined,
-  )
+  const sheets = frameStyleSheets(page.style, page.brand, baseCss, {
+    profile: options.profile && preflightEnabled(options.profile) ? options.profile : undefined,
+    entries: preflightSeed,
+    styleSets: page.printedPages.styleSets,
+  })
   const config = {
     direction,
     dir: page.dir,

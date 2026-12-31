@@ -50,6 +50,18 @@ function node(value: JsonObject, type: string): JsonObject {
   return object(found)
 }
 
+const otherKinds = DOCUMENT_KINDS.filter((kind) => kind !== 'book' && kind !== 'printed' && nodeTypes(branch(kind)).includes('section'))
+
+test('styleSet is available on book parts and sections and printed sections', () => {
+  for (const kind of ['book', 'printed'] as const) {
+    expect(properties(node(branch(kind), 'section'))['styleSet']).toMatchObject({ type: 'string' })
+  }
+  expect(properties(node(branch('book'), 'part'))['styleSet']).toMatchObject({ type: 'string' })
+  for (const kind of otherKinds) {
+    expect(properties(node(branch(kind), 'section'))['styleSet']).toBeUndefined()
+  }
+})
+
 function nodeTypes(value: JsonObject): string[] {
   return childNodeBranches(value).map((candidate) => {
     const type = object(properties(candidate)['type'])['const']

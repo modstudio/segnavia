@@ -34,6 +34,7 @@ function refinePage({ node, path, kind, profile, ctx }: PageRefinement): void {
 }
 
 export const PROFILED_SECTION_FIELDS = [
+  'styleSet',
   'opener',
   'title',
   'contentsLabel',

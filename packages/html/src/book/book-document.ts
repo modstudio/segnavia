@@ -23,7 +23,7 @@ import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
 import { notesGalleys, targetLinks, variableSetPoints, withBlankPages } from './book-document-nodes.ts'
 import { bookDocumentCss, bookFlowPageGeometry, columnIssues, markBlockPositions, resolveBookBuild } from './book-flow.ts'
-import { selectedFlowRoots } from './book-flow-selection.ts'
+import { galleyTemplates, selectedFlowRoots } from './book-flow-selection.ts'
 import {
   authoredSection,
   authoredSectionAttributeIssues,
@@ -35,7 +35,6 @@ import {
   sectionNode,
   templatedSection,
   templatedSectionIssues,
-  templateHolders,
   templateRegionIssues,
 } from './book-held.ts'
 import { duplicateIdIssues, pageReferenceIssues, reservedIdIssues, sectionName } from './book-issues.ts'
@@ -380,11 +379,7 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const { notes, sections, headings, issues } = build
   insertCollectedSections(book, build)
   const noteGalleys = notesGalleys(book.notes, notes.pageParagraphs)
-  const holders =
-    requestedBuild === 'galley'
-      ? templateHolders(book.templates.map((template) => ({ ...template, parentRules: template.parentRules ?? book.parentRules })))
-      : []
-  removeAuthoredContentsPageReferenceMarkers([...sections.map((section) => section.node), ...noteGalleys, ...holders])
+  removeAuthoredContentsPageReferenceMarkers([...sections.map((section) => section.node), ...noteGalleys])
   if (contents) addContents(book, contents, headings, options)
   const scopes = [
     ...sections.map((section) => ({ owner: sectionName(section.info), roots: [section.node] })),
@@ -403,6 +398,7 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
   const visibleRoots = selectedFlowRoots(visible, options.flowIds)
+  const holders = requestedBuild === 'galley' ? galleyTemplates(book, visibleRoots) : []
   const document = parse('') as Document
   document.children =
     requestedBuild === 'galley'

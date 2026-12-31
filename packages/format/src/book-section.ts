@@ -50,6 +50,7 @@ export const ContentsLabel = runTextField('contentsLabel', { emptyString: 'refus
 export const Subtitle = runTextField('subtitle', { emptyString: 'refused' })
 
 const sectionFields = {
+  styleSet: z.string().optional(),
   id: z.string(),
   title: Title.optional(),
   contentsLabel: ContentsLabel.optional(),
@@ -71,6 +72,7 @@ const sectionFields = {
 }
 
 const partFields = {
+  styleSet: z.string().optional(),
   id: z.string(),
   name: z.string().regex(REGION_NAME, 'a part name must be an HTML name token'),
   title: Title.optional(),
@@ -168,6 +170,7 @@ export type BookDivision = 'front' | 'body' | 'end'
 interface BookSectionLocation {
   ancestry: {
     name: string
+    styleSet?: string | undefined
     title?: RunTextValue
     id: string
     number?: z.infer<typeof StructureNumber>
@@ -216,7 +219,10 @@ export function bookSections(book: BookDivisions): BookSectionEntry[] {
         entry.children,
         division,
         [...path, 'children'],
-        [...ancestry, defined({ name: entry.name, title: entry.title, id, number: entry.number, numbering: entry.numbering })],
+        [
+          ...ancestry,
+          defined({ name: entry.name, styleSet: entry.styleSet, title: entry.title, id, number: entry.number, numbering: entry.numbering }),
+        ],
       )
     })
   }

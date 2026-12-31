@@ -1,7 +1,18 @@
-import type { BookPage, BookSectionEntry } from './book.ts'
-import { sheetMm } from './paper.ts'
+import { z } from 'zod'
+import type { BookSectionEntry } from './book.ts'
+import { closedObject } from './closed-object.ts'
+import { RequiredLogicalMargin } from './margins.ts'
+import { Orientation, Paper, sheetMm } from './paper.ts'
 import { bookParents, type ParentPage, resolveParentPages } from './printed-pages.ts'
 import type { PageGeometry, StyleSheet } from './style-sheet.ts'
+
+export const BookPage = closedObject({
+  paper: Paper,
+  orientation: Orientation.default('portrait'),
+  margin: RequiredLogicalMargin,
+  columnGap: z.number().nonnegative().default(4),
+})
+export type BookPage = z.infer<typeof BookPage>
 
 export interface ResolvedBookPageGeometry {
   name?: string
