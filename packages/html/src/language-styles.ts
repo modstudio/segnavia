@@ -13,7 +13,7 @@ import {
   type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
-import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { element, headingTextBlock, linkChildren, proseBoundaries, text } from './book/dom.ts'
 import { applyCharacterRules, characterRules } from './character-rules.ts'
 import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
@@ -35,10 +35,6 @@ interface LanguageEntries {
   entries: Language[]
   paired: boolean
 }
-
-const boundaries = new Set(
-  'br wbr img svg math audio video canvas iframe object embed input select textarea button picture script style template title'.split(' '),
-)
 
 const formatting = new Set('b strong i em u s sub sup small mark span'.split(' '))
 
@@ -180,7 +176,7 @@ function applyLanguageStyle(
 
 function prepareChildren(scope: Element, style: LanguageEntries, entries: Language[], scopes: Scopes): void {
   for (const node of scope.children) {
-    if (!isTag(node) || scopes.has(node) || headingTextBlock(node) || boundaries.has(node.name)) continue
+    if (!isTag(node) || scopes.has(node) || headingTextBlock(node) || proseBoundaries.has(node.name)) continue
     if (node.attribs['lang'] !== undefined) labelAuthored(node, style, scopes)
     else if (!canSplit(node, scopes)) segment(node, style, entries, scopes)
     else prepareChildren(node, style, entries, scopes)
@@ -275,7 +271,7 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
     const classes = node.attribs['class']?.split(/\s+/) ?? []
     const isBlock = headingTextBlock(node)
     const style = classes.map((name) => styles.get(name)).find((entry) => entry && (entry.kind === 'character' || isBlock))
-    if (!style || boundaries.has(node.name)) continue
+    if (!style || proseBoundaries.has(node.name)) continue
     scopes.set(node, { style, isBlock })
   }
   return scopes

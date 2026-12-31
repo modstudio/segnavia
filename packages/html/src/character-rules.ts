@@ -1,7 +1,7 @@
-import { flattenTextStyle, type MergedStyleSheet, type TextStyle } from '@segnavia/format'
+import { flattenTextStyle, type MergedStyleSheet, TEXT_STYLE_PROPERTIES, type TextStyle } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
-import { element, headingTextBlock, hiddenHeadingNode, linkChildren, text } from './book/dom.ts'
-import { languageAttribute, textStyleClass } from './style-names.ts'
+import { element, headingTextBlock, hiddenHeadingNode, linkChildren, proseBoundaries, text } from './book/dom.ts'
+import { textStyleClass } from './style-names.ts'
 
 interface Range {
   start: number
@@ -49,10 +49,13 @@ function nestedRanges(value: string, rules: TextStyle['nestedStyles']): Range[] 
 function excluded(node: Element): boolean {
   return (
     hiddenHeadingNode(node) ||
-    headingTextBlock(node) ||
     node.attribs['data-segnavia-line-note'] !== undefined ||
     (node.attribs['class']?.split(/\s+/).includes('segnavia-note-ref') ?? false)
   )
+}
+
+function boundary(node: Element): boolean {
+  return proseBoundaries.has(node.name) || headingTextBlock(node)
 }
 
 function content(nodes: ChildNode[]): string {
@@ -60,96 +63,89 @@ function content(nodes: ChildNode[]): string {
   for (const node of nodes) {
     if (isText(node)) value += node.data
     else if (isTag(node) && !excluded(node)) {
-      value += node.name === 'br' || node.name === 'wbr' ? '\u200b' : content(node.children)
+      value += boundary(node) ? '\u200b' : content(node.children)
     }
   }
   return value
 }
 
-interface Piece {
-  range: Range | undefined
-  nodes: ChildNode[]
-}
-
-function append(pieces: Piece[], range: Range | undefined, node: ChildNode): void {
-  const previous = pieces.at(-1)
-  if (previous && previous.range === range) previous.nodes.push(node)
-  else pieces.push({ range, nodes: [node] })
-}
-
-function wrap(pieces: Piece[], generated: Set<Element>): ChildNode[] {
-  return pieces.flatMap(({ range, nodes }) => {
-    if (!range) return nodes
-    const span = element('span', { class: textStyleClass(range.style) }, nodes)
-    generated.add(span)
-    return [span]
-  })
-}
-
 interface Cursor {
   generated: Set<Element>
+  styles: Map<string, TextStyle>
   ranges: Range[]
   index: number
   offset: number
 }
 
-function splitText(value: string, pieces: Piece[], cursor: Cursor): void {
+const inherited = Object.entries(TEXT_STYLE_PROPERTIES).filter(
+  ([key, fact]) => fact.kinds.some((kind) => kind === 'character') && !['border', 'padding', 'shading'].includes(key),
+)
+
+function authoredProperties(node: Element, cursor: Cursor, parent: Set<string>): Set<string> {
+  if (cursor.generated.has(node)) return parent
+  const properties = new Set(parent)
+  const inline = node.attribs['style']?.matchAll(/(?:^|;)\s*([\w-]+)\s*:/g) ?? []
+  for (const declaration of inline) properties.add(declaration[1]?.toLowerCase() ?? '')
+  const classes = node.attribs['class']?.split(/\s+/) ?? []
+  for (const name of classes) {
+    const style = cursor.styles.get(name)
+    if (!style) continue
+    for (const [key, fact] of inherited) {
+      if (Reflect.get(style, key) !== undefined) properties.add(fact.cssProperty)
+    }
+  }
+  return properties
+}
+
+function wrapRange(node: ChildNode, range: Range, cursor: Cursor, authored: Set<string>): Element {
+  const name = textStyleClass(range.style)
+  const style = cursor.styles.get(name)
+  const overrides = inherited
+    .filter(([key, fact]) => authored.has(fact.cssProperty) && style && Reflect.get(style, key) !== undefined)
+    .map(([, fact]) => fact.cssProperty + ':inherit')
+  const span = element('span', { class: name }, [node])
+  if (overrides.length) span.attribs['style'] = overrides.join(';')
+  cursor.generated.add(span)
+  return span
+}
+
+function splitText(value: string, cursor: Cursor, authored: Set<string>): ChildNode[] {
+  const nodes: ChildNode[] = []
   const start = cursor.offset
   const limit = start + value.length
   while (cursor.offset < limit) {
     const range = cursor.ranges[cursor.index]
+    if (range && range.end <= cursor.offset) {
+      cursor.index++
+      continue
+    }
     const active = range && range.start <= cursor.offset ? range : undefined
     const end = Math.min(limit, active?.end ?? range?.start ?? limit)
-    append(pieces, active, text(value.slice(cursor.offset - start, end - start)))
+    const part = text(value.slice(cursor.offset - start, end - start))
+    nodes.push(active ? wrapRange(part, active, cursor, authored) : part)
     cursor.offset = end
     if (end === range?.end) cursor.index++
   }
+  return nodes
 }
 
-function splitInline(node: Element, pieces: Piece[], cursor: Cursor): void {
-  const children = split(node.children, cursor)
-  const only = children[0]
-  const outer = node.attribs[languageAttribute] !== undefined || cursor.generated.has(node)
-  if (only && children.length === 1 && !outer) {
-    append(pieces, only.range, node)
-    return
-  }
-  if (outer || node.attribs['id'] !== undefined || node.name === 'a') {
-    node.children = wrap(children, cursor.generated)
-    append(pieces, undefined, node)
-    return
-  }
-  for (const child of children) {
-    append(pieces, child.range, element(node.name, { ...node.attribs }, child.nodes))
-  }
-}
-
-function split(nodes: ChildNode[], cursor: Cursor): Piece[] {
-  const pieces: Piece[] = []
-  for (const node of nodes) {
-    if (isText(node)) splitText(node.data, pieces, cursor)
-    else if (isTag(node) && !excluded(node) && node.children.length) splitInline(node, pieces, cursor)
-    else {
-      const range = cursor.ranges[cursor.index]
-      const inside = range && range.start < cursor.offset && cursor.offset < range.end
-      if (isTag(node) && (node.name === 'br' || node.name === 'wbr')) cursor.offset++
-      append(pieces, inside ? range : undefined, node)
+function applyRanges(node: Element, cursor: Cursor, authored: Set<string>): void {
+  node.children = node.children.flatMap((child): ChildNode[] => {
+    if (isText(child)) return splitText(child.data, cursor, authored)
+    if (isTag(child) && !excluded(child)) {
+      if (boundary(child)) cursor.offset++
+      else applyRanges(child, cursor, authoredProperties(child, cursor, authored))
     }
-  }
-  return pieces
-}
-
-function applyRanges(block: Element, ranges: Range[], generated: Set<Element>): void {
-  if (!ranges.length) return
-  block.children = wrap(split(block.children, { ranges, index: 0, offset: 0, generated }), generated)
-  linkChildren(block)
+    return [child]
+  })
+  linkChildren(node)
 }
 
 export function characterRules(sheet: MergedStyleSheet): Map<string, TextStyle> {
   const styles = new Map<string, TextStyle>()
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
-    if (style.nestedStyles?.length || style.digitStyle !== undefined) styles.set(textStyleClass(name), style)
+    if (style.kind === 'character' || style.nestedStyles?.length || style.digitStyle) styles.set(textStyleClass(name), style)
   }
   return styles
 }
@@ -162,16 +158,17 @@ function digitRanges(value: string, style: string | undefined): Range[] {
 export function applyCharacterRules(nodes: Element[], styles: Map<string, TextStyle>): boolean {
   let changed = false
   for (const block of nodes) {
-    if (!headingTextBlock(block)) continue
+    if (!headingTextBlock(block) || proseBoundaries.has(block.name)) continue
     const classes = block.attribs['class']?.split(/\s+/) ?? []
-    const style = classes.map((name) => styles.get(name)).find(Boolean)
-    if (!style) continue
+    const style = classes.map((name) => styles.get(name)).find((entry) => entry?.kind === 'paragraph')
+    if (!style || (!style.nestedStyles?.length && !style.digitStyle)) continue
     const value = content(block.children)
     const nested = nestedRanges(value, style.nestedStyles)
     const digits = digitRanges(value, style.digitStyle)
     const generated = new Set<Element>()
-    applyRanges(block, nested, generated)
-    applyRanges(block, digits, generated)
+    for (const ranges of [nested, digits]) {
+      if (ranges.length) applyRanges(block, { ranges, generated, styles, index: 0, offset: 0 }, new Set())
+    }
     if (nested.length || digits.length) changed = true
   }
   return changed
