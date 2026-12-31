@@ -47,3 +47,13 @@ test('keeps alignment as CSS when an inheriting descendant resolves it different
   expect(split.get('centred')?.textStyle.textAlign).toBe('center')
   expect(split.get('own')?.textStyle.textAlign).toBe('start')
 })
+
+test('imports justified last-line settings as paragraph style fields', () => {
+  for (const alignment of ['start', 'center', 'end', 'justify'] as const) {
+    const split = splitStyles([facts('body', undefined, ['Justification'], ['text-align:justify', `text-align-last:${alignment}`])])
+    expect(split.get('body')).toEqual({
+      textStyle: { kind: 'paragraph', textAlign: 'justify', textAlignLast: alignment },
+      css: [],
+    })
+  }
+})

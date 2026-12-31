@@ -98,10 +98,11 @@ export function paragraphLineNodes(
   lines: readonly ParagraphLine[],
   doc: Document,
   direction: string,
-  attributes: { identity: string; continuation: string; variableValue: string },
+  attributes: { identity: string; continuation: string; variableValue: string; textAlignLast?: string },
   range: Range,
 ): HTMLElement[] {
   const { identity: identityAttribute, continuation: continuationAttribute, variableValue: variableValueAttribute } = attributes
+  const { textAlignLast = 'auto' } = attributes
   const clearIdentities = markCompositionIdentities(paragraph, identityAttribute, variableValueAttribute)
   const fragments = lines.map((line) => lineFragment(tokens, line, { doc, range, paragraph }))
   clearIdentities()
@@ -112,11 +113,15 @@ export function paragraphLineNodes(
     span.setAttribute('data-segnavia-line', '')
     span.dir = direction
     const fillsMeasure = index < lines.length - 1 && !line.forced
+    // As in CSS, a line ended by a forced break counts as a last line.
+    const endsText = index === lines.length - 1 || line.forced
+    const alignment = endsText && textAlignLast !== 'auto' ? textAlignLast : 'start'
     span.style.cssText = [
       'display:block',
       'text-wrap-mode:nowrap',
-      `text-align:${fillsMeasure ? 'justify' : 'start'}`,
-      ...(fillsMeasure ? ['text-align-last:justify', `word-spacing:${line.wordSpacing}px`] : []),
+      `text-align:${fillsMeasure ? 'justify' : alignment}`,
+      `text-align-last:${fillsMeasure ? 'justify' : alignment}`,
+      ...(fillsMeasure ? [`word-spacing:${String(line.wordSpacing)}px`] : []),
       ...(index > 0 ? ['text-indent:0'] : []),
     ].join(';')
     const fragment = fragments[index]

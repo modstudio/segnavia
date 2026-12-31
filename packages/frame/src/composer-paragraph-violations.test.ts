@@ -55,13 +55,15 @@ function fakeDocument(): Document {
   } as unknown as Document
 }
 
+const lastLineAlignments = new WeakMap<Element, string>()
+
 function compose(
   paragraphs: Element[],
   composedParagraphs: WeakMap<Element, { children: Node[]; inlineSize: number }>,
   violations: Map<Element, { spacing: typeof spacing; violation: { line: number; ratio: number; wordSpacingPercent: number } }>,
   linesFor: (measure: number) => ParagraphLine[],
 ): void {
-  const style = {
+  const base = {
     textAlign: 'justify',
     unicodeBidi: 'normal',
     direction: 'ltr',
@@ -73,12 +75,12 @@ function compose(
     fontVariationSettings: 'normal',
     letterSpacing: 'normal',
     textTransform: 'none',
-  } as CSSStyleDeclaration
+  }
   const doc = fakeDocument()
   composeParagraphs(
     { querySelectorAll: () => paragraphs } as unknown as ParentNode,
     doc,
-    () => style,
+    (element) => ({ ...base, textAlignLast: lastLineAlignments.get(element) ?? 'auto' }) as CSSStyleDeclaration,
     composedParagraphs,
     () => ({ composer: 'paragraph', hyphenate: false, wordSpacing: spacing }),
     (_tokens, settings) => linesFor(settings.measure),
@@ -165,4 +167,18 @@ test.each([
     throw new Error('generated label width is outside the text tokens')
   })
   expect(composed.has(held)).toBe(false)
+})
+
+test('composeParagraphs does not reuse lines across last-line alignments', () => {
+  const width = () => 40
+  const centered = paragraph('aa', width)
+  const plain = paragraph('aa', width)
+  let planned = 0
+  const lines = (): ParagraphLine[] => {
+    planned++
+    return [{ start: 0, end: 2, wordSpacing: 0, ratio: 0, hyphen: false, forced: false }]
+  }
+  lastLineAlignments.set(centered, 'center')
+  compose([centered, plain], new WeakMap(), new Map(), lines)
+  expect(planned).toBe(2)
 })

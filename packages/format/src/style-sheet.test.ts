@@ -48,6 +48,7 @@ describe('StyleSheet', () => {
     ).toBe(true)
 
     for (const [property, value] of [
+      ['textAlignLast', 'left'],
       ['composer', 'unknown'],
       ['wordSpacing', { minimum: 101, desired: 100, maximum: 120 }],
       ['wordSpacing', { minimum: -1, desired: 100, maximum: 120 }],
@@ -60,8 +61,9 @@ describe('StyleSheet', () => {
       expect(message).toMatch(new RegExp(`"textStyles"[\\s\\S]*"body"[\\s\\S]*"${property}"`))
     }
 
-    for (const property of ['composer', 'wordSpacing', 'hyphenate'] as const) {
+    for (const property of ['textAlignLast', 'composer', 'wordSpacing', 'hyphenate'] as const) {
       const values = {
+        textAlignLast: 'center',
         composer: 'paragraph',
         wordSpacing: { minimum: 80, desired: 100, maximum: 133 },
         hyphenate: true,
