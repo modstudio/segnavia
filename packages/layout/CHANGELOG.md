@@ -1,5 +1,17 @@
 # @segnavia/layout
 
+## 0.80.0
+
+### Minor Changes
+
+- b35b927: Print every chunk of `bookPdf(book, { chunks: 'parts' })` from one composed tab, and measure print overflow inside the page. Remove `replayPlanSlice` and `PlanSlice` from layout, the book build's `flowIds` from html, and the paginated book document's page range, `sliceName`, `pageTargets` and `flowPixelPhases` from frame. Raise the cover and image drawing versions.
+
+### Patch Changes
+
+- Updated dependencies [3d780c1]
+- Updated dependencies [b35b927]
+  - @segnavia/format@0.80.0
+
 ## 0.79.0
 
 ### Patch Changes

@@ -1,5 +1,15 @@
 # @segnavia/html-editor
 
+## 0.80.0
+
+### Patch Changes
+
+- Updated dependencies [3d780c1]
+- Updated dependencies [b35b927]
+  - @segnavia/format@0.80.0
+  - @segnavia/html@0.80.0
+  - @segnavia/frame@0.80.0
+
 ## 0.79.0
 
 ### Patch Changes
