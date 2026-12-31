@@ -4,12 +4,13 @@ import { appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './co
 
 function measuringParagraph(authoredStyle: string | null) {
   const styles = new Map<object, string | null>()
-  const text = { nodeType: 3, data: 'a a', parentElement: {} }
+  const text = { nodeType: 3, data: 'a a', parentElement: { closest: () => null } }
   const span = {
     nodeType: 1,
     childNodes: [text],
     textContent: text.data,
     tagName: 'SPAN',
+    closest: () => null,
     matches: () => false,
     querySelectorAll: () => [],
     getAttribute(name: string) {
@@ -86,7 +87,7 @@ test('defines the shared unbroken measurement helper in the paragraph composer',
 })
 
 test('measures each collapsible space without reusing its cached width', () => {
-  const node = { data: ' a ', parentElement: {} }
+  const node = { data: ' a ', parentElement: { closest: () => null } }
   const widths = [0, 3, 3]
   let start = 0
   const range = {
@@ -105,4 +106,26 @@ test('measures each collapsible space without reusing its cached width', () => {
     { text: ' ', width: 3 },
   ])
   expect([...cache.keys()]).not.toContainEqual(expect.stringMatching(/\| $/))
+})
+
+test('caches authored graphemes separately for small caps and language-sensitive uppercase', () => {
+  const cache = new Map<string, number>()
+  let measurements = 0
+  const range = {
+    setStart: () => undefined,
+    setEnd: () => undefined,
+    getBoundingClientRect: () => ({ width: ++measurements, height: 10 }),
+  }
+  const measure = (lang: string, textTransform: string, fontVariantCaps: string) => {
+    const node = { data: 'i', parentElement: { closest: () => ({ getAttribute: () => lang }) } }
+    const tokens: unknown[] = []
+    const style = () => ({ ...styleFor(), textTransform, fontVariantCaps })
+    Reflect.apply(appendTextTokens, undefined, [node, tokens, cache, style, 'horizontal-tb', range])
+    return tokens
+  }
+  expect(measure('en', 'none', 'normal')).toMatchObject([{ text: 'i', width: 1 }])
+  expect(measure('en', 'none', 'small-caps')).toMatchObject([{ text: 'i', width: 2 }])
+  expect(measure('en', 'uppercase', 'normal')).toMatchObject([{ text: 'i', width: 3 }])
+  expect(measure('tr', 'uppercase', 'normal')).toMatchObject([{ text: 'i', width: 4 }])
+  expect(measure('en', 'none', 'small-caps')).toMatchObject([{ text: 'i', width: 2 }])
 })

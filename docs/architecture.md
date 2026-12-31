@@ -1668,6 +1668,13 @@ direction:
   determines direction when possible. With neither, the first strong letter
   determines direction. HTML preparation writes the language direction or
   `dir="auto"` on the block.
+- **Capitalization** on paragraph and character styles uses `textTransform` (`none` or
+  `uppercase`) and `fontVariantCaps` (`normal` or `small-caps`). Each property
+  inherits independently through `basedOn`. Browser views and print apply CSS
+  to the authored text. The paragraph composer measures browser ranges along
+  the inline axis and keys widths by the computed settings and language.
+  IDML AllCaps, SmallCaps and Normal each set both properties so a change
+  of mode resets the previous one.
 - **Multilingual paragraphs** take direction from the block's `dir`, then its
   `lang`, then the document's declared direction or language, falling back to
   left to right. A paragraph or character style opts in with `languages`, a map of language

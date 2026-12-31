@@ -18,7 +18,7 @@ test('returns a fitting line without invoking hyphenation or the breaker', () =>
 })
 test('measures a hyphen once for paragraphs with the same measured style', () => {
   let appended = 0
-  const paragraph = { nodeType: 1, append: () => appended++ } as unknown as Element
+  const paragraph = { nodeType: 1, closest: () => null, append: () => appended++ } as unknown as Element
   const marker = {
     style: { cssText: '' },
     textContent: '',
@@ -43,7 +43,7 @@ test('measures a hyphen once for paragraphs with the same measured style', () =>
 
 test('text measurement reuses its pass range without creating another', () => {
   let ranges = 0
-  const node = { data: 'abab', parentElement: {}, ownerDocument: { createRange: () => ranges++ } }
+  const node = { data: 'abab', parentElement: { closest: () => null }, ownerDocument: { createRange: () => ranges++ } }
   let start = 0
   let end = 0
   const range = {
@@ -157,15 +157,15 @@ test('cell text boxes reuse their pass range for every qualifying text node', ()
   let ranges = 0
   let selected: { rects: { top: number; bottom: number }[] } = { rects: [] }
   const nodes = [
-    { rects: [{ top: 12, bottom: 18 }], parentElement: {} },
+    { rects: [{ top: 12, bottom: 18 }], parentElement: { closest: () => null } },
     {
       rects: [
         { top: 22, bottom: 28 },
         { top: 32, bottom: 38 },
       ],
-      parentElement: {},
+      parentElement: { closest: () => null },
     },
-    { rects: [{ top: 42, bottom: 48 }], parentElement: {} },
+    { rects: [{ top: 42, bottom: 48 }], parentElement: { closest: () => null } },
   ]
   const iterator = nodes.values()
   const document = {

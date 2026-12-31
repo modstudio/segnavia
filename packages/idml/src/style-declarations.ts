@@ -30,8 +30,13 @@ function hasCssMapping(names: Set<string>, css: string): boolean {
 }
 
 function textDeclarations(values: Record<string, string>, mapped: Set<string>, output: string[]): void {
-  if (mapped.has('Capitalization') && values['Capitalization'] === 'SmallCaps') output.push('font-variant-caps:small-caps')
-  if (mapped.has('Capitalization') && values['Capitalization'] === 'AllCaps') output.push('text-transform:uppercase')
+  const capitalization = values['Capitalization']
+  if (mapped.has('Capitalization') && (capitalization === 'AllCaps' || capitalization === 'SmallCaps' || capitalization === 'Normal')) {
+    output.push(
+      capitalization === 'AllCaps' ? 'text-transform:uppercase' : 'text-transform:none',
+      capitalization === 'SmallCaps' ? 'font-variant-caps:small-caps' : 'font-variant-caps:normal',
+    )
+  }
   if (mapped.has('Underline') && (values['Underline'] === 'true' || values['Underline'] === 'Underline'))
     output.push('text-decoration-line:underline')
 }
