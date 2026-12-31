@@ -14,7 +14,7 @@ import {
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
-import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
+import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
 
@@ -94,52 +94,6 @@ function collect(nodes: ChildNode[], chars: string[], scopes: Scopes): void {
 }
 
 type Phrase = ReturnType<typeof phraseLabels>[number]
-
-const brackets = new Map([
-  ['(', ')'],
-  ['[', ']'],
-  ['{', '}'],
-  ['⟨', '⟩'],
-  ['«', '»'],
-])
-const closingBrackets = new Set(brackets.values())
-
-function extendToBracket(chars: string[], labels: Phrase[], inside: number, outside: number): void {
-  const phrase = labels[inside]
-  if (!phrase || labels[outside]) return
-  const before = outside < phrase.start
-  const gapStart = before ? outside + 1 : phrase.end
-  const gapEnd = before ? phrase.start : outside
-  for (let index = gapStart; index < gapEnd; index++) {
-    const char = chars[index]
-    if (!char || brackets.has(char) || closingBrackets.has(char) || !/^[\p{P}\s]$/u.test(char)) return
-  }
-  if (before) {
-    labels.fill(phrase, outside, phrase.start)
-    phrase.start = outside
-  } else {
-    labels.fill(phrase, phrase.end, outside + 1)
-    phrase.end = outside + 1
-  }
-}
-
-function keepBracketPairs(chars: string[], labels: Phrase[]): void {
-  const openings = new Map<string, number[]>()
-  for (const [index, char] of chars.entries()) {
-    if (!char) openings.clear()
-    const closing = brackets.get(char)
-    if (closing) {
-      const stack = openings.get(closing) ?? []
-      stack.push(index)
-      openings.set(closing, stack)
-    }
-    const opening = openings.get(char)?.pop()
-    if (opening === undefined) continue
-    extendToBracket(chars, labels, opening, index)
-    extendToBracket(chars, labels, index, opening)
-  }
-}
-
 interface Piece {
   phrase: Phrase
   nodes: ChildNode[]
