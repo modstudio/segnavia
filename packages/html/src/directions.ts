@@ -174,7 +174,7 @@ export function paragraphDecorations(merged: MergeStyleSheetsResult | undefined)
   if (!merged?.ok) return styles
   const { sheet } = merged
   const entries = Object.entries(sheet.textStyles)
-  if (!entries.some(([, { value }]) => value.marker ?? value.ruleAbove ?? value.ruleBelow)) return styles
+  if (!entries.some(([, { value }]) => value.ruleAbove ?? value.ruleBelow ?? value.marker)) return styles
   for (const origin of ['brand', 'document']) {
     for (const [name, entry] of entries) {
       if (entry.origin !== origin || entry.value.kind !== 'paragraph') continue
@@ -231,7 +231,7 @@ function decorateParagraph(node: Element, styles: Map<string, TextStyle>, settin
     if (ruleBelow) wrapper.children.push(rule('end', ruleBelow))
     linkChildren(wrapper)
   }
-  return Boolean(marker ?? ruleAbove ?? ruleBelow)
+  return Boolean(ruleAbove ?? ruleBelow ?? marker)
 }
 
 export function applyDecorations(

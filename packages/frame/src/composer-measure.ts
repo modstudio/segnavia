@@ -92,6 +92,7 @@ export function decorationBoxTop(candidate: Element, top: number, origin: number
 // A paragraph rule paints the outer edge of its wrapper. Measure that
 // edge against the wrapper's lines, never as a separate breakable line.
 export function decorationRect(candidate: Element): DOMRect {
+  if (!candidate.parentElement) return candidate.getBoundingClientRect()
   const wrapper = candidate.closest('[data-segnavia-paragraph-rule]')?.parentElement
   return (wrapper ?? candidate).getBoundingClientRect()
 }
