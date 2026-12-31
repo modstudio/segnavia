@@ -1,5 +1,19 @@
 # @segnavia/frame
 
+## 0.79.0
+
+### Minor Changes
+
+- 567bcf2: Align pieces across flowing lines in books and printed documents with `data-align`, `data-line`, and `data-piece`. Set the gap with the paragraph style's `pieceGap`. Wrapped rows stay together across page breaks.
+
+### Patch Changes
+
+- Updated dependencies [567bcf2]
+- Updated dependencies [44b8fb4]
+  - @segnavia/format@0.79.0
+  - @segnavia/html@0.79.0
+  - @segnavia/layout@0.79.0
+
 ## 0.78.0
 
 ### Patch Changes
