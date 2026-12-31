@@ -226,6 +226,26 @@ describe('paginateKeeps', () => {
     expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 60, 0)]])
   })
 
+  test('a stanza moves whole when it fits and splits between lines when taller than the page', () => {
+    for (const tag of ['p', 'div']) {
+      const stanza = block('text', tag, 1, 1, 3, 30, { keepTogether: true })
+      const lead = block('text', 'p', 1, 0, 3, 0)
+      const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [lead, stanza])] })).pages
+      expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 60, 0)]])
+    }
+    const tall = block('text', 'div', 1, 0, 7, 0, { keepTogether: true })
+    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [tall])] })).pages
+    expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 50, 0)], [win('c1', 50, 70, 0)]])
+  })
+
+  test('a wrapper with keep-with-next moves with the following line', () => {
+    const lead = block('text', 'p', 1, 0, 3, 0)
+    const wrapper = block('text', 'div', 1, 1, 2, 30, { keepWithNext: true })
+    const next = block('text', 'p', 1, 2, 1, 50)
+    const pages = paginateBook(input({ flows: [flow('c1', 'chapter', [lead, wrapper, next])] })).pages
+    expect(pages.map((page) => page.windows)).toEqual([[win('c1', 0, 30, 0)], [win('c1', 30, 60, 0)]])
+  })
+
   test('a keep that removes no line ends the rewind', () => {
     const heading = block('heading', 'h2', 1, 1, 1, 40, { keepWithNext: true, keepWithNextFrom: 5 })
     const flows = [flow('c1', 'chapter', [block('text', 'p', 1, 0, 4, 0), heading, block('text', 'p', 1, 2, 2, 50)])]
