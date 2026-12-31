@@ -43,6 +43,10 @@ function documentStyle(document: DocumentShapeValue, brand: Brand | undefined) {
   return document.style
 }
 
+function bookStyles(document: DocumentShapeValue, brand?: Brand) {
+  return { style: documentStyle(document, brand), styleSets: document.styleSets }
+}
+
 function settings(document: DocumentShapeValue) {
   return document.settings ?? {}
 }
@@ -123,7 +127,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     asOf: document.asOf,
     print: document.print,
     ...settings(document),
-    style: documentStyle(document, brand),
+    ...bookStyles(document, brand),
     deliveries: document.deliveries,
     ...data(document),
     ...loweredDivisions,
@@ -177,6 +181,7 @@ function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
   const printedPages = printed
     ? {
         outline: document.outline,
+        styleSets: document.styleSets,
         parents: document.parentPages.map(parentPage),
         parentRules: document.parentRules,
         numbering: typeof document.numbering === 'string' ? document.numbering : undefined,

@@ -226,5 +226,9 @@ export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleS
       ...(document.css === undefined ? {} : { document: document.css }),
     },
   }
+  return validateMergedStyles(sheet)
+}
+
+export function validateMergedStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult {
   return validateBasedOn(sheet.textStyles) ?? validateStyles(sheet) ?? { ok: true, sheet }
 }

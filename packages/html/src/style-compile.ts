@@ -10,8 +10,10 @@ import {
   PADDING_SIDES,
   type PageGeometry,
   type StyleOrigin,
+  type StyleSets,
   type StyleSheet,
   serializeWordSpacing,
+  styleSetSheets,
   TEXT_STYLE_PROPERTIES,
   type TextStyle,
   type TextStyleTokenGroup,
@@ -21,7 +23,7 @@ import { sanitizeBookCss } from './book-css.ts'
 import { quoteFamily } from './css-family.ts'
 import { cssTokens } from './css-tokens.ts'
 import { type CssPreflightFinding, cssCustomPropertyDefinitions } from './sanitize-css.ts'
-import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
+import { languageAttribute, languageAttributeKey, styleSetAttribute, textStyleClass } from './style-names.ts'
 
 import { joinedEnd, joinedStart } from './text-boxes.ts'
 
@@ -31,6 +33,7 @@ const DEFAULT_BASE_CSS = ''
 export interface CompileStyleSheetOptions {
   brand?: StyleSheet
   document: StyleSheet
+  styleSets?: StyleSets | undefined
   baseCss?: string
   preflight?: CssPreflightFinding[]
 }
@@ -146,8 +149,8 @@ export function ruleStyle(edge: 'start' | 'end', rule: TextStyle['ruleAbove'], g
   return `border-block-${edge}:${String(width.value)}${width.unit} solid ${paint}!important;${gapProperty}:${gap}!important;`
 }
 
-function paragraphRules(name: string, style: TextStyle): string {
-  const block = `.${textStyleClass(name)}[data-segnavia-paragraph-rules]`
+function paragraphRules(name: string, style: TextStyle, scope: string): string {
+  const block = `.${textStyleClass(name)}${scope}[data-segnavia-paragraph-rules]`
   const display = 'content:"";display:block;pointer-events:none'
   const rules: string[] = []
   if (style.ruleAbove) rules.push(`${block}::before{${display};${ruleStyle('start', style.ruleAbove)}}`)
@@ -179,25 +182,46 @@ const joinedEdges =
   'inset-inline-end:calc(-1 * var(--segnavia-box-end-width));block-size:var(--segnavia-box-gap);' +
   'background-color:inherit;border-inline:inherit}'
 
-function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
+function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin, scope = ''): string {
   const entries = Object.entries(sheet.textStyles)
   const boxes = entries.some(([, { value }]) => value.shading ?? value.border ?? value.padding)
   const rules: string[] = []
   for (const [name, entry] of entries) {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
-    rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
-    if (style.ruleAbove || style.ruleBelow) rules.push(paragraphRules(name, style))
-    if (style.boxWidth) rules.push(`.${textStyleClass(name)}${textBlockSelector}{${widthCss(style)}}`)
+    rules.push(`.${textStyleClass(name)}${scope}{${declarationsFor(style)}}`)
+    if (style.ruleAbove || style.ruleBelow) rules.push(paragraphRules(name, style, scope))
+    if (style.boxWidth) rules.push(`.${textStyleClass(name)}${scope}${textBlockSelector}{${widthCss(style)}}`)
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)
       const size = String(language.sizeAdjust ?? 100)
-      rules.push(`[${languageAttribute}="${languageAttributeKey(name, tag)}"]{unicode-bidi:isolate;font-size:${size}%;${declarations}}`)
+      rules.push(
+        `[${languageAttribute}="${languageAttributeKey(name, tag)}"]${scope}{unicode-bidi:isolate;font-size:${size}%;${declarations}}`,
+      )
     }
   }
   // Last in the last typed layer: a brand or document style's own border or padding must not return at a joined edge.
   if (boxes && origin === 'document') rules.push(joinedEdges)
   return rules.join('')
+}
+
+function typedSheets(options: CompileStyleSheetOptions, sheet: MergedStyleSheet) {
+  const styles = { brand: tokensCss(sheet, 'brand'), document: tokensCss(sheet, 'document') }
+  const scoped = options.styleSets && Object.keys(options.styleSets).length > 0
+  try {
+    const views = scoped
+      ? styleSetSheets({ style: options.document, brand: options.brand, styleSets: options.styleSets })
+      : new Map([['', sheet]])
+    for (const [name, view] of views) {
+      const target = name ? `[${styleSetAttribute}="${name}"]` : `[${styleSetAttribute}]`
+      const scope = !scoped ? '' : name ? `:where(${target},${target} *)` : `:where(:not(${target},${target} *))`
+      styles.brand += textStylesCss(view, 'brand', scope)
+      styles.document += textStylesCss(view, 'document', scope)
+    }
+  } catch (error) {
+    return { ok: false as const, refusal: String(error) }
+  }
+  return { ok: true as const, brandTypedCss: styles.brand, documentCss: styles.document }
 }
 
 function layer(name: string, css: string): string {
@@ -235,8 +259,9 @@ export function compileStyleSheet(options: CompileStyleSheetOptions): CompileSty
   const merged = mergeStyleSheets(options.brand, options.document)
   if (!merged.ok) return merged
   const { sheet } = merged
-  const brandTypedCss = `${tokensCss(sheet, 'brand')}${textStylesCss(sheet, 'brand')}`
-  const documentCss = `${tokensCss(sheet, 'document')}${textStylesCss(sheet, 'document')}`
+  const sheetsBySet = typedSheets(options, sheet)
+  if (!sheetsBySet.ok) return sheetsBySet
+  const { brandTypedCss, documentCss } = sheetsBySet
   const definitions = options.preflight
     ? cssCustomPropertyDefinitions(
         `${options.baseCss ?? DEFAULT_BASE_CSS}${brandTypedCss}${sheet.css.brand ?? ''}${documentCss}${sheet.css.document ?? ''}`,

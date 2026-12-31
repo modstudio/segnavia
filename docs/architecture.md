@@ -1769,6 +1769,27 @@ render consume the lowered `Book`, whose section ids are already required.
 
 A `Book` is either continuous, where the screen is one scrolling flow, or paginated, where a page size and complete logical margins are required. Its reading tree has `frontMatter`, `body` and `endMatter` divisions, and each division may contain sections or recursive named parts up to six levels deep. A part may provide a title and an opening page; a title-only part points its contents and outline destination at the first section in its subtree. One canonical flattening carries division, tree path, depth and enclosing part facts to validation and rendering. Flowing sections carry HTML, while designed sections carry full-paper pages and templated sections fill named `data-region` elements. The Book declares slots, typed variables and named head templates. Content sets variables with `data-variable`; section-title, named enclosing part-title, folio, page-total and record variables come from page facts. A continuous print gives each content set point a hidden target, reads its named PDF destination, and resolves `start`, `first` and `last` with the same carry and flow-scope policy as the composer. It treats a set point as the page start when no printed text baseline lies above it; non-text content such as an image above the set point is the remaining difference from paginated mode. Parent-page region HTML, including the built-in `head` and `foot` regions, places a head template by name. Every composer and server-margin path resolves that template from the page's variable map and record slots through `fillRegion`. Host motifs remain available in book HTML, but reserved library placements are refused in content; head-template placements are legal only in parent-page furniture. A counted blank contributes to totals without showing a folio, while an uncounted page does not.
 
+A book or printed document can declare `styleSets` at its root. Each style set
+maps an existing text style name to the properties it changes. For example,
+`styleSets: { quiet: { body: { color: "#444" } } }` changes the body color.
+A supplied property replaces its whole value, including a border or language
+map. The style keeps its original kind. The document and brand supply the
+remaining properties. The reader resolves `basedOn` after applying the set,
+so a child follows changes to its parent unless it defines the property itself.
+
+A section or book part selects a set with `styleSet: "quiet"`. A part passes
+its selection to descendants until another selection takes over. Each set
+starts from the document styles. Opener, direction type and condition styles
+use their existing names. Running heads and other furniture outside the
+section use document styles. A continued section keeps its direct flow
+children, which carry the selection when copied into a page.
+
+A web reader can call `resolveSectionStyles(document, section, brand)` from
+`@segnavia/format` with the actual section or part node in the parsed document
+and the resolved brand when required. The returned merged sheet contains
+flattened text styles. Unknown set names, unknown styles and changed kinds
+are refused. A named brand defers style validation until it is supplied.
+
 A flowing book section can declare `opener` with optional `artwork: { src }`, `height`, `kavana` and `description`. The section needs a non-blank `title`. The library writes that title as an in-flow h1, followed by the kavana and the visible description. The same section title supplies the contents and running head under the usual section rules. An opaque layer covers the entire heading and kavana, even when the decorative image is shorter than the text. It spans the text area at its intrinsic aspect ratio, or fits inside a box of the given positive absolute CSS height. With no artwork the text is visible. Blank kavana and description values are omitted.
 
 A book's `settings.openerStyles` lowers to `Book.openerStyles` for all section openers. Its optional `title`, `kavana` and `description` name paragraph text styles. Each element receives the corresponding style class. An unknown name or a character style is refused when the document and brand styles are resolved. A named brand defers this check until the brand is supplied.

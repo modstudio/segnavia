@@ -5,6 +5,7 @@ import { type BuiltSection, flowAttribs, numberingAttribs, recordAttribs } from 
 import { element } from './book/dom.ts'
 import { bindRecordValues } from './record-values.ts'
 import { parse, serialize } from './sanitize.ts'
+import { styleSetAttribute } from './style-names.ts'
 
 type PrintedSection = NonNullable<PrintedPages['sections']>[number]
 
@@ -65,6 +66,7 @@ export function printedSectionFlows(sections: readonly PrintedSection[], rules: 
       {
         ...numberingAttribs(section.numbering),
         'data-sequence': 'body',
+        ...(section.styleSet === undefined ? {} : { [styleSetAttribute]: section.styleSet }),
         ...(!fixed && section.record ? recordAttribs(section.record) : {}),
         ...(fixed ? { 'data-segnavia-kind': 'fixed' } : {}),
       },

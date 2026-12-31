@@ -199,7 +199,9 @@ async function printBook(
   const marginLayer = part === 'margin'
   const fontCss = `${resolvedFontCss}${dependencies.fontFaces(renderOptions)}`
   const baseCss = `${bookPageCss(book, marginLayer || paginated)}${layerCss}`
-  const sheets = paginated ? undefined : refusedAsRender(() => frameStyleSheets(book.style, book.brand, `${fontCss}${baseCss}`))
+  const sheets = paginated
+    ? undefined
+    : refusedAsRender(() => frameStyleSheets(book.style, book.brand, `${fontCss}${baseCss}`, undefined, book.styleSets))
   let composedPlan: SavedPlan | undefined
   let watermarkFont: Awaited<ReturnType<typeof pageFontFacts>> = {}
   const srcdoc = refusedAsRender(() =>

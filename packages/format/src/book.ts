@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { AsOf } from './as-of.ts'
 import { lineKeyedNoteSeriesIssues, resolvedLineNumberSystem } from './book-note-series.ts'
 import { OpenerStyles, refineOpenerStyles } from './book-opener-styles.ts'
+import { BookPage } from './book-page-geometry.ts'
 import { refineBookPolicies } from './book-policy-refinement.ts'
 import { BookChapterEntry, BookItem, BookTemplate, bookSections, isPart, isPlacedSection, StructureNumberingLevel } from './book-section.ts'
 import { partDepthIssues } from './book-structure-policy.ts'
@@ -12,22 +13,21 @@ import { refineDocumentVariables } from './document-variable-refinement.ts'
 import { HeadTemplates } from './head-template.ts'
 import { DocumentLimitsValue } from './limits.ts'
 import { LineNumbers, SideNotes } from './line-numbers.ts'
-import { RequiredLogicalMargin } from './margins.ts'
 import { NoteNumbering, NoteSeriesEntries, noteSeriesIssues, resolveNoteSeries } from './note-series.ts'
 import { divisionNumbering, divisionPrints, NoteMarker, NumberSystem } from './numbering.ts'
 import { DefaultOutline, OutlineSource } from './outline.ts'
-import { Orientation, Paper } from './paper.ts'
 import { parentRules } from './parent-rules.ts'
 import { Placement } from './placement.ts'
 import { PressGeometry } from './print.ts'
 import { Fragmentation, ParentPage } from './printed-pages.ts'
 import { Scripts } from './scripts.ts'
 import { Slots } from './slots.ts'
-import { Brand, StyleSheet } from './style-sheet.ts'
+import { Brand, StyleSets, StyleSheet } from './style-sheet.ts'
 import { Variables } from './variable.ts'
 import { VariableDocumentFacts } from './variable-document-facts.ts'
 
 export {
+  BookPage,
   bookPageGeometries,
   bookPageName,
   type ResolvedBookPageGeometry,
@@ -74,14 +74,6 @@ export const BookMode = z.enum(['continuous', 'paginated'])
 export type BookMode = z.infer<typeof BookMode>
 const BookPrinted = closedObject({ frontMatter: z.boolean().optional(), body: z.boolean().optional() })
 
-export const BookPage = closedObject({
-  paper: Paper,
-  orientation: Orientation.default('portrait'),
-  margin: RequiredLogicalMargin,
-  columnGap: z.number().nonnegative().default(4),
-})
-export type BookPage = z.infer<typeof BookPage>
-
 export const BookShape = closedObject({
   brand: Brand.optional(),
   brandName: z.string().optional(),
@@ -110,6 +102,7 @@ export const BookShape = closedObject({
   slots: Slots.optional(),
   openerStyles: OpenerStyles.optional(),
   style: StyleSheet.optional(),
+  styleSets: StyleSets.optional(),
   deliveries: Deliveries.optional(),
   asOf: AsOf.optional(),
   print: PressGeometry.optional(),
@@ -199,6 +192,7 @@ export const BookView = BookShape.pick({
   lang: true,
   scripts: true,
   style: true,
+  styleSets: true,
   deliveries: true,
   limits: true,
   asOf: true,

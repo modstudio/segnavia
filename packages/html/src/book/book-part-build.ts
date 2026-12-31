@@ -8,6 +8,7 @@ import {
   type RunText,
   resolveDirection,
 } from '@segnavia/format'
+import { scopeSection } from './book-continue.ts'
 import type { DocumentBuild } from './book-document.ts'
 import { partSection } from './book-held.ts'
 import { element, linkChildren, text } from './dom.ts'
@@ -80,6 +81,7 @@ function addPartOpening(
     section.node.children = [generatedPartHeading(number, entry.title ?? '', book)]
     linkChildren(section.node)
   }
+  scopeSection(section, sectionEntry)
   build.sections.push(section)
   attachPendingPartHeadings(build, sectionEntry, id)
 }

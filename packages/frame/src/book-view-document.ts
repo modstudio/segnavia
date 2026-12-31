@@ -107,6 +107,7 @@ export function buildPaginatedViewDocument(
     view.brand,
     baseCss,
     regionProfile && preflightEnabled(regionProfile) ? { profile: regionProfile, entries: preflightSeed } : undefined,
+    view.styleSets,
   )
   const config = {
     direction: pagination.direction,
@@ -185,7 +186,7 @@ export function buildFlowViewDocument(
     nonce: options.nonce,
     dir: view.pagination.direction,
     lang: view.lang,
-    sheets: frameStyleSheets(view.style, view.brand, options.fontCss),
+    sheets: frameStyleSheets(view.style, view.brand, options.fontCss, undefined, view.styleSets),
     css: options.css,
     relayKeys: false,
     reportHeight: false,

@@ -10,6 +10,7 @@ import { Print } from './print.ts'
 import { PrintedPages, pagePrintedPagesIssues } from './printed-pages.ts'
 import { Scripts } from './scripts.ts'
 import { Slots } from './slots.ts'
+import { refineStyleSets } from './style-sets.ts'
 import { Brand, StyleSheet } from './style-sheet.ts'
 
 // A page is designed for the screen at whatever size it needs: a flowing
@@ -79,6 +80,7 @@ const PageShape = closedObject({
 }).superRefine((page, ctx) => {
   const fields = bodyChoices(page).map(({ field }) => field)
   const sections = page.printedPages?.sections
+  refineStyleSets({ ...page, styleSets: page.printedPages?.styleSets }, sections ?? [], ctx)
   if (fields.length === 0 && !sections) {
     ctx.addIssue({ code: 'custom', path: ['body'], message: 'body, html or markdown is required; provide exactly one page body' })
   }

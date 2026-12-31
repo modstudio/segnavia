@@ -231,6 +231,7 @@ export function buildPrintedPageValueDocument(
     page.brand,
     baseCss,
     options.profile && preflightEnabled(options.profile) ? { profile: options.profile, entries: preflightSeed } : undefined,
+    page.printedPages.styleSets,
   )
   const config = {
     direction,

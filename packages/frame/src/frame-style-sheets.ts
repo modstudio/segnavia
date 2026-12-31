@@ -5,6 +5,7 @@ import {
   type PreflightEntry,
   type PreflightProfile,
   Refusal,
+  type StyleSets,
   type StyleSheet,
 } from '@segnavia/format'
 import { type CssPreflightFinding, compileStyleSheet, DIRECTION_COLUMNS_CSS } from '@segnavia/html'
@@ -55,10 +56,12 @@ export function frameStyleSheets(
   brand: StyleSheet | undefined,
   baseCss = '',
   preflight?: { profile: PreflightProfile; entries: PreflightEntry[] },
+  styleSets?: StyleSets,
 ): string[] {
   const findings: CssPreflightFinding[] | undefined = preflight ? [] : undefined
   const compiled = compileStyleSheet({
     brand,
+    styleSets,
     document: document ?? {},
     baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}${baseCss}`,
     preflight: findings,

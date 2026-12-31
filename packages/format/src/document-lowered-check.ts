@@ -26,6 +26,7 @@ const BOOK_ROOT_PATHS: Readonly<Record<string, Path>> = {
   sideNotes: ['settings', 'sideNotes'],
   openerStyles: ['settings', 'openerStyles'],
   style: ['style'],
+  styleSets: ['styleSets'],
   slots: ['data', 'slots'],
   parentPages: ['parentPages'],
   parentRules: ['parentRules'],
@@ -62,6 +63,7 @@ const PRINTED_ROOT_PATHS: Readonly<Record<string, Path>> = {
 }
 
 const PRINTED_PAGES_PATHS: Readonly<Record<string, Path>> = {
+  styleSets: ['styleSets'],
   parents: ['parentPages'],
   parentRules: ['parentRules'],
   rules: ['rules'],

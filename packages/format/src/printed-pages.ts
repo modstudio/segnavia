@@ -13,6 +13,7 @@ import { ParentRegions } from './parent-regions.ts'
 import { BOOK_PARENT_NAMES, parentRuleIssues, parentRules, renamedParentRulesFieldIssue } from './parent-rules.ts'
 import { RecordFacts, RecordValues } from './record-facts.ts'
 import { CONTINUE_OPENS_REMEDY } from './section-opens-policy.ts'
+import { StyleSets } from './style-sheet.ts'
 import { Variables } from './variable.ts'
 
 export const Fragmentation = z.enum(['safe', 'none'])
@@ -27,6 +28,7 @@ export const ParentPage = closedObject({
 })
 
 const PrintedSectionFields = {
+  styleSet: z.string().optional(),
   id: z.string(),
   title: z.string().optional(),
   opens: BookOpens.optional(),
@@ -53,6 +55,7 @@ const PrintedDesignedSection = closedObject({
 const PrintedSection = z.union([PrintedFlowSection, PrintedDesignedSection])
 
 export const PrintedPages = closedObject({
+  styleSets: StyleSets.optional(),
   outline: DefaultOutline,
   lineNumbers: LineNumbers.optional(),
   sideNotes: SideNotes.optional(),

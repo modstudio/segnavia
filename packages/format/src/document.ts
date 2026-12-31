@@ -49,7 +49,7 @@ import { parentRules } from './parent-rules.ts'
 import { pressGeometryFields, refinePressGeometry } from './print.ts'
 import { Scripts } from './scripts.ts'
 import { Slots } from './slots.ts'
-import { StyleSheet } from './style-sheet.ts'
+import { StyleSets, StyleSheet } from './style-sheet.ts'
 
 const DocumentSettings = closedObject({
   scripts: Scripts.optional(),
@@ -77,6 +77,7 @@ export const DocumentShape = closedObject({
   limits: DocumentLimitsValue.optional(),
   settings: DocumentSettings.optional(),
   style: StyleSheet.optional(),
+  styleSets: StyleSets.optional(),
   deliveries: Deliveries.optional(),
   data: DocumentData.optional(),
   size: PageSize.optional(),

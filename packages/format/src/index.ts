@@ -263,6 +263,8 @@ export {
   type OriginEntry,
   type StyleOrigin,
 } from './style-merge.ts'
+export { resolveSectionStyles, type StyleSetSource, styleSetSheets } from './style-sets.ts'
+export { StyleSets } from './style-sheet.ts'
 export * from './style-sheet-exports.ts'
 export { carryMoment, dayWithHostMoment } from './supplied-moment.ts'
 export { hasText, plainText, RunText, sectionLabel, TextRun } from './text-run.ts'

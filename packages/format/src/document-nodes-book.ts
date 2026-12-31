@@ -25,6 +25,7 @@ import {
 export const HeadTemplateNode = HeadTemplate.extend({ type: z.literal('headTemplate'), id: z.string().optional() })
 
 export const SectionFields = {
+  styleSet: z.string().optional(),
   opener: SectionOpener.optional(),
   ...NodeConditions,
   title: runTextField('title', { emptyString: 'allowed' }).optional(),

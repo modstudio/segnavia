@@ -47,6 +47,7 @@ function flowingSectionEntry(
     path: ['children', index],
     value: defined({
       id: fields.id,
+      styleSet: fields.styleSet,
       title: plainText(fields.title),
       opens: fields.opens,
       numbering: fields.numbering,
@@ -65,6 +66,7 @@ function sectionEntry(node: Extract<ShapeNode, { type: 'section' }>, index: numb
     path: ['children', index],
     value: defined({
       id: fields.id,
+      styleSet: fields.styleSet,
       title: plainText(fields.title),
       opens: fields.opens,
       numbering: fields.numbering,

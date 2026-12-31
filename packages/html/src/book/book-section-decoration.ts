@@ -1,5 +1,6 @@
 import { type Book, type BookSection, type BookSectionEntry, languageDirection, plainText, resolveDirection } from '@segnavia/format'
 import { textStyleClass } from '../style-names.ts'
+import { scopeSection } from './book-continue.ts'
 import type { DocumentBuild } from './book-document.ts'
 import type { BuiltSection } from './book-held.ts'
 import { attachPendingPartHeadings, partNames } from './book-part-build.ts'
@@ -63,6 +64,7 @@ export function decorateSection(sectionEntry: BookSectionEntry, build: DocumentB
   const section = build.sections.at(-1)
   if (!section) return
   const { entry } = sectionEntry
+  scopeSection(section, sectionEntry)
   if ('opener' in entry) addOpener(section, entry, book)
   const number = build.structureNumbers.get(sectionEntry.id)?.text
   if (number !== undefined) {

@@ -1,3 +1,5 @@
+export const styleSetAttribute = 'data-segnavia-style-set'
+
 export function textStyleClass(name: string): string {
   return `segnavia-style-${name}`
 }
