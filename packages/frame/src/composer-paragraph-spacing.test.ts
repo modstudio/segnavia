@@ -10,3 +10,10 @@ test('does not dilute word spacing with a collapsed space', () => {
   const collapsed = planParagraphLines([...tokens('one'), { kind: 'space', text: ' ', width: 0 }, ...tokens(' two three')], settings)
   expect(collapsed[0]?.wordSpacing).toBe(ordinary[0]?.wordSpacing)
 })
+
+test('kept text has neither space nor hyphenation breaks', () => {
+  const tail = tokens('hyphenation שלום־עליכם').map((token): ParagraphToken => ({ ...token, kept: true }))
+  const lines = planParagraphLines([...tokens('one '), ...tail], settings, 3)
+  expect(lines.map((line) => line.end)).toEqual([4, 4 + tail.length])
+  expect(lines.every((line) => !line.hyphen)).toBe(true)
+})
