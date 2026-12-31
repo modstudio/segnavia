@@ -159,6 +159,15 @@ const LanguageStyle = closedObject({
 
 const TextStyleShape = {
   ...TextProperties,
+  nestedStyles: z
+    .array(
+      z.union([
+        closedObject({ style: StyleName, words: z.number().int().positive() }),
+        closedObject({ style: StyleName, through: z.string().min(1) }),
+      ]),
+    )
+    .optional(),
+  digitStyle: StyleName.optional(),
   languages: z.record(z.string(), LanguageStyle).optional(),
   surroundingMarks: z.enum(['base', 'phrase']).optional(),
 }
@@ -239,7 +248,8 @@ export const TEXT_STYLE_PROPERTIES = {
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
   const conflict = languageConflict(style.languages ?? {})
   if (conflict) ctx.addIssue({ code: 'custom', path: ['languages', conflict.tag], message: conflict.message })
-  for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
+  const properties = { ...TEXT_STYLE_PROPERTIES, nestedStyles: { kinds: ['paragraph'] }, digitStyle: { kinds: ['paragraph'] } }
+  for (const [property, fact] of Object.entries(properties)) {
     const supplied = Reflect.get(style, property) !== undefined
     if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
       ctx.addIssue({

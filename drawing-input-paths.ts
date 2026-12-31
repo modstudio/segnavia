@@ -108,6 +108,7 @@ export const DRAWING_INPUTS = [
   'packages/frame/src/slide-print-document.ts',
   'packages/frame/src/svg.ts',
   'packages/html/src/book/dom.ts',
+  'packages/html/src/character-rules.ts',
   'packages/html/src/directions.ts',
   'packages/html/src/keep-last-words.ts',
   'packages/html/src/language-phrases.ts',

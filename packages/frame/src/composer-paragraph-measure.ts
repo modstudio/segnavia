@@ -159,6 +159,13 @@ export function appendMeasuredTokens(
       const start = tokens.length
       appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
       markKept(element, start)
+      const first = tokens[start]
+      const last = tokens.at(-1)
+      if (!first || !last) continue
+      // Text ranges exclude the surrounding inline box's padding and borders.
+      const style = styleFor(element)
+      first.width += (Number.parseFloat(style.paddingInlineStart) || 0) + (Number.parseFloat(style.borderInlineStartWidth) || 0)
+      last.width += (Number.parseFloat(style.paddingInlineEnd) || 0) + (Number.parseFloat(style.borderInlineEndWidth) || 0)
     }
   }
 }

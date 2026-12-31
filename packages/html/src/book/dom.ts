@@ -53,6 +53,10 @@ const HEADING_TEXT_BLOCK_ELEMENTS = new Set([
 
 export const textBlockSelector = `:where(${[...HEADING_TEXT_BLOCK_ELEMENTS].join(',')})`
 
+export const proseBoundaries = new Set(
+  'br wbr img svg math audio video canvas iframe object embed input select textarea button picture script style template title'.split(' '),
+)
+
 const HEADING_TEXT_HIDDEN_ELEMENTS = new Set(['script', 'style', 'template'])
 
 export function hiddenHeadingNode(node: ChildNode): boolean {

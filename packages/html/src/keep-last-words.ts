@@ -1,5 +1,8 @@
+import { flattenTextStyle, type MergedStyleSheet } from '@segnavia/format'
 import { type Element, isTag, isText, type Text } from 'domhandler'
-import { element, linkChildren, text } from './book/dom.ts'
+import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { elements } from './sanitize.ts'
+import { textStyleClass } from './style-names.ts'
 
 interface Piece {
   node: Text
@@ -59,7 +62,7 @@ function wrapSuffix(paragraph: Element, node: Text, offset: number): void {
   linkChildren(paragraph)
 }
 
-export function keepLastWords(paragraph: Element, count: number): boolean {
+function keepLastWords(paragraph: Element, count: number): boolean {
   const pieces: Piece[] = []
   const content: string[] = []
   collect(paragraph, pieces, content)
@@ -71,4 +74,28 @@ export function keepLastWords(paragraph: Element, count: number): boolean {
   if (!piece) return false
   wrapSuffix(paragraph, piece.node, start - piece.start)
   return true
+}
+
+export function wordKeeps(sheet: MergedStyleSheet): Map<string, number> {
+  const keeps = new Map<string, number>()
+  const entries = sheet.textStyles
+  for (const [name, entry] of Object.entries(entries)) {
+    const style = flattenTextStyle(entry.value, (parent) => entries[parent]?.value)
+    if (style.kind === 'paragraph' && style.keepLastWords !== undefined) keeps.set(textStyleClass(name), style.keepLastWords)
+  }
+  return keeps
+}
+
+export function applyWordKeeps(nodes: Element[], keeps: Map<string, number>): boolean {
+  let changed = false
+  for (const node of nodes) {
+    // A container of blocks is not one paragraph; wrapping across it would stop its later blocks from wrapping.
+    if (!headingTextBlock(node) || elements(node.children).some(headingTextBlock)) continue
+    const count = node.attribs['class']
+      ?.split(/\s+/)
+      .map((name) => keeps.get(name))
+      .find((value) => value !== undefined)
+    if (count !== undefined && keepLastWords(node, count)) changed = true
+  }
+  return changed
 }
