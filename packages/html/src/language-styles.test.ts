@@ -274,8 +274,8 @@ test('inherits decorations once per text block, outside joined boxes and after a
   const input = `${open} dir="rtl"><bdi data-segnavia-direction-marker="">A</bdi> Read</p>${open}>Next</p><span class="segnavia-style-body">Inline</span>`
   const html = applyLanguageStyles(input, { brand, style })
   expect(html.match(/data-segnavia-paragraph-marker/g)).toHaveLength(2)
-  expect(html).toContain('>A</bdi> <bdi data-segnavia-paragraph-marker')
-  expect(html).toContain('dir="rtl">א</bdi>Read')
+  expect(html).toContain('>A</bdi><bdi data-segnavia-paragraph-marker')
+  expect(html).toContain('dir="rtl">א</bdi> Read')
   expect(html).toContain('data-segnavia-box-end')
   expect(html).toContain('data-segnavia-box-start')
   expect(html).toContain('border-block-start:1pt solid var(--segnavia-color-ink)!important;padding-block-start:2mm!important')

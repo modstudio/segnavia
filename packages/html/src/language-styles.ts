@@ -305,7 +305,9 @@ function insertParagraphMarker(node: Element, marker: NonNullable<TextStyle['mar
   })
   const first = node.children[0]
   const afterDirection = first && isTag(first) && first.attribs['data-segnavia-direction-marker'] !== undefined
-  node.children.splice(afterDirection ? 2 : 0, 0, leading)
+  const separator = node.children[1]
+  const hasSpace = separator && isText(separator) && !separator.data.trim()
+  node.children.splice(afterDirection ? (hasSpace ? 2 : 1) : 0, 0, leading)
   linkChildren(node)
 }
 

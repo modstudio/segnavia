@@ -232,7 +232,7 @@ describe('slot fit bridge', () => {
 
 test('paints the measured gap between two joined blocks', async () => {
   const properties = new Map<string, string>()
-  const next = { hasAttribute: () => true, getBoundingClientRect: () => ({ top: 52 }) }
+  const next = { hasAttribute: (name: string) => name === 'data-segnavia-box-start', getBoundingClientRect: () => ({ top: 52 }) }
   const end = {
     nextElementSibling: next,
     closest: () => null,
