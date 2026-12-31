@@ -31,6 +31,12 @@ describe('compileStyleSheet', () => {
     expect(baseLayerCss('.base{color:red}')).toBe('@layer segnavia.base{.base{color:red}}')
   })
 
+  test('writes no CSS for color pairs', () => {
+    const tokens = { colors: { ink: '#123456', paper: '#ffffff' } }
+    const colorPairs = [{ text: 'ink', background: 'paper' }]
+    expect(compiled({ tokens: { ...tokens, colorPairs } }, { tokens: { colorPairs } })).toEqual(compiled({ tokens }, { tokens: {} }))
+  })
+
   test('orders layers, emits origin tokens and flattens styles with logical properties', () => {
     const sheets = compiled(
       {

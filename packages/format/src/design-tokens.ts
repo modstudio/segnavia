@@ -1,23 +1,20 @@
+import { z } from 'zod'
+import { BrandLogo, type BrandLogo as BrandLogoValue } from './brand-logo.ts'
 import { includes, isRecord } from './closed-object.ts'
-import { BrandLogo, type BrandLogo as BrandLogoValue, Dimension, STYLE_NAME, type StyleSheet } from './style-sheet.ts'
+import { ColorPair } from './color-pair.ts'
+import { hexChannels } from './hex-color.ts'
+import { Dimension, STYLE_NAME, type StyleSheet } from './style-sheet.ts'
 
 export type DesignTokens = NonNullable<StyleSheet['tokens']>
 type JsonObject = Record<string, unknown>
 
 const unitPx = { mm: 96 / 25.4, cm: 96 / 2.54, in: 96, pt: 96 / 72 } as const
 const SEGNAVIA_EXTENSION = 'org.segnavia'
+const ColorPairExtension = z.object({ colorPairs: z.array(ColorPair).optional() })
 
 function colorValue(hex: string): JsonObject {
-  const raw = hex.slice(1)
-  const expanded = raw.length === 3 || raw.length === 4 ? Array.from(raw, (part) => `${part}${part}`).join('') : raw
-  const channels = [0, 2, 4].map((start) => Number.parseInt(expanded.slice(start, start + 2), 16))
-  const alpha = expanded.length === 8 ? Number.parseInt(expanded.slice(6), 16) / 255 : 1
-  return {
-    colorSpace: 'srgb',
-    components: channels.map((channel) => channel / 255),
-    ...(alpha === 1 ? {} : { alpha }),
-    hex: `#${expanded.slice(0, 6).toLowerCase()}`,
-  }
+  const { components, alpha, opaque } = hexChannels(hex)
+  return { colorSpace: 'srgb', components, ...(alpha === 1 ? {} : { alpha }), hex: opaque }
 }
 
 function dimensionEntry(name: string, dimension: NonNullable<DesignTokens['dimensions']>[string]): JsonObject {
@@ -61,6 +58,10 @@ const GROUPS = {
 const GROUP_TYPES = new Set(Object.values(GROUPS).map((group) => group.$type))
 
 export function exportDesignTokens(tokens: DesignTokens, options: { logo?: BrandLogoValue | undefined } = {}): JsonObject {
+  const extension = {
+    ...(options.logo === undefined ? {} : { logo: BrandLogo.parse(options.logo) }),
+    ...(tokens.colorPairs?.length ? { colorPairs: tokens.colorPairs } : {}),
+  }
   return {
     ...Object.fromEntries(
       Object.entries(GROUPS).map(([name, group]) => [
@@ -71,18 +72,21 @@ export function exportDesignTokens(tokens: DesignTokens, options: { logo?: Brand
         },
       ]),
     ),
-    ...(options.logo === undefined ? {} : { $extensions: { [SEGNAVIA_EXTENSION]: { logo: BrandLogo.parse(options.logo) } } }),
+    ...(Object.keys(extension).length === 0 ? {} : { $extensions: { [SEGNAVIA_EXTENSION]: extension } }),
   }
 }
 
-export function importBrandLogo(json: unknown): BrandLogoValue | undefined {
+function rootExtension(json: unknown): JsonObject | undefined {
   const root = objectAt(json, '')
   if (root['$extensions'] === undefined) return undefined
   const extensions = objectAt(root['$extensions'], '$extensions')
   if (extensions[SEGNAVIA_EXTENSION] === undefined) return undefined
-  const extension = objectAt(extensions[SEGNAVIA_EXTENSION], `$extensions.${SEGNAVIA_EXTENSION}`)
-  if (extension['logo'] === undefined) return undefined
-  return BrandLogo.parse(extension['logo'])
+  return objectAt(extensions[SEGNAVIA_EXTENSION], `$extensions.${SEGNAVIA_EXTENSION}`)
+}
+
+export function importBrandLogo(json: unknown): BrandLogoValue | undefined {
+  const logo = rootExtension(json)?.['logo']
+  return logo === undefined ? undefined : BrandLogo.parse(logo)
 }
 
 interface HeldToken {
@@ -209,5 +213,6 @@ export function importDesignTokens(json: unknown): DesignTokens {
       fontFamilies[token.name] = families
     }
   }
-  return { colors, dimensions, fontFamilies }
+  const { colorPairs } = ColorPairExtension.parse(rootExtension(json) ?? {})
+  return { colors, dimensions, fontFamilies, ...(colorPairs?.length ? { colorPairs } : {}) }
 }
