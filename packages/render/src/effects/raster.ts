@@ -322,27 +322,28 @@ const number = (object: PDFObject | undefined): number | undefined => (object in
 const equal = (left: Uint8Array, right: Uint8Array): boolean =>
   left.length === right.length && left.every((value, index) => value === right[index])
 
+const holdsCapture = (image: PDFRawStream, capture: RasterCapture): boolean =>
+  number(image.dict.get(key('Width'))) === capture.width &&
+  number(image.dict.get(key('Height'))) === capture.height &&
+  equal(image.contents, capture.bytes)
+
 export async function tagBackdropRasters(pdf: Uint8Array, captures: RasterCapture[]): Promise<Uint8Array> {
   if (captures.length === 0) return pdf
   const document = await loadPdf(pdf)
   const unmatched = new Set(captures)
   for (const [, object] of document.context.enumerateIndirectObjects()) {
     if (!(object instanceof PDFRawStream) || object.dict.get(key('Subtype'))?.toString() !== '/Image') continue
-    for (const capture of unmatched) {
-      const matches =
-        object.dict.get(key('Filter'))?.toString() === '/DCTDecode' &&
-        number(object.dict.get(key('Width'))) === capture.width &&
-        number(object.dict.get(key('Height'))) === capture.height &&
-        equal(object.contents, capture.bytes)
-      if (!matches) continue
-      // The captured samples are sRGB and carry no profile, so keep their PDF
-      // declaration local as DeviceRGB instead of introducing a page ICC space.
-      object.dict.set(key('ColorSpace'), key('DeviceRGB'))
-      object.dict.set(key(GENERATED_EFFECT_IMAGE_KEY), document.context.obj(true))
-      object.dict.set(key(BACKDROP_RASTER_IMAGE_KEY), document.context.obj(true))
-      unmatched.delete(capture)
-      break
-    }
+    if (object.dict.get(key('Filter'))?.toString() !== '/DCTDecode') continue
+    // Chromium stores equal JPEGs once and draws that image in every region, so
+    // one image answers for all equal captures.
+    const held = captures.filter((capture) => holdsCapture(object, capture))
+    if (held.length === 0) continue
+    for (const capture of held) unmatched.delete(capture)
+    // The captured samples are sRGB and carry no profile, so keep their PDF
+    // declaration local as DeviceRGB instead of introducing a page ICC space.
+    object.dict.set(key('ColorSpace'), key('DeviceRGB'))
+    object.dict.set(key(GENERATED_EFFECT_IMAGE_KEY), document.context.obj(true))
+    object.dict.set(key(BACKDROP_RASTER_IMAGE_KEY), document.context.obj(true))
   }
   if (unmatched.size > 0)
     throw new RenderRefusedError(

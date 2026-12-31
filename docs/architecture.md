@@ -2781,7 +2781,8 @@ the planned pixels before capture and the encoded bytes afterward against the
 same per-image and per-render ceilings as press images. After printing, it
 matches each captured byte sequence and pixel size to an unchanged DCTDecode
 image and declares that profile-free image as DeviceRGB; a missing exact match
-is refused rather than accepting a Chromium re-encoding. The matched image is
+is refused rather than accepting a Chromium re-encoding. Chromium stores equal
+JPEGs once, so one image answers for every region with those pixels. The matched image is
 tagged as a generated backdrop raster before pages are joined or imposed.
 `effects.report.raster` counts those images. The effects rewrite
 runs before the press rewrite, which converts generated Rule 1 images and Rule
