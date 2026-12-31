@@ -129,7 +129,7 @@ test('refuses invalid box settings and character box widths', () => {
 test('only paragraph styles accept rules and leading markers', () => {
   const rule = { width: { value: 1, unit: 'pt' }, color: '#234' }
   const decorations = { marker: { src: 'flag.png', alt: 'Flag' }, ruleAbove: rule, ruleBelow: rule }
-  expect(StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', ...decorations } } }).textStyles?.body).toMatchObject(decorations)
+  expect(StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', ...decorations } } }).textStyles?.['body']).toMatchObject(decorations)
   for (const key of Object.keys(decorations)) {
     expect(refusal({ textStyles: { body: { kind: 'character', ...decorations } } })).toContain(`${key} is not allowed`)
   }

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
-import { appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
+import { appendMeasuredTokens, appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
 function measuringParagraph(authoredStyle: string | null) {
   const styles = new Map<object, string | null>()

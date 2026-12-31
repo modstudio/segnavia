@@ -4,7 +4,7 @@ import type { DocumentShapeValue } from './document.ts'
 import { documentHtmlLocations } from './document-html.ts'
 import { nextTagAttributes } from './document-variable-html.ts'
 import { refineLibraryNames } from './library-names.ts'
-import { DirectionMarker, DirectionRule } from './style-sheet.ts'
+import { DirectionMarker, DirectionRule } from './style-values.ts'
 
 const DirectionType = closedObject({
   name: z.string().trim().min(1),
