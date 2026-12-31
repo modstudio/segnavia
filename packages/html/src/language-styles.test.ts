@@ -271,7 +271,9 @@ test('inherits decorations once per text block, outside joined boxes and after a
     textStyles: { base: { kind: 'paragraph', marker: 'א', ruleAbove: rule, shading: '#eee' } },
   })
   const style = StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', basedOn: 'base', ruleBelow: rule } } })
-  const input = `${open} dir="rtl"><bdi data-segnavia-direction-marker="">A</bdi> Read</p>${open}>Next</p><span class="segnavia-style-body">Inline</span>`
+  const input =
+    `${open} dir="rtl"><bdi data-segnavia-direction-marker="">A</bdi> Read</p>` +
+    `${open}>Next</p><span class="segnavia-style-body">Inline</span>`
   const html = applyLanguageStyles(input, { brand, style })
   expect(html.match(/data-segnavia-paragraph-marker/g)).toHaveLength(2)
   expect(html).toContain('>A</bdi><bdi data-segnavia-paragraph-marker')

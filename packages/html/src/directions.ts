@@ -1,6 +1,15 @@
-import { type Document, defaultDirectionLayout, entryDirection, languageDirection, resolveDirection } from '@segnavia/format'
+import {
+  type Document,
+  defaultDirectionLayout,
+  entryDirection,
+  flattenTextStyle,
+  languageDirection,
+  type MergeStyleSheetsResult,
+  resolveDirection,
+  type TextStyle,
+} from '@segnavia/format'
 import { type ChildNode, type Element, isComment, isTag, isText, type ParentNode } from 'domhandler'
-import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { element, headingTextBlock, linkChildren, replace, text } from './book/dom.ts'
 import { parse, serialize } from './sanitize.ts'
 import { tokenVariable } from './style-compile.ts'
 import { textStyleClass } from './style-names.ts'
@@ -17,7 +26,7 @@ export function hasContent(node: ChildNode): boolean {
   return embeddedContent.has(node.name) || node.children.some(hasContent)
 }
 
-export function directionMarker(
+function directionMarker(
   marker: NonNullable<Declaration['marker']>,
   settings: Parameters<typeof entryDirection>[0],
   attrs: Record<string, string> = { 'data-segnavia-direction-marker': '' },
@@ -59,7 +68,7 @@ function keepWhole(item: Element): void {
 
 type Layout = NonNullable<Source['directionLayout']>
 
-export function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
+function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
   if (!rule) return ''
   const { color, width, offset } = rule
   const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)
@@ -158,4 +167,81 @@ export function layoutDirections(html: string, source: Source): string {
     layout: source.directionLayout ?? defaultDirectionLayout,
   })
   return serialize(tree)
+}
+
+export function paragraphDecorations(merged: MergeStyleSheetsResult | undefined) {
+  const styles = new Map<string, TextStyle>()
+  if (!merged?.ok) return styles
+  const { sheet } = merged
+  const entries = Object.entries(sheet.textStyles)
+  if (!entries.some(([, { value }]) => value.marker ?? value.ruleAbove ?? value.ruleBelow)) return styles
+  for (const origin of ['brand', 'document']) {
+    for (const [name, entry] of entries) {
+      if (entry.origin !== origin || entry.value.kind !== 'paragraph') continue
+      styles.set(
+        textStyleClass(name),
+        flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value),
+      )
+    }
+  }
+  return styles
+}
+
+function insertParagraphMarker(node: Element, marker: NonNullable<TextStyle['marker']>, settings: Parameters<typeof entryDirection>[0]) {
+  if (node.children.some((child) => isTag(child) && child.attribs['data-segnavia-paragraph-marker'] !== undefined)) return
+  const leading = directionMarker(marker, settings, {
+    'data-segnavia-paragraph-marker': '',
+    style: 'user-select:none!important;white-space:nowrap;padding-inline-end:0.25em',
+  })
+  const first = node.children[0]
+  const afterDirection = first && isTag(first) && first.attribs['data-segnavia-direction-marker'] !== undefined
+  const separator = node.children[1]
+  const hasSpace = separator && isText(separator) && !separator.data.trim()
+  node.children.splice(afterDirection ? (hasSpace ? 2 : 1) : 0, 0, leading)
+  linkChildren(node)
+}
+
+function decorateParagraph(node: Element, styles: Map<string, TextStyle>, settings: Parameters<typeof entryDirection>[0]): boolean {
+  if (!headingTextBlock(node) || node.attribs['data-segnavia-paragraph-rules'] !== undefined) return false
+  const classes = new Set(node.attribs['class']?.split(/\s+/))
+  const style: Partial<TextStyle> = {}
+  for (const [name, entry] of styles) {
+    if (classes.has(name)) Object.assign(style, entry)
+  }
+  const { marker, ruleAbove, ruleBelow } = style
+  if (marker) insertParagraphMarker(node, marker, settings)
+  if (
+    (ruleAbove || ruleBelow) &&
+    !(node.parent && isTag(node.parent) && node.parent.attribs['data-segnavia-paragraph-rules'] !== undefined)
+  ) {
+    const wrapper = element('div', {
+      'data-segnavia-paragraph-rules': [...classes].filter((name) => styles.has(name)).join(' '),
+    })
+    const dir = node.attribs['dir']
+    if (dir) wrapper.attribs['dir'] = dir
+    replace(node, wrapper)
+    const rule = (edge: 'start' | 'end', value: TextStyle['ruleAbove']) =>
+      element('div', {
+        'data-segnavia-paragraph-rule': edge,
+        'aria-hidden': 'true',
+        style: `position:relative;z-index:1;${ruleStyle(edge, value)}`,
+      })
+    if (ruleAbove) wrapper.children.push(rule('start', ruleAbove))
+    wrapper.children.push(node)
+    if (ruleBelow) wrapper.children.push(rule('end', ruleBelow))
+    linkChildren(wrapper)
+  }
+  return Boolean(marker ?? ruleAbove ?? ruleBelow)
+}
+
+export function applyDecorations(
+  nodes: Element[],
+  styles: Map<string, TextStyle>,
+  settings: Parameters<typeof entryDirection>[0],
+): boolean {
+  let changed = false
+  for (const node of nodes) {
+    if (decorateParagraph(node, styles, settings)) changed = true
+  }
+  return changed
 }

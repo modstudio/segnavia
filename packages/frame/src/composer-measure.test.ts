@@ -174,60 +174,29 @@ function measuredLines(element: unknown, origin = 0): unknown {
   return measured
 }
 
+function twoLines() {
+  return {
+    rects: [
+      { top: 10, bottom: 20 },
+      { top: 20, bottom: 30 },
+    ],
+  }
+}
+
+function paragraphRule(top: number) {
+  const rule = nestedMeasuredElement('div', [], { box: { top, bottom: top + 5, height: 5 } })
+  rule.closest = (selector) => (selector === '[data-segnavia-paragraph-rule]' ? rule : null)
+  return rule
+}
+
 test.each([
+  ['article > ul', nestedMeasuredElement('article', [nestedMeasuredElement('ul', [twoLines()])])],
+  ['div > div > p', nestedMeasuredElement('div', [nestedMeasuredElement('div', [nestedMeasuredElement('p', [twoLines()])])])],
+  ['blockquote > ul', nestedMeasuredElement('blockquote', [nestedMeasuredElement('ul', [twoLines()])])],
+  ['article > ol', nestedMeasuredElement('article', [nestedMeasuredElement('ol', [twoLines()])])],
   [
-    'article > ul',
-    nestedMeasuredElement('article', [
-      nestedMeasuredElement('ul', [
-        {
-          rects: [
-            { top: 10, bottom: 20 },
-            { top: 20, bottom: 30 },
-          ],
-        },
-      ]),
-    ]),
-  ],
-  [
-    'div > div > p',
-    nestedMeasuredElement('div', [
-      nestedMeasuredElement('div', [
-        nestedMeasuredElement('p', [
-          {
-            rects: [
-              { top: 10, bottom: 20 },
-              { top: 20, bottom: 30 },
-            ],
-          },
-        ]),
-      ]),
-    ]),
-  ],
-  [
-    'blockquote > ul',
-    nestedMeasuredElement('blockquote', [
-      nestedMeasuredElement('ul', [
-        {
-          rects: [
-            { top: 10, bottom: 20 },
-            { top: 20, bottom: 30 },
-          ],
-        },
-      ]),
-    ]),
-  ],
-  [
-    'article > ol',
-    nestedMeasuredElement('article', [
-      nestedMeasuredElement('ol', [
-        {
-          rects: [
-            { top: 10, bottom: 20 },
-            { top: 20, bottom: 30 },
-          ],
-        },
-      ]),
-    ]),
+    'paragraph rules above and below',
+    nestedMeasuredElement('div', [paragraphRule(5), nestedMeasuredElement('p', [twoLines()]), paragraphRule(30)]),
   ],
 ])('%s measures one line per nested item', (_name, element) => {
   withComputedStyle(blockComputedStyle, () => {
@@ -387,24 +356,4 @@ test('a figure with an in-flow table uses the table row bands', () => {
   } finally {
     globalThis.getComputedStyle = original
   }
-})
-
-test('paragraph rules reserve no independent line at either edge', () => {
-  const rule = (top: number) =>
-    Object.assign(nestedMeasuredElement('div', [], { box: { top, bottom: top + 5, height: 5 } }), {
-      hasAttribute: (name: string) => name === 'data-segnavia-paragraph-rule',
-    })
-  const paragraph = nestedMeasuredElement('p', [
-    {
-      rects: [
-        { top: 10, bottom: 20 },
-        { top: 20, bottom: 30 },
-      ],
-    },
-  ])
-  const wrapper = nestedMeasuredElement('div', [rule(5), paragraph, rule(30)])
-  expect(withComputedStyle(blockComputedStyle, () => measureNested(wrapper))).toEqual([
-    { top: 10, bottom: 20 },
-    { top: 20, bottom: 30 },
-  ])
 })

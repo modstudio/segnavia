@@ -92,7 +92,7 @@ export function decorationBoxTop(candidate: Element, top: number, origin: number
 // A paragraph rule paints the outer edge of its wrapper. Measure that
 // edge against the wrapper's lines, never as a separate breakable line.
 export function decorationRect(candidate: Element): DOMRect {
-  const wrapper = candidate.closest?.('[data-segnavia-paragraph-rule]')?.parentElement
+  const wrapper = candidate.closest('[data-segnavia-paragraph-rule]')?.parentElement
   return (wrapper ?? candidate).getBoundingClientRect()
 }
 
@@ -271,7 +271,7 @@ export function childLineBoxes(element: Element, origin: number, range: Range): 
     const childElement = 'tagName' in child ? (child as Element) : undefined
     if (!childElement || !recursiveLineBoxChild(childElement)) continue
     addRange(index)
-    if (!childElement.hasAttribute?.('data-segnavia-paragraph-rule')) {
+    if (!childElement.closest('[data-segnavia-paragraph-rule]')) {
       groups.push(...linesWithChildContentBox(measureLineBoxes(childElement, origin, range), childElement, origin))
     }
     rangeStart = index + 1

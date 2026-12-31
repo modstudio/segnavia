@@ -58,6 +58,7 @@ import {
 function embeddedComposerCoreMeasurementFunctions(): string[] {
   return [
     embedFunction('measureLineBoxes', measureLineBoxes),
+    embedFunction('decorationRect', decorationRect),
     embedFunction('measurementRefusal', measurementRefusal),
     embeddedComposerMarkFunctions(),
     embeddedComposerPageListFunctions(),
@@ -109,7 +110,6 @@ export function embeddedComposerMeasureFunctions(lineNotes = false): string {
     embedFunction('backgroundPaints', backgroundPaints),
     embedFunction('shadowParts', shadowParts),
     embedFunction('parseBoxShadows', parseBoxShadows),
-    embedFunction('decorationRect', decorationRect),
     embedFunction('measuredDecorationBoxes', measuredDecorationBoxes),
     embedFunction('decorationEdges', decorationEdges),
     embedFunction('applyBoxDecorations', applyBoxDecorations),
