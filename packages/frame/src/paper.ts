@@ -372,9 +372,7 @@ export class SegnaviaPaper extends HTMLElement {
       linkToken: linkTokenFor(this),
     }
     paintPaperBox(this, imposition, imposed, this.press, this.shownSide, (box) => {
-      writePrintablePaper(box, resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide, this.serveFrame, (reason) =>
-        dispatchElementError(this, reason),
-      )
+      writePrintablePaper(this, box, resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide, this.serveFrame)
     })
   }
 

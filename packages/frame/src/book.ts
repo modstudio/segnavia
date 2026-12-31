@@ -8,6 +8,7 @@ import { dispatchBookFrameReport } from './book-frame-report.ts'
 import { BOOK_LAYOUTS, type BookLayout, bookLayoutMessage, bookPlaceKey } from './book-presentation.ts'
 import { BookSourcesElement } from './book-sources.ts'
 import { dispatchFontFailures, frameSandbox, MESSAGE, messageFrom } from './bridge.ts'
+import { reportWhileHeld } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
 import { linkTokenFor } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
@@ -251,9 +252,8 @@ export class SegnaviaBook extends BookSourcesElement {
     if (layout) iframe.dataset.segnaviaBookLayout = layout
     iframe.dataset.segnaviaBookGeneration = String(this.loadGeneration)
     iframe.title = rendered.title
-    void writeFrameDocument(iframe, { html: rendered.srcdoc, policy: rendered.policy }, 'book', this.serveFrameValue).catch((error) =>
-      bookElement.reportBookError(this, error),
-    )
+    const built = { html: rendered.srcdoc, policy: rendered.policy }
+    void writeFrameDocument(iframe, built, 'book', this.serveFrameValue).catch(reportWhileHeld(this, iframe))
     return iframe
   }
 
