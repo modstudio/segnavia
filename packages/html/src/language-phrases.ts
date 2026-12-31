@@ -49,7 +49,6 @@ const brackets = new Map([
   ['⟨', '⟩'],
   ['«', '»'],
 ])
-const closingBrackets = new Set(brackets.values())
 
 function extendToBracket(chars: string[], labels: (Phrase | undefined)[], inside: number, outside: number): void {
   const phrase = labels[inside]
@@ -59,7 +58,8 @@ function extendToBracket(chars: string[], labels: (Phrase | undefined)[], inside
   const gapEnd = before ? phrase.start : outside
   for (let index = gapStart; index < gapEnd; index++) {
     const char = chars[index]
-    if (!char || brackets.has(char) || closingBrackets.has(char) || !/^[\p{P}\s]$/u.test(char)) return
+    // Any other bracket stops the extension, whether or not its own pair extends; quote marks are punctuation.
+    if (!char || /^[\p{Ps}\p{Pe}«»‹›]$/u.test(char) || !/^[\p{P}\s]$/u.test(char)) return
   }
   if (before) {
     labels.fill(phrase, outside, phrase.start)

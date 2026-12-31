@@ -1687,7 +1687,7 @@ direction:
   spaces, digits and punctuation travel with the run. `surroundingMarks`
   defaults to `base`. With `base`, if one mark of a pair of (), [], {}, ⟨⟩ or «»
   falls inside the phrase, its mate joins the phrase across punctuation and
-  whitespace. Another bracket stops the extension. With `phrase`, adjacent paired quotes and brackets
+  whitespace. Another bracket stops the extension. The `phrase` setting instead follows its own rule: adjacent paired quotes and brackets
   travel with it too. Sentence punctuation stays outside. Inline formatting
   can split at a phrase edge only on `b`, `strong`, `i`, `em`, `u`, `s`, `sub`,
   `sup`, `small`, `mark` and `span` with only class and style values totalling
