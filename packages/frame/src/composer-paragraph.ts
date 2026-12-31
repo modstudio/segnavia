@@ -25,10 +25,9 @@ import {
   setRangeStart,
 } from './composer-paragraph-dom.ts'
 import {
-  appendMeasuredTokens,
-  appendTextTokens,
   graphemes,
   measuredTokens,
+  measuredTokensScript,
   measurementStyleKey,
   measureUnbrokenLayout,
   type ParagraphToken,
@@ -119,7 +118,7 @@ function paragraphItems(
     const token = tokens[index]
     if (!token) continue
     tokenItems[index] = items.length
-    if (token.kind === 'space') {
+    if (token.kind === 'space' && !token.kept) {
       const width = token.width * desired
       items.push({
         type: 'glue',
@@ -155,7 +154,7 @@ function addHyphenationItems(
     for (const point of pointsForWord(word.text, settings.language)) {
       const tokenIndex = tokenForOffset(tokens, word.start, point.index)
       if (tokenIndex === undefined) continue
-      if (point.hyphen && !settings.hyphenate) continue
+      if (tokens[tokenIndex]?.kept || (point.hyphen && !settings.hyphenate)) continue
       const itemIndex = tokenItems[tokenIndex]
       if (itemIndex === undefined) continue
       breaks.push({ itemIndex: itemIndex + 1, tokenIndex, hyphen: point.hyphen })
@@ -371,9 +370,7 @@ ${embedFunction('logicalExtent', logicalExtent)}
 ${embedFunction('unbrokenMeasurementStyle', unbrokenMeasurementStyle)}
 ${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embedFunction('measurementStyleKey', measurementStyleKey)}
-${embedFunction('appendTextTokens', appendTextTokens)}
-${embedFunction('appendMeasuredTokens', appendMeasuredTokens)}
-${embedFunction('measuredTokens', measuredTokens)}
+${measuredTokensScript()}
 ${embedFunction('hyphenWidth', hyphenWidth)}
 ${embedFunction('wordRanges', wordRanges)}
 ${embedFunction('tokenForOffset', tokenForOffset)}

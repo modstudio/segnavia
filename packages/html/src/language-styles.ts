@@ -13,12 +13,13 @@ import {
   type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
-import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { element, headingTextBlock, linkChildren, proseBoundaries, text } from './book/dom.ts'
+import { applyCharacterRules, characterRules } from './character-rules.ts'
 import { applyDecorations, paragraphDecorations } from './directions.ts'
+import { applyWordKeeps, wordKeeps } from './keep-last-words.ts'
 import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
-
 import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
@@ -36,10 +37,6 @@ interface LanguageEntries {
   entries: Language[]
   paired: boolean
 }
-
-const boundaries = new Set(
-  'br wbr img svg math audio video canvas iframe object embed input select textarea button picture script style template title'.split(' '),
-)
 
 const formatting = new Set('b strong i em u s sub sup small mark span'.split(' '))
 
@@ -181,7 +178,7 @@ function applyLanguageStyle(
 
 function prepareChildren(scope: Element, style: LanguageEntries, entries: Language[], scopes: Scopes): void {
   for (const node of scope.children) {
-    if (!isTag(node) || scopes.has(node) || headingTextBlock(node) || boundaries.has(node.name)) continue
+    if (!isTag(node) || scopes.has(node) || headingTextBlock(node) || proseBoundaries.has(node.name)) continue
     if (node.attribs['lang'] !== undefined) labelAuthored(node, style, scopes)
     else if (!canSplit(node, scopes)) segment(node, style, entries, scopes)
     else prepareChildren(node, style, entries, scopes)
@@ -276,20 +273,36 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
     const classes = node.attribs['class']?.split(/\s+/) ?? []
     const isBlock = headingTextBlock(node)
     const style = classes.map((name) => styles.get(name)).find((entry) => entry && (entry.kind === 'character' || isBlock))
-    if (!style || boundaries.has(node.name)) continue
+    if (!style || proseBoundaries.has(node.name)) continue
     scopes.set(node, { style, isBlock })
   }
   return scopes
 }
 
+/** The settings each pass reads from the merged sheet, empty when the markup names no style. */
+function sheetPasses(html: string, source: Source) {
+  const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
+  const decorations = paragraphDecorations(merged)
+  if (!merged?.ok) return { decorations, styles: new Map<string, LanguageEntries>() }
+  const { sheet } = merged
+  const boxes = textBoxes(sheet)
+  return { decorations, styles: languageStyles(sheet), boxes, rules: characterRules(sheet), keeps: wordKeeps(sheet) }
+}
+
+/** What the merged sheet and the source ask of the markup; absent when there is nothing to do. */
+function textPasses(html: string, source: Source) {
+  const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
+  const passes = { ...sheetPasses(html, source), deliveries }
+  const { styles, boxes, rules, keeps, decorations } = passes
+  const sizes = [styles.size, boxes?.size, rules?.size, keeps?.size, decorations.size, deliveries?.length]
+  return sizes.some(Boolean) ? passes : undefined
+}
+
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
-  const styles = merged?.ok ? languageStyles(merged.sheet) : new Map<string, LanguageEntries>()
-  const boxes = merged?.ok ? textBoxes(merged.sheet) : undefined
-  const decorations = paragraphDecorations(merged)
-  const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  if (!styles.size && !boxes?.size && !decorations.size && !deliveries?.length) return html
+  const passes = textPasses(html, source)
+  if (!passes) return html
+  const { styles, boxes, rules, keeps, deliveries, decorations } = passes
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
@@ -302,7 +315,9 @@ export function applyLanguageStyles(html: string, source: Source): string {
     applyLanguageStyle(node, scope, { direction, documentLang }, scopes)
     changed = true
   }
+  if (rules?.size && applyCharacterRules(nodes, rules)) changed = true
   if (decorations.size) changed = applyDecorations(nodes, decorations, source.settings ?? source) || changed
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
+  if (keeps?.size && applyWordKeeps(nodes, keeps)) changed = true
   return changed ? serialize(document) : html
 }

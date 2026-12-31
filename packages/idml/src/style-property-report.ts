@@ -199,6 +199,7 @@ export function reportableStyleProperties(source: Record<string, string>, resolv
   for (const name of names) {
     const value = source[name]
     if (value === undefined) continue
+    if (name === 'Capitalization' && !['Normal', 'AllCaps', 'SmallCaps'].includes(value)) output.add(`Capitalization:${value}`)
     const reported = reportableProperty(name, value, resolved, root)
     if (reported) output.add(reported)
   }

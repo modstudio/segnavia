@@ -288,3 +288,17 @@ test('a joined run draws both rules and extends the closing box across the gap',
   )
   expect(css).toContain('margin-block-end:calc(-1 * var(--segnavia-box-gap,0px));background-color:inherit;border-inline:inherit')
 })
+
+test('inherits capitalization across sheets and resets each property independently', () => {
+  const sheets = compiled(
+    { textStyles: { base: { kind: 'paragraph', textTransform: 'uppercase', fontVariantCaps: 'small-caps' } } },
+    {
+      textStyles: {
+        body: { kind: 'paragraph', basedOn: 'base', fontVariantCaps: 'normal' },
+        accent: { kind: 'character', textTransform: 'none', fontVariantCaps: 'small-caps' },
+      },
+    },
+  )
+  expect(sheets[1]).toContain('.segnavia-style-body{text-transform:uppercase;font-variant-caps:normal}')
+  expect(sheets[1]).toContain('.segnavia-style-accent{text-transform:none;font-variant-caps:small-caps}')
+})

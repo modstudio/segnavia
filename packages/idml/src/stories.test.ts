@@ -158,6 +158,24 @@ test('deduplicates override classes across paragraphs and counts unmapped proper
   expect(report.data().unsupportedOverrideProperties).toEqual({ RuleAbove: 2 })
 })
 
+test('an unstyled run resets paragraph capitals even when Normal matches the character root', () => {
+  const report = new ReportCollector()
+  const characterRoot: IdmlStyle = {
+    id: 'c0',
+    name: '$ID/[No character style]',
+    kind: 'character',
+    properties: { Capitalization: 'Normal' },
+    location: 'Styles#c0',
+  }
+  const paragraph = { ...paragraphStyle, properties: { ...paragraphStyle.properties, Capitalization: 'SmallCaps' } }
+  const styles = new StyleMapper([paragraph, characterRoot], [], report, 'rtl')
+  const run = node('CharacterStyleRange', [node('Content', [], {}, 'Mixed')], { Capitalization: 'Normal' })
+  const root = node('Story', [node('ParagraphStyleRange', [run], { AppliedParagraphStyle: 'p' })])
+  const result = storyHtml({ id: 'story', root }, styles, report, 'rtl', 'he')
+  expect(result.html).toContain('<span class="idml-o-1">Mixed</span>')
+  expect(styles.css()).toContain('.idml-o-1{text-transform:none;font-variant-caps:normal}')
+})
+
 test('maps a character style and a local character override onto one span', () => {
   const report = new ReportCollector()
   const characterStyle: IdmlStyle = {

@@ -54,6 +54,8 @@ const FIELDS: Partial<Record<keyof typeof TEXT_STYLE_PROPERTIES, Field>> = {
   spaceAfter: simple('spaceAfter', spacing('After', 'Bottom'), dimension),
   fontWeight: simple('fontWeight', FACE, (css) => (/^[1-9]00$/.test(css) ? Number(css) : undefined)),
   fontStyle: simple('fontStyle', FACE, oneOf(['normal', 'italic'])),
+  textTransform: simple('textTransform', ['Capitalization'], oneOf(['none', 'uppercase'])),
+  fontVariantCaps: simple('fontVariantCaps', ['Capitalization'], oneOf(['normal', 'small-caps'])),
   color: simple('color', ['FillColor'], (css) => HexColor.safeParse(css).data),
   textAlign: simple('textAlign', ['Justification'], oneOf(['start', 'end', 'center', 'justify'])),
   textAlignLast: simple('textAlignLast', ['Justification'], oneOf(['start', 'end', 'center', 'justify'])),

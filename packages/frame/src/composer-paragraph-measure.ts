@@ -1,3 +1,4 @@
+import { embedFunction } from '@segnavia/html'
 import { logicalExtent } from './composer-axis-policy.ts'
 
 export function unbrokenMeasurementStyle(): string {
@@ -33,6 +34,8 @@ export function measureUnbrokenLayout<T>(node: Node, measure: () => T): T {
 
 export interface ParagraphToken {
   kind: 'text' | 'space' | 'atomic' | 'forced'
+  /** A line may not break at or inside this token. */
+  kept?: true
   text: string
   width: number
   node?: Text | Element
@@ -87,7 +90,8 @@ export function graphemes(text: string): { text: string; start: number; end: num
 }
 
 export function measurementStyleKey(node: Node, styleFor: typeof getComputedStyle): string {
-  const style = styleFor(node.nodeType === 1 ? (node as Element) : (node.parentElement ?? (node.parentNode as Element)))
+  const element = node.nodeType === 1 ? (node as Element) : (node.parentElement ?? (node.parentNode as Element))
+  const style = styleFor(element)
   return [
     style.font,
     style.fontKerning,
@@ -95,6 +99,8 @@ export function measurementStyleKey(node: Node, styleFor: typeof getComputedStyl
     style.fontVariationSettings,
     style.letterSpacing,
     style.textTransform,
+    style.fontVariantCaps,
+    element.closest('[lang]')?.getAttribute('lang'),
   ].join('|')
 }
 
@@ -130,6 +136,18 @@ export function appendTextTokens(
   }
 }
 
+/** What an inline element adds to the tokens measured inside it. */
+export function applyInlineFacts(element: Element, inside: ParagraphToken[], styleFor: typeof getComputedStyle): void {
+  if (element.matches('[data-segnavia-keep-last-words]')) for (const token of inside) token.kept = true
+  const first = inside[0]
+  const last = inside.at(-1)
+  if (!first || !last) return
+  // Text ranges exclude the surrounding inline box's padding and borders.
+  const style = styleFor(element)
+  first.width += (Number.parseFloat(style.paddingInlineStart) || 0) + (Number.parseFloat(style.borderInlineStartWidth) || 0)
+  last.width += (Number.parseFloat(style.paddingInlineEnd) || 0) + (Number.parseFloat(style.borderInlineEndWidth) || 0)
+}
+
 export function appendMeasuredTokens(
   parent: ParentNode,
   tokens: ParagraphToken[],
@@ -149,7 +167,11 @@ export function appendMeasuredTokens(
     if (element.tagName === 'BR') tokens.push({ kind: 'forced', text: '', width: 0, node: element })
     else if (!element.textContent || element.matches('[data-segnavia-paragraph-marker]')) {
       tokens.push({ kind: 'atomic', text: '', width: logicalExtent(element.getBoundingClientRect(), writingMode, 'inline'), node: element })
-    } else appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
+    } else {
+      const start = tokens.length
+      appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
+      applyInlineFacts(element, tokens.slice(start), styleFor)
+    }
   }
 }
 
@@ -165,4 +187,14 @@ export function measuredTokens(
     appendMeasuredTokens(paragraph, tokens, cache, styleFor, writingMode, range)
     return tokens
   })
+}
+
+/** The token measurement functions as page script, in the order they call each other. */
+export function measuredTokensScript(): string {
+  return [
+    embedFunction('appendTextTokens', appendTextTokens),
+    embedFunction('applyInlineFacts', applyInlineFacts),
+    embedFunction('appendMeasuredTokens', appendMeasuredTokens),
+    embedFunction('measuredTokens', measuredTokens),
+  ].join('\n')
 }

@@ -113,6 +113,8 @@ const TextProperties = {
   lineHeight: z.union([z.number(), TokenReference, Dimension]).optional(),
   fontWeight: z.number().int().min(100).max(900).multipleOf(100).optional(),
   fontStyle: z.enum(['normal', 'italic']).optional(),
+  textTransform: z.enum(['none', 'uppercase']).optional(),
+  fontVariantCaps: z.enum(['normal', 'small-caps']).optional(),
   color: z.union([TokenReference, HexColor]).optional(),
   shading: z.union([TokenReference, HexColor]).optional(),
   border: closedObject({
@@ -132,6 +134,7 @@ const TextProperties = {
   spaceAfter: DimensionValue.optional(),
   indent: DimensionValue.optional(),
   keepWithNext: z.boolean().optional(),
+  keepLastWords: z.number().int().min(2).max(5).optional(),
   composer: z.enum(COMPOSER_VALUES).optional(),
   wordSpacing: WordSpacing.optional(),
   hyphenate: z.boolean().optional(),
@@ -148,6 +151,15 @@ const LanguageStyle = closedObject({
 
 const TextStyleShape = {
   ...TextProperties,
+  nestedStyles: z
+    .array(
+      z.union([
+        closedObject({ style: StyleName, words: z.number().int().positive() }),
+        closedObject({ style: StyleName, through: z.string().min(1) }),
+      ]),
+    )
+    .optional(),
+  digitStyle: StyleName.optional(),
   languages: z.record(z.string(), LanguageStyle).optional(),
   surroundingMarks: z.enum(['base', 'phrase']).optional(),
 }
@@ -207,6 +219,8 @@ export const TEXT_STYLE_PROPERTIES = {
   lineHeight: { kinds: ['paragraph', 'character'], tokenGroup: 'dimensions', cssProperty: 'line-height' },
   fontWeight: { kinds: ['paragraph', 'character'], cssProperty: 'font-weight' },
   fontStyle: { kinds: ['paragraph', 'character'], cssProperty: 'font-style' },
+  textTransform: { kinds: ['paragraph', 'character'], cssProperty: 'text-transform' },
+  fontVariantCaps: { kinds: ['paragraph', 'character'], cssProperty: 'font-variant-caps' },
   color: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'color' },
   shading: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'background-color' },
   border: { kinds: ['paragraph', 'character'], cssProperty: 'border' },
@@ -222,6 +236,7 @@ export const TEXT_STYLE_PROPERTIES = {
   spaceAfter: { kinds: ['paragraph'], tokenGroup: 'dimensions', cssProperty: 'margin-block-end' },
   indent: { kinds: ['paragraph'], tokenGroup: 'dimensions', cssProperty: 'text-indent' },
   keepWithNext: { kinds: ['paragraph'], cssProperty: KEEP_WITH_CUSTOM_PROPERTY },
+  keepLastWords: { kinds: ['paragraph'], cssProperty: '--segnavia-keep-last-words' },
   composer: { kinds: ['paragraph'], cssProperty: COMPOSER_CUSTOM_PROPERTY },
   wordSpacing: { kinds: ['paragraph'], cssProperty: WORD_SPACING_CUSTOM_PROPERTY },
   hyphenate: { kinds: ['paragraph'], cssProperty: HYPHENATE_CUSTOM_PROPERTY },
@@ -230,7 +245,8 @@ export const TEXT_STYLE_PROPERTIES = {
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
   const conflict = languageConflict(style.languages ?? {})
   if (conflict) ctx.addIssue({ code: 'custom', path: ['languages', conflict.tag], message: conflict.message })
-  for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
+  const properties = { ...TEXT_STYLE_PROPERTIES, nestedStyles: { kinds: ['paragraph'] }, digitStyle: { kinds: ['paragraph'] } }
+  for (const [property, fact] of Object.entries(properties)) {
     const supplied = Reflect.get(style, property) !== undefined
     if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
       ctx.addIssue({

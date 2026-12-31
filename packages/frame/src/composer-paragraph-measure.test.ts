@@ -2,15 +2,16 @@ import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
 import { appendMeasuredTokens, appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
-function measuringParagraph(authoredStyle: string | null) {
+function measuringParagraph(authoredStyle: string | null, kept = false) {
   const styles = new Map<object, string | null>()
-  const text = { nodeType: 3, data: 'a a', parentElement: {} }
+  const text = { nodeType: 3, data: 'a a', parentElement: { closest: () => null } }
   const span = {
     nodeType: 1,
     childNodes: [text],
     textContent: text.data,
     tagName: 'SPAN',
-    matches: () => false,
+    closest: () => null,
+    matches: (selector: string) => kept && selector === '[data-segnavia-keep-last-words]',
     querySelectorAll: () => [],
     getAttribute(name: string) {
       return name === 'style' ? (styles.get(this) ?? null) : null
@@ -68,6 +69,19 @@ test.each([null, 'color: red; text-align: justify !important'])('measures in an 
   expect(span.getAttribute('style')).toBe('white-space: normal')
 })
 
+test('charges logical inline box edges once across a run of text', () => {
+  const { paragraph, range } = measuringParagraph(null)
+  const style = () => ({
+    ...styleFor(),
+    paddingInlineStart: '3px',
+    borderInlineStartWidth: '1px',
+    paddingInlineEnd: '6px',
+    borderInlineEndWidth: '2px',
+  })
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), style, range])
+  expect(tokens).toMatchObject([{ width: 9 }, { width: 5 }, { width: 13 }])
+})
+
 test('restores the style when measurement fails', () => {
   const authoredStyle = 'color: red'
   const { paragraph, range, span } = measuringParagraph(authoredStyle)
@@ -86,7 +100,7 @@ test('defines the shared unbroken measurement helper in the paragraph composer',
 })
 
 test('measures each collapsible space without reusing its cached width', () => {
-  const node = { data: ' a ', parentElement: {} }
+  const node = { data: ' a ', parentElement: { closest: () => null } }
   const widths = [0, 3, 3]
   let start = 0
   const range = {
@@ -118,4 +132,36 @@ test('the composer keeps a leading marker in one measured box', () => {
   const tokens: unknown[] = []
   Reflect.apply(appendMeasuredTokens, undefined, [{ childNodes: [marker] }, tokens, new Map(), undefined, 'horizontal-tb', undefined])
   expect(tokens).toEqual([{ kind: 'atomic', text: '', width: 32, node: marker }])
+})
+
+test('caches authored graphemes separately for small caps and language-sensitive uppercase', () => {
+  const cache = new Map<string, number>()
+  let measurements = 0
+  const range = {
+    setStart: () => undefined,
+    setEnd: () => undefined,
+    getBoundingClientRect: () => ({ width: ++measurements, height: 10 }),
+  }
+  const measure = (lang: string, textTransform: string, fontVariantCaps: string) => {
+    const node = { data: 'i', parentElement: { closest: () => ({ getAttribute: () => lang }) } }
+    const tokens: unknown[] = []
+    const style = () => ({ ...styleFor(), textTransform, fontVariantCaps })
+    Reflect.apply(appendTextTokens, undefined, [node, tokens, cache, style, 'horizontal-tb', range])
+    return tokens
+  }
+  expect(measure('en', 'none', 'normal')).toMatchObject([{ text: 'i', width: 1 }])
+  expect(measure('en', 'none', 'small-caps')).toMatchObject([{ text: 'i', width: 2 }])
+  expect(measure('en', 'uppercase', 'normal')).toMatchObject([{ text: 'i', width: 3 }])
+  expect(measure('tr', 'uppercase', 'normal')).toMatchObject([{ text: 'i', width: 4 }])
+  expect(measure('en', 'none', 'small-caps')).toMatchObject([{ text: 'i', width: 2 }])
+})
+
+test('marks every token measured inside the kept range, through nested elements', () => {
+  const { paragraph, range } = measuringParagraph(null, true)
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
+  expect(tokens).toMatchObject([
+    { kind: 'text', kept: true },
+    { kind: 'space', kept: true },
+    { kind: 'text', kept: true },
+  ])
 })
