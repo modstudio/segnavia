@@ -39,6 +39,7 @@ export const DOCUMENT_PROFILES = {
     numbering: 'book',
     canonicalChildren: null,
     fields: [
+      'counters',
       'metadata',
       'title',
       'brand',
@@ -126,6 +127,7 @@ export const DOCUMENT_PROFILES = {
       'asOf',
       'print',
       'imposition',
+      'counters',
       'numbering',
       'fragmentation',
       'parentRules',

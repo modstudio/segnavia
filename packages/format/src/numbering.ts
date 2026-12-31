@@ -1,8 +1,20 @@
 import { z } from 'zod'
 import { primitiveRoot } from './repeated-mark.ts'
+import { StyleName } from './style-values.ts'
 
 export const NumberSystem = z.enum(['arabic', 'roman-lower', 'roman-upper', 'hebrew'])
 export type NumberSystem = z.infer<typeof NumberSystem>
+export const CounterFormat = z.enum([...NumberSystem.options, 'alpha-lower', 'alpha-upper'])
+export type CounterFormat = z.infer<typeof CounterFormat>
+export const Counters = z.record(
+  z.string().min(1),
+  z.strictObject({
+    format: CounterFormat,
+    style: StyleName.optional(),
+    restart: z.literal('section').optional(),
+  }),
+)
+export type Counters = z.infer<typeof Counters>
 
 export type BookNumberingDivision = 'frontMatter' | 'body'
 
@@ -163,8 +175,15 @@ function hebrew(value: number): string {
   return `${thousands === 0 ? '' : `${String(ones[thousands])}׳`}${hebrewBelowThousand(rest)}`
 }
 
-export function formatNumber(value: number, system: NumberSystem): string {
+export function formatNumber(value: number, system: CounterFormat): string {
   positiveInteger(value)
+  if (system === 'alpha-lower' || system === 'alpha-upper') {
+    let letters = ''
+    for (let remaining = value; remaining > 0; remaining = Math.floor((remaining - 1) / 26)) {
+      letters = String.fromCharCode(65 + ((remaining - 1) % 26)) + letters
+    }
+    return system === 'alpha-lower' ? letters.toLowerCase() : letters
+  }
   if (system === 'arabic') return String(value)
   const maximum = numberSystemMaximum(system)
   if (maximum !== undefined) inRange(value, maximum, system)

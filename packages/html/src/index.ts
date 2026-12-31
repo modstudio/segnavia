@@ -91,6 +91,7 @@ export { sanitizeBookCss } from './book-css.ts'
 export { type BrandSpecimenOptions, brandSpecimen } from './brand-specimen.ts'
 export { cleanHtml, type DroppedContent } from './clean-html.ts'
 export { type CompositionStyle, type CustomPropertyValues, readCompositionStyle } from './composition-style.ts'
+export type { CounterMarker } from './counters.ts'
 export { asOfValues, slotsForDay, slotsOptionsRefusal, slotsWithDay } from './day-slots.ts'
 export {
   type DescribeDocumentOptions,
@@ -216,7 +217,7 @@ export {
 } from './printed-section-flows.ts'
 export { bindBookRecordValues, fillBookAsOfBindings, fillBookViewAsOfBindings, fillDeckAsOfBindings, mapBookHtml } from './record-as-of.ts'
 export { type BoundRecordSection, bindRecordValues, type RecordValueSection } from './record-values.ts'
-export { resolveEdition } from './resolve-edition.ts'
+export { resolveCounters, resolveEdition } from './resolve-edition.ts'
 export {
   type ActiveContentFinding,
   activeContentFindings,

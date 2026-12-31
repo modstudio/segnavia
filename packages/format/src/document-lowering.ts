@@ -137,6 +137,7 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     variables: hasKavana ? [...variables, openerVariable] : variables,
     headTemplates: document.headTemplates.map(headTemplate),
     notes: document.noteSeries.map(noteSeries),
+    counters: document.counters,
     numbering: typeof document.numbering === 'object' ? document.numbering : undefined,
     footnotes: document.footnotes,
     endnotes: document.endnotes,

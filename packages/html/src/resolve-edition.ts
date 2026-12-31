@@ -1,5 +1,15 @@
-import { CONDITION_ATTRIBUTE, conditionNames, type Document, EXCEPT_ATTRIBUTE, MARK_KINDS, retainOpenerVariable } from '@segnavia/format'
+import {
+  type Book,
+  bookFromDocument,
+  CONDITION_ATTRIBUTE,
+  conditionNames,
+  type Document,
+  EXCEPT_ATTRIBUTE,
+  MARK_KINDS,
+  retainOpenerVariable,
+} from '@segnavia/format'
 import { type ChildNode, isTag } from 'domhandler'
+import { bookCounters, type CounterMarker, printedCounters } from './counters.ts'
 import { layoutDirections } from './directions.ts'
 import { parse, serialize } from './sanitize.ts'
 
@@ -92,7 +102,7 @@ function resolveNode(
   return next
 }
 
-export function resolveEdition(document: Document, edition?: string): Document {
+function selectEdition(document: Document, edition?: string): Document {
   const unconditional = document.conditions.length === 0 && edition === undefined
   const selected = edition ?? document.defaultEdition
   const declared = document.editions.map((entry) => entry.name)
@@ -128,4 +138,16 @@ export function resolveEdition(document: Document, edition?: string): Document {
     })),
   }
   return changed.value || !unconditional ? retainOpenerVariable(document, resolved) : document
+}
+
+export function resolveEdition(document: Document, edition?: string): Document {
+  const selected = selectEdition(document, edition)
+  return selected.kind === 'printed' ? printedCounters(selected).document : selected
+}
+
+export function resolveCounters(document: Document | Book): CounterMarker[] {
+  if (!('kind' in document)) return bookCounters(document).markers
+  const selected = selectEdition(document)
+  if (selected.kind === 'printed') return printedCounters(selected).markers
+  return selected.kind === 'book' ? bookCounters(bookFromDocument(selected)).markers : []
 }

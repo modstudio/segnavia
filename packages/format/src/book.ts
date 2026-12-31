@@ -14,7 +14,7 @@ import { HeadTemplates } from './head-template.ts'
 import { DocumentLimitsValue } from './limits.ts'
 import { LineNumbers, SideNotes } from './line-numbers.ts'
 import { NoteNumbering, NoteSeriesEntries, noteSeriesIssues, resolveNoteSeries } from './note-series.ts'
-import { divisionNumbering, divisionPrints, NoteMarker, NumberSystem } from './numbering.ts'
+import { Counters, divisionNumbering, divisionPrints, NoteMarker, NumberSystem } from './numbering.ts'
 import { DefaultOutline, OutlineSource } from './outline.ts'
 import { parentRules } from './parent-rules.ts'
 import { Placement } from './placement.ts'
@@ -106,6 +106,7 @@ export const BookShape = closedObject({
   deliveries: Deliveries.optional(),
   asOf: AsOf.optional(),
   print: PressGeometry.optional(),
+  counters: Counters.optional(),
   numbering: closedObject({
     frontMatter: NumberSystem.optional(),
     body: NumberSystem.optional(),

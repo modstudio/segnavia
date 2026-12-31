@@ -14,6 +14,11 @@ describe('number formatting', () => {
     expect(formatNumber(Number.MAX_SAFE_INTEGER, 'arabic')).toBe(String(Number.MAX_SAFE_INTEGER))
   })
 
+  test('Latin counters roll over without a zero digit', () => {
+    expect([1, 26, 27, 52, 702, 703].map((value) => formatNumber(value, 'alpha-lower'))).toEqual(['a', 'z', 'aa', 'az', 'zz', 'aaa'])
+    expect(formatNumber(27, 'alpha-upper')).toBe('AA')
+  })
+
   test('numbering systems expose their finite maximum', () => {
     expect(numberSystemMaximum('arabic')).toBeUndefined()
     expect(numberSystemMaximum('hebrew')).toBe(9999)

@@ -39,30 +39,45 @@ function mapBookEntry<T extends BookEntry>(entry: T, apply: BookHtmlMapper): T {
   return entry
 }
 
-function mapBookItems(items: Book['body'], applyEntry: (entry: BookEntry) => BookEntry, applyPartHtml: BookHtmlMapper): Book['body'] {
+function mapBookItems(
+  items: Book['body'],
+  applyEntry: (entry: BookEntry) => BookEntry,
+  applyPartHtml: BookHtmlMapper,
+  section?: () => void,
+): Book['body'] {
   return items.map((entry) => {
+    section?.()
     if (!isPart(entry)) return applyEntry(entry)
     return {
       ...entry,
       ...(entry.html === undefined ? {} : { html: applyPartHtml(entry.html) }),
-      children: mapBookItems(entry.children, applyEntry, applyPartHtml),
+      children: mapBookItems(entry.children, applyEntry, applyPartHtml, section),
     }
   })
 }
 
-function mapBookEntries(book: Book, applyEntry: (entry: BookEntry) => BookEntry, applyPartHtml: BookHtmlMapper = (html) => html): Book {
+function mapBookEntries(
+  book: Book,
+  applyEntry: (entry: BookEntry) => BookEntry,
+  applyPartHtml: BookHtmlMapper = (html) => html,
+  section?: () => void,
+): Book {
   return {
     ...book,
-    frontMatter: mapBookItems(book.frontMatter, applyEntry, applyPartHtml),
-    body: mapBookItems(book.body, applyEntry, applyPartHtml),
-    endMatter: mapBookItems(book.endMatter, applyEntry, applyPartHtml),
+    frontMatter: mapBookItems(book.frontMatter, applyEntry, applyPartHtml, section),
+    body: mapBookItems(book.body, applyEntry, applyPartHtml, section),
+    endMatter: mapBookItems(book.endMatter, applyEntry, applyPartHtml, section),
   }
+}
+
+export function mapBookSectionsHtml(book: Book, apply: BookHtmlMapper, section?: () => void): Book {
+  return mapBookEntries(book, (entry) => mapBookEntry(entry, apply), apply, section)
 }
 
 /** Maps section, part and template HTML carried by a book through one function. */
 export function mapBookHtml(book: Book, apply: BookHtmlMapper): Book {
   return {
-    ...mapBookEntries(book, (entry) => mapBookEntry(entry, apply), apply),
+    ...mapBookSectionsHtml(book, apply),
     templates: book.templates.map((template) => ({ ...template, html: apply(template.html) })),
   }
 }

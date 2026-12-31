@@ -18,6 +18,7 @@ import {
   type TemplatedSection,
 } from '@segnavia/format'
 import type { Document } from 'domhandler'
+import { bookCounters } from '../counters.ts'
 import { parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
@@ -353,7 +354,8 @@ function writePageReferenceNumbers(book: Book, roots: ReturnType<typeof notesGal
   }
 }
 
-export function bookDocument(book: Book, options: BookDocumentOptions = {}): BookDocument {
+export function bookDocument(source: Book, options: BookDocumentOptions = {}): BookDocument {
+  const { book } = bookCounters(source)
   const { build: requestedBuild, issue: buildIssue } = resolveBookBuild(book, options.build)
   const build: DocumentBuild = {
     build: requestedBuild,
