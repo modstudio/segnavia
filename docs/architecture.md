@@ -142,6 +142,38 @@ recommended. Narration from the host
 loads when `media-src` allows its origin (for example, `media-src 'self'` for
 same-origin audio). The frame's own policy still limits execution to its bridge.
 
+### Web page documents
+
+`webPageDocument(page, options)`, from the server-safe entry
+`@segnavia/frame/web-page`, builds a page as a complete document that a host
+serves at the page's own public address, with no frame. It takes an `HtmlPage`
+that is already filled and has its motifs expanded, and returns
+`{ html, policy }`.
+
+The host must send `policy` as the `Content-Security-Policy` header. The
+document repeats the policy in a meta element, except for its `sandbox
+allow-popups allow-popups-to-escape-sandbox` directive, which browsers honor
+only in a header. That directive gives the document an opaque origin, so it
+cannot read the cookies or storage of the site that serves it. Links still open
+in the same tab or a new one, and their targets keep their own origin. A link
+followed from the page carries `SameSite=Lax` cookies to its target and
+withholds `SameSite=Strict` ones.
+
+The document holds no script: author scripts are refused and there is no
+bridge. The body passes through `sanitize` with the required `links` policy, so
+a link outside it loses its address, and form controls are removed. Placed
+sounds, layout providers and slot fitting depend on scripts and do nothing
+here. A page's `size` belongs to the element that shows it; a host that wants a
+centered measure sets it in `css`.
+
+`head` supplies the title, description, canonical address, icon and sharing
+picture. The Open Graph tags repeat those same values, the viewport tag is
+always written, and the author's own `meta` elements are dropped so they cannot
+compete. Language and direction come from the page. A refusal has the code
+`web-page` and names the page field or option as its subject: a page that runs
+scripts, a printed page, unfilled slots, a canonical or sharing address that is
+not absolute http(s), or an icon the policy would block.
+
 `architecture.ts` declares each package's runtime and imports, and
 `bun run check` enforces it. Its `bundles` list records build-only imports that
 are inlined into published output and therefore belong only in devDependencies.
@@ -2913,6 +2945,7 @@ structured causes when one operation collected several refusals. An empty
 | `style-sheet` | Style sheet compilation |
 | `font` | Font resolution |
 | `printed-pages` | Printed-page geometry |
+| `web-page` | Building a web page document; subject is the page field or option |
 | `lexicon`, `lexicon-collision` | Voice lexicon publication; a collision names each folded form as its subject |
 | `render`, `render-limit`, `render-overset`, `render-color-profile` | Rendering |
 | `asset` | Collected non-limit asset refusal or unanswered asset request |

@@ -129,6 +129,13 @@ Hebrew books and seforim are a first-class use, not a localization. Their conven
   host serves the exact bytes once, with no CSP header or exactly the frame's
   own; expire unfetched writes, and use a dedicated frame origin because a served
   `scripts: 'sandboxed'` frame binds `script-src 'self'` to that origin.
+- Author HTML may also be served with no frame, as a web page document
+  (`webPageDocument`). Author scripts are refused, the document carries no
+  bridge and no script, and its links are cleaned by a required `LinkPolicy`.
+  The host sends the returned policy as the CSP header; its `sandbox
+  allow-popups allow-popups-to-escape-sandbox` keeps the origin opaque, and a
+  meta element cannot carry it. Never add `allow-same-origin` or
+  `allow-scripts` to it.
 - A message from a frame is trusted only by `event.source`, never by
   `origin` (`messageFrom`). The bridge relays exactly a key's name, a height,
   a ready signal, an animation report, a bounded slot-fit report, a bounded

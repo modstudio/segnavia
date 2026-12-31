@@ -410,6 +410,37 @@ For a served `scripts: 'sandboxed'` document, `script-src 'self'` names the
 serving origin; use a dedicated origin that serves no unintended executable
 content.
 
+### Serve a page at its own web address
+
+`webPageDocument` turns a prepared page into a complete web page, with no frame
+and no scripts:
+
+```ts
+import { webPageDocument } from '@segnavia/frame/web-page'
+
+// `page` is filled and its motifs are expanded; `css` holds its font faces.
+const { html, policy } = webPageDocument(page, {
+  head: {
+    title: 'Spring campaign',
+    description: 'Help us finish the new wing.',
+    canonical: 'https://example.org/spring',
+    icon: 'https://example.org/icon.png',
+    sharingImage: { src: 'https://example.org/spring.png', alt: 'The new wing' },
+  },
+  links: { protocols: ['https:', 'mailto:', 'tel:'], origins: ['https://example.org'] },
+  origins: [{ origin: 'https://example.org', kinds: ['image'] }],
+  css,
+})
+return new Response(html, {
+  headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy },
+})
+```
+
+Always send `policy` as the header. It holds the `sandbox` directive that keeps
+the page away from your site's cookies and storage, and browsers ignore that
+directive anywhere else. A link outside `links`, a relative link included,
+loses its address.
+
 ### Host-served URL slide fonts
 
 A host can give a URL slide the same declared fonts as an HTML slide through
