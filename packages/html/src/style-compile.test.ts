@@ -13,6 +13,20 @@ function compiled(brand: unknown, document: unknown): string[] {
 }
 
 describe('compileStyleSheet', () => {
+  test('inherits and overrides last-line alignment across style sheets', () => {
+    const sheets = compiled(
+      { textStyles: { base: { kind: 'paragraph', textAlign: 'justify', textAlignLast: 'center' } } },
+      {
+        textStyles: {
+          body: { kind: 'paragraph', basedOn: 'base' },
+          end: { kind: 'paragraph', basedOn: 'base', textAlignLast: 'end' },
+        },
+      },
+    )
+    expect(sheets[1]).toContain('.segnavia-style-body{text-align:justify;text-align-last:center}')
+    expect(sheets[1]).toContain('.segnavia-style-end{text-align:justify;text-align-last:end}')
+  })
+
   test('wraps base CSS with the compiler-owned layer name', () => {
     expect(baseLayerCss('.base{color:red}')).toBe('@layer segnavia.base{.base{color:red}}')
   })

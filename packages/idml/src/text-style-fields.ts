@@ -56,6 +56,7 @@ const FIELDS: Partial<Record<keyof typeof TEXT_STYLE_PROPERTIES, Field>> = {
   fontStyle: simple('fontStyle', FACE, oneOf(['normal', 'italic'])),
   color: simple('color', ['FillColor'], (css) => HexColor.safeParse(css).data),
   textAlign: simple('textAlign', ['Justification'], oneOf(['start', 'end', 'center', 'justify'])),
+  textAlignLast: simple('textAlignLast', ['Justification'], oneOf(['start', 'end', 'center', 'justify'])),
   composer: simple('composer', ['Composer'], oneOf(COMPOSER_VALUES)),
   wordSpacing: simple('wordSpacing', ['MinimumWordSpacing', 'DesiredWordSpacing', 'MaximumWordSpacing'], (css) => {
     const parsed = parseWordSpacing(css)
