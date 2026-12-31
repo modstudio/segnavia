@@ -702,8 +702,9 @@ The library supplies no appearance.
 
 Paragraph styles can set `keepTogether: true` to keep a paragraph or a wrapping
 block such as a `div` on one page or column. The style compiler emits
-`break-inside: avoid` for the active style set. The composer measures the
-block after line composition and moves it whole if it fits in an empty area.
+`break-inside: avoid` for the active style set. The composer turns the
+computed `break-inside` into the block's keep flag, and the planner moves the block
+whole when it fits in an empty area.
 A taller block can break between lines. On a wrapper, `keepWithNext` keeps
 the group with the first line that follows it.
 
