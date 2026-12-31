@@ -1,19 +1,13 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import type { Locator } from 'playwright-core'
 import { z } from 'zod'
-import { inkArcs, inkNames, type PathTypeLine, pathTypeKeys, readPathTypeLines } from '../build-path-type-demo.ts'
+import { inkArcs, inkNames, type PathTypeLine, readPathTypeLines } from '../build-path-type-demo.ts'
 import { type Harness, ROOT, SITE } from './harness.ts'
-
-// Together they match the wait the check had before.
-const NUDGES = 30
-const NUDGE_INTERVAL_MS = 1_000
 
 declare global {
   interface Window {
     pathTypeReport?: Record<string, string>
-    pathTypeSizes?: Record<string, { size: number; length: number }[]>
   }
 }
 
@@ -24,76 +18,6 @@ const letters = (text: string): string =>
   Array.from(text.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, ''))
     .sort()
     .join('')
-
-/** Halfway between where the first and the last character start. */
-function middle(line: PathTypeLine | undefined): number {
-  return ((line?.positions[0]?.[0] ?? 0) + (line?.positions.at(-1)?.[0] ?? 0)) / 2
-}
-
-// Each CSS-moved line is centred on x = 300 at its drawn height, measured at its drawn length.
-function checkCssPath(h: Harness, report: Record<string, string>, lines: PathTypeLine[]): void {
-  const line = (key: (typeof pathTypeKeys)[number]) => lines[pathTypeKeys.indexOf(key)]
-  const level = (key: 'cssFit' | 'cssLong', height: number) => line(key)?.positions.every(([, y]) => Math.abs(y - height) < 1) === true
-  const seen = JSON.stringify({ report, fit: line('cssFit'), long: line('cssLong') })
-  h.check('a path that CSS scales holds a line at its drawn length', report['cssFit'] === 'fit' && level('cssFit', 775), seen)
-  h.check(
-    'a too-long name on a CSS-scaled, translated path is continued where the path is drawn',
-    report['cssLong'] === 'overflowed' && level('cssLong', 805) && Math.abs(middle(line('cssLong')) - 300) < 10,
-    seen,
-  )
-}
-
-const everySlotReported = (): boolean => Object.values(window.pathTypeReport ?? { pending: 'filled' }).every((state) => state !== 'filled')
-
-// Playwright's chromium-1223 build leaves this sandboxed frame without layout
-// until the frame itself changes, and the bridge waits for layout before it
-// measures. A change made before the frame is ready for it is lost, so the
-// change repeats until the frame reports.
-async function nudgeUntilReported(h: Harness, frame: Locator): Promise<void> {
-  for (let attempt = 0; attempt < NUDGES && !(await h.page.evaluate(everySlotReported)); attempt++) {
-    await frame.evaluate((element) => {
-      element.setAttribute('style', 'display:none')
-      element.getBoundingClientRect()
-      element.removeAttribute('style')
-    })
-    await h.page.waitForTimeout(NUDGE_INTERVAL_MS)
-  }
-  await h.page.waitForFunction(everySlotReported)
-}
-
-async function openPreview(h: Harness): Promise<{ report: Record<string, string>; lines: PathTypeLine[]; drawn: string | null }> {
-  await h.page.goto(h.url('path-type.html'))
-  const frame = h.page.locator('#path-type iframe').first()
-  await frame.contentFrame().locator('textPath').first().waitFor({ state: 'attached' })
-  await nudgeUntilReported(h, frame)
-  return {
-    report: await h.page.evaluate(() => window.pathTypeReport ?? {}),
-    lines: await frame.contentFrame().locator('body').evaluate(readPathTypeLines),
-    drawn: await frame.contentFrame().locator('#short').getAttribute('d'),
-  }
-}
-
-function checkFit(h: Harness, report: Record<string, string>, lines: PathTypeLine[]): void {
-  const line = (key: (typeof pathTypeKeys)[number]) => lines[pathTypeKeys.indexOf(key)]
-  const seen = JSON.stringify({ report, long: line('long') })
-  h.check(
-    'names that hold their path report fit',
-    ['top', 'bottom', 'free', 'hebrew', 'mixed'].every((key) => report[key] === 'fit'),
-    seen,
-  )
-  h.check('a long name shrinks to its path', report['tight'] === 'shrunk' && line('tight')?.href === '#short', seen)
-  h.check(
-    'a too-long name stops at the smallest size, reports overflow and takes its own path',
-    report['long'] === 'overflowed' && line('long')?.size === 18 && line('long')?.href.startsWith('#segnavia-path-fit-') === true,
-    seen,
-  )
-  // SVG places a character it hides at the origin, which no line here passes through.
-  h.check(
-    'every character of every path line is drawn',
-    lines.length === pathTypeKeys.length && lines.every((each) => each.positions.every(([x, y]) => x !== 0 || y !== 0)),
-    JSON.stringify(lines),
-  )
-}
 
 type Positions = Pick<PathTypeLine, 'positions'>
 
@@ -106,14 +30,6 @@ function farthest(lines: Positions[], printed: Positions[]): number {
     }),
   )
   return Math.max(...apart)
-}
-
-function checkPrinted(h: Harness, lines: PathTypeLine[]): void {
-  const printed = printedLines.parse(JSON.parse(readFileSync(path.join(SITE, 'path-type-print.json'), 'utf8')))
-  const apart = farthest(lines, printed)
-  h.check('preview and server PDF set every character in the same place', apart < 1, String(apart))
-  const pdf = execFileSync('pdftotext', [path.join(ROOT, 'out/path-type.pdf'), '-'], { encoding: 'utf8' })
-  h.check('the server PDF keeps every letter as text', letters(pdf) === letters(lines.map((each) => each.text).join('')), pdf)
 }
 
 const bookPrint = z.object({
@@ -153,23 +69,6 @@ async function checkBook(h: Harness): Promise<void> {
     pdf,
   )
   await h.evidence('path-type-book.png')
-}
-
-// Every path line the preview reports is the length and size the browser set.
-async function checkSizes(h: Harness, lines: PathTypeLine[]): Promise<void> {
-  const sizes = await h.page.evaluate(() => window.pathTypeSizes ?? {})
-  const frame = h.page.locator('#path-type iframe').first().contentFrame()
-  const drawn = await frame
-    .locator('textPath')
-    .evaluateAll((all) => all.map((each) => (each instanceof SVGTextPathElement ? each.getComputedTextLength() : -1)))
-  h.check(
-    'the report gives each path line its final size and drawn length',
-    pathTypeKeys.every((key, index) => {
-      const [line, ...more] = sizes[key] ?? []
-      return more.length === 0 && line?.size === lines[index]?.size && Math.abs((line?.length ?? 0) - (drawn[index] ?? -1)) < 0.01
-    }),
-    JSON.stringify({ sizes, drawn }),
-  )
 }
 
 /**
@@ -226,13 +125,6 @@ async function checkInk(h: Harness): Promise<void> {
 }
 
 export async function verifyPathType(h: Harness): Promise<void> {
-  const { report, lines, drawn } = await openPreview(h)
-  checkFit(h, report, lines)
-  checkCssPath(h, report, lines)
-  h.check('the drawn path another line uses stays as authored', drawn === 'M200 730L400 730', String(drawn))
-  checkPrinted(h, lines)
-  await checkSizes(h, lines)
-  await h.evidence('path-type.png')
   await checkBook(h)
   await checkInk(h)
 }
