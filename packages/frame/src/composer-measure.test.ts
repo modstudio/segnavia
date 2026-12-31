@@ -348,15 +348,19 @@ test('a figure with an in-flow table uses the table row bands', () => {
   }
 })
 
-test('composed lines count both paragraph rules at the outer edges only', () => {
+function composedParagraphWithRules() {
   const paragraph = measuredElement({ tag: 'P', box: { top: 5, bottom: 35, height: 30 } })
   const lines = twoLines().rects
   const spans = new Map([[':scope > span[data-segnavia-line]', lines.map((rect) => ({ getBoundingClientRect: () => rect }))]])
-  const composed = {
+  return {
     ...paragraph,
     getAttribute: () => 'start end',
     querySelectorAll: (selector: string) => spans.get(selector) ?? [],
   }
+}
+
+test('composed lines count both paragraph rules at the outer edges only', () => {
+  const composed = composedParagraphWithRules()
   const style = { display: 'block', boxShadow: 'none', backgroundColor: 'transparent', backgroundImage: 'none' }
   const boxes: unknown = Reflect.apply(measuredDecorationBoxes, undefined, [composed, 0, style])
   const decorated: unknown = Reflect.apply(applyBoxDecorations, undefined, [measuredLines(composed), boxes])
