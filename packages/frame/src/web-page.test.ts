@@ -96,6 +96,8 @@ describe('web page document head', () => {
   })
 
   test('admits an icon its policy allows', () => {
+    const favicon = build('<p>Body</p>', { head: { title: 'P', icon: '\n  data:image/x-icon;base64,AA==\n' } })
+    expect(elementsNamed(favicon.html, 'link')).toEqual([{ rel: 'icon', href: 'data:image/x-icon;base64,AA==' }])
     const origins = [{ origin: 'https://host.example', kinds: ['image'] as const }]
     const built = build('<p>Body</p>', { head: { title: 'P', icon: 'https://host.example/icon.png' }, origins: origins.values() })
     expect(elementsNamed(built.html, 'link')).toEqual([{ rel: 'icon', href: 'https://host.example/icon.png' }])

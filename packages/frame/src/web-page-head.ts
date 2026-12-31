@@ -33,7 +33,9 @@ function publicAddress(field: string, value: string): string {
   )
 }
 
-function iconAddress(value: string, origins: readonly OriginApproval[]): string {
+// The host supplies the icon, so any image type is admitted, .ico included.
+function iconAddress(field: string, origins: readonly OriginApproval[]): string {
+  const value = field.trim()
   if (/^data:image\//i.test(value)) return value
   const decision = originDecision(value, 'image', origins, false)
   if (decision.allowed) return value

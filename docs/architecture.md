@@ -161,7 +161,9 @@ withholds `SameSite=Strict` ones.
 
 The document holds no script: author scripts are refused and there is no
 bridge. The body passes through `sanitize` with the required `links` policy, so
-a link outside it loses its address, and form controls are removed. Placed
+a link outside it loses its address, and form controls are removed. Data font
+faces already in the prepared page are kept, as a frame keeps them; a host that
+refuses them does so where it cleans the author's HTML. Placed
 sounds, layout providers and slot fitting depend on scripts and do nothing
 here. A page's `size` belongs to the element that shows it; a host that wants a
 centered measure sets it in `css`.
