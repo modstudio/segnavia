@@ -1,5 +1,11 @@
 # @segnavia/format
 
+## 0.77.0
+
+### Minor Changes
+
+- 1354785: Set `keepTogether: true` on a paragraph style to keep a verse or a wrapping block on one page or column when it fits.
+
 ## 0.76.0
 
 ### Minor Changes
