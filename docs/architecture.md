@@ -1695,6 +1695,23 @@ direction:
   segmentation. Each explicit language within it gets matching script settings
   and a direction from its script when missing. The generated markup lives only
   in the render.
+- **Paragraph character rules** use the merged text styles in screen and print
+  HTML. A paragraph style inherits `nestedStyles` as a list and `digitStyle`
+  as a name. A child replaces either setting it supplies. Each name must
+  resolve to a character style. For example, `nestedStyles: [{ style: "lead",
+  words: 2 }, { style: "label", through: ":" }]` styles the first two
+  words, then the text through the first colon. Each rule starts at the next
+  non-whitespace character. A word is a run between whitespace or zero-width
+  spaces containing a letter or number. A maqaf group counts as one word.
+  A short group takes the available words. A missing delimiter stops the list.
+  Note calls are skipped. Independently, `digitStyle` styles each run of
+  Unicode decimal digits. Shading, border and logical padding on that character
+  style draw a box around the run. The paragraph composer measures the inline
+  edges of the box along with its text.
+  The renderer places rule spans inside language phrases and digit spans
+  inside nested styles. Authored inline formatting takes precedence.
+  Ranges can span inline formatting and split at container boundaries.
+  The authored HTML and text stay intact.
 - **Delivery labels** mark how words are said. A Document declares
   `deliveries` as a list of names with nonempty `labels` maps, for example
   `{ name: "quietly", labels: { en: "Quietly:", he: "בשקט:" } }`.

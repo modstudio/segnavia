@@ -170,10 +170,25 @@ export function validateDirectionRuleColors(
   }
 }
 
+function validateCharacterRules(sheet: MergedStyleSheet, path: string, style: TextStyle): MergeStyleSheetsResult | undefined {
+  const references = new Map<string, string>()
+  for (const [index, rule] of (style.nestedStyles ?? []).entries()) {
+    references.set(`nestedStyles.${String(index)}.style`, rule.style)
+  }
+  if (style.digitStyle) references.set('digitStyle', style.digitStyle)
+  for (const [field, name] of references) {
+    const target = sheet.textStyles[name]?.value
+    if (target?.kind === 'character') continue
+    const reason = target ? 'a paragraph style' : 'unknown'
+    return refusal(`${path}.${field}`, `style ${JSON.stringify(name)} is ${reason}`, 'name an existing character style')
+  }
+  return undefined
+}
+
 function validateStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult | undefined {
   for (const [name, entry] of Object.entries(sheet.textStyles)) {
     const path = `textStyles.${name}`
-    const invalid = validateTextBox(sheet, path, entry.value)
+    const invalid = validateTextBox(sheet, path, entry.value) ?? validateCharacterRules(sheet, path, entry.value)
     if (invalid) return invalid
     if (!entry.value.languages) continue
     const flattened = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)

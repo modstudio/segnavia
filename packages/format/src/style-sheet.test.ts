@@ -8,6 +8,21 @@ function refusal(input: unknown): string {
 }
 
 describe('StyleSheet', () => {
+  test('restricts character rules to paragraphs and requires exactly one valid boundary', () => {
+    for (const rule of [
+      { style: 'lead', words: 0 },
+      { style: 'lead', words: 1.5 },
+      { style: 'lead', through: '' },
+      { style: 'lead', words: 1, through: ':' },
+      { style: 'Bad', words: 1 },
+    ]) {
+      expect(refusal({ textStyles: { body: { kind: 'paragraph', nestedStyles: [rule] } } })).toContain('nestedStyles')
+    }
+    for (const setting of [{ digitStyle: 'lead' }, { nestedStyles: [{ style: 'lead', words: 1 }] }]) {
+      expect(refusal({ textStyles: { body: { kind: 'character', ...setting } } })).toContain('change kind to paragraph')
+    }
+  })
+
   test('refuses unknown keys at every style-owned level', () => {
     for (const input of [{ stray: true }, { tokens: { stray: true } }, { textStyles: { body: { kind: 'paragraph', stray: true } } }]) {
       const styleMessage = refusal(input)

@@ -14,6 +14,7 @@ import {
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
+import { applyCharacterRules, characterRules } from './character-rules.ts'
 import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
@@ -285,7 +286,8 @@ export function applyLanguageStyles(html: string, source: Source): string {
   const styles = merged?.ok ? languageStyles(merged.sheet) : new Map<string, LanguageEntries>()
   const boxes = merged?.ok ? textBoxes(merged.sheet) : undefined
   const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  if (!styles.size && !boxes?.size && !deliveries?.length) return html
+  const rules = merged?.ok ? characterRules(merged.sheet) : undefined
+  if (!styles.size && !boxes?.size && !deliveries?.length && !rules?.size) return html
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
@@ -298,6 +300,7 @@ export function applyLanguageStyles(html: string, source: Source): string {
     applyLanguageStyle(node, scope, { direction, documentLang }, scopes)
     changed = true
   }
+  if (rules?.size && applyCharacterRules(nodes, rules)) changed = true
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
   return changed ? serialize(document) : html
 }

@@ -4,6 +4,16 @@ import { StyleSheet } from './style-sheet.ts'
 
 const sheet = (value: unknown) => StyleSheet.parse(value)
 
+test('resolves character rules against the merged styles and refuses unknown and paragraph targets', () => {
+  const brand = sheet({ textStyles: { lead: { kind: 'character' }, body: { kind: 'paragraph', digitStyle: 'lead' } } })
+  const document = sheet({ textStyles: { intro: { kind: 'paragraph', nestedStyles: [{ style: 'lead', through: ':' }] } } })
+  expect(mergeStyleSheets(brand, document).ok).toBe(true)
+  const missing = mergeStyleSheets(undefined, document)
+  const wrongKind = mergeStyleSheets(brand, sheet({ textStyles: { lead: { kind: 'paragraph' } } }))
+  expect(missing).toHaveProperty('refusal', expect.stringContaining('intro.nestedStyles.0.style'))
+  expect(wrongKind).toHaveProperty('refusal', expect.stringContaining('body.digitStyle'))
+})
+
 const chainedTextStyle = (index: number) => ({
   kind: 'paragraph' as const,
   ...(index < 9 ? { basedOn: `s${String(index + 1)}` } : {}),

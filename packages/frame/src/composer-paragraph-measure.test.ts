@@ -68,6 +68,19 @@ test.each([null, 'color: red; text-align: justify !important'])('measures in an 
   expect(span.getAttribute('style')).toBe('white-space: normal')
 })
 
+test('charges logical inline box edges once across a run of text', () => {
+  const { paragraph, range } = measuringParagraph(null)
+  const style = () => ({
+    ...styleFor(),
+    paddingInlineStart: '3px',
+    borderInlineStartWidth: '1px',
+    paddingInlineEnd: '6px',
+    borderInlineEndWidth: '2px',
+  })
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), style, range])
+  expect(tokens).toMatchObject([{ width: 9 }, { width: 5 }, { width: 13 }])
+})
+
 test('restores the style when measurement fails', () => {
   const authoredStyle = 'color: red'
   const { paragraph, range, span } = measuringParagraph(authoredStyle)
