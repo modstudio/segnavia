@@ -104,16 +104,17 @@ A frame's sandbox lets a plain link replace the frame's own document and stops
 element raises a bubbling, composed `segnavia-link-follow` event with
 `{ href }`. The library never opens the address; the host decides what
 following means. Page, book, printed pages, paper, stage, player and board take
-the option. A thumbnail never reports, on its own or inside a board.
+the option. A thumbnail never reports, on its own or inside a board. A board's
+shield covers its live items so that a pointer moves and selects them, so a
+link there is followed from the keyboard and not by a pointer click.
 
 Only a frame that refuses author scripts reports. Its bridge cancels a plain
 primary click, or the same from the keyboard, on a link the sanitizer keeps an
 address on: `a`, `area` and SVG `a`, whatever their `target` or `download`. It
 sends the address as written, with the frame's token, in one bounded
-`segnavia:link-follow` message. A
-fragment link still moves within the document, and a modified or already
-cancelled click keeps its own behavior. An address over 2048 characters is
-cancelled and not sent. Two cases follow from what a click reveals. A document
+`segnavia:link-follow` message. A fragment link still moves within the document,
+and a modified or already cancelled click keeps its own behavior. An address
+over 2048 characters is cancelled and not sent. Two cases follow from what a click reveals. A document
 that reports links opens its closed shadow roots, because a click inside one
 hides the link. A click on an SVG `use` whose drawing only contains links is
 cancelled and not sent, because it does not say which link was chosen.
