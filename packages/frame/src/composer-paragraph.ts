@@ -326,7 +326,7 @@ export function composeParagraphs(
   const { variableValue: variableValueAttribute } = attributes
   const cache = new Map<string, number>()
   const hyphenWidths = new Map<string, number>()
-  const paragraphs = root.querySelectorAll('p')
+  const paragraphs = root.querySelectorAll('p:not([data-line], :has([data-line]))')
   const facts = paragraphCompositionFacts(paragraphs, styleFor, composedParagraphs, readStyle, measureContent)
   const changedFacts: ParagraphCompositionFact[] = []
   for (const fact of facts) {
@@ -359,7 +359,7 @@ export function composeParagraphs(
   }
 }
 
-export function paragraphComposerScript(): string {
+export function paragraphComposerScript(includeInlineSize = true): string {
   return `var composedParagraphs=new WeakMap(),composedHjViolations=new Map();var COMPOSITION_IDENTITY_ATTRIBUTE=${JSON.stringify(COMPOSITION_IDENTITY_ATTRIBUTE)};var COMPOSITION_CONTINUATION_ATTRIBUTE=${JSON.stringify(COMPOSITION_CONTINUATION_ATTRIBUTE)};var COMPOSITION_VARIABLE_VALUE_ATTRIBUTE=${JSON.stringify(COMPOSITION_VARIABLE_VALUE_ATTRIBUTE)};
 var paragraphCompositionAttributes={
 identity:COMPOSITION_IDENTITY_ATTRIBUTE,continuation:COMPOSITION_CONTINUATION_ATTRIBUTE,
@@ -399,7 +399,7 @@ ${embedFunction('markCompositionContinuations', markCompositionContinuations)}
 ${embedFunction('removeContinuationIds', removeContinuationIds)}
 ${embedFunction('paragraphLineNodes', paragraphLineNodes)}
 ${embedFunction('rewriteParagraph', rewriteParagraph)}
-${embedFunction('contentInlineSize', contentInlineSize)}
+${includeInlineSize ? embedFunction('contentInlineSize', contentInlineSize) : ''}
 ${embedFunction('paragraphLanguage', paragraphLanguage)}
 ${embedFunction('restoreParagraph', restoreParagraph)}
 ${embedFunction('paragraphRewriteForFact', paragraphRewriteForFact)}

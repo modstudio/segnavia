@@ -7,6 +7,7 @@ import {
   Refusal,
   type StyleSets,
   type StyleSheet,
+  TEXT_STYLE_PROPERTIES,
 } from '@segnavia/format'
 import { type CssPreflightFinding, compileStyleSheet, DIRECTION_COLUMNS_CSS } from '@segnavia/html'
 import { FIELD_BASE_CSS } from './field-style.ts'
@@ -63,7 +64,7 @@ export function frameStyleSheets(
     brand,
     styleSets,
     document: document ?? {},
-    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}${baseCss}`,
+    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}:where([data-align]){${TEXT_STYLE_PROPERTIES.pieceGap.cssProperty}:1em}${baseCss}`,
     preflight: findings,
   })
   if (!compiled.ok) throw new StyleSheetRefusedError(compiled.refusal)

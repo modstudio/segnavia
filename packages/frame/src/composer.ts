@@ -31,6 +31,7 @@ import {
   type ScreenPresentation,
   spreadSlots,
 } from './book-presentation.ts'
+import { alignedLinesScript } from './composer-aligned-lines.ts'
 import { embeddedComposerColumnContainerFunctions, flowTextArea, type MeasuredLineBox } from './composer-column-containers.ts'
 import {
   embeddedDressPlanPagesFunctions,
@@ -260,7 +261,8 @@ var preflightEntries=[],fitPreflightEntries=[],preflightFits=[],preflightRegions
 var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};
 ${layoutScript()}
 ${embeddedComposerHjViolationFunctions()}
-${paragraphComposerScript()}
+${paragraphComposerScript(false)}
+${alignedLinesScript()}
 ${lineNotes ? embeddedComposerLineLabelFunctions() : ''}
 ${embedFunction('flowSectionNumbering', flowSectionNumbering)}
 ${embeddedComposerFunctions(lineNotes)}
@@ -287,9 +289,6 @@ document.documentElement.setAttribute('data-segnavia-parent-margins',JSON.string
 var sizeGalleys=function(layoutFontsReady){var flows=document.querySelectorAll('[data-segnavia-flow]');for(var f=0;f<flows.length;f++){var kind=flowKind(flows[f]);if(kind==='fixed'||kind==='templated')continue;var geometry=geometryFor(flows[f].getAttribute('data-page-geometry'));var areas={};var geometryParents=geometry.parents;for(var p=0;p<geometryParents.length;p++)areas[geometryParents[p].name]=geometryParents[p].textArea;var area=flowTextArea(parentsOf(flows[f])||undefined,areas,kind,undefined,defaultParentRules);sizeFlowGalley(flows[f],area.width,area.height,config.orphans,config.widows);prepareFlowColumnContainers(flows[f],area.width,geometry.columnGap,{records:cFacts,styles:cStyles,fontsReady:layoutFontsReady});var blocks=flows[f].children;for(var b=0;b<blocks.length;b++){var refs=blocks[b].querySelectorAll('a[href^="#"]');for(var r=0;r<refs.length;r++){var note=document.querySelector('[data-segnavia-note="'+refs[r].getAttribute('href').slice(1)+'"]');if(note){note.style.inlineSize=area.width+'px';note.style.setProperty('--segnavia-text-height',area.height+'px');}}}}};
 var originTop=function(element){return element.getBoundingClientRect().top;};
 ${composerMeasuringPassScript()}
-var lineIndex=function(top,lines){var index=0;for(var i=0;i<lines.length;i++){if(top>=lines[i].top-0.5&&top<lines[i].bottom+0.5)return i;if(lines[i].top<=top)index=i;}return index;};
-var blockKind=function(tag){if(/^h[1-6]$/.test(tag))return 'heading';if(tag==='table')return 'table';if(tag==='figure'||tag==='img')return 'figure';return 'text';};
-var chapterOf=function(element){return Number(element.getAttribute('data-segnavia-chapter')||0);};
 var flowKind=function(element){if(element.getAttribute('data-segnavia-kind')==='fixed')return 'fixed';if(element.getAttribute('data-segnavia-kind')==='templated')return 'templated';if(element.getAttribute('data-segnavia-kind')==='part')return 'part';if(element.classList.contains('segnavia-contents'))return 'contents';if(element.classList.contains('segnavia-front'))return 'front';if(element.classList.contains('segnavia-endnotes'))return 'endnotes';return 'chapter';};
 var withFlowMeta=function(flow,element){var opens=element.getAttribute('data-opens');if(opens)flow.opens=opens;var rules=parentsOf(element);if(rules)flow.parentRules=rules;var sequence=element.getAttribute('data-sequence');if(sequence)flow.sequence=sequence;var numbering=flowSectionNumbering(element);if(numbering)flow.numbering=numbering;var recordIndex=element.getAttribute('data-record-index');var recordCount=element.getAttribute('data-record-count');if(recordIndex&&recordCount)flow.record={index:Number(recordIndex),count:Number(recordCount)};var pageGeometry=element.getAttribute('data-page-geometry');if(pageGeometry)flow.pageGeometry=pageGeometry;var columns=geometryFor(pageGeometry).columnCount||1;for(var i=0;i<(flow.blocks||[]).length;i++)if(flow.blocks[i].columns===undefined&&columns>1)flow.blocks[i].columns=columns;return flow;};
 var measureVariables=function(block,lines,origin){var nodes=[];if(block.hasAttribute('data-variable'))nodes.push(block);var inner=block.querySelectorAll('[data-variable]:not([data-segnavia-composition-continuation])');for(var i=0;i<inner.length;i++)nodes.push(inner[i]);var values=[];for(var n=0;n<nodes.length;n++){var name=nodes[n].getAttribute('data-variable');if(!name)continue;var declaration=(config.variables||[]).find(function(variable){return variable.kind==='text'&&variable.from==='content'&&variable.name===name;});if(!declaration)continue;var top=nodes[n].getBoundingClientRect().top-origin;var composedValue=nodes[n].getAttribute('data-segnavia-composition-variable-value');values.push({name:name,value:(composedValue===null?nodes[n].textContent||'':composedValue).replace(/\\s+/g,' ').trim(),line:lineIndex(top,lines)});}var titleNodes=[];if(block.hasAttribute('data-segnavia-section-title'))titleNodes.push(block);var titles=block.querySelectorAll('[data-segnavia-section-title]');for(var t=0;t<titles.length;t++)titleNodes.push(titles[t]);return values.concat(sectionTitleValues(config.variables||[],titleNodes,lines,origin,lineIndex));};
@@ -356,6 +355,7 @@ fitResults=fitSourceElements();
 fillSourceRegions();
 prepareConfiguredPageList();
 propertyResults=measureSourceProperties();
+alignLines(document.querySelector('[data-segnavia-galleys]'));
 composeParagraphs(document,document,getComputedStyle,composedParagraphs,readCompositionStyle,planParagraphLinesWith,breakLines,hyphenationPoints,contentInlineSize,paragraphCompositionAttributes,measuringRange,composedHjViolations);
 var selectedLayout=document.querySelector('[${LAYOUT_ATTRIBUTE}]');if(selectedLayout&&!window.segnaviaLayout){fail('Layout provider '+JSON.stringify((selectedLayout.getAttribute('${LAYOUT_ATTRIBUTE}')||'').trim().split(/\\s+/)[0]||'selected')+' was selected, but its runtime was not installed; inject the registered provider runtime to clear this refusal');return;}if(window.segnaviaLayout)await window.segnaviaLayout.run('galley');
 if(window.segnaviaPaintJoinedBoxes)window.segnaviaPaintJoinedBoxes();

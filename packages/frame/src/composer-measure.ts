@@ -289,6 +289,11 @@ export function measureLineBoxes(element: Element, origin: number, range: Range)
     })
   }
   const display = getComputedStyle(element).display
+  // The pieces may wrap, but the page can only break between rows.
+  if (display === 'grid' && element.hasAttribute('data-segnavia-aligned-line')) {
+    const box = element.getBoundingClientRect()
+    return [{ top: box.top - origin, bottom: box.bottom - origin }]
+  }
   if (display === 'table' || display === 'inline-table') {
     return tableRenderedInFlow(element) ? measureTableLines(element, origin, range) : []
   }

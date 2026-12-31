@@ -13,6 +13,21 @@ function compiled(brand: unknown, document: unknown): string[] {
 }
 
 describe('compileStyleSheet', () => {
+  test('resolves inherited piece gaps through dimension tokens', () => {
+    const sheets = compiled(
+      { textStyles: { base: { kind: 'paragraph', pieceGap: { value: 2, unit: 'em' } } } },
+      {
+        tokens: { dimensions: { gap: { value: 3, unit: 'mm' } } },
+        textStyles: {
+          verse: { kind: 'paragraph', basedOn: 'base' },
+          poem: { kind: 'paragraph', pieceGap: { token: 'gap' } },
+        },
+      },
+    )
+    expect(sheets[1]).toContain('.segnavia-style-verse{--segnavia-piece-gap:2em}')
+    expect(sheets[1]).toContain('.segnavia-style-poem{--segnavia-piece-gap:var(--segnavia-size-gap)}')
+  })
+
   test('inherits and overrides last-line alignment across style sheets', () => {
     const sheets = compiled(
       { textStyles: { base: { kind: 'paragraph', textAlign: 'justify', textAlignLast: 'center' } } },

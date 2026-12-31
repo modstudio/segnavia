@@ -184,6 +184,7 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/composer-fit-policy.ts',
       'src/composer-inline-overflow.ts',
       'src/composer-hj-violations.ts',
+      'src/composer-aligned-lines.ts',
       'src/composer-axis-policy.ts',
       'src/composer-fill.ts',
       'src/composer-fill-policy.ts',

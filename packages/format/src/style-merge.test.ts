@@ -4,6 +4,18 @@ import { StyleSheet } from './style-sheet.ts'
 
 const sheet = (value: unknown) => StyleSheet.parse(value)
 
+test('pieceGap accepts only nonnegative paragraph lengths, including resolved tokens', () => {
+  const paragraph = { kind: 'paragraph', pieceGap: { value: -1, unit: 'em' } }
+  expect(StyleSheet.safeParse({ textStyles: { verse: paragraph } }).success).toBe(false)
+  const character = { kind: 'character', pieceGap: { value: 1, unit: 'em' } }
+  expect(StyleSheet.safeParse({ textStyles: { verse: character } }).success).toBe(false)
+  const document = sheet({
+    tokens: { dimensions: { gap: paragraph.pieceGap } },
+    textStyles: { verse: { kind: 'paragraph', pieceGap: { token: 'gap' } } },
+  })
+  expect(mergeStyleSheets(undefined, document)).toHaveProperty('refusal', expect.stringContaining('verse.pieceGap'))
+})
+
 test('resolves character rules against the merged styles and refuses unknown and paragraph targets', () => {
   const brand = sheet({ textStyles: { lead: { kind: 'character' }, body: { kind: 'paragraph', digitStyle: 'lead' } } })
   const document = sheet({ textStyles: { intro: { kind: 'paragraph', nestedStyles: [{ style: 'lead', through: ':' }] } } })
