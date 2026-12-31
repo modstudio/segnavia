@@ -3,6 +3,7 @@ import { type BookDivisions, type BookItem, isPart } from './book-section.ts'
 import { defined } from './closed-object.ts'
 import type { DocumentShapeValue } from './document.ts'
 import type { DocumentNode, PartNode, SectionNode } from './document-nodes.ts'
+import type { Counters } from './numbering.ts'
 import { type MergedStyleSheet, mergeStyleSheets, validateMergedStyles } from './style-merge.ts'
 import { type Brand, flattenTextStyle, type StyleSets, type StyleSheet, TextStyle } from './style-sheet.ts'
 
@@ -71,6 +72,23 @@ function* styleSelections(items: BookItem[]): Generator<{ styleSet?: string | un
     if ('styleSet' in item) yield item
     if (isPart(item)) yield* styleSelections(item.children)
   }
+}
+
+export function counterStyleIssues(source: StyleSetSource, counters?: Counters): { path: string[]; message: string }[] {
+  if (source.brandName !== undefined && !source.brand) return []
+  const styled = Object.entries(counters ?? {}).filter(([, counter]) => counter.style !== undefined)
+  if (!styled.length) return []
+  const merged = mergeStyleSheets(source.brand, source.style ?? {})
+  if (!merged.ok) return [{ path: ['style'], message: merged.refusal }]
+  return styled.flatMap(([name, { style }]) => {
+    if (style && merged.sheet.textStyles[style]?.value.kind === 'character') return []
+    return [
+      {
+        path: ['counters', name, 'style'],
+        message: `Counter ${name} needs a character style. Use an existing character style or remove style to clear this refusal.`,
+      },
+    ]
+  })
 }
 
 export function refineBookStyleSets(book: BookDivisions & StyleSetSource, ctx: z.RefinementCtx): void {

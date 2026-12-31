@@ -94,6 +94,7 @@ export const DocumentShape = closedObject({
   mode: BookMode.optional(),
   outline: Outline.optional(),
   page: BookPage.optional(),
+  counters: BookShape.shape.counters,
   numbering: z.union([BookShape.shape.numbering.unwrap(), NumberSystem]).optional(),
   footnotes: BookShape.shape.footnotes.unwrap().optional(),
   endnotes: BookShape.shape.endnotes.unwrap().optional(),

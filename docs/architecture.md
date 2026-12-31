@@ -676,6 +676,28 @@ internal value has no id.
 
 ### Editions
 
+Books and printed documents declare named `counters` at the root. Each
+counter has a `format` of `arabic`, `hebrew`, `roman-lower`, `roman-upper`,
+`alpha-lower` or `alpha-upper`. Latin letters continue from Z to AA.
+An optional `style` names a character style. Counters start at one and
+continue across sections unless `restart: 'section'` resets them.
+
+After edition selection, the renderer visits empty `data-counter` elements
+in authored order, including headings, record bodies and notes before note
+placement. Parts and records carry the current count across their boundaries.
+The renderer isolates each number in a `bdi` with direction from
+`resolveDirection`. The marker retains its ID and character style.
+A second pass recognizes the generated number and resolves its links again.
+`data-start` sets the value at that marker. A marker needs an ID only
+when a link such as `<a data-ref="number" href="#example"></a>` refers to it.
+References can precede their markers. Duplicate IDs, including section and
+part IDs, missing targets and counts above `Number.MAX_SAFE_INTEGER` are refused. Page references still use `data-ref="page"`.
+
+`resolveCounters(document)` from `@segnavia/html` returns the markers in
+order with optional `id`, `counter`, numeric `value` and formatted `text`.
+`formatNumber(value, format)` from `@segnavia/format` formats one value.
+The print and view copies carry the numbers while stored HTML stays authored.
+
 A Document declares named conditions in `conditions` and named editions in
 `editions`. Each edition turns on the names in `conditions` and `marked`.
 Either list can be empty. A name in both lists is marked. A Document with

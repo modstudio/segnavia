@@ -17,7 +17,7 @@ import {
   structureNumbers,
   type TemplatedSection,
 } from '@segnavia/format'
-import type { Document } from 'domhandler'
+import { bookCounters } from '../counters.ts'
 import { parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
@@ -353,7 +353,8 @@ function writePageReferenceNumbers(book: Book, roots: ReturnType<typeof notesGal
   }
 }
 
-export function bookDocument(book: Book, options: BookDocumentOptions = {}): BookDocument {
+export function bookDocument(source: Book, options: BookDocumentOptions = {}): BookDocument {
+  const { book } = bookCounters(source)
   const { build: requestedBuild, issue: buildIssue } = resolveBookBuild(book, options.build)
   const build: DocumentBuild = {
     build: requestedBuild,
@@ -393,25 +394,21 @@ export function bookDocument(book: Book, options: BookDocumentOptions = {}): Boo
   const referenceTargets = pageReferenceTargets(referenceRoots)
   writePageReferenceNumbers(book, referenceRoots, options)
   if (requestedBuild !== 'print') markBlockPositions(sections)
-
   const visible = sections.filter((section) => options.part === undefined || bookPrintPart(section.info.division) === options.part)
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
   const visibleRoots = selectedFlowRoots(visible, options.flowIds)
   const holders = requestedBuild === 'galley' ? galleyTemplates(book, visibleRoots) : []
-  const document = parse('') as Document
-  document.children =
+  const document = parse('')
+  const content =
     requestedBuild === 'galley'
-      ? [
-          element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
-          ...(options.targets ? [targetLinks(visible)] : []),
-          element('div', { 'data-segnavia-galleys': '' }, [...holders, ...visibleRoots.map((section) => section.node), ...noteGalleys]),
-        ]
-      : [
-          element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
-          ...(options.targets ? [targetLinks(visible)] : []),
-          ...withBlankPages(visibleRoots, options.blankBefore),
-        ]
+      ? [element('div', { 'data-segnavia-galleys': '' }, [...holders, ...visibleRoots.map((section) => section.node), ...noteGalleys])]
+      : withBlankPages(visibleRoots, options.blankBefore)
+  document.children = [
+    element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
+    ...(options.targets ? [targetLinks(visible)] : []),
+    ...content,
+  ]
   linkChildren(document)
   return {
     html: serialize(document),
