@@ -113,7 +113,9 @@ export function paragraphLineNodes(
     span.setAttribute('data-segnavia-line', '')
     span.dir = direction
     const fillsMeasure = index < lines.length - 1 && !line.forced
-    const alignment = index === lines.length - 1 && textAlignLast !== 'auto' ? textAlignLast : 'start'
+    // As in CSS, a line ended by a forced break counts as a last line.
+    const endsText = index === lines.length - 1 || line.forced
+    const alignment = endsText && textAlignLast !== 'auto' ? textAlignLast : 'start'
     span.style.cssText = [
       'display:block',
       'text-wrap-mode:nowrap',
