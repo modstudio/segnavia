@@ -169,7 +169,7 @@ export function layoutDirections(html: string, source: Source): string {
   return serialize(tree)
 }
 
-export function paragraphDecorations(merged: MergeStyleSheetsResult | undefined) {
+export function paragraphDecorations(merged: MergeStyleSheetsResult | undefined): Map<string, TextStyle> {
   const styles = new Map<string, TextStyle>()
   if (!merged?.ok) return styles
   const { sheet } = merged

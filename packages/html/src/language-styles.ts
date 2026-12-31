@@ -4,6 +4,7 @@ import {
   type Direction,
   type Document,
   flattenTextStyle,
+  type MergedStyleSheet,
   mergeStyleSheets,
   resolveDirection,
   type StyleSheet,
