@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { inkShift, printedText, stretchKeyword } from './bridge-path-ink.ts'
+import { inkShift, lineInkShift, printedText, stretchKeyword } from './bridge-path-ink.ts'
 import { documentNeedsSlotFit } from './document-slot-fit.ts'
 
 test('the shift moves the middle of the ink onto the path', () => {
@@ -24,6 +24,37 @@ test('the measured line is the one printed', () => {
   expect(printedText('  Ari \n Kim ', 'uppercase', undefined)).toBe('ARI KIM')
   expect(printedText('ari kim', 'capitalize', undefined)).toBe('Ari Kim')
   expect(printedText('Ari', 'none', undefined)).toBe('Ari')
+})
+
+test('measures transformed path text with the computed caps variant', () => {
+  const context = {
+    font: '',
+    fontVariantCaps: 'normal',
+    measureText(text: string) {
+      expect(text).toBe('Ari')
+      expect(this.fontVariantCaps).toBe('small-caps')
+      return { actualBoundingBoxAscent: 750, actualBoundingBoxDescent: 250 }
+    },
+  }
+  const line = {
+    textContent: 'ari',
+    closest: () => null,
+    ownerDocument: { createElement: () => ({ getContext: () => context }) },
+  }
+  const previous = globalThis.getComputedStyle
+  Reflect.set(globalThis, 'getComputedStyle', () => ({
+    fontStyle: 'normal',
+    fontWeight: '400',
+    fontFamily: 'serif',
+    getPropertyValue: () => '100%',
+    textTransform: 'capitalize',
+    fontVariantCaps: 'small-caps',
+  }))
+  try {
+    expect(Reflect.apply(lineInkShift, undefined, [line])).toBe(-0.25)
+  } finally {
+    Reflect.set(globalThis, 'getComputedStyle', previous)
+  }
 })
 
 test('a document that marks only ink centring needs the bridge', () => {

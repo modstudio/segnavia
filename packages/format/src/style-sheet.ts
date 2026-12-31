@@ -126,6 +126,8 @@ const TextProperties = {
   lineHeight: z.union([z.number(), TokenReference, Dimension]).optional(),
   fontWeight: z.number().int().min(100).max(900).multipleOf(100).optional(),
   fontStyle: z.enum(['normal', 'italic']).optional(),
+  textTransform: z.enum(['none', 'uppercase']).optional(),
+  fontVariantCaps: z.enum(['normal', 'small-caps']).optional(),
   color: z.union([TokenReference, HexColor]).optional(),
   shading: z.union([TokenReference, HexColor]).optional(),
   border: closedObject({
@@ -227,6 +229,8 @@ export const TEXT_STYLE_PROPERTIES = {
   lineHeight: { kinds: ['paragraph', 'character'], tokenGroup: 'dimensions', cssProperty: 'line-height' },
   fontWeight: { kinds: ['paragraph', 'character'], cssProperty: 'font-weight' },
   fontStyle: { kinds: ['paragraph', 'character'], cssProperty: 'font-style' },
+  textTransform: { kinds: ['paragraph', 'character'], cssProperty: 'text-transform' },
+  fontVariantCaps: { kinds: ['paragraph', 'character'], cssProperty: 'font-variant-caps' },
   color: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'color' },
   shading: { kinds: ['paragraph', 'character'], tokenGroup: 'colors', cssProperty: 'background-color' },
   border: { kinds: ['paragraph', 'character'], cssProperty: 'border' },

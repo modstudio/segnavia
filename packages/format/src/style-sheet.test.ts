@@ -141,6 +141,13 @@ test('refuses invalid box settings and character box widths', () => {
   expect(refusal({ textStyles: { mark: { kind: 'character', boxWidth: 'column' } } })).toContain('boxWidth')
 })
 
+test('restricts capitalization to the supported text style values', () => {
+  for (const kind of ['paragraph', 'character']) {
+    expect(refusal({ textStyles: { body: { kind, textTransform: 'lowercase' } } })).toContain('textTransform')
+    expect(refusal({ textStyles: { body: { kind, fontVariantCaps: 'all-small-caps' } } })).toContain('fontVariantCaps')
+  }
+})
+
 test('keepLastWords accepts only paragraph counts from two through five', () => {
   for (const [keepLastWords, valid] of [
     [1, false],

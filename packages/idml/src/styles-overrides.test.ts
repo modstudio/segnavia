@@ -143,3 +143,34 @@ test('completes a partial word-spacing override from the resolved style chain', 
   const override = mapper.overrideClass({ DesiredWordSpacing: '90' }, { MinimumWordSpacing: '85' }, 'ltr', 'Story#paragraph')
   expect(mapper.css()).toContain(`.${override}{--segnavia-word-spacing:85% 90% 133%}`)
 })
+
+test('imports IDML capitalization as paired settings across style changes and local resets', () => {
+  const mapper = new StyleMapper(
+    [
+      style('base', 'base', { Capitalization: 'AllCaps' }),
+      style('small', 'small', { Capitalization: 'SmallCaps' }, 'base'),
+      style('plain', 'plain', { Capitalization: 'Normal' }, 'small'),
+    ],
+    [],
+    new ReportCollector(),
+    'rtl',
+  )
+  expect(mapper.sheet().textStyles).toMatchObject({
+    base: { textTransform: 'uppercase', fontVariantCaps: 'normal' },
+    small: { textTransform: 'none', fontVariantCaps: 'small-caps' },
+    plain: { textTransform: 'none', fontVariantCaps: 'normal' },
+  })
+  const reset = mapper.overrideClass({ Capitalization: 'Normal' }, { Capitalization: 'SmallCaps' }, 'rtl', 'reset')
+  expect(mapper.css()).toContain(`.${String(reset)}{text-transform:none;font-variant-caps:normal}`)
+})
+
+test('reports unsupported capitalization on styles and local overrides', () => {
+  const report = new ReportCollector()
+  const properties = { Capitalization: 'CapToSmallCap' }
+  const mapper = new StyleMapper([style('body', 'body', properties)], [], report, 'ltr')
+  mapper.styleClass('body', 'paragraph')
+  mapper.overrideClass(properties, {}, 'ltr', 'run')
+  mapper.sheet()
+  expect(report.data().unsupportedStyleProperties).toEqual({ 'Capitalization:CapToSmallCap': 1 })
+  expect(report.data().unsupportedOverrideProperties).toEqual({ 'Capitalization:CapToSmallCap': 1 })
+})

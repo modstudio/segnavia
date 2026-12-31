@@ -8,7 +8,7 @@ import { ReportCollector } from './report.ts'
 import { basedOnChain, findStyle } from './style-chain.ts'
 import { type FontDeclarations, idmlDeclarations } from './style-declarations.ts'
 import { isNamedStyle, repairInheritance } from './style-inheritance.ts'
-import { consumesStyleProperty, stylePropertyMapping } from './style-mappings.ts'
+import { consumesStyleProperty, localStyleOverrides } from './style-mappings.ts'
 import { reportableStyleProperties } from './style-property-report.ts'
 import { styleSlugs } from './style-slug.ts'
 import { type SplitStyle, splitStyles } from './text-style-fields.ts'
@@ -153,9 +153,7 @@ export class StyleMapper {
     location: string,
     styleDirection?: TextDirection,
   ): string | undefined {
-    const differing = Object.fromEntries(
-      Object.entries(values).filter(([name, value]) => stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]),
-    )
+    const differing = localStyleOverrides(values, base)
     const resolved = { ...base, ...values }
     const { changed, mayJoin, ...reset } = boxOverride(differing, values, base)
     if (mayJoin) this.report.add(this.report.unsupportedOverrideProperties, 'MergeConsecutiveParaBorders', location)

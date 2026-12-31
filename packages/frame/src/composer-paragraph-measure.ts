@@ -89,7 +89,8 @@ export function graphemes(text: string): { text: string; start: number; end: num
 }
 
 export function measurementStyleKey(node: Node, styleFor: typeof getComputedStyle): string {
-  const style = styleFor(node.nodeType === 1 ? (node as Element) : (node.parentElement ?? (node.parentNode as Element)))
+  const element = node.nodeType === 1 ? (node as Element) : (node.parentElement ?? (node.parentNode as Element))
+  const style = styleFor(element)
   return [
     style.font,
     style.fontKerning,
@@ -97,6 +98,8 @@ export function measurementStyleKey(node: Node, styleFor: typeof getComputedStyl
     style.fontVariationSettings,
     style.letterSpacing,
     style.textTransform,
+    style.fontVariantCaps,
+    element.closest('[lang]')?.getAttribute('lang'),
   ].join('|')
 }
 
