@@ -180,7 +180,9 @@ export function buildFlowViewDocument(
 ): BuiltFrameDocument {
   if (!view.flow || !view.pagination) throw new Error('A flow frame requires a paginated view built with its flow.')
   const script = `${flowAlignmentScript()}
-var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};${embeddedBookPresentationFunctions()}${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
+var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};
+${embeddedBookPresentationFunctions()}
+${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
   return buildFrameDocument(`${applyLanguageStyles(view.flow, view)}<script nonce="${options.nonce}">${script}</script>`, {
     scripts: 'refuse',
     nonce: options.nonce,

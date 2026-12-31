@@ -83,13 +83,33 @@ function embeddedLineBoxFunctions(): string[] {
   ]
 }
 
+function lineIndex(top: number, lines: readonly { top: number; bottom: number }[]): number {
+  let index = 0
+  for (const [current, line] of lines.entries()) {
+    if (top >= line.top - 0.5 && top < line.bottom + 0.5) return current
+    if (line.top <= top) index = current
+  }
+  return index
+}
+
+function blockKind(tag: string): string {
+  if (/^h[1-6]$/.test(tag)) return 'heading'
+  if (tag === 'table') return 'table'
+  if (tag === 'figure' || tag === 'img') return 'figure'
+  return 'text'
+}
+
+function chapterOf(element: Element): number {
+  return Number(element.getAttribute('data-segnavia-chapter') ?? 0)
+}
+
 // One Range serves the whole measuring pass. Every use selects its own boundaries
 // immediately before reading and never reads across a nested measurement.
 // A provider-supplied Range is never passed in.
 export function composerMeasuringPassScript(): string {
-  return `var lineIndex=function(top,lines){var index=0;for(var i=0;i<lines.length;i++){if(top>=lines[i].top-0.5&&top<lines[i].bottom+0.5)return i;if(lines[i].top<=top)index=i;}return index;};
-var blockKind=function(tag){if(/^h[1-6]$/.test(tag))return 'heading';if(tag==='table')return 'table';if(tag==='figure'||tag==='img')return 'figure';return 'text';};
-var chapterOf=function(element){return Number(element.getAttribute('data-segnavia-chapter')||0);};
+  return `${embedFunction('lineIndex', lineIndex)}
+${embedFunction('blockKind', blockKind)}
+${embedFunction('chapterOf', chapterOf)}
 var measuringRange=document.createRange();
 var blockLines=function(element,origin){return measureLineBoxes(element,origin,measuringRange);};`
 }
