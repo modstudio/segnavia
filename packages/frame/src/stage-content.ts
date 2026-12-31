@@ -33,23 +33,24 @@ const canvasLayouts = new WeakMap<HTMLElement, (size: PixelSize) => void>()
 interface StageCanvasOptions {
   css: string
   csp: string
-  forms?: FormsOption
-  origins?: Iterable<OriginApproval>
-  fontCss?: string
-  fontFailures?: FontFailure[]
+  forms?: FormsOption | undefined
+  origins?: Iterable<OriginApproval> | undefined
+  fontCss?: string | undefined
+  fontFailures?: FontFailure[] | undefined
   frameTitle: FrameTitle
   loaded: () => void
-  slots?: PreparedSlots
-  bridge?: boolean
-  bridgeForHost?: boolean
+  slots?: PreparedSlots | undefined
+  bridge?: boolean | undefined
+  bridgeForHost?: boolean | undefined
   folio: Folio
   failed?: (error: Error) => void
-  preflight?: PreflightProfile
-  layoutScripts?: readonly LoadedLayoutScript[]
-  serveFrame?: ServeFrame
-  kind?: Extract<ServedFrameKind, 'slide' | 'thumbnail'>
-  device?: Device
-  size?: PixelSize
+  preflight?: PreflightProfile | undefined
+  layoutScripts?: readonly LoadedLayoutScript[] | undefined
+  serveFrame?: ServeFrame | undefined
+  linkToken?: string | undefined
+  kind?: Extract<ServedFrameKind, 'slide' | 'thumbnail'> | undefined
+  device?: Device | undefined
+  size?: PixelSize | undefined
 }
 
 type ShotContent = Extract<ResolvedContent, { kind: 'shot' }>
@@ -79,6 +80,7 @@ function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions
       bridgeForHost: options.bridgeForHost,
       preflight: options.preflight,
       layoutScripts: options.layoutScripts,
+      linkToken: options.linkToken,
     })
   } catch (error) {
     if (!(error instanceof StyleSheetRefusedError || error instanceof MotifRefusedError) || !options.failed) throw error

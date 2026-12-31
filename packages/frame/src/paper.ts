@@ -14,7 +14,7 @@ import {
   type SlotsOptions,
   sharedImpositionPress,
 } from '@segnavia/format'
-import { type HtmlPage, parseDocument } from '@segnavia/html'
+import { type HtmlPage, type LinkPolicy, parseDocument } from '@segnavia/html'
 import { type AsOfElementProperties, captureAsOfLoad, defineAsOfPropertyAccessors, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import type { AssetPlacementsOptions as PlacementsOptions } from './board-policy.ts'
@@ -25,7 +25,9 @@ import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { dispatchElementError } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
 import { defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
+import { linkTokenFor } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
+import { dispatchLinkFollow } from './link-follow.ts'
 import { framePageMotifRefusal, type MotifsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { parsePageWidths, samePageWidths } from './page-widths.ts'
@@ -36,7 +38,6 @@ import { definePaperFrameServing, writePrintablePaper } from './paper-frame-serv
 import { clampPaper } from './paper-geometry.ts'
 import { paperOmittedMarks } from './paper-marks.ts'
 import { paintPaperBox, paintPaperPlaceholder } from './paper-placeholder.ts'
-import { printablePaper } from './print-document.ts'
 import type { PageOrPrintedInput } from './printed-page-document.ts'
 import { mergeOwnedSlotFit } from './slot-fit-owner.ts'
 import { type PreparedSlots, slotHtml } from './slot-render.ts'
@@ -45,10 +46,6 @@ export class SegnaviaPaper extends HTMLElement {
   static observedAttributes = ['paper', 'side', 'edition']
   static {
     defineStylesheetPropertyAccessors(SegnaviaPaper.prototype, ['css', 'cspExtra', 'origins'])
-    defineStylesheetPropertyAccessors(SegnaviaPaper.prototype, ['forms'], (host) => {
-      const paper = host as SegnaviaPaper
-      if (paper.imposed) paper.paint()
-    })
     defineAsOfPropertyAccessors(SegnaviaPaper.prototype)
     defineEditionPropertyAccessor(SegnaviaPaper.prototype)
     definePaperFrameServing(SegnaviaPaper.prototype)
@@ -62,6 +59,7 @@ export class SegnaviaPaper extends HTMLElement {
   declare asOf: AsOfElementProperties['asOf']
   declare moment: AsOfElementProperties['moment']
   declare serveFrame: ServeFrame | undefined
+  declare followLinks: LinkPolicy | undefined
   private pages: HtmlPage[] = []
   private brandDocuments: Document[] = []
   private editionDocuments: Document[] = []
@@ -371,20 +369,21 @@ export class SegnaviaPaper extends HTMLElement {
       forms: this.forms,
       origins: this.origins,
       pageWidths: this.widthOptions,
+      linkToken: linkTokenFor(this),
     }
     paintPaperBox(this, imposition, imposed, this.press, this.shownSide, (box) => {
-      if (this.serveFrame)
-        writePrintablePaper(box, resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide, this.serveFrame, (reason) =>
-          dispatchElementError(this, reason),
-        )
-      else box.innerHTML = printablePaper(resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide)
+      writePrintablePaper(box, resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide, this.serveFrame, (reason) =>
+        dispatchElementError(this, reason),
+      )
     })
   }
 
   private onMessage = (event: MessageEvent) => {
-    const message = messageFrom(event, this.querySelectorAll('iframe'))
+    const frames = this.querySelectorAll('iframe')
+    const message = messageFrom(event, frames)
     dispatchFontFailures(this, message)
+    dispatchLinkFollow(this, message)
     if (!this.resolvedSlots || this.resolvedGeneration !== this.slotGeneration) return
-    mergeOwnedSlotFit(event, this.querySelectorAll('iframe'), this.resolvedSlots)
+    mergeOwnedSlotFit(event, frames, this.resolvedSlots)
   }
 }

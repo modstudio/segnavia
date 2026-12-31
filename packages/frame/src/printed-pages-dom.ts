@@ -121,6 +121,7 @@ export interface ComposePrintedPaperOptions {
   origins: Iterable<OriginApproval>
   profile: PreflightProfile
   serveFrame?: ServeFrame
+  linkToken?: string | undefined
   failed?: (reason: unknown) => void
 }
 
@@ -150,6 +151,7 @@ function printedPaperDocument(prepared: PreparedPrintedPages, index: number, opt
     preflightSeed: prepared.preflightSeed,
     ...(prepared.pageList === undefined ? {} : { pageList: prepared.pageList }),
     screen: { spread: false },
+    linkToken: options.linkToken,
   })
 }
 

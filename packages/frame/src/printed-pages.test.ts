@@ -100,4 +100,13 @@ test('an edition refusal keeps its authored document for a corrected edition', a
   expect(element.document).not.toBeNull()
   expect(JSON.stringify(element.document)).toContain('Answer')
   expect(scheduled).toBeTrue()
+
+  scheduled = false
+  element.followLinks = { protocols: ['https:'] }
+  expect(scheduled).toBeTrue()
+  scheduled = false
+  element.followLinks = { protocols: ['mailto:'] }
+  expect(scheduled).toBeFalse()
+  element.followLinks = undefined
+  expect(scheduled).toBeTrue()
 })

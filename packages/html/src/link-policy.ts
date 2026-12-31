@@ -65,14 +65,28 @@ export function urlParserText(value: string): string {
   return withoutParserWhitespace.slice(start, end)
 }
 
+function allowedUrl(value: string, policy: ResolvedLinkPolicy): URL | undefined {
+  let parsed: URL
+  try {
+    parsed = new URL(value)
+  } catch {
+    return undefined
+  }
+  if (FORBIDDEN_LINK_PROTOCOLS.has(parsed.protocol) || !policy.protocols.has(parsed.protocol)) return undefined
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return parsed
+  return policy.origins === undefined || policy.origins.has(parsed.origin.toLowerCase()) ? parsed : undefined
+}
+
 export function linkAllowed(value: string, policy: ResolvedLinkPolicy): boolean {
   if (urlParserText(value).startsWith('#')) return policy.fragments
-  try {
-    const parsed = new URL(value)
-    if (FORBIDDEN_LINK_PROTOCOLS.has(parsed.protocol) || !policy.protocols.has(parsed.protocol)) return false
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return true
-    return policy.origins === undefined || policy.origins.has(parsed.origin.toLowerCase())
-  } catch {
-    return false
-  }
+  return allowedUrl(value, policy) !== undefined
+}
+
+/** Returns an absolute address as its policy judged it, or undefined for a relative, fragment-only or refused one. */
+export type LinkResolver = (href: string) => string | undefined
+
+/** Reads a link policy once and judges one address at a time. An invalid policy throws here, not at the address. */
+export function linkResolver(policy: LinkPolicy): LinkResolver {
+  const resolved = resolveLinkPolicy(policy)
+  return (href) => allowedUrl(href, resolved)?.href
 }

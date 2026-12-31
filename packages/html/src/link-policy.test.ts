@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { linkAllowed, resolveLinkPolicy } from './link-policy.ts'
+import { linkAllowed, linkResolver, resolveLinkPolicy } from './link-policy.ts'
 
 describe('link policy', () => {
   test('allows listed protocols and applies an origin filter only to http(s) links', () => {
@@ -29,5 +29,15 @@ describe('link policy', () => {
       `links.protocols contains ${JSON.stringify(protocol)}; remove it from links.protocols to clear this refusal`,
     )
     expect(linkAllowed(`${protocol}payload`, { protocols: new Set([protocol]), fragments: true })).toBe(false)
+  })
+
+  test('resolves an allowed address and drops relative, fragment and refused ones', () => {
+    const resolve = linkResolver({ protocols: ['https:', 'mailto:'], origins: ['https://inside.example'] })
+    expect(resolve('HTTPS://Inside.example/a b')).toBe('https://inside.example/a%20b')
+    expect(resolve('mailto:editor@example.com')).toBe('mailto:editor@example.com')
+    for (const href of ['/a', '#a', 'https://outside.example/', 'http://inside.example/', 'javascript:a']) {
+      expect(resolve(href)).toBeUndefined()
+    }
+    expect(() => linkResolver({ protocols: ['data:'] })).toThrow('links.protocols')
   })
 })

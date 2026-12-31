@@ -10,7 +10,7 @@ import {
   resolvePreflightProfile,
   type SlotsOptions,
 } from '@segnavia/format'
-import type { SoundPlacements } from '@segnavia/html'
+import type { LinkPolicy, SoundPlacements } from '@segnavia/html'
 import { type EstablishedPageDay, type HtmlPage, parseDocument, resolveEdition } from '@segnavia/html'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { resolvePageDayLoad } from './as-of-slots.ts'
@@ -28,7 +28,7 @@ import { clearPageFrame, fitPageFrame, mountPageFrame, type PageFrameHeightState
 import { dispatchPageFailure } from './page-failure.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import type { PageFrameIdentity } from './page-frame.ts'
-import { definePageFrameServing } from './page-frame-serving-property.ts'
+import { definePageFrameServing, pageFrameOptions } from './page-frame-serving-property.ts'
 import { scrollPageToHeading } from './page-heading.ts'
 import { handlePageElementMessage } from './page-message-handler.ts'
 import { type PageParseOption, PageParseOptionsElement } from './page-parse-options-element.ts'
@@ -74,6 +74,7 @@ export class SegnaviaPage extends PageParseOptionsElement {
   private pageRequests = createPageRequestState()
   private profileInput: PreflightProfileInput = 'default'
   declare serveFrame: ServeFrame | undefined
+  declare followLinks: LinkPolicy | undefined
   constructor() {
     super()
     upgradeProperties(this)
@@ -245,9 +246,7 @@ export class SegnaviaPage extends PageParseOptionsElement {
         resolved,
         {
           baseCss: fontCss,
-          css: this.css,
-          csp: this.cspExtra || undefined,
-          origins: this.origins,
+          ...pageFrameOptions(this),
           fontFailures,
           preflight: resolvePreflightProfile(this.profileInput),
         },
@@ -281,9 +280,7 @@ export class SegnaviaPage extends PageParseOptionsElement {
           placements: this.placementOptions,
           widths: this.widthOptions,
           fonts: this.fontOptions,
-          css: this.css,
-          csp: this.cspExtra || undefined,
-          origins: this.origins,
+          ...pageFrameOptions(this),
           profile: this.profileInput,
         },
         { show, report, write, composed: (identity) => (this.composedFrame = identity), fit: () => this.fit() },

@@ -96,6 +96,53 @@ sound controls exist only while the placed sound is playing, and the sound stops
 when the reader leaves the slide it was started from. Headless elements
 add no media controls or appearance.
 
+### Followed links
+
+A frame's sandbox lets a plain link replace the frame's own document and stops
+`_blank` and `_top` from doing anything. A host that sets `followLinks` to a
+`LinkPolicy` takes the click instead: the frame stays on its page, and the
+element raises a bubbling, composed `segnavia-link-follow` event with
+`{ href }`. The library never opens the address; the host decides what
+following means. Page, book, printed pages, paper, stage, player and board take
+the option. A thumbnail never reports, on its own or inside a board. A board's
+shield covers its live items so that a pointer moves and selects them, so a
+link there is followed from the keyboard and not by a pointer click.
+
+Only a frame that refuses author scripts reports. Its bridge cancels a plain
+primary click, or the same from the keyboard, on a link the sanitizer keeps an
+address on: `a`, `area` and SVG `a`, whatever their `target` or `download`. It
+sends the address as written, with the frame's token, in one bounded
+`segnavia:link-follow` message. A fragment link still moves within the document,
+and a modified or already cancelled click keeps its own behavior. An address
+over 2048 characters is cancelled and not sent. Two cases follow from what a click reveals. A document
+that reports links opens its closed shadow roots, because a click inside one
+hides the link. A click on an SVG `use` whose drawing only contains links is
+cancelled and not sent, because it does not say which link was chosen.
+
+The token binds a report to the document that sent it. The window a message
+came from is not enough: a refused-script page can still be replaced by an
+outside document, through a refresh in its own HTML, and that document runs
+scripts in the same window. An element or controller makes a random token when
+`followLinks` is set and keeps it until the option is cleared. The library
+writes it into the bridge, ahead of anything the author wrote, and only when
+author scripts are refused. A scripted frame never receives the token, and
+neither does a frame showing a host's own URL or a document that replaced the
+library's. A message without the token raises nothing. Only the frame
+document holds the token; the element shows it in no property, attribute, event
+or error of its own.
+
+The element that owns the frame judges the address with its policy through
+`linkResolver`, the same decision the sanitizer makes. The event's `href` is the
+address as that policy read it. Relative and refused addresses raise nothing, so
+a host resolves its own relative links before it shows the content.
+
+Setting or clearing the option rebuilds the frames it applies to, except a page
+showing a host's own URL; changing the policy applies to the next click without
+a reload. The policy's iterables are read once, when it is set, and the property
+returns that copy. A stage uses its own policy and token, or else its
+controller's. A visible printed page keeps reporting while its replacement is
+composed.
+
 Hosts read watched progress from `DeckController.state.watched` and the
 controller's `change` and `complete` events; this works directly from custom
 elements and does not require React. `seek: 'furthest'` is an optional client
@@ -1487,6 +1534,7 @@ this adds no inbound frame message.
 | `cspExtra` | `<segnavia-stage>`, `<segnavia-page>`, `<segnavia-paper>`, `<segnavia-player>` | The host's own CSP emitted as a second policy that is enforced independently and can only narrow the frame's policy. |
 | `forms: 'refuse'` | `<segnavia-stage>`, `<segnavia-page>`, `<segnavia-book>`, `<segnavia-paper>`, `<segnavia-document>`, `<segnavia-thumbnail>`, `<segnavia-board>`, `<segnavia-player>` / `DeckController` and print-document options | Omits `allow-forms` from a `scripts: 'sandboxed'` author frame. Without the option, scripted frames keep `allow-scripts allow-forms`; `form-action 'none'` remains in the frame policy in both cases. |
 | `serveFrame` | `<segnavia-page>`, `<segnavia-book>`, `<segnavia-printed-pages>`, `<segnavia-paper>`, `<segnavia-player>` / `DeckController`, `<segnavia-board>` and bridge-carrying thumbnails | Receives `{ html, policy, kind }` and returns an HTTP(S) URL that serves that exact single-use frame document; multiple policies are joined with `, `. A host must expire unfetched superseded writes. For served `scripts: 'sandboxed'` documents, `script-src 'self'` binds to the serving origin, which should be dedicated and serve no unintended executable content. Without the option, frames use `srcdoc`. Bridgeless thumbnails and browser printing remain on `srcdoc`. |
+| `followLinks` | `<segnavia-page>`, `<segnavia-book>`, `<segnavia-printed-pages>`, `<segnavia-paper>`, `<segnavia-stage>`, `<segnavia-player>`, `DeckController` and live `<segnavia-board>` items | The `LinkPolicy` a followed link must satisfy. A frame that refuses author scripts keeps its page and the element raises `segnavia-link-follow` with `{ href }`; without the option a click behaves as the sandbox leaves it. Thumbnails, printing and server rendering never report. |
 | `scripts` | thumbnails, page preview, playback and render | A thumbnail always uses `refuse`; `<segnavia-page>` uses the page's mode, playback uses the deck's mode, and render uses the document's mode except that its margin layer uses `refuse`. A registered layout provider runs in every mode, including `refuse`, because its script carries the frame nonce, so layout-measuring code belongs in a provider. |
 | `alertLabels` | `<segnavia-page>`, `<segnavia-markdown-editor>` | Host overrides for the library-written GitHub alert labels in converted Markdown; locked editor views pass them to their nested page. |
 | `newId` | `<segnavia-page>` property; page and book render options; React page prop | The host's id function, passed to `Document.parse` when a page loads, so nodes and blocks missing an id get the host's ids. The function may receive the owning node id as an optional argument when it mints a block id. Setting it re-parses a page held as raw input; set it before `page`, or pass a stable function. A page loaded as an already-parsed value keeps its ids. |

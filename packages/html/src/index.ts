@@ -147,7 +147,7 @@ export {
 export { type ImageSanitizeResult, sanitizeNamingImages } from './image-refusals.ts'
 export { KEEP_WITH_VALUES } from './keep-with.ts'
 export { applyLanguageStyles } from './language-styles.ts'
-export type { LinkPolicy } from './link-policy.ts'
+export { type LinkPolicy, type LinkResolver, linkResolver } from './link-policy.ts'
 export {
   type AlertKind,
   type AlertLabels,
@@ -232,6 +232,7 @@ export {
   type UrlPolicy,
 } from './sanitize.ts'
 export { type CssPreflightFinding, cssPreflightFindings } from './sanitize-css.ts'
+export { openShadowRoots } from './shadow-roots.ts'
 export { FITTED_SLOT_MODES, type FittedSlotMode, fittedSlotModes, readSlotOverflowMarker } from './slot-overflow.ts'
 export { refuseUndefinedSlotPaths } from './slot-path-refusal.ts'
 export {

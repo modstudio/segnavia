@@ -9,6 +9,7 @@ export interface ContentValue {
   cspExtra: string
   forms: FormsOption | undefined
   origins: string
+  linkToken?: string | undefined
 }
 
 export function originPolicy(origins: Iterable<OriginApproval> | undefined, scripts: Scripts): string {

@@ -19,4 +19,5 @@ export const MESSAGE = {
   fontFailures: 'segnavia:font-failures',
   preflight: 'segnavia:preflight',
   soundPlay: 'segnavia:sound-play',
+  linkFollow: 'segnavia:link-follow',
 } as const

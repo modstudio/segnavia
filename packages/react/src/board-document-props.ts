@@ -8,6 +8,7 @@ import type {
   BoardViewDetail,
   DocumentInput,
   FontFailureDetail,
+  LinkFollowDetail,
   PreflightReport,
   PrintInput,
   SegnaviaBoard,
@@ -40,6 +41,8 @@ export interface BoardProps extends ElementProps<SegnaviaBoard> {
   resolveItem?: SegnaviaBoard['resolveItem']
   itemNames?: SegnaviaBoard['itemNames']
   serveFrame?: SegnaviaBoard['serveFrame']
+  followLinks?: SegnaviaBoard['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   onSegnaviaBoardChange?: CustomEventProp<BoardChangeDetail>
   onSegnaviaBoardError?: CustomEventProp<BoardErrorDetail>
   onSegnaviaBoardIcons?: CustomEventProp

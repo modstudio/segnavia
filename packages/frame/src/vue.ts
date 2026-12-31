@@ -45,6 +45,7 @@ import type {
   SegnaviaThumbnail,
 } from './index.ts'
 import type { SegnaviaItemSettings } from './item-settings.ts'
+import type { LinkFollowDetail } from './link-follow.ts'
 import type { SegnaviaPlayer } from './player-entry.ts'
 import type { StageFrameDetail } from './stage-frame-events.ts'
 import type { Assert, ElementPropertyWrites, EventProps, NativeEvent, PlainEvent } from './vue-types.ts'
@@ -109,6 +110,7 @@ export interface FrameVueEventDetails {
   'segnavia-board-share': BoardShareDetail
   'segnavia-labels': unknown
   devicechange: Device
+  'segnavia-link-follow': LinkFollowDetail
   change: SegnaviaPaperPicker['value']
   'segnavia-fill-select': string
   'segnavia-fill-input': SegnaviaItemSettings['fills'][number]
@@ -176,8 +178,7 @@ type FrameGlobalComponents = {
   [K in keyof typeof ELEMENT_PROPERTIES as (typeof ELEMENT_PROPERTIES)[K]['tag']]: DefineComponent<ComponentFor<K>>
 } & (_EveryPropertyExists extends true ? unknown : never) &
   (_EveryWritePropertyExists extends true ? unknown : never) &
-  (_EveryEventHasDetail extends true ? unknown : never) &
-  (_EveryDetailIsAnEvent extends true ? unknown : never) &
+  ([_EveryEventHasDetail, _EveryDetailIsAnEvent] extends [true, true] ? unknown : never) &
   (_EveryOverrideIsAnEvent extends true ? unknown : never) &
   (_BookErrorIsNative extends true ? unknown : never) &
   (_BookReadyIsNative extends true ? unknown : never) &

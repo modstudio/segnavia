@@ -69,6 +69,8 @@ export class SegnaviaPlayer extends DeckSourcesElement {
   declare cspExtra: PlayerForwardedProperties['cspExtra']
   declare forms: PlayerForwardedProperties['forms']
   declare fonts: PlayerForwardedProperties['fonts']
+  declare serveFrame: PlayerForwardedProperties['serveFrame']
+  declare followLinks: PlayerForwardedProperties['followLinks']
   declare origins: PlayerForwardedProperties['origins']
   declare slots: PlayerForwardedProperties['slots']
   declare transition: PlayerForwardedProperties['transition']
@@ -138,10 +140,6 @@ export class SegnaviaPlayer extends DeckSourcesElement {
   }
   set resolveSlide(resolve: DeckController['resolveSlide']) {
     this.controller.resolveSlide = resolve
-  }
-  set serveFrame(value: DeckController['serveFrame']) {
-    this.controller.serveFrame = value
-    this.stage.serveFrame = value
   }
   get rail(): boolean {
     return this.hasAttribute('rail')

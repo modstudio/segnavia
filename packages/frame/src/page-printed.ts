@@ -23,17 +23,18 @@ export const PRINTED_HEADING_REFUSAL =
   'Cannot scroll to a heading in composed papers. Show a page without printedPages to clear this refusal.'
 
 export interface PrintedPageFrameOptions {
-  motifs?: MotifsOptions
-  placements?: PlacementsOptions
-  widths?: PageWidths
-  fonts?: FontsOptions
-  slots?: SlotsOptions
-  css?: string
-  csp?: string
-  origins?: Iterable<OriginApproval>
-  profile?: PreflightProfileInput
+  motifs?: MotifsOptions | undefined
+  placements?: PlacementsOptions | undefined
+  widths?: PageWidths | undefined
+  fonts?: FontsOptions | undefined
+  slots?: SlotsOptions | undefined
+  css?: string | undefined
+  csp?: string | undefined
+  origins?: Iterable<OriginApproval> | undefined
+  profile?: PreflightProfileInput | undefined
   signal: AbortSignal
-  day?: AsOfDay
+  day?: AsOfDay | undefined
+  linkToken?: string | undefined
   loaded(document: string, hasLayoutScripts: boolean, policy: string): void
   failed(error: unknown): void
 }
@@ -55,6 +56,7 @@ export function loadPrintedPageFrame(page: Page | HtmlPage, options: PrintedPage
           fontFailures: fonts.failures,
           profile,
           preflightSeed: expanded.preflight,
+          linkToken: options.linkToken,
         },
         options.loaded,
         options.failed,

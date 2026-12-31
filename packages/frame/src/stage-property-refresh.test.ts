@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { boundPreflightReport, type OriginApproval, PREFLIGHT_PRESETS, type PreflightProfileInput } from '@segnavia/format'
 import type { DeckState } from './controller-types.ts'
+import { unconstructed } from './link-follow.test-helper.ts'
 import { surfacePreflightFor } from './surface-preflight.ts'
 
 class TestElement extends EventTarget {}
@@ -220,4 +221,24 @@ test('mutating a stored profile and reassigning it rebuilds the frame', async ()
   await Bun.sleep(0)
 
   expect(clears()).toBe(before + 1)
+})
+
+test('a stage rebuilds its frames when followLinks is set or cleared, not when its policy changes', async () => {
+  const { stageFrameOptions } = await import('./stage-property-accessors.ts')
+  const { linkTokenFor } = await import('./follow-links-property.ts')
+  const stage = unconstructed(SegnaviaStage.prototype)
+  let rebuilds = 0
+  Object.defineProperty(stage, 'rebuildFrames', { value: () => rebuilds++ })
+  const controller = new DeckController({ hash: null, persist: false })
+  const token = () => stageFrameOptions(stage, controller).linkToken
+  expect(token()).toBeUndefined()
+  controller.followLinks = { protocols: ['https:'] }
+  expect(token()).toBe(linkTokenFor(controller))
+  stage.followLinks = { protocols: ['https:'] }
+  expect(token()).toBe(linkTokenFor(stage))
+  stage.followLinks = { protocols: ['mailto:'] }
+  expect(rebuilds).toBe(1)
+  stage.followLinks = undefined
+  expect(rebuilds).toBe(2)
+  expect(token()).toBe(linkTokenFor(controller))
 })

@@ -8,14 +8,14 @@ import { pageFontCss } from './page-fonts.ts'
 export async function preparePrintedPage(
   page: PrintedHtmlPage,
   options: {
-    motifs?: MotifsOptions
-    placements?: PlacementsOptions
-    widths?: PageWidths
-    fonts?: FontsOptions
+    motifs?: MotifsOptions | undefined
+    placements?: PlacementsOptions | undefined
+    widths?: PageWidths | undefined
+    fonts?: FontsOptions | undefined
     signal: AbortSignal
-    day?: AsOfDay
+    day?: AsOfDay | undefined
     profile: PreflightProfile
-    origins?: Iterable<import('@segnavia/format').OriginApproval>
+    origins?: Iterable<import('@segnavia/format').OriginApproval> | undefined
   },
 ) {
   const expanded = await expandPrintedFramePage(

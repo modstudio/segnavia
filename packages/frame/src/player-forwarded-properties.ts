@@ -1,8 +1,8 @@
 import type { SegnaviaStage } from './stage.ts'
 
-const READABLE_PROPERTIES = ['anchors', 'asOf', 'moment', 'transition'] as const
+const READABLE_PROPERTIES = ['anchors', 'asOf', 'moment', 'transition', 'followLinks'] as const
 const WRITE_ONLY_PROPERTIES = ['css', 'cspExtra', 'origins', 'slots'] as const
-const CONTROLLER_AND_STAGE_PROPERTIES = ['forms', 'fonts'] as const
+const CONTROLLER_AND_STAGE_PROPERTIES = ['forms', 'fonts', 'serveFrame'] as const
 
 type ForwardedProperty =
   | (typeof READABLE_PROPERTIES)[number]

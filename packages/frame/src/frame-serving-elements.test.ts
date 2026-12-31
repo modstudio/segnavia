@@ -1,14 +1,25 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { defineFollowLinksProperty, linkTokenFor } from './follow-links-property.ts'
 import { FramePoolTestElement, installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import type { ServedFrameDocument } from './frame-write.ts'
+import { followedDetail, invoke, unconstructed } from './link-follow.test-helper.ts'
 
 let restoreDocument = () => {}
 const previousHTMLElement = Object.getOwnPropertyDescriptor(globalThis, 'HTMLElement')
 beforeAll(() => {
+  Object.defineProperty(globalThis, 'ResizeObserver', {
+    configurable: true,
+    value: class {
+      observe() {}
+    },
+  })
   Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: class extends EventTarget {} })
   restoreDocument = installFramePoolTestDocument()
 })
+const previousResizeObserver = Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver')
 afterAll(() => {
+  if (previousResizeObserver) Object.defineProperty(globalThis, 'ResizeObserver', previousResizeObserver)
+  else Reflect.deleteProperty(globalThis, 'ResizeObserver')
   restoreDocument()
   if (previousHTMLElement) Object.defineProperty(globalThis, 'HTMLElement', previousHTMLElement)
   else Reflect.deleteProperty(globalThis, 'HTMLElement')
@@ -86,4 +97,87 @@ test('the book writer passes book documents to its serving seam', async () => {
 
   expect(received?.kind).toBe('book')
   expect(frame.src).toBe('https://frames.example/frames/book')
+})
+
+test('setting and clearing followLinks reloads a page and a book, and a changed policy does not', async () => {
+  const { SegnaviaPage } = await import('./page.ts')
+  const { SegnaviaBook } = await import('./book.ts')
+  let reloads = 0
+  const page = unconstructed(SegnaviaPage.prototype)
+  Object.assign(page, { pageValue: {}, loadValue: () => reloads++ })
+  const book = unconstructed(SegnaviaBook.prototype)
+  Object.defineProperty(book, 'sourcesChanged', { value: () => reloads++ })
+  for (const element of [page, book]) {
+    reloads = 0
+    element.followLinks = { protocols: ['https:'] }
+    expect(reloads).toBe(1)
+    element.followLinks = { protocols: ['https:', 'mailto:'] }
+    expect(element.followLinks).toEqual({ protocols: ['https:', 'mailto:'] })
+    expect(reloads).toBe(1)
+    element.followLinks = undefined
+    expect(reloads).toBe(2)
+  }
+})
+
+function atHost(run: () => void): void {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', { configurable: true, value: { href: 'https://host.example/' } })
+  try {
+    run()
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'location', previous)
+    else Reflect.deleteProperty(globalThis, 'location')
+  }
+}
+
+test('a page showing a host URL keeps it when followLinks or serveFrame changes', async () => {
+  const { SegnaviaPage } = await import('./page.ts')
+  const page = unconstructed(SegnaviaPage.prototype)
+  let reloads = 0
+  Object.assign(page, {
+    releaseFrame() {},
+    fit() {},
+    loadValue: () => reloads++,
+    mount(value: unknown) {
+      Object.assign(page, { pageValue: value })
+      return document.createElement('iframe')
+    },
+  })
+  atHost(() => {
+    page.showUrl('/shown')
+  })
+  page.followLinks = { protocols: ['https:'] }
+  page.followLinks = undefined
+  page.serveFrame = () => '/frames/page'
+  expect(reloads).toBe(0)
+})
+
+test('a page and a book write their own token into a frame', async () => {
+  const { pageFrameOptions } = await import('./page-frame-serving-property.ts')
+  const { SegnaviaBook } = await import('./book.ts')
+  const page = Object.assign(new EventTarget(), { css: '', cspExtra: '', origins: [], followLinks: undefined })
+  defineFollowLinksProperty(page, () => {})
+  expect(pageFrameOptions(page).linkToken).toBeUndefined()
+  Reflect.set(page, 'followLinks', { protocols: ['https:'] })
+  expect(pageFrameOptions(page).linkToken).toBe(linkTokenFor(page))
+  const book = unconstructed(SegnaviaBook.prototype)
+  Object.assign(book, { layoutScripts: [], profileInput: 'default', preflightSeed: [], hasAttribute: () => false })
+  book.followLinks = { protocols: ['https:'] }
+  const rendered = invoke(book, 'renderFrame', { html: '<p>x</p>', scripts: 'refuse' }, undefined, 'pages')
+  expect(rendered).toHaveProperty('srcdoc', expect.stringContaining(`token:"${String(linkTokenFor(book))}"`))
+})
+
+test('a paper raises a followed link from its own frame', async () => {
+  const { SegnaviaPaper } = await import('./paper.ts')
+  const paper = new SegnaviaPaper()
+  const frame = document.createElement('iframe')
+  Object.assign(paper, { querySelectorAll: () => [frame] })
+  paper.followLinks = { protocols: ['https:'] }
+  const details: unknown[] = []
+  paper.addEventListener('segnavia-link-follow', (event) => details.push(followedDetail(event)))
+  const data = { type: 'segnavia:link-follow', href: 'https://read.example/', token: linkTokenFor(paper) }
+  const receive = (source: unknown) => invoke(paper, 'onMessage', { source, data })
+  receive(frame.contentWindow)
+  receive({})
+  expect(details).toEqual([{ href: 'https://read.example/' }])
 })

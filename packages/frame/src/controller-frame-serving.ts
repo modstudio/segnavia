@@ -1,14 +1,26 @@
+import type { LinkPolicy } from '@segnavia/html'
 import type { FormsOption } from './bridge.ts'
+import type { ControllerOptions } from './controller-types.ts'
+import { defineFollowLinksProperty } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
 import type { FontsOptions } from './page-fonts.ts'
+
+type ControllerFrameOptions = Pick<ControllerOptions, 'serveFrame' | 'forms' | 'fonts' | 'followLinks'>
 
 export class ControllerFrameServing extends EventTarget {
   private servedBy: ServeFrame | undefined
   private formsValue: FormsOption | undefined
   private fontsValue: FontsOptions | undefined
   protected frameServingChanged?: () => void
-  constructor(serveFrame?: ServeFrame, forms?: FormsOption, fonts?: FontsOptions) {
+  static {
+    defineFollowLinksProperty(ControllerFrameServing.prototype, (controller, reportingChanged) => {
+      if (reportingChanged) controller.frameServingChanged?.()
+    })
+  }
+  declare followLinks: LinkPolicy | undefined
+  constructor({ serveFrame, forms, fonts, followLinks }: ControllerFrameOptions = {}) {
     super()
+    this.followLinks = followLinks
     this.servedBy = serveFrame
     this.formsValue = forms
     this.fontsValue = fonts

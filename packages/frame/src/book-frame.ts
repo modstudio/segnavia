@@ -1,5 +1,6 @@
 import {
   type BookView,
+  type BookViewPagination,
   type OriginApproval,
   type PreflightEntry,
   type PreflightProfileInput,
@@ -10,43 +11,45 @@ import {
 import { applyLanguageStyles } from '@segnavia/html'
 import type { BookLayout } from './book-presentation.ts'
 import { buildFlowViewDocument, buildPaginatedViewDocument } from './book-view-document.ts'
-import { buildFrameDocument, frameStyleSheets, newNonce } from './bridge.ts'
+import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets, newNonce } from './bridge.ts'
 import { flowAlignmentScript } from './composer-aligned-lines.ts'
 import { bookLabel } from './labels.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 
+interface BookFrameOptions {
+  css?: string | undefined
+  spread?: boolean | undefined
+  layout?: BookLayout | undefined
+  origins?: Iterable<OriginApproval> | undefined
+  layoutScripts?: readonly LoadedLayoutScript[] | undefined
+  profile?: PreflightProfileInput | undefined
+  preflightSeed?: PreflightEntry[] | undefined
+  linkToken?: string | undefined
+}
+
+function paginatedFrame(view: BookView, pagination: BookViewPagination, options: BookFrameOptions): BuiltFrameDocument {
+  const { css: fontCss, layoutScripts, preflightSeed, linkToken } = options
+  const nonce = newNonce()
+  if (options.layout === 'flow' && view.flow) return buildFlowViewDocument(view, { nonce, fontCss, layoutScripts, linkToken })
+  return buildPaginatedViewDocument(view, pagination, {
+    nonce,
+    fontCss,
+    screen: { spread: options.spread ?? false },
+    layoutScripts,
+    profile: resolvePreflightProfile(options.profile),
+    preflightSeed,
+    linkToken,
+  })
+}
+
 export function bookFrame(
   view: BookView,
-  options: {
-    css?: string
-    spread?: boolean
-    layout?: BookLayout
-    origins?: Iterable<OriginApproval>
-    layoutScripts?: readonly LoadedLayoutScript[]
-    profile?: PreflightProfileInput
-    preflightSeed?: PreflightEntry[]
-  } = {},
+  options: BookFrameOptions = {},
 ): { title: string; srcdoc: string; policy: string; scripts: Scripts } {
-  const { css, spread = false, layout = 'pages', origins = [], layoutScripts, profile, preflightSeed } = options
   const title = view.title ?? bookLabel(view.lang)
   if (view.pagination) {
-    const document =
-      layout === 'flow' && view.flow
-        ? buildFlowViewDocument(view, { nonce: newNonce(), fontCss: css, layoutScripts })
-        : buildPaginatedViewDocument(view, view.pagination, {
-            nonce: newNonce(),
-            fontCss: css,
-            screen: { spread },
-            layoutScripts,
-            profile: resolvePreflightProfile(profile),
-            preflightSeed,
-          })
-    return {
-      title,
-      scripts: 'refuse',
-      srcdoc: document.html,
-      policy: document.policy,
-    }
+    const document = paginatedFrame(view, view.pagination, options)
+    return { title, scripts: 'refuse', srcdoc: document.html, policy: document.policy }
   }
   const nonce = newNonce()
   const document = buildFrameDocument(continuousHtml(view, nonce), {
@@ -54,19 +57,15 @@ export function bookFrame(
     nonce,
     dir: resolveDirection(view.dir, view.lang, view.title ?? ''),
     lang: view.lang,
-    sheets: frameStyleSheets(view.style, view.brand, css, { styleSets: view.styleSets }),
+    sheets: frameStyleSheets(view.style, view.brand, options.css, { styleSets: view.styleSets }),
     relayKeys: false,
     reportHeight: false,
-    origins,
+    origins: options.origins ?? [],
     fonts: view.style?.fonts,
-    layoutScripts,
+    layoutScripts: options.layoutScripts,
+    linkToken: options.linkToken,
   })
-  return {
-    title,
-    scripts: view.scripts,
-    srcdoc: document.html,
-    policy: document.policy,
-  }
+  return { title, scripts: view.scripts, srcdoc: document.html, policy: document.policy }
 }
 
 function continuousHtml(view: BookView, nonce: string): string {

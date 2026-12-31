@@ -7,6 +7,7 @@ import type {
   FittedSize,
   FontFailureDetail,
   HostTransition,
+  LinkFollowDetail,
   OmittedImpositionMark,
   PreflightReport,
   PrintInput,
@@ -45,6 +46,8 @@ export interface PlayerProps extends ElementProps<SegnaviaPlayer> {
   asOf?: SegnaviaPlayer['asOf']
   moment?: SegnaviaPlayer['moment']
   serveFrame?: SegnaviaPlayer['serveFrame']
+  followLinks?: SegnaviaPlayer['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   src?: string
   notes?: boolean
   rail?: boolean
@@ -82,6 +85,8 @@ export interface StageProps extends Omit<ElementProps<SegnaviaStage>, 'onError'>
   brands?: SegnaviaStage['brands']
   profile?: SegnaviaStage['profile']
   serveFrame?: SegnaviaStage['serveFrame']
+  followLinks?: SegnaviaStage['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   src?: string
   hash?: string
   prefetch?: boolean
@@ -184,6 +189,8 @@ export interface PageProps extends Omit<ElementProps<SegnaviaPage>, 'onError'> {
   pageWidths?: SegnaviaPage['pageWidths']
   profile?: SegnaviaPage['profile']
   serveFrame?: SegnaviaPage['serveFrame']
+  followLinks?: SegnaviaPage['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   src?: string
   label?: string
   bounded?: boolean
@@ -218,6 +225,8 @@ export interface PrintedPagesProps extends Omit<ElementProps<SegnaviaPrintedPage
   moment?: SegnaviaPrintedPages['moment']
   profile?: SegnaviaPrintedPages['profile']
   serveFrame?: SegnaviaPrintedPages['serveFrame']
+  followLinks?: SegnaviaPrintedPages['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   onPage?: CustomEventProp<{ page: number; pageCount: number }>
   onRecord?: CustomEventProp<{ record: string | undefined }>
   onAsof?: CustomEventProp<AsOfDay>
@@ -239,6 +248,8 @@ export interface BookProps extends Omit<ElementProps<SegnaviaBook>, 'onError'> {
   moment?: SegnaviaBook['moment']
   profile?: SegnaviaBook['profile']
   serveFrame?: SegnaviaBook['serveFrame']
+  followLinks?: SegnaviaBook['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   src?: string
   spread?: boolean
   layout?: SegnaviaBook['layout']
@@ -269,6 +280,8 @@ export interface PaperProps extends Omit<ElementProps<SegnaviaPaper>, 'onError' 
   asOf?: SegnaviaPaper['asOf']
   moment?: SegnaviaPaper['moment']
   serveFrame?: SegnaviaPaper['serveFrame']
+  followLinks?: SegnaviaPaper['followLinks']
+  onSegnaviaLinkFollow?: CustomEventProp<LinkFollowDetail>
   unstyled?: boolean
   onFontfailure?: CustomEventProp<FontFailureDetail>
   onAsof?: CustomEventProp<AsOfDay>

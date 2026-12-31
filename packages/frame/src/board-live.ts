@@ -1,5 +1,6 @@
 import { Imposition, Page } from '@segnavia/format'
-import { applyFrameInputs, type BoardFrameInputs } from './board-frame-inputs.ts'
+import type { LinkPolicy } from '@segnavia/html'
+import { applyFrameInputs, type BoardFrameInputs, type FrameInputsTarget } from './board-frame-inputs.ts'
 import type { CheckedResolvedBoardItem } from './board-policy.ts'
 import { SegnaviaBook } from './book.ts'
 import { coverImage } from './cover-element.ts'
@@ -64,6 +65,11 @@ function listenForError(element: HTMLElement, failed: (error: unknown) => void):
   return () => element.removeEventListener('error', onError)
 }
 
+function applyLiveInputs(element: FrameInputsTarget & { followLinks: LinkPolicy | undefined }, inputs: BoardFrameInputs): void {
+  applyFrameInputs(element, inputs)
+  element.followLinks = inputs.followLinks
+}
+
 export function liveBoardItem(
   resolved: Exclude<CheckedResolvedBoardItem, { kind: 'image' | 'shot' | 'sound' }>,
   failed: (error: unknown) => void,
@@ -87,14 +93,14 @@ export function liveBoardItem(
     const page = createPageElement()
     page.toggleAttribute('bounded', true)
     const dispose = listenForError(page, failed)
-    applyFrameInputs(page, inputs)
+    applyLiveInputs(page, inputs)
     loadLivePage(page, resolved.page)
     return { element: page, dispose }
   }
   if (resolved.kind === 'paper') {
     const paper = new SegnaviaPaper()
     const dispose = listenForError(paper, failed)
-    applyFrameInputs(paper, inputs)
+    applyLiveInputs(paper, inputs)
     loadLivePaper(paper, resolved.pages, Imposition.parse(resolved.imposition))
     return { element: paper, dispose }
   }
@@ -109,7 +115,7 @@ export function liveBoardItem(
     else failed(failure)
   }
   book.addEventListener('error', onError)
-  applyFrameInputs(book, inputs)
+  applyLiveInputs(book, inputs)
   book.view = { ...resolved.view, scripts: 'refuse' }
   mounting = false
   if (loadError !== undefined) throw loadError

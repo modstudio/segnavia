@@ -19,10 +19,12 @@ import {
   preflightEnabled,
   type Scripts,
 } from '@segnavia/format'
-import { baseLayerCss } from '@segnavia/html'
+import { baseLayerCss, openShadowRoots } from '@segnavia/html'
 import { animationReport } from './animation-timing.ts'
 import { compositionWait } from './bridge-composition.ts'
 import { cueBridgeScript, cueMessageBranch } from './bridge-cue.ts'
+import { heightReporter } from './bridge-height.ts'
+import { linkFollowBridgeScript, reportingToken } from './bridge-link-follow.ts'
 import { type FrameMessage, messageFromFrames, slotFitMessageData as validateSlotFitMessage } from './bridge-message.ts'
 import { slotFitBridgeScript } from './bridge-slot-fit.ts'
 import { COMPOSE_FAILURE_TEXT_LIMIT } from './composition-failure.ts'
@@ -37,6 +39,7 @@ import { layoutReadyBridgeScript, withLayoutScripts } from './layout-runtime.ts'
 import { escapeHtml } from './svg.ts'
 
 export type { SlotFitState } from '@segnavia/format'
+export { HEIGHT_REPORT_START_FUNCTION } from './bridge-height.ts'
 export type { FrameMessage } from './bridge-message.ts'
 export { dispatchComposeProgress, dispatchFontFailures, dispatchPreflight } from './bridge-message.ts'
 export { headingMessage, type PageSelection, SELECTION_TEXT_LIMIT, type SelectionMessage, selectionMessage } from './bridge-selection.ts'
@@ -80,59 +83,47 @@ export interface FrameOptions {
   scripts: Scripts
   nonce: string
   // A document that has no library work to run can omit the bridge entirely.
-  bridge?: boolean
+  bridge?: boolean | undefined
   // Exposes the non-posting slot-fit measurement hook used by a document composer.
-  bridgeForHost?: boolean
-  dir?: Direction
-  lang?: string
-  title?: string
+  bridgeForHost?: boolean | undefined
+  dir?: Direction | undefined
+  lang?: string | undefined
+  title?: string | undefined
   // Styles the host applies to every document it shows, such as its house style.
-  css?: string
+  css?: string | undefined
   // Compiled library and document sheets, kept separate for CSS parse recovery.
-  sheets?: readonly string[]
+  sheets?: readonly string[] | undefined
   // Declared faces are loaded in this frame before it reports readiness.
-  fonts?: FontManifest
-  fontFailures?: FontFailure[]
+  fonts?: FontManifest | undefined
+  fontFailures?: FontFailure[] | undefined
   // Extra CSP directives, appended to the frame's own.
-  csp?: string
-  origins?: Iterable<OriginApproval>
-  relayKeys?: boolean
+  csp?: string | undefined
+  origins?: Iterable<OriginApproval> | undefined
+  relayKeys?: boolean | undefined
   // Body reporting starts only after the composer's ready attribute, so it requires readyAfterAttribute.
-  reportHeight?: boolean | 'body'
+  reportHeight?: boolean | 'body' | undefined
   // Holds the existing ready message until a document composer marks its root.
-  readyAfterAttribute?: string
+  readyAfterAttribute?: string | undefined
   // Reports a document composer's refusal instead of ready.
-  failureAttribute?: string
+  failureAttribute?: string | undefined
   // Reports bounded composition progress while waiting for the terminal attribute.
-  progressAttribute?: string
+  progressAttribute?: string | undefined
   // Calls a host binding with the same bounded progress report.
-  progressCallback?: string
+  progressCallback?: string | undefined
   // Set only for a print document, to freeze its animations and let authored
   // code draw the frame that will be printed.
-  printAtMs?: number
+  printAtMs?: number | undefined
   // Set only for a print document whose sandboxed frame must carry its root
   // background into the browser print pipeline.
-  printBackground?: boolean
+  printBackground?: boolean | undefined
   // Calls a host-provided binding after the library has established that the
   // document is ready. Server render uses this independently of author code.
-  readyCallback?: string
+  readyCallback?: string | undefined
   // Plain page and slide frames establish slot, font and coverage preflight facts.
-  preflight?: PreflightProfile
-  layoutScripts?: readonly LoadedLayoutScript[]
-}
-export const HEIGHT_REPORT_START_FUNCTION = 'startHeightReporting'
-
-function heightReporter(reportHeight: FrameOptions['reportHeight']): string {
-  if (reportHeight === false) return ''
-  const target = reportHeight === 'body' ? 'body' : 'documentElement'
-  const observe =
-    reportHeight === 'body'
-      ? `function ${HEIGHT_REPORT_START_FUNCTION}(){if(window.ResizeObserver)new ResizeObserver(report).observe(document.body);report();}`
-      : `if(window.ResizeObserver){new ResizeObserver(report).observe(document.documentElement);}
-document.addEventListener('DOMContentLoaded',report);window.addEventListener('load',report);`
-  return `var pending=false,lastHeight=null;function send(){pending=false;var height=Math.ceil(document.${target}.getBoundingClientRect().height);if(height===lastHeight)return;lastHeight=height;post({type:'${MESSAGE.height}',height:height});}
-function report(){if(pending)return;pending=true;setTimeout(send,0);}
-${observe}`
+  preflight?: PreflightProfile | undefined
+  layoutScripts?: readonly LoadedLayoutScript[] | undefined
+  // Reports a followed link with this token and keeps the frame on its page. A frame that runs author scripts never gets it.
+  linkToken?: string | undefined
 }
 
 // The sandbox and the document policy fail closed together: only the exact
@@ -267,7 +258,7 @@ if(!target&&(fragment===''||fragment.toLowerCase()==='top')){scrollTo(0,0);retur
 if(!target)return;target.scrollIntoView();
 if(target.focus){target.focus({preventScroll:true});if(document.activeElement!==target){if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}}
 });
-${heightReporter(options.reportHeight)}
+${linkFollowBridgeScript(options)}${heightReporter(options.reportHeight)}
 function ready(){animationReport();${options.printBackground ? 'printBackground();' : ''}var imgs=Array.prototype.slice.call(document.images).map(function(i){return i.decode?i.decode().catch(function(){}):null;});${options.printBackground ? 'imgs=imgs.concat(backgroundImages());' : ''}
 ${options.printAtMs === undefined ? '' : 'freeze();dispatchPrint();'}
 var declarations=${fontDeclarations};var initialFontFailures=${initialFontFailures};
@@ -312,11 +303,18 @@ export interface BuiltFrameDocument {
   policy: string
 }
 
+function frameBody(html: string, options: FrameOptions, scripts: Scripts): string {
+  // A click inside a closed root hides the link from the bridge, which would let it navigate the
+  // frame. No author script runs here that could tell an opened root from a closed one.
+  const authored = reportingToken({ scripts, linkToken: options.linkToken }) === undefined ? html : openShadowRoots(html)
+  return withLayoutScripts(authored.replace(/^\s*<!doctype[^>]*>/i, ''), options.nonce, options.layoutScripts ?? [])
+}
+
 export function buildFrameDocument(html: string, options: FrameOptions): BuiltFrameDocument {
   const scripts: Scripts = options.scripts === 'sandboxed' ? 'sandboxed' : 'refuse'
   const origins = options.origins === undefined ? undefined : [...options.origins]
   const bridge = options.bridge !== false
-  const body = withLayoutScripts(html.replace(/^\s*<!doctype[^>]*>/i, ''), options.nonce, options.layoutScripts ?? [])
+  const body = frameBody(html, options, scripts)
   const fieldSizes = fieldSizeCss(body)
   const sources = (kind: FetchKind) => {
     const values = [...approvedSources(origins, kind, scripts === 'sandboxed')].sort()

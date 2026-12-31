@@ -77,6 +77,7 @@ export { type ServedFrameDocument, type ServedFrameKind, type ServeFrame, writeF
 export { HEADLESS_ELEMENT_NAMES, HEADLESS_ELEMENTS } from './headless-elements.ts'
 export { type DeckAction, keyAction } from './keys.ts'
 export type { BoardLabels } from './labels.ts'
+export type { LinkFollowDetail } from './link-follow.ts'
 export { SegnaviaImage, SegnaviaSound } from './media-elements.ts'
 export type { MotifsOptions, PlacementsOptions, ResolvedPlacement, ResolvePlacement } from './motif-expansion.ts'
 export { SELECTION_REPLY_MS, SegnaviaPage } from './page.ts'

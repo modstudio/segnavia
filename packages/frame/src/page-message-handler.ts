@@ -1,6 +1,7 @@
 import { type Page, type PreflightProfileInput, resolvePreflightProfile } from '@segnavia/format'
 import type { SoundPlacements } from '@segnavia/html'
 import { messageFrom } from './bridge.ts'
+import { dispatchLinkFollow } from './link-follow.ts'
 import type { PageFrameHeightState } from './page-element-layout.ts'
 import type { PageFrameIdentity } from './page-frame.ts'
 import { handlePageFrameMessage } from './page-frame-message.ts'
@@ -55,5 +56,7 @@ export function handlePageElementMessage(
       releaseReadyPageRequests(host.pageRequests)
     },
   })
-  dispatchSoundPlay(host, messageFrom(event, frame, resolvePreflightProfile(host.profileInput)), sounds)
+  const message = messageFrom(event, frame, resolvePreflightProfile(host.profileInput))
+  dispatchSoundPlay(host, message, sounds)
+  dispatchLinkFollow(host, message)
 }

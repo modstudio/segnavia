@@ -1,11 +1,4 @@
-import {
-  BookView,
-  type BookViewInput,
-  type FontFailure,
-  type PreflightEntry,
-  resolvePreflightProfile,
-  type Scripts,
-} from '@segnavia/format'
+import { BookView, type BookViewInput, type FontFailure, type PreflightEntry, resolvePreflightProfile } from '@segnavia/format'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { startBookViewLoad } from './book-day.ts'
@@ -16,6 +9,7 @@ import { BOOK_LAYOUTS, type BookLayout, bookLayoutMessage, bookPlaceKey } from '
 import { BookSourcesElement } from './book-sources.ts'
 import { dispatchFontFailures, frameSandbox, MESSAGE, messageFrom } from './bridge.ts'
 import { upgradeProperties } from './element-properties.ts'
+import { linkTokenFor } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 export class SegnaviaBook extends BookSourcesElement {
@@ -92,11 +86,10 @@ export class SegnaviaBook extends BookSourcesElement {
     this.loadController = controller
     this.sourceLoadController = controller
     try {
-      const response = await fetch(bookElement.bookSourceUrl(value), { signal: controller.signal })
-      if (!response.ok) throw new Error(`The book at ${value} answered ${response.status}.`)
-      const view = BookView.parse(await response.json())
+      const view = await bookElement.fetchBookView(value, controller.signal)
       if (generation !== this.loadGeneration) return
       this.sourceLoadController = null
+      this.changeHeld = false
       this.currentView = view
       this.mount()
     } catch (reason) {
@@ -106,6 +99,7 @@ export class SegnaviaBook extends BookSourcesElement {
       if (this.sourceLoadController === controller) this.sourceLoadController = null
       if (this.loadController === controller) this.loadController = null
     }
+    this.applyHeldChange()
   }
 
   get layout(): BookLayout {
@@ -116,11 +110,12 @@ export class SegnaviaBook extends BookSourcesElement {
     this.setAttribute('layout', value)
   }
   protected sourcesChanged() {
-    if (!this.currentView) return
+    // The mount after a source load reads the current options, so the load is left to finish.
+    this.changeHeld = this.sourceLoadController !== null
+    if (!this.currentView || this.changeHeld) return
     ++this.loadGeneration
     this.loadController?.abort()
     this.loadController = null
-    this.sourceLoadController = null
     this.mount()
   }
 
@@ -250,10 +245,7 @@ export class SegnaviaBook extends BookSourcesElement {
     if (this.currentView) this.mount()
   }
 
-  private mountFrame(
-    rendered: { title: string; srcdoc: string; policy: string; scripts: Scripts },
-    layout: BookLayout | null = null,
-  ): HTMLIFrameElement {
+  private mountFrame(rendered: ReturnType<typeof bookFrame>, layout: BookLayout | null = null): HTMLIFrameElement {
     const iframe = document.createElement('iframe')
     iframe.setAttribute('sandbox', frameSandbox(rendered.scripts, this.forms))
     if (layout) iframe.dataset.segnaviaBookLayout = layout
@@ -279,6 +271,7 @@ export class SegnaviaBook extends BookSourcesElement {
       layoutScripts: this.layoutScripts,
       profile: this.profileInput,
       preflightSeed: this.preflightSeed,
+      linkToken: linkTokenFor(this),
     })
   }
 
@@ -298,9 +291,7 @@ export class SegnaviaBook extends BookSourcesElement {
     this.preflightSeed = preflight
     if (fontFailures.length > 0) dispatchFontFailures(this, { type: MESSAGE.fontFailures, failures: fontFailures })
     if (!view.pagination) {
-      this.replaceChildren(
-        this.mountFrame(bookFrame(view, { css, layout: 'pages', origins: this.origins, layoutScripts: this.layoutScripts })),
-      )
+      this.replaceChildren(this.mountFrame(this.renderFrame(view, css, 'pages')))
       return
     }
     const pages = this.mountFrame(this.renderFrame(view, css, 'pages'), 'pages')

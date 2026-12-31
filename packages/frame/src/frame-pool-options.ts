@@ -7,19 +7,20 @@ import type { PreparedSlots } from './slot-render.ts'
 import type { HostTransition } from './transition.ts'
 
 export interface PoolOptions extends FrameReadinessOptions {
-  device?: Device
-  size?: PixelSize
+  device?: Device | undefined
+  size?: PixelSize | undefined
   neighbors: boolean
   css: string
   csp: string
-  forms?: FormsOption
-  origins?: Iterable<OriginApproval>
-  fontCss?: string
+  forms?: FormsOption | undefined
+  origins?: Iterable<OriginApproval> | undefined
+  fontCss?: string | undefined
   frameTitle: FrameTitle
-  transition?: HostTransition
+  transition?: HostTransition | undefined
   reducedMotion: boolean
-  slots?: PreparedSlots
-  preflight?: PreflightProfile
-  serveFrame?: ServeFrame
-  bridgeForHost?: boolean
+  slots?: PreparedSlots | undefined
+  preflight?: PreflightProfile | undefined
+  serveFrame?: ServeFrame | undefined
+  linkToken?: string | undefined
+  bridgeForHost?: boolean | undefined
 }
