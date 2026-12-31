@@ -1,18 +1,21 @@
 import { expect, test } from 'bun:test'
-import { inflateSync } from 'node:zlib'
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef } from 'pdf-lib'
 import { decodeContent } from '../press/pdf-objects.ts'
 import { rewriteEffectsDocument, rewriteEffectsPdf } from './adapter.ts'
-import { blendText, capturedBlendDocument, capturedBlendPdf, glassGroup, nestedFrostDocument, taggedRaster } from './hoist.test-helper.ts'
+import {
+  blendText,
+  capturedBlendDocument,
+  capturedBlendPdf,
+  decode,
+  formNamed,
+  frostFormOf,
+  glassGroup,
+  hoistedFrost,
+  nestedFrostDocument,
+  sharedGlassDocument,
+  taggedRaster,
+} from './hoist.test-helper.ts'
 import { hoistBackdropRasters } from './hoist.ts'
-
-function decode(document: PDFDocument, object: unknown): string {
-  const stream = object instanceof PDFRef ? document.context.lookup(object) : object
-  if (!(stream instanceof PDFRawStream)) return ''
-  const filter = stream.dict.get(PDFName.of('Filter'))?.toString()
-  const bytes = filter === '/FlateDecode' ? inflateSync(stream.contents) : stream.contents
-  return new TextDecoder().decode(bytes)
-}
 
 function expectOrder(content: string, parts: readonly string[]): void {
   let at = 0
@@ -21,32 +24,6 @@ function expectOrder(content: string, parts: readonly string[]): void {
     expect(found).toBeGreaterThan(-1)
     at = found + part.length
   }
-}
-
-function formNamed(document: PDFDocument, name: string): PDFRawStream {
-  const resources = document.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict)
-  const object = resources?.get(PDFName.of(name))
-  const stream = object ? document.context.lookup(object) : undefined
-  if (!(stream instanceof PDFRawStream)) throw new Error(`Expected the ${name} form`)
-  return stream
-}
-
-function frostFormOf(output: PDFDocument): PDFRawStream {
-  const frostObject = formNamed(output, 'Glass')
-    .dict.lookup(PDFName.of('Resources'), PDFDict)
-    .lookup(PDFName.of('XObject'), PDFDict)
-    .get(PDFName.of('Frost'))
-  const frostForm = frostObject ? output.context.lookup(frostObject) : undefined
-  if (!(frostForm instanceof PDFRawStream)) throw new Error('Expected the nested form')
-  return frostForm
-}
-
-function hoistedFrost(document: PDFDocument): PDFRawStream {
-  const resources = document.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict)
-  const backdropName = [...(resources?.entries() ?? [])].find(([name]) => name.toString().startsWith('/SegnaviaBackdrop'))?.[1]
-  const backdrop = backdropName ? document.context.lookup(backdropName) : undefined
-  if (!(backdrop instanceof PDFRawStream)) throw new Error('Expected the hoisted frost')
-  return backdrop
 }
 
 test('hoists a captured raster painted before Screen out of the glass group', async () => {
@@ -61,6 +38,16 @@ test('hoists a captured raster painted before Screen out of the glass group', as
   expect(glassContent).toContain('/Text Do')
   expect(glass.dict.lookup(PDFName.of('Group'), PDFDict).get(PDFName.of('I'))?.toString()).toBe('true')
   expectOrder(decode(output, hoistedFrost(output)), ['0 0 10 10 re W', '3 0 0 3 0 0 cm', 'Do'])
+})
+
+test('hoists a raster that two glass groups share out of both', async () => {
+  const output = await PDFDocument.load((await rewriteEffectsPdf(await sharedGlassDocument())).bytes)
+  const drawn = [...decode(output, output.getPage(0).node.Contents()).matchAll(/\w+(?= Do)/g)].map(([name]) => name)
+  expect(drawn.map((name) => name.replace(/\d+$/, ''))).toEqual(['SegnaviaBackdrop', 'First', 'SegnaviaBackdrop', 'Second'])
+  const [firstFrost, first, secondFrost, second] = drawn.map((name) => decode(output, formNamed(output, name)))
+  expect(firstFrost).toContain('3 0 0 3 0 0 cm')
+  expect(secondFrost).toContain('3 0 0 3 20 0 cm')
+  expect([first, second].join(' ')).not.toContain('/Raster Do')
 })
 
 test('hoists only the tagged image from a nested form, leaving the fill and reproducing the clip', async () => {

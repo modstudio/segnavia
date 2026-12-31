@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib'
+import { PDFDict, PDFDocument, PDFName, PDFRawStream } from 'pdf-lib'
 import { buildPressProfile } from '../color/profile-fixture.test-helper.ts'
 import { rewritePressPdf } from './adapter.ts'
 
@@ -18,9 +18,11 @@ test('browser-decodes a generated backdrop JPEG for press conversion without rep
       SegnaviaBackdropRaster: true,
     }),
   )
-  const page = document.addPage([2, 1])
-  page.node.set(PDFName.of('Resources'), document.context.obj({ XObject: { Glass: image } }))
-  page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Glass Do')))
+  // Equal captures share one image, so two pages draw it.
+  for (const page of [document.addPage([2, 1]), document.addPage([2, 1])]) {
+    page.node.set(PDFName.of('Resources'), document.context.obj({ XObject: { Glass: image } }))
+    page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Glass Do')))
+  }
   let decoded = false
   const converted = await rewritePressPdf(await document.save(), buildPressProfile('mft1'), undefined, async () => {
     decoded = true
@@ -29,9 +31,9 @@ test('browser-decodes a generated backdrop JPEG for press conversion without rep
   expect(decoded).toBeTrue()
   expect(converted.report.images).toEqual([])
   const output = await PDFDocument.load(converted.bytes)
-  const generated = output.context
-    .enumerateIndirectObjects()
-    .map(([, object]) => object)
-    .find((object): object is PDFRawStream => object instanceof PDFRawStream && object.dict.has(PDFName.of('SegnaviaBackdropRaster')))
-  expect(generated?.dict.get(PDFName.of('ColorSpace'))?.toString()).toBe('/DeviceCMYK')
+  const drawn = output.getPages().map((page) => {
+    const glass = page.node.Resources()?.lookup(PDFName.of('XObject'), PDFDict).lookup(PDFName.of('Glass'))
+    return glass instanceof PDFRawStream ? glass.dict.get(PDFName.of('ColorSpace'))?.toString() : undefined
+  })
+  expect(drawn).toEqual(['/DeviceCMYK', '/DeviceCMYK'])
 })

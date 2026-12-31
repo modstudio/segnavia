@@ -180,6 +180,7 @@ export const DRAWING_INPUTS = [
   'packages/render/src/deck-watermark.ts',
   'packages/render/src/document-route.ts',
   'packages/render/src/effects/backdrop-layers.ts',
+  'packages/render/src/effects/raster-tagging.ts',
   'packages/render/src/effects/raster.ts',
   'packages/render/src/effects/types.ts',
   'packages/render/src/font-faces.ts',

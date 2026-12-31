@@ -1,4 +1,5 @@
-import { PDFDocument, PDFName, PDFRawStream } from 'pdf-lib'
+import { inflateSync } from 'node:zlib'
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef } from 'pdf-lib'
 import { BACKDROP_RASTER_IMAGE_KEY } from './types.ts'
 
 const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 1, 0, 1, 3, 1, 2, 3, 0xff, 0xd9])
@@ -89,4 +90,58 @@ export async function nestedFrostDocument(frostContent: string): Promise<PDFDocu
   page.node.set(PDFName.of('Resources'), document.context.obj({ XObject: { Glass: glass } }))
   page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/Glass Do')))
   return document
+}
+
+export function decode(document: PDFDocument, object: unknown): string {
+  const stream = object instanceof PDFRef ? document.context.lookup(object) : object
+  if (!(stream instanceof PDFRawStream)) return ''
+  const filter = stream.dict.get(PDFName.of('Filter'))?.toString()
+  const bytes = filter === '/FlateDecode' ? inflateSync(stream.contents) : stream.contents
+  return new TextDecoder().decode(bytes)
+}
+
+export function formNamed(document: PDFDocument, name: string): PDFRawStream {
+  const resources = document.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict)
+  const object = resources?.get(PDFName.of(name))
+  const stream = object ? document.context.lookup(object) : undefined
+  if (!(stream instanceof PDFRawStream)) throw new Error(`Expected the ${name} form`)
+  return stream
+}
+
+export function frostFormOf(output: PDFDocument): PDFRawStream {
+  const frostObject = formNamed(output, 'Glass')
+    .dict.lookup(PDFName.of('Resources'), PDFDict)
+    .lookup(PDFName.of('XObject'), PDFDict)
+    .get(PDFName.of('Frost'))
+  const frostForm = frostObject ? output.context.lookup(frostObject) : undefined
+  if (!(frostForm instanceof PDFRawStream)) throw new Error('Expected the nested form')
+  return frostForm
+}
+
+export function hoistedFrost(document: PDFDocument): PDFRawStream {
+  const resources = document.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict)
+  const backdropName = [...(resources?.entries() ?? [])].find(([name]) => name.toString().startsWith('/SegnaviaBackdrop'))?.[1]
+  const backdrop = backdropName ? document.context.lookup(backdropName) : undefined
+  if (!(backdrop instanceof PDFRawStream)) throw new Error('Expected the hoisted frost')
+  return backdrop
+}
+
+/** Two glass groups that draw one captured image at different places. */
+export async function sharedGlassDocument(): Promise<Uint8Array> {
+  const document = await PDFDocument.create()
+  const Resources = { ExtGState: { Blend: { BM: 'Screen' } }, XObject: { Raster: taggedRaster(document), Text: blendText(document) } }
+  const glass = (left: string) =>
+    document.context.register(
+      document.context.stream(`q ${left} 0 10 10 re W n 3 0 0 3 ${left} 0 cm /Raster Do Q q /Blend gs /Text Do Q`, {
+        Type: 'XObject',
+        Subtype: 'Form',
+        BBox: [0, 0, 30, 10],
+        Group: glassGroup,
+        Resources,
+      }),
+    )
+  const page = document.addPage([30, 10])
+  page.node.set(PDFName.of('Resources'), document.context.obj({ XObject: { First: glass('0'), Second: glass('20') } }))
+  page.node.set(PDFName.of('Contents'), document.context.register(document.context.stream('/First Do /Second Do')))
+  return document.save()
 }
