@@ -734,6 +734,14 @@ supplied, the check waits for a lowering that has it.
 
 The library supplies no appearance.
 
+Paragraph styles can set `keepTogether: true` to keep a paragraph or a wrapping
+block such as a `div` on one page or column. The style compiler emits
+`break-inside: avoid` for the active style set. The composer turns the
+computed `break-inside` into the block's keep flag, and the planner moves the block
+whole when it fits in an empty area.
+A taller block can break between lines. On a wrapper, `keepWithNext` keeps
+the group with the first line that follows it.
+
 Paragraph styles may set `keepLastWords` to an integer from 2 to 5. After language
 phrases and note calls are resolved, HTML lowering marks the last words with
 `data-segnavia-keep-last-words` and disables wrapping and hyphenation there.
