@@ -19,6 +19,7 @@ import {
   effectGraphicsStateStructure,
   effectOpacity,
 } from './structure.ts'
+import { rewriteTransparencyGroupColorSpace } from './transparency-group.ts'
 import { BACKDROP_RASTER_IMAGE_KEY, type EffectsReport } from './types.ts'
 
 interface Rule1Candidate {
@@ -343,14 +344,6 @@ function rewriteContent(
   if (!reference) setDirect(replacement)
 }
 
-function rewriteTransparencyGroupColorSpace(owner: PDFDict): boolean {
-  const group = owner.lookupMaybe(key('Group'), PDFDict)
-  if (!group || nameOf(group.get(key('S'))) !== 'Transparency' || group.has(key('CS'))) return false
-  // Chromium paints these groups in RGB; declaring that space prevents readers from choosing a device-dependent fallback that changes their color.
-  group.set(key('CS'), key('DeviceRGB'))
-  return true
-}
-
 function rewriteEffects(document: PDFDocument): { changed: boolean; report: EffectsReport } {
   const state: EffectsState = {
     applied: new WeakSet(),
@@ -374,13 +367,15 @@ function rewriteEffects(document: PDFDocument): { changed: boolean; report: Effe
   })
   if (hoistBackdropRasters(state.document, state.budget)) state.changed = true
   state.budget = { decodedBytes: 0 }
-  walkPressGraph(document, {
-    content: (object, stream, replace, resources) => rewriteContent(state, object, stream, replace, resources),
-    function: () => undefined,
-    group: () => undefined,
-    image: () => undefined,
-    shading: () => false,
-  })
+  // Content changes only where it selects a soft mask, and reading every page's operators is costly.
+  if (state.masks.size > 0)
+    walkPressGraph(document, {
+      content: (object, stream, replace, resources) => rewriteContent(state, object, stream, replace, resources),
+      function: () => undefined,
+      group: () => undefined,
+      image: () => undefined,
+      shading: () => false,
+    })
   let rule1 = 0
   for (const mask of state.masks) if (state.applied.has(mask)) rule1++
   let kept = 0

@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer'
 import { inflateSync } from 'node:zlib'
 import { RenderRefusedError } from '../errors.ts'
 
@@ -29,10 +30,7 @@ const value = (header: string, short: string, long: string): string | undefined 
   new RegExp(`/(?:${short}|${long})(?:\\s+|(?=/))(<<[^>]*>>|\\[[^\\]]*\\]|/[^\\s]+|[^\\s]+)`).exec(header)?.[1]
 
 export function binaryString(bytes: Uint8Array): string {
-  let output = ''
-  for (let at = 0; at < bytes.length; at += 32_768)
-    output += String.fromCharCode(...bytes.subarray(at, Math.min(bytes.length, at + 32_768)))
-  return output
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('latin1')
 }
 
 function numberValue(header: string, short: string, long: string): number | undefined {
