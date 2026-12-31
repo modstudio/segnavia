@@ -34,6 +34,7 @@ const PLAIN = [
   ['frame/dist/composer-page-dom.js', 'embeddedInkFunctions'],
   ['frame/dist/composer-page-list.js', 'embeddedComposerPageListFunctions'],
   ['frame/dist/composer-page-references.js', 'composerPageReferenceScript'],
+  ['frame/dist/composer-paragraph-measure.js', 'measuredTokensScript'],
   ['frame/dist/composer-paragraph.js', 'paragraphComposerScript'],
   ['frame/dist/composer-preflight.js', 'embeddedPreflightFunctions'],
   ['frame/dist/composer-progress.js', 'embeddedComposerProgressFunctions'],
