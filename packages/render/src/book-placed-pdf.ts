@@ -1,5 +1,6 @@
 import type { Page as Tab } from 'playwright-core'
-import { prepareBackdropRasters, tagBackdropRasters } from './effects/raster.ts'
+import { prepareBackdropRasters } from './effects/raster.ts'
+import { tagBackdropRasters } from './effects/raster-tagging.ts'
 import type { BookOverflowPart, PrintResult } from './overflow.ts'
 import { printWithOverflow } from './overflow.ts'
 import { drawPlacedPdfPages, hasPlacedPdfPages, measurePlacedPdfPages, preparePlacedPdfPages } from './placed-pdf-page.ts'

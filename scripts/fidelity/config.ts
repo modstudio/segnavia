@@ -214,7 +214,7 @@ export const ACCEPTANCE_BARS: readonly AcceptanceBar[] = [
     },
     reason: (measured) =>
       (measured as SizeMeasurement).rasterEffects
-        ? `The 3× bar is exempt because ${String((measured as SizeMeasurement).rasterEffects)} backdrop-filter region(s) use captured rasters; the 500,000-byte cap still applies.`
+        ? `The 3× bar is exempt because ${String((measured as SizeMeasurement).rasterEffects)} captured backdrop raster(s) are embedded; the 500,000-byte cap still applies.`
         : undefined,
     format: (measured, threshold, total) => {
       const value = measured as SizeMeasurement | undefined

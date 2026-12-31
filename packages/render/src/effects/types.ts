@@ -10,7 +10,7 @@ export interface EffectsReport {
   ruleC: number
   /** Soft masks left in the form Chromium wrote. */
   kept: number
-  /** Backdrop-filter regions replaced by Chromium-painted JPEGs. */
+  /** Chromium-painted JPEGs that replace backdrop-filter regions; regions with equal pixels share one. */
   raster?: number
 }
 
