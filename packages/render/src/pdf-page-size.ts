@@ -1,5 +1,5 @@
 import { fromMillimeters, type PhysicalMargin } from '@segnavia/format'
-import { PDFArray, PDFDict, PDFName, PDFNumber } from 'pdf-lib'
+import { PDFArray, PDFDict, type PDFDocument, PDFName, PDFNumber } from 'pdf-lib'
 import { RenderRefusedError } from './errors.ts'
 import { type PdfRectangle, pt } from './pdf-geometry.ts'
 import { loadPdf } from './pdf-load.ts'
@@ -71,20 +71,18 @@ export function translatePdfAnnotations(annotations: PDFArray | undefined, x: nu
 
 export async function setPdfPageSize(pdf: Uint8Array, size: MillimeterPageSize, remedy?: string): Promise<Uint8Array> {
   const document = await loadPdf(pdf)
-  return setDocumentPageSizes(
+  setDocumentPageSizes(
     document,
     document.getPages().map(() => size),
     remedy,
   )
+  return document.save()
 }
 
 type PageSizeRemedy = string | ((index: number) => string)
 
-async function setDocumentPageSizes(
-  document: Awaited<ReturnType<typeof loadPdf>>,
-  sizes: readonly MillimeterPageSize[],
-  remedy?: PageSizeRemedy,
-): Promise<Uint8Array> {
+/** Gives each page of a loaded document its exact planned paper; the caller saves the document. */
+export function setDocumentPageSizes(document: PDFDocument, sizes: readonly MillimeterPageSize[], remedy?: PageSizeRemedy): void {
   if (document.getPageCount() !== sizes.length) {
     throw new RenderRefusedError(
       `Chromium printed ${document.getPageCount()} pages where the plan names ${sizes.length}; compute a new plan to clear this refusal.`,
@@ -104,9 +102,10 @@ async function setDocumentPageSizes(
     // Plain pages have one exact paper box; press-only boxes would misstate that geometry.
     for (const name of ['BleedBox', 'TrimBox', 'ArtBox']) page.node.delete(PDFName.of(name))
   }
-  return document.save()
 }
 
 export async function setPdfPageSizes(pdf: Uint8Array, sizes: readonly MillimeterPageSize[], remedy?: PageSizeRemedy): Promise<Uint8Array> {
-  return setDocumentPageSizes(await loadPdf(pdf), sizes, remedy)
+  const document = await loadPdf(pdf)
+  setDocumentPageSizes(document, sizes, remedy)
+  return document.save()
 }

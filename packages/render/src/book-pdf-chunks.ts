@@ -1,9 +1,10 @@
 import { type Book, type BookItem, isPart, type Plan } from '@segnavia/format'
-import type { PlanSlice } from '@segnavia/layout'
 import { RenderRefusedError } from './errors.ts'
 
-export interface BookPdfChunk extends PlanSlice {
+export interface BookPdfChunk {
   name: string
+  first: number
+  last: number
 }
 
 function flowIds(items: readonly BookItem[]): Set<string> {
@@ -76,12 +77,28 @@ export function bookPdfChunks(book: Pick<Book, 'frontMatter' | 'body' | 'endMatt
   return chunks
 }
 
+/** The composed papers a chunk prints, as indices from `start` up to but not including `end`. */
+export function chunkPapers(
+  chunk: Pick<BookPdfChunk, 'first' | 'last'>,
+  papers: { composed: number; planned: number },
+): { start: number; end: number } {
+  if (papers.composed !== papers.planned)
+    throw new RenderRefusedError(
+      `The composed Book has ${String(papers.composed)} papers where the plan names ${String(papers.planned)} pages; ` +
+        'keep every composed page in the Book or remove chunks to clear this refusal.',
+    )
+  return { start: chunk.first - 1, end: chunk.last }
+}
+
+/** Joins the chunks' named destinations; a repeated name keeps its first page, as it does in one print. */
 export function offsetChunkDestinations(
   chunks: readonly { first: number; destinations: ReadonlyMap<string, { page: number; x: number; y: number }> }[],
 ): Map<string, { page: number; x: number; y: number }> {
   const destinations = new Map<string, { page: number; x: number; y: number }>()
   for (const chunk of chunks) {
-    for (const [id, target] of chunk.destinations) destinations.set(id, { ...target, page: target.page + chunk.first - 1 })
+    for (const [id, target] of chunk.destinations) {
+      if (!destinations.has(id)) destinations.set(id, { ...target, page: target.page + chunk.first - 1 })
+    }
   }
   return destinations
 }

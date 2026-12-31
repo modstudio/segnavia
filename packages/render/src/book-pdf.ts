@@ -17,19 +17,18 @@ import {
   type BookDocument,
   type BookSectionInfo,
   bookDocument,
-  bookOutlineSource,
   bookPrintPart,
   PAGE_REFERENCE_ATTRIBUTE,
   PAGE_REFERENCE_VALUE,
   planBookPages,
 } from '@segnavia/html'
-import { type BookDestination, namedDestinations, rewriteBookLinks } from './book-destinations.ts'
+import { type BookDestination, namedDestinations } from './book-destinations.ts'
 import { continuousMarginVariableValues, marginFactsFor, marginVariablePagesFor } from './book-margin-facts.ts'
 import { marginCss, marginDocument } from './book-margins.ts'
+import { completePaginatedPrint, writePaginatedBookStructure } from './book-paginated-structure.ts'
 import { joinBookPdf } from './book-pdf-join.ts'
 import type { BookPdfAdapter, PrintedPart } from './book-pdf-types.ts'
 import { bookPartsPrintStatus, finalNumbers, frontPrintStatus, pageReferencePrintStatus } from './book-print-status.ts'
-import { writeDocumentStructure } from './book-structure.ts'
 import { bookWatermarkPageFacts } from './book-watermark.ts'
 import { continuousContentSetPoints } from './continuous-variable-set-points.ts'
 import { RenderRefusedError } from './errors.ts'
@@ -45,13 +44,13 @@ import { bookSlotFrames, fillBookForDay } from './slot-fill.ts'
 
 export { marginFactsFor, marginVariablePagesFor } from './book-margin-facts.ts'
 
-async function inspect(output: PrintResult<true> & { destinations?: Map<string, BookDestination> }): Promise<PrintedPart> {
+async function inspect(output: PrintResult<true>): Promise<PrintedPart> {
   const document = await loadPdf(output.bytes)
   return {
     bytes: output.bytes,
     overflow: output.overflow,
     pages: document.getPageCount(),
-    destinations: output.destinations ?? namedDestinations(document),
+    destinations: namedDestinations(document),
     ...(output.fontFamily ? { fontFamily: output.fontFamily } : {}),
     ...(output.fontFaceCss ? { fontFaceCss: output.fontFaceCss } : {}),
   }
@@ -286,18 +285,14 @@ async function renderPaginatedBookPdf(
 ): Promise<Uint8Array> {
   if (!book.page) throw new RenderRefusedError('Printing a paginated book needs page; set page before calling bookPdf.')
   const printed = await inspect(await adapter.print('', book, slots, options, 'body'))
-  if (!printed.bytes) throw new RenderRefusedError('The paginated book print produced no bytes.')
-  adapter.progress?.report('set', 1, 1)
-  const document = await loadPdf(printed.bytes)
-  rewriteBookLinks(document, 0, new Map(), printed.destinations)
-  const built = bookDocument(book)
-  if (built.issues.length > 0) throw new RenderRefusedError(`The book cannot be printed: ${built.issues.join('; ')}.`)
-  writeDocumentStructure(document, { metadata: book, source: bookOutlineSource(book, built), destinations: printed.destinations }, date)
-  const joined = await document.save()
-  const watermarked = adapter.watermark ? await adapter.watermark(joined, bookWatermarkPageFacts(book, [printed])) : joined
-  const output = await adapter.finish(watermarked, options)
-  options.overflow?.report?.({ entries: printed.overflow ? [printed.overflow] : [] })
-  return output
+  const { bytes } = printed
+  if (!bytes) throw new RenderRefusedError('The paginated book print produced no bytes.')
+  return completePaginatedPrint(adapter, options, printed.overflow, async () => {
+    const document = await loadPdf(bytes)
+    writePaginatedBookStructure(document, book, printed.destinations, date)
+    const joined = await document.save()
+    return adapter.watermark ? adapter.watermark(joined, bookWatermarkPageFacts(book, [printed])) : joined
+  })
 }
 
 export async function renderBookPdf(

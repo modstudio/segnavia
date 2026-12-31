@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { PDFArray, PDFDict, PDFDocument, PDFName, rgb } from 'pdf-lib'
 import { RenderRefusedError } from './errors.ts'
 import { pageContent } from './pdf-content.test-helper.ts'
-import { pagePdfSize, pdfPageSizeCorrection, setPdfPageSize, setPdfPageSizes } from './pdf-page-size.ts'
+import { pagePdfSize, pdfPageSizeCorrection, setDocumentPageSizes, setPdfPageSize, setPdfPageSizes } from './pdf-page-size.ts'
 
 test('expresses physical page dimensions as exact inches for Chromium', () => {
   expect(pagePdfSize({ width: 215.9, height: 279.4 })).toEqual({ width: '8.5in', height: '11in' })
@@ -118,4 +118,23 @@ test('corrects each printed page against its own planned geometry', async () => 
     { x: 0, y: 0, width: 612, height: 792 },
     { x: 0, y: 0, width: 792, height: 612 },
   ])
+})
+
+test('corrects the pages of a loaded document in place, without a save', async () => {
+  const document = await PDFDocument.create()
+  document.addPage([612.96, 792.96])
+  document.addPage([611.04, 791.04])
+  let saves = 0
+  const save = document.save.bind(document)
+  document.save = (options) => {
+    saves += 1
+    return save(options)
+  }
+  const letter = { width: 215.9, height: 279.4 }
+  setDocumentPageSizes(document, [letter, letter])
+  expect(document.getPages().map((page) => page.getMediaBox())).toEqual([
+    { x: 0, y: 0, width: 612, height: 792 },
+    { x: 0, y: 0, width: 612, height: 792 },
+  ])
+  expect(saves).toBe(0)
 })

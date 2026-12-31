@@ -1419,25 +1419,27 @@ page one occupies its recto side after an empty leading slot. Resizing changes
 only the presentation scale and does not paginate again.
 
 A host can pass `chunks: 'parts'` to `bookPdf` for a large paginated Book. The
-renderer first saves one whole-Book plan, then replays that plan in separate
-tabs for the front matter, each top-level body Part, and the end matter. Each
-tab receives only its chunk's flows, dresses and prints its inclusive page
-range, and closes before the next opens. Assembly offsets the chunks' named
-destinations, resolves cross-chunk links, and writes the whole plan's single
-page-label tree and the Book's single outline. The saved plan therefore remains
-the authority for Contents numbers, page references, recto blanks, running
-furniture, and folios. Each chunk keeps its own embedded font subsets. Chunking
-is refused for a continuous Book and with slots, a watermark, or a press
-layout; omitting `chunks` keeps the normal single-print path.
+renderer composes the whole Book once in one tab, from the document a single
+print uses, and reads the plan from it. It then prints the front matter, each
+top-level body Part and the end matter in turn from that tab: each print keeps
+only its chunk's papers in the page, printed papers are dropped, and later ones
+wait outside the document. The composer's galley leaves the page before the
+first print. The composed papers must number the plan's pages. The tab closes
+before assembly, which loads each chunk once, sets its exact page sizes, joins
+the chunks, offsets their named destinations, resolves links across chunks, and
+writes the whole plan's single page-label tree and the Book's single outline
+before one save. The composition therefore remains the authority for Contents
+numbers, page references, recto blanks, running furniture and folios. Each
+chunk keeps its own embedded font subsets. A host's `beforeOutput` runs once,
+on the composed Book. Chunking is refused for a continuous Book and with slots,
+a watermark, or a press layout; omitting `chunks` prints the Book at once.
 
-The synthetic three-Part memory probe runs planning, single rendering and
-chunking in fresh Node processes and samples their process trees over idle. A
-macOS run with about 931 KiB of source HTML recorded peaks of 651 MB, 1,037 MB
-and 823 MB respectively, so chunking saved 20.6% but did not reach 750 MB.
-On a Linux CI runner the saving varied from 7% to 16% across three runs, so the
-probe runs on demand rather than in the render verification. The planning peak
-and per-stage Node memory remain informational; the probe's pass rule requires
-the chunked peak to be at least 15% below the single peak.
+The synthetic three-Part memory probe
+(`scripts/verify/book-pdf-chunk-memory.ts`) runs planning, single rendering and
+chunking in fresh Node processes and samples their process trees over idle. It
+fails unless the chunked peak is at least 15% below the single peak. Its result
+varies between machines, so it runs on demand rather than in the render
+verification.
 
 Paginated print uses
 the server-safe `@segnavia/frame/book-document` entry, which embeds

@@ -1,54 +1,61 @@
-import type { Plan } from '@segnavia/format'
-import { namedDestinations, rewriteBookLinks } from './book-destinations.ts'
+import type { Book, Plan } from '@segnavia/format'
+import { namedDestinations } from './book-destinations.ts'
+import { writePaginatedBookStructure } from './book-paginated-structure.ts'
 import { type BookPdfChunk, offsetChunkDestinations } from './book-pdf-chunks.ts'
+import { planPageSizeRemedy, planPapers } from './book-plan-paper.ts'
 import { writePlanFolios } from './book-structure.ts'
+import type { OutputDate } from './output-date.ts'
 import type { PrintResult } from './overflow.ts'
 import { createPdf, loadPdf } from './pdf-load.ts'
+import { setDocumentPageSizes } from './pdf-page-size.ts'
 import { copyPdfParts } from './pdf-structure-merge.ts'
 
-interface ChunkPrint extends PrintResult<true> {
-  destinations: Map<string, { page: number; x: number; y: number }>
+export interface PrintedChunk {
+  chunk: BookPdfChunk
+  printed: PrintResult<true>
 }
 
-function combinedOverflow(results: readonly Omit<PrintResult<true>, 'bytes'>[]): PrintResult<true>['overflow'] {
-  const first = results[0]?.overflow
+export interface PrintedChunks {
+  plan: Plan
+  chunks: readonly PrintedChunk[]
+}
+
+/**
+ * Combines the chunks' overflow into the report one print of the whole book gives: what stands before the papers,
+ * every chunk's papers, then what stands after them. Each chunk's print measures what is outside the papers again.
+ */
+export function chunkedOverflow(chunks: readonly PrintedChunk[]): PrintResult<true>['overflow'] {
+  const reports = chunks.map(({ printed }) => printed.overflow)
+  const [first] = chunks
   if (!first) throw new Error('A chunked Book needs at least one printed chunk.')
+  const papers = chunks.flatMap(({ printed }) => printed.overflow.elements.slice(printed.paperElements?.start, printed.paperElements?.end))
+  const { overflow, paperElements } = first.printed
+  const before = overflow.elements.slice(0, paperElements?.start ?? 0)
+  const after = paperElements ? overflow.elements.slice(paperElements.end) : []
   return {
-    ...first,
-    extent: Math.max(...results.map((result) => result.overflow.extent)),
-    clippedStart: Math.max(...results.map((result) => result.overflow.clippedStart)),
-    clippedEnd: Math.max(...results.map((result) => result.overflow.clippedEnd)),
-    elements: results.flatMap((result) => result.overflow.elements).slice(0, 20),
+    ...overflow,
+    extent: Math.max(...reports.map((report) => report.extent)),
+    clippedStart: Math.max(...reports.map((report) => report.clippedStart)),
+    clippedEnd: Math.max(...reports.map((report) => report.clippedEnd)),
+    elements: [...before, ...papers, ...after].slice(0, 20),
   }
 }
 
-export async function printBookChunks(
-  plan: Plan,
-  chunks: readonly BookPdfChunk[],
-  print: (chunk: BookPdfChunk) => Promise<PrintResult<true>>,
-): Promise<ChunkPrint> {
+/** Joins the chunks into one book PDF, loading each chunk once and saving once. */
+export async function joinBookChunks(book: Book, { plan, chunks }: PrintedChunks, date?: OutputDate): Promise<Uint8Array> {
+  const papers = planPapers(book, plan)
+  const parts = await Promise.all(
+    chunks.map(async ({ chunk, printed }) => {
+      const document = await loadPdf(printed.bytes)
+      const offset = chunk.first - 1
+      setDocumentPageSizes(document, papers.slice(offset, chunk.last), (index) => planPageSizeRemedy(plan, index + offset))
+      return { name: `The ${chunk.name} chunk`, first: chunk.first, document, destinations: namedDestinations(document) }
+    }),
+  )
+  const destinations = offsetChunkDestinations(parts)
   const output = await createPdf()
-  const destinations = new Map<string, { page: number; x: number; y: number }>()
-  const results: Omit<PrintResult<true>, 'bytes'>[] = []
-  const parts: { name: string; document: Awaited<ReturnType<typeof loadPdf>> }[] = []
-  for (const chunk of chunks) {
-    const { bytes, ...result } = await print(chunk)
-    const document = await loadPdf(bytes)
-    for (const [id, target] of offsetChunkDestinations([{ first: chunk.first, destinations: namedDestinations(document) }]))
-      destinations.set(id, target)
-    parts.push({ name: `The ${chunk.name} chunk`, document })
-    results.push(result)
-  }
   await copyPdfParts(output, parts)
-  rewriteBookLinks(output, 0, new Map(), destinations)
   writePlanFolios(output, plan.folios)
-  const fontFamily = results.map((result) => result.fontFamily).find((value) => value !== undefined)
-  const fontFaceCss = results.map((result) => result.fontFaceCss).find((value) => value !== undefined)
-  return {
-    bytes: await output.save(),
-    overflow: combinedOverflow(results),
-    destinations,
-    ...(fontFamily === undefined ? {} : { fontFamily }),
-    ...(fontFaceCss === undefined ? {} : { fontFaceCss }),
-  }
+  writePaginatedBookStructure(output, book, destinations, date)
+  return output.save()
 }

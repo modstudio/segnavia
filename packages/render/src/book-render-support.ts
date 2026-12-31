@@ -1,23 +1,8 @@
-import {
-  type Book,
-  bookPageGeometries,
-  KEEP_WITH_CUSTOM_PROPERTY,
-  type Limits,
-  type OriginApproval,
-  type PreflightEntry,
-  type PreflightProfile,
-  pressBoxes,
-  resolveLimits,
-  type Plan as SavedPlan,
-  usesPressLayout,
-} from '@segnavia/format'
+import { type Book, bookPageGeometries, KEEP_WITH_CUSTOM_PROPERTY, pressBoxes, resolveLimits, usesPressLayout } from '@segnavia/format'
 import { PaginatedBookRefusedError } from '@segnavia/frame/book-document'
 import { frameStyleSheets, StyleSheetRefusedError } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
-import type { ChunkBookPrintOptions } from './book-pdf-chunk-browser.ts'
-import type { BookPdfChunk } from './book-pdf-chunks.ts'
 import { parseBookRenderPlan } from './book-plan-parse.ts'
-import type { BookPlanTarget } from './book-plan-tab.ts'
 import { RenderRefusedError } from './errors.ts'
 import type { ParsedBookPdfOptions } from './renderer.ts'
 
@@ -41,31 +26,14 @@ export function continuousBookNeedsScripts(
   return (!marginLayer && scripts === 'sandboxed') || layoutScripts.length > 0 || usesKeepWith(html, ...sheets, hostCss)
 }
 
-export function paginatedBookWidth(book: Book): number {
-  const widths = bookPageGeometries(book).map((geometry) =>
-    book.print && usesPressLayout(book.print) ? pressBoxes(geometry.paper, book.print).bleedBox.width : geometry.paper.width,
+/** The size, in millimeters, that holds every page of a paginated book as Chromium prints it. */
+export function paginatedBookSize(book: Book): { width: number; height: number } {
+  const sizes = bookPageGeometries(book).map((geometry) =>
+    book.print && usesPressLayout(book.print) ? pressBoxes(geometry.paper, book.print).bleedBox : geometry.paper,
   )
-  return Math.max(...widths)
-}
-
-export function selectedPlanItems<T>(items: readonly T[], chunk?: BookPdfChunk): readonly T[] {
-  return chunk ? items.slice(chunk.first - 1, chunk.last) : items
-}
-
-export function selectedPlanEntries<T>(items: readonly T[], chunk?: BookPdfChunk): { item: T; index: number }[] {
-  const offset = (chunk?.first ?? 1) - 1
-  return selectedPlanItems(items, chunk).map((item, index) => ({ item, index: index + offset }))
-}
-
-export function chunkDocumentOptions(
-  chunk?: BookPdfChunk,
-  pageTargets?: Readonly<Record<string, BookPlanTarget>>,
-  flowPixelPhases?: Readonly<Record<string, number>>,
-): object {
   return {
-    ...(chunk === undefined ? {} : { only: chunk, sliceName: chunk.name }),
-    ...(pageTargets === undefined ? {} : { pageTargets }),
-    ...(flowPixelPhases === undefined ? {} : { flowPixelPhases }),
+    width: Math.max(...sizes.map((size) => size.width)),
+    height: Math.max(...sizes.map((size) => size.height)),
   }
 }
 
@@ -83,17 +51,4 @@ export function refusedAsRender<T>(build: () => T): T {
     if (error instanceof PaginatedBookRefusedError || error instanceof StyleSheetRefusedError) throw new RenderRefusedError(error.message)
     throw error
   }
-}
-
-export interface BookSrcdocOptions {
-  sheets?: readonly string[] | undefined
-  origins?: Iterable<OriginApproval> | undefined
-  limits?: Limits | undefined
-  plan?: SavedPlan | undefined
-  breaks?: string[] | undefined
-  profile?: PreflightProfile | undefined
-  preflightSeed?: PreflightEntry[] | undefined
-  progress?: boolean | undefined
-  progressCallback?: string | undefined
-  only?: ChunkBookPrintOptions['chunk']
 }

@@ -53,6 +53,13 @@ describe('strict ESLint config', () => {
     ).toEqual(['packages/format/src/index.ts'])
   })
 
+  test('leaves a deleted strict file out of the selection', () => {
+    const files = ['packages/format/src/deleted.ts', 'packages/format/src/kept.ts']
+    expect(selectChangedStrictSourceFiles(files, ['packages/format'], (file) => file.endsWith('kept.ts'))).toEqual([
+      'packages/format/src/kept.ts',
+    ])
+  })
+
   test('caps strict source lines at 140 characters while ignoring URLs', async () => {
     const eslint = new ESLint({
       cwd: root,

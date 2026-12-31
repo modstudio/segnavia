@@ -181,10 +181,6 @@ export function pixelPhaseOffset(source: number, placed: number): number {
   return source - Math.floor(source) - (placed - Math.floor(placed))
 }
 
-export function pixelPhase(value: number): number {
-  return value - Math.floor(value)
-}
-
 export type PageReferenceFolio = { folio: string } | { refusal: string }
 
 export function pageReferenceFolio(
@@ -210,7 +206,6 @@ ${embedFunction('spreadSlots', spreadSlots)}
 ${embedFunction('pageScale', pageScale)}
 ${embedFunction('pageGrid', pageGrid)}
 ${embedFunction('pixelPhaseOffset', pixelPhaseOffset)}
-${embedFunction('pixelPhase', pixelPhase)}
 ${embedFunction('unmeasuredFlows', unmeasuredFlows)}
 ${embedFunction('decideBookMeasurement', decideBookMeasurement)}
 ${embedFunction('advanceVisibleTime', advanceVisibleTime)}
@@ -331,7 +326,6 @@ var measurementFlows=function(input){var facts=[];for(var i=0;i<input.flows.leng
 var applyPrintedRules=function(plan){if(!config.parentRules)return plan;var rules={};var flows=document.querySelectorAll('[data-segnavia-flow]');for(var i=0;i<flows.length;i++){var id=flows[i].getAttribute('data-segnavia-flow');var held=parentsOf(flows[i]);if(id&&held)rules[id]=held;}return applyPrintedParentRules(plan,rules,config.parentRules,config.direction,pageFace,selectParent);};
 var nextLayoutFrame=function(){return new Promise(function(resolve){var settled=false;var done=function(){if(settled)return;settled=true;resolve();};if(window.requestAnimationFrame)window.requestAnimationFrame(done);setTimeout(done,16);});};
 var publishPlan=function(plan){var previous=document.querySelectorAll('script[data-segnavia-plan]');for(var i=0;i<previous.length;i++)previous[i].remove();var carrier=document.createElement('script');carrier.type='application/json';carrier.setAttribute('data-segnavia-plan','');carrier.textContent=JSON.stringify(plan).replace(/</g,'\\u003c');document.body.append(carrier);};
-var publishFlowPixelPhases=function(){var phases={};var flows=document.querySelectorAll('[data-segnavia-galleys] [data-segnavia-flow]');for(var i=0;i<flows.length;i++){var id=flows[i].getAttribute('data-segnavia-flow');if(id)phases[id]=pixelPhase(flows[i].getBoundingClientRect().top);}var carrier=document.createElement('script');carrier.type='application/json';carrier.setAttribute('data-segnavia-flow-pixel-phases','');carrier.textContent=JSON.stringify(phases).replace(/</g,'\\u003c');document.body.append(carrier);};
 var loaded=document.readyState==='complete'?Promise.resolve():
 new Promise(function(resolve){window.addEventListener('load',resolve,{once:true});});
 var loadedFontFailures=[];var fontLoads=loaded.then(function(){var declarations=config.fontLoads||[];return ${declaredFontLoadExpression('declarations')};}).then(function(failures){loadedFontFailures=failures||[];return failures;});
@@ -368,8 +362,6 @@ var setComposedHeight=function(pages){var height=0;for(var i=0;i<pages.length;i+
 var preparePlan=function(source){var prepared=applyPrintedRules(source);planFolios=prepared;var held=pageListPlanRefusal(config.pageList,input.flows,prepared.pages);if(held){fail(held);return null;}if(prepared.pages.length>config.limit){fail(config.limitRefusal.template.split(config.limitRefusal.placeholder).join(String(prepared.pages.length)));if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');}return null;}var selectionRefusal=selectedPageRefusal(config.only,prepared.pages.length);if(selectionRefusal){fail(selectionRefusal);return null;}if(config.expectedCount!==null&&config.expectedCount!==undefined&&prepared.pages.length!==config.expectedCount){fail('the composed page count changed from '+config.expectedCount+' to '+prepared.pages.length+' between measurement and paper composition; wait for the page layout to settle or shorten the content to clear this refusal');return null;}return prepared;};
 var prepared=preparePlan(plan);if(!prepared)return;
 if(config.measure){setComposedHeight(prepared.pages);document.documentElement.setAttribute('${COMPOSED_MS_ATTRIBUTE}',String(Math.round(performance.now()-composeStarted)));document.documentElement.setAttribute('${COMPOSED_ATTRIBUTE}','');return;}
-if(config.savedPlans&&!config.plan)publishFlowPixelPhases();
-publishPageTargets(prepared.pages);
 var composed=await compose(prepared,input.geometry.noteSeries||[]);
 if(document.documentElement.hasAttribute('${COMPOSE_FAILURE_ATTRIBUTE}'))return;
 var settlement=settleHeldNoteViews();

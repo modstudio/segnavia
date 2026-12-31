@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib'
 import { resolveLimits } from '@segnavia/format'
 import { PDFDocument } from 'pdf-lib'
 import { RenderRefusedError } from './errors.ts'
-import { classifyPdfRewriteFailure, createPdf, loadPdf, MAX_PDF_STREAM_BYTES, rewritePdf } from './pdf-load.ts'
+import { assertPdfStreamsBounded, classifyPdfRewriteFailure, createPdf, loadPdf, MAX_PDF_STREAM_BYTES, rewritePdf } from './pdf-load.ts'
 
 const receivedLimits = (input?: { bytes?: number; streamBytes?: number }) => resolveLimits(undefined, input ? { input } : undefined)
 
@@ -155,4 +155,16 @@ test('created and loaded documents do not gain automatic metadata', async () => 
     expect(document.getCreationDate()).toBeUndefined()
     expect(document.getModificationDate()).toBeUndefined()
   }
+})
+
+test('a stream belongs to its own object when an object without one comes before it', () => {
+  const contents = new Uint8Array(64).fill(0x78)
+  const source = Buffer.from(objectStream(contents)).toString('latin1')
+  const pdf = Buffer.from(source.replace('1 0 obj', '9 0 obj\n<</Kind /Plain>>\nendobj\n1 0 obj'), 'latin1')
+  expect(() => {
+    assertPdfStreamsBounded(pdf, 64)
+  }).not.toThrow()
+  expect(() => {
+    assertPdfStreamsBounded(pdf, 63)
+  }).toThrow('object 1 ')
 })
