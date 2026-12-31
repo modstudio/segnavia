@@ -6,6 +6,7 @@ import type { AssetPlacementsOptions as PlacementsOptions } from './board-policy
 import type { FormsOption } from './bridge.ts'
 import { defineFollowLinksProperty } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
+import { HEADLESS_ELEMENTS } from './headless-elements.ts'
 import type { MotifsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { parsePageWidths, samePageWidths } from './page-widths.ts'
@@ -54,9 +55,15 @@ export function applyFrameInputs(target: FrameInputsTarget, inputs: BoardFrameIn
 export abstract class BoardFrameInputsElement extends BoardDocumentElement {
   static {
     defineAsOfPropertyAccessors(BoardFrameInputsElement.prototype)
-    defineFollowLinksProperty(BoardFrameInputsElement.prototype, (board) => {
-      board.frameInputs = { ...board.frameInputs, followLinks: board.followLinks }
-      board.frameInputsChanged()
+    defineFollowLinksProperty(BoardFrameInputsElement.prototype, (board, reportingChanged) => {
+      if (reportingChanged) {
+        board.frameInputs = { ...board.frameInputs, followLinks: board.followLinks }
+        board.frameInputsChanged()
+        return
+      }
+      // The same inputs with another policy: items painted later read it, and those shown take it without a repaint.
+      board.frameInputs.followLinks = board.followLinks
+      for (const element of board.liveFrames()) if (element.followLinks) element.followLinks = board.followLinks
     })
   }
   declare anchors: AsOfElementProperties['anchors']
@@ -111,4 +118,10 @@ export abstract class BoardFrameInputsElement extends BoardDocumentElement {
   }
 
   protected abstract frameInputsChanged(): void
+
+  /** The elements showing live items; one that reports no links, as inside a cover, holds no policy. */
+  protected liveFrames(): Iterable<Pick<BoardFrameInputs, 'followLinks'>> {
+    const { page, paper, book } = HEADLESS_ELEMENTS
+    return this.shadowRoot?.querySelectorAll<HTMLElement & Pick<BoardFrameInputs, 'followLinks'>>(`${page}, ${paper}, ${book}`) ?? []
+  }
 }

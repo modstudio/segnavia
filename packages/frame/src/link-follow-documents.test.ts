@@ -43,6 +43,31 @@ function pageDocument(page: Page, linkToken: string | undefined): Promise<string
   })
 }
 
+const geometry = {
+  paper: { width: 148, height: 210 },
+  margin: { blockStart: 12, blockEnd: 12, inlineStart: 15, inlineEnd: 10 },
+}
+const paginated = BookView.parse({
+  html: `<main data-segnavia-galleys>${HTML}</main>`,
+  scripts: 'refuse',
+  flow: `<main>${HTML}</main>`,
+  pagination: {
+    ...geometry,
+    columnGap: 4,
+    geometries: [{ ...geometry, columns: { count: 1, gap: 4 }, parents: [] }],
+    direction: 'ltr',
+    numbering: { frontMatter: 'roman-lower', body: 'arabic', printed: { frontMatter: true, body: true } },
+    rectoOpenings: false,
+    orphans: 2,
+    widows: 2,
+    parents: [],
+    endnotePlacement: 'book',
+    contents: { pageNumbers: true, depth: 2 },
+    variables: [],
+    headTemplates: [],
+  },
+})
+
 function shownPageDocument(linkToken: string | undefined): string {
   let written = ''
   loadShownPageDocument(
@@ -101,6 +126,8 @@ test.each([
   ['page with resolved slots', shownPageDocument],
   ['page of printed pages', (linkToken: string | undefined) => pageDocument(printed, linkToken)],
   ['book', (linkToken: string | undefined) => bookFrame(BookView.parse({ html: HTML }), { linkToken }).srcdoc],
+  ['paginated book', (linkToken: string | undefined) => bookFrame(paginated, { linkToken }).srcdoc],
+  ['book in flow layout', (linkToken: string | undefined) => bookFrame(paginated, { linkToken, layout: 'flow' }).srcdoc],
   ['printed page', printedPaper],
   ['paper', paperFrame],
 ])('a %s frame reports links only for a host that asks', async (_, build) => {
@@ -121,6 +148,16 @@ test('a document that runs author scripts never holds the token', async () => {
     expect(html).not.toContain(TOKEN)
   }
   expect(slideDocument('refuse')).toContain(TOKEN)
+})
+
+test("a mounted slide of the host's own URL stays when link reporting changes", () => {
+  const { host, pool, controller, options } = harness([{ kind: 'url', src: 'one.html' }])
+  pool.update(controller.state, controller, { ...options, neighbors: false })
+  const shown = [...host.querySelectorAll('iframe')]
+  expect(shown).toHaveLength(1)
+  pool.update(controller.state, controller, { ...options, neighbors: false, linkToken: TOKEN })
+  expect([...host.querySelectorAll('iframe')]).toEqual(shown)
+  expect(host.querySelectorAll('iframe')[0]).toBe(shown[0])
 })
 
 test('a mounted slide is replaced when link reporting starts, moves to another owner or stops', () => {

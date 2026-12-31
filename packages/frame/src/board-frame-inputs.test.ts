@@ -24,6 +24,12 @@ test('rebuilds frame inputs when origins change and clears them with undefined',
       protected frameInputsChanged(): void {
         this.changes.push(this.frameInputs)
       }
+
+      live = [{ followLinks: { protocols: ['https:'] } }, { followLinks: undefined }]
+
+      protected override liveFrames() {
+        return this.live
+      }
     }
 
     const element = new TestFrameInputsElement()
@@ -46,6 +52,14 @@ test('rebuilds frame inputs when origins change and clears them with undefined',
     const followLinks = { protocols: ['https:'] }
     element.followLinks = followLinks
     expect(element.inputs.followLinks).toEqual(followLinks)
+    const { changes, inputs } = element
+    const before = changes.length
+    const changed = { protocols: ['mailto:'] }
+    element.followLinks = changed
+    expect(changes).toHaveLength(before)
+    expect(element.inputs).toBe(inputs)
+    expect(element.inputs.followLinks).toEqual(changed)
+    expect(element.live).toEqual([{ followLinks: changed }, { followLinks: undefined }])
     const cover: FrameInputsTarget = {
       motifs: undefined,
       fonts: undefined,

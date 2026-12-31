@@ -17,5 +17,6 @@ export function poolContentValue(
     options.origins,
     options.forms,
   )
-  return { ...value, linkToken: options.linkToken }
+  // Only a document the library builds holds the token, so other content stays as it is.
+  return { ...value, linkToken: content.kind === 'html' ? options.linkToken : undefined }
 }
