@@ -1,5 +1,23 @@
 # @segnavia/html
 
+## 0.75.0
+
+### Minor Changes
+
+- 72f17b5: Keep matching brackets in the same language phrase when one bracket falls inside it. Raise the image and cover drawing versions to 100.
+- 6bbd2f7: Paragraph styles can set `keepLastWords` from 2 to 5 to keep the final words together in views and print.
+
+### Patch Changes
+
+- Updated dependencies [3b1953e]
+- Updated dependencies [72f17b5]
+- Updated dependencies [6bbd2f7]
+- Updated dependencies [1641ec4]
+- Updated dependencies [a9ec19e]
+- Updated dependencies [b3f19bd]
+  - @segnavia/format@0.75.0
+  - @segnavia/layout@0.75.0
+
 ## 0.74.0
 
 ### Minor Changes
