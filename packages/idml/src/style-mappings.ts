@@ -105,3 +105,13 @@ export function consumesStyleProperty(name: string): boolean {
   const kind = stylePropertyMapping(name)?.kind
   return kind === 'css' || kind === 'composition'
 }
+
+export function localStyleOverrides(values: Record<string, string>, base: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([name, value]) => {
+      // An unstyled run inherits from its paragraph even when its explicit value matches the character root.
+      if (name === 'Capitalization') return true
+      return stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]
+    }),
+  )
+}
