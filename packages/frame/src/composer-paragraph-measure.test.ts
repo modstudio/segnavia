@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
-import { appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
+import { appendMeasuredTokens, appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
 function measuringParagraph(authoredStyle: string | null, kept = false) {
   const styles = new Map<object, string | null>()
@@ -119,6 +119,19 @@ test('measures each collapsible space without reusing its cached width', () => {
     { text: ' ', width: 3 },
   ])
   expect([...cache.keys()]).not.toContainEqual(expect.stringMatching(/\| $/))
+})
+
+test('the composer keeps a leading marker in one measured box', () => {
+  const marker = {
+    nodeType: 1,
+    textContent: 'two words',
+    tagName: 'BDI',
+    matches: (selector: string) => selector === '[data-segnavia-paragraph-marker]',
+    getBoundingClientRect: () => ({ width: 32, height: 16 }),
+  }
+  const tokens: unknown[] = []
+  Reflect.apply(appendMeasuredTokens, undefined, [{ childNodes: [marker] }, tokens, new Map(), undefined, 'horizontal-tb', undefined])
+  expect(tokens).toEqual([{ kind: 'atomic', text: '', width: 32, node: marker }])
 })
 
 test('caches authored graphemes separately for small caps and language-sensitive uppercase', () => {

@@ -131,11 +131,41 @@ function declarationsFor(style: Partial<TextStyle>): string {
       declarations.push(paddingCss(style.padding))
       continue
     }
-    if (property === 'boxWidth') continue
+    if (property === 'boxWidth' || property === 'marker' || property === 'ruleAbove' || property === 'ruleBelow') continue
     const compiled = styleValue(property, value)
     if (compiled !== undefined) declarations.push(`${fact.cssProperty}:${compiled}`)
   }
   return declarations.join(';')
+}
+
+export function ruleStyle(edge: 'start' | 'end', rule: TextStyle['ruleAbove'], gapProperty = `padding-block-${edge}`): string {
+  if (!rule) return ''
+  const { color, width, offset } = rule
+  const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)
+  const gap = offset ? `${String(offset.value)}${offset.unit}` : '0'
+  return `border-block-${edge}:${String(width.value)}${width.unit} solid ${paint}!important;${gapProperty}:${gap}!important;`
+}
+
+function paragraphRules(name: string, style: TextStyle): string {
+  const block = `.${textStyleClass(name)}[data-segnavia-paragraph-rules]`
+  const display = 'content:"";display:block;pointer-events:none'
+  const rules: string[] = []
+  if (style.ruleAbove) rules.push(`${block}::before{${display};${ruleStyle('start', style.ruleAbove)}}`)
+  if (style.ruleBelow) {
+    rules.push(`${block}::after{${display};${ruleStyle('end', style.ruleBelow)}}`)
+    // Extend the closing rule's box across the measured gap. The negative margin
+    // cancels that extension inside the formatting context, preserving the gap.
+    const joined = `${block}[${joinedEnd}]`
+    rules.push(`${joined}{display:flow-root}${joined}:is(li,summary){display:flow-root list-item}`)
+    rules.push(
+      `${joined}::after{${display};${ruleStyle('start', style.ruleBelow, 'margin-block-start')}` +
+        'border-block-end:0!important;padding-block-end:var(--segnavia-box-gap,0px)!important;' +
+        'margin-block-end:calc(-1 * var(--segnavia-box-gap,0px));background-color:inherit;border-inline:inherit;' +
+        'margin-inline-start:calc(-1 * var(--segnavia-box-start-width,0px));' +
+        'margin-inline-end:calc(-1 * var(--segnavia-box-end-width,0px))}',
+    )
+  }
+  return rules.join('')
 }
 
 const joinedEdges =
@@ -143,7 +173,8 @@ const joinedEdges =
   `[${joinedStart}]{border-block-start-width:0;border-start-start-radius:0;border-start-end-radius:0;` +
   `${PADDING_CSS_PROPERTIES.blockStart}:0}` +
   `:where([${joinedEnd}]){position:relative;--segnavia-box-content:none}` +
-  `[${joinedEnd}]::after{content:var(--segnavia-box-content,none);position:absolute;pointer-events:none;box-sizing:border-box;` +
+  `[${joinedEnd}]:not([data-segnavia-paragraph-rules~="end"])::after{content:var(--segnavia-box-content,none);position:absolute;` +
+  'pointer-events:none;box-sizing:border-box;' +
   'inset-block-start:100%;inset-inline-start:calc(-1 * var(--segnavia-box-start-width));' +
   'inset-inline-end:calc(-1 * var(--segnavia-box-end-width));block-size:var(--segnavia-box-gap);' +
   'background-color:inherit;border-inline:inherit}'
@@ -156,6 +187,7 @@ function textStylesCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
     if (entry.origin !== origin) continue
     const style = flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value)
     rules.push(`.${textStyleClass(name)}{${declarationsFor(style)}}`)
+    if (style.ruleAbove || style.ruleBelow) rules.push(paragraphRules(name, style))
     if (style.boxWidth) rules.push(`.${textStyleClass(name)}${textBlockSelector}{${widthCss(style)}}`)
     for (const [tag, language] of Object.entries(style.languages ?? {})) {
       const declarations = declarationsFor(language)

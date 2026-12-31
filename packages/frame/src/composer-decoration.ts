@@ -9,6 +9,8 @@ export interface MeasuredDecorationBox {
   bottom: number
   borderTop: number
   borderBottom: number
+  ruleAbove?: boolean
+  ruleBelow?: boolean
   background: boolean
   shadows: MeasuredShadow[]
   outlineWidth: number
@@ -60,8 +62,8 @@ export function decorationEdges(box: MeasuredDecorationBox): { top?: number; bot
   const outlineReach = outlinePaint ? Math.max(0, box.outlineWidth + box.outlineOffset) : 0
   const topEdges = box.shadows.map((shadow) => box.top + shadow.offsetBlock - shadow.blur - shadow.spread)
   const bottomEdges = box.shadows.map((shadow) => box.bottom + shadow.offsetBlock + shadow.blur + shadow.spread)
-  if (box.borderTop > 0 || box.background) topEdges.push(box.top)
-  if (box.borderBottom > 0 || box.background) bottomEdges.push(box.bottom)
+  if (box.borderTop > 0 || box.ruleAbove || box.background) topEdges.push(box.top)
+  if (box.borderBottom > 0 || box.ruleBelow || box.background) bottomEdges.push(box.bottom)
   if (outlinePaint) {
     topEdges.push(box.top - outlineReach)
     bottomEdges.push(box.bottom + outlineReach)

@@ -272,6 +272,23 @@ test('lowers padding named per side, with a token and a side left out', () => {
   )
 })
 
+test('a joined run draws both rules and extends the closing box across the gap', () => {
+  const rule = { width: { value: 1, unit: 'pt' }, color: { token: 'ink' }, offset: { value: 2, unit: 'mm' } }
+  const css = compiled(
+    { tokens: { colors: { ink: '#123' } }, textStyles: { base: { kind: 'paragraph', ruleAbove: rule, shading: '#eee' } } },
+    { textStyles: { body: { kind: 'paragraph', basedOn: 'base', ruleBelow: rule } } },
+  ).join('')
+  const selector = '.segnavia-style-body[data-segnavia-paragraph-rules]'
+  const display = 'content:"";display:block;pointer-events:none'
+  const border = '1pt solid var(--segnavia-color-ink)!important'
+  expect(css).toContain(`${selector}::before{${display};border-block-start:${border};padding-block-start:2mm!important`)
+  expect(css).toContain(`${selector}::after{${display};border-block-end:${border};padding-block-end:2mm!important`)
+  expect(css).toContain(
+    `${selector}[data-segnavia-box-end]::after{${display};border-block-start:${border};margin-block-start:2mm!important`,
+  )
+  expect(css).toContain('margin-block-end:calc(-1 * var(--segnavia-box-gap,0px));background-color:inherit;border-inline:inherit')
+})
+
 test('inherits capitalization across sheets and resets each property independently', () => {
   const sheets = compiled(
     { textStyles: { base: { kind: 'paragraph', textTransform: 'uppercase', fontVariantCaps: 'small-caps' } } },

@@ -111,10 +111,13 @@ export function measuredDecorationBoxes(element: Element, origin: number, elemen
     }
     const rect = candidate.getBoundingClientRect()
     const borderTop = Number.parseFloat(style.borderBlockStartWidth) || 0
+    const rules = String(candidate.getAttribute('data-segnavia-paragraph-rules')).split(' ')
     boxes.push({
       top: decorationBoxTop(candidate, rect.top, origin, borderTop),
       bottom: rect.bottom - origin,
       borderTop,
+      ruleAbove: rules.includes('start'),
+      ruleBelow: rules.includes('end'),
       borderBottom: Number.parseFloat(style.borderBlockEndWidth) || 0,
       background: backgroundPaints(style.backgroundColor, style.backgroundImage),
       shadows,

@@ -1,3 +1,4 @@
+import { embedFunction } from '@segnavia/html'
 import { logicalExtent } from './composer-axis-policy.ts'
 
 export function unbrokenMeasurementStyle(): string {
@@ -135,6 +136,18 @@ export function appendTextTokens(
   }
 }
 
+/** What an inline element adds to the tokens measured inside it. */
+export function applyInlineFacts(element: Element, inside: ParagraphToken[], styleFor: typeof getComputedStyle): void {
+  if (element.matches('[data-segnavia-keep-last-words]')) for (const token of inside) token.kept = true
+  const first = inside[0]
+  const last = inside.at(-1)
+  if (!first || !last) return
+  // Text ranges exclude the surrounding inline box's padding and borders.
+  const style = styleFor(element)
+  first.width += (Number.parseFloat(style.paddingInlineStart) || 0) + (Number.parseFloat(style.borderInlineStartWidth) || 0)
+  last.width += (Number.parseFloat(style.paddingInlineEnd) || 0) + (Number.parseFloat(style.borderInlineEndWidth) || 0)
+}
+
 export function appendMeasuredTokens(
   parent: ParentNode,
   tokens: ParagraphToken[],
@@ -143,10 +156,6 @@ export function appendMeasuredTokens(
   writingMode: string,
   range: Range,
 ): void {
-  function markKept(element: Element, start: number): void {
-    if (!element.matches('[data-segnavia-keep-last-words]')) return
-    for (const token of tokens.slice(start)) token.kept = true
-  }
   for (const node of parent.childNodes) {
     if (node.nodeType === 3) {
       appendTextTokens(node as Text, tokens, cache, styleFor, writingMode, range)
@@ -156,19 +165,12 @@ export function appendMeasuredTokens(
     const element = node as Element
     if (element.matches('script,style,template,[data-segnavia-line]')) continue
     if (element.tagName === 'BR') tokens.push({ kind: 'forced', text: '', width: 0, node: element })
-    else if (!element.textContent) {
+    else if (!element.textContent || element.matches('[data-segnavia-paragraph-marker]')) {
       tokens.push({ kind: 'atomic', text: '', width: logicalExtent(element.getBoundingClientRect(), writingMode, 'inline'), node: element })
     } else {
       const start = tokens.length
       appendMeasuredTokens(element, tokens, cache, styleFor, writingMode, range)
-      markKept(element, start)
-      const first = tokens[start]
-      const last = tokens.at(-1)
-      if (!first || !last) continue
-      // Text ranges exclude the surrounding inline box's padding and borders.
-      const style = styleFor(element)
-      first.width += (Number.parseFloat(style.paddingInlineStart) || 0) + (Number.parseFloat(style.borderInlineStartWidth) || 0)
-      last.width += (Number.parseFloat(style.paddingInlineEnd) || 0) + (Number.parseFloat(style.borderInlineEndWidth) || 0)
+      applyInlineFacts(element, tokens.slice(start), styleFor)
     }
   }
 }
@@ -185,4 +187,14 @@ export function measuredTokens(
     appendMeasuredTokens(paragraph, tokens, cache, styleFor, writingMode, range)
     return tokens
   })
+}
+
+/** The token measurement functions as page script, in the order they call each other. */
+export function measuredTokensScript(): string {
+  return [
+    embedFunction('appendTextTokens', appendTextTokens),
+    embedFunction('applyInlineFacts', applyInlineFacts),
+    embedFunction('appendMeasuredTokens', appendMeasuredTokens),
+    embedFunction('measuredTokens', measuredTokens),
+  ].join('\n')
 }

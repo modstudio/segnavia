@@ -3081,6 +3081,19 @@ padding replaces its base's whole. Both colors and dimensions accept tokens. A p
 Logical margins place it according to its alignment and direction. Inline
 passages keep their inline layout.
 
+Paragraph styles accept `ruleAbove` and `ruleBelow` with the same color, width and
+optional offset as direction rules. The block's `::before` and `::after` draw
+the rules inside its shading and borders, with the offset between each rule
+and the text. The composer counts the rules in the first and last line extents.
+Joined boxes carry their shading and side borders across the gap between blocks. A `marker` uses the same string or picture
+as a direction marker. It appears once before the first line, after any direction
+marker, in its own direction. These settings inherit through `basedOn` and apply
+once per styled text block without block descendants. List and table containers
+are excluded. HTML preparation marks the block with `data-segnavia-paragraph-rules`
+for display and print. The marker is excluded from text selection. On a split paragraph,
+the opening rule and marker appear on the first part and the closing rule on
+the last.
+
 Adjacent sibling blocks with matching resolved column boxes share their
 outline. HTML preparation marks the adjoining edges before the composer
 copies the blocks. CSS removes those edges, their corner radii and their

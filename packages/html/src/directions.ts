@@ -1,8 +1,17 @@
-import { type Document, defaultDirectionLayout, entryDirection, languageDirection, resolveDirection } from '@segnavia/format'
+import {
+  type Document,
+  defaultDirectionLayout,
+  entryDirection,
+  flattenTextStyle,
+  languageDirection,
+  type MergeStyleSheetsResult,
+  resolveDirection,
+  type TextStyle,
+} from '@segnavia/format'
 import { type ChildNode, type Element, isComment, isTag, isText, type ParentNode } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { parse, serialize } from './sanitize.ts'
-import { tokenVariable } from './style-compile.ts'
+import { ruleStyle } from './style-compile.ts'
 import { textStyleClass } from './style-names.ts'
 
 type Declaration = NonNullable<Document['directionTypes']>[number]
@@ -17,10 +26,13 @@ export function hasContent(node: ChildNode): boolean {
   return embeddedContent.has(node.name) || node.children.some(hasContent)
 }
 
-function directionMarker(marker: NonNullable<Declaration['marker']>, source: Source): Element {
-  const attrs = { 'data-segnavia-direction-marker': '' }
+function directionMarker(
+  marker: NonNullable<Declaration['marker']>,
+  settings: Parameters<typeof entryDirection>[0],
+  attrs: Record<string, string> = { 'data-segnavia-direction-marker': '' },
+): Element {
   if (typeof marker === 'string') {
-    return element('bdi', { ...attrs, dir: entryDirection(source.settings ?? {}, marker) }, [text(marker)])
+    return element('bdi', { ...attrs, dir: entryDirection(settings, marker) }, [text(marker)])
   }
   const { src, alt, height, baselineShift } = marker
   const size = height ? `${String(height.value)}${height.unit}` : '1lh'
@@ -42,7 +54,7 @@ function decorate(node: Element, declaration: Declaration, source: Source): void
   if (declaration.style) attrs['class'] = [attrs['class'], textStyleClass(declaration.style)].filter(Boolean).join(' ')
   if (!node.children.some(hasContent)) attrs['data-segnavia-empty-direction'] = ''
   const marker = declaration.marker
-  if (marker) node.children.unshift(directionMarker(marker, source), text(' '))
+  if (marker) node.children.unshift(directionMarker(marker, source.settings ?? {}), text(' '))
 }
 
 const reset =
@@ -55,14 +67,6 @@ function keepWhole(item: Element): void {
 }
 
 type Layout = NonNullable<Source['directionLayout']>
-
-function ruleStyle(edge: 'start' | 'end', rule: Layout['ruleAbove']): string {
-  if (!rule) return ''
-  const { color, width, offset } = rule
-  const paint = typeof color === 'string' ? color : tokenVariable('colors', color.token)
-  const gap = offset ? `${String(offset.value)}${offset.unit}` : '0'
-  return `border-block-${edge}:${String(width.value)}${width.unit} solid ${paint}!important;padding-block-${edge}:${gap}!important;`
-}
 
 function planSet(names: string[], types: string[], layout: Layout) {
   if (types.length === 1) return { mode: layout.centerWhenSingle ? 'center' : 'single' } as const
@@ -155,4 +159,69 @@ export function layoutDirections(html: string, source: Source): string {
     layout: source.directionLayout ?? defaultDirectionLayout,
   })
   return serialize(tree)
+}
+
+export function paragraphDecorations(merged: MergeStyleSheetsResult | undefined): Map<string, TextStyle> {
+  const styles = new Map<string, TextStyle>()
+  if (!merged?.ok) return styles
+  const { sheet } = merged
+  const entries = Object.entries(sheet.textStyles)
+  if (!entries.some(([, { value }]) => value.ruleAbove ?? value.ruleBelow ?? value.marker)) return styles
+  for (const origin of ['brand', 'document']) {
+    for (const [name, entry] of entries) {
+      if (entry.origin !== origin || entry.value.kind !== 'paragraph') continue
+      styles.set(
+        textStyleClass(name),
+        flattenTextStyle(entry.value, (parent) => sheet.textStyles[parent]?.value),
+      )
+    }
+  }
+  return styles
+}
+
+function insertParagraphMarker(node: Element, marker: NonNullable<TextStyle['marker']>, settings: Parameters<typeof entryDirection>[0]) {
+  if (node.children.some((child) => isTag(child) && child.attribs['data-segnavia-paragraph-marker'] !== undefined)) return
+  // The gap belongs to a wrapper in the paragraph's direction; the marker inside keeps its own.
+  const attrs = { 'data-segnavia-paragraph-marker': '', style: 'user-select:none!important;white-space:nowrap;padding-inline-end:0.25em' }
+  const leading = element('span', attrs, [directionMarker(marker, settings, {})])
+  const first = node.children[0]
+  const afterDirection = first && isTag(first) && first.attribs['data-segnavia-direction-marker'] !== undefined
+  const separator = node.children[1]
+  const hasSpace = separator && isText(separator) && !separator.data.trim()
+  node.children.splice(afterDirection ? (hasSpace ? 2 : 1) : 0, 0, leading)
+  linkChildren(node)
+}
+
+const structuralContainers = new Set(['ul', 'ol', 'dl', 'table', 'tbody', 'thead', 'tfoot', 'tr'])
+
+function containsBlock(node: ChildNode): boolean {
+  return isTag(node) && (headingTextBlock(node) || node.children.some(containsBlock))
+}
+
+function decorateParagraph(node: Element, styles: Map<string, TextStyle>, settings: Parameters<typeof entryDirection>[0]): boolean {
+  if (!headingTextBlock(node) || structuralContainers.has(node.name) || node.children.some(containsBlock)) return false
+  if (node.attribs['data-segnavia-paragraph-rules'] !== undefined) return false
+  const classes = new Set(node.attribs['class']?.split(/\s+/))
+  const style: Partial<TextStyle> = {}
+  for (const [name, entry] of styles) {
+    if (classes.has(name)) Object.assign(style, entry)
+  }
+  const { marker, ruleAbove, ruleBelow } = style
+  if (marker) insertParagraphMarker(node, marker, settings)
+  if (ruleAbove || ruleBelow) {
+    node.attribs['data-segnavia-paragraph-rules'] = [ruleAbove && 'start', ruleBelow && 'end'].filter(Boolean).join(' ')
+  }
+  return Boolean(ruleAbove ?? ruleBelow ?? marker)
+}
+
+export function applyDecorations(
+  nodes: Element[],
+  styles: Map<string, TextStyle>,
+  settings: Parameters<typeof entryDirection>[0],
+): boolean {
+  let changed = false
+  for (const node of nodes) {
+    if (decorateParagraph(node, styles, settings)) changed = true
+  }
+  return changed
 }

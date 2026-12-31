@@ -25,10 +25,9 @@ import {
   setRangeStart,
 } from './composer-paragraph-dom.ts'
 import {
-  appendMeasuredTokens,
-  appendTextTokens,
   graphemes,
   measuredTokens,
+  measuredTokensScript,
   measurementStyleKey,
   measureUnbrokenLayout,
   type ParagraphToken,
@@ -371,9 +370,7 @@ ${embedFunction('logicalExtent', logicalExtent)}
 ${embedFunction('unbrokenMeasurementStyle', unbrokenMeasurementStyle)}
 ${embedFunction('measureUnbrokenLayout', measureUnbrokenLayout)}
 ${embedFunction('measurementStyleKey', measurementStyleKey)}
-${embedFunction('appendTextTokens', appendTextTokens)}
-${embedFunction('appendMeasuredTokens', appendMeasuredTokens)}
-${embedFunction('measuredTokens', measuredTokens)}
+${measuredTokensScript()}
 ${embedFunction('hyphenWidth', hyphenWidth)}
 ${embedFunction('wordRanges', wordRanges)}
 ${embedFunction('tokenForOffset', tokenForOffset)}

@@ -141,6 +141,18 @@ test('refuses invalid box settings and character box widths', () => {
   expect(refusal({ textStyles: { mark: { kind: 'character', boxWidth: 'column' } } })).toContain('boxWidth')
 })
 
+test('only paragraph styles accept rules and leading markers', () => {
+  const rule = { width: { value: 1, unit: 'pt' }, color: '#234' }
+  const decorations = { marker: { src: 'flag.png', alt: 'Flag' }, ruleAbove: rule, ruleBelow: rule }
+  expect(StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', ...decorations } } }).textStyles?.['body']).toMatchObject(decorations)
+  for (const key of Object.keys(decorations)) {
+    expect(refusal({ textStyles: { body: { kind: 'character', ...decorations } } })).toContain(`${key} is not allowed`)
+  }
+  expect(refusal({ textStyles: { body: { kind: 'paragraph', ruleBelow: { ...rule, offset: { value: -1, unit: 'pt' } } } } })).toContain(
+    'rule sizes cannot be negative',
+  )
+})
+
 test('restricts capitalization to the supported text style values', () => {
   for (const kind of ['paragraph', 'character']) {
     expect(refusal({ textStyles: { body: { kind, textTransform: 'lowercase' } } })).toContain('textTransform')

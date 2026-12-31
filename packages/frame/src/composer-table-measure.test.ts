@@ -170,8 +170,13 @@ test('a line inside a nested table reserves both headers outer first', () => {
 
 test('a collapsed cell decoration starts after its shared block-start border', () => {
   const table = {}
-  const cell = { tagName: 'TD', closest: () => table, getBoundingClientRect: () => ({ top: 10, bottom: 30 }) }
-  const root = { tagName: 'DIV', querySelectorAll: () => [cell], getBoundingClientRect: () => ({ top: 0, bottom: 40 }) }
+  const cell = { tagName: 'TD', getAttribute: () => null, closest: () => table, getBoundingClientRect: () => ({ top: 10, bottom: 30 }) }
+  const root = {
+    tagName: 'DIV',
+    getAttribute: () => null,
+    querySelectorAll: () => [cell],
+    getBoundingClientRect: () => ({ top: 0, bottom: 40 }),
+  }
   const plain = {
     display: 'block',
     borderBlockStartWidth: '0px',

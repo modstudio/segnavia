@@ -151,6 +151,12 @@ function validateBoxTokens(sheet: MergedStyleSheet, path: string, style: TextSty
 }
 
 function validateTextBox(sheet: MergedStyleSheet, path: string, style: TextStyle) {
+  for (const name of ['ruleAbove', 'ruleBelow'] as const) {
+    const rule = style[name]
+    if (!rule) continue
+    const invalid = validateTokens(sheet, `${path}.${name}`, rule)
+    if (invalid) return invalid
+  }
   return validateTokens(sheet, path, style) ?? validateBorder(sheet, path, style.border) ?? validateBoxTokens(sheet, path, style)
 }
 

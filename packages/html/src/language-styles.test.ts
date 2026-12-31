@@ -285,25 +285,24 @@ test('joins one padding size with the same size named on every side', () => {
   expect(result).toContain('style-sides" data-segnavia-box-start="one"')
 })
 
-test('keeps the inherited final words across inline boundaries without counting note calls', () => {
-  const sheet = StyleSheet.parse({
-    textStyles: { base: { kind: 'paragraph', keepLastWords: 2 }, body: { kind: 'paragraph', basedOn: 'base' } },
+test('inherits decorations once per text block, inside joined boxes and after a direction marker', () => {
+  const rule = { width: { value: 1, unit: 'pt' }, color: { token: 'ink' }, offset: { value: 2, unit: 'mm' } }
+  const brand = StyleSheet.parse({
+    tokens: { colors: { ink: '#123' } },
+    textStyles: { base: { kind: 'paragraph', marker: 'א', ruleAbove: rule, shading: '#eee' } },
   })
-  const source = { style: sheet }
-  const marker = '<span data-segnavia-keep-last-words style="text-wrap-mode:nowrap;hyphens:none">'
-  const last = 'בְּרֵאשִׁ֖ית־בָּרָ֣א'
-  const note = '<sup class="segnavia-note-ref"><a href="#n">1</a></sup>'
-  const input = `${open}>one <em>two ${last}</em> end${note}</p>`
-  expect(applyLanguageStyles(input, source)).toBe(`${open}>one <em>two ${marker}${last}</span></em>${marker} end${note}</span></p>`)
-  for (const value of [`${last} end`, 'one two<br>three four']) {
-    const short = `${open}>${value}</p>`
-    expect(applyLanguageStyles(short, source)).toBe(short)
-  }
-  expect(applyLanguageStyles(`${open}>one<br>two three four</p>`, source)).toBe(`${open}>one<br>two ${marker}three four</span></p>`)
-})
-
-test('keepLastWords leaves a container of several blocks unwrapped', () => {
-  const style = StyleSheet.parse({ textStyles: { kept: { kind: 'paragraph', keepLastWords: 2 } } })
-  const html = '<div class="segnavia-style-kept"><p>one two three</p><p>four five six</p></div>'
-  expect(applyLanguageStyles(html, { style })).not.toContain('data-segnavia-keep-last-words')
+  const style = StyleSheet.parse({ textStyles: { body: { kind: 'paragraph', basedOn: 'base', ruleBelow: rule } } })
+  const input =
+    `${open} dir="rtl"><bdi data-segnavia-direction-marker="">A</bdi> Read</p>` +
+    `${open}>Next</p><span class="segnavia-style-body">Inline</span>`
+  const html = applyLanguageStyles(input, { brand, style })
+  expect(html.match(/data-segnavia-paragraph-marker/g)).toHaveLength(2)
+  expect(html).toContain('>A</bdi><span data-segnavia-paragraph-marker')
+  expect(html).toContain('dir="rtl">א</bdi></span> Read')
+  expect(html).toContain('data-segnavia-box-end')
+  expect(html).toContain('data-segnavia-box-start')
+  expect(html.match(/data-segnavia-paragraph-rules="start end"/g)).toHaveLength(2)
+  expect(html).toContain('</p><p class="segnavia-style-body"')
+  expect(html).not.toContain('<div')
+  expect(applyLanguageStyles(html, { brand, style })).toBe(html)
 })
