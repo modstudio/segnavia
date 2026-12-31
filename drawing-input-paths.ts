@@ -110,6 +110,7 @@ export const DRAWING_INPUTS = [
   'packages/html/src/book/dom.ts',
   'packages/html/src/character-rules.ts',
   'packages/html/src/directions.ts',
+  'packages/html/src/language-phrases.ts',
   'packages/html/src/language-styles.ts',
   'packages/html/src/resolve-edition.ts',
   'packages/html/src/sanitize.ts',

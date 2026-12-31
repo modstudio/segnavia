@@ -42,6 +42,51 @@ interface Phrase {
   end: number
 }
 
+const brackets = new Map([
+  ['(', ')'],
+  ['[', ']'],
+  ['{', '}'],
+  ['⟨', '⟩'],
+  ['«', '»'],
+])
+
+function extendToBracket(chars: string[], labels: (Phrase | undefined)[], inside: number, outside: number): void {
+  const phrase = labels[inside]
+  if (!phrase || labels[outside]) return
+  const before = outside < phrase.start
+  const gapStart = before ? outside + 1 : phrase.end
+  const gapEnd = before ? phrase.start : outside
+  for (let index = gapStart; index < gapEnd; index++) {
+    const char = chars[index]
+    // Any other bracket stops the extension, whether or not its own pair extends; quote marks are punctuation.
+    if (!char || /^[\p{Ps}\p{Pe}«»‹›]$/u.test(char) || !/^[\p{P}\s]$/u.test(char)) return
+  }
+  if (before) {
+    labels.fill(phrase, outside, phrase.start)
+    phrase.start = outside
+  } else {
+    labels.fill(phrase, phrase.end, outside + 1)
+    phrase.end = outside + 1
+  }
+}
+
+export function keepBracketPairs(chars: string[], labels: (Phrase | undefined)[]): void {
+  const openings = new Map<string, number[]>()
+  for (const [index, char] of chars.entries()) {
+    if (!char) openings.clear()
+    const closing = brackets.get(char)
+    if (closing) {
+      const stack = openings.get(closing) ?? []
+      stack.push(index)
+      openings.set(closing, stack)
+    }
+    const opening = openings.get(char)?.pop()
+    if (opening === undefined) continue
+    extendToBracket(chars, labels, opening, index)
+    extendToBracket(chars, labels, index, opening)
+  }
+}
+
 function markPhrase(chars: string[], labels: (Phrase | undefined)[], phrase: Phrase, paired: boolean): void {
   if (paired) {
     while (phrase.start > 0 && phrase.end < chars.length) {
