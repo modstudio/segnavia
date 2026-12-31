@@ -16,6 +16,7 @@ export const DOCUMENT_PROFILES = {
     topology: 'book',
     pageFields: ['body', 'template', 'regions'],
     sectionFields: [
+      'styleSet',
       'opener',
       'title',
       'contentsLabel',
@@ -34,7 +35,7 @@ export const DOCUMENT_PROFILES = {
         'section field orientation is not allowed in a book; name a pageGeometry declared in style.pageGeometries to clear this refusal',
     },
     sectionChildren: null,
-    partFields: ['title', 'contentsLabel', 'html', 'contents', 'opens', 'numbering', 'number', 'parentRules'],
+    partFields: ['styleSet', 'title', 'contentsLabel', 'html', 'contents', 'opens', 'numbering', 'number', 'parentRules'],
     numbering: 'book',
     canonicalChildren: null,
     fields: [
@@ -84,7 +85,7 @@ export const DOCUMENT_PROFILES = {
     },
     topology: null,
     pageFields: ['body'],
-    sectionFields: ['title', 'opens', 'numbering', 'parentRules', 'pageGeometry'],
+    sectionFields: ['styleSet', 'title', 'opens', 'numbering', 'parentRules', 'pageGeometry'],
     sectionFieldRemedies: {
       contentsDepth:
         'section field contentsDepth is not allowed in a printed document; ' +

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { applyRegionOverflow, embeddedComposerFillFunctions, repeatFill } from './composer-fill.ts'
+import { fillTemplateRegions, templateMatches } from './composer-page-dom.ts'
 import { embeddedComposerStagingFunctions } from './composer-source-staging.ts'
 
 const stagingGeometry = {
@@ -211,4 +212,23 @@ test('repeat fill refuses a child that adds no block extent', () => {
     ),
   ).toThrow('cannot make block progress')
   expect(fixture.children).toHaveLength(1)
+})
+
+function templateSource(key: string, set: string) {
+  const attributes = new Map([
+    [key, 'layout'],
+    ['data-segnavia-style-set', set],
+  ])
+  const source = { getAttribute: (name: string) => attributes.get(name) ?? null, querySelectorAll: () => [] }
+  return source
+}
+
+test('template clones use the holder’s selection before region measurement', () => {
+  const holder = templateSource('data-template', 'blue')
+  expect(templateMatches(templateSource('data-segnavia-template', 'red'), holder)).toBeFalse()
+  expect(templateMatches(templateSource('data-segnavia-template', 'blue'), holder)).toBeTrue()
+  const attributes = new Map<string, string>()
+  const clone = { setAttribute: (key: string, value: string) => attributes.set(key, value) }
+  fillTemplateRegions({ ...clone, querySelectorAll: () => [] }, holder)
+  expect(attributes.get('data-segnavia-style-set')).toBe('blue')
 })

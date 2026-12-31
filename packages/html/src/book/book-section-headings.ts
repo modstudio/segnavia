@@ -6,11 +6,11 @@ import type { BookHeading } from './types.ts'
 // A section's headings enter the shared headings, which feed both the contents and the PDF outline, only while the section is listed.
 
 interface ChapterHeadingEntry {
-  title?: RunText
-  contentsLabel?: RunText
-  subtitle?: RunText
-  contents?: boolean
-  contentsDepth?: number
+  title?: RunText | undefined
+  contentsLabel?: RunText | undefined
+  subtitle?: RunText | undefined
+  contents?: boolean | undefined
+  contentsDepth?: number | undefined
 }
 
 export function withSectionDepth(headings: BookHeading[], depth: number, contentsDepth?: number): BookHeading[] {
@@ -24,7 +24,7 @@ export function withSectionDepth(headings: BookHeading[], depth: number, content
 }
 
 export function appendHeldHeadings(
-  entry: { contents?: boolean; contentsDepth?: number },
+  entry: { contents?: boolean | undefined; contentsDepth?: number | undefined },
   headings: BookHeading[],
   depth: number,
   listed: BookHeading[],

@@ -74,7 +74,11 @@ export function recordAttribs(record?: RecordFacts): Record<string, string> {
   return record ? { 'data-record-index': String(record.index), 'data-record-count': String(record.count) } : {}
 }
 
-export function languageAttribs(section: { numbering?: SectionNumbering; lang?: string; dir?: string }): Record<string, string> {
+export function languageAttribs(section: {
+  numbering?: SectionNumbering | undefined
+  lang?: string | undefined
+  dir?: string | undefined
+}): Record<string, string> {
   return {
     ...numberingAttribs(section.numbering),
     ...(section.lang ? { lang: section.lang } : {}),
@@ -376,14 +380,4 @@ export function templatedSection(
     },
     headings,
   }
-}
-
-export function templateHolders(templates: BookTemplate[]): ReturnType<typeof element>[] {
-  return templates.map((template) =>
-    element(
-      'div',
-      { 'data-segnavia-template': template.name, hidden: '', ...flowAttribs(undefined, template.parentRules) },
-      parse(template.html).children,
-    ),
-  )
 }

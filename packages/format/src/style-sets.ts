@@ -17,7 +17,7 @@ function overlay(sheet: MergedStyleSheet, name: string, changes: StyleSets[strin
   const textStyles = { ...sheet.textStyles }
   for (const [key, patch] of Object.entries(changes)) {
     const path = `styleSets.${name}.${key}`
-    const original = sheet.textStyles[key]
+    const original = Object.hasOwn(sheet.textStyles, key) ? sheet.textStyles[key] : undefined
     if (!original)
       throw new Error(`${path} names an unknown text style. Declare it in textStyles or remove the override to clear this refusal.`)
     if (patch.kind !== undefined && patch.kind !== original.value.kind)
@@ -34,9 +34,13 @@ function overlay(sheet: MergedStyleSheet, name: string, changes: StyleSets[strin
 export function styleSetSheets(source: StyleSetSource): Map<string, MergedStyleSheet> {
   const merged = mergeStyleSheets(source.brand, source.style ?? {})
   if (!merged.ok) throw new Error(merged.refusal)
-  const sheets = new Map([['', merged.sheet]])
-  for (const [name, changes] of Object.entries(source.styleSets ?? {})) {
-    sheets.set(name, overlay(merged.sheet, name, changes))
+  return styleSetViews(merged.sheet, source.styleSets)
+}
+
+export function styleSetViews(sheet: MergedStyleSheet, styleSets?: StyleSets): Map<string, MergedStyleSheet> {
+  const sheets = new Map([['', sheet]])
+  for (const [name, changes] of Object.entries(styleSets ?? {})) {
+    sheets.set(name, overlay(sheet, name, changes))
   }
   return sheets
 }

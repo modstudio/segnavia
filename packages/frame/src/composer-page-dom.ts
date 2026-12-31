@@ -1,11 +1,29 @@
 import { embedFunction } from '@segnavia/html'
 import { logicalExtent, verticalWritingMode } from './composer-axis-policy.ts'
 
-export function fillTemplateRegions(clone: HTMLElement, holder: HTMLElement): void {
-  for (const fragment of Array.from(holder.querySelectorAll<HTMLElement>('[data-region]'))) {
+type TemplateAttributes = Pick<HTMLElement, 'getAttribute'>
+interface RegionSource {
+  querySelectorAll(selector: string): Iterable<HTMLElement>
+}
+
+export function templateMatches(template: TemplateAttributes, holder: TemplateAttributes): boolean {
+  return (
+    template.getAttribute('data-segnavia-template') === holder.getAttribute('data-template') &&
+    template.getAttribute('data-segnavia-style-set') === holder.getAttribute('data-segnavia-style-set')
+  )
+}
+
+export function templateForHolder(root: ParentNode, holder: HTMLElement): HTMLElement | undefined {
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-template]')).find((template) => templateMatches(template, holder))
+}
+
+export function fillTemplateRegions(clone: Pick<HTMLElement, 'setAttribute'> & RegionSource, holder: TemplateAttributes & RegionSource): void {
+  const set = holder.getAttribute('data-segnavia-style-set')
+  if (set !== null) clone.setAttribute('data-segnavia-style-set', set)
+  for (const fragment of Array.from(holder.querySelectorAll('[data-region]'))) {
     const name = fragment.getAttribute('data-region')
     if (!name) continue
-    const target = Array.from(clone.querySelectorAll<HTMLElement>('[data-region]')).find(
+    const target = Array.from(clone.querySelectorAll('[data-region]')).find(
       (region) => region.getAttribute('data-region') === name,
     )
     if (!target) continue

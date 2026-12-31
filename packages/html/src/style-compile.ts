@@ -13,7 +13,7 @@ import {
   type StyleSets,
   type StyleSheet,
   serializeWordSpacing,
-  styleSetSheets,
+  styleSetViews,
   TEXT_STYLE_PROPERTIES,
   type TextStyle,
   type TextStyleTokenGroup,
@@ -209,9 +209,7 @@ function typedSheets(options: CompileStyleSheetOptions, sheet: MergedStyleSheet)
   const styles = { brand: tokensCss(sheet, 'brand'), document: tokensCss(sheet, 'document') }
   const scoped = options.styleSets && Object.keys(options.styleSets).length > 0
   try {
-    const views = scoped
-      ? styleSetSheets({ style: options.document, brand: options.brand, styleSets: options.styleSets })
-      : new Map([['', sheet]])
+    const views = scoped ? styleSetViews(sheet, options.styleSets) : new Map([['', sheet]])
     for (const [name, view] of views) {
       const target = name ? `[${styleSetAttribute}="${name}"]` : `[${styleSetAttribute}]`
       const scope = !scoped ? '' : name ? `:where(${target},${target} *)` : `:where(:not(${target},${target} *))`

@@ -49,6 +49,8 @@ test('refuses unknown sets, unknown text styles and a different kind with remedi
   expect(() => Document.parse({ ...input, children: [{ ...section, styleSet: 'missing' }] })).toThrow('remove styleSet')
   const unknown = Document.parse({ ...input, styleSets: { red: { missing: {} }, blue: {} } })
   expect(() => bookFromDocument(unknown, brand)).toThrow('remove the override')
+  const inherited = Document.parse({ ...input, styleSets: { red: { constructor: {} }, blue: {} } })
+  expect(() => bookFromDocument(inherited, brand)).toThrow('remove the override')
   const wrongKind = Document.parse({ ...input, styleSets: { red: { base: { kind: 'character' } }, blue: {} } })
   expect(() => bookFromDocument(wrongKind, brand)).toThrow('omit kind')
 })
