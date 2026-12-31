@@ -1,10 +1,10 @@
+import type { BrandLogo } from './brand-logo.ts'
 import type { ColorPair } from './color-pair.ts'
 import type { DocumentShapeValue } from './document.ts'
 import type { FontManifest } from './fonts.ts'
 import { languageConflict } from './language-script.ts'
 import type { Motif } from './motif.ts'
 import {
-  type BrandLogo,
   type Dimension,
   flattenTextStyle,
   type HexColor,

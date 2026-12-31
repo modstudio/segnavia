@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { BrandLogo, type BrandLogo as BrandLogoValue } from './brand-logo.ts'
 import { includes, isRecord } from './closed-object.ts'
 import { ColorPair } from './color-pair.ts'
 import { hexChannels } from './hex-color.ts'
-import { BrandLogo, type BrandLogo as BrandLogoValue, Dimension, STYLE_NAME, type StyleSheet } from './style-sheet.ts'
+import { Dimension, STYLE_NAME, type StyleSheet } from './style-sheet.ts'
 
 export type DesignTokens = NonNullable<StyleSheet['tokens']>
 type JsonObject = Record<string, unknown>
