@@ -74,7 +74,7 @@ function* styleSelections(items: BookItem[]): Generator<{ styleSet?: string | un
   }
 }
 
-export function counterStyleIssues(source: StyleSetSource, counters?: Counters) {
+export function counterStyleIssues(source: StyleSetSource, counters?: Counters): { path: string[]; message: string }[] {
   if (source.brandName !== undefined && !source.brand) return []
   const styled = Object.entries(counters ?? {}).filter(([, counter]) => counter.style !== undefined)
   if (!styled.length) return []

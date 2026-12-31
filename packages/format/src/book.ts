@@ -22,6 +22,7 @@ import { PressGeometry } from './print.ts'
 import { Fragmentation, ParentPage } from './printed-pages.ts'
 import { Scripts } from './scripts.ts'
 import { Slots } from './slots.ts'
+import { counterStyleIssues } from './style-sets.ts'
 import { Brand, StyleSets, StyleSheet } from './style-sheet.ts'
 import { Variables } from './variable.ts'
 import { VariableDocumentFacts } from './variable-document-facts.ts'
@@ -296,6 +297,7 @@ function refineBookVariables(book: ResolvedBookValue, ctx: z.RefinementCtx): voi
 const RefinedBook = ResolvedBook.superRefine((book, ctx) => {
   refineBookVariables(book, ctx)
   refineBookPolicies(book, ctx)
+  for (const issue of counterStyleIssues(book, book.counters)) ctx.addIssue({ code: 'custom', ...issue })
 })
 
 const DepthCheckedBook = z.preprocess((value, ctx) => {

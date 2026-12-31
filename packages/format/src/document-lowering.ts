@@ -8,6 +8,7 @@ import { printedSectionEntries } from './document-printed-lowering.ts'
 import { hasOpenerKavana, openerVariable, retainsOpenerVariable } from './opener-variable.ts'
 import { Page, type Page as PageValue } from './page.ts'
 import { mergeStyleSheets, validateDirectionRuleColors } from './style-merge.ts'
+import { counterStyleIssues } from './style-sets.ts'
 import type { Brand } from './style-sheet.ts'
 
 type ParsedNode = DocumentValue['children'][number]
@@ -44,7 +45,7 @@ function documentStyle(document: DocumentShapeValue, brand: Brand | undefined) {
 }
 
 function bookStyles(document: DocumentShapeValue, brand?: Brand) {
-  return { style: documentStyle(document, brand), styleSets: document.styleSets }
+  return { style: documentStyle(document, brand), styleSets: document.styleSets, counters: document.counters }
 }
 
 function settings(document: DocumentShapeValue) {
@@ -137,7 +138,6 @@ function lowerBookDocument(document: DocumentShapeValue, brand?: Brand) {
     variables: hasKavana ? [...variables, openerVariable] : variables,
     headTemplates: document.headTemplates.map(headTemplate),
     notes: document.noteSeries.map(noteSeries),
-    counters: document.counters,
     numbering: typeof document.numbering === 'object' ? document.numbering : undefined,
     footnotes: document.footnotes,
     endnotes: document.endnotes,
@@ -170,6 +170,8 @@ export { type PrintedSectionEntry, printedSectionEntries } from './document-prin
 function lowerPageDocument(document: DocumentShapeValue, brand?: Brand) {
   validateConditionStyles(document, brand)
   const printed = document.kind === 'printed'
+  const [issue] = counterStyleIssues({ brand, brandName: document.brand, style: document.style }, document.counters)
+  if (issue) throw new Error(issue.message)
   const singlePrintedPage =
     printed && document.children.length === 1 && document.children[0]?.type === 'page' ? document.children[0] : undefined
   const child =

@@ -17,7 +17,6 @@ import {
   structureNumbers,
   type TemplatedSection,
 } from '@segnavia/format'
-import type { Document } from 'domhandler'
 import { bookCounters } from '../counters.ts'
 import { parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
@@ -395,13 +394,12 @@ export function bookDocument(source: Book, options: BookDocumentOptions = {}): B
   const referenceTargets = pageReferenceTargets(referenceRoots)
   writePageReferenceNumbers(book, referenceRoots, options)
   if (requestedBuild !== 'print') markBlockPositions(sections)
-
   const visible = sections.filter((section) => options.part === undefined || bookPrintPart(section.info.division) === options.part)
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
   const visibleRoots = selectedFlowRoots(visible, options.flowIds)
   const holders = requestedBuild === 'galley' ? galleyTemplates(book, visibleRoots) : []
-  const document = parse('') as Document
+  const document = parse('')
   document.children =
     requestedBuild === 'galley'
       ? [

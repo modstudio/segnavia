@@ -24,7 +24,7 @@ function markerValue(node: Element, previous: number): number {
 
 function fill(node: Element, number: string, style?: string): void {
   node.children = [text(number)]
-  if (style) node.attribs.class = [node.attribs.class, textStyleClass(style)].filter(Boolean).join(' ')
+  if (style) node.attribs['class'] = [node.attribs['class'], textStyleClass(style)].filter(Boolean).join(' ')
 }
 
 class CounterPass {
@@ -55,7 +55,7 @@ class CounterPass {
     const value = markerValue(node, this.values.get(counter) ?? 0)
     const number = formatNumber(value, definition.format)
     this.values.set(counter, value)
-    const id = node.attribs.id
+    const id = node.attribs['id']
     if (id) this.targets.set(id, number)
     this.markers.push({ ...(id ? { id } : {}), counter, value, text: number })
     fill(node, number, definition.style)
@@ -91,7 +91,7 @@ class CounterPass {
     if (!this.markers.length && !this.references.length) return
     for (const id of this.duplicates) throw new Error(`Duplicate id ${id}. Give each element a unique id to clear this refusal.`)
     for (const node of this.references) {
-      const href = node.attribs.href
+      const href = node.attribs['href']
       const number = href?.startsWith('#') ? this.targets.get(href.slice(1)) : undefined
       if (!number)
         throw new Error(
@@ -112,7 +112,9 @@ export function bookCounters(book: Book): { book: Book; markers: CounterMarker[]
   const collected = mapBookSectionsHtml(
     book,
     (html) => pass.collect(html),
-    () => pass.section(),
+    () => {
+      pass.section()
+    },
   )
   pass.finish()
   return {
@@ -141,7 +143,9 @@ export function printedCounters(document: Document): { document: Document; marke
   const collected = mapPrinted(
     document,
     (html) => pass.collect(html),
-    () => pass.section(),
+    () => {
+      pass.section()
+    },
   )
   pass.finish()
   return {
