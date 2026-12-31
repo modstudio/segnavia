@@ -1,5 +1,30 @@
 # @segnavia/frame
 
+## 0.80.0
+
+### Minor Changes
+
+- 3d780c1: A page, book, printed pages, paper, stage, player or board tells its host when
+  a reader follows a link. Set `followLinks` to a `LinkPolicy`: a click in a frame
+  that refuses author scripts then keeps the frame on its page, and the element
+  raises `segnavia-link-follow` with `{ href }`, typed as `LinkFollowDetail`. The
+  host opens the address, or not. Without the option nothing changes.
+  `@segnavia/html` exports `linkResolver`, which judges one address against a
+  `LinkPolicy`, and `openShadowRoots`, which opens closed declarative shadow roots
+  in HTML. The React components take the same `followLinks` prop and an
+  `onSegnaviaLinkFollow` handler, and the Vue opt-in types the event.
+  The drawing versions rise because the frame code they cover changed; drawings
+  look the same.
+- b35b927: Print every chunk of `bookPdf(book, { chunks: 'parts' })` from one composed tab, and measure print overflow inside the page. Remove `replayPlanSlice` and `PlanSlice` from layout, the book build's `flowIds` from html, and the paginated book document's page range, `sliceName`, `pageTargets` and `flowPixelPhases` from frame. Raise the cover and image drawing versions.
+
+### Patch Changes
+
+- Updated dependencies [3d780c1]
+- Updated dependencies [b35b927]
+  - @segnavia/format@0.80.0
+  - @segnavia/html@0.80.0
+  - @segnavia/layout@0.80.0
+
 ## 0.79.0
 
 ### Minor Changes
