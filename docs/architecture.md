@@ -109,7 +109,8 @@ the option. A thumbnail never reports, on its own or inside a board.
 Only a frame that refuses author scripts reports. Its bridge cancels a plain
 primary click, or the same from the keyboard, on a link the sanitizer keeps an
 address on: `a`, `area` and SVG `a`, whatever their `target` or `download`. It
-sends the address as written in one bounded `segnavia:link-follow` message. A
+sends the address as written, with the frame's token, in one bounded
+`segnavia:link-follow` message. A
 fragment link still moves within the document, and a modified or already
 cancelled click keeps its own behavior. An address over 2048 characters is
 cancelled and not sent. Two cases follow from what a click reveals. A document
@@ -117,16 +118,29 @@ that reports links opens its closed shadow roots, because a click inside one
 hides the link. A click on an SVG `use` whose drawing only contains links is
 cancelled and not sent, because it does not say which link was chosen.
 
+The token binds a report to the document that sent it. The window a message
+came from is not enough: a refused-script page can still be replaced by an
+outside document, through a refresh in its own HTML, and that document runs
+scripts in the same window. An element or controller makes a random token when
+`followLinks` is set and keeps it until the option is cleared. The library
+writes it into the bridge, ahead of anything the author wrote, and only when
+author scripts are refused. A scripted frame never receives the token, and
+neither does a frame showing a host's own URL or a document that replaced the
+library's. A message without the token raises nothing. Only the frame
+document holds the token; the element shows it in no property, attribute, event
+or error of its own.
+
 The element that owns the frame judges the address with its policy through
 `linkResolver`, the same decision the sanitizer makes. The event's `href` is the
 address as that policy read it. Relative and refused addresses raise nothing, so
-a host resolves its own relative links before it shows the content. A frame that
-runs author scripts could send an address nobody clicked, so its message is
-ignored, as is one from a frame showing a host's own URL.
+a host resolves its own relative links before it shows the content.
 
-Setting or clearing the option rebuilds the frames it applies to; changing the
-policy applies to the next click without a reload. A stage uses its own policy,
-or else its controller's.
+Setting or clearing the option rebuilds the frames it applies to, except a page
+showing a host's own URL; changing the policy applies to the next click without
+a reload. The policy's iterables are read once, when it is set, and the property
+returns that copy. A stage uses its own policy and token, or else its
+controller's. A visible printed page keeps reporting while its replacement is
+composed.
 
 Hosts read watched progress from `DeckController.state.watched` and the
 controller's `change` and `complete` events; this works directly from custom

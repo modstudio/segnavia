@@ -24,6 +24,7 @@ const controlProperties = ['controller', 'labels'] as const
 const AS_OF_INPUTS = ['anchors', 'asOf', 'moment'] as const
 // Every element that owns its frames, a thumbnail apart.
 const FRAME_REPORTING = ['serveFrame', 'followLinks'] as const
+const LINK_FOLLOW = 'segnavia-link-follow'
 
 export const ELEMENT_PROPERTIES = {
   stage: descriptor(
@@ -57,6 +58,7 @@ export const ELEMENT_PROPERTIES = {
       'fontfailure',
       'error',
       'refusalchange',
+      LINK_FOLLOW,
     ],
   ),
   thumbnail: descriptor(
@@ -120,6 +122,7 @@ export const ELEMENT_PROPERTIES = {
       'segnavia-board-open',
       'segnavia-board-selection',
       'segnavia-board-view',
+      LINK_FOLLOW,
     ],
   ),
   boardList: descriptor(
@@ -153,7 +156,7 @@ export const ELEMENT_PROPERTIES = {
       'profile',
       ...FRAME_REPORTING,
     ],
-    ['asof', 'ready', 'preflight', 'fontfailure', 'error', 'composeprogress'],
+    ['asof', 'ready', 'preflight', 'fontfailure', 'error', 'composeprogress', LINK_FOLLOW],
   ),
   printedPages: descriptor(
     HEADLESS_ELEMENTS.printedPages,
@@ -184,7 +187,7 @@ export const ELEMENT_PROPERTIES = {
       'profile',
       ...FRAME_REPORTING,
     ],
-    ['page', 'record', 'asof', 'preflight', 'fontfailure', 'error'],
+    ['page', 'record', 'asof', 'preflight', 'fontfailure', 'error', LINK_FOLLOW],
   ),
   paper: descriptor(
     HEADLESS_ELEMENTS.paper,
@@ -205,7 +208,7 @@ export const ELEMENT_PROPERTIES = {
       ...AS_OF_INPUTS,
       ...FRAME_REPORTING,
     ],
-    ['asof', 'fontfailure', 'error', 'change', 'marksomitted'],
+    ['asof', 'fontfailure', 'error', 'change', 'marksomitted', LINK_FOLLOW],
   ),
   document: descriptor(
     HEADLESS_ELEMENTS.document,
@@ -231,7 +234,7 @@ export const ELEMENT_PROPERTIES = {
   book: descriptor(
     HEADLESS_ELEMENTS.book,
     ['view', 'fonts', 'motifs', 'placements', 'pageWidths', 'origins', ...AS_OF_INPUTS, 'profile', 'forms', ...FRAME_REPORTING],
-    ['asof', 'preflight', 'fontfailure', 'ready', 'error', 'composeprogress'],
+    ['asof', 'preflight', 'fontfailure', 'ready', 'error', 'composeprogress', LINK_FOLLOW],
   ),
   image: descriptor(HEADLESS_ELEMENTS.image, ['media', 'src'], []),
   sound: descriptor(HEADLESS_ELEMENTS.sound, ['sound', 'src'], []),
@@ -253,7 +256,7 @@ export const ELEMENT_PROPERTIES = {
       ...AS_OF_INPUTS,
       ...FRAME_REPORTING,
     ],
-    ['segnavia-labels', 'devicechange'],
+    ['segnavia-labels', 'devicechange', LINK_FOLLOW],
   ),
   refusal: descriptor(STYLED_ELEMENTS.refusal, ['refusal', 'labels'], []),
   play: descriptor(STYLED_ELEMENTS.play, controlProperties, []),

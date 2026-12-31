@@ -3,7 +3,6 @@ import { Imposition, impose, Page } from '@segnavia/format'
 import { type LinkPolicy, resolvePageHtml } from '@segnavia/html'
 import { installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import type { ServedFrameDocument } from './frame-write.ts'
-import { believesLinkReport } from './link-follow.test-helper.ts'
 import { definePaperFrameServing, writePrintablePaper } from './paper-frame-serving.ts'
 
 let restoreDocument = () => {}
@@ -52,24 +51,6 @@ test('a paper DOM writer serves its bridge-carrying page frame', async () => {
   await Promise.resolve()
   expect(served?.kind).toBe('printed-page')
   expect(frameValue.src).toBe('https://frames.example/frames/paper')
-})
-
-test.each([
-  ['refuse', true],
-  ['sandboxed', false],
-] as const)('a paper frame whose page is %s is believed: %p', (scripts, believed) => {
-  const frame = document.createElement('iframe')
-  const box = Object.assign(document.createElement('div'), { querySelectorAll: () => [frame] })
-  const imposition = Imposition.parse({
-    paper: { width: 8.5, height: 11, unit: 'in' },
-    columns: 1,
-    rows: 1,
-    cell: { width: 215.9, height: 279.4 },
-  })
-  const page = Page.parse({ html: '<p>paper</p>', scripts, print: { paper: 'letter' } })
-  const imposed = impose(imposition, 1, page.print)
-  writePrintablePaper(box, [resolvePageHtml(page)], imposition, imposed, 0, { reportLinks: true }, 'front', undefined, () => {})
-  expect(believesLinkReport(frame)).toBe(believed)
 })
 
 test('setting and clearing followLinks repaints a shown paper, and a changed policy does not', () => {

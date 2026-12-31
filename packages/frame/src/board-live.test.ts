@@ -87,7 +87,7 @@ test('passes board motif and placement sources to a live book before its view', 
     expect(book.placements).toBe(placements)
     expect(book.pageWidths).toEqual({ standard: 900 })
     expect(book.origins).toEqual(origins)
-    expect(book.followLinks).toBe(followLinks)
+    expect(book.followLinks).toEqual(followLinks)
     if (!book.view || !book.motifs) throw new Error('the live board book did not receive its view and sources')
     const expanded = await expandFrameBookView(book.view, book.motifs, new AbortController().signal, book.placements)
     expect(expanded.book.pagination?.parents[0]?.regions.foot?.html).toContain('data-board-book-motif')
@@ -150,7 +150,7 @@ test('passes a board moment through a live page and its asof event', async () =>
     const page = Page.parse({ html: '<p>Page</p>', size: { width: 320, height: 200 }, asOf: { kind: 'current' } })
     const live = liveBoardItem({ kind: 'page', page, size: { width: 320, height: 200 } }, () => {}, { origins: [], moment, followLinks })
     const element = live.element as unknown as TestElement & { moment?: number; followLinks?: object }
-    expect(element.followLinks).toBe(followLinks)
+    expect(element.followLinks).toEqual(followLinks)
     const asof = element.events.find((event) => event.type === 'asof') as CustomEvent<{ date: string; moment?: number }> | undefined
     expect(element.moment).toBe(moment)
     expect(asof?.detail).toMatchObject({ date: '2026-11-15', moment })

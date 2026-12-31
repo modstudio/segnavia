@@ -9,9 +9,9 @@ import { BOOK_LAYOUTS, type BookLayout, bookLayoutMessage, bookPlaceKey } from '
 import { BookSourcesElement } from './book-sources.ts'
 import { dispatchFontFailures, frameSandbox, MESSAGE, messageFrom } from './bridge.ts'
 import { upgradeProperties } from './element-properties.ts'
+import { linkTokenFor } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import type { LoadedLayoutScript } from './layout.ts'
-import { recordFrameScripts } from './link-follow.ts'
 export class SegnaviaBook extends BookSourcesElement {
   static observedAttributes = ['src', 'spread', 'layout']
   private currentView: BookView | null = null
@@ -110,7 +110,7 @@ export class SegnaviaBook extends BookSourcesElement {
     this.setAttribute('layout', value)
   }
   protected sourcesChanged() {
-    if (!this.currentView) return
+    if (!this.currentView || this.sourceLoadController) return
     ++this.loadGeneration
     this.loadController?.abort()
     this.loadController = null
@@ -250,7 +250,6 @@ export class SegnaviaBook extends BookSourcesElement {
     if (layout) iframe.dataset.segnaviaBookLayout = layout
     iframe.dataset.segnaviaBookGeneration = String(this.loadGeneration)
     iframe.title = rendered.title
-    recordFrameScripts(iframe, rendered.scripts)
     void writeFrameDocument(iframe, { html: rendered.srcdoc, policy: rendered.policy }, 'book', this.serveFrameValue).catch((error) =>
       bookElement.reportBookError(this, error),
     )
@@ -271,7 +270,7 @@ export class SegnaviaBook extends BookSourcesElement {
       layoutScripts: this.layoutScripts,
       profile: this.profileInput,
       preflightSeed: this.preflightSeed,
-      reportLinks: this.followLinks !== undefined,
+      linkToken: linkTokenFor(this),
     })
   }
 

@@ -3,7 +3,7 @@ import { MESSAGE, messageFrom } from './bridge.ts'
 import type { DeckController } from './controller.ts'
 import type { FramePool } from './frame-pool.ts'
 import { LAYOUT_FRAME_ATTRIBUTE } from './layout.ts'
-import { dispatchLinkFollow, sourceFrame } from './link-follow.ts'
+import { dispatchLinkFollow } from './link-follow.ts'
 import type { PreparedSlots } from './slot-render.ts'
 import { dispatchSoundPlay } from './sound-play.ts'
 import { surfacePreflightFor } from './surface-preflight.ts'
@@ -33,7 +33,7 @@ export function handleStageMessage(
   const message = messageFrom(event, pool.frames(), surfacePreflightFor(target).resolvedProfile())
   const content = pool.contentFor(event.source)
   dispatchSoundPlay(target, message, content?.kind === 'html' ? content.sounds : undefined)
-  dispatchLinkFollow(target, message, sourceFrame(event, pool.frames()), controller)
+  dispatchLinkFollow(target, message, controller)
   if (message?.type === MESSAGE.fontFailures && message.failures) reportFontFailures(message.failures)
   if (message?.type === MESSAGE.preflight && message.report && surfacePreflightFor(target).enabled) {
     const slideId = pool.slideIdFor(event.source)

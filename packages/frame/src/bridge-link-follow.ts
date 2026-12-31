@@ -4,23 +4,12 @@ import { LINK_FOLLOW_LIMIT } from './link-follow-message.ts'
 
 interface LinkReporting {
   scripts: Scripts
-  reportLinks?: boolean | undefined
+  linkToken?: string | undefined
 }
 
-function reportsLinks({ scripts, reportLinks }: LinkReporting): boolean {
-  return scripts === 'refuse' && reportLinks === true
-}
-
-/**
- * Opens an author's closed shadow roots in a document that reports links. A
- * click inside a closed root hides the link from the bridge, which would let
- * it navigate the frame, and no script runs that could tell the two apart.
- */
-export function openShadowRoots(html: string, options: LinkReporting): string {
-  if (!reportsLinks(options)) return html
-  return html.replace(/<template(?:[^>"']|"[^"]*"|'[^']*')*>/gi, (tag) =>
-    tag.replace(/(\sshadowrootmode\s*=\s*["']?)closed(?=["'\s/>])/gi, '$1open'),
-  )
+/** The token a document reports with. One that runs author scripts gets none, because its author could read it. */
+export function reportingToken({ scripts, linkToken }: LinkReporting): string | undefined {
+  return scripts === 'refuse' ? linkToken : undefined
 }
 
 /**
@@ -35,7 +24,9 @@ export function openShadowRoots(html: string, options: LinkReporting): string {
  * the click does not say which of them the reader chose.
  */
 export function linkFollowBridgeScript(options: LinkReporting): string {
-  if (!reportsLinks(options)) return ''
+  const token = reportingToken(options)
+  if (token === undefined) return ''
+  const embedded = JSON.stringify(token).replace(/</g, '\\u003c')
   return `var HTML='http://www.w3.org/1999/xhtml',SVG='http://www.w3.org/2000/svg';
 var hrefOf=function(node){
 var href=node.getAttribute('href');
@@ -72,7 +63,7 @@ var drawn=drawnBy(node),href=linkAddress(drawn||node);
 if(href===null){if(drawn&&holdsLink(drawn,[])){e.preventDefault();return;}continue;}
 if(isFragment(href))return;
 e.preventDefault();
-if(href.length<=${String(LINK_FOLLOW_LIMIT)})post({type:'${MESSAGE.linkFollow}',href:href});
+if(href.length<=${String(LINK_FOLLOW_LIMIT)})post({type:'${MESSAGE.linkFollow}',href:href,token:${embedded}});
 return;
 }
 });

@@ -4,6 +4,7 @@ import { captureAsOfLoad } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { upgradeProperties } from './element-properties.ts'
+import { linkTokenFor } from './follow-links-property.ts'
 import type { PageParseOption } from './page-parse-options-element.ts'
 import { PrintedPagesComposeTasks } from './printed-pages-compose-tasks.ts'
 import { type PrintedPaperState, printedSlotElement, refitPrintedPagesDom, renderPrintedPagesFailure } from './printed-pages-dom.ts'
@@ -222,7 +223,7 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
       layout: this.layoutValue,
       compose: {
         ...this.printedFrameOptions(),
-        reportLinks: this.followLinks !== undefined,
+        linkToken: linkTokenFor(this),
         failed: (reason) => {
           if (generation === this.generation && this.isConnected) renderPrintedPagesFailure(this, reason)
         },

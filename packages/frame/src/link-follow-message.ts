@@ -1,14 +1,20 @@
 export const LINK_FOLLOW_LIMIT = 2048
+const LINK_TOKEN_LIMIT = 64
 
 export interface LinkFollowMessage<Type extends string = string> {
   type: Type
   href: string
+  token: string
 }
 
-/** Accepts exactly a type and one bounded address. */
+function boundedText(value: unknown, limit: number): value is string {
+  return typeof value === 'string' && value.length <= limit
+}
+
+/** Accepts exactly a type, one bounded address and one bounded token. */
 export function linkFollowMessage(data: unknown, type: string): LinkFollowMessage | null {
-  if (typeof data !== 'object' || data === null) return null
-  if (Object.keys(data).length !== 2 || !('type' in data) || !('href' in data)) return null
-  const { href } = data
-  return data.type === type && typeof href === 'string' && href.length <= LINK_FOLLOW_LIMIT ? { type, href } : null
+  if (typeof data !== 'object' || data === null || Object.keys(data).length !== 3) return null
+  if (!('type' in data && 'href' in data && 'token' in data) || data.type !== type) return null
+  const { href, token } = data
+  return boundedText(href, LINK_FOLLOW_LIMIT) && boundedText(token, LINK_TOKEN_LIMIT) ? { type, href, token } : null
 }

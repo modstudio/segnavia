@@ -34,7 +34,7 @@ export interface PrintedPageFrameOptions {
   profile?: PreflightProfileInput | undefined
   signal: AbortSignal
   day?: AsOfDay | undefined
-  reportLinks?: boolean | undefined
+  linkToken?: string | undefined
   loaded(document: string, hasLayoutScripts: boolean, policy: string): void
   failed(error: unknown): void
 }
@@ -56,7 +56,7 @@ export function loadPrintedPageFrame(page: Page | HtmlPage, options: PrintedPage
           fontFailures: fonts.failures,
           profile,
           preflightSeed: expanded.preflight,
-          reportLinks: options.reportLinks,
+          linkToken: options.linkToken,
         },
         options.loaded,
         options.failed,

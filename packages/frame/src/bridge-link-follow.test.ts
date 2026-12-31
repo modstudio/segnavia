@@ -4,6 +4,7 @@ import { type FrameOptions, frameDocument } from './bridge.ts'
 const HTML = 'http://www.w3.org/1999/xhtml'
 const SVG = 'http://www.w3.org/2000/svg'
 const ADDRESS = 'https://read.example/next'
+const TOKEN = 'a1b2c3'
 
 interface TestNode {
   nodeType: number
@@ -68,7 +69,7 @@ interface Click {
 }
 
 /** Runs a frame's bridge against one click, whose path runs from the clicked node outwards. */
-function follow(path: TestNode[], click: Click = {}, options: Partial<FrameOptions> = { reportLinks: true }) {
+function follow(path: TestNode[], click: Click = {}, options: Partial<FrameOptions> = { linkToken: TOKEN }) {
   const listeners: ((event: object) => void)[] = []
   const messages: unknown[] = []
   const window = {
@@ -114,7 +115,7 @@ function follow(path: TestNode[], click: Click = {}, options: Partial<FrameOptio
   return { messages, cancelled: event.defaultPrevented }
 }
 
-const reported = (href = ADDRESS) => ({ messages: [{ type: 'segnavia:link-follow', href }], cancelled: true })
+const reported = (href = ADDRESS) => ({ messages: [{ type: 'segnavia:link-follow', href, token: TOKEN }], cancelled: true })
 
 describe('the frame document', () => {
   const build = (options: Partial<FrameOptions>) =>
@@ -126,21 +127,23 @@ describe('the frame document', () => {
 
   test('carries no trace of link reporting unless the host asks for it', () => {
     expect(build({})).not.toContain('link-follow')
-    expect(build({ reportLinks: false })).toBe(build({}))
-    expect(build({ reportLinks: true })).not.toBe(build({}))
+    expect(build({ linkToken: undefined })).toBe(build({}))
+    expect(build({ linkToken: TOKEN })).not.toBe(build({}))
   })
 
   test('is unchanged by the option when it runs author scripts', () => {
-    expect(build({ scripts: 'sandboxed', reportLinks: true })).toBe(build({ scripts: 'sandboxed' }))
+    expect(build({ scripts: 'sandboxed', linkToken: TOKEN })).toBe(build({ scripts: 'sandboxed' }))
   })
 
-  test.each([
-    ['<template shadowrootmode="closed">', '<template shadowrootmode="open">'],
-    ['<TEMPLATE title="a > b" ShadowRootMode=closed>', '<TEMPLATE title="a > b" ShadowRootMode=open>'],
-  ])('opens the closed shadow root %s, whose links a click would hide', (closed, open) => {
-    const html = frameDocument(closed, { scripts: 'refuse', nonce: 'n', reportLinks: true })
-    expect(html).toContain(open)
-    expect(html).not.toContain(closed)
+  test('holds the token ahead of everything the author wrote', () => {
+    const html = build({ linkToken: TOKEN, title: 'Title' })
+    expect(html.indexOf(TOKEN)).toBeGreaterThan(0)
+    expect(html.indexOf(TOKEN)).toBeLessThan(html.indexOf('<template'))
+    expect(html.split(TOKEN)).toHaveLength(2)
+  })
+
+  test('opens a closed shadow root, whose links a click would hide', () => {
+    expect(build({ linkToken: TOKEN })).toContain('<template shadowrootmode="open">')
   })
 })
 

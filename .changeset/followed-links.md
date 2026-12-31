@@ -11,6 +11,8 @@ that refuses author scripts then keeps the frame on its page, and the element
 raises `segnavia-link-follow` with `{ href }`, typed as `LinkFollowDetail`. The
 host opens the address, or not. Without the option nothing changes.
 `@segnavia/html` exports `linkResolver`, which judges one address against a
-`LinkPolicy`. The React components take the same `followLinks` prop.
+`LinkPolicy`, and `openShadowRoots`, which opens closed declarative shadow roots
+in HTML. The React components take the same `followLinks` prop and an
+`onSegnaviaLinkFollow` handler, and the Vue opt-in types the event.
 The drawing versions rise because the frame code they cover changed; drawings
 look the same.

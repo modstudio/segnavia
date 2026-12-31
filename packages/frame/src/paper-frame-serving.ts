@@ -3,7 +3,6 @@ import type { HtmlPage } from '@segnavia/html'
 import { defineElementPropertyAccessors, defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
 import { defineFollowLinksProperty } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
-import { recordFrameScripts } from './link-follow.ts'
 import { type PrintablePaperOptions, printablePaperFrames } from './printable-paper.ts'
 
 function repaint(host: object): void {
@@ -32,12 +31,10 @@ export function writePrintablePaper(
 ): void {
   const frames = printablePaperFrames(pages, imposition, imposed, paper, options, side)
   box.innerHTML = frames.map((frame) => frame.markup).join('')
-  if (!serveFrame && options.reportLinks !== true) return
+  if (!serveFrame) return
   const elements = [...box.querySelectorAll<HTMLIFrameElement>('iframe')]
   frames.forEach((frame, index) => {
     const element = elements[index]
-    if (!element) return
-    recordFrameScripts(element, frame.scripts)
-    if (serveFrame) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(failed)
+    if (element) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(failed)
   })
 }

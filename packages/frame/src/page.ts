@@ -20,7 +20,6 @@ import { internalPageDayLoad, internalPageLoad } from './document-value-load.ts'
 import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { upgradeProperties } from './element-properties.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
-import { recordFrameScripts } from './link-follow.ts'
 import type { MotifsOptions, PlacementsOptions } from './motif-expansion.ts'
 import { loadBrandedPage } from './page-brand.ts'
 import { loadShownPageDocument } from './page-document-loading.ts'
@@ -372,7 +371,6 @@ export class SegnaviaPage extends PageParseOptionsElement {
     this.resetDocumentReadiness()
     this.documentIsFinal = !provisional
     this.layoutFrame = hasLayoutScripts ? { frame: iframe, generation: this.loadGeneration } : undefined
-    recordFrameScripts(iframe, this.pageValue?.scripts)
     void writeFrameDocument(iframe, { html, policy }, 'page', this.serveFrame, () =>
       iframe.addEventListener(
         'load',

@@ -17,5 +17,5 @@ export function poolContentValue(
     options.origins,
     options.forms,
   )
-  return { ...value, reportLinks: options.reportLinks === true }
+  return { ...value, linkToken: options.linkToken }
 }

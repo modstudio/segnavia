@@ -18,14 +18,14 @@ import { escapeHtml } from './svg.ts'
 
 export type PrintablePaperOptions = {
   [Option in keyof PrintablePagesOptions]: PrintablePagesOptions[Option] | undefined
-} & { reportLinks?: boolean | undefined }
+} & { linkToken?: string | undefined }
 
 export function printablePlacementFrame(
   page: HtmlPage,
   imposition: Imposition,
   placement: ReturnType<typeof impose>['placements'][number],
   options: PrintablePaperOptions,
-): { document: ReturnType<typeof buildFrameDocument>; markup: string; scripts: HtmlPage['scripts'] } {
+): { document: ReturnType<typeof buildFrameDocument>; markup: string } {
   const fit = fitPage(page, placement, imposition.fit, options.pageWidths)
   const layout = pagePlacementLayout(page.size, placement, fit)
   const properties = page.print ? printProperties(page.print) : ''
@@ -44,7 +44,7 @@ export function printablePlacementFrame(
     layoutScripts: layoutsForHtml(page.html, options.layoutScripts ?? []),
     printBackground: true,
     origins: options.origins,
-    reportLinks: options.reportLinks,
+    linkToken: options.linkToken,
   })
   const markup = placementBox(
     (dimensions) =>
@@ -53,7 +53,7 @@ export function printablePlacementFrame(
     layout,
     fit.scale,
   )
-  return { document, markup, scripts: page.scripts }
+  return { document, markup }
 }
 
 export function printablePaperFrames(

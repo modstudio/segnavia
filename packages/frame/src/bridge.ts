@@ -19,12 +19,12 @@ import {
   preflightEnabled,
   type Scripts,
 } from '@segnavia/format'
-import { baseLayerCss } from '@segnavia/html'
+import { baseLayerCss, openShadowRoots } from '@segnavia/html'
 import { animationReport } from './animation-timing.ts'
 import { compositionWait } from './bridge-composition.ts'
 import { cueBridgeScript, cueMessageBranch } from './bridge-cue.ts'
 import { heightReporter } from './bridge-height.ts'
-import { linkFollowBridgeScript, openShadowRoots } from './bridge-link-follow.ts'
+import { linkFollowBridgeScript, reportingToken } from './bridge-link-follow.ts'
 import { type FrameMessage, messageFromFrames, slotFitMessageData as validateSlotFitMessage } from './bridge-message.ts'
 import { slotFitBridgeScript } from './bridge-slot-fit.ts'
 import { COMPOSE_FAILURE_TEXT_LIMIT } from './composition-failure.ts'
@@ -39,6 +39,7 @@ import { layoutReadyBridgeScript, withLayoutScripts } from './layout-runtime.ts'
 import { escapeHtml } from './svg.ts'
 
 export type { SlotFitState } from '@segnavia/format'
+export { HEIGHT_REPORT_START_FUNCTION } from './bridge-height.ts'
 export type { FrameMessage } from './bridge-message.ts'
 export { dispatchComposeProgress, dispatchFontFailures, dispatchPreflight } from './bridge-message.ts'
 export { headingMessage, type PageSelection, SELECTION_TEXT_LIMIT, type SelectionMessage, selectionMessage } from './bridge-selection.ts'
@@ -121,8 +122,8 @@ export interface FrameOptions {
   // Plain page and slide frames establish slot, font and coverage preflight facts.
   preflight?: PreflightProfile | undefined
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
-  // Reports the address of a followed link and keeps the frame on its page. Only a frame that refuses author scripts reports.
-  reportLinks?: boolean | undefined
+  // Reports a followed link with this token and keeps the frame on its page. A frame that runs author scripts never gets it.
+  linkToken?: string | undefined
 }
 
 // The sandbox and the document policy fail closed together: only the exact
@@ -303,7 +304,9 @@ export interface BuiltFrameDocument {
 }
 
 function frameBody(html: string, options: FrameOptions, scripts: Scripts): string {
-  const authored = openShadowRoots(html, { scripts, reportLinks: options.reportLinks })
+  // A click inside a closed root hides the link from the bridge, which would let it navigate the
+  // frame. No author script runs here that could tell an opened root from a closed one.
+  const authored = reportingToken({ scripts, linkToken: options.linkToken }) === undefined ? html : openShadowRoots(html)
   return withLayoutScripts(authored.replace(/^\s*<!doctype[^>]*>/i, ''), options.nonce, options.layoutScripts ?? [])
 }
 

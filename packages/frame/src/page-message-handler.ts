@@ -58,5 +58,5 @@ export function handlePageElementMessage(
   })
   const message = messageFrom(event, frame, resolvePreflightProfile(host.profileInput))
   dispatchSoundPlay(host, message, sounds)
-  dispatchLinkFollow(host, message, frame)
+  dispatchLinkFollow(host, message)
 }

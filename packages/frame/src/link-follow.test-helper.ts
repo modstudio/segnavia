@@ -1,15 +1,3 @@
-import { defineFollowLinksProperty } from './follow-links-property.ts'
-import { MESSAGE } from './frame-message-types.ts'
-import { dispatchLinkFollow } from './link-follow.ts'
-
-/** Whether a host that follows https links would believe a report from this frame. */
-export function believesLinkReport(frame: HTMLIFrameElement | null | undefined): boolean {
-  const host = new EventTarget()
-  defineFollowLinksProperty(host, () => {})
-  Reflect.set(host, 'followLinks', { protocols: ['https:'] })
-  return dispatchLinkFollow(host, { type: MESSAGE.linkFollow, href: 'https://read.example/' }, frame)
-}
-
 /** An element of a class whose constructor and field initializers have not run. */
 export function unconstructed<Element extends object>(prototype: Element): Element {
   const element: unknown = Object.create(prototype)
@@ -30,14 +18,4 @@ export function invoke(target: object, name: string, ...args: unknown[]): unknow
 
 export function followedDetail(event: Event): unknown {
   return Reflect.get(event, 'detail')
-}
-
-/** The frame a private method returned. */
-export function frameFrom(value: unknown): HTMLIFrameElement {
-  if (!isFrame(value)) throw new Error('the method returned no frame')
-  return value
-}
-
-function isFrame(value: unknown): value is HTMLIFrameElement {
-  return typeof value === 'object' && value !== null && 'srcdoc' in value && 'contentWindow' in value
 }

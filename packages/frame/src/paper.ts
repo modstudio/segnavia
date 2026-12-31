@@ -25,8 +25,9 @@ import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { dispatchElementError } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
 import { defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
+import { linkTokenFor } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
-import { dispatchLinkFollow, sourceFrame } from './link-follow.ts'
+import { dispatchLinkFollow } from './link-follow.ts'
 import { framePageMotifRefusal, type MotifsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { parsePageWidths, samePageWidths } from './page-widths.ts'
@@ -368,7 +369,7 @@ export class SegnaviaPaper extends HTMLElement {
       forms: this.forms,
       origins: this.origins,
       pageWidths: this.widthOptions,
-      reportLinks: this.followLinks !== undefined,
+      linkToken: linkTokenFor(this),
     }
     paintPaperBox(this, imposition, imposed, this.press, this.shownSide, (box) => {
       writePrintablePaper(box, resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide, this.serveFrame, (reason) =>
@@ -381,7 +382,7 @@ export class SegnaviaPaper extends HTMLElement {
     const frames = this.querySelectorAll('iframe')
     const message = messageFrom(event, frames)
     dispatchFontFailures(this, message)
-    dispatchLinkFollow(this, message, sourceFrame(event, frames))
+    dispatchLinkFollow(this, message)
     if (!this.resolvedSlots || this.resolvedGeneration !== this.slotGeneration) return
     mergeOwnedSlotFit(event, frames, this.resolvedSlots)
   }

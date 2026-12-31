@@ -82,11 +82,11 @@ function printedMarginSettings(page: PrintedHtmlPage, system: NumberSystem) {
   }
 }
 
-function printedFrameReporting(options: { measure?: boolean; screen?: ScreenPresentation; reportLinks?: boolean | undefined }): {
+function printedFrameReporting(options: { measure?: boolean; screen?: ScreenPresentation; linkToken?: string | undefined }): {
   reportHeight: boolean | 'body'
-  reportLinks: boolean | undefined
+  linkToken: string | undefined
 } {
-  return { reportHeight: options.measure === true || (options.screen ? 'body' : false), reportLinks: options.reportLinks }
+  return { reportHeight: options.measure === true || (options.screen ? 'body' : false), linkToken: options.linkToken }
 }
 
 function pageParts(html: string): { head: string; body: string } {
@@ -187,7 +187,7 @@ export function printedPageValueDocument(
     progress?: boolean
     progressCallback?: string
     pageList?: PageList | undefined
-    reportLinks?: boolean | undefined
+    linkToken?: string | undefined
   },
 ): string {
   return buildPrintedPageValueDocument(source, options).html

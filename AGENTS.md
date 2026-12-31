@@ -162,10 +162,12 @@ Hebrew books and seforim are a first-class use, not a localization. Their conven
   current resolved document. A scripted frame can start its own placed sounds
   without a click.
   A refused-script frame whose host sets `followLinks` may send
-  `segnavia:link-follow` with exactly one `href` of at most 2048 characters. The
-  host re-applies that bound and its `LinkPolicy`, trusts the message only by
-  `event.source`, ignores it from a frame that runs author scripts, and never
-  opens the address itself.
+  `segnavia:link-follow` with exactly one `href` of at most 2048 characters and
+  the token the library wrote into that frame's document. The host re-applies
+  that bound and its `LinkPolicy`, trusts the message only by `event.source`,
+  and ignores a message without the token, because a document that replaced the
+  frame's own could send one. A frame that runs author scripts never receives
+  the token. The host never opens the address itself.
   A frame built with `bridgeForHost` accepts exactly four inbound message types
   from its parent: `segnavia:freeze`, `segnavia:release`, `segnavia:inspect` and
   `segnavia:cue`. The `annotations` of a `segnavia:cue` is null, or at most 256

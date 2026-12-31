@@ -45,7 +45,7 @@ test('rebuilds frame inputs when origins change and clears them with undefined',
     expect(element.inputs.forms).toBe('refuse')
     const followLinks = { protocols: ['https:'] }
     element.followLinks = followLinks
-    expect(element.inputs.followLinks).toBe(followLinks)
+    expect(element.inputs.followLinks).toEqual(followLinks)
     const cover: FrameInputsTarget = {
       motifs: undefined,
       fonts: undefined,

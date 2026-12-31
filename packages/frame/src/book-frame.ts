@@ -24,13 +24,13 @@ interface BookFrameOptions {
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
   profile?: PreflightProfileInput | undefined
   preflightSeed?: PreflightEntry[] | undefined
-  reportLinks?: boolean | undefined
+  linkToken?: string | undefined
 }
 
 function paginatedFrame(view: BookView, pagination: BookViewPagination, options: BookFrameOptions): BuiltFrameDocument {
-  const { css: fontCss, layoutScripts, preflightSeed, reportLinks } = options
+  const { css: fontCss, layoutScripts, preflightSeed, linkToken } = options
   const nonce = newNonce()
-  if (options.layout === 'flow' && view.flow) return buildFlowViewDocument(view, { nonce, fontCss, layoutScripts, reportLinks })
+  if (options.layout === 'flow' && view.flow) return buildFlowViewDocument(view, { nonce, fontCss, layoutScripts, linkToken })
   return buildPaginatedViewDocument(view, pagination, {
     nonce,
     fontCss,
@@ -38,7 +38,7 @@ function paginatedFrame(view: BookView, pagination: BookViewPagination, options:
     layoutScripts,
     profile: resolvePreflightProfile(options.profile),
     preflightSeed,
-    reportLinks,
+    linkToken,
   })
 }
 
@@ -63,7 +63,7 @@ export function bookFrame(
     origins: options.origins ?? [],
     fonts: view.style?.fonts,
     layoutScripts: options.layoutScripts,
-    reportLinks: options.reportLinks,
+    linkToken: options.linkToken,
   })
   return { title, scripts: view.scripts, srcdoc: document.html, policy: document.policy }
 }

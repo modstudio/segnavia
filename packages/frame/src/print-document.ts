@@ -53,7 +53,7 @@ export { resolveDeckMedia, resolveMediaContent } from './deck-placement-resoluti
 export { deckNotesPrint, deckPressSettings, deckSheetGeometry } from './deck-press.ts'
 export { imposedPaperDocument, type PrintablePaperBody } from './imposed-paper.ts'
 export { notesLayoutGeometry, paginateNotes } from './notes-layout.ts'
-export { printablePaper } from './printable-paper.ts'
+export { printablePaper, printablePaperFrames, printablePlacementFrame } from './printable-paper.ts'
 export { htmlSlideDocument } from './slide-print-document.ts'
 export const SLIDES_READY_DEADLINE_MS = 4000
 export const SECTIONED_IMPOSITION_REFUSAL =

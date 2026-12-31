@@ -18,7 +18,7 @@ import {
 import { applyLanguageStyles } from '@segnavia/html'
 import { composerPageGeometries, composerPageRules } from './book-page-geometries.ts'
 import { BOOK_LAYOUTS, BOOK_PAGE_ATTRIBUTE, bookPresentationScript, embeddedBookPresentationFunctions } from './book-presentation.ts'
-import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
+import { type BuiltFrameDocument, buildFrameDocument, type FrameOptions, frameStyleSheets } from './bridge.ts'
 import {
   COMPOSE_FAILURE_ATTRIBUTE,
   COMPOSED_ATTRIBUTE,
@@ -32,16 +32,17 @@ import type { PageSelection } from './composer-dress.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { OUTLINE_HEADING_BASE_CSS } from './composer-tags.ts'
 import { declaredFontLoads } from './font-load.ts'
-import type { LoadedLayoutScript } from './layout.ts'
 import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts'
 
-export interface PaginatedDocumentOptions {
+/** The options a book document hands to its frame unchanged. */
+type FrameCarriedOptions = Pick<FrameOptions, 'layoutScripts' | 'linkToken'>
+
+export interface PaginatedDocumentOptions extends FrameCarriedOptions {
   nonce: string
   fontCss?: string | undefined
   css?: string | undefined
   printBackground?: boolean | undefined
   screen?: Omit<ScreenPresentation, 'reportPlace'> | undefined
-  layoutScripts?: readonly LoadedLayoutScript[] | undefined
   limits?: Limits | undefined
   plan?: Plan | undefined
   breaks?: string[] | undefined
@@ -53,10 +54,9 @@ export interface PaginatedDocumentOptions {
   sliceName?: string | undefined
   pageTargets?: Readonly<Record<string, { page: number; division: 'frontMatter' | 'body' }>> | undefined
   flowPixelPhases?: Readonly<Record<string, number>> | undefined
-  reportLinks?: boolean | undefined
 }
 
-type FlowDocumentOptions = Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts' | 'reportLinks'>
+type FlowDocumentOptions = Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css'> & FrameCarriedOptions
 
 function savedPlanConfig(options: PaginatedDocumentOptions): object {
   return {
@@ -92,17 +92,12 @@ function paginatedBaseCss(
   )
 }
 
-function frameCarriage({ layoutScripts, reportLinks }: Pick<PaginatedDocumentOptions, 'layoutScripts' | 'reportLinks'>) {
-  return { layoutScripts, reportLinks }
-}
-
 export function buildPaginatedViewDocument(
   view: BookView,
   pagination: BookViewPagination,
   options: PaginatedDocumentOptions,
 ): BuiltFrameDocument {
   const progress = options.progress !== false
-  const fonts = view.style?.fonts
   const limits = resolveLimits(view.limits, options.limits)
   const geometries = composerPageGeometries(pagination)
   const geometry = geometries[0]
@@ -145,7 +140,7 @@ export function buildPaginatedViewDocument(
     expectedCount: null,
     measure: false,
     savedPlans: true,
-    fontLoads: declaredFontLoads(fonts),
+    fontLoads: declaredFontLoads(view.style?.fonts),
     ...(regionProfile && preflightEnabled(regionProfile) ? { preflight: regionProfile, preflightSeed } : {}),
     ...(options.screen ? { presentation: { ...options.screen, reportPlace: true } } : {}),
     progress,
@@ -170,7 +165,8 @@ export function buildPaginatedViewDocument(
     progressCallback: options.progressCallback,
     bridgeForHost: true,
     printBackground: options.printBackground,
-    ...frameCarriage(options),
+    layoutScripts: options.layoutScripts,
+    linkToken: options.linkToken,
   })
 }
 
@@ -194,6 +190,7 @@ ${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
     relayKeys: false,
     reportHeight: false,
     fonts: view.style?.fonts,
-    ...frameCarriage(options),
+    layoutScripts: options.layoutScripts,
+    linkToken: options.linkToken,
   })
 }

@@ -86,6 +86,7 @@ const reactEvents =
 const playerEvents = reactEvents<PlayerProps>()(FRAME_ELEMENTS.player.events, {
   'segnavia-labels': 'onSegnaviaLabels',
   devicechange: 'onDevicechange',
+  'segnavia-link-follow': 'onSegnaviaLinkFollow',
 })
 const stageEvents = reactEvents<StageProps>()(FRAME_ELEMENTS.stage.events, {
   asof: 'onAsof',
@@ -97,6 +98,7 @@ const stageEvents = reactEvents<StageProps>()(FRAME_ELEMENTS.stage.events, {
   fontfailure: 'onFontfailure',
   error: 'onError',
   refusalchange: 'onRefusalchange',
+  'segnavia-link-follow': 'onSegnaviaLinkFollow',
 })
 const thumbnailEvents = reactEvents<ThumbnailProps>()(FRAME_ELEMENTS.thumbnail.events, {
   asof: 'onAsof',
@@ -135,6 +137,7 @@ export const ELEMENTS = {
       'segnavia-board-open': 'onSegnaviaBoardOpen',
       'segnavia-board-selection': 'onSegnaviaBoardSelection',
       'segnavia-board-view': 'onSegnaviaBoardView',
+      'segnavia-link-follow': 'onSegnaviaLinkFollow',
     }),
   }),
   paperPicker: element<SegnaviaPaperPicker, PaperPickerProps, typeof FRAME_ELEMENTS.paperPicker.tag>({
@@ -154,6 +157,7 @@ export const ELEMENTS = {
       fontfailure: 'onFontfailure',
       error: 'onError',
       composeprogress: 'onComposeprogress',
+      'segnavia-link-follow': 'onSegnaviaLinkFollow',
     }),
   }),
   printedPages: element<SegnaviaPrintedPages, PrintedPagesProps, typeof FRAME_ELEMENTS.printedPages.tag>({
@@ -165,6 +169,7 @@ export const ELEMENTS = {
       preflight: 'onPreflight',
       fontfailure: 'onFontfailure',
       error: 'onError',
+      'segnavia-link-follow': 'onSegnaviaLinkFollow',
     }),
   }),
   book: element<SegnaviaBook, BookProps, typeof FRAME_ELEMENTS.book.tag>({
@@ -176,6 +181,7 @@ export const ELEMENTS = {
       ready: 'onReady',
       error: 'onError',
       composeprogress: 'onComposeprogress',
+      'segnavia-link-follow': 'onSegnaviaLinkFollow',
     }),
   }),
   paper: element<SegnaviaPaper, PaperProps, typeof FRAME_ELEMENTS.paper.tag>({
@@ -186,6 +192,7 @@ export const ELEMENTS = {
       error: 'onError',
       change: 'onChange',
       marksomitted: 'onMarksomitted',
+      'segnavia-link-follow': 'onSegnaviaLinkFollow',
     }),
   }),
   document: element<SegnaviaDocument, DocumentProps, typeof FRAME_ELEMENTS.document.tag>({

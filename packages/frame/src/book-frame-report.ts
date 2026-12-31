@@ -11,7 +11,7 @@ export function dispatchBookFrameReport(
   layout: BookLayout | undefined,
   currentGeneration: string,
 ): boolean {
-  if (dispatchLinkFollow(target, message, frame)) return true
+  if (dispatchLinkFollow(target, message)) return true
   const generation = frame.dataset.segnaviaBookGeneration
   if (bookElement.handleBookFontFailures(target, message, generation, currentGeneration)) return true
   if (message.type === MESSAGE.composeProgress) {

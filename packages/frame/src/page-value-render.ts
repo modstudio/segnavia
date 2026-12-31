@@ -28,7 +28,7 @@ export interface PageValueRenderOptions {
   csp?: string | undefined
   origins: Iterable<import('@segnavia/format').OriginApproval>
   profile?: PreflightProfileInput | undefined
-  reportLinks?: boolean | undefined
+  linkToken?: string | undefined
 }
 
 export interface PageValueRenderHandlers {
@@ -97,7 +97,7 @@ function renderUnexpandedPage(
       origins: options.origins,
       relayKeys: false,
       preflight: resolvePreflightProfile(options.profile),
-      reportLinks: options.reportLinks,
+      linkToken: options.linkToken,
     },
     (document, hasLayoutScripts, policy) => handlers.write(document, provisional, hasLayoutScripts, policy),
     handlers.report,

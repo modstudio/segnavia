@@ -25,7 +25,6 @@ import type { FrameTitle } from './frame-title.ts'
 import { type ServedFrameKind, type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import { annotationFocusBox, fitImage, imageFrameStyle } from './image-fit.ts'
 import { LAYOUT_FRAME_ATTRIBUTE, type LoadedLayoutScript, layoutsUsed, loadLayoutScripts } from './layout.ts'
-import { recordFrameScripts } from './link-follow.ts'
 import { type PreparedSlots, slotHtml } from './slot-render.ts'
 import { annotationSvg } from './svg.ts'
 
@@ -48,7 +47,7 @@ interface StageCanvasOptions {
   preflight?: PreflightProfile | undefined
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
   serveFrame?: ServeFrame | undefined
-  reportLinks?: boolean | undefined
+  linkToken?: string | undefined
   kind?: Extract<ServedFrameKind, 'slide' | 'thumbnail'> | undefined
   device?: Device | undefined
   size?: PixelSize | undefined
@@ -81,7 +80,7 @@ function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions
       bridgeForHost: options.bridgeForHost,
       preflight: options.preflight,
       layoutScripts: options.layoutScripts,
-      reportLinks: options.reportLinks,
+      linkToken: options.linkToken,
     })
   } catch (error) {
     if (!(error instanceof StyleSheetRefusedError || error instanceof MotifRefusedError) || !options.failed) throw error
@@ -103,7 +102,6 @@ function refusalLayoutScript(html: string, reason: unknown): LoadedLayoutScript 
 }
 
 function writeHtmlFrame(iframe: HTMLIFrameElement, deck: Deck, html: string, options: StageCanvasOptions): boolean {
-  recordFrameScripts(iframe, deck.scripts)
   if (layoutsUsed(html).length === 0) {
     const srcdoc = htmlFrameDocument(deck, html, { ...options, layoutScripts: [] })
     if (srcdoc !== undefined) writeFrame(iframe, srcdoc, options)

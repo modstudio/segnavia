@@ -38,6 +38,7 @@ interface FrameMessageFields {
   report?: PreflightReport
   placement?: string
   href?: string
+  token?: string
 }
 
 export type FrameMessage = FrameMessageFields & ({ pages?: never; total?: never } | ComposeProgress)

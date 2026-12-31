@@ -13,7 +13,7 @@ export interface ShownPageDocumentOptions {
   fontFailures?: FontFailure[] | undefined
   preflight?: PreflightProfile | undefined
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
-  reportLinks?: boolean | undefined
+  linkToken?: string | undefined
 }
 
 export function shownPageDocument(
@@ -44,6 +44,6 @@ export function buildShownPageDocument(
     preflight: options.preflight,
     relayKeys: false,
     layoutScripts: options.layoutScripts,
-    reportLinks: options.reportLinks,
+    linkToken: options.linkToken,
   })
 }
