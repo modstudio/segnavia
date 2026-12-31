@@ -261,7 +261,7 @@ var preflightEntries=[],fitPreflightEntries=[],preflightFits=[],preflightRegions
 var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};
 ${layoutScript()}
 ${embeddedComposerHjViolationFunctions()}
-${paragraphComposerScript()}
+${paragraphComposerScript(false)}
 ${alignedLinesScript()}
 ${lineNotes ? embeddedComposerLineLabelFunctions() : ''}
 ${embedFunction('flowSectionNumbering', flowSectionNumbering)}

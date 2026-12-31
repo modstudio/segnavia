@@ -3127,11 +3127,14 @@ Author CSS can target the same style classes in the author layer.
 
 A flow block marked `data-align` aligns its `data-line` rows. Each row's
 `data-piece` children take paragraph styles and occupy columns in the row's
-reading direction. The nearest aligning block owns the row, even when other
+reading direction, resolved from its direction, language or first strong letter
+in that order. The nearest aligning block owns the row, even when other
 blocks intervene. Its paragraph style sets `pieceGap` to a nonnegative dimension
 or dimension token. The default is 1em in the aligning block's type size.
 
-The browser measures the widest piece in each column across the block. After
+The browser measures the widest piece in each column across rows with layout
+boxes. The paragraph composer leaves rows and paragraphs containing them intact.
+Composition refuses a gap that leaves no room for the columns. After
 subtracting the gaps, each column keeps its natural width up to an equal share
 of the available measure. Narrow columns release their unused share to the
 remaining columns. Wide pieces wrap inside their columns. Spare space stays at

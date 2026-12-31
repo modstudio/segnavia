@@ -8,6 +8,7 @@ import {
   type Scripts,
 } from '@segnavia/format'
 import { applyLanguageStyles } from '@segnavia/html'
+import { flowAlignmentScript } from './composer-aligned-lines.ts'
 import type { BookLayout } from './book-presentation.ts'
 import { buildFlowViewDocument, buildPaginatedViewDocument } from './book-view-document.ts'
 import { buildFrameDocument, frameStyleSheets, newNonce } from './bridge.ts'
@@ -48,7 +49,7 @@ export function bookFrame(
     }
   }
   const nonce = newNonce()
-  const document = buildFrameDocument(applyLanguageStyles(view.html, view), {
+  const document = buildFrameDocument(continuousHtml(view, nonce), {
     scripts: view.scripts,
     nonce,
     dir: resolveDirection(view.dir, view.lang, view.title ?? ''),
@@ -66,4 +67,10 @@ export function bookFrame(
     srcdoc: document.html,
     policy: document.policy,
   }
+}
+
+function continuousHtml(view: BookView, nonce: string): string {
+  const html = applyLanguageStyles(view.html, view)
+  const alignment = /\bdata-align\b/i.test(html) ? `<script nonce="${nonce}">${flowAlignmentScript()}</script>` : ''
+  return html + alignment
 }
