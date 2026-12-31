@@ -86,11 +86,10 @@ export class SegnaviaBook extends BookSourcesElement {
     this.loadController = controller
     this.sourceLoadController = controller
     try {
-      const response = await fetch(bookElement.bookSourceUrl(value), { signal: controller.signal })
-      if (!response.ok) throw new Error(`The book at ${value} answered ${response.status}.`)
-      const view = BookView.parse(await response.json())
+      const view = await bookElement.fetchBookView(value, controller.signal)
       if (generation !== this.loadGeneration) return
       this.sourceLoadController = null
+      this.changeHeld = false
       this.currentView = view
       this.mount()
     } catch (reason) {
@@ -100,6 +99,7 @@ export class SegnaviaBook extends BookSourcesElement {
       if (this.sourceLoadController === controller) this.sourceLoadController = null
       if (this.loadController === controller) this.loadController = null
     }
+    this.applyHeldChange()
   }
 
   get layout(): BookLayout {
@@ -110,11 +110,12 @@ export class SegnaviaBook extends BookSourcesElement {
     this.setAttribute('layout', value)
   }
   protected sourcesChanged() {
-    if (!this.currentView || this.sourceLoadController) return
+    // The mount after a source load reads the current options, so the load is left to finish.
+    this.changeHeld = this.sourceLoadController !== null
+    if (!this.currentView || this.changeHeld) return
     ++this.loadGeneration
     this.loadController?.abort()
     this.loadController = null
-    this.sourceLoadController = null
     this.mount()
   }
 

@@ -29,6 +29,8 @@ export abstract class BookSourcesElement extends HTMLElementBase {
   protected placementOptions: PlacementsOptions | undefined
   protected widthOptions: PageWidths | undefined
   protected profileInput: PreflightProfileInput = 'default'
+  /** Whether an option changed while a source was loading and no mount has read it yet. */
+  protected changeHeld = false
 
   get profile(): PreflightProfileInput {
     return this.profileInput
@@ -87,6 +89,11 @@ export abstract class BookSourcesElement extends HTMLElementBase {
   }
 
   protected abstract sourcesChanged(): void
+
+  /** Applies a held change to the book still shown, as when the load it waited for failed. */
+  protected applyHeldChange(): void {
+    if (this.changeHeld) this.sourcesChanged()
+  }
 
   asOfInputsChanged() {
     this.sourcesChanged()

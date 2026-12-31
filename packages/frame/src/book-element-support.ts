@@ -1,3 +1,4 @@
+import { BookView } from '@segnavia/format'
 import { BOOK_LAYOUTS, type BookLayout } from './book-presentation.ts'
 import { dispatchFontFailures, MESSAGE } from './bridge.ts'
 import type { FrameMessage } from './bridge-message.ts'
@@ -9,6 +10,12 @@ export function bookSourceUrl(src: string): URL {
   } catch {
     return new URL(src, location.href)
   }
+}
+
+export async function fetchBookView(src: string, signal: AbortSignal): Promise<BookView> {
+  const response = await fetch(bookSourceUrl(src), { signal })
+  if (!response.ok) throw new Error(`The book at ${src} answered ${String(response.status)}.`)
+  return BookView.parse(await response.json())
 }
 
 export function reportBookError(element: HTMLElement, reason: unknown) {
