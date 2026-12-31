@@ -6,8 +6,6 @@ import {
   type FontFailure,
   type Limits,
   type OriginApproval,
-  type PreflightEntry,
-  type PreflightProfile,
   PX_PER_MM,
   pressBoxes,
   resolveBookPageGeometry,
@@ -18,7 +16,7 @@ import {
   usesPressLayout,
 } from '@segnavia/format'
 import { BOOK_COMPOSED_ATTRIBUTE, BOOK_FAILURE_ATTRIBUTE, bookValueDocument as paginatedBookDocument } from '@segnavia/frame/book-document'
-import { frameDocument, frameStyleSheets, newNonce } from '@segnavia/frame/bridge'
+import { frameDocument, newNonce } from '@segnavia/frame/bridge'
 import type { LoadedLayoutScript } from '@segnavia/frame/layout'
 import { applyLanguageStyles, bookDocument, type PreparedSlots } from '@segnavia/html'
 import type { Page as Tab } from 'playwright-core'
@@ -27,8 +25,10 @@ import { type ChunkBookPrintOptions, refuseUnsupportedChunks, renderChunkedBrows
 import { type BrowserBookPlanServices, browserBookPlanDetails } from './book-plan-browser.ts'
 import { type ComposedBookPlan, composedPlanFromTab } from './book-plan-tab.ts'
 import {
+  type BookSrcdocOptions,
   chunkDocumentOptions,
   continuousBookNeedsScripts,
+  continuousBookSheets,
   paginatedBookWidth,
   parsedBookPlanOptions,
   refusedAsRender,
@@ -87,19 +87,6 @@ export interface BrowserBookDependencies {
   watermark?: import('./book-pdf-types.ts').BookPdfAdapter['watermark']
   fontFailures?: FontFailure[]
   progress?: RenderProgressReporter
-}
-
-interface BookSrcdocOptions {
-  sheets?: readonly string[] | undefined
-  origins?: Iterable<OriginApproval> | undefined
-  limits?: Limits | undefined
-  plan?: SavedPlan | undefined
-  breaks?: string[] | undefined
-  profile?: PreflightProfile | undefined
-  preflightSeed?: PreflightEntry[] | undefined
-  progress?: boolean | undefined
-  progressCallback?: string | undefined
-  only?: ChunkBookPrintOptions['chunk']
 }
 
 function bookSrcdoc(
@@ -199,9 +186,7 @@ async function printBook(
   const marginLayer = part === 'margin'
   const fontCss = `${resolvedFontCss}${dependencies.fontFaces(renderOptions)}`
   const baseCss = `${bookPageCss(book, marginLayer || paginated)}${layerCss}`
-  const sheets = paginated
-    ? undefined
-    : refusedAsRender(() => frameStyleSheets(book.style, book.brand, `${fontCss}${baseCss}`, undefined, book.styleSets))
+  const sheets = paginated ? undefined : refusedAsRender(() => continuousBookSheets(book, `${fontCss}${baseCss}`))
   let composedPlan: SavedPlan | undefined
   let watermarkFont: Awaited<ReturnType<typeof pageFontFacts>> = {}
   const srcdoc = refusedAsRender(() =>

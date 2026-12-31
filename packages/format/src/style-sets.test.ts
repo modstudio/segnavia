@@ -19,12 +19,23 @@ const input = {
   children: [{ type: 'part', name: 'one', styleSet: 'red', children: [section, { ...section, title: 'Next', styleSet: 'blue' }] }],
 }
 
-test('a part supplies the section view until a child selects another set', () => {
-  const document = Document.parse(input)
+function sections(document: Document) {
   const part = document.children[0]
   if (part?.type !== 'part') throw new Error('expected a part')
   const [first, second] = part.children
   if (first?.type !== 'section' || second?.type !== 'section') throw new Error('expected sections')
+  return { part, first, second }
+}
+
+function firstSection(document: Document) {
+  const node = document.children[0]
+  if (node?.type !== 'section') throw new Error('expected a section')
+  return node
+}
+
+test('a part supplies the section view until a child selects another set', () => {
+  const document = Document.parse(input)
+  const { part, first, second } = sections(document)
   const red = resolveSectionStyles(document, first, brand)
   expect(red.textStyles['body']?.value).toMatchObject({ color: '#f00', fontWeight: 700 })
   expect(red.textStyles['caption']?.value.color).toBe('#333')
@@ -48,7 +59,7 @@ test('a style set can replace a structured property and must supply its required
       base: { kind: 'paragraph', border: { color: '#111', width: { value: 1, unit: 'pt' }, radius: { value: 2, unit: 'pt' } } },
     },
   }
-  const border = { color: '#fff', width: { value: 3, unit: 'pt' } }
+  const border = { color: '#fff', width: { value: 3, unit: 'pt' as const } }
   const document = Document.parse({
     ...input,
     brand: undefined,
@@ -56,8 +67,6 @@ test('a style set can replace a structured property and must supply its required
     children: [{ ...section, styleSet: 'red' }],
     styleSets: { red: { base: { border } } },
   })
-  const node = document.children[0]
-  if (node?.type !== 'section') throw new Error('expected a section')
-  expect(resolveSectionStyles(document, node).textStyles['base']?.value.border).toEqual(border)
+  expect(resolveSectionStyles(document, firstSection(document)).textStyles['base']?.value.border).toEqual(border)
   expect(() => Document.parse({ ...document, styleSets: { red: { base: { border: { color: '#fff' } } } } })).toThrow()
 })

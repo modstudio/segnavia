@@ -116,6 +116,7 @@ export const DRAWING_INPUTS = [
   'packages/html/src/resolve-edition.ts',
   'packages/html/src/sanitize.ts',
   'packages/html/src/style-compile.ts',
+  'packages/html/src/style-scopes.ts',
   'packages/html/src/text-boxes.ts',
   'packages/layout/src/balance-columns.ts',
   'packages/layout/src/book-plan-document-numbers.ts',

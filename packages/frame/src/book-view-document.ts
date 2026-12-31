@@ -102,13 +102,11 @@ export function buildPaginatedViewDocument(
   const baseCss = paginatedBaseCss(pagination, geometries, options)
   const regionProfile = options.profile
   const preflightSeed = [...(options.preflightSeed ?? [])]
-  const sheets = frameStyleSheets(
-    view.style,
-    view.brand,
-    baseCss,
-    regionProfile && preflightEnabled(regionProfile) ? { profile: regionProfile, entries: preflightSeed } : undefined,
-    view.styleSets,
-  )
+  const sheets = frameStyleSheets(view.style, view.brand, baseCss, {
+    profile: regionProfile && preflightEnabled(regionProfile) ? regionProfile : undefined,
+    entries: preflightSeed,
+    styleSets: view.styleSets,
+  })
   const config = {
     direction: pagination.direction,
     dir: view.dir,
@@ -186,7 +184,7 @@ export function buildFlowViewDocument(
     nonce: options.nonce,
     dir: view.pagination.direction,
     lang: view.lang,
-    sheets: frameStyleSheets(view.style, view.brand, options.fontCss, undefined, view.styleSets),
+    sheets: frameStyleSheets(view.style, view.brand, options.fontCss, { styleSets: view.styleSets }),
     css: options.css,
     relayKeys: false,
     reportHeight: false,

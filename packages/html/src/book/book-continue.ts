@@ -46,7 +46,7 @@ function scopedCopy(section: BuiltSection): BuiltSection {
   for (const child of node.children) {
     if (isTag(child)) child.attribs[styleSetAttribute] = name
   }
-  delete node.attribs[styleSetAttribute]
+  delete node.attribs['data-segnavia-style-set']
   return { ...section, node }
 }
 

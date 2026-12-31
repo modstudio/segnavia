@@ -3,7 +3,6 @@ import {
   DELIVERY_LABEL_ATTRIBUTE,
   type Direction,
   type Document,
-  flattenTextStyle,
   type MergedStyleSheet,
   mergeStyleSheets,
   resolveDirection,
@@ -12,16 +11,16 @@ import {
   scriptDirection,
   scriptOfLanguage,
   styleSetSheets,
-  type TextStyle,
 } from '@segnavia/format'
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, proseBoundaries, text } from './book/dom.ts'
 import { applyCharacterRules, characterRules } from './character-rules.ts'
 import { applyDecorations, paragraphDecorations } from './directions.ts'
 import { applyWordKeeps, wordKeeps } from './keep-last-words.ts'
-import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
+import { keepBracketPairs, type Language, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
-import { languageAttribute, languageAttributeKey, styleSetAttribute, textStyleClass } from './style-names.ts'
+import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
+import { groupedNodes, type LanguageEntries, languageStyles } from './style-scopes.ts'
 import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
@@ -33,13 +32,6 @@ interface Source {
   brand?: StyleSheet | undefined
   lang?: string | undefined
   dir?: Direction | undefined
-}
-
-interface LanguageEntries {
-  kind: TextStyle['kind']
-  name: string
-  entries: Language[]
-  paired: boolean
 }
 
 const formatting = new Set('b strong i em u s sub sup small mark span'.split(' '))
@@ -207,18 +199,6 @@ function segment(scope: Element, style: LanguageEntries, entries: Language[], sc
   linkChildren(scope)
 }
 
-function languageStyles(sheet: MergedStyleSheet): Map<string, LanguageEntries> {
-  const result = new Map<string, LanguageEntries>()
-  const styles = sheet.textStyles
-  for (const [name, entry] of Object.entries(styles)) {
-    const style: TextStyle = flattenTextStyle(entry.value, (parent) => styles[parent]?.value)
-    if (!style.languages) continue
-    const entries = languageEntries(style)
-    if (entries.length) result.set(textStyleClass(name), { kind: style.kind, name, entries, paired: style.surroundingMarks === 'phrase' })
-  }
-  return result
-}
-
 function insideAuthoredLanguage(node: Element): boolean {
   let parent = node.parent
   while (parent && isTag(parent) && !headingTextBlock(parent) && parent.name !== 'html') {
@@ -283,12 +263,17 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
   return scopes
 }
 
-function applySheet(nodes: Element[], sheet: MergedStyleSheet, source: Source, direction: Direction, documentLang?: string) {
+function applySheet(
+  nodes: Element[],
+  sheet: MergedStyleSheet,
+  source: Source,
+  context: { direction: Direction; documentLang: string | undefined },
+) {
   const boxes = textBoxes(sheet)
   let changed = boxes.size > 0 && joinTextBoxes(nodes, boxes)
   const scopes = findScopes(nodes, languageStyles(sheet))
   for (const [node, scope] of scopes) {
-    applyLanguageStyle(node, scope, { direction, documentLang }, scopes)
+    applyLanguageStyle(node, scope, context, scopes)
     changed = true
   }
   const rules = characterRules(sheet)
@@ -300,31 +285,17 @@ function applySheet(nodes: Element[], sheet: MergedStyleSheet, source: Source, d
   return changed
 }
 
-function groupedNodes(nodes: Element[]): Map<string, Element[]> {
-  const groups = new Map<string, Element[]>()
-  const owners = new Map<Element, string>()
-  for (const node of nodes) {
-    const inherited = node.parent && isTag(node.parent) ? owners.get(node.parent) : undefined
-    const name = node.attribs[styleSetAttribute] ?? inherited ?? ''
-    owners.set(node, name)
-    const group = groups.get(name) ?? []
-    group.push(node)
-    groups.set(name, group)
-  }
-  return groups
-}
-
-function applyTextStyles(nodes: Element[], source: Source, direction: Direction, documentLang?: string) {
+function applyTextStyles(nodes: Element[], source: Source, context: { direction: Direction; documentLang: string | undefined }) {
   const styleSets = source.styleSets ?? source.printedPages?.styleSets
   if (!styleSets) {
     const merged = mergeStyleSheets(source.brand, source.style ?? {})
-    return merged.ok && applySheet(nodes, merged.sheet, source, direction, documentLang)
+    return merged.ok && applySheet(nodes, merged.sheet, source, context)
   }
   const sheets = styleSetSheets({ ...source, styleSets })
   let changed = false
   for (const [name, group] of groupedNodes(nodes)) {
     const sheet = sheets.get(name)
-    if (sheet) changed = applySheet(group, sheet, source, direction, documentLang) || changed
+    if (sheet) changed = applySheet(group, sheet, source, context) || changed
   }
   return changed
 }
@@ -340,7 +311,7 @@ export function applyLanguageStyles(html: string, source: Source): string {
   const documentLang = source.lang ?? root?.attribs['lang']
   const rootDir = root?.attribs['dir']?.toLowerCase()
   const direction = rootDir === 'rtl' || rootDir === 'ltr' ? rootDir : (source.dir ?? languageDirection(documentLang ?? ''))
-  let changed = styled && applyTextStyles(nodes, source, direction, documentLang)
+  let changed = styled && applyTextStyles(nodes, source, { direction, documentLang })
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
   return changed ? serialize(document) : html
 }

@@ -55,10 +55,10 @@ export function frameStyleSheets(
   document: StyleSheet | undefined,
   brand: StyleSheet | undefined,
   baseCss = '',
-  preflight?: { profile: PreflightProfile; entries: PreflightEntry[] },
-  styleSets?: StyleSets,
+  options?: { profile?: PreflightProfile | undefined; entries?: PreflightEntry[] | undefined; styleSets?: StyleSets | undefined },
 ): string[] {
-  const findings: CssPreflightFinding[] | undefined = preflight ? [] : undefined
+  const { profile, entries, styleSets } = options ?? {}
+  const findings: CssPreflightFinding[] | undefined = profile && entries ? [] : undefined
   const compiled = compileStyleSheet({
     brand,
     styleSets,
@@ -67,7 +67,6 @@ export function frameStyleSheets(
     preflight: findings,
   })
   if (!compiled.ok) throw new StyleSheetRefusedError(compiled.refusal)
-  if (preflight && findings)
-    preflight.entries.push(...cssPreflightEntries(findings).filter((entry) => preflight.profile[entry.check] !== 'off'))
+  if (profile && entries && findings) entries.push(...cssPreflightEntries(findings).filter((entry) => profile[entry.check] !== 'off'))
   return compiled.sheets
 }

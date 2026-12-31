@@ -61,10 +61,14 @@ test('the book view carries style sets and marks part content and inherited sect
   expect(view.html.match(/data-segnavia-style-set="blue"/g)).toHaveLength(1)
 })
 
-test('the compiler scopes inherited properties and leaves the base style outside the sets', () => {
+function compiledCss() {
   const compiled = compileStyleSheet({ document: style, styleSets })
   if (!compiled.ok) throw new Error(compiled.refusal)
-  const css = compiled.sheets.join('')
+  return compiled.sheets.join('')
+}
+
+test('the compiler scopes inherited properties and leaves the base style outside the sets', () => {
+  const css = compiledCss()
   expect(css).toContain(
     '.segnavia-style-body:where([data-segnavia-style-set="blue"],[data-segnavia-style-set="blue"] *){font-weight:700;color:#00f',
   )

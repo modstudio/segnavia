@@ -4,6 +4,7 @@ import {
   DEFAULT_HEADING_LISTING,
   hasText,
   isPart,
+  type Part,
   plainText,
   type RunText,
   resolveDirection,
@@ -16,7 +17,7 @@ import { runTextNodes } from './run-nodes.ts'
 
 type PartFact = BookSectionEntry['ancestry'][number]
 
-export function partNames(ancestry: PartFact[], own?: PartFact): Record<string, string> {
+export function partNames(ancestry: PartFact[], own?: Pick<Part, 'name' | 'title'>): Record<string, string> {
   return Object.fromEntries(
     [...ancestry, ...(own ? [own] : [])].map((part) => [part.name, part.title === undefined ? '' : plainText(part.title)]),
   )
@@ -55,13 +56,7 @@ function addPartOpening(
 ): void {
   const entry = sectionEntry.entry
   if (!isPart(entry) || (entry.html === undefined && entry.opens !== 'continue')) return
-  const parts = partNames(sectionEntry.ancestry, {
-    name: entry.name,
-    title: entry.title,
-    id,
-    number: entry.number,
-    numbering: entry.numbering,
-  })
+  const parts = partNames(sectionEntry.ancestry, entry)
   const partNumbers = Object.fromEntries(
     [...sectionEntry.ancestry, { name: entry.name, id }].flatMap((part) => {
       const number = build.structureNumbers.get(part.id)?.text
