@@ -1,5 +1,22 @@
 # @segnavia/format
 
+## 0.78.0
+
+### Minor Changes
+
+- 8f01114: A brand can pair its text and background colors in `tokens.colorPairs`, and
+  `colorPairContrast(tokens)` returns each pair's WCAG 2.2 contrast ratio and
+  whether it passes for body and for large text. A low ratio is reported and
+  never refused. A pair naming an unknown color is refused when the brand and
+  document styles merge. `exportDesignTokens` and `importDesignTokens` carry the
+  pairs, and `brandSpecimen` shows each one with its ratio.
+
+## 0.77.0
+
+### Minor Changes
+
+- 1354785: Set `keepTogether: true` on a paragraph style to keep a verse or a wrapping block on one page or column when it fits.
+
 ## 0.76.0
 
 ### Minor Changes

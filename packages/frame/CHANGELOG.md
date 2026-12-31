@@ -1,5 +1,30 @@
 # @segnavia/frame
 
+## 0.78.0
+
+### Patch Changes
+
+- Updated dependencies [8f01114]
+  - @segnavia/format@0.78.0
+  - @segnavia/html@0.78.0
+  - @segnavia/layout@0.78.0
+
+## 0.77.0
+
+### Minor Changes
+
+- a8ae4e5: `webPageDocument`, from the new server-safe entry `@segnavia/frame/web-page`,
+  builds a prepared page as a complete web page a host serves at its own public
+  address, with a head for browsers and link previews, no frame and no scripts.
+  The host sends the returned `policy` as the Content-Security-Policy header.
+
+### Patch Changes
+
+- Updated dependencies [1354785]
+  - @segnavia/format@0.77.0
+  - @segnavia/html@0.77.0
+  - @segnavia/layout@0.77.0
+
 ## 0.76.0
 
 ### Minor Changes

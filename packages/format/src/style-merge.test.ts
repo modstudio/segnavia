@@ -100,6 +100,11 @@ describe('mergeStyleSheets', () => {
     expect(refusal({}, { textStyles })).toMatch(/textStyles\.s0\.basedOn.*deeper than 8.*at most 8 links.*clear this refusal/)
   })
 
+  test('refuses a token named like an inherited object member', () => {
+    const document = { textStyles: { body: { kind: 'paragraph', color: { token: 'constructor' } } } }
+    expect(refusal({}, document)).toContain('"constructor" is unknown in tokens.colors')
+  })
+
   test('refuses a token missing from the property-specific group', () => {
     expect(
       refusal(
@@ -152,4 +157,34 @@ test('checks paragraph rule colors against the merged token table', () => {
   const document = { textStyles: { body: { kind: 'paragraph', ruleAbove: { width: { value: 1, unit: 'pt' }, color: { token: 'ink' } } } } }
   expect(refusal({}, document)).toContain('textStyles.body.ruleAbove.color.token')
   expect(mergeStyleSheets(sheet({ tokens: { colors: { ink: '#123' } } }), sheet(document)).ok).toBe(true)
+})
+
+describe('color pairs', () => {
+  const inkOnPaper = { text: 'ink', background: 'paper' }
+  const paperOnInk = { text: 'paper', background: 'ink' }
+  const brand = { tokens: { colors: { ink: '#000000', paper: '#ffffff' }, colorPairs: [inkOnPaper] } }
+
+  test('merges the brand pairs then the document pairs, keeping a repeat once', () => {
+    const merged = mergedSheet(mergeStyleSheets(sheet(brand), sheet({ tokens: { colorPairs: [paperOnInk, inkOnPaper, paperOnInk] } })))
+    expect(merged.tokens.colorPairs).toEqual([
+      { origin: 'brand', value: inkOnPaper },
+      { origin: 'document', value: paperOnInk },
+    ])
+    expect(mergedSheet(mergeStyleSheets(undefined, sheet({}))).tokens).not.toHaveProperty('colorPairs')
+  })
+
+  test('lets a document pair its own color with a brand color', () => {
+    const document = { tokens: { colors: { gold: '#c49d63' }, colorPairs: [{ text: 'ink', background: 'gold' }] } }
+    expect(mergeStyleSheets(sheet(brand), sheet(document)).ok).toBe(true)
+  })
+
+  test.each(['nope', 'constructor'])('refuses the unknown color %s at the index its author wrote', (name) => {
+    expect(refusal(brand, { tokens: { colorPairs: [inkOnPaper, { text: 'ink', background: name }] } })).toBe(
+      `tokens.colorPairs.1.background could not be resolved: "${name}", named by the document, is unknown in tokens.colors; ` +
+        `add tokens.colors.${name} or remove the pair to clear this refusal`,
+    )
+    expect(refusal({ tokens: { colorPairs: [{ text: name, background: name }] } }, {})).toContain(
+      `tokens.colorPairs.0.text could not be resolved: "${name}", named by the brand,`,
+    )
+  })
 })

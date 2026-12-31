@@ -20,6 +20,39 @@ describe('W3C design-token exchange', () => {
     expect(importDesignTokens(exported)).toEqual({ colors: {}, dimensions: {}, fontFamilies: {} })
   })
 
+  test('carries color pairs beside the logo and alone', () => {
+    const logo = { src: 'https://assets.example/logo.svg', alt: 'House' }
+    const tokens = {
+      colors: { ink: '#112233', paper: '#ffffff' },
+      dimensions: {},
+      fontFamilies: {},
+      colorPairs: [{ text: 'ink', background: 'paper' }],
+    }
+    const together = exportDesignTokens(tokens, { logo })
+    expect(importDesignTokens(together)).toEqual(tokens)
+    expect(importBrandLogo(together)).toEqual(logo)
+    const alone = exportDesignTokens(tokens)
+    expect(importDesignTokens(alone)).toEqual(tokens)
+    expect(importBrandLogo(alone)).toBeUndefined()
+  })
+
+  test('leaves the export without pairs unchanged', () => {
+    const plain = {
+      color: { $type: 'color', ink: { $value: { colorSpace: 'srgb', components: [0, 0, 0], hex: '#000000' } } },
+      dimension: { $type: 'dimension' },
+      fontFamily: { $type: 'fontFamily' },
+    }
+    expect(exportDesignTokens({ colors: { ink: '#000' } })).toEqual(plain)
+    expect(exportDesignTokens({ colors: { ink: '#000' }, colorPairs: [] })).toEqual(plain)
+    expect(importDesignTokens(plain)).not.toHaveProperty('colorPairs')
+  })
+
+  test('revalidates imported color pairs', () => {
+    expect(() =>
+      importDesignTokens({ $extensions: { 'org.segnavia': { colorPairs: [{ text: 'Bad Name', background: 'ink' }] } } }),
+    ).toThrow(/names must start with a lowercase letter/)
+  })
+
   test('revalidates an imported logo', () => {
     expect(() => importBrandLogo({ $extensions: { 'org.segnavia': { logo: { src: 'logo.svg', alt: 'House' } } } })).toThrow(
       /logo src must be a safe data:image\/ or an absolute https URL/,

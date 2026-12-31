@@ -1,7 +1,7 @@
 {
   "name": "@segnavia/frame",
   "description": "Headless and styled browser elements for viewing and authoring Segnavia documents.",
-  "version": "0.76.0",
+  "version": "0.78.0",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -113,6 +113,11 @@
       "@segnavia/source": "./src/printed-page-document.ts",
       "types": "./dist/printed-page-document.d.ts",
       "default": "./dist/printed-page-document.js"
+    },
+    "./web-page": {
+      "@segnavia/source": "./src/web-page.ts",
+      "types": "./dist/web-page.d.ts",
+      "default": "./dist/web-page.js"
     },
     "./book-document": {
       "@segnavia/source": "./src/book-document.ts",

@@ -3,6 +3,7 @@ import {
   type Book,
   type BookChapterEntry,
   type BookFrontMatterEntry,
+  type BookItem,
   type BookView,
   type Deck,
   isDesignedSection,
@@ -39,30 +40,45 @@ function mapBookEntry<T extends BookEntry>(entry: T, apply: BookHtmlMapper): T {
   return entry
 }
 
-function mapBookItems(items: Book['body'], applyEntry: (entry: BookEntry) => BookEntry, applyPartHtml: BookHtmlMapper): Book['body'] {
+function mapBookItems(
+  items: Book['body'],
+  applyEntry: (entry: BookEntry) => BookEntry,
+  applyPartHtml: BookHtmlMapper,
+  visit?: (entry: BookItem) => void,
+): Book['body'] {
   return items.map((entry) => {
+    visit?.(entry)
     if (!isPart(entry)) return applyEntry(entry)
     return {
       ...entry,
       ...(entry.html === undefined ? {} : { html: applyPartHtml(entry.html) }),
-      children: mapBookItems(entry.children, applyEntry, applyPartHtml),
+      children: mapBookItems(entry.children, applyEntry, applyPartHtml, visit),
     }
   })
 }
 
-function mapBookEntries(book: Book, applyEntry: (entry: BookEntry) => BookEntry, applyPartHtml: BookHtmlMapper = (html) => html): Book {
+function mapBookEntries(
+  book: Book,
+  applyEntry: (entry: BookEntry) => BookEntry,
+  applyPartHtml: BookHtmlMapper = (html) => html,
+  visit?: (entry: BookItem) => void,
+): Book {
   return {
     ...book,
-    frontMatter: mapBookItems(book.frontMatter, applyEntry, applyPartHtml),
-    body: mapBookItems(book.body, applyEntry, applyPartHtml),
-    endMatter: mapBookItems(book.endMatter, applyEntry, applyPartHtml),
+    frontMatter: mapBookItems(book.frontMatter, applyEntry, applyPartHtml, visit),
+    body: mapBookItems(book.body, applyEntry, applyPartHtml, visit),
+    endMatter: mapBookItems(book.endMatter, applyEntry, applyPartHtml, visit),
   }
+}
+
+export function mapBookSectionsHtml(book: Book, apply: BookHtmlMapper, visit?: (entry: BookItem) => void): Book {
+  return mapBookEntries(book, (entry) => mapBookEntry(entry, apply), apply, visit)
 }
 
 /** Maps section, part and template HTML carried by a book through one function. */
 export function mapBookHtml(book: Book, apply: BookHtmlMapper): Book {
   return {
-    ...mapBookEntries(book, (entry) => mapBookEntry(entry, apply), apply),
+    ...mapBookSectionsHtml(book, apply),
     templates: book.templates.map((template) => ({ ...template, html: apply(template.html) })),
   }
 }

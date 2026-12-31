@@ -254,6 +254,8 @@ export const PACKAGES: Record<string, PackageRule> = {
       'src/diagram-document.ts',
       'src/page-document-loading.ts',
       'src/shown-page-document.ts',
+      'src/web-page.ts',
+      'src/web-page-head.ts',
     ],
   },
   react: { runtime: 'browser', imports: ['@segnavia/frame', '@segnavia/markdown-editor', 'react', 'react-dom'] },

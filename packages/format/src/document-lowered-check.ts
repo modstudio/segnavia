@@ -11,6 +11,7 @@ type Path = (string | number)[]
 
 const BOOK_ROOT_PATHS: Readonly<Record<string, Path>> = {
   title: ['title'],
+  counters: ['counters'],
   authors: ['metadata', 'authors'],
   subject: ['metadata', 'subject'],
   extra: ['metadata', 'extra'],

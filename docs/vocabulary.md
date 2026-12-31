@@ -60,6 +60,8 @@ something else.
 | **Flow** | A host's scripted path through its app, in named steps, taking shots. |
 | **Host** | An app that uses the library, through the seams the library declares. |
 | **Frame** | The sandboxed iframe that shows a page's or a slide's HTML. |
+| **Web page document** | A page built as a complete HTML document that a host serves at its own public address, with a head, no frame and no scripts. Its policy header keeps it sandboxed. |
+| **Sharing image** | The picture a link preview shows for a web page document, with its alternative text. |
 | **Controller** | `DeckController`: the headless deck. It holds slide and deck time, playing state, word, annotations, progress, direction, playback mode, mute and caption visibility, and answers keys. It renders nothing. |
 | **Stage** | `<segnavia-stage>`: shows the controller's current slide, scaled to fit, and brings no appearance of its own. |
 | **Paper** | `<segnavia-paper>`: shows one paper of imposed pages, scaled to fit, and brings no appearance of its own. |
@@ -77,6 +79,8 @@ something else.
 | **App font** | A face the host ships, named by the host (`serif`). Page and motif CSS write `var(--segnavia-font-<name>)` and never spell the family. The library defines that property from the host's `FontSource`. |
 | **Local font** | A face installed on the author's machine, named by its family with an app-font fallback. The page's named faces may be sent with one server render as JSON-safe base64; they are never kept, cached, logged or served. A viewer without the face sees the fallback and is told, never blocked. The notice is the host's chrome and is never printed into the page or the PDF. |
 | **Brand** | A host-kept `StyleSheet`, including its logo, that a document names by `brand` and the host resolves through `BrandSource`. It is layered under the document's own style and is never stored in the document. A board's brand is the default for each item that names none. |
+| **Color pair** | A text color and the background it is read on, both named from the color tokens and listed at `tokens.colorPairs`. The host chooses them. |
+| **Contrast ratio** | The WCAG 2.2 SC 1.4.3 ratio of a color pair, from 1 to 21. Body text passes at 4.5 and large text at 3. A translucent background has none. |
 | **Logo** | A brand's primary image and optional flat map of host-named versions, such as mono, reversed, mark, stacked and wordmark. `data-motif="segnavia:logo"` draws the merged brand or document logo, and `data-motif-version` selects a version. |
 | **Font manifest** | The fonts a document declares, at `style.fonts`, keyed by font name: an app font with the faces it is set in (a weight or an inclusive weight range, style, Unicode range, and `script: 'hebrew'` for a Hebrew face), or a local font with its app-font fallback. |
 | **Font failure** | The font, family, and weight, style and range that supplied faces leave uncovered. `unsupplied` means no supplied face covers the region; `unloaded` means the frame did not establish coverage. It is reported and composition continues at the fallback. |

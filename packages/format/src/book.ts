@@ -14,7 +14,7 @@ import { HeadTemplates } from './head-template.ts'
 import { DocumentLimitsValue } from './limits.ts'
 import { LineNumbers, SideNotes } from './line-numbers.ts'
 import { NoteNumbering, NoteSeriesEntries, noteSeriesIssues, resolveNoteSeries } from './note-series.ts'
-import { divisionNumbering, divisionPrints, NoteMarker, NumberSystem } from './numbering.ts'
+import { Counters, divisionNumbering, divisionPrints, NoteMarker, NumberSystem } from './numbering.ts'
 import { DefaultOutline, OutlineSource } from './outline.ts'
 import { parentRules } from './parent-rules.ts'
 import { Placement } from './placement.ts'
@@ -22,6 +22,7 @@ import { PressGeometry } from './print.ts'
 import { Fragmentation, ParentPage } from './printed-pages.ts'
 import { Scripts } from './scripts.ts'
 import { Slots } from './slots.ts'
+import { counterStyleIssues } from './style-sets.ts'
 import { Brand, StyleSets, StyleSheet } from './style-sheet.ts'
 import { Variables } from './variable.ts'
 import { VariableDocumentFacts } from './variable-document-facts.ts'
@@ -106,6 +107,7 @@ export const BookShape = closedObject({
   deliveries: Deliveries.optional(),
   asOf: AsOf.optional(),
   print: PressGeometry.optional(),
+  counters: Counters.optional(),
   numbering: closedObject({
     frontMatter: NumberSystem.optional(),
     body: NumberSystem.optional(),
@@ -295,6 +297,7 @@ function refineBookVariables(book: ResolvedBookValue, ctx: z.RefinementCtx): voi
 const RefinedBook = ResolvedBook.superRefine((book, ctx) => {
   refineBookVariables(book, ctx)
   refineBookPolicies(book, ctx)
+  for (const issue of counterStyleIssues(book, book.counters)) ctx.addIssue({ code: 'custom', ...issue })
 })
 
 const DepthCheckedBook = z.preprocess((value, ctx) => {

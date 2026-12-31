@@ -142,6 +142,40 @@ recommended. Narration from the host
 loads when `media-src` allows its origin (for example, `media-src 'self'` for
 same-origin audio). The frame's own policy still limits execution to its bridge.
 
+### Web page documents
+
+`webPageDocument(page, options)`, from the server-safe entry
+`@segnavia/frame/web-page`, builds a page as a complete document that a host
+serves at the page's own public address, with no frame. It takes an `HtmlPage`
+that is already filled and has its motifs expanded, and returns
+`{ html, policy }`.
+
+The host must send `policy` as the `Content-Security-Policy` header. The
+document repeats the policy in a meta element, except for its `sandbox
+allow-popups allow-popups-to-escape-sandbox` directive, which browsers honor
+only in a header. That directive gives the document an opaque origin, so it
+cannot read the cookies or storage of the site that serves it. Links still open
+in the same tab or a new one, and their targets keep their own origin. A link
+followed from the page carries `SameSite=Lax` cookies to its target and
+withholds `SameSite=Strict` ones.
+
+The document holds no script: author scripts are refused and there is no
+bridge. The body passes through `sanitize` with the required `links` policy, so
+a link outside it loses its address, and form controls are removed. Data font
+faces already in the prepared page are kept, as a frame keeps them; a host that
+refuses them does so where it cleans the author's HTML. Placed
+sounds, layout providers and slot fitting depend on scripts and do nothing
+here. A page's `size` belongs to the element that shows it; a host that wants a
+centered measure sets it in `css`.
+
+`head` supplies the title, description, canonical address, icon and sharing
+picture. The Open Graph tags repeat those same values, the viewport tag is
+always written, and the author's own `meta` elements are dropped so they cannot
+compete. Language and direction come from the page. A refusal has the code
+`web-page` and names the page field or option as its subject: a page that runs
+scripts, a printed page, unfilled slots, a canonical or sharing address that is
+not absolute http(s), or an icon the policy would block.
+
 `architecture.ts` declares each package's runtime and imports, and
 `bun run check` enforces it. Its `bundles` list records build-only imports that
 are inlined into published output and therefore belong only in devDependencies.
@@ -642,6 +676,28 @@ internal value has no id.
 
 ### Editions
 
+Books and printed documents declare named `counters` at the root. Each
+counter has a `format` of `arabic`, `hebrew`, `roman-lower`, `roman-upper`,
+`alpha-lower` or `alpha-upper`. Latin letters continue from Z to AA.
+An optional `style` names a character style. Counters start at one and
+continue across sections unless `restart: 'section'` resets them.
+
+After edition selection, the renderer visits empty `data-counter` elements
+in authored order, including headings, record bodies and notes before note
+placement. Parts and records carry the current count across their boundaries.
+The renderer isolates each number in a `bdi` with direction from
+`resolveDirection`. The marker retains its ID and character style.
+A second pass recognizes the generated number and resolves its links again.
+`data-start` sets the value at that marker. A marker needs an ID only
+when a link such as `<a data-ref="number" href="#example"></a>` refers to it.
+References can precede their markers. Duplicate IDs, including section and
+part IDs, missing targets and counts above `Number.MAX_SAFE_INTEGER` are refused. Page references still use `data-ref="page"`.
+
+`resolveCounters(document)` from `@segnavia/html` returns the markers in
+order with optional `id`, `counter`, numeric `value` and formatted `text`.
+`formatNumber(value, format)` from `@segnavia/format` formats one value.
+The print and view copies carry the numbers while stored HTML stays authored.
+
 A Document declares named conditions in `conditions` and named editions in
 `editions`. Each edition turns on the names in `conditions` and `marked`.
 Either list can be empty. A name in both lists is marked. A Document with
@@ -699,6 +755,14 @@ supplied, the check waits for a lowering that has it.
 ```
 
 The library supplies no appearance.
+
+Paragraph styles can set `keepTogether: true` to keep a paragraph or a wrapping
+block such as a `div` on one page or column. The style compiler emits
+`break-inside: avoid` for the active style set. The composer turns the
+computed `break-inside` into the block's keep flag, and the planner moves the block
+whole when it fits in an empty area.
+A taller block can break between lines. On a wrapper, `keepWithNext` keeps
+the group with the first line that follows it.
 
 Paragraph styles may set `keepLastWords` to an integer from 2 to 5. After language
 phrases and note calls are resolved, HTML lowering marks the last words with
@@ -2913,6 +2977,7 @@ structured causes when one operation collected several refusals. An empty
 | `style-sheet` | Style sheet compilation |
 | `font` | Font resolution |
 | `printed-pages` | Printed-page geometry |
+| `web-page` | Building a web page document; subject is the page field or option |
 | `lexicon`, `lexicon-collision` | Voice lexicon publication; a collision names each folded form as its subject |
 | `render`, `render-limit`, `render-overset`, `render-color-profile` | Rendering |
 | `asset` | Collected non-limit asset refusal or unanswered asset request |
@@ -3083,11 +3148,27 @@ naming the token. `importDesignTokens` flattens group paths with `-`, resolves
 unknown `$type` or a non-sRGB color space, naming the token path. Other
 `$extensions` are not kept on token import. `exportDesignTokens(tokens, { logo })`
 writes the logo under the root `$extensions["org.segnavia"].logo`, and
-`importBrandLogo` reads and revalidates it independently; `importDesignTokens`
-remains tokens-only. Text styles, page geometries, motifs, fonts and free CSS are
+`importBrandLogo` reads and revalidates it independently. Color pairs travel
+beside it as `colorPairs`, which `importDesignTokens` reads and validates.
+Text styles, page geometries, motifs, fonts and free CSS are
 not exchanged. `brandSpecimen(brand, { lang })` returns a continuous book that
-shows a brand's logo and named versions, colors, font families and text styles in
-Latin and Hebrew samples. The compiler produces one sheet in cascade-layer order:
+shows a brand's logo and named versions, colors, color pairs, font families and
+text styles in Latin and Hebrew samples.
+
+`tokens.colorPairs` lists which text color is read on which background, each a
+`{ text, background }` of color token names. The host chooses the pairs; none is
+inferred from a name. `mergeStyleSheets` keeps the brand's pairs and then the
+document's, with an exact repeat once, and refuses a pair naming a color absent
+from the merged colors. A sheet parsed alone may name an unknown color, because
+a document may name a brand's. Pairs write no CSS. `colorPairContrast(tokens)`
+returns each pair's WCAG 2.2 SC 1.4.3 `ratio`, unrounded, with `body` true from
+4.5 and `large` true from 3. Translucent text is composited on its background in
+sRGB first. A translucent background leaves all three null, since the color
+behind it is unknown. A low ratio is reported and never refuses a brand. The
+specimen draws each pair as text on its background and shows the ratio rounded
+down, so a failing ratio never reads as the threshold.
+
+The compiler produces one sheet in cascade-layer order:
 `segnavia.base`, `segnavia.brand`, `segnavia.document`, then
 `segnavia.author`. Tokens become `--segnavia-*` custom properties and named
 styles become classes.
