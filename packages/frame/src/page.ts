@@ -18,6 +18,7 @@ import { ensureBaseStyle } from './base-style.ts'
 import type { PageSelection } from './bridge.ts'
 import { internalPageDayLoad, internalPageLoad } from './document-value-load.ts'
 import { defineEditionPropertyAccessor } from './edition-property.ts'
+import { reportWhileHeld } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import type { MotifsOptions, PlacementsOptions } from './motif-expansion.ts'
@@ -379,9 +380,7 @@ export class SegnaviaPage extends PageParseOptionsElement {
         },
         { once: true },
       ),
-    ).catch((error) => {
-      if (written === this.documentWrites) dispatchPageFailure(this, error, true)
-    })
+    ).catch(reportWhileHeld(this, iframe))
   }
   private fit() {
     const page = this.pageValue

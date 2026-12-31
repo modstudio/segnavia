@@ -4,6 +4,7 @@ import { resolvePageHtml } from '@segnavia/html'
 import { FramePoolTestElement, installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import type { ServeFrame } from './frame-write.ts'
 import { invoke, unconstructed } from './link-follow.test-helper.ts'
+import { createPageRequestState } from './page-request.ts'
 
 const globals = ['HTMLElement', 'ResizeObserver', 'document', 'window']
 const previous = globals.map((name) => ({ name, descriptor: Object.getOwnPropertyDescriptor(globalThis, name) }))
@@ -39,7 +40,7 @@ function shown(element: object, values: object): string[] {
     dispatchEvent: (event: Event) => errors.push(String(Reflect.get(event, 'message'))) > 0,
     ...values,
   }
-  for (const [name, value] of Object.entries(own)) Object.defineProperty(element, name, { value })
+  for (const [name, value] of Object.entries(own)) Object.defineProperty(element, name, { value, writable: true })
   return errors
 }
 
@@ -85,4 +86,28 @@ test.each([
   await Bun.sleep(0)
   expect(errors).toHaveLength(1)
   expect(errors[0]).toContain('second store refused')
+})
+
+test('a cleared page does not report a refused frame it no longer shows', async () => {
+  const { SegnaviaPage } = await import('./page.ts')
+  const refusals: ((reason: Error) => void)[] = []
+  const serveFrame: ServeFrame = () => new Promise((_, reject) => refusals.push(reject))
+  const page = unconstructed(SegnaviaPage.prototype)
+  const errors = shown(page, {
+    serveFrame,
+    documentWrites: 0,
+    loadGeneration: 0,
+    pageRequests: createPageRequestState(),
+    frameHeight: { contentHeight: 0, hasReport: false, ownsElementHeight: false },
+    dataset: {},
+    removeAttribute: () => undefined,
+  })
+  const frame = new FramePoolTestElement('iframe')
+  invoke(page, 'replaceChildren', frame)
+  invoke(page, 'writeDocument', frame, '<p>page</p>', false, false)
+  page.page = null
+  refusals[0]?.(new Error('store refused'))
+  await Bun.sleep(0)
+  expect(refusals).toHaveLength(1)
+  expect(errors).toEqual([])
 })
