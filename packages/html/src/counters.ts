@@ -1,7 +1,17 @@
-import { type Book, type Counters, type Document, formatNumber } from '@segnavia/format'
-import type { Element, Document as Tree } from 'domhandler'
-import { text } from './book/dom.ts'
-import { mapBookSectionsHtml } from './record-as-of.ts'
+import {
+  type Book,
+  bookSections,
+  type Counters,
+  type Document,
+  formatNumber,
+  isBookContents,
+  isPart,
+  isPlacedSection,
+  resolveDirection,
+} from '@segnavia/format'
+import { type Element, isTag, type Document as Tree } from 'domhandler'
+import { element, text } from './book/dom.ts'
+import { bindBookRecordValues, mapBookSectionsHtml } from './record-as-of.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { textStyleClass } from './style-names.ts'
 
@@ -14,7 +24,11 @@ export interface CounterMarker {
 
 function markerValue(node: Element, previous: number): number {
   const start = node.attribs['data-start']
-  if (start === undefined) return previous + 1
+  if (start === undefined) {
+    if (previous === Number.MAX_SAFE_INTEGER)
+      throw new RangeError('Counter exceeds Number.MAX_SAFE_INTEGER. Restart it with data-start to clear this refusal.')
+    return previous + 1
+  }
   const value = Number(start)
   if (!/^\d+$/.test(start) || !Number.isSafeInteger(value) || value < 1) {
     throw new Error('Invalid data-start on a counter marker. Use a positive integer to clear this refusal.')
@@ -22,9 +36,22 @@ function markerValue(node: Element, previous: number): number {
   return value
 }
 
-function fill(node: Element, number: string, style?: string): void {
-  node.children = [text(number)]
-  if (style) node.attribs['class'] = [node.attribs['class'], textStyleClass(style)].filter(Boolean).join(' ')
+const generated = 'data-segnavia-counter-number'
+
+function marker(node: Element): boolean {
+  const child = node.children[0]
+  return !child || (node.children.length === 1 && isTag(child) && child.name === 'bdi' && child.attribs[generated] !== undefined)
+}
+
+type Direction = Pick<Book, 'dir' | 'lang'>
+
+function fill(node: Element, number: string, direction: Direction, style?: string): void {
+  const dir = resolveDirection(direction.dir, direction.lang, number)
+  node.children = [element('bdi', { dir, [generated]: '' }, [text(number)])]
+  if (!style) return
+  const classes = node.attribs['class']?.split(/\s+/) ?? []
+  const name = textStyleClass(style)
+  if (!classes.includes(name)) node.attribs['class'] = [...classes, name].join(' ')
 }
 
 class CounterPass {
@@ -39,11 +66,19 @@ class CounterPass {
   private index = 0
   private readonly counters: Counters
 
-  constructor(counters: Counters) {
+  private readonly direction: Direction
+
+  constructor(counters: Counters, direction: Direction) {
+    this.direction = direction
     this.counters = counters
   }
 
-  section(): void {
+  visit(id: string | undefined, section: boolean): void {
+    if (id) {
+      if (this.ids.has(id)) this.duplicates.add(id)
+      this.ids.add(id)
+    }
+    if (!section) return
     for (const [name, definition] of Object.entries(this.counters)) {
       if (definition.restart === 'section') this.values.delete(name)
     }
@@ -58,7 +93,7 @@ class CounterPass {
     const id = node.attribs['id']
     if (id) this.targets.set(id, number)
     this.markers.push({ ...(id ? { id } : {}), counter, value, text: number })
-    fill(node, number, definition.style)
+    fill(node, number, this.direction, definition.style)
   }
 
   collect(html: string): string {
@@ -68,11 +103,8 @@ class CounterPass {
     let changed = false
     for (const node of elements(tree.children)) {
       const { id, 'data-counter': counter, 'data-ref': ref } = node.attribs
-      if (id) {
-        if (this.ids.has(id)) this.duplicates.add(id)
-        this.ids.add(id)
-      }
-      if (counter !== undefined && node.children.length === 0) {
+      this.visit(id, false)
+      if (counter !== undefined && marker(node)) {
         this.mark(node, counter)
         changed = true
       }
@@ -97,7 +129,7 @@ class CounterPass {
         throw new Error(
           `Number reference ${href ?? ''} has no target. Point it at a counter marker with a unique id to clear this refusal.`,
         )
-      fill(node, number)
+      fill(node, number, this.direction)
     }
   }
 
@@ -107,25 +139,34 @@ class CounterPass {
   }
 }
 
-export function bookCounters(book: Book): { book: Book; markers: CounterMarker[] } {
-  const pass = new CounterPass(book.counters ?? {})
-  const collected = mapBookSectionsHtml(
-    book,
-    (html) => pass.collect(html),
-    () => {
-      pass.section()
-    },
-  )
+function count<T>(source: T, pass: CounterPass, map: (apply: (html: string) => string, collect: boolean) => T): T {
+  map((html) => pass.collect(html), true)
   pass.finish()
-  return {
-    book: pass.markers.length ? mapBookSectionsHtml(collected, (html) => pass.render(html)) : book,
-    markers: pass.markers,
-  }
+  return pass.markers.length ? map((html) => pass.render(html), false) : source
 }
 
-function mapPrinted(document: Document, apply: (html: string) => string, section?: () => void): Document {
+export function bookCounters(book: Book): { book: Book; markers: CounterMarker[] } {
+  const pass = new CounterPass(book.counters ?? {}, book)
+  const records = bookSections(book).some(({ entry }) => 'recordBody' in entry && entry.recordBody !== undefined)
+  const bound = records ? bindBookRecordValues(book) : book
+  const numbered = count(book, pass, (apply, collect) =>
+    mapBookSectionsHtml(
+      bound,
+      apply,
+      collect
+        ? (entry) => {
+            const section = !isPart(entry) && !isBookContents(entry) && !isPlacedSection(entry) && !('record' in entry && entry.record)
+            pass.visit(entry.id, section)
+          }
+        : undefined,
+    ),
+  )
+  return { book: numbered, markers: pass.markers }
+}
+
+function mapPrinted(document: Document, apply: (html: string) => string, pass?: CounterPass): Document {
   const children = document.children.map((node) => {
-    section?.()
+    if (node.type === 'section' || node.type === 'record' || node.type === 'page') pass?.visit(node.id, node.type === 'section')
     const page = (child: typeof node): typeof node => {
       if (child.type === 'flow') return { ...child, html: apply(child.html) }
       if (child.type === 'page' && child.body && 'html' in child.body) {
@@ -133,23 +174,15 @@ function mapPrinted(document: Document, apply: (html: string) => string, section
       }
       return child
     }
-    return node.type === 'section' ? { ...node, children: node.children.map(page) } : page(node)
+    if (node.type === 'section') return { ...node, children: node.children.map(page) }
+    if (node.type === 'record' && node.children) return { ...node, children: node.children.map(page) }
+    return page(node)
   })
   return { ...document, children }
 }
 
 export function printedCounters(document: Document): { document: Document; markers: CounterMarker[] } {
-  const pass = new CounterPass(document.counters ?? {})
-  const collected = mapPrinted(
-    document,
-    (html) => pass.collect(html),
-    () => {
-      pass.section()
-    },
-  )
-  pass.finish()
-  return {
-    document: pass.markers.length ? mapPrinted(collected, (html) => pass.render(html)) : document,
-    markers: pass.markers,
-  }
+  const pass = new CounterPass(document.counters ?? {}, document.settings ?? {})
+  const numbered = count(document, pass, (apply, collect) => mapPrinted(document, apply, collect ? pass : undefined))
+  return { document: numbered, markers: pass.markers }
 }

@@ -3,6 +3,7 @@ import {
   type Book,
   type BookChapterEntry,
   type BookFrontMatterEntry,
+  type BookItem,
   type BookView,
   type Deck,
   isDesignedSection,
@@ -43,15 +44,15 @@ function mapBookItems(
   items: Book['body'],
   applyEntry: (entry: BookEntry) => BookEntry,
   applyPartHtml: BookHtmlMapper,
-  section?: () => void,
+  visit?: (entry: BookItem) => void,
 ): Book['body'] {
   return items.map((entry) => {
-    section?.()
+    visit?.(entry)
     if (!isPart(entry)) return applyEntry(entry)
     return {
       ...entry,
       ...(entry.html === undefined ? {} : { html: applyPartHtml(entry.html) }),
-      children: mapBookItems(entry.children, applyEntry, applyPartHtml, section),
+      children: mapBookItems(entry.children, applyEntry, applyPartHtml, visit),
     }
   })
 }
@@ -60,18 +61,18 @@ function mapBookEntries(
   book: Book,
   applyEntry: (entry: BookEntry) => BookEntry,
   applyPartHtml: BookHtmlMapper = (html) => html,
-  section?: () => void,
+  visit?: (entry: BookItem) => void,
 ): Book {
   return {
     ...book,
-    frontMatter: mapBookItems(book.frontMatter, applyEntry, applyPartHtml, section),
-    body: mapBookItems(book.body, applyEntry, applyPartHtml, section),
-    endMatter: mapBookItems(book.endMatter, applyEntry, applyPartHtml, section),
+    frontMatter: mapBookItems(book.frontMatter, applyEntry, applyPartHtml, visit),
+    body: mapBookItems(book.body, applyEntry, applyPartHtml, visit),
+    endMatter: mapBookItems(book.endMatter, applyEntry, applyPartHtml, visit),
   }
 }
 
-export function mapBookSectionsHtml(book: Book, apply: BookHtmlMapper, section?: () => void): Book {
-  return mapBookEntries(book, (entry) => mapBookEntry(entry, apply), apply, section)
+export function mapBookSectionsHtml(book: Book, apply: BookHtmlMapper, visit?: (entry: BookItem) => void): Book {
+  return mapBookEntries(book, (entry) => mapBookEntry(entry, apply), apply, visit)
 }
 
 /** Maps section, part and template HTML carried by a book through one function. */
