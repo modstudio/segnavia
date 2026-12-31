@@ -118,7 +118,8 @@ Hebrew books and seforim are a first-class use, not a localization. Their conven
 
 ## Security invariants
 
-- Author HTML is always shown in a frame sandboxed without same-origin. A
+- Author HTML is always shown in a frame sandboxed without same-origin; the one
+  exception is a web page document, below. A
   scripted frame adds `allow-forms` under `form-action 'none'` unless the host refuses forms; a refused-script
   frame does not. Under `scripts: 'refuse'` a nonce CSP keeps author scripts
   from running while the bridge still runs. A standalone thumbnail without a
