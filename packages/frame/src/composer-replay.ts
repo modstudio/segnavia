@@ -10,11 +10,8 @@ fail('line-keyed note labels for '+replayLabels.missing.join(', ')+' could not b
 planFolios=config.plan;fillPageReferences(config.plan.pages);${labels}
 input=measureInput();var replayContinuation=measurementContinuation(input,config.plan.pages.length);
 if(replayContinuation)return replayContinuation===true?undefined:replayContinuation;
-var replayed=config.sliceName?replayPlanSlice(input,config.plan,config.only):replayPlan(input,config.plan,config.numbering);
-if(!replayed.ok){
-var refusal=config.sliceName?'The '+config.sliceName+" chunk's plan "+replayed.refusal:replayed.refusal;
-fail(refusal);return;
-}
+var replayed=replayPlan(input,config.plan,config.numbering);
+if(!replayed.ok){fail(replayed.refusal);return;}
 plan=replayed.plan;planFolios=plan;
 }`
 }

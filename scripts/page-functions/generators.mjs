@@ -103,6 +103,7 @@ const WITH_ARGUMENTS = [
   ['frame/dist/font-load.js', 'declaredFontLoadExpression', () => [['declarations']]],
   ['frame/dist/layout-runtime.js', 'layoutRuntimeScript', () => [[layoutScripts]]],
   ['frame/dist/layout-runtime.js', 'layoutReadyBridgeScript', () => [[{ layoutScripts }]]],
+  ['render/dist/overflow-measure.js', 'overflowMeasurementScript', () => [[400]]],
 ]
 
 export const GENERATORS = [...PLAIN.map(([file, name]) => [file, name, () => [[]]]), ...WITH_ARGUMENTS]

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { BookItem, Plan, PlanPage } from '@segnavia/format'
-import { bookPdfChunks, offsetChunkDestinations } from './book-pdf-chunks.ts'
+import { bookPdfChunks, chunkPapers, offsetChunkDestinations } from './book-pdf-chunks.ts'
 
 const page = (flow: string, sequence: 'front' | 'body', blank = false) =>
   PlanPage.parse({
@@ -73,7 +73,13 @@ test('keeps a body without top-level Parts as one chunk and offsets destination 
   expect(
     offsetChunkDestinations([
       { first: 1, destinations: new Map([['a', { page: 1, x: 2, y: 3 }]]) },
-      { first: 4, destinations: new Map([['b', { page: 2, x: 5, y: 6 }]]) },
+      {
+        first: 4,
+        destinations: new Map([
+          ['a', { page: 1, x: 9, y: 9 }],
+          ['b', { page: 2, x: 5, y: 6 }],
+        ]),
+      },
     ]),
   ).toEqual(
     new Map([
@@ -112,4 +118,20 @@ test("refuses chunk coverage that does not equal the plan's pages", () => {
   expect(() =>
     bookPdfChunks(book, plan([page('title', 'front'), page('one', 'body'), page('three', 'body'), page('two', 'body')])),
   ).toThrow("The Book's 3 chunks cover 5 of 4 planned pages; compute a new plan or remove chunks to clear this refusal.")
+})
+
+test('gives each chunk its own composed papers, covering every paper once', () => {
+  const book = { frontMatter: [item('title')], body: [part('one', []), part('two', [])], endMatter: [] }
+  const chunks = bookPdfChunks(book, plan([page('title', 'front'), page('one', 'body'), page('one', 'body'), page('two', 'body')]))
+  expect(chunks.map((chunk) => chunkPapers(chunk, { composed: 4, planned: 4 }))).toEqual([
+    { start: 0, end: 1 },
+    { start: 1, end: 3 },
+    { start: 3, end: 4 },
+  ])
+})
+
+test('refuses composed papers that do not number the planned pages', () => {
+  expect(() => chunkPapers({ first: 1, last: 2 }, { composed: 5, planned: 4 })).toThrow(
+    'The composed Book has 5 papers where the plan names 4 pages; keep every composed page in the Book or remove chunks to clear this refusal.',
+  )
 })

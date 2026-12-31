@@ -51,21 +51,9 @@ export interface PaginatedDocumentOptions extends FrameCarriedOptions {
   progress?: boolean | undefined
   progressCallback?: string | undefined
   only?: PageSelection | undefined
-  sliceName?: string | undefined
-  pageTargets?: Readonly<Record<string, { page: number; division: 'frontMatter' | 'body' }>> | undefined
-  flowPixelPhases?: Readonly<Record<string, number>> | undefined
 }
 
 type FlowDocumentOptions = Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css'> & FrameCarriedOptions
-
-function savedPlanConfig(options: PaginatedDocumentOptions): object {
-  return {
-    ...(options.plan === undefined ? {} : { plan: options.plan }),
-    ...(options.sliceName === undefined ? {} : { sliceName: options.sliceName }),
-    ...(options.pageTargets === undefined ? {} : { pageTargets: options.pageTargets }),
-    ...(options.flowPixelPhases === undefined ? {} : { flowPixelPhases: options.flowPixelPhases }),
-  }
-}
 
 export function paginatedViewDocument(view: BookView, pagination: BookViewPagination, options: PaginatedDocumentOptions): string {
   return buildPaginatedViewDocument(view, pagination, options).html
@@ -145,7 +133,7 @@ export function buildPaginatedViewDocument(
     ...(options.screen ? { presentation: { ...options.screen, reportPlace: true } } : {}),
     progress,
     overflowRefusal: regionOverflowRefusalEnabled(options.profile),
-    ...savedPlanConfig(options),
+    ...(options.plan === undefined ? {} : { plan: options.plan }),
     ...(options.breaks === undefined ? {} : { breaks: options.breaks }),
   }
   const json = JSON.stringify(config).replace(/</g, '\\u003c')

@@ -127,9 +127,7 @@ var alignWindowPhases=function(){
     var flowId=view.getAttribute('data-flow')||'';
     var flow=document.querySelector('[data-segnavia-galley-source] [data-segnavia-flow="'+flowId+'"]');
     if(!flow)continue;
-    var planned=config.flowPixelPhases&&Object.hasOwn(config.flowPixelPhases,flowId)
-      ?config.flowPixelPhases[flowId]:undefined;
-    var source=(planned===undefined?flow.getBoundingClientRect().top:planned)+Number(view.getAttribute('data-start'));
+    var source=flow.getBoundingClientRect().top+Number(view.getAttribute('data-start'));
     var placed=view.getBoundingClientRect().top;
     view.style.insetBlockStart=(parseFloat(view.style.insetBlockStart)+pixelPhaseOffset(source,placed))+'px';
     var clone=view.firstElementChild;

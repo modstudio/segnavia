@@ -216,11 +216,13 @@ export function enforceDeckLimits(deck: Deck, limits: Limits | undefined): void 
   if (exceeded.length > 0) throw new RenderLimitError(exceeded as [(typeof exceeded)[number], ...typeof exceeded])
 }
 
-export const assetSetup = (options: RenderOptions): Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget' | 'limits'> => ({
-  origins: options.origins,
-  assets: options.assets,
-  assetBudget: options.assetBudget,
-  limits: options.limits,
+type AssetSetup = Pick<RenderOptions, 'origins' | 'assets' | 'assetBudget' | 'limits'>
+
+export const assetSetup = (options: { [Field in keyof AssetSetup]?: AssetSetup[Field] | undefined }): AssetSetup => ({
+  ...(options.origins === undefined ? {} : { origins: options.origins }),
+  ...(options.assets === undefined ? {} : { assets: options.assets }),
+  ...(options.assetBudget === undefined ? {} : { assetBudget: options.assetBudget }),
+  ...(options.limits === undefined ? {} : { limits: options.limits }),
 })
 
 export interface ImageOptions extends RenderOptions {

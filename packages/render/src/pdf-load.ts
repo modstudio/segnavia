@@ -29,14 +29,16 @@ function nextObject(bytes: Buffer, from: number): { body: number; number: number
 }
 
 function streamStart(bytes: Buffer, from: number, end: number): number | undefined {
-  let marker = bytes.indexOf('stream', from, 'latin1')
-  while (marker !== -1 && marker < end) {
+  // A search of the whole file would reread it to the next stream for every object that holds none.
+  const object = bytes.subarray(0, end)
+  let marker = object.indexOf('stream', from, 'latin1')
+  while (marker !== -1) {
     const before = bytes[marker - 1]
     const after = bytes[marker + 6]
     const delimited = before !== undefined && (before === 0x20 || before === 0x0a || before === 0x0d || before === 0x09)
     if (delimited && after === 0x0a) return marker + 7
     if (delimited && after === 0x0d && bytes[marker + 7] === 0x0a) return marker + 8
-    marker = bytes.indexOf('stream', marker + 6, 'latin1')
+    marker = object.indexOf('stream', marker + 6, 'latin1')
   }
   return undefined
 }

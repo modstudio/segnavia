@@ -1,18 +1,20 @@
 import type { Book, BookTemplate } from '@segnavia/format'
 import { elements, parse } from '../sanitize.ts'
 import { styleSetAttribute } from '../style-names.ts'
-import { continuingFlowRoots } from './book-continue.ts'
 import { type BuiltSection, flowAttribs } from './book-held.ts'
 import { removeAuthoredContentsPageReferenceMarkers } from './book-page-reference.ts'
 import { element } from './dom.ts'
 
-export function selectedFlowRoots(sections: BuiltSection[], flowIds?: ReadonlySet<string>): BuiltSection[] {
-  return continuingFlowRoots(sections).filter(
-    (section) => flowIds === undefined || flowIds.has(section.node.attribs['data-segnavia-flow'] ?? ''),
-  )
+/** Builds the galley the composer measures: every template holder, then each root section, then the notes. */
+export function bookGalleys(book: Book, sections: BuiltSection[], notes: ReturnType<typeof element>[]): ReturnType<typeof element> {
+  return element('div', { 'data-segnavia-galleys': '' }, [
+    ...galleyTemplates(book, sections),
+    ...sections.map((section) => section.node),
+    ...notes,
+  ])
 }
 
-export function galleyTemplates(book: Book, sections: BuiltSection[]): ReturnType<typeof element>[] {
+function galleyTemplates(book: Book, sections: BuiltSection[]): ReturnType<typeof element>[] {
   const templates = book.templates.map((template) => ({ ...template, parentRules: template.parentRules ?? book.parentRules }))
   const holders = templateHolders(templates, sections)
   removeAuthoredContentsPageReferenceMarkers(holders)

@@ -7,7 +7,11 @@ export const INK_CENTERED_ATTRIBUTE = 'data-segnavia-ink-centered'
 
 /** Whether a document, or one it carries in a `srcdoc`, marks a line to centre by its ink. */
 export function documentMarksInkCenter(html: string): boolean {
-  return /\sdata-path-align\s*=\s*(?:"|'|&quot;|&#39;)?ink-center(?![\w-])/i.test(html)
+  // The pattern opens on the attribute's name, which the engine finds quickly in megabytes of inline fonts.
+  for (const match of html.matchAll(/data-path-align\s*=\s*(?:"|'|&quot;|&#39;)?ink-center(?![\w-])/gi)) {
+    if (/\s/.test(html.charAt(match.index - 1))) return true
+  }
+  return false
 }
 
 /** Whether filled HTML asks the bridge to fit a slot's overflow or to centre a line by its ink. */

@@ -84,12 +84,24 @@ function pageText(file: string): string[] {
     .map((text) => text.replace(/\s+/g, ' ').trim())
 }
 
+/** Every page's words with their boxes, as `pdftotext -bbox` writes them. */
+function pageBoxMarkup(file: string): string[] {
+  return execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('<page ')
+    .slice(1)
+}
+
+/** The word boxes alone, so two prints compare by position as well as by text. */
+function pageWordBoxes(file: string): string[] {
+  return pageBoxMarkup(file).map((page) => (page.match(/<word .*?<\/word>/g) ?? []).join('\n'))
+}
+
 function partOpenerPages(pages: string[]): number[] {
   return PARTS.map((part) => pages.findIndex((text) => text.includes(`Part ${String(part)}`) && !text.includes('Contents')))
 }
 
 function partHeadingCenters(file: string, openers: number[]): number[] {
-  const pages = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' }).split('<page ').slice(1)
+  const pages = pageBoxMarkup(file)
   return openers.flatMap((opener) => {
     const word = /<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="([^"]+)">Part<\/word>/.exec(pages[opener] ?? '')
     return word ? [(Number(word[1]) + Number(word[2])) / 2] : []
@@ -97,7 +109,7 @@ function partHeadingCenters(file: string, openers: number[]): number[] {
 }
 
 function continuationTops(file: string, openers: number[]): number[] {
-  const pages = execFileSync('pdftotext', ['-bbox', file, '-'], { encoding: 'utf8' }).split('<page ').slice(1)
+  const pages = pageBoxMarkup(file)
   return openers.flatMap((opener, index) => {
     const marker = `PART-CONTINUATION-${String(PARTS[index])}`
     const word = new RegExp(`<word xMin="[^"]+" yMin="([^"]+)" xMax="[^"]+" yMax="[^"]+">${marker}</word>`).exec(pages[opener + 1] ?? '')
@@ -247,6 +259,16 @@ function structureFacts(document: PDFDocument): StructureFacts {
   return { elements, annotationParents, pageElements, missingPageParents }
 }
 
+function verifyWordBoxes(check: Check, singleFile: string, chunkedFile: string): void {
+  const singleBoxes = pageWordBoxes(singleFile)
+  const chunkedBoxes = pageWordBoxes(chunkedFile)
+  check(
+    'chunked Book words stand where one print sets them',
+    singleBoxes.some((page) => page !== '') && same(chunkedBoxes, singleBoxes),
+    firstTextDifference(singleBoxes, chunkedBoxes),
+  )
+}
+
 export async function verifyBookPdfChunks(renderer: Renderer, work: string, check: Check): Promise<void> {
   const book = fixture()
   const singleBytes = await renderer.bookPdf(book, { effects: false })
@@ -278,6 +300,7 @@ export async function verifyBookPdfChunks(renderer: Renderer, work: string, chec
     same(chunkedText, singleText) && chunkedText.join(' ').includes('See the last topic on page'),
     firstTextDifference(singleText, chunkedText),
   )
+  verifyWordBoxes(check, singleFile, chunkedFile)
   const singleDestinations = annotationDestinations(single)
   const chunkedDestinations = annotationDestinations(chunked)
   check(

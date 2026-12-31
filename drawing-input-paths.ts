@@ -193,6 +193,7 @@ export const DRAWING_INPUTS = [
   'packages/render/src/options.ts',
   'packages/render/src/output-date.ts',
   'packages/render/src/overflow-containment.ts',
+  'packages/render/src/overflow-measure.ts',
   'packages/render/src/overflow.ts',
   'packages/render/src/page-as-of.ts',
   'packages/render/src/page-document.ts',

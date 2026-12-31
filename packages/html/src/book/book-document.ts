@@ -21,9 +21,10 @@ import { bookCounters } from '../counters.ts'
 import { parse, serialize } from '../sanitize.ts'
 import { chapterSection } from './book-chapter-section.ts'
 import { addContents } from './book-contents.ts'
+import { continuingFlowRoots } from './book-continue.ts'
 import { notesGalleys, targetLinks, variableSetPoints, withBlankPages } from './book-document-nodes.ts'
 import { bookDocumentCss, bookFlowPageGeometry, columnIssues, markBlockPositions, resolveBookBuild } from './book-flow.ts'
-import { galleyTemplates, selectedFlowRoots } from './book-flow-selection.ts'
+import { bookGalleys } from './book-galley-templates.ts'
 import {
   authoredSection,
   authoredSectionAttributeIssues,
@@ -397,13 +398,10 @@ export function bookDocument(source: Book, options: BookDocumentOptions = {}): B
   const visible = sections.filter((section) => options.part === undefined || bookPrintPart(section.info.division) === options.part)
   const setPointsBySection = variableSetPoints(sections, options.targets === true)
   const setPoints = visible.flatMap((section) => setPointsBySection.get(section) ?? [])
-  const visibleRoots = selectedFlowRoots(visible, options.flowIds)
-  const holders = requestedBuild === 'galley' ? galleyTemplates(book, visibleRoots) : []
+  const visibleRoots = continuingFlowRoots(visible)
   const document = parse('')
   const content =
-    requestedBuild === 'galley'
-      ? [element('div', { 'data-segnavia-galleys': '' }, [...holders, ...visibleRoots.map((section) => section.node), ...noteGalleys])]
-      : withBlankPages(visibleRoots, options.blankBefore)
+    requestedBuild === 'galley' ? [bookGalleys(book, visibleRoots, noteGalleys)] : withBlankPages(visibleRoots, options.blankBefore)
   document.children = [
     element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
     ...(options.targets ? [targetLinks(visible)] : []),
