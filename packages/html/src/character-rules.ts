@@ -13,7 +13,7 @@ function wordRange(value: string, cursor: number, limit: number) {
   let first: number | undefined
   let end = cursor
   let count = 0
-  for (const word of value.slice(cursor).matchAll(/[^\s​]+/gu)) {
+  for (const word of value.slice(cursor).matchAll(/[^\s\u200b]+/gu)) {
     if (!/[\p{L}\p{N}]/u.test(word[0])) continue
     first ??= cursor + word.index
     end = cursor + word.index + word[0].length
