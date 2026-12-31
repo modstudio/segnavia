@@ -331,7 +331,11 @@ function decorateParagraph(node: Element, styles: Map<string, TextStyle>, source
     if (dir) wrapper.attribs['dir'] = dir
     replace(node, wrapper)
     const rule = (edge: 'start' | 'end', value: TextStyle['ruleAbove']) =>
-      element('div', { 'aria-hidden': 'true', style: `position:relative;z-index:1;${ruleStyle(edge, value)}` })
+      element('div', {
+        'data-segnavia-paragraph-rule': edge,
+        'aria-hidden': 'true',
+        style: `position:relative;z-index:1;${ruleStyle(edge, value)}`,
+      })
     if (ruleAbove) wrapper.children.push(rule('start', ruleAbove))
     wrapper.children.push(node)
     if (ruleBelow) wrapper.children.push(rule('end', ruleBelow))

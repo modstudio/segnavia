@@ -388,3 +388,23 @@ test('a figure with an in-flow table uses the table row bands', () => {
     globalThis.getComputedStyle = original
   }
 })
+
+test('paragraph rules reserve no independent line at either edge', () => {
+  const rule = (top: number) =>
+    Object.assign(nestedMeasuredElement('div', [], { box: { top, bottom: top + 5, height: 5 } }), {
+      hasAttribute: (name: string) => name === 'data-segnavia-paragraph-rule',
+    })
+  const paragraph = nestedMeasuredElement('p', [
+    {
+      rects: [
+        { top: 10, bottom: 20 },
+        { top: 20, bottom: 30 },
+      ],
+    },
+  ])
+  const wrapper = nestedMeasuredElement('div', [rule(5), paragraph, rule(30)])
+  expect(withComputedStyle(blockComputedStyle, () => measureNested(wrapper))).toEqual([
+    { top: 10, bottom: 20 },
+    { top: 20, bottom: 30 },
+  ])
+})

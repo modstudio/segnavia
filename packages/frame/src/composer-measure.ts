@@ -89,6 +89,13 @@ export function decorationBoxTop(candidate: Element, top: number, origin: number
   return getComputedStyle(table ?? candidate).borderCollapse === 'collapse' ? top - origin + borderTop + 0.5 : top - origin
 }
 
+// A paragraph rule paints the outer edge of its wrapper. Measure that
+// edge against the wrapper's lines, never as a separate breakable line.
+export function decorationRect(candidate: Element): DOMRect {
+  const wrapper = candidate.closest?.('[data-segnavia-paragraph-rule]')?.parentElement
+  return (wrapper ?? candidate).getBoundingClientRect()
+}
+
 export function measuredDecorationBoxes(element: Element, origin: number, elementStyle: CSSStyleDeclaration): MeasuredDecorationBox[] {
   const boxes: MeasuredDecorationBox[] = []
   const candidates = [element, ...element.querySelectorAll('*')]
@@ -109,7 +116,7 @@ export function measuredDecorationBoxes(element: Element, origin: number, elemen
         `The computed box-shadow ${JSON.stringify(shown)} could not be read as a color followed by three or four pixel lengths; removing or simplifying that element's box-shadow clears this refusal.`,
       )
     }
-    const rect = candidate.getBoundingClientRect()
+    const rect = decorationRect(candidate)
     const borderTop = Number.parseFloat(style.borderBlockStartWidth) || 0
     boxes.push({
       top: decorationBoxTop(candidate, rect.top, origin, borderTop),
@@ -264,7 +271,9 @@ export function childLineBoxes(element: Element, origin: number, range: Range): 
     const childElement = 'tagName' in child ? (child as Element) : undefined
     if (!childElement || !recursiveLineBoxChild(childElement)) continue
     addRange(index)
-    groups.push(...linesWithChildContentBox(measureLineBoxes(childElement, origin, range), childElement, origin))
+    if (!childElement.hasAttribute?.('data-segnavia-paragraph-rule')) {
+      groups.push(...linesWithChildContentBox(measureLineBoxes(childElement, origin, range), childElement, origin))
+    }
     rangeStart = index + 1
   }
   addRange(children.length)
