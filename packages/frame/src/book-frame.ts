@@ -8,10 +8,10 @@ import {
   type Scripts,
 } from '@segnavia/format'
 import { applyLanguageStyles } from '@segnavia/html'
-import { flowAlignmentScript } from './composer-aligned-lines.ts'
 import type { BookLayout } from './book-presentation.ts'
 import { buildFlowViewDocument, buildPaginatedViewDocument } from './book-view-document.ts'
 import { buildFrameDocument, frameStyleSheets, newNonce } from './bridge.ts'
+import { flowAlignmentScript } from './composer-aligned-lines.ts'
 import { bookLabel } from './labels.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 

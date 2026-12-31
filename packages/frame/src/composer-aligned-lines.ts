@@ -1,8 +1,8 @@
-import { TEXT_STYLE_PROPERTIES, resolveDirection, textDirection } from '@segnavia/format'
+import { resolveDirection, TEXT_STYLE_PROPERTIES, textDirection } from '@segnavia/format'
 import { embedFunction } from '@segnavia/html'
-import { composerFailureHandlers } from './composition-failure.ts'
 import { logicalExtent, verticalWritingMode } from './composer-axis-policy.ts'
 import { contentInlineSize } from './composer-paragraph-box.ts'
+import { composerFailureHandlers } from './composition-failure.ts'
 
 /** Redistribute only the space left after each narrower column takes its natural width. */
 export function alignedWidths(natural: readonly number[], available: number): number[] {

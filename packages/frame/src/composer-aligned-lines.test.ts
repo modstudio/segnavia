@@ -76,7 +76,7 @@ test('the embedded layout skips hidden rows, remeasures revealed rows and refuse
   align()
   expect(first.style.gridTemplateColumns).toBe('50px 30px')
   gap = 100
-  expect(() => align()).toThrow(/pieceGap of 100px.*width of 100px/)
+  expect(align).toThrow(/pieceGap of 100px.*width of 100px/)
 })
 
 function isScriptRuntime(value: unknown): value is { runInNewContext(script: string, scope: object): unknown } {
