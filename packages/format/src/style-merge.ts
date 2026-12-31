@@ -1,3 +1,4 @@
+import type { ColorPair } from './color-pair.ts'
 import type { DocumentShapeValue } from './document.ts'
 import type { FontManifest } from './fonts.ts'
 import { languageConflict } from './language-script.ts'
@@ -29,6 +30,7 @@ export interface MergedStyleSheet {
     colors: Record<string, OriginEntry<HexColor>>
     dimensions: Record<string, OriginEntry<Dimension>>
     fontFamilies: Record<string, OriginEntry<string[]>>
+    colorPairs?: OriginEntry<ColorPair>[]
   }
   textStyles: Record<string, OriginEntry<TextStyle>>
   pageGeometries: Record<string, OriginEntry<PageGeometry>>
@@ -48,6 +50,17 @@ function mergeRecord<T>(brand: Record<string, T> = {}, document: Record<string, 
     ...Object.fromEntries(Object.entries(brand).map(([key, value]) => [key, { origin: 'brand' as const, value }])),
     ...Object.fromEntries(Object.entries(document).map(([key, value]) => [key, { origin: 'document' as const, value }])),
   }
+}
+
+function mergeColorPairs(brand: readonly ColorPair[] = [], document: readonly ColorPair[] = []): OriginEntry<ColorPair>[] {
+  const merged: OriginEntry<ColorPair>[] = []
+  const add = (origin: StyleOrigin, pair: ColorPair) => {
+    const repeated = merged.some(({ value }) => value.text === pair.text && value.background === pair.background)
+    if (!repeated) merged.push({ origin, value: pair })
+  }
+  for (const pair of brand) add('brand', pair)
+  for (const pair of document) add('document', pair)
+  return merged
 }
 
 function motifRecord(motifs: readonly Motif[] | undefined): Record<string, Motif> {
@@ -116,6 +129,22 @@ function validateTokens(sheet: MergedStyleSheet, path: string, values: object): 
     if (!('tokenGroup' in fact)) continue
     const invalid = validateToken(sheet, `${path}.${property}`, Reflect.get(values, property), fact.tokenGroup)
     if (invalid) return invalid
+  }
+  return undefined
+}
+
+/** Checks an authored list, so a refusal's index is the one its author wrote. */
+function validateColorPairs(sheet: MergedStyleSheet, origin: StyleOrigin, pairs: readonly ColorPair[] = []) {
+  for (const [index, pair] of pairs.entries()) {
+    for (const side of ['text', 'background'] as const) {
+      const name = pair[side]
+      if (Object.hasOwn(sheet.tokens.colors, name)) continue
+      return refusal(
+        `tokens.colorPairs.${String(index)}.${side}`,
+        `${JSON.stringify(name)}, named by the ${origin}, is unknown in tokens.colors`,
+        `add tokens.colors.${name} or remove the pair`,
+      )
+    }
   }
   return undefined
 }
@@ -210,12 +239,14 @@ function validateStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult | undef
 
 export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleSheet): MergeStyleSheetsResult {
   const logo = brandLogo(document, brand)
+  const colorPairs = mergeColorPairs(brand?.tokens?.colorPairs, document.tokens?.colorPairs)
   const sheet: MergedStyleSheet = {
     ...(logo === undefined ? {} : { logo }),
     tokens: {
       colors: mergeRecord(brand?.tokens?.colors, document.tokens?.colors),
       dimensions: mergeRecord(brand?.tokens?.dimensions, document.tokens?.dimensions),
       fontFamilies: mergeRecord(brand?.tokens?.fontFamilies, document.tokens?.fontFamilies),
+      ...(colorPairs.length === 0 ? {} : { colorPairs }),
     },
     textStyles: mergeRecord(brand?.textStyles, document.textStyles),
     pageGeometries: mergeRecord(brand?.pageGeometries, document.pageGeometries),
@@ -226,7 +257,11 @@ export function mergeStyleSheets(brand: StyleSheet | undefined, document: StyleS
       ...(document.css === undefined ? {} : { document: document.css }),
     },
   }
-  return validateMergedStyles(sheet)
+  return (
+    validateColorPairs(sheet, 'brand', brand?.tokens?.colorPairs) ??
+    validateColorPairs(sheet, 'document', document.tokens?.colorPairs) ??
+    validateMergedStyles(sheet)
+  )
 }
 
 export function validateMergedStyles(sheet: MergedStyleSheet): MergeStyleSheetsResult {

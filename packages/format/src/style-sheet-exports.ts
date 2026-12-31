@@ -1,3 +1,5 @@
+export { type ColorPairContrast, colorPairContrast } from './color-contrast.ts'
+export { ColorPair } from './color-pair.ts'
 export { scriptDirection, scriptMatcher, scriptOfLanguage } from './language-script.ts'
 export {
   Brand,

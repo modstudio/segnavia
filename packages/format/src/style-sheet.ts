@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { closedObject } from './closed-object.ts'
+import { ColorPair } from './color-pair.ts'
 import { FontManifest } from './fonts.ts'
 import { languageConflict } from './language-script.ts'
 import { RequiredLogicalMargin } from './margins.ts'
@@ -302,6 +303,7 @@ export const StyleSheet = closedObject({
     colors: NamedRecord(HexColor).optional(),
     dimensions: NamedRecord(Dimension).optional(),
     fontFamilies: NamedRecord(z.array(z.string().min(1)).min(1)).optional(),
+    colorPairs: z.array(ColorPair).optional(),
   }).optional(),
   textStyles: NamedRecord(TextStyle).optional(),
   pageGeometries: NamedRecord(PageGeometry).optional(),
