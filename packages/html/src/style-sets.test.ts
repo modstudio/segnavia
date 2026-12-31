@@ -67,6 +67,31 @@ function compiledCss() {
   return compiled.sheets.join('')
 }
 
+function stanzaCss() {
+  const result = compileStyleSheet({
+    document: StyleSheet.parse({
+      textStyles: {
+        base: { kind: 'paragraph', keepTogether: true },
+        stanza: { kind: 'paragraph', basedOn: 'base', keepWithNext: true },
+      },
+    }),
+    styleSets: StyleSets.parse({ loose: { base: { keepTogether: false } } }),
+  })
+  if (!result.ok) throw new Error(result.refusal)
+  return result.sheets.join('')
+}
+
+test('a style set can turn off an inherited paragraph keep', () => {
+  const css = stanzaCss()
+  expect(css).toContain(
+    '.segnavia-style-stanza:where(:not([data-segnavia-style-set],[data-segnavia-style-set] *))' +
+      '{--segnavia-keep-with:next;break-inside:avoid}',
+  )
+  expect(css).toContain(
+    '.segnavia-style-stanza:where([data-segnavia-style-set="loose"],[data-segnavia-style-set="loose"] *)' + '{--segnavia-keep-with:next}',
+  )
+})
+
 test('the compiler scopes inherited properties and leaves the base style outside the sets', () => {
   const css = compiledCss()
   expect(css).toContain(

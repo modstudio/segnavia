@@ -60,6 +60,8 @@ something else.
 | **Flow** | A host's scripted path through its app, in named steps, taking shots. |
 | **Host** | An app that uses the library, through the seams the library declares. |
 | **Frame** | The sandboxed iframe that shows a page's or a slide's HTML. |
+| **Web page document** | A page built as a complete HTML document that a host serves at its own public address, with a head, no frame and no scripts. Its policy header keeps it sandboxed. |
+| **Sharing image** | The picture a link preview shows for a web page document, with its alternative text. |
 | **Controller** | `DeckController`: the headless deck. It holds slide and deck time, playing state, word, annotations, progress, direction, playback mode, mute and caption visibility, and answers keys. It renders nothing. |
 | **Stage** | `<segnavia-stage>`: shows the controller's current slide, scaled to fit, and brings no appearance of its own. |
 | **Paper** | `<segnavia-paper>`: shows one paper of imposed pages, scaled to fit, and brings no appearance of its own. |

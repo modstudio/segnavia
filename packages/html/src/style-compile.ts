@@ -78,6 +78,7 @@ function tokensCss(sheet: MergedStyleSheet, origin: StyleOrigin): string {
 
 function styleValue(property: keyof typeof TEXT_STYLE_PROPERTIES, value: unknown): string | undefined {
   if (property === 'keepWithNext') return value === true ? 'next' : undefined
+  if (property === 'keepTogether') return value === true ? 'avoid' : undefined
   if (property === 'wordSpacing') return serializeWordSpacing(value as NonNullable<TextStyle['wordSpacing']>)
   if (typeof value === 'object' && value !== null && 'token' in value) {
     const fact = TEXT_STYLE_PROPERTIES[property]
