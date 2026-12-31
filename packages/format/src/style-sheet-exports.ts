@@ -1,18 +1,18 @@
+export { type BrandLogo, DATA_IMAGE_MEDIA_TYPES, type LogoVersion } from './brand-logo.ts'
+export { type ColorPairContrast, colorPairContrast } from './color-contrast.ts'
+export { ColorPair } from './color-pair.ts'
 export { scriptDirection, scriptMatcher, scriptOfLanguage } from './language-script.ts'
 export {
   Brand,
-  type BrandLogo,
   COMPOSER_CUSTOM_PROPERTY,
   COMPOSER_VALUES,
   type CompositionCustomProperties,
-  DATA_IMAGE_MEDIA_TYPES,
   Dimension,
   flattenTextStyle,
   HexColor,
   HYPHENATE_CUSTOM_PROPERTY,
   isPaddingSides,
   KEEP_WITH_CUSTOM_PROPERTY,
-  type LogoVersion,
   MAX_BASED_ON_LINKS,
   PADDING_CSS_PROPERTIES,
   PADDING_SIDES,

@@ -3148,11 +3148,27 @@ naming the token. `importDesignTokens` flattens group paths with `-`, resolves
 unknown `$type` or a non-sRGB color space, naming the token path. Other
 `$extensions` are not kept on token import. `exportDesignTokens(tokens, { logo })`
 writes the logo under the root `$extensions["org.segnavia"].logo`, and
-`importBrandLogo` reads and revalidates it independently; `importDesignTokens`
-remains tokens-only. Text styles, page geometries, motifs, fonts and free CSS are
+`importBrandLogo` reads and revalidates it independently. Color pairs travel
+beside it as `colorPairs`, which `importDesignTokens` reads and validates.
+Text styles, page geometries, motifs, fonts and free CSS are
 not exchanged. `brandSpecimen(brand, { lang })` returns a continuous book that
-shows a brand's logo and named versions, colors, font families and text styles in
-Latin and Hebrew samples. The compiler produces one sheet in cascade-layer order:
+shows a brand's logo and named versions, colors, color pairs, font families and
+text styles in Latin and Hebrew samples.
+
+`tokens.colorPairs` lists which text color is read on which background, each a
+`{ text, background }` of color token names. The host chooses the pairs; none is
+inferred from a name. `mergeStyleSheets` keeps the brand's pairs and then the
+document's, with an exact repeat once, and refuses a pair naming a color absent
+from the merged colors. A sheet parsed alone may name an unknown color, because
+a document may name a brand's. Pairs write no CSS. `colorPairContrast(tokens)`
+returns each pair's WCAG 2.2 SC 1.4.3 `ratio`, unrounded, with `body` true from
+4.5 and `large` true from 3. Translucent text is composited on its background in
+sRGB first. A translucent background leaves all three null, since the color
+behind it is unknown. A low ratio is reported and never refuses a brand. The
+specimen draws each pair as text on its background and shows the ratio rounded
+down, so a failing ratio never reads as the threshold.
+
+The compiler produces one sheet in cascade-layer order:
 `segnavia.base`, `segnavia.brand`, `segnavia.document`, then
 `segnavia.author`. Tokens become `--segnavia-*` custom properties and named
 styles become classes.
