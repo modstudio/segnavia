@@ -1,24 +1,27 @@
 import type { OriginApproval, PageWidths } from '@segnavia/format'
+import type { LinkPolicy } from '@segnavia/html'
 import { type AsOfElementProperties, defineAsOfPropertyAccessors } from './as-of-element.ts'
 import { BoardDocumentElement } from './board-document-element.ts'
 import type { AssetPlacementsOptions as PlacementsOptions } from './board-policy.ts'
 import type { FormsOption } from './bridge.ts'
+import { defineFollowLinksProperty } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
 import type { MotifsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { parsePageWidths, samePageWidths } from './page-widths.ts'
 
 export interface BoardFrameInputs {
-  motifs?: MotifsOptions
-  fonts?: FontsOptions
-  placements?: PlacementsOptions
-  pageWidths?: PageWidths
+  motifs?: MotifsOptions | undefined
+  fonts?: FontsOptions | undefined
+  placements?: PlacementsOptions | undefined
+  pageWidths?: PageWidths | undefined
   origins: readonly OriginApproval[]
-  anchors?: AsOfElementProperties['anchors']
-  asOf?: AsOfElementProperties['asOf']
-  moment?: AsOfElementProperties['moment']
-  forms?: FormsOption
-  serveFrame?: ServeFrame
+  anchors?: AsOfElementProperties['anchors'] | undefined
+  asOf?: AsOfElementProperties['asOf'] | undefined
+  moment?: AsOfElementProperties['moment'] | undefined
+  forms?: FormsOption | undefined
+  serveFrame?: ServeFrame | undefined
+  followLinks?: LinkPolicy | undefined
 }
 
 export interface FrameInputsTarget {
@@ -30,10 +33,11 @@ export interface FrameInputsTarget {
   anchors: AsOfElementProperties['anchors']
   asOf: AsOfElementProperties['asOf']
   moment: AsOfElementProperties['moment']
-  forms?: FormsOption
-  serveFrame?: ServeFrame
+  forms?: FormsOption | undefined
+  serveFrame?: ServeFrame | undefined
 }
 
+// `followLinks` is absent because covers and thumbnails, which take these inputs too, never report a link.
 export function applyFrameInputs(target: FrameInputsTarget, inputs: BoardFrameInputs): void {
   target.motifs = inputs.motifs
   target.fonts = inputs.fonts
@@ -50,10 +54,15 @@ export function applyFrameInputs(target: FrameInputsTarget, inputs: BoardFrameIn
 export abstract class BoardFrameInputsElement extends BoardDocumentElement {
   static {
     defineAsOfPropertyAccessors(BoardFrameInputsElement.prototype)
+    defineFollowLinksProperty(BoardFrameInputsElement.prototype, (board) => {
+      board.frameInputs = { ...board.frameInputs, followLinks: board.followLinks }
+      board.frameInputsChanged()
+    })
   }
   declare anchors: AsOfElementProperties['anchors']
   declare asOf: AsOfElementProperties['asOf']
   declare moment: AsOfElementProperties['moment']
+  declare followLinks: LinkPolicy | undefined
   protected frameInputs: BoardFrameInputs = { origins: [] }
 
   asOfInputsChanged(): void {

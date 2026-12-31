@@ -19,9 +19,7 @@ import {
   PageWidths,
   type PressGeometryField,
   type PrintInput,
-  pageDirection,
   pagePlacementLayout,
-  printPadding,
   printProperties,
   resolveDirection,
   type Slide,
@@ -29,7 +27,6 @@ import {
   sharedImpositionPress,
 } from '@segnavia/format'
 import {
-  applyLanguageStyles,
   type HtmlPage,
   isPrintedHtmlPage,
   pageOrPrintedFromInput,
@@ -39,7 +36,7 @@ import {
   resolveEdition,
   resolvePageHtml,
 } from '@segnavia/html'
-import { buildFrameDocument, type FormsOption, frameSandbox, frameStyleSheets, newNonce } from './bridge.ts'
+import { type FormsOption, frameSandbox, newNonce } from './bridge.ts'
 import { type DeckSheetGeometry, deckPressSettings } from './deck-press.ts'
 import { refuseNamedDocumentBrand } from './document-brand-refusal.ts'
 import { annotationFocusBox, fitImage, type ImagePlacement, imageFrameStyle, imageLayerStyles } from './image-fit.ts'
@@ -47,14 +44,16 @@ import { imposedPaperBodies, imposedPaperDocument, placementBox } from './impose
 import { layoutsForHtml } from './layout.ts'
 import { notesDocument } from './notes-layout.ts'
 import { FontRefusedError } from './page-fonts.ts'
+import { printablePaper } from './printable-paper.ts'
 import type { PageOrPrintedInput } from './printed-page-document.ts'
-import { htmlSlideDocument, PRINT_COLOR_CSS } from './slide-print-document.ts'
+import { htmlSlideDocument } from './slide-print-document.ts'
 import { annotationSvg, escapeHtml } from './svg.ts'
 
 export { resolveDeckMedia, resolveMediaContent } from './deck-placement-resolution.ts'
 export { deckNotesPrint, deckPressSettings, deckSheetGeometry } from './deck-press.ts'
 export { imposedPaperDocument, type PrintablePaperBody } from './imposed-paper.ts'
 export { notesLayoutGeometry, paginateNotes } from './notes-layout.ts'
+export { printablePaper } from './printable-paper.ts'
 export { htmlSlideDocument } from './slide-print-document.ts'
 export const SLIDES_READY_DEADLINE_MS = 4000
 export const SECTIONED_IMPOSITION_REFUSAL =
@@ -281,69 +280,6 @@ export function printableDeckValueDocument(deck: Deck, options: PrintOptions & {
     html: imposedPaperDocument(imposed.paper, rootAttributes, imposedPaperBodies(imposed, placementBody), documentTitle(deck, options)),
     imposed,
   }
-}
-
-export function printablePlacementFrame(
-  page: HtmlPage,
-  imposition: Imposition,
-  placement: ReturnType<typeof impose>['placements'][number],
-  options: PrintablePagesOptions,
-): { document: ReturnType<typeof buildFrameDocument>; markup: string } {
-  const fit = fitPage(page, placement, imposition.fit, options.pageWidths)
-  const layout = pagePlacementLayout(page.size, placement, fit)
-  const properties = page.print ? printProperties(page.print) : ''
-  const padding = layout.inset ? printPadding(placement.bleed) : ''
-  const document = buildFrameDocument(applyLanguageStyles(page.html, page), {
-    scripts: page.scripts,
-    nonce: options.nonce ?? newNonce(),
-    dir: pageDirection(page),
-    lang: page.lang,
-    fonts: page.style?.fonts,
-    sheets: frameStyleSheets(page.style, page.brand, `${PRINT_COLOR_CSS}${properties}${padding}${options.baseCss ?? ''}`),
-    css: options.css,
-    csp: options.cspExtra || undefined,
-    reportHeight: false,
-    relayKeys: false,
-    layoutScripts: layoutsForHtml(page.html, options.layoutScripts ?? []),
-    printBackground: true,
-    origins: options.origins,
-  })
-  const markup = placementBox(
-    (dimensions) =>
-      `<iframe sandbox="${frameSandbox(page.scripts, options.forms)}" srcdoc="${escapeHtml(document.html)}" style="position:absolute;${dimensions};border:0;display:block"></iframe>`,
-    placement,
-    layout,
-    fit.scale,
-  )
-  return { document, markup }
-}
-
-export function printablePaperFrames(
-  pages: HtmlPage[],
-  imposition: Imposition,
-  imposed: Imposed,
-  paper: number,
-  options: PrintablePagesOptions = {},
-  side: 'front' | 'back' = 'front',
-) {
-  return imposed.placements
-    .filter((placement) => placement.paper === paper && placement.side === side)
-    .map((placement) => printablePlacementFrame(pages[placement.page] as HtmlPage, imposition, placement, options))
-}
-
-// Builds only the positioned placement boxes for one physical paper, so the
-// browser element and the print document use exactly the same frame markup.
-export function printablePaper(
-  pages: HtmlPage[],
-  imposition: Imposition,
-  imposed: Imposed,
-  paper: number,
-  options: PrintablePagesOptions = {},
-  side: 'front' | 'back' = 'front',
-): string {
-  return printablePaperFrames(pages, imposition, imposed, paper, options, side)
-    .map((frame) => frame.markup)
-    .join('')
 }
 
 // This frame-based document is for a browser to show and print. The frame

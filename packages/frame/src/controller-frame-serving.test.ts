@@ -21,3 +21,16 @@ test('setting frame serving emits only after a deck is loaded', async () => {
   controller.serveFrame = () => '/frames/loaded'
   expect(changes).toBe(1)
 })
+
+test('a controller holds followLinks from its constructor and announces when reporting starts or stops', async () => {
+  const policy = { protocols: ['https:'] }
+  const controller = new DeckController({ hash: null, persist: false, followLinks: policy })
+  expect(controller.followLinks).toBe(policy)
+  await controller.loadDeckValue({ title: 'Links', slides: [{ id: 'one', content: { kind: 'html', html: '<p>One</p>' } }] })
+  let changes = 0
+  controller.addEventListener('change', () => changes++)
+  controller.followLinks = { protocols: ['mailto:'] }
+  expect(changes).toBe(0)
+  controller.followLinks = undefined
+  expect(changes).toBe(1)
+})

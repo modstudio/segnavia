@@ -20,14 +20,15 @@ import { loadPrintedPageFrame } from './page-printed.ts'
 import { hasSlotWork, type PreparedSlots, prepareSlots, slotFillRefusal, unfilledSlots } from './slot-render.ts'
 
 export interface PageValueRenderOptions {
-  motifs?: MotifsOptions
-  placements?: PlacementsOptions
-  widths?: PageWidths
-  fonts?: FontsOptions
+  motifs?: MotifsOptions | undefined
+  placements?: PlacementsOptions | undefined
+  widths?: PageWidths | undefined
+  fonts?: FontsOptions | undefined
   css: string
-  csp?: string
+  csp?: string | undefined
   origins: Iterable<import('@segnavia/format').OriginApproval>
-  profile?: PreflightProfileInput
+  profile?: PreflightProfileInput | undefined
+  reportLinks?: boolean | undefined
 }
 
 export interface PageValueRenderHandlers {
@@ -96,6 +97,7 @@ function renderUnexpandedPage(
       origins: options.origins,
       relayKeys: false,
       preflight: resolvePreflightProfile(options.profile),
+      reportLinks: options.reportLinks,
     },
     (document, hasLayoutScripts, policy) => handlers.write(document, provisional, hasLayoutScripts, policy),
     handlers.report,

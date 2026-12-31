@@ -1,18 +1,22 @@
 import type { Imposed, Imposition } from '@segnavia/format'
 import type { HtmlPage } from '@segnavia/html'
-import { defineElementPropertyAccessors } from './element-property-accessors.ts'
+import { defineElementPropertyAccessors, defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
+import { defineFollowLinksProperty } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
-import { type PrintablePagesOptions, printablePaperFrames } from './print-document.ts'
+import { recordFrameScripts } from './link-follow.ts'
+import { type PrintablePaperOptions, printablePaperFrames } from './printable-paper.ts'
+
+function repaint(host: object): void {
+  const paper = host as { imposed: Imposed | null; paint(): void }
+  if (paper.imposed) paper.paint()
+}
 
 export function definePaperFrameServing(prototype: object): void {
-  defineElementPropertyAccessors(
-    prototype,
-    () => ({ serveFrame: undefined as ServeFrame | undefined }),
-    (host) => {
-      const paper = host as { imposed: Imposed | null; paint(): void }
-      if (paper.imposed) paper.paint()
-    },
-  )
+  defineElementPropertyAccessors(prototype, () => ({ serveFrame: undefined as ServeFrame | undefined }), repaint)
+  defineStylesheetPropertyAccessors(prototype, ['forms'], repaint)
+  defineFollowLinksProperty(prototype, (host, reportingChanged) => {
+    if (reportingChanged) repaint(host)
+  })
 }
 
 export function writePrintablePaper(
@@ -21,16 +25,19 @@ export function writePrintablePaper(
   imposition: Imposition,
   imposed: Imposed,
   paper: number,
-  options: PrintablePagesOptions,
+  options: PrintablePaperOptions,
   side: 'front' | 'back',
-  serveFrame: ServeFrame,
+  serveFrame: ServeFrame | undefined,
   failed: (reason: unknown) => void,
 ): void {
   const frames = printablePaperFrames(pages, imposition, imposed, paper, options, side)
   box.innerHTML = frames.map((frame) => frame.markup).join('')
+  if (!serveFrame && options.reportLinks !== true) return
   const elements = [...box.querySelectorAll<HTMLIFrameElement>('iframe')]
   frames.forEach((frame, index) => {
     const element = elements[index]
-    if (element) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(failed)
+    if (!element) return
+    recordFrameScripts(element, frame.scripts)
+    if (serveFrame) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(failed)
   })
 }

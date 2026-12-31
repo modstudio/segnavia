@@ -66,7 +66,7 @@ export class DeckController extends ControllerFrameServing {
   private editions: ControllerEdition
   private settings = { ...DEFAULT_VIEWER_SETTINGS }
   constructor(options: ControllerOptions = {}) {
-    super(options.serveFrame, options.forms, options.fonts)
+    super(options)
     this.frameServingChanged = () => this.current.deck && this.emit()
     if (options.completeAt !== undefined && (!(options.completeAt > 0) || options.completeAt > 1))
       throw new RangeError(`completeAt ${options.completeAt} is outside the allowed range (0, 1].`)

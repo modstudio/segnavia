@@ -147,7 +147,7 @@ export {
 export { type ImageSanitizeResult, sanitizeNamingImages } from './image-refusals.ts'
 export { KEEP_WITH_VALUES } from './keep-with.ts'
 export { applyLanguageStyles } from './language-styles.ts'
-export type { LinkPolicy } from './link-policy.ts'
+export { type LinkPolicy, type LinkResolver, linkResolver } from './link-policy.ts'
 export {
   type AlertKind,
   type AlertLabels,

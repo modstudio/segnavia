@@ -2,6 +2,7 @@ import type { OriginApproval, PreflightProfile } from '@segnavia/format'
 import { frameSandbox, newNonce } from './bridge.ts'
 import { dispatchElementError } from './element-error.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
+import { recordFrameScripts } from './link-follow.ts'
 import { buildPrintedPageValueDocument } from './printed-page-document.ts'
 import type { PreparedPrintedPages } from './printed-pages-load.ts'
 import {
@@ -121,6 +122,7 @@ export interface ComposePrintedPaperOptions {
   origins: Iterable<OriginApproval>
   profile: PreflightProfile
   serveFrame?: ServeFrame
+  reportLinks?: boolean | undefined
   failed?: (reason: unknown) => void
 }
 
@@ -150,6 +152,7 @@ function printedPaperDocument(prepared: PreparedPrintedPages, index: number, opt
     preflightSeed: prepared.preflightSeed,
     ...(prepared.pageList === undefined ? {} : { pageList: prepared.pageList }),
     screen: { spread: false },
+    reportLinks: options.reportLinks,
   })
 }
 
@@ -181,6 +184,7 @@ export function composePrintedPaper(
   positionPrintedFrame(frame, state)
   const built = state.nonce === candidateNonce ? candidate : build(state.nonce)
   state.pendingDocument = built.html
+  recordFrameScripts(frame, 'refuse')
   void writeFrameDocument(frame, built, 'printed-page', options.serveFrame).catch((reason) => {
     if (state.pending === frame) {
       frame.remove()

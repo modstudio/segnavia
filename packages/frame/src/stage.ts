@@ -27,7 +27,7 @@ import { recordFrameRefusal, shownFrameRefusal } from './stage-frame-refusal.ts'
 import { handleStageMessage } from './stage-message.ts'
 import { setStagePreflightSurface } from './stage-preflight-surface.ts'
 import { defineStageProfileProperty } from './stage-profile-property.ts'
-import { defineStagePropertyAccessors, type StagePropertyValues } from './stage-property-accessors.ts'
+import { defineStagePropertyAccessors, type StagePropertyValues, stageFrameOptions } from './stage-property-accessors.ts'
 import { StageFrameRebuilder } from './stage-rebuild.ts'
 import { StageRefusalState } from './stage-refusal-state.ts'
 import { defineStageRenderProperties } from './stage-render.ts'
@@ -86,6 +86,7 @@ export class SegnaviaStage extends StageAuthoringHost {
   declare bridgeForHost: boolean
   declare renderSize: import('@segnavia/format').PixelSize | undefined
   declare serveFrame: StagePropertyValues['serveFrame']
+  declare followLinks: StagePropertyValues['followLinks']
   private slotOptions: SlotsOptions | undefined
   private resolvedSlots: PreparedSlots | undefined
   private frameRebuilder = new StageFrameRebuilder(
@@ -313,7 +314,7 @@ export class SegnaviaStage extends StageAuthoringHost {
       neighbors: this.neighbors,
       css: this.css,
       csp: this.cspExtra,
-      forms: this.forms ?? this.attached?.forms,
+      ...stageFrameOptions(this, this.attached),
       origins: this.origins,
       fontCss: resolvedFonts.css,
       frameTitle: this.frameTitle,
@@ -323,7 +324,6 @@ export class SegnaviaStage extends StageAuthoringHost {
       bridgeReadyTimeoutMs: this.bridgeReadyTimeoutMs,
       preflight: surfacePreflightFor(this).resolvedProfile(),
       reportSlideError: this.reportFrameRefusal,
-      serveFrame: this.serveFrame ?? this.attached?.serveFrame,
       bridgeForHost: this.bridgeForHost,
     })
     postStageCue(this.pool, this.cueMessages, state)

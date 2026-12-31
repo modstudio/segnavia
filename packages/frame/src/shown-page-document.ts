@@ -6,13 +6,14 @@ import type { PreparedSlots } from './slot-render.ts'
 import { slotHtml } from './slot-render.ts'
 
 export interface ShownPageDocumentOptions {
-  baseCss?: string
-  css?: string
-  csp?: string
-  origins?: Iterable<OriginApproval>
-  fontFailures?: FontFailure[]
-  preflight?: PreflightProfile
-  layoutScripts?: readonly LoadedLayoutScript[]
+  baseCss?: string | undefined
+  css?: string | undefined
+  csp?: string | undefined
+  origins?: Iterable<OriginApproval> | undefined
+  fontFailures?: FontFailure[] | undefined
+  preflight?: PreflightProfile | undefined
+  layoutScripts?: readonly LoadedLayoutScript[] | undefined
+  reportLinks?: boolean | undefined
 }
 
 export function shownPageDocument(
@@ -43,5 +44,6 @@ export function buildShownPageDocument(
     preflight: options.preflight,
     relayKeys: false,
     layoutScripts: options.layoutScripts,
+    reportLinks: options.reportLinks,
   })
 }

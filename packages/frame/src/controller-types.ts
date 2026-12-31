@@ -1,5 +1,5 @@
 import type { Deck, Device, NarrationPacing, PlaybackMode, Slide, SlideContent, TextDirection } from '@segnavia/format'
-import type { SoundPlacements } from '@segnavia/html'
+import type { LinkPolicy, SoundPlacements } from '@segnavia/html'
 import type { AssetPlacementsOptions } from './board-policy.ts'
 import type { BrandsOptions } from './brands.ts'
 import type { FormsOption } from './bridge.ts'
@@ -63,6 +63,7 @@ export interface ControllerOptions {
   completeAt?: number
   forms?: FormsOption
   serveFrame?: ServeFrame
+  followLinks?: LinkPolicy
   fonts?: FontsOptions
 }
 

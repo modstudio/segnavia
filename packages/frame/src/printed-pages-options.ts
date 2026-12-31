@@ -6,10 +6,13 @@ import {
   resolvePreflightProfile,
   type SlotsOptions,
 } from '@segnavia/format'
+import type { LinkPolicy } from '@segnavia/html'
+import { defineFollowLinksProperty } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
 import type { MotifsOptions, PlacementsOptions } from './motif-expansion.ts'
 import type { FontsOptions } from './page-fonts.ts'
 import { PageParseOptionsElement } from './page-parse-options-element.ts'
+import type { ComposePrintedPaperOptions } from './printed-pages-dom.ts'
 import {
   PRINTED_PAGES_FITS,
   PRINTED_PAGES_LAYOUTS,
@@ -27,6 +30,8 @@ const nonNegative = (value: number, name: string) => {
   return value
 }
 
+type PrintedFrameOptions = Pick<ComposePrintedPaperOptions, 'css' | 'csp' | 'origins' | 'profile' | 'serveFrame'>
+
 export abstract class PrintedPagesOptionsElement extends PageParseOptionsElement {
   protected layoutValue: PrintedPagesLayout = 'single'
   protected fitValue: PrintedPagesFit = 'width'
@@ -42,6 +47,12 @@ export abstract class PrintedPagesOptionsElement extends PageParseOptionsElement
   protected pageListValue: PageList | undefined
   protected profileValue: PreflightProfileInput = 'default'
   protected serveFrameValue: ServeFrame | undefined
+  static {
+    defineFollowLinksProperty(PrintedPagesOptionsElement.prototype, (element, reportingChanged) => {
+      if (reportingChanged) element.printedPagesReload()
+    })
+  }
+  declare followLinks: LinkPolicy | undefined
 
   get layout(): PrintedPagesLayout {
     return this.layoutValue
@@ -142,6 +153,16 @@ export abstract class PrintedPagesOptionsElement extends PageParseOptionsElement
     this.printedPagesReload()
   }
 
+  /** The options both the measured page count and each shown paper are built from. */
+  protected printedFrameOptions(): PrintedFrameOptions {
+    return {
+      css: this.css,
+      ...(this.cspExtra ? { csp: this.cspExtra } : {}),
+      origins: this.origins,
+      profile: resolvePreflightProfile(this.profileValue),
+      ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
+    }
+  }
   protected abstract printedPagesReload(): void
   protected abstract printedPagesWindowChanged(): void
 }

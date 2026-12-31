@@ -196,12 +196,8 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
           ...(this.placementsValue === undefined ? {} : { placements: this.placementsValue }),
           ...(this.widthsValue === undefined ? {} : { widths: this.widthsValue }),
           ...(this.fontsValue === undefined ? {} : { fonts: this.fontsValue }),
-          css: this.css,
-          ...(this.cspExtra ? { csp: this.cspExtra } : {}),
-          origins: this.origins,
-          profile: resolvePreflightProfile(this.profileValue),
+          ...this.printedFrameOptions(),
           ...(this.pageListValue === undefined ? {} : { pageList: this.pageListValue }),
-          ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
         },
         report: (report) => {
           if (generation === this.generation && !controller.signal.aborted)
@@ -225,11 +221,8 @@ export class SegnaviaPrintedPages extends PrintedPagesOptionsElement {
       current: { papers: this.papers, sheets: this.sheets },
       layout: this.layoutValue,
       compose: {
-        css: this.css,
-        ...(this.cspExtra ? { csp: this.cspExtra } : {}),
-        origins: this.origins,
-        profile: resolvePreflightProfile(this.profileValue),
-        ...(this.serveFrameValue === undefined ? {} : { serveFrame: this.serveFrameValue }),
+        ...this.printedFrameOptions(),
+        reportLinks: this.followLinks !== undefined,
         failed: (reason) => {
           if (generation === this.generation && this.isConnected) renderPrintedPagesFailure(this, reason)
         },

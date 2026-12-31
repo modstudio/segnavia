@@ -1,8 +1,9 @@
 import type { ContentValue } from './content-value.ts'
-import { comparableContent, sameContent } from './content-value.ts'
+import { sameContent } from './content-value.ts'
 import type { DeckController, DeckState, ResolvedContent } from './controller.ts'
 import { deckFolioAt, deckFolios } from './deck-folios.ts'
 import { FrameEntry, type FrameReadiness } from './frame-entry.ts'
+import { poolContentValue } from './frame-pool-content.ts'
 import type { PoolOptions } from './frame-pool-options.ts'
 import type { FrameTitle } from './frame-title.ts'
 import { stageCanvas } from './stage-content.ts'
@@ -30,15 +31,7 @@ export function addFrame({ entries, events, host, index, content, state, control
   if (!deck || !slide) return null
   const folio = deckFolioAt(deckFolios(deck), index)
   const existing = entries.get(slide.id)
-  const comparable = comparableContent(
-    content,
-    (path) => controller.url(path),
-    deck.scripts,
-    `${pool.fontCss ?? ''}${pool.css}`,
-    pool.csp,
-    pool.origins,
-    pool.forms,
-  )
+  const comparable = poolContentValue(content, deck.scripts, controller, pool)
   if (existing && canReuseFrame({ readiness: existing.ready, sameResolution: existing.content === content }, existing.value, comparable))
     return existing.canvas
   const entry = new FrameEntry(slide.id, comparable, content)
@@ -66,6 +59,7 @@ export function addFrame({ entries, events, host, index, content, state, control
     size: pool.size ?? deck.size,
     preflight: pool.preflight,
     serveFrame: pool.serveFrame,
+    reportLinks: pool.reportLinks,
     bridgeForHost: pool.bridgeForHost,
   })
   entry.canvas = canvas

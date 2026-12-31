@@ -39,8 +39,8 @@ export interface PaginatedDocumentOptions {
   nonce: string
   fontCss?: string | undefined
   css?: string | undefined
-  printBackground?: boolean
-  screen?: Omit<ScreenPresentation, 'reportPlace'>
+  printBackground?: boolean | undefined
+  screen?: Omit<ScreenPresentation, 'reportPlace'> | undefined
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
   limits?: Limits | undefined
   plan?: Plan | undefined
@@ -49,11 +49,14 @@ export interface PaginatedDocumentOptions {
   preflightSeed?: PreflightEntry[] | undefined
   progress?: boolean | undefined
   progressCallback?: string | undefined
-  only?: PageSelection
+  only?: PageSelection | undefined
   sliceName?: string | undefined
   pageTargets?: Readonly<Record<string, { page: number; division: 'frontMatter' | 'body' }>> | undefined
   flowPixelPhases?: Readonly<Record<string, number>> | undefined
+  reportLinks?: boolean | undefined
 }
+
+type FlowDocumentOptions = Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts' | 'reportLinks'>
 
 function savedPlanConfig(options: PaginatedDocumentOptions): object {
   return {
@@ -87,6 +90,10 @@ function paginatedBaseCss(
     (pagination.sideNotes === undefined ? '' : SIDE_NOTE_BASE_CSS) +
     (options.fontCss ?? '')
   )
+}
+
+function frameCarriage({ layoutScripts, reportLinks }: Pick<PaginatedDocumentOptions, 'layoutScripts' | 'reportLinks'>) {
+  return { layoutScripts, reportLinks }
 }
 
 export function buildPaginatedViewDocument(
@@ -163,21 +170,15 @@ export function buildPaginatedViewDocument(
     progressCallback: options.progressCallback,
     bridgeForHost: true,
     printBackground: options.printBackground,
-    layoutScripts: options.layoutScripts,
+    ...frameCarriage(options),
   })
 }
 
-export function flowViewDocument(
-  view: BookView,
-  options: Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts'>,
-): string {
+export function flowViewDocument(view: BookView, options: FlowDocumentOptions): string {
   return buildFlowViewDocument(view, options).html
 }
 
-export function buildFlowViewDocument(
-  view: BookView,
-  options: Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts'>,
-): BuiltFrameDocument {
+export function buildFlowViewDocument(view: BookView, options: FlowDocumentOptions): BuiltFrameDocument {
   if (!view.flow || !view.pagination) throw new Error('A flow frame requires a paginated view built with its flow.')
   const script = `${flowAlignmentScript()}
 var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};
@@ -193,6 +194,6 @@ ${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
     relayKeys: false,
     reportHeight: false,
     fonts: view.style?.fonts,
-    layoutScripts: options.layoutScripts,
+    ...frameCarriage(options),
   })
 }

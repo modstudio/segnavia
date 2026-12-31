@@ -13,6 +13,7 @@ import {
   type SlotLines,
 } from '@segnavia/format'
 import { boundedFontReportMessage } from './font-load.ts'
+import { linkFollowMessage } from './link-follow-message.ts'
 
 export interface FontFailureDetail {
   failures: FontFailure[]
@@ -36,6 +37,7 @@ interface FrameMessageFields {
   failures?: FontFailure[]
   report?: PreflightReport
   placement?: string
+  href?: string
 }
 
 export type FrameMessage = FrameMessageFields & ({ pages?: never; total?: never } | ComposeProgress)
@@ -89,6 +91,7 @@ interface MessageTypes {
   slotFit: string
   animation: string
   soundPlay: string
+  linkFollow: string
 }
 
 function soundPlayMessage(data: Record<string, unknown>, type: string): FrameMessage | null {
@@ -160,8 +163,8 @@ export function messageFromFrames(
   if (!frames.some((candidate) => event.source === candidate.contentWindow)) return null
   const data = event.data
   if (!data || typeof data !== 'object') return null
-  const soundPlay = soundPlayMessage(data as Record<string, unknown>, types.soundPlay)
-  if (soundPlay) return soundPlay
+  const followed = soundPlayMessage(data as Record<string, unknown>, types.soundPlay) ?? linkFollowMessage(data, types.linkFollow)
+  if (followed) return followed
   if (data.type === types.key && typeof data.key === 'string' && relayedKeys.includes(data.key)) return { type: types.key, key: data.key }
   const place = bookPlaceMessage(data as Record<string, unknown>, types.bookPlace)
   if (place) return place

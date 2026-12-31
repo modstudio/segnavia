@@ -1,5 +1,6 @@
 import type { PreflightProfile } from '@segnavia/format'
 import { dispatchFontFailures, dispatchPreflight, MESSAGE, messageFrom } from './bridge.ts'
+import { dispatchLinkFollow } from './link-follow.ts'
 import { type PrintedPaperState, renderPrintedPagesFailure } from './printed-pages-dom.ts'
 import { type PrintedSheetState, printedFrameState } from './printed-pages-sheets.ts'
 
@@ -19,6 +20,7 @@ export function handlePrintedPagesMessage(options: PrintedPagesMessageOptions): 
   const frame = state.pending?.contentWindow === options.event.source ? state.pending : state.shown
   if (!frame || Number(frame.dataset.generation) !== options.generation) return false
   const message = messageFrom(options.event, frame, options.profile)
+  if (dispatchLinkFollow(options.host, message, frame)) return false
   const reportFontFailures = Boolean(message?.failures && !options.fontFailuresReported)
   if (reportFontFailures) dispatchFontFailures(options.host, message)
   if (dispatchPreflight(options.host, message)) return reportFontFailures

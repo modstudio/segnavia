@@ -1,4 +1,4 @@
-import { comparableContent } from './content-value.ts'
+import { type ContentValue, comparableContent } from './content-value.ts'
 import type { DeckController, DeckState, ResolvedContent } from './controller.ts'
 import type { PoolOptions } from './frame-pool-options.ts'
 
@@ -7,8 +7,8 @@ export function poolContentValue(
   scripts: NonNullable<DeckState['deck']>['scripts'],
   controller: DeckController,
   options: PoolOptions,
-) {
-  return comparableContent(
+): ContentValue {
+  const value = comparableContent(
     content,
     (path) => controller.url(path),
     scripts,
@@ -17,4 +17,5 @@ export function poolContentValue(
     options.origins,
     options.forms,
   )
+  return { ...value, reportLinks: options.reportLinks === true }
 }

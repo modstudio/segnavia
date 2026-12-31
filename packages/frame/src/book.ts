@@ -1,11 +1,4 @@
-import {
-  BookView,
-  type BookViewInput,
-  type FontFailure,
-  type PreflightEntry,
-  resolvePreflightProfile,
-  type Scripts,
-} from '@segnavia/format'
+import { BookView, type BookViewInput, type FontFailure, type PreflightEntry, resolvePreflightProfile } from '@segnavia/format'
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { ensureBaseStyle } from './base-style.ts'
 import { startBookViewLoad } from './book-day.ts'
@@ -18,6 +11,7 @@ import { dispatchFontFailures, frameSandbox, MESSAGE, messageFrom } from './brid
 import { upgradeProperties } from './element-properties.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import type { LoadedLayoutScript } from './layout.ts'
+import { recordFrameScripts } from './link-follow.ts'
 export class SegnaviaBook extends BookSourcesElement {
   static observedAttributes = ['src', 'spread', 'layout']
   private currentView: BookView | null = null
@@ -250,15 +244,13 @@ export class SegnaviaBook extends BookSourcesElement {
     if (this.currentView) this.mount()
   }
 
-  private mountFrame(
-    rendered: { title: string; srcdoc: string; policy: string; scripts: Scripts },
-    layout: BookLayout | null = null,
-  ): HTMLIFrameElement {
+  private mountFrame(rendered: ReturnType<typeof bookFrame>, layout: BookLayout | null = null): HTMLIFrameElement {
     const iframe = document.createElement('iframe')
     iframe.setAttribute('sandbox', frameSandbox(rendered.scripts, this.forms))
     if (layout) iframe.dataset.segnaviaBookLayout = layout
     iframe.dataset.segnaviaBookGeneration = String(this.loadGeneration)
     iframe.title = rendered.title
+    recordFrameScripts(iframe, rendered.scripts)
     void writeFrameDocument(iframe, { html: rendered.srcdoc, policy: rendered.policy }, 'book', this.serveFrameValue).catch((error) =>
       bookElement.reportBookError(this, error),
     )
@@ -279,6 +271,7 @@ export class SegnaviaBook extends BookSourcesElement {
       layoutScripts: this.layoutScripts,
       profile: this.profileInput,
       preflightSeed: this.preflightSeed,
+      reportLinks: this.followLinks !== undefined,
     })
   }
 
@@ -298,9 +291,7 @@ export class SegnaviaBook extends BookSourcesElement {
     this.preflightSeed = preflight
     if (fontFailures.length > 0) dispatchFontFailures(this, { type: MESSAGE.fontFailures, failures: fontFailures })
     if (!view.pagination) {
-      this.replaceChildren(
-        this.mountFrame(bookFrame(view, { css, layout: 'pages', origins: this.origins, layoutScripts: this.layoutScripts })),
-      )
+      this.replaceChildren(this.mountFrame(this.renderFrame(view, css, 'pages')))
       return
     }
     const pages = this.mountFrame(this.renderFrame(view, css, 'pages'), 'pages')

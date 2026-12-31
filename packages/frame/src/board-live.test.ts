@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { Deck, type OriginApproval, Page } from '@segnavia/format'
+import { bookItem } from './board-live.test-helper.ts'
 
 class TestElement extends EventTarget {
   className = ''
@@ -56,43 +57,6 @@ class TestElement extends EventTarget {
   }
 }
 
-function bookItem(foot = '<span data-motif="held"></span>') {
-  return {
-    kind: 'book' as const,
-    size: { width: 100, height: 140 },
-    view: {
-      html: '<main data-segnavia-galleys></main>',
-      pagination: {
-        paper: { width: 100, height: 140 },
-        margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 },
-        columnGap: 0,
-        geometries: [
-          {
-            paper: { width: 100, height: 140 },
-            margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 },
-            columns: { count: 1, gap: 0 },
-            parents: [{ name: 'body', margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 } }],
-          },
-        ],
-        direction: 'ltr' as const,
-        numbering: { frontMatter: 'roman-lower' as const, body: 'arabic' as const, printed: { frontMatter: true, body: true } },
-        rectoOpenings: false,
-        orphans: 2,
-        widows: 2,
-        parents: [
-          {
-            name: 'body',
-            regions: { foot: { edge: 'blockEnd' as const, html: foot } },
-            margin: { blockStart: 10, blockEnd: 10, inlineStart: 10, inlineEnd: 10 },
-          },
-        ],
-        endnotePlacement: 'book' as const,
-        contents: { pageNumbers: true, depth: 2 },
-      },
-    },
-  }
-}
-
 test('passes board motif and placement sources to a live book before its view', async () => {
   const previousHTMLElement = Object.getOwnPropertyDescriptor(globalThis, 'HTMLElement')
   Object.defineProperty(globalThis, 'HTMLElement', { configurable: true, value: TestElement })
@@ -116,12 +80,14 @@ test('passes board motif and placement sources to a live book before its view', 
   }
   const origins: readonly OriginApproval[] = [{ origin: 'https://images.example', kinds: ['image'] }]
   try {
-    const live = liveBoardItem(bookItem(), () => {}, { motifs, placements, pageWidths: { standard: 900 }, origins })
+    const followLinks = { protocols: ['https:'] }
+    const live = liveBoardItem(bookItem(), () => {}, { motifs, placements, pageWidths: { standard: 900 }, origins, followLinks })
     const book = live.element as InstanceType<typeof import('./book.ts')['SegnaviaBook']>
     expect(book.motifs).toBe(motifs)
     expect(book.placements).toBe(placements)
     expect(book.pageWidths).toEqual({ standard: 900 })
     expect(book.origins).toEqual(origins)
+    expect(book.followLinks).toBe(followLinks)
     if (!book.view || !book.motifs) throw new Error('the live board book did not receive its view and sources')
     const expanded = await expandFrameBookView(book.view, book.motifs, new AbortController().signal, book.placements)
     expect(expanded.book.pagination?.parents[0]?.regions.foot?.html).toContain('data-board-book-motif')
@@ -180,9 +146,11 @@ test('passes a board moment through a live page and its asof event', async () =>
   try {
     const { liveBoardItem } = await import('./board-live.ts')
     const moment = Date.parse('2026-11-15T12:00:00Z')
+    const followLinks = { protocols: ['https:'] }
     const page = Page.parse({ html: '<p>Page</p>', size: { width: 320, height: 200 }, asOf: { kind: 'current' } })
-    const live = liveBoardItem({ kind: 'page', page, size: { width: 320, height: 200 } }, () => {}, { origins: [], moment })
-    const element = live.element as unknown as TestElement & { moment?: number }
+    const live = liveBoardItem({ kind: 'page', page, size: { width: 320, height: 200 } }, () => {}, { origins: [], moment, followLinks })
+    const element = live.element as unknown as TestElement & { moment?: number; followLinks?: object }
+    expect(element.followLinks).toBe(followLinks)
     const asof = element.events.find((event) => event.type === 'asof') as CustomEvent<{ date: string; moment?: number }> | undefined
     expect(element.moment).toBe(moment)
     expect(asof?.detail).toMatchObject({ date: '2026-11-15', moment })

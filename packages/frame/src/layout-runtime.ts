@@ -236,8 +236,8 @@ export function withLayoutScripts(html: string, nonce: string, scripts: readonly
 }
 
 export function layoutReadyBridgeScript(options: {
-  readonly layoutScripts?: readonly LoadedLayoutScript[]
-  readonly readyAfterAttribute?: string
+  readonly layoutScripts?: readonly LoadedLayoutScript[] | undefined
+  readonly readyAfterAttribute?: string | undefined
 }): {
   declaration: string
   join: string

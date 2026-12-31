@@ -82,9 +82,11 @@ function printedMarginSettings(page: PrintedHtmlPage, system: NumberSystem) {
   }
 }
 
-function printedHeightReporting(options: { measure?: boolean; screen?: ScreenPresentation }): boolean | 'body' {
-  if (options.measure === true) return true
-  return options.screen ? 'body' : false
+function printedFrameReporting(options: { measure?: boolean; screen?: ScreenPresentation; reportLinks?: boolean | undefined }): {
+  reportHeight: boolean | 'body'
+  reportLinks: boolean | undefined
+} {
+  return { reportHeight: options.measure === true || (options.screen ? 'body' : false), reportLinks: options.reportLinks }
 }
 
 function pageParts(html: string): { head: string; body: string } {
@@ -168,7 +170,7 @@ export function printedPageValueDocument(
     nonce: string
     baseCss?: string | undefined
     css?: string | undefined
-    csp?: string
+    csp?: string | undefined
     only?: number
     expectedCount?: number
     measure?: boolean
@@ -185,6 +187,7 @@ export function printedPageValueDocument(
     progress?: boolean
     progressCallback?: string
     pageList?: PageList | undefined
+    reportLinks?: boolean | undefined
   },
 ): string {
   return buildPrintedPageValueDocument(source, options).html
@@ -276,7 +279,7 @@ export function buildPrintedPageValueDocument(
     css: options.css,
     csp: options.csp,
     relayKeys: false,
-    reportHeight: printedHeightReporting(options),
+    ...printedFrameReporting(options),
     readyAfterAttribute: COMPOSED_ATTRIBUTE,
     failureAttribute: COMPOSE_FAILURE_ATTRIBUTE,
     progressAttribute: progress ? COMPOSE_PROGRESS_ATTRIBUTE : undefined,
