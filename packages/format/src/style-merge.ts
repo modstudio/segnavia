@@ -53,14 +53,15 @@ function mergeRecord<T>(brand: Record<string, T> = {}, document: Record<string, 
 }
 
 function mergeColorPairs(brand: readonly ColorPair[] = [], document: readonly ColorPair[] = []): OriginEntry<ColorPair>[] {
-  const merged: OriginEntry<ColorPair>[] = []
+  const merged = new Map<string, OriginEntry<ColorPair>>()
   const add = (origin: StyleOrigin, pair: ColorPair) => {
-    const repeated = merged.some(({ value }) => value.text === pair.text && value.background === pair.background)
-    if (!repeated) merged.push({ origin, value: pair })
+    // A style name holds no space, so the joined key names one pair.
+    const key = `${pair.text} ${pair.background}`
+    if (!merged.has(key)) merged.set(key, { origin, value: pair })
   }
   for (const pair of brand) add('brand', pair)
   for (const pair of document) add('document', pair)
-  return merged
+  return [...merged.values()]
 }
 
 function motifRecord(motifs: readonly Motif[] | undefined): Record<string, Motif> {
@@ -116,7 +117,7 @@ function tokenReference(value: unknown): string | undefined {
 
 function validateToken(sheet: MergedStyleSheet, path: string, value: unknown, group: TextStyleTokenGroup) {
   const token = tokenReference(value)
-  if (token === undefined || sheet.tokens[group][token] !== undefined) return undefined
+  if (token === undefined || Object.hasOwn(sheet.tokens[group], token)) return undefined
   return refusal(
     `${path}.token`,
     `${JSON.stringify(token)} is unknown in tokens.${group}`,

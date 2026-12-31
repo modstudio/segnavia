@@ -88,6 +88,11 @@ describe('mergeStyleSheets', () => {
     expect(refusal({}, { textStyles })).toMatch(/textStyles\.s0\.basedOn.*deeper than 8.*at most 8 links.*clear this refusal/)
   })
 
+  test('refuses a token named like an inherited object member', () => {
+    const document = { textStyles: { body: { kind: 'paragraph', color: { token: 'constructor' } } } }
+    expect(refusal({}, document)).toContain('"constructor" is unknown in tokens.colors')
+  })
+
   test('refuses a token missing from the property-specific group', () => {
     expect(
       refusal(
