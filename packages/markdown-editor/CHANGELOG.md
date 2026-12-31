@@ -1,5 +1,19 @@
 # @segnavia/markdown-editor
 
+## 0.75.0
+
+### Patch Changes
+
+- Updated dependencies [3b1953e]
+- Updated dependencies [72f17b5]
+- Updated dependencies [6bbd2f7]
+- Updated dependencies [1641ec4]
+- Updated dependencies [a9ec19e]
+- Updated dependencies [b3f19bd]
+  - @segnavia/format@0.75.0
+  - @segnavia/html@0.75.0
+  - @segnavia/frame@0.75.0
+
 ## 0.74.0
 
 ### Patch Changes

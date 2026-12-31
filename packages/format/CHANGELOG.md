@@ -1,5 +1,16 @@
 # @segnavia/format
 
+## 0.75.0
+
+### Minor Changes
+
+- 3b1953e: Set `textAlignLast` on a paragraph style to align the last line of justified text in browser views and print. IDML import preserves the corresponding justification settings.
+- 72f17b5: Keep matching brackets in the same language phrase when one bracket falls inside it. Raise the image and cover drawing versions to 100.
+- 6bbd2f7: Paragraph styles can set `keepLastWords` from 2 to 5 to keep the final words together in views and print.
+- 1641ec4: Apply character styles to leading words or text through a delimiter with paragraph `nestedStyles`, and to decimal digit runs with `digitStyle`. Screen and print use the same rules. Image and cover drawing versions rise to 101.
+- a9ec19e: Paragraph styles can draw rules above and below the text and place a string or picture marker before the first line.
+- b3f19bd: Set `textTransform: uppercase` or `fontVariantCaps: small-caps` on paragraph and character styles for browser views and print. IDML import preserves capitalization and its resets.
+
 ## 0.74.0
 
 ### Minor Changes
