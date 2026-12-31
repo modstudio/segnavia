@@ -36,6 +36,7 @@ test('a paper DOM writer serves its bridge-carrying page frame', async () => {
   const page = Page.parse({ html: '<p>paper</p>', print: { paper: 'letter' } })
   writePrintablePaper(
     box,
+    box,
     [resolvePageHtml(page)],
     imposition,
     impose(imposition, 1, page.print),
@@ -46,7 +47,6 @@ test('a paper DOM writer serves its bridge-carrying page frame', async () => {
       served = document
       return '/frames/paper'
     },
-    () => {},
   )
   await Promise.resolve()
   expect(served?.kind).toBe('printed-page')

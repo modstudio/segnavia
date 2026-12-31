@@ -1,5 +1,6 @@
 import type { Imposed, Imposition } from '@segnavia/format'
 import type { HtmlPage } from '@segnavia/html'
+import { reportWhileHeld } from './element-error.ts'
 import { defineElementPropertyAccessors, defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
 import { defineFollowLinksProperty } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
@@ -19,6 +20,7 @@ export function definePaperFrameServing(prototype: object): void {
 }
 
 export function writePrintablePaper(
+  host: HTMLElement,
   box: HTMLElement,
   pages: HtmlPage[],
   imposition: Imposition,
@@ -27,7 +29,6 @@ export function writePrintablePaper(
   options: PrintablePaperOptions,
   side: 'front' | 'back',
   serveFrame: ServeFrame | undefined,
-  failed: (reason: unknown) => void,
 ): void {
   const frames = printablePaperFrames(pages, imposition, imposed, paper, options, side)
   box.innerHTML = frames.map((frame) => frame.markup).join('')
@@ -35,6 +36,6 @@ export function writePrintablePaper(
   const elements = [...box.querySelectorAll<HTMLIFrameElement>('iframe')]
   frames.forEach((frame, index) => {
     const element = elements[index]
-    if (element) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(failed)
+    if (element) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(reportWhileHeld(host, box))
   })
 }

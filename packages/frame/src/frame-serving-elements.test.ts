@@ -55,7 +55,7 @@ test('the page writer passes page documents to its serving seam', async () => {
 test('a page reports a serving rejection through its existing error event', async () => {
   const { SegnaviaPage } = await import('./page.ts')
   const page = Object.create(SegnaviaPage.prototype) as InstanceType<typeof SegnaviaPage>
-  Object.assign(page, { documentWrites: 0, loadGeneration: 0 })
+  Object.assign(page, { documentWrites: 0, loadGeneration: 0, contains: () => true })
   Object.defineProperty(page, 'serveFrame', { value: () => Promise.reject(new Error('store unavailable')) })
   let message = ''
   Object.defineProperty(page, 'dispatchEvent', {
