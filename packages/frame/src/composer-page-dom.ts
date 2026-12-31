@@ -17,15 +17,16 @@ export function templateForHolder(root: ParentNode, holder: HTMLElement): HTMLEl
   return Array.from(root.querySelectorAll<HTMLElement>('[data-segnavia-template]')).find((template) => templateMatches(template, holder))
 }
 
-export function fillTemplateRegions(clone: Pick<HTMLElement, 'setAttribute'> & RegionSource, holder: TemplateAttributes & RegionSource): void {
+export function fillTemplateRegions(
+  clone: Pick<HTMLElement, 'setAttribute'> & RegionSource,
+  holder: TemplateAttributes & RegionSource,
+): void {
   const set = holder.getAttribute('data-segnavia-style-set')
   if (set !== null) clone.setAttribute('data-segnavia-style-set', set)
   for (const fragment of Array.from(holder.querySelectorAll('[data-region]'))) {
     const name = fragment.getAttribute('data-region')
     if (!name) continue
-    const target = Array.from(clone.querySelectorAll('[data-region]')).find(
-      (region) => region.getAttribute('data-region') === name,
-    )
+    const target = Array.from(clone.querySelectorAll('[data-region]')).find((region) => region.getAttribute('data-region') === name)
     if (!target) continue
     target.replaceChildren(...Array.from(fragment.childNodes).map((child) => child.cloneNode(true)))
   }
