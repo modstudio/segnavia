@@ -189,10 +189,9 @@ export function paragraphDecorations(merged: MergeStyleSheetsResult | undefined)
 
 function insertParagraphMarker(node: Element, marker: NonNullable<TextStyle['marker']>, settings: Parameters<typeof entryDirection>[0]) {
   if (node.children.some((child) => isTag(child) && child.attribs['data-segnavia-paragraph-marker'] !== undefined)) return
-  const leading = directionMarker(marker, settings, {
-    'data-segnavia-paragraph-marker': '',
-    style: 'user-select:none!important;white-space:nowrap;padding-inline-end:0.25em',
-  })
+  // The gap belongs to a wrapper in the paragraph's direction; the marker inside keeps its own.
+  const attrs = { 'data-segnavia-paragraph-marker': '', style: 'user-select:none!important;white-space:nowrap;padding-inline-end:0.25em' }
+  const leading = element('span', attrs, [directionMarker(marker, settings, {})])
   const first = node.children[0]
   const afterDirection = first && isTag(first) && first.attribs['data-segnavia-direction-marker'] !== undefined
   const separator = node.children[1]
