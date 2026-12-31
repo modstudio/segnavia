@@ -19,6 +19,8 @@ const PLAIN = [
   ['frame/dist/bridge-path-fit.js', 'embeddedPathFitFunctions'],
   ['frame/dist/bridge-path-ink.js', 'embeddedPathInkFunctions'],
   ['frame/dist/bridge-slot-subject.js', 'embeddedSlotSubjectFunctions'],
+  ['frame/dist/composer-aligned-lines.js', 'alignedLinesScript'],
+  ['frame/dist/composer-aligned-lines.js', 'flowAlignmentScript'],
   ['frame/dist/composer-column-containers.js', 'embeddedComposerColumnContainerFunctions'],
   ['frame/dist/composer-column-pruning.js', 'embeddedComposerColumnPruningFunctions'],
   ['frame/dist/composer-column-refusals.js', 'embeddedComposerColumnRefusalFunctions'],
