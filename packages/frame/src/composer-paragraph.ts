@@ -326,7 +326,7 @@ export function composeParagraphs(
   const { variableValue: variableValueAttribute } = attributes
   const cache = new Map<string, number>()
   const hyphenWidths = new Map<string, number>()
-  const paragraphs = root.querySelectorAll('p')
+  const paragraphs = root.querySelectorAll('p:not([data-segnavia-aligned-line])')
   const facts = paragraphCompositionFacts(paragraphs, styleFor, composedParagraphs, readStyle, measureContent)
   const changedFacts: ParagraphCompositionFact[] = []
   for (const fact of facts) {

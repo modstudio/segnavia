@@ -63,7 +63,7 @@ export function frameStyleSheets(
     brand,
     styleSets,
     document: document ?? {},
-    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}${baseCss}`,
+    baseCss: `${FIELD_BASE_CSS}${BLOCK_DIRECTION_CSS}${DIRECTION_COLUMNS_CSS}:where([data-align]){--segnavia-piece-gap:1em}${baseCss}`,
     preflight: findings,
   })
   if (!compiled.ok) throw new StyleSheetRefusedError(compiled.refusal)

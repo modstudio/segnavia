@@ -27,6 +27,7 @@ import {
   GALLEY_PRINT_CSS,
   type ScreenPresentation,
 } from './composer.ts'
+import { flowAlignmentScript } from './composer-aligned-lines.ts'
 import type { PageSelection } from './composer-dress.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { OUTLINE_HEADING_BASE_CSS } from './composer-tags.ts'
@@ -178,7 +179,8 @@ export function buildFlowViewDocument(
   options: Pick<PaginatedDocumentOptions, 'nonce' | 'fontCss' | 'css' | 'layoutScripts'>,
 ): BuiltFrameDocument {
   if (!view.flow || !view.pagination) throw new Error('A flow frame requires a paginated view built with its flow.')
-  const script = `var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};${embeddedBookPresentationFunctions()}${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
+  const script = `${flowAlignmentScript()}
+var BOOK_LAYOUTS=${JSON.stringify(BOOK_LAYOUTS)};${embeddedBookPresentationFunctions()}${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
   return buildFrameDocument(`${applyLanguageStyles(view.flow, view)}<script nonce="${options.nonce}">${script}</script>`, {
     scripts: 'refuse',
     nonce: options.nonce,

@@ -135,7 +135,12 @@ function paddingSizes(padding: TextStyle['padding']): Record<string, unknown> {
 }
 
 function validateBoxTokens(sheet: MergedStyleSheet, path: string, style: TextStyle) {
-  const sizes = { ...paddingSizes(style.padding), 'border.width': style.border?.width, 'border.radius': style.border?.radius }
+  const sizes = {
+    pieceGap: style.pieceGap,
+    ...paddingSizes(style.padding),
+    'border.width': style.border?.width,
+    'border.radius': style.border?.radius,
+  }
   for (const [field, size] of Object.entries(sizes)) {
     const unknown = validateToken(sheet, `${path}.${field}`, size, 'dimensions')
     if (unknown) return unknown

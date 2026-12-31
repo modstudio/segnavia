@@ -3125,6 +3125,22 @@ preserve the spacing and leave the gap unpainted. The page and column windows
 clip the galley at a break, leaving the outline open on both sides.
 Author CSS can target the same style classes in the author layer.
 
+A flow block marked `data-align` aligns its `data-line` rows. Each row's
+`data-piece` children take paragraph styles and occupy columns in the row's
+reading direction. The nearest aligning block owns the row, even when other
+blocks intervene. Its paragraph style sets `pieceGap` to a nonnegative dimension
+or dimension token. The default is 1em in the aligning block's type size.
+
+The browser measures the widest piece in each column across the block. After
+subtracting the gaps, each column keeps its natural width up to an equal share
+of the available measure. Narrow columns release their unused share to the
+remaining columns. Wide pieces wrap inside their columns. Spare space stays at
+the end. Short rows use the first columns, and a single piece spans the row
+without contributing to column widths. The composer measures each row as one
+line and copies the resolved tracks into page windows, so a page break between
+rows preserves alignment. The continuous book view recalculates the tracks
+when fonts load or the view resizes.
+
 Paragraph text styles may set `composer` (`paragraph` by default or
 `single-line`), `wordSpacing` (minimum, desired and maximum percentages,
 defaulting to 80/100/133; each value is from 0 to 1000 percent with at most two
