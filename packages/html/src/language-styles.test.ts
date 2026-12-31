@@ -280,3 +280,9 @@ test('keeps the inherited final words across inline boundaries without counting 
   }
   expect(applyLanguageStyles(`${open}>one<br>two three four</p>`, source)).toBe(`${open}>one<br>two ${marker}three four</span></p>`)
 })
+
+test('keepLastWords leaves a container of several blocks unwrapped', () => {
+  const style = StyleSheet.parse({ textStyles: { kept: { kind: 'paragraph', keepLastWords: 2 } } })
+  const html = '<div class="segnavia-style-kept"><p>one two three</p><p>four five six</p></div>'
+  expect(applyLanguageStyles(html, { style })).not.toContain('data-segnavia-keep-last-words')
+})

@@ -12,7 +12,7 @@ test('does not dilute word spacing with a collapsed space', () => {
 })
 
 test('kept text has neither space nor hyphenation breaks', () => {
-  const tail = tokens('hyphenation שלום־עליכם').map((token): ParagraphToken => ({ ...token, kind: 'kept' }))
+  const tail = tokens('hyphenation שלום־עליכם').map((token): ParagraphToken => ({ ...token, kept: true }))
   const lines = planParagraphLines([...tokens('one '), ...tail], settings, 3)
   expect(lines.map((line) => line.end)).toEqual([4, 4 + tail.length])
   expect(lines.every((line) => !line.hyphen)).toBe(true)

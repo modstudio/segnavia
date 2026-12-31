@@ -292,7 +292,8 @@ function wordKeeps(sheet: MergedStyleSheet): Map<string, number> {
 function applyWordKeeps(nodes: Element[], keeps: Map<string, number>): boolean {
   let changed = false
   for (const node of nodes) {
-    if (!headingTextBlock(node)) continue
+    // A container of blocks is not one paragraph; wrapping across it would stop its later blocks from wrapping.
+    if (!headingTextBlock(node) || elements(node.children).some(headingTextBlock)) continue
     const count = node.attribs['class']
       ?.split(/\s+/)
       .map((name) => keeps.get(name))

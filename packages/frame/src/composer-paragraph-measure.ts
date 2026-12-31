@@ -32,7 +32,9 @@ export function measureUnbrokenLayout<T>(node: Node, measure: () => T): T {
 }
 
 export interface ParagraphToken {
-  kind: 'text' | 'space' | 'atomic' | 'forced' | 'kept'
+  kind: 'text' | 'space' | 'atomic' | 'forced'
+  /** A line may not break at or inside this token. */
+  kept?: true
   text: string
   width: number
   node?: Text | Element
@@ -140,7 +142,7 @@ export function appendMeasuredTokens(
 ): void {
   function markKept(element: Element, start: number): void {
     if (!element.matches('[data-segnavia-keep-last-words]')) return
-    for (const token of tokens.slice(start)) token.kind = 'kept'
+    for (const token of tokens.slice(start)) token.kept = true
   }
   for (const node of parent.childNodes) {
     if (node.nodeType === 3) {
