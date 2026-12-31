@@ -400,18 +400,15 @@ export function bookDocument(source: Book, options: BookDocumentOptions = {}): B
   const visibleRoots = selectedFlowRoots(visible, options.flowIds)
   const holders = requestedBuild === 'galley' ? galleyTemplates(book, visibleRoots) : []
   const document = parse('')
-  document.children =
+  const content =
     requestedBuild === 'galley'
-      ? [
-          element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
-          ...(options.targets ? [targetLinks(visible)] : []),
-          element('div', { 'data-segnavia-galleys': '' }, [...holders, ...visibleRoots.map((section) => section.node), ...noteGalleys]),
-        ]
-      : [
-          element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
-          ...(options.targets ? [targetLinks(visible)] : []),
-          ...withBlankPages(visibleRoots, options.blankBefore),
-        ]
+      ? [element('div', { 'data-segnavia-galleys': '' }, [...holders, ...visibleRoots.map((section) => section.node), ...noteGalleys])]
+      : withBlankPages(visibleRoots, options.blankBefore)
+  document.children = [
+    element('style', {}, [text(bookDocumentCss(book, requestedBuild))]),
+    ...(options.targets ? [targetLinks(visible)] : []),
+    ...content,
+  ]
   linkChildren(document)
   return {
     html: serialize(document),
