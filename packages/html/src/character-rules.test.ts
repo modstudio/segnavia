@@ -40,7 +40,7 @@ const number = '<span class="segnavia-style-number">'
 
 test('counts across formatting and note calls, keeping maqaf and punctuation with the word', () => {
   const note = '<sup class="segnavia-note-ref"><a href="#n">9</a></sup>'
-  const input = open + '  — אב־<b>גד</b> ' + note + ' \u200b! ה  Name:<i>:</i>  next tail</p>'
+  const input = `${open}  — אב־<b>גד</b> ${note} \u200b! ה  Name:<i>:</i>  next tail</p>`
   expect(applyLanguageStyles(input, { brand, style })).toBe(
     open +
       '  — ' +

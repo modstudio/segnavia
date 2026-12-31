@@ -15,10 +15,10 @@ import {
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, proseBoundaries, text } from './book/dom.ts'
 import { applyCharacterRules, characterRules } from './character-rules.ts'
+import { applyWordKeeps, wordKeeps } from './keep-last-words.ts'
 import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
-
 import { joinTextBoxes, textBoxes } from './text-boxes.ts'
 
 interface Source {
@@ -277,14 +277,26 @@ function findScopes(nodes: Element[], styles: Map<string, LanguageEntries>): Sco
   return scopes
 }
 
+/** What the merged sheet and the source ask of the markup; absent when there is nothing to do. */
+function textPasses(html: string, source: Source) {
+  const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
+  const sheet = merged?.ok ? merged.sheet : undefined
+  const passes = {
+    styles: sheet ? languageStyles(sheet) : new Map<string, LanguageEntries>(),
+    boxes: sheet ? textBoxes(sheet) : undefined,
+    rules: sheet ? characterRules(sheet) : undefined,
+    keeps: sheet ? wordKeeps(sheet) : undefined,
+    deliveries: html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined,
+  }
+  const sizes = [passes.styles.size, passes.boxes?.size, passes.rules?.size, passes.keeps?.size, passes.deliveries?.length]
+  return sizes.some(Boolean) ? passes : undefined
+}
+
 /** Derive phrase spans on a fresh tree, leaving the authored HTML and style sheets intact. */
 export function applyLanguageStyles(html: string, source: Source): string {
-  const merged = html.includes(textStyleClass('')) ? mergeStyleSheets(source.brand, source.style ?? {}) : undefined
-  const styles = merged?.ok ? languageStyles(merged.sheet) : new Map<string, LanguageEntries>()
-  const boxes = merged?.ok ? textBoxes(merged.sheet) : undefined
-  const deliveries = html.toLowerCase().includes(DELIVERY_ATTRIBUTE) ? source.deliveries : undefined
-  const rules = merged?.ok ? characterRules(merged.sheet) : undefined
-  if (!styles.size && !boxes?.size && !deliveries?.length && !rules?.size) return html
+  const passes = textPasses(html, source)
+  if (!passes) return html
+  const { styles, boxes, rules, keeps, deliveries } = passes
   const document = parse(html)
   const nodes = elements(document.children)
   const root = nodes.find((node) => node.name === 'html')
@@ -299,5 +311,6 @@ export function applyLanguageStyles(html: string, source: Source): string {
   }
   if (rules?.size && applyCharacterRules(nodes, rules)) changed = true
   if (deliveries?.length && writeDeliveries(nodes, deliveries, documentLang, direction)) changed = true
+  if (keeps?.size && applyWordKeeps(nodes, keeps)) changed = true
   return changed ? serialize(document) : html
 }

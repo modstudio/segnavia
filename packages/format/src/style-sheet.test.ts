@@ -140,3 +140,20 @@ test('refuses invalid box settings and character box widths', () => {
   }
   expect(refusal({ textStyles: { mark: { kind: 'character', boxWidth: 'column' } } })).toContain('boxWidth')
 })
+
+test('keepLastWords accepts only paragraph counts from two through five', () => {
+  for (const [keepLastWords, valid] of [
+    [1, false],
+    [2, true],
+    [2.5, false],
+    [3, true],
+    [4, true],
+    [5, true],
+    [6, false],
+    ['2', false],
+  ] as const) {
+    const body = { kind: 'paragraph', keepLastWords }
+    expect(StyleSheet.safeParse({ textStyles: { body } }).success).toBe(valid)
+    expect(StyleSheet.safeParse({ textStyles: { body: { ...body, kind: 'character' } } }).success).toBe(false)
+  }
+})

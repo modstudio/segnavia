@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
 import { appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
-function measuringParagraph(authoredStyle: string | null) {
+function measuringParagraph(authoredStyle: string | null, kept = false) {
   const styles = new Map<object, string | null>()
   const text = { nodeType: 3, data: 'a a', parentElement: {} }
   const span = {
@@ -10,7 +10,7 @@ function measuringParagraph(authoredStyle: string | null) {
     childNodes: [text],
     textContent: text.data,
     tagName: 'SPAN',
-    matches: () => false,
+    matches: (selector: string) => kept && selector === '[data-segnavia-keep-last-words]',
     querySelectorAll: () => [],
     getAttribute(name: string) {
       return name === 'style' ? (styles.get(this) ?? null) : null
@@ -118,4 +118,14 @@ test('measures each collapsible space without reusing its cached width', () => {
     { text: ' ', width: 3 },
   ])
   expect([...cache.keys()]).not.toContainEqual(expect.stringMatching(/\| $/))
+})
+
+test('marks every token measured inside the kept range, through nested elements', () => {
+  const { paragraph, range } = measuringParagraph(null, true)
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
+  expect(tokens).toMatchObject([
+    { kind: 'text', kept: true },
+    { kind: 'space', kept: true },
+    { kind: 'text', kept: true },
+  ])
 })
