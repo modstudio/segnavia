@@ -114,6 +114,11 @@
       "types": "./dist/printed-page-document.d.ts",
       "default": "./dist/printed-page-document.js"
     },
+    "./web-page": {
+      "@segnavia/source": "./src/web-page.ts",
+      "types": "./dist/web-page.d.ts",
+      "default": "./dist/web-page.js"
+    },
     "./book-document": {
       "@segnavia/source": "./src/book-document.ts",
       "types": "./dist/book-document.d.ts",

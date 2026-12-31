@@ -49,6 +49,7 @@ See the [architecture guide](../../docs/architecture.md) for the full design.
 | `@segnavia/frame/stage-layout` | universal |
 | `@segnavia/frame/print-document` | universal |
 | `@segnavia/frame/printed-page-document` | universal |
+| `@segnavia/frame/web-page` | universal |
 | `@segnavia/frame/book-document` | universal |
 | `@segnavia/frame/composer` | universal |
 | `@segnavia/frame/motifs` | universal |
