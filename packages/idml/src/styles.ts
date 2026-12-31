@@ -145,7 +145,6 @@ export class StyleMapper {
     if (value && style) this.used.add(style.id)
     return value
   }
-
   overrideClass(
     values: Record<string, string>,
     base: Record<string, string>,
@@ -154,7 +153,10 @@ export class StyleMapper {
     styleDirection?: TextDirection,
   ): string | undefined {
     const differing = Object.fromEntries(
-      Object.entries(values).filter(([name, value]) => stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]),
+      // An unstyled run inherits from its paragraph even when its explicit value matches the character root.
+      Object.entries(values).filter(
+        ([name, value]) => name === 'Capitalization' || (stylePropertyMapping(name)?.kind !== 'non-formatting' && value !== base[name]),
+      ),
     )
     const resolved = { ...base, ...values }
     const { changed, mayJoin, ...reset } = boxOverride(differing, values, base)
@@ -219,7 +221,6 @@ export class StyleMapper {
   textStyleName(id: string): string | undefined {
     return this.slugs.get(id)
   }
-
   css(): string {
     return this.sheet().css
   }

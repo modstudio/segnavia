@@ -163,3 +163,14 @@ test('imports IDML capitalization as paired settings across style changes and lo
   const reset = mapper.overrideClass({ Capitalization: 'Normal' }, { Capitalization: 'SmallCaps' }, 'rtl', 'reset')
   expect(mapper.css()).toContain(`.${String(reset)}{text-transform:none;font-variant-caps:normal}`)
 })
+
+test('reports unsupported capitalization on styles and local overrides', () => {
+  const report = new ReportCollector()
+  const properties = { Capitalization: 'CapToSmallCap' }
+  const mapper = new StyleMapper([style('body', 'body', properties)], [], report, 'ltr')
+  mapper.styleClass('body', 'paragraph')
+  mapper.overrideClass(properties, {}, 'ltr', 'run')
+  mapper.sheet()
+  expect(report.data().unsupportedStyleProperties).toEqual({ 'Capitalization:CapToSmallCap': 1 })
+  expect(report.data().unsupportedOverrideProperties).toEqual({ 'Capitalization:CapToSmallCap': 1 })
+})

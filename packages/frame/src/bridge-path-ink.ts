@@ -55,6 +55,7 @@ export function lineInkShift(line: Element): number | undefined {
   context.font = `${slant} ${style.fontWeight} ${stretch} ${String(size)}px ${style.fontFamily}`
   if (context.font === unset) return undefined
   context.direction = style.direction === 'rtl' ? 'rtl' : 'ltr'
+  Reflect.set(context, 'fontVariantCaps', style.fontVariantCaps)
   const lang = line.closest('[lang]')?.getAttribute('lang') ?? ''
   const text = printedText(line.textContent, style.textTransform, lang === '' ? undefined : lang)
   if (!text) return undefined
