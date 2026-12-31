@@ -180,11 +180,7 @@ describe('the message handler of', () => {
     expect(events.map((raised) => [raised.type, followedDetail(raised)])).toEqual([['segnavia-link-follow', { href: ADDRESS }]])
   })
 
-  test.each([
-    ['stage', policy, undefined],
-    ['controller', undefined, policy],
-  ])('a stage raises the event under the policy of its %s', (_, own, inherited) => {
-    const frame = shownFrame()
+  function stageReport(frames: HTMLIFrameElement[], sender: HTMLIFrameElement, own?: LinkPolicy, inherited?: LinkPolicy) {
     const events: Event[] = []
     const stage = Object.assign(document.createElement('div'), { dispatchEvent: (raised: Event) => events.push(raised) > 0 })
     const controller = new DeckController({ hash: null, persist: false })
@@ -193,14 +189,29 @@ describe('the message handler of', () => {
     Reflect.set(stage, 'followLinks', own)
     handleStageMessage(
       stage,
-      { frames: () => [frame], markReady() {}, activeFrame: () => frame, slideIdFor: () => 'slide', contentFor: () => undefined },
+      { frames: () => frames, markReady() {}, activeFrame: () => sender, slideIdFor: () => 'slide', contentFor: () => undefined },
       undefined,
       controller,
       () => {},
       () => {},
-      event(frame),
+      event(sender),
     )
-    expect(events.map((raised) => [raised.type, followedDetail(raised)])).toEqual([['segnavia-link-follow', { href: ADDRESS }]])
+    return events.map((raised) => [raised.type, followedDetail(raised)])
+  }
+
+  test.each([
+    ['stage', policy, undefined],
+    ['controller', undefined, policy],
+  ])('a stage raises the event under the policy of its %s', (_, own, inherited) => {
+    const frame = shownFrame()
+    expect(stageReport([frame], frame, own, inherited)).toEqual([['segnavia-link-follow', { href: ADDRESS }]])
+  })
+
+  test('a stage judges the frame that sent the message, not its neighbor', () => {
+    const refused = shownFrame()
+    const scripted = shownFrame('sandboxed')
+    expect(stageReport([refused, scripted], scripted, policy)).toEqual([])
+    expect(stageReport([scripted, refused], refused, policy)).toEqual([['segnavia-link-follow', { href: ADDRESS }]])
   })
 })
 
