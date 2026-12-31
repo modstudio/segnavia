@@ -1,5 +1,22 @@
 # @segnavia/render
 
+## 0.80.1
+
+### Patch Changes
+
+- 93000a7: Print a document that holds several identical `backdrop-filter` boxes.
+  Chromium stores their equal pictures once, and the print refused as if the
+  others were missing. `effects.report.raster` counts the stored pictures, so
+  boxes with equal pixels count once. The cover and image drawing versions rise
+  because the render code they cover changed; drawings look the same.
+- e2c936f: Finishing a PDF no longer reads every page's drawing commands when the file holds no soft mask, which makes a long book faster to render with the same output.
+- Updated dependencies [93000a7]
+- Updated dependencies [8c7df85]
+  - @segnavia/format@0.80.1
+  - @segnavia/frame@0.80.1
+  - @segnavia/html@0.80.1
+  - @segnavia/layout@0.80.1
+
 ## 0.80.0
 
 ### Minor Changes

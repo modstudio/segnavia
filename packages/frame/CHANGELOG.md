@@ -1,5 +1,18 @@
 # @segnavia/frame
 
+## 0.80.1
+
+### Patch Changes
+
+- 8c7df85: A page, paper or book no longer reports an error for a frame it has already
+  replaced or removed. When `serveFrame` was still pending as the element redrew
+  or was cleared, its late refusal was raised as if it belonged to what the
+  element now shows.
+- Updated dependencies [93000a7]
+  - @segnavia/format@0.80.1
+  - @segnavia/html@0.80.1
+  - @segnavia/layout@0.80.1
+
 ## 0.80.0
 
 ### Minor Changes
