@@ -15,7 +15,7 @@ import {
 import { type ChildNode, type Element, isTag, isText } from 'domhandler'
 import { element, headingTextBlock, linkChildren, text } from './book/dom.ts'
 import { applyDecorations, paragraphDecorations } from './directions.ts'
-import { type Language, languageEntries, phraseLabels } from './language-phrases.ts'
+import { keepBracketPairs, type Language, languageEntries, phraseLabels } from './language-phrases.ts'
 import { elements, parse, serialize } from './sanitize.ts'
 import { languageAttribute, languageAttributeKey, textStyleClass } from './style-names.ts'
 
@@ -194,6 +194,7 @@ function segment(scope: Element, style: LanguageEntries, entries: Language[], sc
   collect(scope.children, chars, scopes)
   const labels = phraseLabels(chars, entries, style.paired)
   if (!labels.some(Boolean)) return
+  if (!style.paired) keepBracketPairs(chars, labels)
   const pieces = splitNodes(scope.children, { labels, position: 0, scopes })
   scope.children = pieces.flatMap(({ phrase, nodes }) => {
     if (!phrase) return nodes
