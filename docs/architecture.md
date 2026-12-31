@@ -700,6 +700,14 @@ supplied, the check waits for a lowering that has it.
 
 The library supplies no appearance.
 
+Paragraph styles may set `keepLastWords` to an integer from 2 to 5. After language
+phrases and note calls are resolved, HTML lowering marks the last words with
+`data-segnavia-keep-last-words` and disables wrapping and hyphenation there.
+The composer treats the marked text as unbreakable. Inline markup and copied
+characters are preserved. A maqaf joins words for counting and note calls
+do not count. An explicit break restarts the count. A final segment with
+no more than the requested number of words needs no marker.
+
 The paragraph composer preserves inline ancestors across line breaks and
 keeps ids and labels on the first piece. Paragraphs with a label or an exclusion label
 on the paragraph or a descendant use native line breaking so generated
@@ -1704,6 +1712,23 @@ direction:
   segmentation. Each explicit language within it gets matching script settings
   and a direction from its script when missing. The generated markup lives only
   in the render.
+- **Paragraph character rules** use the merged text styles in screen and print
+  HTML. A paragraph style inherits `nestedStyles` as a list and `digitStyle`
+  as a name. A child replaces either setting it supplies. Each name must
+  resolve to a character style. For example, `nestedStyles: [{ style: "lead",
+  words: 2 }, { style: "label", through: ":" }]` styles the first two
+  words, then the text through the first colon. Each rule starts at the next
+  non-whitespace character. A word is a run between whitespace or zero-width
+  spaces containing a letter or number. A maqaf group counts as one word.
+  A short group takes the available words. A missing delimiter stops the list.
+  Note calls are skipped. Independently, `digitStyle` styles each run of
+  Unicode decimal digits. Shading, border and logical padding on that character
+  style draw a box around the run. The paragraph composer measures the inline
+  edges of the box along with its text.
+  The renderer places rule spans inside language phrases and digit spans
+  inside nested styles. Authored inline formatting takes precedence.
+  Ranges can span inline formatting and split at container boundaries.
+  The authored HTML and text stay intact.
 - **Delivery labels** mark how words are said. A Document declares
   `deliveries` as a list of names with nonempty `labels` maps, for example
   `{ name: "quietly", labels: { en: "Quietly:", he: "בשקט:" } }`.

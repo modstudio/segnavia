@@ -144,6 +144,7 @@ const TextProperties = {
   spaceAfter: DimensionValue.optional(),
   indent: DimensionValue.optional(),
   keepWithNext: z.boolean().optional(),
+  keepLastWords: z.number().int().min(2).max(5).optional(),
   composer: z.enum(COMPOSER_VALUES).optional(),
   wordSpacing: WordSpacing.optional(),
   hyphenate: z.boolean().optional(),
@@ -160,6 +161,15 @@ const LanguageStyle = closedObject({
 
 const TextStyleShape = {
   ...TextProperties,
+  nestedStyles: z
+    .array(
+      z.union([
+        closedObject({ style: StyleName, words: z.number().int().positive() }),
+        closedObject({ style: StyleName, through: z.string().min(1) }),
+      ]),
+    )
+    .optional(),
+  digitStyle: StyleName.optional(),
   languages: z.record(z.string(), LanguageStyle).optional(),
   surroundingMarks: z.enum(['base', 'phrase']).optional(),
 }
@@ -233,6 +243,7 @@ export const TEXT_STYLE_PROPERTIES = {
   spaceAfter: { kinds: ['paragraph'], tokenGroup: 'dimensions', cssProperty: 'margin-block-end' },
   indent: { kinds: ['paragraph'], tokenGroup: 'dimensions', cssProperty: 'text-indent' },
   keepWithNext: { kinds: ['paragraph'], cssProperty: KEEP_WITH_CUSTOM_PROPERTY },
+  keepLastWords: { kinds: ['paragraph'], cssProperty: '--segnavia-keep-last-words' },
   composer: { kinds: ['paragraph'], cssProperty: COMPOSER_CUSTOM_PROPERTY },
   wordSpacing: { kinds: ['paragraph'], cssProperty: WORD_SPACING_CUSTOM_PROPERTY },
   hyphenate: { kinds: ['paragraph'], cssProperty: HYPHENATE_CUSTOM_PROPERTY },
@@ -241,7 +252,8 @@ export const TEXT_STYLE_PROPERTIES = {
 export const TextStyle = closedObject(TextStyleShape).superRefine((style, ctx) => {
   const conflict = languageConflict(style.languages ?? {})
   if (conflict) ctx.addIssue({ code: 'custom', path: ['languages', conflict.tag], message: conflict.message })
-  for (const [property, fact] of Object.entries(TEXT_STYLE_PROPERTIES)) {
+  const properties = { ...TEXT_STYLE_PROPERTIES, nestedStyles: { kinds: ['paragraph'] }, digitStyle: { kinds: ['paragraph'] } }
+  for (const [property, fact] of Object.entries(properties)) {
     const supplied = Reflect.get(style, property) !== undefined
     if (supplied && !fact.kinds.some((kind) => kind === style.kind)) {
       ctx.addIssue({

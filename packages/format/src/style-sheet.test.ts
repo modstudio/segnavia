@@ -8,6 +8,21 @@ function refusal(input: unknown): string {
 }
 
 describe('StyleSheet', () => {
+  test('restricts character rules to paragraphs and requires exactly one valid boundary', () => {
+    for (const rule of [
+      { style: 'lead', words: 0 },
+      { style: 'lead', words: 1.5 },
+      { style: 'lead', through: '' },
+      { style: 'lead', words: 1, through: ':' },
+      { style: 'Bad', words: 1 },
+    ]) {
+      expect(refusal({ textStyles: { body: { kind: 'paragraph', nestedStyles: [rule] } } })).toContain('nestedStyles')
+    }
+    for (const setting of [{ digitStyle: 'lead' }, { nestedStyles: [{ style: 'lead', words: 1 }] }]) {
+      expect(refusal({ textStyles: { body: { kind: 'character', ...setting } } })).toContain('change kind to paragraph')
+    }
+  })
+
   test('refuses unknown keys at every style-owned level', () => {
     for (const input of [{ stray: true }, { tokens: { stray: true } }, { textStyles: { body: { kind: 'paragraph', stray: true } } }]) {
       const styleMessage = refusal(input)
@@ -130,5 +145,22 @@ test('restricts capitalization to the supported text style values', () => {
   for (const kind of ['paragraph', 'character']) {
     expect(refusal({ textStyles: { body: { kind, textTransform: 'lowercase' } } })).toContain('textTransform')
     expect(refusal({ textStyles: { body: { kind, fontVariantCaps: 'all-small-caps' } } })).toContain('fontVariantCaps')
+  }
+})
+
+test('keepLastWords accepts only paragraph counts from two through five', () => {
+  for (const [keepLastWords, valid] of [
+    [1, false],
+    [2, true],
+    [2.5, false],
+    [3, true],
+    [4, true],
+    [5, true],
+    [6, false],
+    ['2', false],
+  ] as const) {
+    const body = { kind: 'paragraph', keepLastWords }
+    expect(StyleSheet.safeParse({ textStyles: { body } }).success).toBe(valid)
+    expect(StyleSheet.safeParse({ textStyles: { body: { ...body, kind: 'character' } } }).success).toBe(false)
   }
 })

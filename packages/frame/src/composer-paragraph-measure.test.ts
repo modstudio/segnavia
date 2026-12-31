@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { paragraphComposerScript } from './composer-paragraph.ts'
 import { appendTextTokens, measuredTokens, unbrokenMeasurementStyle } from './composer-paragraph-measure.ts'
 
-function measuringParagraph(authoredStyle: string | null) {
+function measuringParagraph(authoredStyle: string | null, kept = false) {
   const styles = new Map<object, string | null>()
   const text = { nodeType: 3, data: 'a a', parentElement: { closest: () => null } }
   const span = {
@@ -11,7 +11,7 @@ function measuringParagraph(authoredStyle: string | null) {
     textContent: text.data,
     tagName: 'SPAN',
     closest: () => null,
-    matches: () => false,
+    matches: (selector: string) => kept && selector === '[data-segnavia-keep-last-words]',
     querySelectorAll: () => [],
     getAttribute(name: string) {
       return name === 'style' ? (styles.get(this) ?? null) : null
@@ -67,6 +67,19 @@ test.each([null, 'color: red; text-align: justify !important'])('measures in an 
   expect(tokens).toMatchObject([{ width: 5 }, { width: 5 }, { width: 5 }])
   expect(paragraph.getAttribute('style')).toBe(authoredStyle)
   expect(span.getAttribute('style')).toBe('white-space: normal')
+})
+
+test('charges logical inline box edges once across a run of text', () => {
+  const { paragraph, range } = measuringParagraph(null)
+  const style = () => ({
+    ...styleFor(),
+    paddingInlineStart: '3px',
+    borderInlineStartWidth: '1px',
+    paddingInlineEnd: '6px',
+    borderInlineEndWidth: '2px',
+  })
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), style, range])
+  expect(tokens).toMatchObject([{ width: 9 }, { width: 5 }, { width: 13 }])
 })
 
 test('restores the style when measurement fails', () => {
@@ -128,4 +141,14 @@ test('caches authored graphemes separately for small caps and language-sensitive
   expect(measure('en', 'uppercase', 'normal')).toMatchObject([{ text: 'i', width: 3 }])
   expect(measure('tr', 'uppercase', 'normal')).toMatchObject([{ text: 'i', width: 4 }])
   expect(measure('en', 'none', 'small-caps')).toMatchObject([{ text: 'i', width: 2 }])
+})
+
+test('marks every token measured inside the kept range, through nested elements', () => {
+  const { paragraph, range } = measuringParagraph(null, true)
+  const tokens: unknown = Reflect.apply(measuredTokens, undefined, [paragraph, new Map(), styleFor, range])
+  expect(tokens).toMatchObject([
+    { kind: 'text', kept: true },
+    { kind: 'space', kept: true },
+    { kind: 'text', kept: true },
+  ])
 })
