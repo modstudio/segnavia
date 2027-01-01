@@ -1,4 +1,5 @@
 import type { BuiltFrameDocument } from './bridge.ts'
+import { recordFrameDocument } from './frame-document-record.ts'
 
 export type ServedFrameKind = 'page' | 'book' | 'printed-page' | 'slide' | 'thumbnail'
 
@@ -37,10 +38,12 @@ export async function writeFrameDocument(
   if (!serve) {
     iframe.removeAttribute?.('src')
     iframe.srcdoc = built.html
+    recordFrameDocument(iframe, built)
     onWritten?.()
     return true
   }
-  const document = { ...built, kind }
+  // Exactly what a host may see: the token stays between the writer and the document.
+  const document = { html: built.html, policy: built.policy, kind }
   let value: string
   try {
     value = await serve(document)
@@ -60,6 +63,7 @@ export async function writeFrameDocument(
     throw unusableServeFrame(document, `the returned URL uses the ${JSON.stringify(url.protocol)} protocol`)
   iframe.removeAttribute?.('srcdoc')
   iframe.src = url.href
+  recordFrameDocument(iframe, built)
   onWritten?.()
   return true
 }

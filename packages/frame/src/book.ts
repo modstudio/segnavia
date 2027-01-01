@@ -10,7 +10,7 @@ import { BookSourcesElement } from './book-sources.ts'
 import { dispatchFontFailures, frameSandbox, MESSAGE, messageFrom } from './bridge.ts'
 import { reportWhileHeld } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
-import { linkTokenFor } from './follow-links-property.ts'
+import { reportsLinks } from './follow-links-property.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 export class SegnaviaBook extends BookSourcesElement {
@@ -252,7 +252,7 @@ export class SegnaviaBook extends BookSourcesElement {
     if (layout) iframe.dataset.segnaviaBookLayout = layout
     iframe.dataset.segnaviaBookGeneration = String(this.loadGeneration)
     iframe.title = rendered.title
-    const built = { html: rendered.srcdoc, policy: rendered.policy }
+    const built = { html: rendered.srcdoc, policy: rendered.policy, documentToken: rendered.documentToken }
     void writeFrameDocument(iframe, built, 'book', this.serveFrameValue).catch(reportWhileHeld(this, iframe))
     return iframe
   }
@@ -271,7 +271,7 @@ export class SegnaviaBook extends BookSourcesElement {
       layoutScripts: this.layoutScripts,
       profile: this.profileInput,
       preflightSeed: this.preflightSeed,
-      linkToken: linkTokenFor(this),
+      reportLinks: reportsLinks(this),
     })
   }
 

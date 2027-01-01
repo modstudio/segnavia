@@ -225,20 +225,19 @@ test('mutating a stored profile and reassigning it rebuilds the frame', async ()
 
 test('a stage rebuilds its frames when followLinks is set or cleared, not when its policy changes', async () => {
   const { stageFrameOptions } = await import('./stage-property-accessors.ts')
-  const { linkTokenFor } = await import('./follow-links-property.ts')
   const stage = unconstructed(SegnaviaStage.prototype)
   let rebuilds = 0
   Object.defineProperty(stage, 'rebuildFrames', { value: () => rebuilds++ })
   const controller = new DeckController({ hash: null, persist: false })
-  const token = () => stageFrameOptions(stage, controller).linkToken
-  expect(token()).toBeUndefined()
+  const reports = () => stageFrameOptions(stage, controller).reportLinks
+  expect(reports()).toBe(false)
   controller.followLinks = { protocols: ['https:'] }
-  expect(token()).toBe(linkTokenFor(controller))
+  expect(reports()).toBe(true)
   stage.followLinks = { protocols: ['https:'] }
-  expect(token()).toBe(linkTokenFor(stage))
+  expect(reports()).toBe(true)
   stage.followLinks = { protocols: ['mailto:'] }
   expect(rebuilds).toBe(1)
   stage.followLinks = undefined
   expect(rebuilds).toBe(2)
-  expect(token()).toBe(linkTokenFor(controller))
+  expect(reports()).toBe(true)
 })

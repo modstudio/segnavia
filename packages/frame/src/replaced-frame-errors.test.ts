@@ -104,7 +104,7 @@ test('a cleared page does not report a refused frame it no longer shows', async 
   })
   const frame = new FramePoolTestElement('iframe')
   invoke(page, 'replaceChildren', frame)
-  invoke(page, 'writeDocument', frame, '<p>page</p>', false, false)
+  invoke(page, 'writeDocument', frame, { html: '<p>page</p>', policy: '' }, false, false)
   page.page = null
   refusals[0]?.(new Error('store refused'))
   await Bun.sleep(0)

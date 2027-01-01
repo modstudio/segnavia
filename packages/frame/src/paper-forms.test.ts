@@ -31,7 +31,7 @@ test('setting paper form refusal after paint repaints its page frame', () => {
   Object.assign(globalThis, {
     document: {
       createElement() {
-        return { innerHTML: '', style: {}, className: '', dir: '' }
+        return { innerHTML: '', style: {}, className: '', dir: '', querySelectorAll: () => [] }
       },
     },
   })

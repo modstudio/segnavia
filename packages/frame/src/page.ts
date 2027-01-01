@@ -15,7 +15,7 @@ import { type EstablishedPageDay, type HtmlPage, parseDocument, resolveEdition }
 import { captureAsOfLoad, dispatchAsof } from './as-of-element.ts'
 import { resolvePageDayLoad } from './as-of-slots.ts'
 import { ensureBaseStyle } from './base-style.ts'
-import type { PageSelection } from './bridge.ts'
+import type { BuiltFrameDocument, PageSelection } from './bridge.ts'
 import { internalPageDayLoad, internalPageLoad } from './document-value-load.ts'
 import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { reportWhileHeld } from './element-error.ts'
@@ -251,20 +251,20 @@ export class SegnaviaPage extends PageParseOptionsElement {
           fontFailures,
           preflight: resolvePreflightProfile(this.profileInput),
         },
-        (document, hasLayoutScripts, policy) => {
+        (document, hasLayoutScripts) => {
           if (!isCurrent()) return
           this.resolvedSlots = resolved
           this.sounds = sounds
           this.slotFrame = resolved ? { frame: iframe, generation } : undefined
           this.cancelPostedSelectionRequests()
-          this.writeDocument(iframe, document, false, hasLayoutScripts, policy)
+          this.writeDocument(iframe, document, false, hasLayoutScripts)
         },
         report,
       )
     }
     const report = (error: unknown) => dispatchPageFailure(this, error, isCurrent())
-    const write = (document: string, provisional: boolean, hasLayoutScripts: boolean, policy: string) => {
-      if (isCurrent()) this.writeDocument(iframe, document, provisional, hasLayoutScripts, policy)
+    const write = (document: BuiltFrameDocument, provisional: boolean, hasLayoutScripts: boolean) => {
+      if (isCurrent()) this.writeDocument(iframe, document, provisional, hasLayoutScripts)
     }
     const asOfLoad = captureAsOfLoad(this)
     const render = (day: AsOfDay, slots: SlotsOptions) => {
@@ -367,12 +367,12 @@ export class SegnaviaPage extends PageParseOptionsElement {
     this.loadedDocument = undefined
     this.documentIsFinal = false
   }
-  private writeDocument(iframe: HTMLIFrameElement, html: string, provisional: boolean, hasLayoutScripts: boolean, policy = '') {
+  private writeDocument(iframe: HTMLIFrameElement, built: BuiltFrameDocument, provisional: boolean, hasLayoutScripts: boolean) {
     const written = ++this.documentWrites
     this.resetDocumentReadiness()
     this.documentIsFinal = !provisional
     this.layoutFrame = hasLayoutScripts ? { frame: iframe, generation: this.loadGeneration } : undefined
-    void writeFrameDocument(iframe, { html, policy }, 'page', this.serveFrame, () =>
+    void writeFrameDocument(iframe, built, 'page', this.serveFrame, () =>
       iframe.addEventListener(
         'load',
         () => {

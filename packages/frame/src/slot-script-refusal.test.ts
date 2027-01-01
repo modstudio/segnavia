@@ -19,8 +19,7 @@ const { SegnaviaPaper } = await import('./paper.ts')
 const { installThumbnailSlotTestGlobals, thumbnailHarness } = await import('./thumbnail-slot.test-helper.ts')
 const restoreThumbnailSlotTestGlobals = installThumbnailSlotTestGlobals()
 afterAll(restoreThumbnailSlotTestGlobals)
-const writeDocument = (SegnaviaPage.prototype as unknown as { writeDocument(iframe: HTMLIFrameElement, srcdoc: string): void })
-  .writeDocument
+const writeDocument = (SegnaviaPage.prototype as unknown as { writeDocument(iframe: HTMLIFrameElement, built: object): void }).writeDocument
 const resetDocumentReadiness = (SegnaviaPage.prototype as unknown as { resetDocumentReadiness(): void }).resetDocumentReadiness
 const loadPageValue = (SegnaviaPage.prototype as unknown as { loadValue(page: Page): void }).loadValue
 

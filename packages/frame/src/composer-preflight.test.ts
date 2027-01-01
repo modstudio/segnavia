@@ -10,6 +10,7 @@ import {
   hjViolationSubject,
   markFurnitureInvalidVariables,
 } from './composer-preflight.ts'
+import { composerReports } from './composer-report.test-helper.ts'
 import { embeddedSurfacePreflight } from './embedded-preflight.ts'
 import { surfacePreflightProfile } from './surface-preflight.ts'
 
@@ -31,7 +32,7 @@ function hjPage(
 }
 
 test('waits for slot fit before publishing its one report', () => {
-  const posted: unknown[] = []
+  const { document, posted } = composerReports(['name:refuse'])
   let fitted: ((slots: Record<string, string>) => void) | undefined
   const complete = new Function(
     'config',
@@ -50,11 +51,8 @@ test('waits for slot fit before publishing its one report', () => {
     [],
     [],
     () => {},
-    { parent: { postMessage: (message: unknown) => posted.push(message) }, segnaviaSlotFit: (done: typeof fitted) => (fitted = done) },
-    {
-      documentElement: { setAttribute: () => {} },
-      querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }],
-    },
+    { segnaviaSlotFit: (done: typeof fitted) => (fitted = done) },
+    document,
     mergeRegionFact,
     [],
   ) as (plan: unknown, flows: unknown[], done: () => void) => void
@@ -70,7 +68,7 @@ test('waits for slot fit before publishing its one report', () => {
 })
 
 test('strict preflight refuses an unmeasured refuse slot', () => {
-  const posted: { report?: PreflightReport }[] = []
+  const { document, posted } = composerReports(['name:refuse'])
   const failures: string[] = []
   const complete = new Function(
     'config',
@@ -90,21 +88,20 @@ test('strict preflight refuses an unmeasured refuse slot', () => {
     [],
     (reason: string) => failures.push(reason),
     {
-      parent: { postMessage: (message: { report?: PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
-    { documentElement: { setAttribute: () => {} }, querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }] },
+    document,
     mergeRegionFact,
     [],
   ) as (plan: { pages: unknown[] }, flows: unknown[], done: () => void) => void
 
   complete({ pages: [] }, [], () => {})
-  expect(posted[0]?.report).toMatchObject({ status: 'errors', coverage: { slots: { measured: 0, total: 1 } } })
+  expect(posted[0]).toMatchObject({ report: { status: 'errors', coverage: { slots: { measured: 0, total: 1 } } } })
   expect(failures[0]).toContain('overflow could not be measured for slots: "name"')
 })
 
 test('measures slot coverage without reporting slot overset when that check is off', () => {
-  const posted: { report?: PreflightReport }[] = []
+  const { document, posted } = composerReports(['name:refuse'])
   const failures: string[] = []
   const profile = { ...PREFLIGHT_PRESETS.default, 'slot-overset': 'off', 'coverage-incomplete': 'error' } as const
   const complete = new Function(
@@ -125,19 +122,20 @@ test('measures slot coverage without reporting slot overset when that check is o
     [],
     (reason: string) => failures.push(reason),
     {
-      parent: { postMessage: (message: { report?: PreflightReport }) => posted.push(message) },
       segnaviaSlotFit: (done: (slots: Record<string, string>) => void) => done({ name: 'unmeasured' }),
     },
-    { documentElement: { setAttribute: () => {} }, querySelectorAll: () => [{ getAttribute: () => 'name:refuse' }] },
+    document,
     mergeRegionFact,
     [],
   ) as (plan: { pages: unknown[] }, flows: unknown[], done: () => void) => void
 
   complete({ pages: [] }, [], () => {})
-  expect(posted[0]?.report).toMatchObject({
-    status: 'errors',
-    coverage: { slots: { measured: 0, total: 1 } },
-    issues: [{ check: 'coverage-incomplete', subject: 'slots', severity: 'error' }],
+  expect(posted[0]).toMatchObject({
+    report: {
+      status: 'errors',
+      coverage: { slots: { measured: 0, total: 1 } },
+      issues: [{ check: 'coverage-incomplete', subject: 'slots', severity: 'error' }],
+    },
   })
   expect(failures).toEqual([
     'Preflight measured 0 of 1 marked slot; a slot that is never laid out cannot be checked. Lay out every marked slot to clear this.',

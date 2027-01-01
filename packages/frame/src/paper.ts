@@ -25,7 +25,7 @@ import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { dispatchElementError } from './element-error.ts'
 import { upgradeProperties } from './element-properties.ts'
 import { defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
-import { linkTokenFor } from './follow-links-property.ts'
+import { reportsLinks } from './follow-links-property.ts'
 import type { ServeFrame } from './frame-write.ts'
 import { dispatchLinkFollow } from './link-follow.ts'
 import { framePageMotifRefusal, type MotifsOptions } from './motif-expansion.ts'
@@ -369,7 +369,7 @@ export class SegnaviaPaper extends HTMLElement {
       forms: this.forms,
       origins: this.origins,
       pageWidths: this.widthOptions,
-      linkToken: linkTokenFor(this),
+      reportLinks: reportsLinks(this),
     }
     paintPaperBox(this, imposition, imposed, this.press, this.shownSide, (box) => {
       writePrintablePaper(this, box, resolvedPages, imposition, imposed, this.paperIndex, options, this.shownSide, this.serveFrame)

@@ -1,8 +1,10 @@
 import type { Imposed, Imposition } from '@segnavia/format'
 import type { HtmlPage } from '@segnavia/html'
+import { newDocumentToken } from './document-token.ts'
 import { reportWhileHeld } from './element-error.ts'
 import { defineElementPropertyAccessors, defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
 import { defineFollowLinksProperty } from './follow-links-property.ts'
+import { recordFrameDocument } from './frame-document-record.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import { type PrintablePaperOptions, printablePaperFrames } from './printable-paper.ts'
 
@@ -30,12 +32,14 @@ export function writePrintablePaper(
   side: 'front' | 'back',
   serveFrame: ServeFrame | undefined,
 ): void {
-  const frames = printablePaperFrames(pages, imposition, imposed, paper, options, side)
+  const live = { ...options, newToken: newDocumentToken }
+  const frames = printablePaperFrames(pages, imposition, imposed, paper, live, side)
   box.innerHTML = frames.map((frame) => frame.markup).join('')
-  if (!serveFrame) return
   const elements = [...box.querySelectorAll<HTMLIFrameElement>('iframe')]
   frames.forEach((frame, index) => {
     const element = elements[index]
-    if (element) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(reportWhileHeld(host, box))
+    if (!element) return
+    recordFrameDocument(element, frame.document)
+    if (serveFrame) void writeFrameDocument(element, frame.document, 'printed-page', serveFrame).catch(reportWhileHeld(host, box))
   })
 }

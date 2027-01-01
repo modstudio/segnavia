@@ -10,9 +10,10 @@ import {
 } from '@segnavia/format'
 import { applyLanguageStyles } from '@segnavia/html'
 import type { BookLayout } from './book-presentation.ts'
-import { buildFlowViewDocument, buildPaginatedViewDocument } from './book-view-document.ts'
+import { buildFlowViewDocument, buildPaginatedViewDocument, carriedOptions } from './book-view-document.ts'
 import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets, newNonce } from './bridge.ts'
 import { flowAlignmentScript } from './composer-aligned-lines.ts'
+import { newDocumentToken } from './document-token.ts'
 import { bookLabel } from './labels.ts'
 import type { LoadedLayoutScript } from './layout.ts'
 
@@ -24,32 +25,38 @@ interface BookFrameOptions {
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
   profile?: PreflightProfileInput | undefined
   preflightSeed?: PreflightEntry[] | undefined
-  linkToken?: string | undefined
+  reportLinks?: boolean | undefined
 }
 
 function paginatedFrame(view: BookView, pagination: BookViewPagination, options: BookFrameOptions): BuiltFrameDocument {
-  const { css: fontCss, layoutScripts, preflightSeed, linkToken } = options
+  const { css: fontCss, preflightSeed } = options
+  const carried = carriedOptions({ ...options, documentToken: newDocumentToken() })
   const nonce = newNonce()
-  if (options.layout === 'flow' && view.flow) return buildFlowViewDocument(view, { nonce, fontCss, layoutScripts, linkToken })
+  if (options.layout === 'flow' && view.flow) return buildFlowViewDocument(view, { nonce, fontCss, ...carried })
   return buildPaginatedViewDocument(view, pagination, {
     nonce,
     fontCss,
     screen: { spread: options.spread ?? false },
-    layoutScripts,
+    ...carried,
     profile: resolvePreflightProfile(options.profile),
     preflightSeed,
-    linkToken,
   })
 }
 
-export function bookFrame(
-  view: BookView,
-  options: BookFrameOptions = {},
-): { title: string; srcdoc: string; policy: string; scripts: Scripts } {
+export interface BookFrameDocument extends Omit<BuiltFrameDocument, 'html'> {
+  title: string
+  srcdoc: string
+  scripts: Scripts
+}
+
+function titledFrame(title: string, scripts: Scripts, { html, ...built }: BuiltFrameDocument): BookFrameDocument {
+  return { title, scripts, srcdoc: html, ...built }
+}
+
+export function bookFrame(view: BookView, options: BookFrameOptions = {}): BookFrameDocument {
   const title = view.title ?? bookLabel(view.lang)
   if (view.pagination) {
-    const document = paginatedFrame(view, view.pagination, options)
-    return { title, scripts: 'refuse', srcdoc: document.html, policy: document.policy }
+    return titledFrame(title, 'refuse', paginatedFrame(view, view.pagination, options))
   }
   const nonce = newNonce()
   const document = buildFrameDocument(continuousHtml(view, nonce), {
@@ -62,10 +69,9 @@ export function bookFrame(
     reportHeight: false,
     origins: options.origins ?? [],
     fonts: view.style?.fonts,
-    layoutScripts: options.layoutScripts,
-    linkToken: options.linkToken,
+    ...carriedOptions({ ...options, documentToken: newDocumentToken() }),
   })
-  return { title, scripts: view.scripts, srcdoc: document.html, policy: document.policy }
+  return titledFrame(title, view.scripts, document)
 }
 
 function continuousHtml(view: BookView, nonce: string): string {

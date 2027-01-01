@@ -1,16 +1,6 @@
-import type { Scripts } from '@segnavia/format'
+import type { DocumentReportingOptions } from './document-token.ts'
 import { MESSAGE } from './frame-message-types.ts'
 import { LINK_FOLLOW_LIMIT } from './link-follow-message.ts'
-
-interface LinkReporting {
-  scripts: Scripts
-  linkToken?: string | undefined
-}
-
-/** The token a document reports with. One that runs author scripts gets none, because its author could read it. */
-export function reportingToken({ scripts, linkToken }: LinkReporting): string | undefined {
-  return scripts === 'refuse' ? linkToken : undefined
-}
 
 /**
  * Reports a followed link instead of letting it navigate the frame. It runs
@@ -23,10 +13,8 @@ export function reportingToken({ scripts, linkToken }: LinkReporting): string | 
  * link is reported, and a copy that merely holds links is cancelled, because
  * the click does not say which of them the reader chose.
  */
-export function linkFollowBridgeScript(options: LinkReporting): string {
-  const token = reportingToken(options)
-  if (token === undefined) return ''
-  const embedded = JSON.stringify(token).replace(/</g, '\\u003c')
+export function linkFollowBridgeScript({ reportLinks }: Pick<DocumentReportingOptions, 'reportLinks'>): string {
+  if (!reportLinks) return ''
   return `var HTML='http://www.w3.org/1999/xhtml',SVG='http://www.w3.org/2000/svg';
 var hrefOf=function(node){
 var href=node.getAttribute('href');
@@ -63,7 +51,7 @@ var drawn=drawnBy(node),href=linkAddress(drawn||node);
 if(href===null){if(drawn&&holdsLink(drawn,[])){e.preventDefault();return;}continue;}
 if(isFragment(href))return;
 e.preventDefault();
-if(href.length<=${String(LINK_FOLLOW_LIMIT)})post({type:'${MESSAGE.linkFollow}',href:href,token:${embedded}});
+if(href.length<=${String(LINK_FOLLOW_LIMIT)})post({type:'${MESSAGE.linkFollow}',href:href});
 return;
 }
 });

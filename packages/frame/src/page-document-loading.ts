@@ -7,25 +7,25 @@ import {
   resolvePrintedPageHtml,
 } from '@segnavia/html'
 import { type BuiltFrameDocument, buildFrameDocument, type FrameOptions, newNonce } from './bridge.ts'
+import { newDocumentToken } from './document-token.ts'
 import { type LoadedLayoutScript, layoutsUsed, loadLayoutScripts } from './layout.ts'
 import { buildPrintedPageValueDocument, type printedPageValueDocument } from './printed-page-document.ts'
 import { buildShownPageDocument, type ShownPageDocumentOptions } from './shown-page-document.ts'
 import type { PreparedSlots } from './slot-render.ts'
 
-type LayoutDocumentBuilder = (nonce: string, layoutScripts: readonly LoadedLayoutScript[]) => BuiltFrameDocument
+type LiveDocumentOptions = Required<Pick<FrameOptions, 'nonce' | 'documentToken' | 'layoutScripts'>>
+type LayoutDocumentBuilder = (live: LiveDocumentOptions) => BuiltFrameDocument
 
 function loadLayoutDocument(
   html: string,
   build: LayoutDocumentBuilder,
-  loaded: (document: string, hasLayoutScripts: boolean, policy: string) => void,
+  loaded: (document: BuiltFrameDocument, hasLayoutScripts: boolean) => void,
   failed: (error: unknown) => void,
   loadLayouts: (html: string) => Promise<LoadedLayoutScript[]>,
 ): void {
-  const nonce = newNonce()
   const write = (layoutScripts: readonly LoadedLayoutScript[]) => {
     try {
-      const built = build(nonce, layoutScripts)
-      loaded(built.html, layoutScripts.length > 0, built.policy)
+      loaded(build({ nonce: newNonce(), documentToken: newDocumentToken(), layoutScripts }), layoutScripts.length > 0)
     } catch (error) {
       failed(error)
     }
@@ -39,15 +39,15 @@ function loadLayoutDocument(
 
 export function loadPrintedPageDocument(
   source: PrintedHtmlPage | HtmlPage,
-  options: Omit<Parameters<typeof printedPageValueDocument>[1], 'nonce' | 'layoutScripts'>,
-  loaded: (document: string, hasLayoutScripts: boolean, policy: string) => void,
+  options: Omit<Parameters<typeof printedPageValueDocument>[1], 'nonce' | 'documentToken' | 'layoutScripts'>,
+  loaded: (document: BuiltFrameDocument, hasLayoutScripts: boolean) => void,
   failed: (error: unknown) => void,
   loadLayouts = loadLayoutScripts,
 ): void {
   const page = isPrintedHtmlPage(source) ? source : resolvePrintedPageHtml(source)
   loadLayoutDocument(
     printedPageAuthorHtml(page),
-    (nonce, layoutScripts) => buildPrintedPageValueDocument(page, { ...options, nonce, layoutScripts }),
+    (live) => buildPrintedPageValueDocument(page, { ...options, ...live }),
     loaded,
     failed,
     loadLayouts,
@@ -56,14 +56,14 @@ export function loadPrintedPageDocument(
 
 export function loadPageDocument(
   page: HtmlPage,
-  options: Omit<FrameOptions, 'nonce'>,
-  loaded: (document: string, hasLayoutScripts: boolean, policy: string) => void,
+  options: Omit<FrameOptions, 'nonce' | 'documentToken'>,
+  loaded: (document: BuiltFrameDocument, hasLayoutScripts: boolean) => void,
   failed: (error: unknown) => void,
   loadLayouts = loadLayoutScripts,
 ): void {
   loadLayoutDocument(
     page.html,
-    (nonce, layoutScripts) => buildFrameDocument(applyLanguageStyles(page.html, page), { ...options, nonce, layoutScripts }),
+    (live) => buildFrameDocument(applyLanguageStyles(page.html, page), { ...options, ...live }),
     loaded,
     failed,
     loadLayouts,
@@ -74,15 +74,9 @@ export function loadShownPageDocument(
   page: HtmlPage,
   resolved: PreparedSlots | undefined,
   options: ShownPageDocumentOptions,
-  loaded: (document: string, hasLayoutScripts: boolean, policy: string) => void,
+  loaded: (document: BuiltFrameDocument, hasLayoutScripts: boolean) => void,
   failed: (error: unknown) => void,
   loadLayouts = loadLayoutScripts,
 ): void {
-  loadLayoutDocument(
-    page.html,
-    (nonce, layoutScripts) => buildShownPageDocument(page, resolved, { ...options, nonce, layoutScripts }),
-    loaded,
-    failed,
-    loadLayouts,
-  )
+  loadLayoutDocument(page.html, (live) => buildShownPageDocument(page, resolved, { ...options, ...live }), loaded, failed, loadLayouts)
 }

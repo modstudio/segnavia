@@ -196,8 +196,11 @@ cannot keep filled data from the page's script: its `srcdoc` and any message
 relayed to it live in the page's own document and realm, and the script can
 replace the child frame with its own.
 
-**Messages are trusted by `event.source` only.** A sandboxed frame's
-`origin` is `"null"` and proves nothing. A paging key's name, a height, a ready
+**Messages are trusted by `event.source`, and by the document's token where
+author scripts are refused.** A sandboxed frame's `origin` is `"null"` and
+proves nothing. The window outlives a document an outside page replaced, so a
+refused-script document also proves itself with a token only its bridge holds;
+a scripted one cannot keep a secret from its author and has none. A paging key's name, a height, a ready
 signal, an animation report and a bounded slot-fit report cross. On a
 refused-script document, a selection reply crosses in answer to a request from
 its parent.

@@ -5,6 +5,7 @@ const HTML = 'http://www.w3.org/1999/xhtml'
 const SVG = 'http://www.w3.org/2000/svg'
 const ADDRESS = 'https://read.example/next'
 const TOKEN = 'a1b2c3'
+const REPORTING = { documentToken: TOKEN, reportLinks: true }
 
 interface TestNode {
   nodeType: number
@@ -69,7 +70,7 @@ interface Click {
 }
 
 /** Runs a frame's bridge against one click, whose path runs from the clicked node outwards. */
-function follow(path: TestNode[], click: Click = {}, options: Partial<FrameOptions> = { linkToken: TOKEN }) {
+function follow(path: TestNode[], click: Click = {}, options: Partial<FrameOptions> = REPORTING) {
   const listeners: ((event: object) => void)[] = []
   const messages: unknown[] = []
   const window = {
@@ -127,23 +128,24 @@ describe('the frame document', () => {
 
   test('carries no trace of link reporting unless the host asks for it', () => {
     expect(build({})).not.toContain('link-follow')
-    expect(build({ linkToken: undefined })).toBe(build({}))
-    expect(build({ linkToken: TOKEN })).not.toBe(build({}))
+    expect(build({ documentToken: TOKEN })).not.toContain('link-follow')
+    expect(build({ reportLinks: true })).toBe(build({}))
+    expect(build(REPORTING)).toContain('link-follow')
   })
 
-  test('is unchanged by the option when it runs author scripts', () => {
-    expect(build({ scripts: 'sandboxed', linkToken: TOKEN })).toBe(build({ scripts: 'sandboxed' }))
+  test('is unchanged by a token or link reporting when it runs author scripts', () => {
+    expect(build({ scripts: 'sandboxed', ...REPORTING })).toBe(build({ scripts: 'sandboxed' }))
   })
 
   test('holds the token ahead of everything the author wrote', () => {
-    const html = build({ linkToken: TOKEN, title: 'Title' })
+    const html = build({ ...REPORTING, title: 'Title' })
     expect(html.indexOf(TOKEN)).toBeGreaterThan(0)
     expect(html.indexOf(TOKEN)).toBeLessThan(html.indexOf('<template'))
     expect(html.split(TOKEN)).toHaveLength(2)
   })
 
   test('opens a closed shadow root, whose links a click would hide', () => {
-    expect(build({ linkToken: TOKEN })).toContain('<template shadowrootmode="open">')
+    expect(build(REPORTING)).toContain('<template shadowrootmode="open">')
   })
 })
 

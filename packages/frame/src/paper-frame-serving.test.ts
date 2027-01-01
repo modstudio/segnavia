@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { Imposition, impose, Page } from '@segnavia/format'
 import { type LinkPolicy, resolvePageHtml } from '@segnavia/html'
+import { MESSAGE, messageFrom } from './bridge.ts'
+import { tokensIn } from './document-token.test-helper.ts'
 import { installFramePoolTestDocument } from './frame-pool.test-helper.ts'
-import type { ServedFrameDocument } from './frame-write.ts'
+import type { ServedFrameDocument, ServeFrame } from './frame-write.ts'
 import { definePaperFrameServing, writePrintablePaper } from './paper-frame-serving.ts'
 
 let restoreDocument = () => {}
@@ -51,6 +53,31 @@ test('a paper DOM writer serves its bridge-carrying page frame', async () => {
   await Promise.resolve()
   expect(served?.kind).toBe('printed-page')
   expect(frameValue.src).toBe('https://frames.example/frames/paper')
+})
+
+test.each([
+  ['without serving', undefined],
+  ['while serving is pending', () => new Promise<string>(() => {})],
+] satisfies [string, ServeFrame | undefined][])('each frame placed on a paper %s is known by its own token at once', (_, serveFrame) => {
+  const frames = [document.createElement('iframe'), document.createElement('iframe')]
+  const box = Object.assign(document.createElement('div'), { innerHTML: '', querySelectorAll: () => frames })
+  const page = Page.parse({ html: '<p>paper</p>', print: { paper: { width: 100, height: 100, unit: 'mm' } } })
+  const imposition = Imposition.parse({ paper: 'a4', columns: 1, rows: 2, cell: { width: 100, height: 100 } })
+  const pages = [resolvePageHtml(page), resolvePageHtml(page)]
+  writePrintablePaper(box, box, pages, imposition, impose(imposition, 2, page.print), 0, {}, 'front', serveFrame)
+  const tokens = tokensIn(box.innerHTML)
+  expect(new Set(tokens).size).toBe(2)
+  const taken = frames.map((frame) =>
+    tokens.map((token) => {
+      const event = new MessageEvent('message', { data: { type: MESSAGE.ready, token } })
+      Object.defineProperty(event, 'source', { value: frame.contentWindow })
+      return messageFrom(event, frame)?.type
+    }),
+  )
+  expect(taken).toEqual([
+    [MESSAGE.ready, undefined],
+    [undefined, MESSAGE.ready],
+  ])
 })
 
 test('setting and clearing followLinks repaints a shown paper, and a changed policy does not', () => {

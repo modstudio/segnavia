@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Page } from '@segnavia/format'
 import { MESSAGE } from './bridge.ts'
+import { invoke } from './link-follow.test-helper.ts'
 
 class TestElement extends EventTarget {
   dataset: Record<string, string> = {}
@@ -46,12 +47,8 @@ function readyHarness(pageValue = Page.parse({ html: '<p>Screen page</p>' })) {
   })
   page.addEventListener('ready', (event) => ready.push(event))
   page.addEventListener('error', (event) => errors.push(event))
-  const write = (provisional = false) =>
-    (page as unknown as { writeDocument(frame: unknown, source: string, provisional?: boolean): void }).writeDocument(
-      heldFrame,
-      '<!doctype html><p>Written</p>',
-      provisional,
-    )
+  const built = { html: '<!doctype html><p>Written</p>', policy: '' }
+  const write = (provisional = false): unknown => invoke(page, 'writeDocument', heldFrame, built, provisional, false)
   const dispatch = (data: unknown) =>
     (page as unknown as { onMessage(event: MessageEvent): void }).onMessage({ source: heldFrame.contentWindow, data } as MessageEvent)
   return { dispatch, errors, frame: heldFrame, page, ready, write }

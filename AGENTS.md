@@ -137,8 +137,12 @@ Hebrew books and seforim are a first-class use, not a localization. Their conven
   allow-popups allow-popups-to-escape-sandbox` keeps the origin opaque, and a
   meta element cannot carry it. Never add `allow-same-origin` or
   `allow-scripts` to it.
-- A message from a frame is trusted only by `event.source`, never by
-  `origin` (`messageFrom`). The bridge relays exactly a key's name, a height,
+- A message from a frame is trusted by `event.source`, never by
+  `origin` (`messageFrom`). From a document the library wrote with refused
+  scripts, it is also trusted only with that document's token, because a
+  document that replaced the frame's own could send one from the same window.
+  The token is fresh for each document and held only in its bridge; a frame
+  that runs author scripts never receives one. The bridge relays exactly a key's name, a height,
   a ready signal, an animation report, a bounded slot-fit report, a bounded
   `segnavia:font-failures` report of at most 64 entries and 256 characters per
   field whose weight is an integer from 1 to 1000 or a two-integer range within those bounds and whose reason is exactly `unsupplied` or `unloaded`, and, from a
@@ -158,16 +162,14 @@ Hebrew books and seforim are a first-class use, not a localization. Their conven
   the nonce-authorized bridge able to post from a filled frame.
   A page or slide frame may send `segnavia:sound-play` with exactly one
   `placement` handle of at most 256 characters. The host re-applies that bound,
-  trusts the message only by `event.source`, and drops handles absent from the
+  trusts the message like any other from that frame, and drops handles absent from the
   current resolved document. A scripted frame can start its own placed sounds
   without a click.
   A refused-script frame whose host sets `followLinks` may send
-  `segnavia:link-follow` with exactly one `href` of at most 2048 characters and
-  the token the library wrote into that frame's document. The host re-applies
-  that bound and its `LinkPolicy`, trusts the message only by `event.source`,
-  and ignores a message without the token, because a document that replaced the
-  frame's own could send one. A frame that runs author scripts never receives
-  the token. The host never opens the address itself.
+  `segnavia:link-follow` with exactly one `href` of at most 2048 characters. The
+  host re-applies that bound and its `LinkPolicy`, and accepts the message only
+  with the document's token, so never from a frame that runs author scripts.
+  The host never opens the address itself.
   A frame built with `bridgeForHost` accepts exactly four inbound message types
   from its parent: `segnavia:freeze`, `segnavia:release`, `segnavia:inspect` and
   `segnavia:cue`. The `annotations` of a `segnavia:cue` is null, or at most 256

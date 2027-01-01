@@ -95,5 +95,5 @@ export function webPageDocument(page: HtmlPage, options: WebPageDocumentOptions)
     sheets: frameStyleSheets(page.style, page.brand, `${page.print ? printProperties(page.print) : ''}${options.baseCss ?? ''}`),
     origins,
   })
-  return { html: built.html, policy: `${built.policy}; ${SANDBOX}` }
+  return { ...built, policy: `${built.policy}; ${SANDBOX}` }
 }

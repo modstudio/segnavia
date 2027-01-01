@@ -19,6 +19,7 @@ import { mergeRegionFact } from './composer-fill-policy.ts'
 import { embeddedComposerFitFunctions } from './composer-fit.ts'
 import { embeddedComposerInlineOverflowFunctions } from './composer-inline-overflow.ts'
 import { embeddedPreflightFunctions, PREFLIGHT_ATTRIBUTE } from './composer-preflight.ts'
+import { composerReports } from './composer-report.test-helper.ts'
 
 test('embedded region geometry includes its physical-margin dependency', () => {
   const embedded = new Function(`${embeddedComposerFunctions()};return regionBox`)() as (
@@ -71,8 +72,7 @@ test('inline overflow uses the block subject for report identity and deduplicati
 })
 
 test('publishes preflight from the embedded functions alone, given the measured flows', () => {
-  const posted: unknown[] = []
-  const attributes: Record<string, string> = {}
+  const { document, posted, attributes } = composerReports()
   const failures: string[] = []
   const publish = new Function(
     'config',
@@ -90,8 +90,8 @@ test('publishes preflight from the embedded functions alone, given the measured 
     [{ check: 'region-overset', subject: 'body:main', message: 'shorten it' }],
     [],
     (reason: string) => failures.push(reason),
-    { parent: { postMessage: (message: unknown) => posted.push(message) } },
-    { documentElement: { setAttribute: (name: string, value: string) => (attributes[name] = value) } },
+    {},
+    document,
     mergeRegionFact,
   ) as (plan: unknown, flows: unknown, regions: import('@segnavia/format').PreflightRegion[]) => boolean
   const flows = [{ id: 'chapter', kind: 'chapter', blocks: [{ id: 'held', lines: [{ top: 0, bottom: 10 }] }] }]

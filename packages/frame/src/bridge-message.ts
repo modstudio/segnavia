@@ -13,6 +13,7 @@ import {
   type SlotLines,
 } from '@segnavia/format'
 import { boundedFontReportMessage } from './font-load.ts'
+import { trustedFrameMessage } from './frame-document-record.ts'
 import { linkFollowMessage } from './link-follow-message.ts'
 
 export interface FontFailureDetail {
@@ -38,7 +39,6 @@ interface FrameMessageFields {
   report?: PreflightReport
   placement?: string
   href?: string
-  token?: string
 }
 
 export type FrameMessage = FrameMessageFields & ({ pages?: never; total?: never } | ComposeProgress)
@@ -161,10 +161,15 @@ export function messageFromFrames(
 ): FrameMessage | null {
   const frames =
     frame && Symbol.iterator in Object(frame) ? [...(frame as Iterable<HTMLIFrameElement>)] : frame ? [frame as HTMLIFrameElement] : []
-  if (!frames.some((candidate) => event.source === candidate.contentWindow)) return null
-  const data = event.data
-  if (!data || typeof data !== 'object') return null
-  const followed = soundPlayMessage(data as Record<string, unknown>, types.soundPlay) ?? linkFollowMessage(data, types.linkFollow)
+  const trusted = trustedFrameMessage(
+    event,
+    frames.find((candidate) => event.source === candidate.contentWindow),
+  )
+  const data: MessageEvent['data'] = trusted?.data
+  if (!trusted || !data || typeof data !== 'object') return null
+  const followed =
+    soundPlayMessage(data as Record<string, unknown>, types.soundPlay) ??
+    (trusted.tokenMatched ? linkFollowMessage(data, types.linkFollow) : null)
   if (followed) return followed
   if (data.type === types.key && typeof data.key === 'string' && relayedKeys.includes(data.key)) return { type: types.key, key: data.key }
   const place = bookPlaceMessage(data as Record<string, unknown>, types.bookPlace)

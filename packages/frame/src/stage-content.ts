@@ -20,6 +20,7 @@ import {
   StyleSheetRefusedError,
 } from './bridge.ts'
 import type { DeckController, ResolvedContent } from './controller.ts'
+import { newDocumentToken } from './document-token.ts'
 import { frameBrandLogo } from './frame-style-sheets.ts'
 import type { FrameTitle } from './frame-title.ts'
 import { type ServedFrameKind, type ServeFrame, writeFrameDocument } from './frame-write.ts'
@@ -47,7 +48,7 @@ interface StageCanvasOptions {
   preflight?: PreflightProfile | undefined
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
   serveFrame?: ServeFrame | undefined
-  linkToken?: string | undefined
+  reportLinks?: boolean | undefined
   kind?: Extract<ServedFrameKind, 'slide' | 'thumbnail'> | undefined
   device?: Device | undefined
   size?: PixelSize | undefined
@@ -80,7 +81,8 @@ function htmlFrameDocument(deck: Deck, html: string, options: StageCanvasOptions
       bridgeForHost: options.bridgeForHost,
       preflight: options.preflight,
       layoutScripts: options.layoutScripts,
-      linkToken: options.linkToken,
+      documentToken: newDocumentToken(),
+      reportLinks: options.reportLinks,
     })
   } catch (error) {
     if (!(error instanceof StyleSheetRefusedError || error instanceof MotifRefusedError) || !options.failed) throw error
