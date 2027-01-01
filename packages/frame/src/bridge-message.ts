@@ -169,7 +169,7 @@ export function messageFromFrames(
   if (!trusted || !data || typeof data !== 'object') return null
   const followed =
     soundPlayMessage(data as Record<string, unknown>, types.soundPlay) ??
-    (trusted.fromWrittenDocument ? linkFollowMessage(data, types.linkFollow) : null)
+    (trusted.tokenMatched ? linkFollowMessage(data, types.linkFollow) : null)
   if (followed) return followed
   if (data.type === types.key && typeof data.key === 'string' && relayedKeys.includes(data.key)) return { type: types.key, key: data.key }
   const place = bookPlaceMessage(data as Record<string, unknown>, types.bookPlace)

@@ -88,7 +88,7 @@ describe('a followed link', () => {
   test('from a frame whose document the library gave no token is no message at all', () => {
     const frame = shownFrame()
     const untokened = { type: MESSAGE.linkFollow, href: ADDRESS }
-    recordFrameDocument(frame, {})
+    recordFrameDocument(frame, { documentToken: undefined })
     expect(messageFrom(messageEvent(frame.contentWindow, untokened), frame)).toBeNull()
     expect(messageFrom(messageEvent(frame.contentWindow, followed()), frame)).toBeNull()
   })

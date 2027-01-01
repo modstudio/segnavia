@@ -46,7 +46,7 @@ test('the page writer passes page documents to its serving seam', async () => {
     page as unknown as {
       writeDocument(frame: HTMLIFrameElement, built: BuiltFrameDocument, provisional: boolean, layouts: boolean): void
     }
-  ).writeDocument(frame, { html, policy: "script-src 'none'" }, false, false)
+  ).writeDocument(frame, { html, policy: "script-src 'none'", documentToken: undefined }, false, false)
   await Promise.resolve()
 
   expect(received?.kind).toBe('page')
@@ -71,7 +71,7 @@ test('a page reports a serving rejection through its existing error event', asyn
     page as unknown as {
       writeDocument(frame: HTMLIFrameElement, built: BuiltFrameDocument, provisional: boolean, layouts: boolean): void
     }
-  ).writeDocument(frame, { html, policy: "script-src 'none'" }, false, false)
+  ).writeDocument(frame, { html, policy: "script-src 'none'", documentToken: undefined }, false, false)
   await Promise.resolve()
   await Promise.resolve()
 

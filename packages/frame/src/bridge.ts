@@ -293,8 +293,8 @@ function rootAttributes(tag: string | undefined, options: Pick<FrameOptions, 'di
 export interface BuiltFrameDocument {
   html: string
   policy: string
-  /** The token the document's messages carry, when it was given one. */
-  documentToken?: string | undefined
+  /** The token the document's messages carry, or undefined. Required, so a writer cannot drop it unnoticed. */
+  documentToken: string | undefined
 }
 
 function frameBody(html: string, options: FrameOptions): string {
@@ -333,7 +333,7 @@ export function buildFrameDocument(html: string, given: FrameOptions): BuiltFram
   return {
     html: `<!doctype html>${head}${withRoot}`,
     policy: [policy, options.csp].filter(Boolean).join(', '),
-    ...(options.documentToken === undefined ? {} : { documentToken: options.documentToken }),
+    documentToken: options.documentToken,
   }
 }
 

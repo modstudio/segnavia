@@ -12,6 +12,7 @@ author scripts work as before.
 
 The `FrameOptions` type changes: `linkToken` is replaced by `documentToken`, the
 token a document sends with every message, and `reportLinks`, which reports
-followed links.
+followed links. A document a host builds by hand for `writeFrameDocument` now
+names its `documentToken`, which is `undefined` when it has none.
 
 Cached covers, pages and slide pictures are drawn again once.

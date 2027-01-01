@@ -200,7 +200,7 @@ test('a scripted document and one without a bridge are given no token', () => {
   expect(runDocument({}).built.documentToken).toBe(TOKEN)
   for (const options of [{ scripts: 'sandboxed' as const }, { bridge: false }]) {
     const { built } = runDocument({}, options)
-    expect(built).not.toHaveProperty('documentToken')
+    expect(built.documentToken).toBeUndefined()
     expect(built.html).not.toContain(TOKEN)
   }
 })

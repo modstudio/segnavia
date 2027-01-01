@@ -10,8 +10,8 @@ export function recordFrameDocument(iframe: HTMLIFrameElement, { documentToken }
 
 export interface TrustedFrameMessage {
   data: unknown
-  /** Whether the message carried the token of the document the library wrote. */
-  fromWrittenDocument: boolean
+  /** Whether the message carried the frame's token. A scripted document is also written by the library, but has no token. */
+  tokenMatched: boolean
 }
 
 function hasToken(data: unknown): data is { token: unknown } {
@@ -21,7 +21,7 @@ function hasToken(data: unknown): data is { token: unknown } {
 function withoutToken(data: unknown, expected: string): TrustedFrameMessage | null {
   if (!hasToken(data)) return null
   const { token, ...rest } = data
-  return token === expected ? { data: rest, fromWrittenDocument: true } : null
+  return token === expected ? { data: rest, tokenMatched: true } : null
 }
 
 /**
@@ -33,5 +33,5 @@ export function trustedFrameMessage(event: MessageEvent, frame: HTMLIFrameElemen
   if (!frame) return null
   if (event.source !== frame.contentWindow) return null
   const expected = expectedTokens.get(frame)
-  return expected === undefined ? { data: event.data, fromWrittenDocument: false } : withoutToken(event.data, expected)
+  return expected === undefined ? { data: event.data, tokenMatched: false } : withoutToken(event.data, expected)
 }

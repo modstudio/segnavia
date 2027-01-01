@@ -5,7 +5,7 @@ import { writeFrameDocument } from './frame-write.ts'
 
 const html =
   '<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="script-src \'none\'; img-src data:"></head></html>'
-const built = { html, policy: "script-src 'none'; img-src data:" }
+const built = { html, policy: "script-src 'none'; img-src data:", documentToken: undefined }
 class TestFrame {
   ownerDocument = { baseURI: 'https://frames.example/base/' } as Document
   src = ''
@@ -65,7 +65,7 @@ describe('writeFrameDocument', () => {
     const iframe = frame()
     let resolve!: (url: string) => void
     const first = writeFrameDocument(iframe, built, 'page', () => new Promise((done) => (resolve = done)))
-    await writeFrameDocument(iframe, { html: html.replace('data:', 'blob:'), policy: "script-src 'none'; img-src blob:" }, 'page')
+    await writeFrameDocument(iframe, { ...built, html: html.replace('data:', 'blob:') }, 'page')
     resolve('/frames/stale')
     expect(await first).toBe(false)
     expect(iframe.srcdoc).toContain('blob:')
