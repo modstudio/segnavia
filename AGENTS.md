@@ -162,7 +162,7 @@ Hebrew books and seforim are a first-class use, not a localization. Their conven
   the nonce-authorized bridge able to post from a filled frame.
   A page or slide frame may send `segnavia:sound-play` with exactly one
   `placement` handle of at most 256 characters. The host re-applies that bound,
-  trusts the message only by `event.source`, and drops handles absent from the
+  trusts the message like any other from that frame, and drops handles absent from the
   current resolved document. A scripted frame can start its own placed sounds
   without a click.
   A refused-script frame whose host sets `followLinks` may send
