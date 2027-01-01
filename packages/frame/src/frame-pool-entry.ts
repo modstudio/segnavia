@@ -59,7 +59,7 @@ export function addFrame({ entries, events, host, index, content, state, control
     size: pool.size ?? deck.size,
     preflight: pool.preflight,
     serveFrame: pool.serveFrame,
-    linkToken: pool.linkToken,
+    reportLinks: pool.reportLinks,
     bridgeForHost: pool.bridgeForHost,
   })
   entry.canvas = canvas

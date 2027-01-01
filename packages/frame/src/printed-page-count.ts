@@ -12,6 +12,7 @@ import {
 } from '@segnavia/format'
 import { type HtmlPage, isPrintedHtmlPage, type PrintedHtmlPage, printedPageAuthorHtml, resolvePrintedPageHtml } from '@segnavia/html'
 import { frameSandbox, MESSAGE, messageFrom, newNonce } from './bridge.ts'
+import { newDocumentToken } from './document-token.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import { layoutsForHtml } from './layout.ts'
 import type { PrintablePagesOptions } from './print-document.ts'
@@ -48,6 +49,7 @@ function printedPageCountDocument(page: HtmlPage | PrintedHtmlPage, options: Pri
   const resolved = isPrintedHtmlPage(page) ? page : resolvePrintedPageHtml(page)
   return buildPrintedPageValueDocument(resolved, {
     nonce: options.nonce ?? newNonce(),
+    documentToken: newDocumentToken(),
     baseCss: options.baseCss,
     ...(options.css === undefined ? {} : { css: options.css }),
     ...(options.csp === undefined ? {} : { csp: options.csp }),

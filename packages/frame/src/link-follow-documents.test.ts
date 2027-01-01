@@ -2,7 +2,10 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { BookView, Deck, Imposition, impose, Page, resolvePreflightProfile } from '@segnavia/format'
 import { resolvePageHtml, resolvePrintedPageHtml } from '@segnavia/html'
 import { bookFrame } from './book-frame.ts'
+import type { BuiltFrameDocument } from './bridge.ts'
 import { DeckController, type ResolvedContent } from './controller.ts'
+import { tokensIn } from './document-token.test-helper.ts'
+import { newDocumentToken } from './document-token.ts'
 import { ELEMENT_PROPERTIES } from './element-properties.ts'
 import { harness, installFramePoolTestDocument } from './frame-pool.test-helper.ts'
 import { loadShownPageDocument } from './page-document-loading.ts'
@@ -22,14 +25,13 @@ afterAll(() => {
 })
 
 const REPORT = 'segnavia:link-follow'
-const TOKEN = 'a1b2c3'
 const HTML = '<p><a href="https://read.example/">Read</a></p>'
 const printed = Page.parse({
   print: { paper: 'letter' },
   printedPages: { parents: [{ name: 'body' }], parentRules: [{ parent: 'body' }], sections: [{ id: 'body', html: HTML }] },
 })
 
-function pageDocument(page: Page, linkToken: string | undefined): Promise<string> {
+function pageDocument(page: Page, reportLinks: boolean): Promise<BuiltFrameDocument> {
   return new Promise((resolve, reject) => {
     renderPageValue(
       page,
@@ -37,7 +39,7 @@ function pageDocument(page: Page, linkToken: string | undefined): Promise<string
       {},
       new AbortController().signal,
       { frame: document.createElement('iframe'), generation: 1 },
-      { css: '', origins: [], linkToken },
+      { css: '', origins: [], reportLinks },
       { show: () => {}, report: reject, write: resolve, composed: () => {}, fit: () => {} },
     )
   })
@@ -68,14 +70,14 @@ const paginated = BookView.parse({
   },
 })
 
-function shownPageDocument(linkToken: string | undefined): string {
+function shownPageDocument(reportLinks: boolean): string {
   let written = ''
   loadShownPageDocument(
     resolvePageHtml(Page.parse({ html: HTML })),
     undefined,
-    { css: '', origins: [], linkToken },
-    (html) => {
-      written = html
+    { css: '', origins: [], reportLinks },
+    (built) => {
+      written = built.html
     },
     (error) => {
       throw error
@@ -84,11 +86,11 @@ function shownPageDocument(linkToken: string | undefined): string {
   return written
 }
 
-function printedPaper(linkToken: string | undefined): string {
+function printedPaper(reportLinks: boolean): string {
   const state: PrintedPaperState = { page: 1, slot: document.createElement('div') }
   const page = resolvePrintedPageHtml(printed)
   const prepared = { page, count: 1, fontCss: '', fontFailures: [], layouts: [], preflightSeed: [] }
-  composePrintedPaper(state, prepared, 1, 1, { css: '', origins: [], profile: resolvePreflightProfile(), linkToken })
+  composePrintedPaper(state, prepared, 1, 1, { css: '', origins: [], profile: resolvePreflightProfile(), reportLinks })
   return state.pending?.srcdoc ?? ''
 }
 
@@ -99,10 +101,13 @@ const imposition = Imposition.parse({
   cell: { width: 215.9, height: 279.4 },
 })
 
-function paperFrame(linkToken: string | undefined): string {
+function paperFrame(reportLinks: boolean): string {
   const page = Page.parse({ html: HTML, print: { paper: 'letter' } })
   const imposed = impose(imposition, 1, page.print)
-  return printablePaperFrames([resolvePageHtml(page)], imposition, imposed, 0, { linkToken })[0]?.document.html ?? ''
+  return (
+    printablePaperFrames([resolvePageHtml(page)], imposition, imposed, 0, { newToken: newDocumentToken, reportLinks })[0]?.document.html ??
+    ''
+  )
 }
 
 function onlySlide(html: string, scripts: 'refuse' | 'sandboxed') {
@@ -117,37 +122,42 @@ function onlySlide(html: string, scripts: 'refuse' | 'sandboxed') {
 function slideDocument(scripts: 'refuse' | 'sandboxed'): string {
   const { controller, deck, slide, content } = onlySlide(HTML, scripts)
   const folio = { number: 1, text: '1', printed: true }
-  const options = { css: '', csp: '', frameTitle: () => '', loaded: () => {}, folio, linkToken: TOKEN }
+  const options = { css: '', csp: '', frameTitle: () => '', loaded: () => {}, folio, reportLinks: true }
   return stageCanvas(controller, deck, slide, content, options).querySelector('iframe')?.srcdoc ?? ''
 }
 
 test.each([
-  ['page', (linkToken: string | undefined) => pageDocument(Page.parse({ html: HTML }), linkToken)],
+  ['page', async (reportLinks: boolean) => (await pageDocument(Page.parse({ html: HTML }), reportLinks)).html],
   ['page with resolved slots', shownPageDocument],
-  ['page of printed pages', (linkToken: string | undefined) => pageDocument(printed, linkToken)],
-  ['book', (linkToken: string | undefined) => bookFrame(BookView.parse({ html: HTML }), { linkToken }).srcdoc],
-  ['paginated book', (linkToken: string | undefined) => bookFrame(paginated, { linkToken }).srcdoc],
-  ['book in flow layout', (linkToken: string | undefined) => bookFrame(paginated, { linkToken, layout: 'flow' }).srcdoc],
+  ['page of printed pages', async (reportLinks: boolean) => (await pageDocument(printed, reportLinks)).html],
+  ['book', (reportLinks: boolean) => bookFrame(BookView.parse({ html: HTML }), { reportLinks }).srcdoc],
+  ['paginated book', (reportLinks: boolean) => bookFrame(paginated, { reportLinks }).srcdoc],
+  ['book in flow layout', (reportLinks: boolean) => bookFrame(paginated, { reportLinks, layout: 'flow' }).srcdoc],
   ['printed page', printedPaper],
   ['paper', paperFrame],
-])('a %s frame reports links only for a host that asks', async (_, build) => {
-  expect(await build(TOKEN)).toContain(TOKEN)
-  const without = await build(undefined)
+])('a %s frame has its own token, and reports links only for a host that asks', async (_, build) => {
+  const reporting = await build(true)
+  expect(reporting).toContain(REPORT)
+  const without = await build(false)
+  expect(tokensIn(reporting)).toHaveLength(1)
+  expect(tokensIn(without)).toHaveLength(1)
+  expect(tokensIn(without)).not.toEqual(tokensIn(reporting))
   expect(without).toContain('read.example')
   expect(without).not.toContain(REPORT)
 })
 
 test('a document that runs author scripts never holds the token', async () => {
   const scripted = [
-    await pageDocument(Page.parse({ html: HTML, scripts: 'sandboxed' }), TOKEN),
-    bookFrame(BookView.parse({ html: HTML, scripts: 'sandboxed' }), { linkToken: TOKEN }).srcdoc,
+    (await pageDocument(Page.parse({ html: HTML, scripts: 'sandboxed' }), true)).html,
+    bookFrame(BookView.parse({ html: HTML, scripts: 'sandboxed' }), { reportLinks: true }).srcdoc,
     slideDocument('sandboxed'),
   ]
   for (const html of scripted) {
     expect(html).toContain('read.example')
-    expect(html).not.toContain(TOKEN)
+    expect(html).not.toContain('sent.token')
+    expect(html).not.toContain(REPORT)
   }
-  expect(slideDocument('refuse')).toContain(TOKEN)
+  expect(tokensIn(slideDocument('refuse'))).toHaveLength(1)
 })
 
 test("a mounted slide of the host's own URL stays when link reporting changes", () => {
@@ -155,18 +165,24 @@ test("a mounted slide of the host's own URL stays when link reporting changes", 
   pool.update(controller.state, controller, { ...options, neighbors: false })
   const shown = [...host.querySelectorAll('iframe')]
   expect(shown).toHaveLength(1)
-  pool.update(controller.state, controller, { ...options, neighbors: false, linkToken: TOKEN })
+  pool.update(controller.state, controller, { ...options, neighbors: false, reportLinks: true })
   expect([...host.querySelectorAll('iframe')]).toEqual(shown)
   expect(host.querySelectorAll('iframe')[0]).toBe(shown[0])
 })
 
-test('a mounted slide is replaced when link reporting starts, moves to another owner or stops', () => {
+test('a mounted slide is replaced only when link reporting starts or stops', () => {
   const { host, pool, controller, options } = harness([{ kind: 'html', html: HTML }])
-  const update = (linkToken: string | undefined) => {
-    pool.update(controller.state, controller, { ...options, neighbors: false, linkToken })
-    return ['first', 'second'].filter((token) => host.querySelectorAll('iframe').at(-1)?.srcdoc.includes(`token:"${token}"`))
+  const shown = (reportLinks: boolean) => {
+    pool.update(controller.state, controller, { ...options, neighbors: false, reportLinks })
+    return host.querySelectorAll('iframe').at(-1)
   }
-  expect([update(undefined), update('first'), update('second'), update(undefined)]).toEqual([[], ['first'], ['second'], []])
+  const first = shown(false)
+  expect(shown(false)).toBe(first)
+  const reporting = shown(true)
+  expect(reporting).not.toBe(first)
+  expect(reporting?.srcdoc).toContain(REPORT)
+  expect(shown(true)).toBe(reporting)
+  expect(shown(false)?.srcdoc).not.toContain(REPORT)
 })
 
 test('a slide thumbnail never reports links', () => {
@@ -178,11 +194,12 @@ test('a slide thumbnail never reports links', () => {
   expect(frame?.srcdoc).not.toContain(REPORT)
 })
 
-test('a document built for printing never reports links', () => {
+test('a document built for printing has no token and never reports links', () => {
   const page = { type: 'page' as const, body: { html: HTML } }
   const { html } = printablePagesDocument([{ type: 'document', kind: 'page', children: [page] }], imposition)
   expect(html).toContain('read.example')
   expect(html).not.toContain(REPORT)
+  expect(html).not.toContain('sent.token')
 })
 
 test('every element that owns its frames takes the option, and a thumbnail does not', () => {

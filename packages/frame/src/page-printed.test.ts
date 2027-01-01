@@ -100,8 +100,8 @@ function loadingHarness(slotOptions?: SlotsOptions) {
     },
     querySelector: (selector: string) => (selector === 'iframe' ? iframe : sheet),
     fit() {},
-    writeDocument(frame: ReturnType<typeof pageFrame>, document: string) {
-      frame.srcdoc = document
+    writeDocument(frame: ReturnType<typeof pageFrame>, document: { html: string }) {
+      frame.srcdoc = document.html
     },
     dispatchEvent(event: ErrorEvent) {
       if (event.type === 'error') errors.push(event.error)

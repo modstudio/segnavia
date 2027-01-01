@@ -78,6 +78,8 @@ const frameVariants = () =>
       printAtMs: scripts === 'sandboxed' ? 0 : undefined,
       printBackground: true,
       bridgeForHost: true,
+      documentToken: 'guard',
+      reportLinks: true,
       preflight: 'print',
       layoutScripts,
     })),
@@ -85,7 +87,15 @@ const frameVariants = () =>
 
 const WITH_ARGUMENTS = [
   ['frame/dist/book-presentation.js', 'bookPresentationScript', () => [['pages', '', 'config.pageMarker']]],
-  ['frame/dist/bridge-link-follow.js', 'linkFollowBridgeScript', () => [[{ scripts: 'refuse', linkToken: 'guard' }]]],
+  ['frame/dist/bridge-link-follow.js', 'linkFollowBridgeScript', () => [[{ reportLinks: true }]]],
+  [
+    'frame/dist/bridge-post.js',
+    'postBridgeScript',
+    () => [
+      [undefined, true],
+      ['guard', true],
+    ],
+  ],
   ['frame/dist/bridge-slot-fit.js', 'slotFitBridgeScript', () => [['guard']]],
   ['frame/dist/bridge.js', 'buildFrameDocument', () => frameVariants().map((options) => ['<p></p>', options])],
   ['frame/dist/composer-dress.js', 'embeddedDressPlanPagesFunctions', () => [['progressMacrotask']]],

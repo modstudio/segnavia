@@ -8,6 +8,7 @@ import {
   type SlotsOptions,
 } from '@segnavia/format'
 import { type HtmlPage, resolvePrintedPageHtml } from '@segnavia/html'
+import type { BuiltFrameDocument } from './bridge.ts'
 import type { MotifsOptions, PlacementsOptions } from './motif-expansion.ts'
 import { loadPrintedPageDocument } from './page-document-loading.ts'
 import type { FontsOptions } from './page-fonts.ts'
@@ -34,8 +35,8 @@ export interface PrintedPageFrameOptions {
   profile?: PreflightProfileInput | undefined
   signal: AbortSignal
   day?: AsOfDay | undefined
-  linkToken?: string | undefined
-  loaded(document: string, hasLayoutScripts: boolean, policy: string): void
+  reportLinks?: boolean | undefined
+  loaded(document: BuiltFrameDocument, hasLayoutScripts: boolean): void
   failed(error: unknown): void
 }
 
@@ -56,7 +57,7 @@ export function loadPrintedPageFrame(page: Page | HtmlPage, options: PrintedPage
           fontFailures: fonts.failures,
           profile,
           preflightSeed: expanded.preflight,
-          linkToken: options.linkToken,
+          reportLinks: options.reportLinks,
         },
         options.loaded,
         options.failed,

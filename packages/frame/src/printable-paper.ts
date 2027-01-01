@@ -18,7 +18,11 @@ import { escapeHtml } from './svg.ts'
 
 export type PrintablePaperOptions = {
   [Option in keyof PrintablePagesOptions]: PrintablePagesOptions[Option] | undefined
-} & { linkToken?: string | undefined }
+} & {
+  /** Makes the token of each placed frame's document, for frames written into a live page. */
+  newToken?: (() => string) | undefined
+  reportLinks?: boolean | undefined
+}
 
 export function printablePlacementFrame(
   page: HtmlPage,
@@ -44,7 +48,8 @@ export function printablePlacementFrame(
     layoutScripts: layoutsForHtml(page.html, options.layoutScripts ?? []),
     printBackground: true,
     origins: options.origins,
-    linkToken: options.linkToken,
+    documentToken: options.newToken?.(),
+    reportLinks: options.reportLinks,
   })
   const markup = placementBox(
     (dimensions) =>

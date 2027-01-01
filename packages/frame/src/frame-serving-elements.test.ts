@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { defineFollowLinksProperty, linkTokenFor } from './follow-links-property.ts'
+import { type BuiltFrameDocument, MESSAGE, messageFrom } from './bridge.ts'
+import { defineFollowLinksProperty } from './follow-links-property.ts'
 import { FramePoolTestElement, installFramePoolTestDocument } from './frame-pool.test-helper.ts'
-import type { ServedFrameDocument } from './frame-write.ts'
+import { type ServedFrameDocument, writeFrameDocument } from './frame-write.ts'
 import { followedDetail, invoke, unconstructed } from './link-follow.test-helper.ts'
 
 let restoreDocument = () => {}
@@ -43,9 +44,9 @@ test('the page writer passes page documents to its serving seam', async () => {
 
   ;(
     page as unknown as {
-      writeDocument(frame: HTMLIFrameElement, html: string, provisional: boolean, layouts: boolean, policy: string): void
+      writeDocument(frame: HTMLIFrameElement, built: BuiltFrameDocument, provisional: boolean, layouts: boolean): void
     }
-  ).writeDocument(frame, html, false, false, "script-src 'none'")
+  ).writeDocument(frame, { html, policy: "script-src 'none'" }, false, false)
   await Promise.resolve()
 
   expect(received?.kind).toBe('page')
@@ -68,9 +69,9 @@ test('a page reports a serving rejection through its existing error event', asyn
 
   ;(
     page as unknown as {
-      writeDocument(frame: HTMLIFrameElement, html: string, provisional: boolean, layouts: boolean, policy: string): void
+      writeDocument(frame: HTMLIFrameElement, built: BuiltFrameDocument, provisional: boolean, layouts: boolean): void
     }
-  ).writeDocument(frame, html, false, false, "script-src 'none'")
+  ).writeDocument(frame, { html, policy: "script-src 'none'" }, false, false)
   await Promise.resolve()
   await Promise.resolve()
 
@@ -152,30 +153,41 @@ test('a page showing a host URL keeps it when followLinks or serveFrame changes'
   expect(reloads).toBe(0)
 })
 
-test('a page and a book write their own token into a frame', async () => {
+test('a page and a book pass on whether they follow links, and a book gives every document its own token', async () => {
   const { pageFrameOptions } = await import('./page-frame-serving-property.ts')
   const { SegnaviaBook } = await import('./book.ts')
   const page = Object.assign(new EventTarget(), { css: '', cspExtra: '', origins: [], followLinks: undefined })
   defineFollowLinksProperty(page, () => {})
-  expect(pageFrameOptions(page).linkToken).toBeUndefined()
+  expect(pageFrameOptions(page).reportLinks).toBe(false)
   Reflect.set(page, 'followLinks', { protocols: ['https:'] })
-  expect(pageFrameOptions(page).linkToken).toBe(linkTokenFor(page))
+  expect(pageFrameOptions(page).reportLinks).toBe(true)
   const book = unconstructed(SegnaviaBook.prototype)
   Object.assign(book, { layoutScripts: [], profileInput: 'default', preflightSeed: [], hasAttribute: () => false })
   book.followLinks = { protocols: ['https:'] }
-  const rendered = invoke(book, 'renderFrame', { html: '<p>x</p>', scripts: 'refuse' }, undefined, 'pages')
-  expect(rendered).toHaveProperty('srcdoc', expect.stringContaining(`token:"${String(linkTokenFor(book))}"`))
+  const render = () => invoke(book, 'renderFrame', { html: '<p>x</p>', scripts: 'refuse' }, undefined, 'pages')
+  const rendered = render()
+  const field = (built: unknown, name: string): unknown => Reflect.get(Object(built), name)
+  const token = field(rendered, 'documentToken')
+  expect(field(rendered, 'srcdoc')).toContain('segnavia:link-follow')
+  expect(token).toMatch(/^[0-9a-f]{32}$/)
+  expect(field(render(), 'documentToken')).not.toBe(token)
+  const frame = invoke(book, 'mountFrame', rendered)
+  const receive = (message: object): unknown =>
+    Reflect.apply(messageFrom, undefined, [{ source: field(frame, 'contentWindow'), data: message }, frame])
+  expect(receive({ type: MESSAGE.ready })).toBeNull()
+  expect(receive({ type: MESSAGE.ready, token })).toEqual({ type: MESSAGE.ready })
 })
 
 test('a paper raises a followed link from its own frame', async () => {
   const { SegnaviaPaper } = await import('./paper.ts')
   const paper = new SegnaviaPaper()
   const frame = document.createElement('iframe')
+  await writeFrameDocument(frame, { html, policy: '', documentToken: 'own' }, 'printed-page')
   Object.assign(paper, { querySelectorAll: () => [frame] })
   paper.followLinks = { protocols: ['https:'] }
   const details: unknown[] = []
   paper.addEventListener('segnavia-link-follow', (event) => details.push(followedDetail(event)))
-  const data = { type: 'segnavia:link-follow', href: 'https://read.example/', token: linkTokenFor(paper) }
+  const data = { type: 'segnavia:link-follow', href: 'https://read.example/', token: 'own' }
   const receive = (source: unknown) => invoke(paper, 'onMessage', { source, data })
   receive(frame.contentWindow)
   receive({})

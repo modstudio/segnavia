@@ -1,5 +1,6 @@
 import type { OriginApproval, PreflightProfile } from '@segnavia/format'
 import { frameSandbox, newNonce } from './bridge.ts'
+import { newDocumentToken } from './document-token.ts'
 import { dispatchElementError } from './element-error.ts'
 import { type ServeFrame, writeFrameDocument } from './frame-write.ts'
 import { buildPrintedPageValueDocument } from './printed-page-document.ts'
@@ -14,6 +15,16 @@ import {
   shouldReusePrintedPageSrcdoc,
 } from './printed-pages-policy.ts'
 
+/** The random values one composed document holds, kept so that an equal document compares equal. */
+interface PrintedDocumentIdentity {
+  nonce: string
+  documentToken: string
+}
+
+function newPrintedDocumentIdentity(): PrintedDocumentIdentity {
+  return { nonce: newNonce(), documentToken: newDocumentToken() }
+}
+
 export interface PrintedPaperState {
   page: number
   slot: HTMLElement
@@ -22,7 +33,7 @@ export interface PrintedPaperState {
   pending?: HTMLIFrameElement
   pendingDocument?: string
   document?: string
-  nonce?: string
+  identity?: PrintedDocumentIdentity | undefined
 }
 
 export function renderPrintedPagesFailure(host: HTMLElement, reason?: unknown): void {
@@ -121,7 +132,7 @@ export interface ComposePrintedPaperOptions {
   origins: Iterable<OriginApproval>
   profile: PreflightProfile
   serveFrame?: ServeFrame
-  linkToken?: string | undefined
+  reportLinks?: boolean | undefined
   failed?: (reason: unknown) => void
 }
 
@@ -136,9 +147,14 @@ function positionPrintedFrame(frame: HTMLIFrameElement, state: PrintedPaperState
   frame.style.blockSize = `${String(state.frame.height)}px`
 }
 
-function printedPaperDocument(prepared: PreparedPrintedPages, index: number, options: ComposePrintedPaperOptions, nonce: string) {
+function printedPaperDocument(
+  prepared: PreparedPrintedPages,
+  index: number,
+  identity: PrintedDocumentIdentity,
+  options: ComposePrintedPaperOptions,
+) {
   return buildPrintedPageValueDocument(prepared.page, {
-    nonce,
+    ...identity,
     baseCss: prepared.fontCss,
     css: options.css,
     ...(options.csp === undefined ? {} : { csp: options.csp }),
@@ -151,7 +167,7 @@ function printedPaperDocument(prepared: PreparedPrintedPages, index: number, opt
     preflightSeed: prepared.preflightSeed,
     ...(prepared.pageList === undefined ? {} : { pageList: prepared.pageList }),
     screen: { spread: false },
-    linkToken: options.linkToken,
+    reportLinks: options.reportLinks,
   })
 }
 
@@ -164,9 +180,9 @@ export function composePrintedPaper(
 ): void {
   const belongsToGeneration = (frame: HTMLIFrameElement | undefined) => frame?.dataset.generation === String(generation)
   if (belongsToGeneration(state.shown) || belongsToGeneration(state.pending)) return
-  const build = (nonce: string) => printedPaperDocument(prepared, index, options, nonce)
-  const candidateNonce = state.nonce ?? newNonce()
-  const candidate = build(candidateNonce)
+  const build = (identity: PrintedDocumentIdentity) => printedPaperDocument(prepared, index, identity, options)
+  const candidateIdentity = state.identity ?? newPrintedDocumentIdentity()
+  const candidate = build(candidateIdentity)
   if (shouldReusePrintedPageSrcdoc(state.document, candidate.html)) {
     if (state.shown) state.shown.dataset.generation = String(generation)
     return
@@ -174,14 +190,14 @@ export function composePrintedPaper(
   state.pending?.remove()
   state.pending = undefined
   state.pendingDocument = undefined
-  state.nonce = state.document === undefined ? candidateNonce : newNonce()
+  state.identity = state.document === undefined ? candidateIdentity : newPrintedDocumentIdentity()
   const frame = document.createElement('iframe')
   frame.setAttribute('sandbox', frameSandbox('refuse'))
   frame.title = `Page ${index}`
   frame.dataset.generation = String(generation)
   frame.style.visibility = 'hidden'
   positionPrintedFrame(frame, state)
-  const built = state.nonce === candidateNonce ? candidate : build(state.nonce)
+  const built = state.identity === candidateIdentity ? candidate : build(state.identity)
   state.pendingDocument = built.html
   void writeFrameDocument(frame, built, 'printed-page', options.serveFrame).catch((reason) => {
     if (state.pending === frame) {

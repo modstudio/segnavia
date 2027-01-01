@@ -10,7 +10,7 @@ import {
 } from '@segnavia/format'
 import type { SoundPlacements } from '@segnavia/html'
 import { type HtmlPage, resolvePageHtml, slotsWithDay } from '@segnavia/html'
-import { frameStyleSheets } from './bridge.ts'
+import { type BuiltFrameDocument, frameStyleSheets } from './bridge.ts'
 import { framePageMotifRefusal, type MotifsOptions, type PlacementsOptions } from './motif-expansion.ts'
 import { loadPageDocument } from './page-document-loading.ts'
 import type { FontsOptions } from './page-fonts.ts'
@@ -28,7 +28,7 @@ export interface PageValueRenderOptions {
   csp?: string | undefined
   origins: Iterable<import('@segnavia/format').OriginApproval>
   profile?: PreflightProfileInput | undefined
-  linkToken?: string | undefined
+  reportLinks?: boolean | undefined
 }
 
 export interface PageValueRenderHandlers {
@@ -40,7 +40,7 @@ export interface PageValueRenderHandlers {
     sounds?: SoundPlacements,
   ): void
   report(error: unknown): void
-  write(document: string, provisional: boolean, hasLayoutScripts: boolean, policy: string): void
+  write(document: BuiltFrameDocument, provisional: boolean, hasLayoutScripts: boolean): void
   composed(identity: PageFrameIdentity): void
   fit(): void
 }
@@ -58,6 +58,12 @@ function pageHasSlotWorkOrReport(page: HtmlPage, slots: SlotsOptions, handlers: 
     handlers.report(error)
     handlers.fit()
     return undefined
+  }
+}
+
+function documentWriter(handlers: PageValueRenderHandlers, provisional: boolean) {
+  return (document: BuiltFrameDocument, hasLayoutScripts: boolean): void => {
+    handlers.write(document, provisional, hasLayoutScripts)
   }
 }
 
@@ -97,9 +103,9 @@ function renderUnexpandedPage(
       origins: options.origins,
       relayKeys: false,
       preflight: resolvePreflightProfile(options.profile),
-      linkToken: options.linkToken,
+      reportLinks: options.reportLinks,
     },
-    (document, hasLayoutScripts, policy) => handlers.write(document, provisional, hasLayoutScripts, policy),
+    documentWriter(handlers, provisional),
     handlers.report,
   )
   const refusal = slotFillRefusal(resolvedPage.scripts, resolvedPage.slots, effectiveSlots)
@@ -135,7 +141,7 @@ export function renderPageValue(
       slots: effectiveSlots,
       day,
       signal,
-      loaded: (document, hasLayoutScripts, policy) => handlers.write(document, false, hasLayoutScripts, policy),
+      loaded: documentWriter(handlers, false),
       failed: handlers.report,
     })
     handlers.fit()

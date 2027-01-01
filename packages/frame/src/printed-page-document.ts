@@ -43,7 +43,7 @@ import {
   withPrintedSectionBodies,
 } from '@segnavia/html'
 import { type ComposerPageGeometry, composerPageRules, composerParentGeometry } from './book-page-geometries.ts'
-import { type BuiltFrameDocument, buildFrameDocument, frameStyleSheets } from './bridge.ts'
+import { type BuiltFrameDocument, buildFrameDocument, type FrameOptions, frameStyleSheets } from './bridge.ts'
 import { COMPOSE_FAILURE_ATTRIBUTE, COMPOSED_ATTRIBUTE, COMPOSER_SCRIPT, composerScript, type ScreenPresentation } from './composer.ts'
 import { COMPOSE_PROGRESS_ATTRIBUTE } from './composer-progress.ts'
 import { refuseNamedDocumentBrand } from './document-brand-refusal.ts'
@@ -82,11 +82,14 @@ function printedMarginSettings(page: PrintedHtmlPage, system: NumberSystem) {
   }
 }
 
-function printedFrameReporting(options: { measure?: boolean; screen?: ScreenPresentation; linkToken?: string | undefined }): {
-  reportHeight: boolean | 'body'
-  linkToken: string | undefined
-} {
-  return { reportHeight: options.measure === true || (options.screen ? 'body' : false), linkToken: options.linkToken }
+function printedFrameReporting(
+  options: { measure?: boolean; screen?: ScreenPresentation } & Pick<FrameOptions, 'documentToken' | 'reportLinks'>,
+): Pick<FrameOptions, 'reportHeight' | 'documentToken' | 'reportLinks'> {
+  return {
+    reportHeight: options.measure === true || (options.screen ? 'body' : false),
+    documentToken: options.documentToken,
+    reportLinks: options.reportLinks,
+  }
 }
 
 function pageParts(html: string): { head: string; body: string } {
@@ -187,7 +190,8 @@ export function printedPageValueDocument(
     progress?: boolean
     progressCallback?: string
     pageList?: PageList | undefined
-    linkToken?: string | undefined
+    documentToken?: string | undefined
+    reportLinks?: boolean | undefined
   },
 ): string {
   return buildPrintedPageValueDocument(source, options).html

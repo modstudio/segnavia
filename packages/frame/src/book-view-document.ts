@@ -34,8 +34,12 @@ import { OUTLINE_HEADING_BASE_CSS } from './composer-tags.ts'
 import { declaredFontLoads } from './font-load.ts'
 import { LINE_NUMBER_BASE_CSS, SIDE_NOTE_BASE_CSS } from './line-number-style.ts'
 
+type FrameCarriedOptions = Pick<FrameOptions, 'layoutScripts' | 'documentToken' | 'reportLinks'>
+
 /** The options a book document hands to its frame unchanged. */
-type FrameCarriedOptions = Pick<FrameOptions, 'layoutScripts' | 'linkToken'>
+export function carriedOptions({ layoutScripts, documentToken, reportLinks }: FrameCarriedOptions): FrameCarriedOptions {
+  return { layoutScripts, documentToken, reportLinks }
+}
 
 export interface PaginatedDocumentOptions extends FrameCarriedOptions {
   nonce: string
@@ -153,8 +157,7 @@ export function buildPaginatedViewDocument(
     progressCallback: options.progressCallback,
     bridgeForHost: true,
     printBackground: options.printBackground,
-    layoutScripts: options.layoutScripts,
-    linkToken: options.linkToken,
+    ...carriedOptions(options),
   })
 }
 
@@ -178,7 +181,6 @@ ${bookPresentationScript('document', '', JSON.stringify(BOOK_PAGE_ATTRIBUTE))}`
     relayKeys: false,
     reportHeight: false,
     fonts: view.style?.fonts,
-    layoutScripts: options.layoutScripts,
-    linkToken: options.linkToken,
+    ...carriedOptions(options),
   })
 }

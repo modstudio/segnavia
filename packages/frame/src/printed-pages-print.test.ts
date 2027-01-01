@@ -3,6 +3,7 @@ import type { TextDirection } from '@segnavia/format'
 import { DEFAULT_PAGE_LIMIT, Imposition, type LimitExceededError, limitRefusal, Page, PX_PER_MM } from '@segnavia/format'
 import { resolvePageHtml, resolvePrintedPageHtml } from '@segnavia/html'
 import { MESSAGE } from './bridge.ts'
+import { sentBy } from './document-token.test-helper.ts'
 import { measurePrintedPageCount } from './printed-page-count.ts'
 import { printedPagesPrintDocument } from './printed-pages-print.ts'
 
@@ -33,6 +34,7 @@ afterEach(() => {
 function fakeMeasurement(
   height: number,
   progress?: { pages: number; total: number },
+  impostorHeight?: number,
 ): { styles: { cssText: string }[]; documents: string[]; removed: { count: number } } {
   const styles: { cssText: string }[] = []
   const documents: string[] = []
@@ -44,10 +46,13 @@ function fakeMeasurement(
     append: (frame: { contentWindow: object }) => {
       queueMicrotask(() => {
         const dispatch = (data: object) => {
-          const event = new MessageEvent('message', { data })
+          const event = new MessageEvent('message', { data: sentBy(documents.at(-1) ?? '', data) })
           Object.defineProperty(event, 'source', { value: frame.contentWindow })
           messages.dispatchEvent(event)
         }
+        const impostor = new MessageEvent('message', { data: { type: MESSAGE.height, height: impostorHeight } })
+        Object.defineProperty(impostor, 'source', { value: frame.contentWindow })
+        messages.dispatchEvent(impostor)
         if (progress) dispatch({ type: MESSAGE.composeProgress, ...progress })
         dispatch({ type: MESSAGE.height, height })
       })
@@ -260,6 +265,11 @@ describe('printedPagesPrintDocument', () => {
 
     expect(documents).toHaveLength(1)
     expect(documents[0]).not.toContain('print-host-marker')
+  })
+
+  test('a count takes no height from a document that replaced the measured one', async () => {
+    fakeMeasurement(2 * 279.4 * PX_PER_MM, undefined, 5 * 279.4 * PX_PER_MM)
+    expect(await measurePrintedPageCount(printed(), {}, Date.now() + 100)).toBe(2)
   })
 
   test('an aborted count measurement removes its hidden frame and rejects with the abort reason', async () => {

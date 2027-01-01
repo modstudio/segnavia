@@ -4,7 +4,7 @@ import type { BrandsOptions } from './brands.ts'
 import type { FormsOption } from './bridge.ts'
 import { defineEditionPropertyAccessor } from './edition-property.ts'
 import { defineElementPropertyAccessors, defineStylesheetPropertyAccessors } from './element-property-accessors.ts'
-import { defineFollowLinksProperty, linkTokenFor } from './follow-links-property.ts'
+import { defineFollowLinksProperty, reportsLinks } from './follow-links-property.ts'
 import type { PoolOptions } from './frame-pool-options.ts'
 import { defaultFrameTitle, type FrameTitle } from './frame-title.ts'
 import type { ServeFrame } from './frame-write.ts'
@@ -31,11 +31,11 @@ interface StageFrameOwner {
 export function stageFrameOptions(
   stage: StageFrameOwner,
   controller: StageFrameOwner | null,
-): Pick<PoolOptions, 'forms' | 'serveFrame' | 'linkToken'> {
+): Pick<PoolOptions, 'forms' | 'serveFrame' | 'reportLinks'> {
   return {
     forms: stage.forms ?? controller?.forms,
     serveFrame: stage.serveFrame ?? controller?.serveFrame,
-    linkToken: linkTokenFor(stage, controller),
+    reportLinks: reportsLinks(stage, controller),
   }
 }
 

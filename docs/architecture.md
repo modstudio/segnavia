@@ -111,7 +111,7 @@ link there is followed from the keyboard and not by a pointer click.
 Only a frame that refuses author scripts reports. Its bridge cancels a plain
 primary click, or the same from the keyboard, on a link the sanitizer keeps an
 address on: `a`, `area` and SVG `a`, whatever their `target` or `download`. It
-sends the address as written, with the frame's token, in one bounded
+sends the address as written in one bounded
 `segnavia:link-follow` message. A fragment link still moves within the document,
 and a modified or already cancelled click keeps its own behavior. An address
 over 2048 characters is cancelled and not sent. Two cases follow from what a click reveals. A document
@@ -119,17 +119,10 @@ that reports links opens its closed shadow roots, because a click inside one
 hides the link. A click on an SVG `use` whose drawing only contains links is
 cancelled and not sent, because it does not say which link was chosen.
 
-The token binds a report to the document that sent it. The window a message
-came from is not enough: a refused-script page can still be replaced by an
-outside document, through a refresh in its own HTML, and that document runs
-scripts in the same window. An element or controller makes a random token when
-`followLinks` is set and keeps it until the option is cleared. The library
-writes it into the bridge, ahead of anything the author wrote, and only when
-author scripts are refused. A scripted frame never receives the token, and
-neither does a frame showing a host's own URL or a document that replaced the
-library's. A message without the token raises nothing. Only the frame
-document holds the token; the element shows it in no property, attribute, event
-or error of its own.
+Links are reported only by a document that holds a document token
+([Trusting a frame's messages](#trusting-a-frames-messages)), so a scripted
+frame, a frame showing a host's own URL and a document that replaced the
+library's never raise the event.
 
 The element that owns the frame judges the address with its policy through
 `linkResolver`, the same decision the sanitizer makes. The event's `href` is the
@@ -139,9 +132,33 @@ a host resolves its own relative links before it shows the content.
 Setting or clearing the option rebuilds the frames it applies to, except a page
 showing a host's own URL; changing the policy applies to the next click without
 a reload. The policy's iterables are read once, when it is set, and the property
-returns that copy. A stage uses its own policy and token, or else its
+returns that copy. A stage uses its own policy, or else its
 controller's. A visible printed page keeps reporting while its replacement is
 composed.
+
+### Trusting a frame's messages
+
+A host element takes a message only from its own frame's window
+(`event.source`). The window alone is not enough for a document that refuses
+author scripts: a refresh in its own HTML can still replace it with an outside
+document, which runs scripts in the same window and could send any message the
+bridge sends.
+
+So each such document the library writes into a live frame carries a token of
+128 random bits, fresh for that document. The bridge holds it in its own
+closure, ahead of anything the author wrote, and adds it to every message. The
+element remembers, for each `iframe`, the token of the document it last wrote
+there, from the moment `srcdoc` or `src` is set. It ignores a message without
+exactly that token, and removes the token before reading the rest. This is
+always on and needs nothing from a host. `serveFrame` receives the token only
+inside the exact bytes it serves.
+
+A document that runs author scripts never receives a token, because its author
+could read it. It, a frame showing a host's own URL and a document built for
+printing or rendering are trusted by their window alone. A composer script runs
+outside the bridge's closure, so it hands its preflight report and the reader's
+place to the bridge through an event inside the document, and the bridge sends
+them.
 
 Hosts read watched progress from `DeckController.state.watched` and the
 controller's `change` and `complete` events; this works directly from custom
@@ -181,8 +198,8 @@ nonce. Multiple policies are joined with `, `, the HTTP syntax for independently
 enforced policies. The seam may be called for a write superseded before its URL
 is loaded, so the host must expire unfetched documents. The parent policy's
 `frame-src` must admit the returned URL. The frame
-keeps its sandbox without `allow-same-origin`, its own policy, bridge, and
-`event.source` trust. For `scripts: 'sandboxed'`, however, `script-src 'self'`
+keeps its sandbox without `allow-same-origin`, its own policy, its bridge, and
+the same trust in its messages. For `scripts: 'sandboxed'`, however, `script-src 'self'`
 binds to the serving origin instead of the opaque `srcdoc` origin. That origin
 must serve no unintended executable content; a dedicated frame origin is
 recommended. Narration from the host
@@ -1514,7 +1531,7 @@ invariants.
 The host reports the resolver's `unsupplied` failures at its own boundary.
 The bridge waits for every declared face, reports `unloaded` failures, and
 then tells the stage it is ready. The stage remains sandboxed without
-same-origin and relays the bounded failure report by trusted `event.source`;
+same-origin, and its bounded failure report is trusted like every other frame message;
 this adds no inbound frame message.
 
 | Seam | Where | What the host supplies |
@@ -2593,7 +2610,7 @@ script: host-context code paginates notes and places natural images after
 readiness, so a strict host content security policy cannot disable either.
 
 The frame bridge sends a relayed key, height, readiness, animation timing,
-slot fit, a `segnavia:font-failures` report bounded to 64 entries and 256 characters per field, with weight limited to an integer from 1 to 1000 or a two-integer range within those bounds, and, from a paginated book frame, the reader's bounded place to its host. A font failure reason is exactly `unsupplied` or `unloaded`; a malformed report is rejected whole. The page and stage send selection requests only to
+slot fit, a `segnavia:font-failures` report bounded to 64 entries and 256 characters per field, with weight limited to an integer from 1 to 1000 or a two-integer range within those bounds, and, from a paginated book frame, the reader's bounded place to its host. Every message of a refused-script document carries its document token. A font failure reason is exactly `unsupplied` or `unloaded`; a malformed report is rejected whole. The page and stage send selection requests only to
 documents whose author scripts are refused, and check replies against a size bound. A page sends a bounded heading request only to the same refused-script documents; the reply contains its request id and a finite top or null.
 On `DOMContentLoaded`, its keep pass gives each element whose computed `--segnavia-keep-with` is `next` or `previous` its inline gap or block break, without adding a message.
 From a paginated book frame or a printed-page frame, bounded `segnavia:compose-progress` reports precede the terminal signal, and a bounded `segnavia:compose-failure` report carries the composer's refusal:

@@ -231,7 +231,7 @@ export function releasePrintedPagesOutside(
       state.shown?.remove()
       state.shown = undefined
       state.document = undefined
-      state.nonce = undefined
+      state.identity = undefined
     }
   }
 }

@@ -369,7 +369,7 @@ describe('bookDocument', () => {
     expect(print).not.toContain('"presentation"')
     expect(print).not.toContain('<template data-segnavia-flow-build>')
     expect(print).not.toContain(MESSAGE.bookLayout)
-    expect(print).not.toContain(MESSAGE.bookPlace)
+    expect(print).not.toContain(`type:'${MESSAGE.bookPlace}'`)
     expect(print).not.toContain('BOOK_LAYOUTS.indexOf(data.layout)')
   })
 

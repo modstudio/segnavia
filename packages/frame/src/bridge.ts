@@ -7,10 +7,8 @@
 // Pure string building, so the browser and a server produce the same bytes.
 
 import {
-  approvedSources,
   COMPOSE_PROGRESS_PAGES_LIMIT,
   type Direction,
-  type FetchKind,
   type FontFailure,
   type FontManifest,
   type OriginApproval,
@@ -24,14 +22,17 @@ import { animationReport } from './animation-timing.ts'
 import { compositionWait } from './bridge-composition.ts'
 import { cueBridgeScript, cueMessageBranch } from './bridge-cue.ts'
 import { heightReporter } from './bridge-height.ts'
-import { linkFollowBridgeScript, reportingToken } from './bridge-link-follow.ts'
+import { linkFollowBridgeScript } from './bridge-link-follow.ts'
 import { type FrameMessage, messageFromFrames, slotFitMessageData as validateSlotFitMessage } from './bridge-message.ts'
+import { postBridgeScript } from './bridge-post.ts'
 import { slotFitBridgeScript } from './bridge-slot-fit.ts'
 import { COMPOSE_FAILURE_TEXT_LIMIT } from './composition-failure.ts'
+import { documentReporting, randomHex } from './document-token.ts'
 import { embeddedSurfacePreflight, PREFLIGHT_ATTRIBUTE } from './embedded-preflight.ts'
 import { fieldSizeCss } from './field-style.ts'
 import { declaredFontLoadExpression, declaredFontLoads, FONT_FAILURE_ATTRIBUTE, FONT_FAILURE_LIMIT } from './font-load.ts'
 import { MESSAGE } from './frame-message-types.ts'
+import { framePolicy } from './frame-policy.ts'
 import { frameStyleSheets } from './frame-style-sheets.ts'
 import { keepPassScript } from './keep-pass.ts'
 import type { LoadedLayoutScript } from './layout.ts'
@@ -122,8 +123,10 @@ export interface FrameOptions {
   // Plain page and slide frames establish slot, font and coverage preflight facts.
   preflight?: PreflightProfile | undefined
   layoutScripts?: readonly LoadedLayoutScript[] | undefined
-  // Reports a followed link with this token and keeps the frame on its page. A frame that runs author scripts never gets it.
-  linkToken?: string | undefined
+  // Sent with every message, so the host knows the document it wrote. A document that runs author scripts never gets it.
+  documentToken?: string | undefined
+  // Reports a followed link and keeps the frame on its page. Only a document that holds a token does.
+  reportLinks?: boolean | undefined
 }
 
 // The sandbox and the document policy fail closed together: only the exact
@@ -217,7 +220,7 @@ Object.defineProperty(window,'localStorage',{configurable:true,value:storage()})
   return `(function(){
 ${storage}
 ${keepPassScript()}
-var post=function(m){parent.postMessage(m,'*')};
+${postBridgeScript(options.documentToken, options.scripts === 'refuse')}
 ${preflight}
 var keys=${keys};
 ${selection}
@@ -277,17 +280,6 @@ function escapeAttribute(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 }
 
-const SCRIPT_DIRECTIVES: Record<Scripts, (scriptOrigins: string) => string[]> = {
-  refuse: () => [],
-  sandboxed: (scriptOrigins) => [
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval'${scriptOrigins}`,
-    'media-src data: blob:',
-    "connect-src 'none'",
-    "frame-src 'none'",
-    'worker-src blob:',
-  ],
-}
-
 function rootAttributes(tag: string | undefined, options: Pick<FrameOptions, 'dir' | 'lang'>): string {
   return [
     options.dir && !tag?.match(/\sdir\s*=/i) ? ` dir="${options.dir}"` : '',
@@ -301,53 +293,30 @@ function rootAttributes(tag: string | undefined, options: Pick<FrameOptions, 'di
 export interface BuiltFrameDocument {
   html: string
   policy: string
+  /** The token the document's messages carry, when it was given one. */
+  documentToken?: string | undefined
 }
 
-function frameBody(html: string, options: FrameOptions, scripts: Scripts): string {
+function frameBody(html: string, options: FrameOptions): string {
   // A click inside a closed root hides the link from the bridge, which would let it navigate the
   // frame. No author script runs here that could tell an opened root from a closed one.
-  const authored = reportingToken({ scripts, linkToken: options.linkToken }) === undefined ? html : openShadowRoots(html)
+  const authored = options.reportLinks ? openShadowRoots(html) : html
   return withLayoutScripts(authored.replace(/^\s*<!doctype[^>]*>/i, ''), options.nonce, options.layoutScripts ?? [])
 }
 
-export function buildFrameDocument(html: string, options: FrameOptions): BuiltFrameDocument {
-  const scripts: Scripts = options.scripts === 'sandboxed' ? 'sandboxed' : 'refuse'
-  const origins = options.origins === undefined ? undefined : [...options.origins]
+export function buildFrameDocument(html: string, given: FrameOptions): BuiltFrameDocument {
+  const scripts: Scripts = given.scripts === 'sandboxed' ? 'sandboxed' : 'refuse'
+  const options: FrameOptions = { ...given, scripts, ...documentReporting({ ...given, scripts }) }
   const bridge = options.bridge !== false
-  const body = frameBody(html, options, scripts)
+  const body = frameBody(html, options)
   const fieldSizes = fieldSizeCss(body)
-  const sources = (kind: FetchKind) => {
-    const values = [...approvedSources(origins, kind, scripts === 'sandboxed')].sort()
-    return values.length ? ` ${values.join(' ')}` : ''
-  }
-  const scriptDirectives = scripts === 'refuse' ? [`script-src 'nonce-${options.nonce}'`] : SCRIPT_DIRECTIVES[scripts](sources('script'))
-  const fetchDirectives = [
-    `style-src 'unsafe-inline'${sources('style')}`,
-    `font-src data:${sources('font')}`,
-    `img-src data: blob:${sources('image')}`,
-    ...(scripts === 'refuse'
-      ? [
-          'media-src * data: blob:',
-          options.layoutScripts?.length ? "connect-src 'none'" : 'connect-src *',
-          'frame-src *',
-          "worker-src 'none'",
-        ]
-      : scriptDirectives.slice(1)),
-  ]
-  const directives = [
-    "default-src 'none'",
-    ...(bridge ? scriptDirectives.slice(0, 1) : ["script-src 'none'"]),
-    ...fetchDirectives,
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'none'",
-  ].filter(Boolean)
+  const policy = framePolicy(options, scripts)
   const head = [
     '<meta charset="utf-8">',
-    `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(directives.join('; '))}">`,
+    `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(policy)}">`,
     options.csp ? `<meta http-equiv="Content-Security-Policy" content="${escapeAttribute(options.csp)}">` : '',
     options.title === undefined ? '' : `<title>${escapeHtml(options.title)}</title>`,
-    bridge ? `<script nonce="${options.nonce}">${bridgeScript({ ...options, scripts })}</script>` : '',
+    bridge ? `<script nonce="${options.nonce}">${bridgeScript(options)}</script>` : '',
     options.printAtMs === undefined ? '' : '<style>*,*::before,*::after{animation-play-state:paused!important}</style>',
     ...(options.sheets ?? frameStyleSheets(undefined, undefined)).map((sheet) => `<style>${sheet}</style>`),
     ...(fieldSizes ? [`<style>${baseLayerCss(fieldSizes)}</style>`] : []),
@@ -361,7 +330,11 @@ export function buildFrameDocument(html: string, options: FrameOptions): BuiltFr
         return attributes ? tag.replace(/>$/, `${attributes}>`) : tag
       })
     : `<html${rootAttributes(undefined, options)}><body>${body}</body></html>`
-  return { html: `<!doctype html>${head}${withRoot}`, policy: [directives.join('; '), options.csp].filter(Boolean).join(', ') }
+  return {
+    html: `<!doctype html>${head}${withRoot}`,
+    policy: [policy, options.csp].filter(Boolean).join(', '),
+    ...(options.documentToken === undefined ? {} : { documentToken: options.documentToken }),
+  }
 }
 
 export function frameDocument(html: string, options: FrameOptions): string {
@@ -370,19 +343,18 @@ export function frameDocument(html: string, options: FrameOptions): string {
 
 // A fresh nonce per document, so an author cannot copy one into their page.
 export function newNonce(): string {
-  const bytes = new Uint8Array(16)
-  crypto.getRandomValues(bytes)
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return randomHex()
 }
 
 // For a host serving slide HTML from its own URL: the same bridge, as a script
 // it can include under its own CSP nonce.
 export function bridgeForHost(options: Omit<FrameOptions, 'scripts' | 'nonce'> = {}): string {
-  return bridgeScript({ ...options, scripts: 'sandboxed', nonce: '' })
+  return bridgeScript({ ...options, ...documentReporting({ ...options, scripts: 'sandboxed' }), scripts: 'sandboxed', nonce: '' })
 }
 
 // Our frame is identified by the window a message came from, which a page
-// cannot forge. `origin` is "null" for every sandboxed frame and proves nothing.
+// cannot forge, and the document the library wrote there by its token.
+// `origin` is "null" for every sandboxed frame and proves nothing.
 export function messageFrom(
   event: MessageEvent,
   frame: HTMLIFrameElement | Iterable<HTMLIFrameElement> | null,

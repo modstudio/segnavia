@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import type { SlotsOptions } from '@segnavia/format'
 import { MESSAGE, SELECTION_TEXT_LIMIT } from './bridge.ts'
-import { toggleTestAttribute } from './page-element.test-helper.ts'
+import { sentFrameEvent, toggleTestAttribute } from './page-element.test-helper.ts'
 
 const style = () => {
   const values = Object.create(null) as Record<string, string>
@@ -175,8 +175,8 @@ function selectionHarness() {
       children = replacements
     },
   })
-  const dispatch = (source: unknown, data: unknown) => {
-    const event = { source, data } as MessageEvent
+  const dispatch = (frame: TestFrame, message: object) => {
+    const event = sentFrameEvent(frame, message)
     ;(page as unknown as { onMessage(event: MessageEvent): void }).onMessage(event)
     for (const listener of [...messageListeners]) listener(event)
   }
@@ -215,10 +215,10 @@ test('a selection read between slot documents posts only after the filled docume
   expect(frame.posts).toEqual([])
 
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   expect(frame.posts).toHaveLength(1)
   const { id } = frame.posts[0] as { id: number }
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.selection, id, text: '', pageText: 'Filled' })
+  harness.dispatch(frame, { type: MESSAGE.selection, id, text: '', pageText: 'Filled' })
   expect(await pending).toEqual({ text: '', pageText: 'Filled' })
   harness.restore()
 })
@@ -228,7 +228,7 @@ test('a selection read after a slot replacement waits for the replacing document
   const asset = loadSlottedPage(harness)
   const frame = harness.frame()
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
 
   asset.resolve('data:image/png;base64,AAAA')
   await new Promise((resolve) => setTimeout(resolve, 0))
@@ -238,10 +238,10 @@ test('a selection read after a slot replacement waits for the replacing document
 
   frame.load()
   expect(frame.posts).toEqual([])
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   expect(frame.posts).toHaveLength(1)
   const { id } = frame.posts[0] as { id: number }
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.selection, id, text: '', pageText: 'Filled' })
+  harness.dispatch(frame, { type: MESSAGE.selection, id, text: '', pageText: 'Filled' })
   expect(await pending).toEqual({ text: '', pageText: 'Filled' })
   harness.restore()
 })
@@ -252,15 +252,15 @@ test('a ready before the current document load is ignored', async () => {
   const frame = harness.frame()
   const pending = harness.page.readSelection()
 
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   expect(frame.posts).toEqual([])
   frame.load()
   expect(frame.posts).toEqual([])
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   expect(frame.posts).toHaveLength(1)
 
   const { id } = frame.posts[0] as { id: number }
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.selection, id, text: '', pageText: 'Page' })
+  harness.dispatch(frame, { type: MESSAGE.selection, id, text: '', pageText: 'Page' })
   expect(await pending).toEqual({ text: '', pageText: 'Page' })
   harness.restore()
 })
@@ -270,7 +270,7 @@ test('a selection posted to the unfilled document is cancelled when the fill rep
   const asset = loadSlottedPage(harness)
   const frame = harness.frame()
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   const pending = harness.page.readSelection().then(
     () => '',
     (error) => (error instanceof Error ? error.message : String(error)),
@@ -288,13 +288,13 @@ test('an oversize selection reply is refused', async () => {
   harness.page.load(htmlPage('<p>Page</p>'))
   const frame = harness.frame()
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   const pending = harness.page.readSelection().then(
     () => '',
     (error) => (error instanceof Error ? error.message : String(error)),
   )
   const { id } = frame.posts[0] as { id: number }
-  harness.dispatch(frame.contentWindow, {
+  harness.dispatch(frame, {
     type: MESSAGE.selection,
     id,
     text: 'x'.repeat(SELECTION_TEXT_LIMIT + 1),
@@ -309,10 +309,10 @@ test('an unknown heading resolves false', async () => {
   harness.page.load(markdownPage('# Known'))
   const frame = harness.frame()
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   const pending = harness.page.scrollToHeading('unknown')
   const { id } = frame.posts[0] as { id: number }
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.heading, id, top: null })
+  harness.dispatch(frame, { type: MESSAGE.heading, id, top: null })
   expect(await pending).toBe(false)
   expect(headingScrolls).toEqual([])
   harness.restore()
@@ -323,10 +323,10 @@ test('a heading reply scrolls a clamped marker in sheet coordinates', async () =
   harness.page.load(markdownPage('# Known'))
   const frame = harness.frame()
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   const pending = harness.page.scrollToHeading('known', { behavior: 'smooth' })
   const { id } = frame.posts[0] as { id: number }
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.heading, id, top: 500 })
+  harness.dispatch(frame, { type: MESSAGE.heading, id, top: 500 })
   expect(await pending).toBe(true)
   expect(headingScrolls).toHaveLength(1)
   expect(headingScrolls[0]?.marker.style.insetBlockStart).toBe('100px')
@@ -358,7 +358,7 @@ test('a pending heading request is cancelled when the page changes', async () =>
   harness.page.load(markdownPage('# First'))
   const frame = harness.frame()
   frame.load()
-  harness.dispatch(frame.contentWindow, { type: MESSAGE.ready })
+  harness.dispatch(frame, { type: MESSAGE.ready })
   const pending = harness.page.scrollToHeading('first')
   expect(frame.posts).toHaveLength(1)
   harness.page.load(markdownPage('# Second'))
